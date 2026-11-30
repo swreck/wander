@@ -299,7 +299,8 @@ export function nightOf(date: string, stays: Stay[], items: GuideItem[], tripZon
   const base = stays.filter((s) => s.checkInDate && s.checkOutDate && ymd(s.checkInDate) <= date && date < ymd(s.checkOutDate));
   const nightStays: NightStay[] = [];
   for (const s of base) {
-    if (s.forWhom && !/^everyone$/i.test(s.forWhom)) { nightStays.push({ stay: s, who: s.forWhom }); continue; }
+    // Nov 29 2026: on a plan trip the plan says who sleeps where, "Everyone" included; Japan keeps the narrowing below
+    if (s.forWhom && (plan || !/^everyone$/i.test(s.forWhom))) { nightStays.push({ stay: s, who: s.forWhom }); continue; }
     if (parties.length === 0) { nightStays.push({ stay: s, who: s.forWhom || null }); continue; }
     // Who is here tonight: on the trip, not in the air, and — where they have their own booking at this
     // hotel — past their own check-in date
@@ -880,7 +881,10 @@ export function getsYouTo(title: string, city: string): boolean {
   // (her sheet's own arrows too: "Hakata - > Nagoya")
   const m = title.match(/(?:→|-\s*>|\bto\b)\s*([^·(,\n]+)/i);
   const dest = (m?.[1] || "").trim();
-  return !!dest && (sameThing(dest, city) || new RegExp(`\\b${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(dest));
+  // Nov 29 2026: accent-safe and short names too ("Flight to Hué" never matched: "Hué" is 3 letters and \b fails at "é")
+  const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const cityPlain = plain(city).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return !!dest && (sameThing(dest, city) || (!!cityPlain && new RegExp(`(^|[^\\p{L}\\p{N}])${cityPlain}([^\\p{L}\\p{N}]|$)`, "u").test(plain(dest))));
 }
 
 /** A line in her own voice ("AI estimates our arrival … and your arrival") shown to someone else is quoted and said to be
@@ -889,7 +893,9 @@ export function inHerVoice(line: string, me: string | null | undefined, owner: s
   return speaksAsHer(line, me, owner) ? `${owner || "Larisa"}'s note: “${line.trim()}”` : line;
 }
 /** Her line speaks in her own voice ("our", "your", "we") and the person looking isn't her */
-export function speaksAsHer(line: string, me: string | null | undefined, owner: string | null | undefined): boolean {
+export function speaksAsHer(line: string, me: string | null | undefined, owner: string | null | undefined, plan: boolean = isPlanTrip()): boolean {
+  // Nov 29 2026: a plan trip has no guide owner, so its lines are plain words, never "Larisa's words"
+  if (plan && !owner) return false;
   if (me && samePerson(owner || "Larisa", me)) return false;
   if (!/\b(our|we|we're|we'll|us|your|you|you're|you'll)\b/i.test(line)) return false;
   return !/^(Larisa|her|Ken|Andy|Julie|Still open|Tabs differ|For |“)/i.test(line.trim());

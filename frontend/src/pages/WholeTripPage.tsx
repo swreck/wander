@@ -73,7 +73,8 @@ export default function WholeTripPage() {
   // trip's table is as it has always been
   const lineColumn = !v.plan || days.some((d) => herLine(d.date));
   const mealsColumn = !v.plan || meals.length > 0;
-  const flights = items.filter((i) => i.kind === "flight" && !isLanding(i)).sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)));
+  // (a plan trip's flights and trains arrive as "travel" lines titled "Flight …" and as "train" lines; Nov 29 2026)
+  const flights = items.filter((i) => (i.kind === "flight" && !isLanding(i)) || (v.plan && ((i.kind === "travel" && /^flight\b/i.test(i.title || "")) || i.kind === "train"))).sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)));
   const trains = rail.flatMap((s) => s.rail.filter((r) => r.date && isBookedTrain(r)).map((r) => ({ s, r }))).sort((a, b) => a.r.date!.localeCompare(b.r.date!) || colOf(a.r.cols, /^depart/).padStart(5, "0").localeCompare(colOf(b.r.cols, /^depart/).padStart(5, "0")));
   const deadlines = items.filter((i) => i.kind === "deadline").sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: data?.trip.timeZone || "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -193,7 +194,7 @@ export default function WholeTripPage() {
 
             {/* ── Flights and trains ── */}
             <section className={section} aria-labelledby="wt-travel">
-              <h2 id="wt-travel" className={h2}>Flights and booked trains</h2>
+              <h2 id="wt-travel" className={h2}>{v.plan ? "Flights and trains" : "Flights and booked trains"}</h2>
               <ul className="grid md:grid-cols-2 gap-2">
                 {[...flights.map((f) => ({ key: f.id, date: ymd(f.date), time: f.time || "", el: (
                     <>

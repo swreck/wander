@@ -1,5 +1,5 @@
 /**
- * "Show me around": six steps (seven with the phrases' 日), one for each button along the bottom — the screen dims, the button stays lit, and a
+ * "Show me around": six steps, eight with Convert and the phrases' 日 when they're on the bar, one for each button along the bottom, in the bar's order — the screen dims, the button stays lit, and a
  * sentence or two says what it's for (Oct 2, Ken: "a little overlay you scroll through that points out 4-6 things on
  * the screen and then disappears"). Only when asked: the welcome card's "Show me around", Settings, and How Wander
  * works start it (window event "wander:show-around"). Nothing covers the trip uninvited.
@@ -19,13 +19,16 @@ const stepsFor = (mine: boolean, plan = false) => {
     { tab: "Home", text: "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
     // (Today, Oct 16 2026, where Maybes was — Ken: "Replace 'maybes' with 'full itinerary for today'"; Maybes is on Home)
     { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. Maybes, the group's "maybe we should…" list, is on Home.` },
-    { tab: "Next", text: "Your next stop today, and how long until it. The Walk, Train and Taxi buttons open Google Maps with directions from wherever you're standing." },
+    { tab: "Next", text: plan ? "Your next stop today, and how long until it. The buttons under it open Google Maps with directions from wherever you're standing." : "Your next stop today, and how long until it. The Walk, Train and Taxi buttons open Google Maps with directions from wherever you're standing." },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
-    // (Budget took Actions' place in the bar, Oct 15 — the tour still pointed at Actions; user-ken2, Oct 16)
-    { tab: "Budget", text: "What each couple has paid for the group, and who pays next: KL in purple when it's Ken & Larisa, AJ in orange when it's Andy & Julie. Tap it to see every payment or add one. To-dos and deadlines are on Home." },
+    // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
     { tab: "Scout", text: plan ? "Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip." : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip.` },
+    // (Budget took Actions' place in the bar, Oct 15 — the tour still pointed at Actions; user-ken2, Oct 16)
+    { tab: "Budget", text: plan ? "What each family has paid for the group, and who pays next. The button shows the initials of the family whose turn it is. Tap it to see every payment or add one. To-dos and deadlines are on Home." : "What each couple has paid for the group, and who pays next: KL in purple when it's Ken & Larisa, AJ in orange when it's Andy & Julie. Tap it to see every payment or add one. To-dos and deadlines are on Home." },
+    // (Convert, between Budget and Phrases: shown only when its button is on the screen)
+    { tab: "Convert", optional: true, text: "Type a price to see it in dollars, or dollars to see it in the local money. Each banknote is drawn in its own colour with what it's worth." },
     // (the small 日 at the bar's end, Oct 13 — only on a trip that has phrases: shown only when it's on the screen)
-    { tab: "Phrases", optional: true, text: "Japanese phrases for the shop counter, the restaurant and the taxi, with how to say each one. Scout adds any you ask it for." },
+    { tab: "Phrases", optional: true, text: plan ? "Phrases for the shop counter, the restaurant and the taxi, in the language of the country you're in, with how to say each one. Scout adds any you ask it for." : "Japanese phrases for the shop counter, the restaurant and the taxi, with how to say each one. Scout adds any you ask it for." },
   ];
 };
 
@@ -48,7 +51,7 @@ export default function ShowMeAround() {
 
   useEffect(() => {
     const start = () => {
-      window.dispatchEvent(new Event("wander-close-chat"));
+      window.dispatchEvent(new Event("wander-put-chat-away"));
       // (asked now, not when this mounted: the trip's kind may only have arrived since)
       setSteps(stepsFor(mine, isPlanTrip()).filter((s) => !("optional" in s && s.optional) || document.querySelector(`nav [data-tour="${s.tab}"]`)));
       setStep(0);

@@ -118,6 +118,10 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
     : null;
   const fromLine = together ? `Wander names who pays next from ${shortDay(together)}, when the families are traveling together.` : null;
   const whyNoNext = fromLine ?? (f.here.length === 1 ? `Only ${f.here[0]}'s family is on the trip now, so no one pays next.` : null);
+  // The example for Scout follows the day's money, from the same value the entry sheet's first row uses (Nov 29 2026):
+  // dong (or before the trip), dollars in Cambodia where they're used most, yen in Japan
+  const hintMoney: Foreign = f.days.find((x) => x.date === f.today)?.money ?? [...f.days.map((x) => x.money).filter((m): m is Foreign => !!m), ...THREE][0];
+  const hintPaid = hintMoney === "KHR" ? "$20" : hintMoney === "JPY" ? "4,000 yen" : "400,000 dong";
   // Every entry by its day, newest day first; on one day, the last kept first
   const byDay = [...f.items].sort((a, b) => (b.dayDate || "").localeCompare(a.dayDate || "") || b.createdAt.localeCompare(a.createdAt));
 
@@ -182,7 +186,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
           {kept?.putBack && <button type="button" onClick={() => putBack(kept.putBack!, kept.said.replace(/^Removed/, "Put back"))} className="shrink-0 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Put it back</button>}
         </div>
         {backErr && <p className="text-sm text-[#8a3a1a] -mt-3" role="alert">{backErr}</p>}
-        {nothing && <p className="text-[12px] text-[#8a7d68] -mt-2">Or tell Scout: “We paid 400,000 dong for lunch.”</p>}
+        {nothing && <p className="text-[12px] text-[#8a7d68] -mt-2">Or tell Scout: “We paid {hintPaid} for lunch.”</p>}
 
         {!nothing && (
           <section aria-label="Payments kept">

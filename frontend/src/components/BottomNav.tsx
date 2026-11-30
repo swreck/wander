@@ -141,6 +141,8 @@ export default function BottomNav({ pendingChanges }: Props) {
   const showBar = (b: Bar) => setBar((was) => (sameBar(was, b) ? was : b));
   // (the trip the badge is showing for)
   const payNextFor = useRef<string | null>(tripIdNow());
+  // (a counter: two asks on the way, the older answer never covers the newer; Nov 29 2026, the badge read "DE" while Budget said Ken & Larisa)
+  const askNo = useRef(0);
   useEffect(() => {
     let live = true;
     // (the trip from the phone's note of it, else asked — on a phone just signed in there's no note yet, and production
@@ -155,7 +157,8 @@ export default function BottomNav({ pendingChanges }: Props) {
       if (payNextFor.current !== asked) { payNextFor.current = asked; showBar(barOf(savedLedger(asked))); }
       // (an answer about a trip that's no longer the open one changes nothing: on a weak signal Japan's came back after
       // December's, and December's bar said "KL" until Budget was opened; Nov 22 2026)
-      loadLedger(asked).then((l) => { if (live && l && payNextFor.current === asked && (tripIdNow() || asked) === asked) showBar(barOf(l)); });
+      const mine = ++askNo.current;
+      loadLedger(asked).then((l) => { if (live && mine === askNo.current && l && payNextFor.current === asked && (tripIdNow() || asked) === asked) showBar(barOf(l)); });
     };
     get();
     const onShow = () => { if (document.visibilityState === "visible") get(); };

@@ -130,6 +130,7 @@ export default function ConvertCard() {
     <button
       onClick={openSheet}
       data-convert-button
+      data-tour="Convert"
       className={`${BAR_SLOT} ${barTone(false)}`}
       aria-label="Convert money"
     >

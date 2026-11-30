@@ -21,6 +21,7 @@ import {
   newClientId, wordCount, overallWords, BACKROADS, placeOf, readView, keepView, type TripNote, type NoteSettings, type SaveBody, type NotesView,
 } from "../lib/tripNotes";
 import { isLanding, isFor, notLandedYet } from "../lib/guideDisplay";
+import { isPlanTrip } from "../lib/planTrip";
 import { PapersKeep, PapersList } from "../components/Papers";
 import { phoneReport } from "../lib/phoneReport";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
@@ -52,6 +53,11 @@ export default function NotesPage() {
   const [storyAnswer, setStoryAnswer] = useState<string | null>(null);
   // the settings came after the notes were drawn: the story question waits for another visit (it would push them down)
   const settingsLate = useRef(false);
+  // (opened from a day: read once, because saving strips ?day= from the address; Nov 29 2026)
+  const openedForDay = useRef<string | null>(params.get("day"));
+  // (whether this person already had a note when this visit's notes first loaded: the story question never lands under
+  // the first note they save; Nov 29 2026)
+  const hadNoteAtOpen = useRef<boolean | null>(null);
 
   // The note being written
   const [text, setText] = useState("");
@@ -113,6 +119,7 @@ export default function NotesPage() {
   const load = useCallback(async (id: string) => {
     const list = await api.get<TripNote[]>(`/trip-notes/trip/${id}`);
     setNotes(list);
+    if (hadNoteAtOpen.current === null) hadNoteAtOpen.current = list.some((n) => n.mine);
     keepCopy(id, list);
     setSavedAt(null);
     // A note that reached Wander while Wander was closed mid-save: it's kept — its words leave the box (tester t4)
@@ -421,7 +428,10 @@ export default function NotesPage() {
   // (not before your plane lands — verify 6: "Tokyo — where you are" at 8 AM in California, the morning Julie flies)
   // (on the note day too: at 1 AM on Oct 14 Julie, landing that afternoon, counted as landed and read "Tokyo" — verify39)
   const inJapan = !!landsOn && noteDay >= landsOn && !stillAway && days.some((d) => d.date === noteDay);
-  const herePlace = (inJapan && cityOf(noteDay)) || overallWords();
+  // (a plan trip has no flights to land on: a note opened from a day keeps that day's city after the save, for as long as
+  // the note's day is still that day; it read "The whole trip" once saved; Nov 29 2026)
+  const keepsDayCity = isPlanTrip() && !!openedForDay.current && openedForDay.current === noteDay;
+  const herePlace = (inJapan && cityOf(noteDay)) || (keepsDayCity && cityOf(noteDay)) || overallWords();
   // (a note started from a day — Scout's evening question — is about that day's town)
   // (…and a day chosen in the box, other than today, likewise — the place follows the day unless one's chosen)
   // (the link's day only while it's still the chosen one: after a day page's note was saved, the next note — back on
@@ -620,8 +630,12 @@ export default function NotesPage() {
   return (
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-28">
       {/* (solid — words scrolling under it showed through; Oct 10 audit) */}
-      <header className="sticky top-0 z-10 bg-[#faf8f5] border-b border-[#e0d8cc] px-4 top-bar pb-2">
-        <h1 className="text-center text-base font-medium text-[#3a3128] min-h-[44px] flex items-center justify-center">Trip notes</h1>
+      {/* (opened from a day: a Back to it, as People has; Nov 29 2026) */}
+      <header className={`sticky top-0 z-10 bg-[#faf8f5] border-b border-[#e0d8cc] top-bar pb-2 ${openedForDay.current ? "px-2 flex items-center" : "px-4"}`}>
+        {openedForDay.current && (
+          <button onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))} aria-label="Back" className="min-h-[44px] min-w-[44px] px-2 text-[#514636] text-sm">‹ Back</button>
+        )}
+        <h1 className={`text-center text-base font-medium text-[#3a3128] min-h-[44px] flex items-center justify-center ${openedForDay.current ? "flex-1 pr-11" : ""}`}>Trip notes</h1>
       </header>
 
       <main className="px-4 pt-4 max-w-xl mx-auto">
@@ -733,7 +747,7 @@ export default function NotesPage() {
             </section>
 
             {/* Asked once, after a first note: may others' trip stories use what this person says about places? */}
-            {settings && settings.storyUse === null && myCount > 0 && !storyLater && !settingsLate.current && (
+            {settings && settings.storyUse === null && myCount > 0 && hadNoteAtOpen.current === true && !storyLater && !settingsLate.current && (
               // (its own card with a heading, apart from the Saved line — under it, the question read as more of the
               // same and Ken answered it only after he went looking; Oct 2)
               <section className="mt-4 rounded-xl border-2 border-[#e8c98f] bg-[#fff8ec] p-3" aria-labelledby="story-q">

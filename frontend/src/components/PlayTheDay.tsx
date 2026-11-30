@@ -19,6 +19,8 @@ import PlaceGallery from "./PlaceGallery";
 /** A place's checked photos, in the order shown (the first, and each after it marked ok — at most six) */
 const shotsOf = (h: PlaceHit) => h.photos.map((p, n) => (n === 0 || p.ok ? n : -1)).filter((n) => n >= 0).slice(0, 6);
 import { lockScroll } from "../lib/scrollLock";
+// Nov 29 2026: the sunset says AM or PM as it is, not a hard-coded "PM"
+import { clockWords } from "../lib/sun";
 import { PHOTOS_CHANGED, useShowable, type TripPhoto } from "../lib/tripPhotos";
 
 export interface Moment {
@@ -265,7 +267,8 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
     return "Earlier today";
   };
   // (when it starts, her words: "1:30 PM" of "1:30 PM – 5:00 PM", "11:00" of "11:00–11:30 entry" — the name needs the room)
-  const startOf = (t: string) => t.replace(/\s*[–-].*$/, "");
+  // (a check-in's "from 3:00 PM" gives "3:00 PM": the cover read "5:40 AM to from 3:00 PM"; Nov 29 2026)
+  const startOf = (t: string) => t.replace(/\s*[–-].*$/, "").replace(/^from\s+/i, "");
   const timed = moments.filter((x) => x.time && x.start != null);
   // (only when the day's first and last moments have a time — a Backroads day timed only at its 8:30 meeting read
   // "Morning to 8:30 AM", as if it ended there)
@@ -414,7 +417,7 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
                 <button type="button" onClick={() => setFull((f) => !f)} className="pointer-events-auto inline-flex items-center min-h-[44px] min-w-[44px] pr-2 text-[15px] text-white underline underline-offset-4">{full ? "Less" : "More"}</button>
               )}
               {(cover?.notes || []).map((n) => <p key={n} className="text-[13px] mt-2 bg-[#fff8ec]/90 text-[#6a4512] rounded-lg px-2.5 py-1.5">{n}</p>)}
-              <p className="text-[14px] text-white/75 mt-2">{moments.length} moments{span ? ` · ${span}` : ""}{cover?.sunset != null ? ` · sunset about ${Math.floor(cover.sunset / 60) % 12 || 12}:${String(cover.sunset % 60).padStart(2, "0")} PM` : ""}</p>
+              <p className="text-[14px] text-white/75 mt-2">{moments.length} moments{span ? ` · ${span}` : ""}{cover?.sunset != null ? ` · sunset about ${clockWords(cover.sunset)}` : ""}</p>
               {/* (the city's photo credit comes worded: "Photo: Léonard Havet") */}
               {cover?.photo && (cover.photo.place || cover.photo.credit) && <p className="text-[11px] text-white/55 mt-1">{[cover.photo.place, cover.photo.credit].filter(Boolean).join(" · ")}</p>}
             </div>

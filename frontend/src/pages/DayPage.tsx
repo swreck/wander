@@ -51,7 +51,7 @@ import PictureViewer from "../components/PictureViewer";
 import AboutPlaceButton, { useLineAbout } from "../components/PlaceAbout";
 import { aboutLines, lineKey } from "../lib/placeAbout";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
-import { zoneWords, stillHomeOn, firstDayIn, dateIn, zoneOfDay } from "../lib/dayZone";
+import { zoneWords, stillHomeOn, firstDayIn, dateIn, zoneOfDay, offsetIso } from "../lib/dayZone";
 import { choicesOf, planMapHref, areaOf, TRAVEL, useLinePhotos, photoLineOf, photoQueryOf, placedRoute, choiceMapHref, airportDirectionsHref } from "../lib/linePlaces";
 import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
@@ -1333,6 +1333,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // The page's clock is the DAY's (its city's zone, else the trip's): one decision, every use below takes it. Only
   // travelerToday and the first-day loop above keep the trip-wide zone. Japan's cities carry no zone: same as before.
   const tripZone = zoneOfDay(days, date, tripWideZone);
+  // Nov 29 2026: the sunset is said on the day's own clock (Hué's 5:24 PM was read as 7:24 PM on Japan's); Tokyo stays 540
+  const dayOffsetMinutes = (() => { const o = offsetIso(tripZone, new Date(`${date}T12:00:00Z`)); return (o[0] === "-" ? -1 : 1) * (Number(o.slice(1, 3)) * 60 + Number(o.slice(4, 6))); })();
   const beforeTrip = now && !!first && today < first;
   const afterTrip = now && !!last && today > last;
   const day = days.find((d) => ymd(d.date) === date);
@@ -2844,7 +2846,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 playCover={{ summary: summariesByDay[date] ? v.say(summariesByDay[date]) : null, photo: bandPhoto?.src ? { src: bandPhoto.src, credit: bandPhoto.credit, place: bandPhoto.place } : null,
                   panel: panels[date] && !daySwapped ? { src: panels[date].url, label: `${v.Owners} map of the day` } : null,
                   photos: dayPhotos,
-                  sunset: forecastCity?.latitude != null && forecastCity?.longitude != null ? sunsetMinutes(forecastCity.latitude, forecastCity.longitude, date) : null,
+                  sunset: forecastCity?.latitude != null && forecastCity?.longitude != null ? sunsetMinutes(forecastCity.latitude, forecastCity.longitude, date, dayOffsetMinutes) : null,
                   rain: dayRain && (dayRain.wet?.length || dayRain.showers?.length) ? { wet: dayRain.wet || [], showers: dayRain.showers || [] } : null }}
                 playTomorrow={(() => {
                   // (straight into its Play when the next day has her plan; else its page)
@@ -2911,7 +2913,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 playWords={`${longDate(date)}${cityName ? ` · ${cityName}` : ""}`}
                 cover={{ summary: summariesByDay[date] ? v.say(summariesByDay[date]) : null, photo: bandPhoto?.src ? { src: bandPhoto.src, credit: bandPhoto.credit, place: bandPhoto.place } : null,
                   notes: dayPlay.notes, panel: panels[date] && !daySwapped ? { src: panels[date].url, label: `${v.Owners} map of the day` } : null, photos: dayPhotos, her: v.Her,
-                  sunset: forecastCity?.latitude != null && forecastCity?.longitude != null ? sunsetMinutes(forecastCity.latitude, forecastCity.longitude, date) : null,
+                  sunset: forecastCity?.latitude != null && forecastCity?.longitude != null ? sunsetMinutes(forecastCity.latitude, forecastCity.longitude, date, dayOffsetMinutes) : null,
                   rain: dayRain && (dayRain.wet?.length || dayRain.showers?.length) ? { wet: dayRain.wet || [], showers: dayRain.showers || [] } : null }}
                 nowAt={isToday ? tripNow : null}
                 playTomorrow={hasNext ? { date: tomorrowDate, words: `${shortDate(tomorrowDate)}${(() => { const c = trip?.cities.find((x) => x.id === days.find((d) => ymd(d.date) === tomorrowDate)?.cityId)?.name; return c ? ` · ${c}` : ""; })()}`, play: items.some((i) => ymd(i.date) === tomorrowDate) } : null} />
@@ -3406,14 +3408,22 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   if (theirs && !showTheirs && !nested && !highlight) {
     // A time on another clock, said on the day's own (day review, Oct 8: Julie & Andy's SFO take-off read "12:00 PM" below
     // Ken's 8:00 PM dinner on Japan's Oct 13 — that's Wed 4:00 AM in Japan)
-    const elsewhere = i.time && i.date && i.timeZone && i.timeZone !== tripZone
-      ? zonedMoment(i.date.slice(0, 10), toMin(i.time), i.timeZone).toLocaleString("en-US", { timeZone: tripZone, weekday: "short", hour: "numeric", minute: "2-digit" })
-      : null;
+    // Nov 29 2026, plan trips: the same hours from UTC as the day keeps its own clock with its zone words ("10:05 PM Thailand
+    // time"), no weekday; another offset is converted and says whose time it is (Dec 14 read "Tue 2:45 AM" with no zone)
+    const planMoment = v.plan && i.time && i.date && i.timeZone && i.timeZone !== tripZone ? zonedMoment(i.date.slice(0, 10), toMin(i.time), i.timeZone) : null;
+    const sameHours = !!planMoment && offsetIso(i.timeZone!, planMoment) === offsetIso(tripZone, planMoment);
+    const elsewhere = planMoment
+      ? sameHours
+        ? `${clock(i.time!)} ${zoneWords(i.timeZone!)}`
+        : `${planMoment.toLocaleString("en-US", { timeZone: tripZone, weekday: "short", hour: "numeric", minute: "2-digit" })} ${zoneWords(tripZone)}`
+      : i.time && i.date && i.timeZone && i.timeZone !== tripZone
+        ? zonedMoment(i.date.slice(0, 10), toMin(i.time), i.timeZone).toLocaleString("en-US", { timeZone: tripZone, weekday: "short", hour: "numeric", minute: "2-digit" })
+        : null;
     return (
       <Box id={`item-${i.id}`} className="rounded-xl border border-[#efe8dc] bg-white/60">
         {/* (one tap opens it all — not to a short line that needs a second; short lines, Oct 8) */}
         <button onClick={() => { setShowTheirs(true); setOpen(true); }} aria-expanded={false} className="w-full flex items-center gap-3 px-3 py-1 min-h-[44px] text-left">
-          <span className="w-16 shrink-0 text-right text-sm text-[#6b5d4a]">{elsewhere ?? (i.time ? keepClock(timeLabel(i, day)) : "")}</span>
+          <span className={`${planMoment ? "w-24 leading-tight" : "w-16"} shrink-0 text-right text-sm text-[#6b5d4a]`}>{elsewhere ?? (i.time ? keepClock(timeLabel(i, day)) : "")}</span>
           <span className="flex-1 min-w-0 text-sm text-[#6b5d4a] leading-snug">{theirsWho} · {itemTitle(i, stays, date)} ›</span>
         </button>
       </Box>
