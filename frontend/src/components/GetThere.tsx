@@ -6,6 +6,8 @@ import { isPlanTrip } from "../lib/planTrip";
 /** The country the screen is about (the day's city's). Japan, and no country at all, get a Train button; elsewhere there is
  *  Walk and Taxi (S3 fix 6). A screen that knows its country wraps its lines in this. */
 export const GetThereCountry = createContext<string | null>(null);
+/** A plan trip's day that is not today: the phone is in another city, so Maps only, never "Walk from where you are" (Nov 30 2026) */
+export const GetThereFar = createContext(false);
 
 /**
  * Walk, Train or Taxi to a place, from where the phone is, in Google Maps: the same three buttons wherever a line names
@@ -18,9 +20,10 @@ export default function GetThere({ href, name, dark = false, mapOnly = false, cl
   href: string | null | undefined; name: string; dark?: boolean; mapOnly?: boolean; className?: string;
 }) {
   const country = useContext(GetThereCountry);
+  const far = useContext(GetThereFar);
   if (!href) return null;
   const to = directionsHref(href);
-  if (!to || mapOnly) {
+  if (!to || mapOnly || far) {
     return (
       <a href={href} target="_blank" rel="noreferrer" aria-label={`${name} in Maps`}
         className={`inline-flex items-center min-h-[44px] text-sm underline underline-offset-2 ${dark ? "text-white" : "text-[#514636]"}`}>Maps ↗</a>

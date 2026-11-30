@@ -36,6 +36,8 @@ export interface GuideItem {
 export interface GuideStatus {
   /** (plan: built from a plan, not a sheet; planSources: a plan trip's source names; S2d) */
   current: { sourceName: string; importedAt: string; plan?: boolean; planSources?: string[] } | null;
+  /** This person's own days on the trip (YYYY-MM-DD), from the server; null or missing: the trip's own days */
+  mine?: { from: string | null; to: string | null } | null;
 }
 
 export type Stay = Accommodation & { checkInDate?: string | null; checkOutDate?: string | null; forWhom?: string | null };

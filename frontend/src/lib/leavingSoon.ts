@@ -12,8 +12,13 @@ import { ymd, isLanding, partiesOf } from "./guideDisplay";
 
 /** A party's own first day: its first flight or check-in in her Guide (Home's "You leave in N days" counts to it) */
 export function ownFirstDay(items: GuideItem[], party: string | null, tripFirst: string): string {
+  return ownFirstLine(items, party) || tripFirst;
+}
+
+/** The same day, or undefined when the party has no such line (or there is no party) */
+export function ownFirstLine(items: GuideItem[], party: string | null): string | undefined {
   const mine = party ? items.filter((i) => i.date && i.forWhom === party && ["flight", "checkin"].includes(i.kind) && !isLanding(i)) : [];
-  return mine.map((i) => ymd(i.date)).sort()[0] || tripFirst;
+  return mine.map((i) => ymd(i.date)).sort()[0] || undefined;
 }
 
 /** What starts that day for them: their flight (or, with none, their check-in) */

@@ -14,6 +14,8 @@ interface TripInfo {
   cityCount?: number;
   experienceCount?: number;
   dateRange?: string;
+  /** This person's own days, when they differ from the trip's */
+  myDateRange?: string | null;
   firstCityName?: string;
   /** Built from a plan, not a sheet (S2d) */
   plan?: boolean;
@@ -247,6 +249,7 @@ export default function JoinPage() {
           {(tripInfo.cityCount || tripInfo.experienceCount || tripInfo.dateRange) && (
             <div className="mb-6 px-4 py-3 bg-white rounded-lg border border-[#f0ece5] text-sm text-[#6b5d4a]">
               {tripInfo.dateRange && <p>{tripInfo.dateRange}</p>}
+              {tripInfo.myDateRange && <p>Your days: {tripInfo.myDateRange}</p>}
               {tripInfo.cityCount && tripInfo.cityCount > 0 && (
                 <p className="mt-0.5">
                   {tripInfo.cityCount} {tripInfo.cityCount === 1 ? "city" : "cities"}

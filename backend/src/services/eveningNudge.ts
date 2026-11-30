@@ -11,7 +11,7 @@
  */
 import prisma from "./db.js";
 import { sendToPhones } from "./push.js";
-import { onTheirDays } from "./abroad.js";
+import { onDays, resolveDays } from "./abroad.js";
 
 const sent = new Map<string, number>();   // `${travelerId}:${date}` → when (a restart in the window may send once more; the
                                           // notice's tag shows it once on the phone)
@@ -40,12 +40,17 @@ export async function nudgeNow(at = new Date()): Promise<{ to: string; date: str
     if (date < t.first || date >= t.last || min < 21 * 60 || min >= 23 * 60) continue;
     const members = await prisma.tripMember.findMany({ where: { tripId: t.id }, include: { traveler: { select: { id: true, displayName: true, pushSubscriptions: { select: { id: true } } } } } });
     const lines = await prisma.guideItem.findMany({ where: { tripId: t.id, date: new Date(`${date}T00:00:00Z`) }, select: { kind: true, time: true, forWhom: true, title: true } });
+    // (the trip's list of people, read once: it holds the days of those who joined by a link)
+    const roster = await prisma.tripPerson.findMany({ where: { tripId: t.id }, select: { name: true, abroadFrom: true, abroadTo: true } });
     for (const m of members) {
       const who = m.traveler;
       const key = `${who.id}:${date}`;
       if (!who.pushSubscriptions.length || sent.has(key)) continue;
-      // (not a day outside their days on the trip: it would reach a phone at home — TripMember.abroadFrom/abroadTo)
-      if (!onTheirDays(m, date)) continue;
+      // (not a day outside their days on the trip: it would reach a phone at home — their membership's days, else the list's)
+      const days = resolveDays(m, who.displayName, roster);
+      if (!onDays(days, date)) continue;
+      // (not on their own last day, as on the trip's last day above)
+      if (days.to && date >= days.to) continue;
       const first = who.displayName.split(/\s+/)[0];
       const mine = lines.filter((l) => named(l.forWhom, first));
       // (not a day they fly — a take-off or a landing that's theirs)

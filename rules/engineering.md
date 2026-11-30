@@ -16,21 +16,17 @@ is in the product."
 - Deploy path: (1) `npx tsx trip-data/session-tools/backup-prod.ts <label>` (Neon branch + JSON in
   ~/Documents/WanderBackups; keeps the 2 newest; Ken, Oct 10: "even 10 backups is more than I would expect");
   (2) schema change → `prisma db push` to production FIRST (preview: schema-diff-prod.mjs); (3) merge 2.0 → main only with
-  trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Dec 1 2026 Railway check): Railway
+  trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Jan 1 2027 Railway check): Railway
   auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
   (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
 - Never run delete-trip.ts, reimport.ts, clean-*, fix-* or final-cleanup scripts. Never commit trip-data/, *.xlsx,
   *.tmp.ts, or the April leftovers in backend/scripts/reimport.ts and package.json.
-- New Guide copy during the trip. Ken (Oct 2): "I want you prepared for a new copy anytime during the trip that Larisa
-  makes changes to the sheet by phone or iPad. When she does that, I need to download with my phone (only device) and
-  give to you over the long distance remote control from Japan to Mac." Procedure:
-  trip-data/session-tools/guide-update/README.md. Read every warning and
-  changed cell before prod; after prod, rewrite only the changed days' summaries and read each before publishing.
+- A new Guide copy during a trip: rules/guide-copy.md.
 
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 93 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
-  Mac's Postgres 17 (tests/local-db.ts copies production every 12 h; WANDER_TEST_DB=neon for a Neon branch). Never two runs at once, never edit backend src during a run. The `pg`
+  Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
   SELECT 1 warmup in tests/vitest-setup.ts stays. Vitest binds :3001, so local walks use :3004 / :5182.
 - Browser: Playwright on its own headless shell (trip-data/session-tools/playwright.prod.config.ts). Never
   `npx playwright install`. Every suite reads BASE; stop old preview servers first. Production walks skip Google's map
@@ -39,8 +35,8 @@ is in the product."
   --stub-scout unless testing Scout's words). Stop servers and previews when idle.
 - Data-changing behaviour gets chaos tests: normal, repeated, invalid or deleted ids, empty input, interaction with
   existing features. Scout tools above all.
-- Screens and plumbing are tested on synthetic data with Scout stubbed. Real Scout calls only check Scout's own answers:
-  exams, and 1–3 questions on a day a new Guide copy changed. Maps also need production data (read-only).
+- Screens and plumbing: synthetic data, Scout stubbed. A real Scout call only checks Scout's own answers (CLAUDE.md §4
+  Spending). Maps also need production data (read-only).
 - Timing bars: layout shift under 0.1, no freeze over 0.3 s at CPU 2×; time pages through gzip-serve.mjs.
 
 ## iPhone

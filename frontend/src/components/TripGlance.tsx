@@ -20,7 +20,8 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
-import { ownFirstDay } from "../lib/leavingSoon";
+import { ownFirstLine } from "../lib/leavingSoon";
+import { myDays } from "../lib/planScreens";
 import { savedCopy } from "../lib/tripNotes";
 import { sourcesData, savedSources, railAudience, legIsFor, isBookedTrain, colOf, twelveHour, sourceWordsFor, pickupProgress, untickedTickets, herTab, withTwelveHour, railNoteFor, type OtherSource, type Checklist, type RailRow } from "../lib/sources";
 import { checklistTitle, DifferLine, TicketWarnings } from "./RailSheet";
@@ -39,6 +40,7 @@ import {
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
+  doneThrough, todayInOrder, planTailIndex,
 } from "../lib/guideDisplay";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
@@ -83,7 +85,9 @@ function whose(i: GuideItem, me: string | null | undefined) {
   return isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`;
 }
 
-function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, next }: {
+function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, next, noTime = false }: {
+  /** a plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026) */
+  noTime?: boolean;
   /** the place's checked photo (the day page's own), small at the line's end — or, for Next, filling the box's right side
    *  (Oct 16: Ken, "50-100% further" toward the visual; it never moves the page as it comes) */
   photo?: PlaceHit | null; next?: boolean;
@@ -133,7 +137,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   const pick = opts.length ? picks?.find((c) => opts.some((o) => c.text === `${i.title}: ${o}`)) : undefined;
   const body = (
     <>
-      <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">
+      {!noTime && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">
         {timeLabel(i, day)}
         {/* A time on another clock says whose (round 8: Julie's Home showed "12:00 PM" for a San Francisco take-off) */}
         {/* …and on a phone still on home time, so does a Japan time (round 11: "Tomorrow · 3:00 PM · Land at
@@ -141,7 +145,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {tz && i.time && (i.timeZone && i.timeZone !== tz
           ? <span className="block text-xs text-[#6b5d4a]">{zoneWords(i.timeZone)}</span>
           : phoneIsElsewhere(tz) && <span className="block text-xs text-[#6b5d4a]">{zoneWords(tz)}</span>)}
-      </span>
+      </span>}
       <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : "text-[#3a3128]"}`}>
         {i.kind === "deadline" && <span className="font-medium">Deadline · </span>}
         {landingTitle(i, me, itemTitle(i, stays, date))}{pick ? ` — ${pick.text.slice(i.title.length + 2)}` : ""}
@@ -312,7 +316,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     const party = partyOf(data.items, me);
     // Your own first day: your first flight or check-in, when the Guide says whose they are (one rule with the
     // leaving-soon card's countdown — lib/leavingSoon.ts)
-    const myFirst = ownFirstDay(data.items, party, first);
+    // and the days the server says are theirs (a person who joins for part of the trip: from the list of people)
+    const own = myDays(data.status?.mine, first, last, ownFirstLine(data.items, party));
+    const myFirst = own.first;
     const on = (date: string) => sortDay(withCheckoutWho(data.items.filter((i) => ymd(i.date) === date && !["deadline", "stop", "weather", "block"].includes(i.kind) && !isPlanningNote(i) && !isFragmentTitle(i)), date, data.stays, data.items), tz);
     // Coming up — plus any that passed in the last day ("Passed"), so nobody wonders where one went
     // A passed one only when there's something it means for you (delight audit: Julie read "JUST PASSED · Free
@@ -343,7 +349,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         // free: Maruni Toryo and the potter; round 15)
         unowned: blocks.filter((b) => b.time && !said(b) && noOwner.has(b.id)) };
     };
-    return { first, last, tz, tripWide, myFirst, on, planOn, deadlinesAhead };
+    // (`last` is the person's own last day from here on; `first` stays the trip's)
+    return { first, last: own.last, joins: own.joins, tz, tripWide, myFirst, on, planOn, deadlinesAhead };
   }, [data, me, doneMarks, today]);
   // Where Home keeps the day's weather line, just under the trip's dates (Ken, Oct 13: "63‑74°F, rain 6%      Go to
   // today ›" there, one line) — drawn from here, so it shows exactly when the Today card does
@@ -364,7 +371,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       </section>
     );
   }
-  const { first, last, tz, tripWide, myFirst, on, planOn, deadlinesAhead } = view;
+  const { first, last, joins, tz, tripWide, myFirst, on, planOn, deadlinesAhead } = view;
 
   const card = "mb-4 rounded-xl bg-white border border-[#e0d8cc] p-4";
   // Japan's own date and time (for the others, when you're not there yet)
@@ -385,6 +392,13 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       const byDate = (a: GuideItem, b: GuideItem) => ymd(a.date).localeCompare(ymd(b.date));
       const land = data.items.filter((i) => isLanding(i) && i.forWhom === p && i.time && i.date).sort(byDate)[0];
       if (!land) continue;
+      // A landing is their arrival only when nothing of theirs comes before it: a party whose first flight in the plan is
+      // in the middle of the trip is already travelling (Nov 30 2026: on Dec 20, with Ken and Larisa five days into Hanoi,
+      // someone joining on the 25th read that a party of three with them in it "haven't left home yet — they're due to land
+      // at Tokyo Haneda", their Jan 2 flight on from Cambodia)
+      const members = p.split(/\s*(?:&|\band\b|,)\s*/i).filter(Boolean);
+      const hereBefore = data.stays.some((s) => s.checkInDate && ymd(s.checkInDate) < ymd(land.date) && members.some((m) => isFor({ forWhom: s.forWhom }, m)));
+      if (hereBefore) continue;
       const landsAt = zonedMoment(ymd(land.date), toMin(land.time), land.timeZone || tz);
       const airport = land.title.replace(/^Land at /i, "").split(" · ")[0];
       if (now >= landsAt.getTime()) {
@@ -398,7 +412,12 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           .filter((r) => r.date === landDate && isBookedTrain(r) && legIsFor(r, x.s, who, x.ownerParty, x.groupSize))
           .map((r) => colOf(r.cols, /^arrive/)).filter(Boolean));
         const lastArrive = arrivals.sort().pop();
-        const until = lastArrive ? zonedMoment(landDate, toMin(lastArrive.padStart(5, "0")), tz).getTime() : landsAt.getTime() + 3 * 3600_000;
+        // (…or all that day when they fly on from there and the plan holds no landing for that flight: after Seoul, Ken and
+        // Larisa's flight to Hanoi has a departure and nothing else, and "the others are in Hanoi" would come hours early)
+        const fliesOn = data.items.some((f) => f.kind === "flight" && !isLanding(f) && f.forWhom === p && f.time && f.date
+          && zonedMoment(ymd(f.date), toMin(f.time), f.timeZone || tz).getTime() > landsAt.getTime()
+          && zonedMoment(ymd(f.date), toMin(f.time), f.timeZone || tz).getTime() < landsAt.getTime() + 12 * 3600_000);
+        const until = lastArrive ? zonedMoment(landDate, toMin(lastArrive.padStart(5, "0")), tz).getTime() : fliesOn ? Infinity : landsAt.getTime() + 3 * 3600_000;
         if (now >= until) continue;
         const city = cityOn(landDate);
         const landed = landsAt.toLocaleString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
@@ -521,7 +540,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     // Your own trip: from your first day, the places you were (Andy joined in Tokyo on Oct 14 — "25 days · 8 places,
     // from Okayama" was the group's trip, not his; tester t5)
     const tripDays = data.days.map((d) => ymd(d.date)).filter((d) => d >= myFirst && d <= last);
-    const homeCity = data.days.find((d) => ymd(d.date) === first)?.city?.name;
+    // (the city the trip leaves from is the first day's only when no hotel of the trip is in it: Japan began in San
+    // Francisco. December begins in Hanoi, a place of the trip, and "3 places, from Hué" had dropped it; Nov 30 2026)
+    const firstDay = data.days.find((d) => ymd(d.date) === first);
+    const homeCity = firstDay && !data.stays.some((s) => s.cityId === firstDay.cityId) ? firstDay.city?.name : undefined;
     const places = Array.from(new Set([...data.days].filter((d) => ymd(d.date) >= myFirst && ymd(d.date) <= last)
       .sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)))
       .map((d) => d.city?.name).filter((n): n is string => !!n && n !== homeCity)));
@@ -554,11 +576,14 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     // Your own lines that day (your flight), not the others' plans for the same date
     const onFirst = on(myFirst);
     const ownFirst = onFirst.filter((i) => i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me));
-    const firstItems = groupStarted ? ownFirst : onFirst.filter((i) => isFor(i, me));
+    // (someone who joins on the list's day has no flight of their own here: the lines that name them, or everyone)
+    const firstItems = groupStarted && !joins ? ownFirst : onFirst.filter((i) => isFor(i, me));
     return (
       <section className={card}>
         <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
-          {groupStarted
+          {joins
+            ? (n === 1 ? "You join the trip tomorrow" : `You join the trip in ${n} days`)
+            : groupStarted
             ? (n === 1 ? "You leave tomorrow" : `You leave in ${n} days`)
             : (n === 1 ? "The trip starts tomorrow" : `The trip starts in ${n} days`)}
         </h2>
@@ -569,6 +594,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} />)}</ul>}
           <span className="inline-flex items-center min-h-[44px] text-sm text-[#514636]">See the day ›</span>
         </button>
+        {joins && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
         {groupStarted && today < first && (
           <p className="text-xs text-[#6b5d4a]">The trip itself starts {dayLabel(first)}.</p>
         )}
@@ -597,10 +623,13 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const homeToday = !!homeOnJapanDate(data.items, me, today, tz);
   const namedForMe = (i: GuideItem) => (!!i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me)) || namesMe(i.title, me);
   const mineToday = todays.filter((i) => isFor(i, me) && (!homeToday || namedForMe(i)));
+  const night = today < last ? myNight(nightOf(today, data.stays, data.items, tripWide, true), me) : null;
   const flight = mineToday.find((i) => i.kind === "flight" && !isLanding(i) && i.time);
   const plan = planOn(today);
   // Her own plan for getting to the airport replaces Wander's estimate
-  const herAirportPlan = plan.all.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title));
+  // (a plan trip: its own "Shuttle to the airport" line is the plan for getting there, Nov 30 2026)
+  const herAirportPlan = plan.all.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title))
+    || (v.plan && mineToday.some((i) => i.kind === "travel" && /airport/i.test(i.title)));
   const leave = flight && !herAirportPlan ? leaveForAirport(flight, cityOn(today)) : null;
   const flightAt = flight ? toMin(flight.time) : -1;
   // Right now, on the clock each time is on: Japan's for her Guide's lines, a flight's own for a flight from home.
@@ -618,7 +647,12 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const arrived = arrivedForTonight(todays, me, tripNow, lastArr)
     || (hereBy !== null && hereBy === lastArr && tripNow >= hereBy && !todays.some((i) => isLanding(i) && isFor(i, me)));
   const leftOnTrain = trainsOn(today).some((t) => depMin(t) < tripNow);
-  const gotHere = (i: GuideItem) => !i.time && ((i.kind === "checkout" && (arrived || leftOnTrain)) || (arrived && getsYouTo(i.title, cityOn(today) || "")));
+  // A plan trip's day has no clock: what is behind me is what doneThrough says from the order of the lines (Nov 30 2026)
+  const staysTonight = !!night && night.stays.length > 0 && !night.away.length;
+  const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight }) : new Set<string>();
+  const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
+  const gotHere = (i: GuideItem) => v.plan ? done.has(i.id)
+    : !i.time && ((i.kind === "checkout" && (arrived || leftOnTrain)) || (arrived && getsYouTo(i.title, cityOn(today) || "")));
   const nowFor = (i: { timeZone?: string | null }) => (i.timeZone && i.timeZone !== tz ? nowMinutesOn(today, i.timeZone) : tripNow);
   const flightNow = flight ? nowFor(flight) : tripNow;
   const showLeave = !!leave && flightNow < flightAt;
@@ -709,12 +743,12 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // plan" — Oct 10 re-audit: Julie's Oct 13 led with "In her Itinerary for today: “Nagoya to Tokyo”" above her own flight)
   const stillHome = homeToday;
   // (…unless it names you — "Julie & Andy depart SFO, Ken & Larisa arrive in Tokyo" is hers too; Sweep A)
-  const itineraryLines = todays.filter((i) => (!stillHome || namesMe(i.title, me)) && !gotHere(i) && !i.time && /itinerary/i.test(i.source) && (["plan", "tour", "note"].includes(i.kind) || /^(\w+\s)?day\s*\d+\s*-/i.test(i.title)) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && !/^see above\b/i.test(i.title));
+  // (a plan trip: none quoted — the plan's lines are ordinary rows, Nov 30 2026)
+  const itineraryLines = v.plan ? [] : todays.filter((i) => (!stillHome || namesMe(i.title, me)) && !gotHere(i) && !i.time && /itinerary/i.test(i.source) && (["plan", "tour", "note"].includes(i.kind) || /^(\w+\s)?day\s*\d+\s*-/i.test(i.title)) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && !/^see above\b/i.test(i.title));
   // A landing stays all day (round 8: at 6 PM Home had dropped it, leaving "After landing · Check in" hanging)
   // (a note beside a hotel in her Itinerary — a room type — stays on the day screen, not Home's short list)
   // (a "… interested?" question is moot on its own day — off Home's list; the day screen keeps it; delight audit)
   // (nor, in the evening, tonight's "check in from 3:00 PM" — Sweep A, Oct 27 at 8 PM it was Home's only line left)
-  const rest = todays.filter((i) => !gotHere(i) && !(i.kind === "checkin" && arrived && tripNow >= 18 * 60) &&!itineraryLines.includes(i) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && i !== next && i.kind !== "checkout" && !(showLeave && i === flight) && (!i.time || toMin(i.time) >= nowFor(i) || i.kind === "checkin" || isLanding(i)));
   // A pick among her choices shows on her plan's line, not again as its own row
   const inHerPlan = (g?: GuideItem) => !!g && g.kind !== "block" && plan.all.some((b) => saidAgain(b, g));
   // (…nor a plan given to Scout before her Guide had it, now her own line at that time naming the same place — Oct 27:
@@ -735,6 +769,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const onTrain = trainsOn(today).find(({ r }) => { const a = arriveMin(r); return departMin(r) < tripNow && a !== null && a > departMin(r) && tripNow < a; });
   const trainIsNext = !!nextTrain && (!next?.time || departMin(nextTrain.r) < toMin(next.time)) && !(nextPlan?.time && toMin(nextPlan.time) < departMin(nextTrain.r));
   const planIsNext = !trainIsNext && !!nextPlan && (!next?.time || toMin(nextPlan.time) < toMin(next.time));
+  // A plan trip with lines to do before its next timed line (Nov 30 2026): the separate Next box and the check-outs list are
+  // not drawn; the check-outs and the next timed line stay in the rows, in their place
+  const listNext = v.plan && T.lines.length > 0 && !trainIsNext && !planIsNext;
+  const rest = todays.filter((i) => !gotHere(i) && !(!v.plan && i.kind === "checkin" && arrived && tripNow >= 18 * 60) &&!itineraryLines.includes(i) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && (i !== next || listNext) && (i.kind !== "checkout" || listNext) && !(showLeave && i === flight) && (!i.time || toMin(i.time) >= nowFor(i) || i.kind === "checkin" || isLanding(i)));
   // Plans added in Wander sit in the day's time order with the Guide's lines
   type Row = { key: string; time: string | null; guide?: GuideItem; choice?: DayChoice; train?: { s: OtherSource; r: RailRow }; bits?: GuideItem[]; noGroup?: boolean };
   // (at the same hour, the line her other tab puts at another time goes after the one that agrees)
@@ -756,9 +794,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const rank = (r: Row) => (r.time ? 1 : r.guide && (["meal", "deadline"].includes(r.guide.kind) || theirs(r.guide)) ? 2 : 0);
   // Her Itinerary's short untimed lines for the day ("Osaka → Okayama", "Rikuro Cheesecake", "Shinkansen") share one
   // line, in her words — one row each pushed the landing off a small phone (round 12)
-  const itinBits = rest.filter((i) => !i.time && /^itinerary/i.test(i.source) && ["plan", "note", "train", "travel"].includes(i.kind)
+  const itinBits = v.plan ? [] : rest.filter((i) => !i.time && /^itinerary/i.test(i.source) && ["plan", "note", "train", "travel"].includes(i.kind)
     && !i.forWhom && !(i.detail || "").trim() && i.title.length <= 40);
-  const rows: Row[] = [
+  const rawRows: Row[] = [
     ...(itinBits.length > 1 ? [{ key: "itin-bits", time: null, bits: itinBits }] : []),
     ...rest.filter((i) => !(itinBits.length > 1 && itinBits.includes(i))).map((i) => ({ key: i.id, time: rowTime(i), guide: i })),
     ...planRows.map((b) => ({ key: b.id, time: b.time, guide: b })),
@@ -772,9 +810,25 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       .map(({ s, r }) => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
     // (her Guide's next line, when a plan added in Wander or a train took the Next spot, stays in the list)
     ...((planIsNext || trainIsNext) && next ? [{ key: next.id, time: next.kind === "block" ? next.time : rowTime(next), guide: next }] : []),
-  ].sort((a, b) => rank(a) - rank(b) || (a.time && b.time ? a.time.localeCompare(b.time) : 0)
+  ];
+  const rows: Row[] = v.plan ? inPlanOrder(rawRows) : rawRows.sort((a, b) => rank(a) - rank(b) || (a.time && b.time ? a.time.localeCompare(b.time) : 0)
     || (outvotedRow(a) ? 1 : 0) - (outvotedRow(b) ? 1 : 0)
     || (inHerPlan((b as Row).guide) ? 1 : 0) - (inHerPlan((a as Row).guide) ? 1 : 0));
+  // A plan trip's rows (Nov 30 2026): my lines in the order the plan gives them, then other people's; a plan added in Wander goes
+  // before the first later-timed line, else before the evening, else at the end
+  function inPlanOrder(list: Row[]): Row[] {
+    const at = (r: Row) => { const n = todays.indexOf(r.guide!); return n < 0 ? Infinity : n; };
+    const lines = list.filter((r) => r.guide);
+    const mine = lines.filter((r) => !theirs(r.guide)).sort((a, b) => at(a) - at(b));
+    const out = [...mine];
+    for (const r of list.filter((x) => !x.guide).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))) {
+      const later = r.time ? out.findIndex((m) => !!m.guide?.time && tripClockMinutes(m.guide, tz) > toMin(r.time)) : -1;
+      const g = out.filter((m) => m.guide);
+      const k = planTailIndex(g.map((m) => m.guide!));
+      out.splice(later >= 0 ? later : k < g.length ? out.indexOf(g[k]) : out.length, 0, r);
+    }
+    return [...out, ...lines.filter((r) => theirs(r.guide)).sort((a, b) => at(a) - at(b))];
+  }
   // A line of her plan still waiting for a pick is always shown, never folded into "and N more" (round 7:
   // at 9:00 nothing on Home said lunch needed deciding)
   const undecided = (r: Row) => !!r.guide && r.guide.kind === "block" && /(^|\n)Choice: /.test(r.guide.detail || "")
@@ -789,6 +843,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const gettingThere = (r: Row) => !!r.guide && /\b(transfer|taxi|car|shuttle|bus|van)\b/i.test(r.guide.title)
     && /\b(station|airport|KIX|Narita|Haneda|Itami)\b/i.test(r.guide.title);
   const shownRows = rows.filter((r, n) => n < 5 || undecided(r) || r.guide?.kind === "flight" || !!r.train || booked(r) || gettingThere(r));
+  // A plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026)
+  const timedBox = trainIsNext || planIsNext || !!unownedSoon || (!!next && !listNext && !(showLeave && next === flight) && !!next.time);
+  const noClock = v.plan && !timedBox && !shownRows.some((r) => !!(r.guide?.time || r.choice?.time || r.train));
+  const rowIndent = noClock ? "" : "ml-[5.5rem]";
   // "and N more ›" opens the day at the first line Home left out, not at the top of her plan
   const firstHidden = rows.find((r) => !shownRows.includes(r));
   // When lines Home always shows (a booking, a train) come after the ones it left out, "and N more" sits at the gap,
@@ -796,7 +854,6 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const gapBefore = firstHidden ? shownRows.find((r) => rows.indexOf(r) > rows.indexOf(firstHidden)) : undefined;
   const moreWords = `and ${rows.length - shownRows.length} more${gapBefore && firstHidden?.time ? ` from ${clock(firstHidden.time)}` : ""} ›`;
   const openHidden = () => navigate(`/day/${today}${firstHidden?.guide ? `#item-${firstHidden.guide.id}` : "#plan"}`);
-  const night = today < last ? myNight(nightOf(today, data.stays, data.items, tripWide, true), me) : null;
   const tomorrow = addDays(today, 1);
   // Whose clock a time is on, when it isn't the phone's (a take-off from home; Japan's, on a phone still at home)
   const zoneTag = (i: GuideItem) => (!i.time ? "" : i.timeZone && i.timeZone !== tz ? ` ${zoneWords(i.timeZone)}` : phoneIsElsewhere(tz) ? ` ${zoneWords(tz)}` : "");
@@ -917,7 +974,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           ) : null;
         })}
         {pickups.filter((p) => p.c.date === addDays(today, 1)).map((p) => pickupLink(p, "Tomorrow · "))}
-        {checkouts.length > 0 && next && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
+        {checkouts.length > 0 && next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
         {onTrain && (
           <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left mt-2 min-h-[44px] text-sm text-[#3a3128]">
             <span className="text-[#6b5d4a]">On the train now, by the schedule · </span>{colOf(onTrain.r.cols, /^train$/)} · {colOf(onTrain.r.cols, /^route$/)}
@@ -1013,7 +1070,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               </span>
             </button>
           </div>
-        ) : next && !(showLeave && next === flight) ? (
+        ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
             <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "Then" : "Next"}</p>
             <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} next /></ul>
@@ -1021,23 +1078,23 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (
           <p className="text-sm text-[#6b5d4a] mt-2">{v.Guide} has nothing set for today.</p>
         ) : null}
-        {checkouts.length > 0 && !next && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
+        {checkouts.length > 0 && !next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
         {/* Still at home on this Japan date: the rest of her day is the others' (round 11: Julie's Home listed
             "Nagoya to Tokyo" and "Maybe: Mashiko" under her flight with no names; the day screen says this) */}
         {rows.length > 0 && (() => {
           const out = homeOnJapanDate(data.items, me, today, tz);
           if (!out) return null;
           const gone = nowMinutesOn(ymd(out.date), out.timeZone!) >= toMin(out.time);
-          return <p className="text-xs text-[#6b5d4a] mt-2 ml-[5.5rem]">The rest is the others' plan. {gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
+          return <p className={`text-xs text-[#6b5d4a] mt-2 ${rowIndent}`}>The rest is the others' plan. {gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
         })()}
         {rows.length > 0 && (
           <ul className="mt-1">
             {shownRows.map((r) => <Fragment key={r.key}>
               {r === gapBefore && (
-                <li><button onClick={openHidden} className="min-h-[44px] ml-[5.5rem] text-sm text-[#514636] underline underline-offset-2">{moreWords}</button></li>
+                <li><button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button></li>
               )}
               {r.guide
-              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} />
+              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} />
               : r.bits ? (
                 <li key={r.key}>
                   <button onClick={() => openDay(today)} className="w-full text-left py-1.5 min-h-[44px] text-[13px] text-[#514636] leading-snug">
@@ -1047,7 +1104,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               ) : r.train ? (
                 <li key={r.key}>
                   <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
-                    <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{twelveHour(colOf(r.train.r.cols, /^depart/))}</span>
+                    {!noClock && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{twelveHour(colOf(r.train.r.cols, /^depart/))}</span>}
                     <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
                       {colOf(r.train.r.cols, /^train$/)} · {colOf(r.train.r.cols, /^route$/)}{colOf(r.train.r.cols, /^arrive/) ? ` · arrives ${twelveHour(colOf(r.train.r.cols, /^arrive/))}` : ""}
                       <span className="block text-xs text-[#6b5d4a] mt-0.5 [overflow-wrap:anywhere]">{[colOf(r.train.r.cols, /^car/), `from ${sourceWordsFor(r.train.s, me)}`].filter(Boolean).join(" · ")}</span>
@@ -1060,7 +1117,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                 </li>
               ) : (
                 <li key={r.key} className="flex gap-3 py-1.5">
-                  <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{r.choice!.time ? clock(r.choice!.time) : ""}</span>
+                  {!noClock && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{r.choice!.time ? clock(r.choice!.time) : ""}</span>}
                   <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
                     {r.choice!.text}
                     <span className="block text-xs text-[#6b5d4a] mt-0.5">Added in Wander by {r.choice!.addedBy === me ? "you" : r.choice!.addedBy}</span>
@@ -1070,7 +1127,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           </ul>
         )}
         {rows.length > shownRows.length && !gapBefore && (
-          <button onClick={openHidden} className="min-h-[44px] ml-[5.5rem] text-sm text-[#514636] underline underline-offset-2">{moreWords}</button>
+          <button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button>
         )}
         {todayDeadlines.length > 0 && (
           <ul className="mt-1">

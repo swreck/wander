@@ -1,6 +1,6 @@
 # Wander — how we work on it
 
-Where it differs from the global file it says so with [Overrides global: …]. Each rule has one home. This repo is PUBLIC: no ids,
+Where it differs from the global file it says so with [Overrides global: …]. This repo is PUBLIC: no ids,
 links, keys, booking codes or people's personal details here. Those live in trip-data/ (git-ignored) or private memory. After a compaction or /clear, read trip-data/HANDOFF.md's CURRENT block first.
 
 @rules/engineering.md
@@ -25,7 +25,7 @@ caused a problem". They carry iPhone 16 or later. Ken (Oct 3): "pretty sure all 
 
 Her sheet is the master. Wander reads it and never changes it. Ken (Oct 2): "The ONLY reason for non-live connections
 is the danger of you changing something or deleting something or destroying something she created."
-- Never reach her online Google Sheet. Ken's words for it: "never reach her online sheet". Read only the snapshot
+- Ken: "never reach her online sheet". Read only the snapshot
   copies Ken exports into trip-data/. Changing that is Ken's call alone.
 - Her view-only share links (Apple Maps guides, her Google map) may be read; say so first. Ken's own rail sheet is
   read live, read-only.
@@ -61,8 +61,7 @@ faithfulness at its core.' This optimization would be clear to a human."
   different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
   which her cell ends "— DONE", on the train home from Mashiko): "You don't change her sheet. You add value to it. So
-  if it is done or out of date, you don't show it" · "Just don't show it in wander". (Claude) Hiding what's done or
-  past is Wander's job, never a change to her sheet.
+  if it is done or out of date, you don't show it" · "Just don't show it in wander".
 - Before asking Ken about her sheet, read the cell. Ken (Oct 10): "There is no lt. why do you keep asking?" ("LT
   actions" is a heading in her Actions tab.)
 - Personal information. Ken (Oct 4): "unless the info passes through the vault in a safe way, Wander should not surprise
@@ -81,12 +80,15 @@ has seen.
   sure the source button goes to the right tab and right cells… a button to open it". Recorded at answer time.
 - "What's near me?". Ken (Oct 11): "the two closest places that attracted Larisa are X about 4 blocks from you and Y a
   1.5 mile walk in the direction of your hotel". Her pins first, blocks and miles, direction; straight-line only.
-- Exams are written from her text before building, never from Wander's output. Rerun the exams a change can affect
-  after any change to the reader, Scout's context or its prompt. Read every answer word for word. When Scout passes
+- Exams are written from her text before building, never from Wander's output; a change to the reader,
+  Scout's context or its prompt reruns those it can affect. Read every answer word for word. When Scout passes
   one, write a harder one. An honesty failure is a blocker.
 - Spending. Ken (Sep 29): "use api when needed. Use synthetic Prisma data when checking bugs or plumbing or user
-  interface." Name the exams and the rough question count before a run; each question once; full runs only before a
-  deploy; stop at once if Ken raises cost.
+  interface." Ken (Nov 30): "Don't rack up api charges without asking, personally when you test scout. When ready to
+  test scout, devise a set of questions, pre define a good answer, ask them in authentic clean fresh way, snd
+  evaluate. My first recommendation is a set of 25 questions arranged as five each what, where, when, why, and how
+  questions designed around actual real time traveling human use case requirements. Improve on this plan to have
+  confidence in scout and frugal use of models and api." (Claude) No paid Scout call without his yes.
 - Voice: a Backroads guide, knowledgeable and warm. Ken (Apr) on those guides: "some of the best employees in any job
   I've ever seen." The test: would a world-class trip guide say this, in this tone, at this moment?
 
@@ -113,8 +115,7 @@ read it before writing or auditing words people see.
   expert agent so you have a fresh opinion to discuss the order and layout of each day page and build it. Continue"
 - Trip notes are kept word for word, the original always kept. Ken (Oct 1) called notes and summaries "a major topic
   for me". Ken (Oct 8): "I like notes function. It will become source info for an ai assisted summary later. I'm sure I
-  want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note. The
-  summaries design is in memory (project_trip_notes_and_summaries).
+  want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
 - Invitations live inside Wander. Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away."
 - Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
   not use kanji. But in this case (and possibly future ones) the purpose is finding something on a Japanese device."
@@ -139,6 +140,10 @@ read it before writing or auditing words people see.
 - Old April trips are placeholders. Ken (Sep 27): "No need to worry about keeping existing data in Wander. No one is
   using the old version. That data was placeholder data to learn how to create an effective Wander."
 - The design standard. Ken (Apr): "UX for non-technical users resulting in delight without having to be trained".
+  Ken (Nov 30 2026): "General guideline: always optimize between the needed content but not being busy, crowded,
+  overwhelming in UI. The home page is a good place to build that visual vocabulary. What do people need? When? How
+  often? In what order? These are questions you should be asking as you design.  In parallel, Images help and inspire
+  and bring joy to most people." (Claude) Each screen answers those four before it's built.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 
@@ -160,7 +165,7 @@ me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.
 - SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
   when I listed it as a choice: "yes. Always! Should not need my approval!" (Claude) Kept current every batch.
 - After any behaviour change, a dated entry at the TOP of CHANGELOG.md: what changed, where in the UI, which SPEC
-  sections, and "SPEC UPDATE NEEDED" if behaviour now differs from SPEC. Never rewrite old entries.
+  sections. Never rewrite old entries.
 - Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now only for
   Wander's own additions. When a UI action changes Wander-owned data, Scout gets a matching
   tool (definition, executeTool case, numbered prompt rule), and the reverse. Never for Guide-derived data.

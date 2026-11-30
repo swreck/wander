@@ -31,6 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, connectionsAfter, flightRoute, flightService, landsSameDay,
+  doneThrough, todayInOrder, planTailIndex,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -44,6 +45,7 @@ import { hoursWords } from "../lib/placeHours";
 import { sunsetMinutes } from "../lib/sun";
 import { savedDayForecast, dayForecastFor } from "../lib/forecast";
 import DayPhotos from "../components/DayPhotos";
+import DayNotes from "../components/DayNotes";
 import { photosOf, savedPhotos, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import { daySummaries, savedDaySummaries } from "../lib/daySummaries";
 import { sheetLinks, savedSheetLinks, type SheetLinks } from "../lib/sheetLinks";
@@ -971,8 +973,8 @@ import { isPlanTrip } from "../lib/planTrip";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
 import { holdKeyboard } from "../lib/keyboardHold";
-import GetThere, { GetThereCountry } from "../components/GetThere";
-import { emptyDayLine, startWords } from "../lib/planScreens";
+import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 
 
 /**
@@ -1320,7 +1322,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // first day is the date on your first flight (S3 fix 4). One function, tested (lib/guideDisplay myFirstDay).
   const mine1st = myFirstDay(items, me, tripFirst, tripWideZone);
   const myStart = mine1st.myStart;
-  const first = now ? mine1st.first : tripFirst;
+  // (and the days the server says are yours: someone who joins for part of the trip starts on the list's day and ends
+  // on their own last day. A plain function, called here with the rest: no hook below an early return)
+  const own = myDays(status?.mine, tripFirst, last, mine1st.myTripStart);
+  const first = now ? own.first : tripFirst;
+  const myLast = now ? own.last : last;
   // The day you leave home, for "You leave tomorrow" (a home date, not the Japan date you arrive on)
   // (always your own flight's day when her Guide has one — round 12: Ken & Larisa fly on the trip's first day, which
   // fell back to their first Japan day, so Now said "You leave tomorrow" on the morning they flew)
@@ -1329,14 +1335,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // arrive before the trip's dates, and "after an empty last day" made the date blank (a crash)
   // A mangled day link (/day/now, a truncated paste) opens today rather than breaking the screen
   const validParam = /^\d{4}-\d{2}-\d{2}$/.test(dateParam || "") && !isNaN(Date.parse(`${dateParam}T00:00:00Z`)) ? dateParam : null;
-  const date = !now ? (validParam || today) : !first || !last ? today : today < first ? first : today > last ? last : today;
+  const date = !now ? (validParam || today) : !first || !last ? today : today < first ? first : today > myLast ? myLast : today;
   // The page's clock is the DAY's (its city's zone, else the trip's): one decision, every use below takes it. Only
   // travelerToday and the first-day loop above keep the trip-wide zone. Japan's cities carry no zone: same as before.
   const tripZone = zoneOfDay(days, date, tripWideZone);
   // Nov 29 2026: the sunset is said on the day's own clock (Hué's 5:24 PM was read as 7:24 PM on Japan's); Tokyo stays 540
   const dayOffsetMinutes = (() => { const o = offsetIso(tripZone, new Date(`${date}T12:00:00Z`)); return (o[0] === "-" ? -1 : 1) * (Number(o.slice(1, 3)) * 60 + Number(o.slice(4, 6))); })();
   const beforeTrip = now && !!first && today < first;
-  const afterTrip = now && !!last && today > last;
+  const afterTrip = now && !!last && today > myLast;
   const day = days.find((d) => ymd(d.date) === date);
 
   // Same-day plans added in Wander for this date
@@ -1674,7 +1680,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // the airport (Wander's estimate), then what's next — the Guide's or a plan added in Wander
   const myFlight = dayItems.find((i) => i.kind === "flight" && !isLanding(i) && i.time && isFor(i, me));
   // Her own plan for getting to the airport (the Haruka, a transfer) replaces Wander's estimate
-  const herAirportPlan = planBlocks.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title));
+  // (a plan trip: its own "Shuttle to the airport" line is the plan for getting there, Nov 30 2026)
+  const herAirportPlan = planBlocks.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title))
+    || (v.plan && dayItems.some((i) => i.kind === "travel" && isFor(i, me) && /airport/i.test(i.title)));
   const leave = isToday && myFlight && !herAirportPlan ? leaveForAirport(myFlight, cityName) : null;
   const flightAt = myFlight?.time ? toMin(myFlight.time) : null;
   // Right now, on the clock each time is on: Japan's for her Guide's lines, a flight's own for a flight from home.
@@ -1844,6 +1852,24 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const herNextMin = nextIsChoice && upcomingChoice?.time ? toMin(upcomingChoice.time) : upcoming?.time ? toMin(upcoming.time) : null;
   const trainFirst = !!riding || !!trainImminent || !!legBeforeTrain || herNextMin === null || (nextBookedDep !== null && nextBookedDep <= herNextMin);
   const myTonight = myNight(night, me);
+  // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
+  // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
+  const staysTonight = myTonight.stays.length > 0 && !myTonight.away.length;
+  const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight }) : new Set<string>();
+  const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
+  const guidedNoClock = v.plan && day?.dayType === "guided" && dayItems.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
+  // The part of today I have not reached: the lines after the last ride before my check-in are in another place
+  const notThere = (() => {
+    if (!v.plan || !isToday) return null;
+    const mine = dayItems.filter((i) => isFor(i, me));
+    const ciAt = mine.findIndex((i) => i.kind === "checkin" && !done.has(i.id));
+    if (ciAt < 0) return null;
+    let rideAt = -1;
+    mine.slice(0, ciAt).forEach((i, n) => { if (["flight", "train", "travel"].includes(i.kind)) rideAt = n; });
+    return rideAt < 0 ? null : { ride: mine[rideAt], ci: mine[ciAt] };
+  })();
+  const farIds = new Set<string>();
+  if (notThere) { const from = dayItems.indexOf(notThere.ride); dayItems.forEach((i, n) => { if (n > from) farIds.add(i.id); }); }
   // "The hotel" in her plan: tonight's one stay for you, or unknown
   const tonightHotel = myTonight.stays.length === 1 ? stayMapsQuery(myTonight.stays[0].stay, cityOf(myTonight.stays[0].stay.cityId), countryOf(myTonight.stays[0].stay.cityId)) : null;
   // (Next's own lines' photos — the same checked ones the day's list finds, each looked up by its own LinePhotos: a hook
@@ -2003,7 +2029,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const firstTimed = shown.findIndex((i) => !!i.time);
     const lead = landing === planOpener ? openerLines.filter((i) => shown.includes(i))
       : landing && firstTimed > 0 ? shown.slice(0, firstTimed).filter((i) => i.kind !== "checkout") : [];
-    const lines = lead.length ? shown.filter((i) => !lead.includes(i)).flatMap((i) => (i === landing ? [i, ...lead] : [i])) : shown;
+    // (a plan trip's day is already in order: nothing is reshuffled, Nov 30 2026)
+    const lines = !v.plan && lead.length ? shown.filter((i) => !lead.includes(i)).flatMap((i) => (i === landing ? [i, ...lead] : [i])) : shown;
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
@@ -2087,6 +2114,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   })();
   const pastLine = (i: GuideItem) => isToday && !!i.time && nowLine?.key !== `item-${i.id}`
     && (i.endTime ? toMin(i.endTime) : tripClockMinutes(i, tripZone)) < tripNow && tripClockMinutes(i, tripZone) < (nowLine?.at ?? Infinity);
+  // The compact card for a line: the day's list and Next's "Today, in order" draw it the same way (Nov 30 2026)
+  // (a plan trip's list with no time on any row: the cards leave out the time column, so each mark sits at the card's edge)
+  const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
+  const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact
+    photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
+    autoOpen={nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow) : null}
+    doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
   // Where her Guide has a train at another time: with the train on other days (today it's said at the top)
   const differsFor = (x: { s: OtherSource; r: RailRow }) => (isToday ? [] : x.s.differs.filter((d) => d.date === date && d.row === x.r.row));
@@ -2140,7 +2175,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Itinerary's untimed line only when nothing has a time.
   const tomorrowDate = addDays(date, 1);
   const tomorrowLead = (() => {
-    if (!(now && isToday && !upcomingGuide && !upcomingChoice && date < last)) return null;
+    if (!(now && isToday && !upcomingGuide && !upcomingChoice && date < myLast)) return null;
     const guide = leadItem(sortDay(items.filter((i) => ymd(i.date) === tomorrowDate && !["deadline", "stop", "weather", "block"].includes(i.kind) && isFor(i, me) && !isPlanningNote(i) && !isFragment(i))));
     const at = (i: GuideItem) => tripClockMinutes(i, tripZone);
     const plan = items.filter((b) => b.kind === "block" && ymd(b.date) === tomorrowDate && !!b.time && (isFor(b, me) || !b.forWhom)).sort((a, b) => at(a) - at(b))[0];
@@ -2157,6 +2192,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   })();
   const tomorrowFirst = tomorrowLead?.item || null;
   const tomorrowTrain = tomorrowLead?.train || null;
+  // Tonight's card on a plan trip (Nov 30 2026): "Tomorrow" waits for the evening while today's lines are still listed, and a
+  // card with nothing inside it is not drawn. On a trip read from a sheet all three are always true.
+  const showTomorrow = !v.plan || tripNow >= 18 * 60 || T.lines.length === 0;
+  const tonightHasBody = !!myTonight.away[0] || myTonight.stays.length === 1 || !!(myFlight && flightAt !== null && flightNow >= flightAt) || T.lines.length === 0;
   // Ken's samples for this day (S2c) — made here, where the page is DRAWN, after everything above and feeding nothing: not on Next
   // (it is the now-line's page), the summary only when the day has none of its own
   const sampleLines = !now && samples.length ? sampleLinesFor(samples, date, tripZone) : [];
@@ -2164,6 +2203,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
 
   return (
     <GetThereCountry.Provider value={bandCity?.country ?? null}>
+    <GetThereFar.Provider value={v.plan && !isToday}>
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-32">
       {/* Header: where you are, how to get back, and the neighbouring days */}
       <header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
@@ -2333,7 +2373,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 {first !== tripFirst && leaveDay === today && (() => {
                   const out = items.find((i) => i.kind === "flight" && !isLanding(i) && i.time && ymd(i.date) === today && isFor(i, me));
                   return !!out && nowMinutesOn(today, out.timeZone || tripZone) >= toMin(out.time!);
-                })() ? "You should be on your way" : <>{startWords(first, tripFirst, leaveDay, today)}</>}. Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.
+                })() ? "You should be on your way" : <>{startWords(first, tripFirst, leaveDay, today, now && own.joins)}</>}. Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.{now && own.joins ? " Your flights aren't in Wander." : ""}
               </p>
             )}
             {/* A plan trip's first day is the day you fly: before the trip, Next shows that flight (S3d: it read "Here's
@@ -2352,7 +2392,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               );
             })()}
             {afterTrip && (
-              <p className="text-sm text-[#6b5d4a] mb-3">Welcome home. Here's the last day of the trip.{" "}
+              <p className="text-sm text-[#6b5d4a] mb-3">Welcome home. Here's {myLast !== last ? "your last day" : "the last day of the trip"}.{" "}
                 <button type="button" onClick={() => navigate("/story")} className="min-h-[44px] text-[#514636] underline underline-offset-2">The story of the trip ›</button>
               </p>
             )}
@@ -2680,11 +2720,19 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 </div>
               );
             })()}
+            {/* A plan trip's day has no clock: the lines still ahead, in the order they are lived (Nov 30 2026) */}
+            {now && T.lines.length > 0 && (
+              <section className="mb-3">
+                <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">Today, in order</h2>
+                <ol className="space-y-2">{T.lines.map((i) => card(i, !T.lines.some((x) => !!x.time)))}</ol>
+                {guidedNoClock && <p className="text-xs text-[#6b5d4a] mt-2 mb-3">Backroads sets the times.</p>}
+              </section>
+            )}
             {now && isToday && (nextIsChoice ? upcomingChoice : upcoming) && !(leave && !nextIsChoice && upcoming === myFlight) && (() => {
               if (nextIsChoice && upcomingChoice) {
                 return (
                   <div className="mb-3 rounded-xl bg-[#514636] text-white p-4">
-                    <p className="text-xs uppercase tracking-wide text-white/70">Next · {inWords(toMin(upcomingChoice.time!) - tripNow)}</p>
+                    <p className="text-xs uppercase tracking-wide text-white/70">{T.lines.length > 0 ? "Then" : "Next"} · {inWords(toMin(upcomingChoice.time!) - tripNow)}</p>
                     <p className="text-lg leading-snug mt-1">{clock(upcomingChoice.time)} · {upcomingChoice.text}</p>
                     <p className="text-sm text-white/80 mt-1">Added in Wander by {upcomingChoice.addedBy === me ? "you" : upcomingChoice.addedBy}</p>
                   </div>
@@ -2704,8 +2752,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const sameTrain = u.time ? otherSources.flatMap((s) => s.differs.filter((d) => d.date === date && d.guideSays === (u.endTime ? `${twelveHour(u.time!)}–${twelveHour(u.endTime)}` : twelveHour(u.time!)))) : [];
               if (sameTrain.length) return null;
               return (
-                <div className={`mb-3 rounded-xl text-white ${unownedSoon ? "bg-[#7a6d5c] p-3" : "bg-[#514636] p-4"}`}>
-                  <p className="text-xs uppercase tracking-wide text-white/70">{unownedSoon ? "Then" : "Next"} · {inWords(toMin(u.time!) - nowFor(u))}</p>
+                <div className={`mb-3 rounded-xl text-white ${unownedSoon || T.lines.length > 0 ? "bg-[#7a6d5c] p-3" : "bg-[#514636] p-4"}`}>
+                  <p className="text-xs uppercase tracking-wide text-white/70">{unownedSoon || T.lines.length > 0 ? "Then" : "Next"} · {inWords(toMin(u.time!) - nowFor(u))}</p>
                   <p className="text-lg leading-snug mt-1">{u.kind === "block" ? timeLabel(u) : clock(u.time)} · {itemTitle(u, stays, date)}{pickOpt ? ` — ${pickOpt.name}` : ""}</p>
                   {u.kind === "block" && !pickOpt && <LinePhotos tripId={tripId} cityId={bandCity?.id} block={u} ctx={lineCtx} dark />}
                   {/* (a booking, a meal, a tour: its own checked photo, as the day's list has it — Ken, Oct 18: "Next page
@@ -2771,7 +2819,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               <NextStops tripId={tripId} cityId={bandCity?.id ?? null} head={`Today with ${docDay.from}, in their order`}
                 stops={dayPlay.stops.flatMap((id) => { const m = dayPlay.moments.find((x) => x.id === id); const p = dayPlay.places[id]; return m && p ? [{ id, title: m.title, query: p.query, line: p.line }] : []; })} />
             )}
-            {now && isToday && !upcomingGuide && !upcomingChoice && !(leave && flightAt !== null && flightNow < flightAt) && (
+            {now && isToday && !upcomingGuide && !upcomingChoice && !(leave && flightAt !== null && flightNow < flightAt) && (tonightHasBody || (showTomorrow && !!(tomorrowTrain || tomorrowFirst))) && (
               <div className="mb-3 rounded-xl bg-white border border-[#e0d8cc] p-3">
                 {/* Nothing timed is left: where you're headed tonight (just landed? the hotel, with Maps) */}
                 {myTonight.away[0] ? (
@@ -2785,7 +2833,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     </p>
                     {/* (the hotel's own checked photo — Ken, Oct 18: "Next page should have pictures") */}
                     {tripId && <ItemPhoto tripId={tripId} cityId={myTonight.stays[0].stay.cityId ?? null} query={stayMapsQuery(myTonight.stays[0].stay, cityOf(myTonight.stays[0].stay.cityId), countryOf(myTonight.stays[0].stay.cityId))} line={`Tonight's hotel: ${myTonight.stays[0].stay.name}`} title={myTonight.stays[0].stay.name} time={null} />}
-                    <GetThere href={mapsLink(stayMapsQuery(myTonight.stays[0].stay, cityOf(myTonight.stays[0].stay.cityId), countryOf(myTonight.stays[0].stay.cityId)))} name={myTonight.stays[0].stay.name} />
+                    <GetThere href={mapsLink(stayMapsQuery(myTonight.stays[0].stay, cityOf(myTonight.stays[0].stay.cityId), countryOf(myTonight.stays[0].stay.cityId)))} name={myTonight.stays[0].stay.name} mapOnly={!!notThere} />
                   </>
                 ) : myFlight && flightAt !== null && flightNow >= flightAt ? (() => {
                   // The flight has left: say so, and when it lands — and once it should have landed, say that (at
@@ -2801,16 +2849,16 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       {date === last && <p className="text-sm text-[#514636] mt-1">{landed ? "Welcome home." : "Safe travels home."}</p>}
                     </>
                   );
-                })() : (
+                })() : T.lines.length === 0 ? (
                   <p className="text-sm text-[#6b5d4a]">Nothing more with a time today.</p>
-                )}
-                {tomorrowTrain && (
+                ) : null}
+                {showTomorrow && tomorrowTrain && (
                   <button onClick={() => navigate(`/day/${tomorrowDate}#trains`)} className="w-full text-left min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {twelveHour(colOf(tomorrowTrain.cols, /^depart/))}{phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · {colOf(tomorrowTrain.cols, /^train$/)} · {colOf(tomorrowTrain.cols, /^route$/)} ›
                   </button>
                 )}
-                {tomorrowFirst && (
+                {showTomorrow && tomorrowFirst && (
                   <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
@@ -2946,11 +2994,6 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // One timeline (round 13: Oct 6 read "Osaka → Okayama… Rikuro Cheesecake… Shinkansen" above the 2:50 PM
                   // landing, and the booked 6:17 PM NOZOMI 77 sat at the bottom under Trains): your booked trains join the
                   // timed lines at their times — each opens its full card in Trains — and lines her Guide gives no time say so
-                  const card = (i: GuideItem) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact
-                    photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null}
-                    autoOpen={nowLine?.key === `item-${i.id}`} past={pastLine(i)}
-                    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow) : null}
-                    doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} />;
                   // (on a day with her plan, a train her plan names sits under that line; any other joins here at its time)
                   const trains = timelineTrains;
                   const dep = (r: RailRow) => tripClockMinutes({ time: colOf(r.cols, /^depart/).padStart(5, "0") } as GuideItem, tripZone);
@@ -2961,7 +3004,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // review, Oct 4 (Ken: "itinerary in order"): Oct 6 read "Osaka → Okayama, Rikuro, Shinkansen" above the
                   // 2:50 PM landing, and the airport train only under Trains, two screens down.
                   const landing = landingInList ? myLanding! : planOpener;
-                  const afterLanding = !landing ? [] : landing === planOpener ? openerLines : lead;
+                  // (a plan trip's day is already in order from sortDay: nothing is reshuffled here, Nov 30 2026)
+                  const afterLanding = v.plan || !landing ? [] : landing === planOpener ? openerLines : lead;
                   const inOrder = afterLanding.length
                     ? listItems.filter((i) => !afterLanding.includes(i)).flatMap((i) => (i === landing ? [i, ...afterLanding] : [i]))
                     : listItems;
@@ -2987,7 +3031,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   const order = inOrder.filter((i) => !placedLines.has(i));
                   const restLead = lead.filter((i) => !placedLines.has(i));
                   const timedAt = order.findIndex((i) => !!i.time);
-                  const out: ReactNode[] = [];
+                  // (a guided day has no clock: said once, above the lines)
+                  const out: ReactNode[] = guidedNoClock ? [<li key="sets-times" className="text-xs text-[#6b5d4a]">Backroads sets the times.</li>] : [];
                   let t = 0;
                   const sorted = sortedRail;
                   // Plans added in Wander with a time, at their time among the day's lines and trains (on a day with her
@@ -3017,13 +3062,15 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     (legsAfter.get(railKey(x)) || []).forEach(pushLeg);
                   };
                   order.forEach((i, n) => {
-                    if (n === timedAt && !afterLanding.length && restLead.length) out.push(<li key="untimed-note" className="text-xs text-[#6b5d4a] -mt-1">The lines above have no time in {v.guide}; by the clock:</li>);
+                    if (!v.plan && n === timedAt && !afterLanding.length && restLead.length) out.push(<li key="untimed-note" className="text-xs text-[#6b5d4a] -mt-1">The lines above have no time in {v.guide}; by the clock:</li>);
                     // (a check-out comes before the day's trains — round 13: Oct 8 read "10:26 AM NOZOMI 9" above "by 12:00
                     // PM Check out"; and the untimed evening lines after the timed ones wait until every train is said —
                     // Oct 14 put Ippudo Ramen above Ken & Larisa's 4:58 PM train back)
                     // (a deadline with no time waits for every train too — Oct 10 audit: Oct 11, with none of her lines
                     // timed, read check-out, the 11:59 PM free-cancellation, a to-do, then the 10:36 AM NOZOMI)
-                    const eveningUntimed = !i.time && !afterLanding.includes(i) && (i.kind === "deadline" || (timedAt >= 0 && n > timedAt));
+                    // (a plan trip: the evening starts where the plan's own evening starts, so a plan added in Wander lands before the tour's lines that follow the meeting)
+                    const eveningUntimed = v.plan ? !i.time && (i.kind === "deadline" || n >= planTailIndex(order))
+                      : !i.time && !afterLanding.includes(i) && (i.kind === "deadline" || (timedAt >= 0 && n > timedAt));
                     while (t < sorted.length && i.kind !== "checkout" && (eveningUntimed || (i.time && dep(sorted[t].r) < tripClockMinutes(i, tripZone)))) pushTrain();
                     if (i.time) flushBoth(tripClockMinutes(i, tripZone));
                     else if (eveningUntimed) { flushOwn(Infinity); flushSamples(NO_TIME); }
@@ -3036,6 +3083,18 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // Behind you once you've reached tonight's place (Ken, Oct 10: "when I tapped on next, you would know that I
                   // was already in Hakata at the hotel, and so … it would not tell me we were taking a local train to Hakata"):
                   // the check-out and the lines with no time that only got you here fold into one quiet "Earlier today" row
+                  // A plan trip: what is behind me is what doneThrough says, nothing else is guessed (Nov 30 2026)
+                  if (v.plan) {
+                    const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
+                    const doneLines = listItems.filter((i) => done.has(i.id));
+                    if (!doneLines.length) return out;
+                    const doneKeys = new Set(doneLines.map((i) => i.id));
+                    const noClockLeft = guidedNoClock && listItems.some((i) => !done.has(i.id) && !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
+                    const names = doneLines.map((i) => itemTitle(i, stays, date));
+                    return foldRow(names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join("; "),
+                      out.filter((n) => doneKeys.has(keyOf(n))),
+                      out.filter((n) => !doneKeys.has(keyOf(n)) && (keyOf(n) !== "sets-times" || noClockLeft)));
+                  }
                   const lastArr = railMine.filter(({ r }) => isBookedTrain(r)).map(({ r }) => railMin(colOf(r.cols, /^arrive/))).filter((m): m is number => m !== null).sort((a, b) => b - a)[0] ?? null;
                   // (…or once the booked train that brings you here has arrived; and the check-out, once your first booked
                   // train has left — Sweep B: at 2:30 PM on Oct 11, in Nagoya since 1:55, the Hakata check-out was still ahead)
@@ -3064,16 +3123,19 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   const rest = out.filter((n) => !isDone(n) && !(allLeadDone && !!n && typeof n === "object" && "key" in n && (n as { key: unknown }).key === "untimed-note"));
                   const names = [...listItems.filter((i) => doneIds.has(i.id)).map((i) => itemTitle(i, stays, date)), ...doneLegs.map(({ r }) => [colOf(r.cols, /^route$/), colOf(r.cols, /^mode$/)].filter(Boolean).join(" · ")),
                     ...doneTrains.map(({ r }) => [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/)].filter(Boolean).join(" · "))];
-                  return [
-                    <li key="earlier-today">
-                      <button onClick={() => setShowEarlier((s) => !s)} aria-expanded={showEarlier}
-                        className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
-                        Earlier today: {names.join("; ")} {showEarlier ? "‹" : "›"}
-                      </button>
-                      {showEarlier && <ol className="space-y-2 mt-2 opacity-70">{earlier}</ol>}
-                    </li>,
-                    ...rest,
-                  ];
+                  return foldRow(names.join("; "), earlier, rest);
+                  function foldRow(words: string, earlier: ReactNode[], rest: ReactNode[]) {
+                    return [
+                      <li key="earlier-today">
+                        <button onClick={() => setShowEarlier((s) => !s)} aria-expanded={showEarlier}
+                          className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
+                          Earlier today: {words} {showEarlier ? "‹" : "›"}
+                        </button>
+                        {showEarlier && <ol className="space-y-2 mt-2 opacity-70">{earlier}</ol>}
+                      </li>,
+                      ...rest,
+                    ];
+                  }
                   // A leg the rail sheet has with no booking, at its place after landing; a booked train at its time — each
                   // opens in place ("Seats, notes and steps ›")
                   function legLine(x: { s: OtherSource; r: RailRow }) {
@@ -3185,7 +3247,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
                                 {s.address && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]"><KeepPostal text={s.address} /></p>}
-                                <GetThere href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} name={s.name} />
+                                <GetThere href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} name={s.name} mapOnly={!!notThere} />
                               </>}
                         </li>
                       ))}
@@ -3196,6 +3258,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             )}
 
             {/* Your photos from the day, and the ones the others shared (Oct 15: "Value, delight. Not gimmicks") */}
+            {tripId && date && tripFirst && last && !now && <DayNotes tripId={tripId} date={date} me={me} />}
             {tripId && date && tripFirst && last && <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} />}
 
             {/* Every day of the stay (and Now): Larisa's note for the whole stay, as background — one row, opened in place */}
@@ -3246,6 +3309,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         )}
       </main>
     </div>
+    </GetThereFar.Provider>
     </GetThereCountry.Provider>
   );
 }
@@ -3282,7 +3346,11 @@ function AskedQuestion({ i, me, owner, sources, className = "" }: { i: GuideItem
   );
 }
 
-function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, compact = false, autoOpen = false, past = false, doneMark, focus = null, photo = null, cityId = null }: {
+function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, focus = null, photo = null, cityId = null }: {
+  /** a plan trip's list where no row has a time: no time column, the mark sits at the card's edge (Nov 30 2026) */
+  noClock?: boolean;
+  /** a plan trip's day the tour leads: the short line doesn't repeat "From Backroads' itinerary" */
+  tourDay?: boolean;
   /** what to look up for this line's place photo, as Play does ({ query, line }); its city to find it near */
   photo?: { query: string; line: string } | null; cityId?: string | null;
   /** today, the line that's now or next (NOW_MAROON): "Now" or "Next · in 25 min" */
@@ -3294,6 +3362,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   autoOpen?: boolean;
   /** today, a timed line before the one that's now: quieter (still readable) */
   past?: boolean;
+  /** a plan trip's line in a place I have not reached yet: Maps only (Nov 30 2026) */
+  far?: boolean;
   /** a short line until tapped: its time, what it is, and only what must stay in sight (day design, Oct 8) */
   compact?: boolean;
   /** her Itinerary's heading for the day, already said atop the day — "her Itinerary line this day says “…”" isn't said again */
@@ -3449,7 +3519,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
       <Box id={`item-${i.id}`} className={`scroll-mt-24 ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
         <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
-          <span className={nested ? "hidden" : "w-16 shrink-0 text-right"}>
+          <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split ? (
               <>
                 <span className={`block text-sm font-medium ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>{keepClock(timeLabel(i, day))}</span>
@@ -3474,12 +3544,13 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {flightNow && <span className="block text-sm text-[#514636] mt-0.5">{flightNow}</span>}
             {/* (a flight's confirmation is what the counter asks for — in sight, like a train's car and seats) */}
             {i.kind === "flight" && i.confirmation && <span className="block text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]">Confirmation {confirmationWords(i.confirmation)}</span>}
-            {elsewhereFrom && <span className="block text-xs text-[#6b5d4a] mt-0.5">{elsewhereFrom}</span>}
+            {/* (a day the tour leads says "With Backroads" once, atop the day: not again under each of its lines; the opened card keeps it) */}
+            {elsewhereFrom && !(tourDay && /^From Backroads/i.test(elsewhereFrom)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{elsewhereFrom}</span>}
           </span>
         </button>
         {/* Outside the row's button, each its own tap: disagreements, a question for you, the phone, the map */}
         {(differ.length > 0 && i.kind !== "flight") || stillOpen.length > 0 || askedOf(i, me, today, all, tripZone) || phone || mapAt || split ? (
-          <div className={nested ? "px-2.5 pb-1.5 -mt-1" : "pl-[88px] pr-3 pb-2 -mt-1"}>
+          <div className={nested ? "px-2.5 pb-1.5 -mt-1" : noClock && !i.time ? "pl-[48px] pr-3 pb-2 -mt-1" : "pl-[88px] pr-3 pb-2 -mt-1"}>
             {i.kind !== "flight" && differ.map((d) => <p key={d} className="text-sm text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1">{differWordsFor(d, v)}</p>)}
             {stillOpen.map((l) => <p key={l} className="text-sm text-[#6b5d4a] mt-1">{l}</p>)}
             {split && (
@@ -3493,7 +3564,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {askedOf(i, me, today, all, tripZone) && <AskedQuestion i={i} me={me} owner={owner} sources={sources} className="mt-1" />}
             {phone && <GuideText text={phone} className="text-sm text-[#6b5d4a] mt-1" />}
             {mapAt && (goTrio
-              ? <GetThere href={mapAt} name={i.title} className="mt-1 mb-1" />
+              ? <GetThere href={mapAt} name={i.title} className="mt-1 mb-1" mapOnly={far} />
               : <a href={mapAt} target={q ? undefined : "_blank"} rel="noreferrer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">Maps ↗</a>)}
           </div>
         ) : null}
@@ -3507,7 +3578,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       style={focus && !highlight && !nested ? { borderLeftColor: NOW_MAROON } : undefined}
       data-now={focus && !nested ? focus : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
       <div className="flex gap-3">
-        <div className={nested ? "hidden" : "w-16 shrink-0 text-right"}>
+        <div className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
           {i.time && !split ? (
             <>
               {/* (a time is never split from its AM/PM: in this narrow column "by 11:00 AM" broke as "by 11:00 / AM";
@@ -3611,7 +3682,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               from Home, offered only a search; Walk, Train or Taxi as on every line — Ken, Oct 27) */}
           {goTrio && <>
             {i.place && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>}
-            <GetThere href={goHref} name={i.title} />
+            <GetThere href={goHref} name={i.title} mapOnly={far} />
           </>}
           {/* (Send › for every booking — Café ENSOU, with no link of its own, had none; fresh re-check, Oct 27) */}
           {(q || allHerLinks.length > 0 || ["meal", "checkin", "tour", "reservation"].includes(i.kind)) && (

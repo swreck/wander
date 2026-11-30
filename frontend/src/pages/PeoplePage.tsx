@@ -57,11 +57,14 @@ export default function PeoplePage() {
   const [sameName, setSameName] = useState<{ name: string; onTrip: boolean; tripName: string } | null>(null);
   const [addHint, setAddHint] = useState<string | null>(null);
   const [invite, setInvite] = useState<Invite | null>(null);
+  // Names on the trip's list of people that nobody has been added for yet (the saved copy from before may lack it)
+  const [notInvited, setNotInvited] = useState<string[]>([]);
 
   async function load(id: string) {
-    const data = await api.get<{ people: Person[]; canSendLinks: boolean }>(`/people/${id}`);
+    const data = await api.get<{ people: Person[]; canSendLinks: boolean; notInvited?: string[] }>(`/people/${id}`);
     setPeople(data.people);
     setCanSend(data.canSendLinks);
+    setNotInvited(data.notInvited || []);
     setSavedAt(null);
     try { localStorage.setItem(`wander:people-copy:${id}`, JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* full */ }
   }
@@ -72,7 +75,7 @@ export default function PeoplePage() {
       const raw = id ? localStorage.getItem(`wander:people-copy:${id}`) : null;
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      setPeople(saved.people); setCanSend(saved.canSendLinks); setSavedAt(saved.savedAt); setTripId(id);
+      setPeople(saved.people); setCanSend(saved.canSendLinks); setNotInvited(saved.notInvited || []); setSavedAt(saved.savedAt); setTripId(id);
       return true;
     } catch { return false; }
   }
@@ -208,6 +211,17 @@ export default function PeoplePage() {
                     className="mt-1 w-full min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-[16px] text-[#3a3128] placeholder-[#c8bba8] focus:outline-none focus:ring-1 focus:ring-[#a89880]"
                   />
                   {addHint && <p className="text-sm text-[#514636] mt-1.5">{addHint}</p>}
+                  {(addTripId || tripId) === tripId && notInvited.length > 0 && (
+                    <>
+                      <p className="text-xs text-[#6b5d4a] mt-2">On this trip's list, not added yet:</p>
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {notInvited.map((name) => (
+                          <button key={name} type="button" onClick={() => { setNewName(name); setSameName(null); }}
+                            className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] bg-white text-sm text-[#3a3128]">{name}</button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   {myTrips.length > 1 && (
                     <>
                       <label htmlFor="add-trip" className="block text-sm font-medium text-[#3a3128] mt-3">Which trip</label>

@@ -25,6 +25,7 @@ import { tabsOfCopy, cellsOfItem, completeCells, spotsOf } from "../services/gui
 import { withDaySwaps } from "../services/guide/daySwaps.js";
 import { withoutFinancialDetails, holdsPersonalNumbers } from "../services/sources/filter.js";
 import { isPlanKind, planSourcesOf } from "../services/planTrip.js";
+import { ownDays } from "../services/abroad.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
@@ -102,7 +103,10 @@ router.get("/status/:tripId", async (req: AuthRequest, res) => {
   const { sourceKind, ...rest } = current || ({} as any);
   const plan = !!current && isPlanKind(sourceKind);
   const shown = current ? { ...rest, plan, ...(plan ? { planSources: await planSourcesOf(tripId) } : {}) } : current;
-  res.json({ current: shown, lastRejected: lastRejected && current && lastRejected.importedAt > current.importedAt ? lastRejected : null });
+  // (their own days on the trip: their membership's, else their row on the trip's list of people; null when neither)
+  const own = req.user?.travelerId ? await ownDays(tripId, req.user.travelerId) : { from: null, to: null };
+  const mine = own.from || own.to ? own : null;
+  res.json({ current: shown, lastRejected: lastRejected && current && lastRejected.importedAt > current.importedAt ? lastRejected : null, mine });
 });
 
 // ── Dated facts ──

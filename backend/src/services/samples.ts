@@ -14,6 +14,7 @@
 import prisma from "./db.js";
 import { currentSummaries } from "./guide/daySummaries.js";
 import { dateIn } from "./zoneWords.js";
+import { ownDays } from "./abroad.js";
 
 /** U+2063 U+2063 — the same marker the plan tool writes (plan-lib's HIDDEN) */
 export const SAMPLE_MARKER = "⁣⁣";
@@ -38,16 +39,18 @@ export function partOf(time: string): (typeof PARTS)[number] | null {
 
 export async function samplesFor(tripId: string, travelerId: string | undefined, now: Date = new Date()): Promise<SampleOut[]> {
   if (!travelerId) return [];
-  const member = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId } }, select: { showSamples: true, abroadFrom: true } });
+  const member = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId } }, select: { showSamples: true } });
   if (!member?.showSamples) return [];
+  // (their first day: their membership's, else their row on the trip's list)
+  const own = await ownDays(tripId, travelerId);
 
   // None once abroad
   const [trip, firstDay] = await Promise.all([
     prisma.trip.findUnique({ where: { id: tripId }, select: { timeZone: true, startDate: true } }),
     prisma.day.findFirst({ where: { tripId }, orderBy: { date: "asc" }, select: { date: true } }),
   ]);
-  const from = member.abroadFrom || firstDay?.date || trip?.startDate || null;
-  if (from && dateIn(trip?.timeZone || "Asia/Tokyo", now) >= from.toISOString().slice(0, 10)) return [];
+  const from = own.from || (firstDay?.date || trip?.startDate || null)?.toISOString().slice(0, 10) || null;
+  if (from && dateIn(trip?.timeZone || "Asia/Tokyo", now) >= from) return [];
 
   const rows = await prisma.sampleEntry.findMany({ where: { tripId }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] });
   const marked = rows.filter((r) => {
