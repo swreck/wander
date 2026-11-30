@@ -28,6 +28,8 @@ import { checklistTitle, DifferLine, TicketWarnings } from "./RailSheet";
 import { warmCityPhoto } from "./CityArrival";
 import TodayWeather from "./TodayWeather";
 import { cityInTrip } from "../lib/cityColors";
+import { KIND_MARK, markOf } from "../lib/lineMarks";
+import CityPhotoBand from "./CityPhotoBand";
 import { isPlanTrip } from "../lib/planTrip";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
 import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMarks";
@@ -85,7 +87,10 @@ function whose(i: GuideItem, me: string | null | undefined) {
   return isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`;
 }
 
-function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, next, noTime = false }: {
+function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, next, noTime = false, marks = false }: {
+  /** Today's list on Home: each row wears its kind's mark where its time would be, and the rows sit 10 pt apart
+   *  (Nov 30 2026); the Next box, the before-trip card and the check-outs list leave it off */
+  marks?: boolean;
   /** a plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026) */
   noTime?: boolean;
   /** the place's checked photo (the day page's own), small at the line's end — or, for Next, filling the box's right side
@@ -110,6 +115,9 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   const v = voiceFor(me);
   const flightNow = all && tz ? landingStatus(i, all, tz) : null;
   const other = i.forWhom && !isFor(i, me) ? i.forWhom : null;
+  // In Today's list a line that is someone else's reads quieter than your own (the fresh look, Nov 30 2026: the
+  // organisers' flights, with their large times, were louder than a tour-only person's own day)
+  const quiet = !!other && marks;
   // A morning the Guide lists two places: each hotel's own time and code, never blended into one line
   const bothLeaving = i.kind === "checkout" ? leavingOn(stays, date) : [];
   if (bothLeaving.length > 1) {
@@ -137,8 +145,12 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   const pick = opts.length ? picks?.find((c) => opts.some((o) => c.text === `${i.title}: ${o}`)) : undefined;
   const body = (
     <>
-      {!noTime && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">
+      {/* (a row with no clock time in a day that has none wears its kind's mark in a narrow column — Nov 30 2026) */}
+      {noTime && marks && <span data-row-mark aria-hidden className="w-6 shrink-0 text-center text-sm leading-snug">{markOf(i)}</span>}
+      {!noTime && <span className={`w-[4.75rem] shrink-0 text-right text-sm ${quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"} tabular-nums`}>
         {timeLabel(i, day)}
+        {/* (a row with no time of its own, in a day that has times, wears its mark in the time column — never both) */}
+        {marks && !timeLabel(i, day) && <span data-row-mark aria-hidden>{markOf(i)}</span>}
         {/* A time on another clock says whose (round 8: Julie's Home showed "12:00 PM" for a San Francisco take-off) */}
         {/* …and on a phone still on home time, so does a Japan time (round 11: "Tomorrow · 3:00 PM · Land at
             Narita" read as Wednesday afternoon in California; it's 11:00 PM Tuesday there) */}
@@ -146,7 +158,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
           ? <span className="block text-xs text-[#6b5d4a]">{zoneWords(i.timeZone)}</span>
           : phoneIsElsewhere(tz) && <span className="block text-xs text-[#6b5d4a]">{zoneWords(tz)}</span>)}
       </span>}
-      <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : "text-[#3a3128]"}`}>
+      <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
         {i.kind === "deadline" && <span className="font-medium">Deadline · </span>}
         {landingTitle(i, me, itemTitle(i, stays, date))}{pick ? ` — ${pick.text.slice(i.title.length + 2)}` : ""}
         {pick && <span className="block text-xs text-[#3f5a2a] mt-0.5">The group's pick · {pick.addedBy} picked it in Wander</span>}
@@ -184,13 +196,13 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
       </span>
     // (40 pt, over the row's own padding — a one-line row keeps its height as the photo comes: 0.124 layout shift at
     // 44 pt with no overlap; Oct 16)
-    : <span aria-hidden className="w-10 h-10 -my-1 shrink-0 self-start rounded-md overflow-hidden bg-[#efe8dc]">
+    : <span aria-hidden className={`w-10 h-10 ${marks ? "-my-2" : "-my-1"} shrink-0 self-start rounded-md overflow-hidden bg-[#efe8dc]`}>
         <img src={placePhotoUrl(photo, 0, true)} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
       </span>) : null;
   // Every line opens its day, at that line (tapping "Hassun" on Home did nothing)
   return onOpen
-    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 py-1.5 min-h-[44px] ${photo && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}</li>
-    : <li className="flex gap-3 py-1.5">{body}{!next && pic}</li>;
+    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 ${marks ? "py-2.5" : "py-1.5"} min-h-[44px] ${photo && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}</li>
+    : <li className={`flex gap-3 ${marks ? "py-2.5" : "py-1.5"}`}>{body}{!next && pic}</li>;
 }
 
 export default function TripGlance({ tripId }: { tripId: string }) {
@@ -578,20 +590,27 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     const ownFirst = onFirst.filter((i) => i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me));
     // (someone who joins on the list's day has no flight of their own here: the lines that name them, or everyone)
     const firstItems = groupStarted && !joins ? ownFirst : onFirst.filter((i) => isFor(i, me));
+    // The city of your own first day gets its photo band, when it's in the trip's countries (Nov 30 2026)
+    const firstCity = data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === myFirst)?.cityId);
+    const beforeHeading = (
+      <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
+        {joins
+          ? (n === 1 ? "You join the trip tomorrow" : `You join the trip in ${n} days`)
+          : groupStarted
+          ? (n === 1 ? "You leave tomorrow" : `You leave in ${n} days`)
+          : (n === 1 ? "The trip starts tomorrow" : `The trip starts in ${n} days`)}
+      </h2>
+    );
     return (
       <section className={card}>
-        <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
-          {joins
-            ? (n === 1 ? "You join the trip tomorrow" : `You join the trip in ${n} days`)
-            : groupStarted
-            ? (n === 1 ? "You leave tomorrow" : `You leave in ${n} days`)
-            : (n === 1 ? "The trip starts tomorrow" : `The trip starts in ${n} days`)}
-        </h2>
+        {firstCity && cityInTrip(firstCity, data.trip.cities, isPlanTrip(tripId))
+          ? <CityPhotoBand city={firstCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)}>{beforeHeading}</CityPhotoBand>
+          : beforeHeading}
         {/* (to the day at your own first line — your flight — not its top, where the others' plans come first; journeys
             check, Oct 10: Julie's flight was the seventh card, below the fold) */}
         <button onClick={() => openDay(myFirst, firstItems[0]?.id)} className="w-full text-left mt-1">
           <p className="text-base text-[#3a3128]">{dayLabel(myFirst)}</p>
-          {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} />)}</ul>}
+          {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} marks />)}</ul>}
           <span className="inline-flex items-center min-h-[44px] text-sm text-[#514636]">See the day ›</span>
         </button>
         {joins && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
@@ -846,7 +865,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // A plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026)
   const timedBox = trainIsNext || planIsNext || !!unownedSoon || (!!next && !listNext && !(showLeave && next === flight) && !!next.time);
   const noClock = v.plan && !timedBox && !shownRows.some((r) => !!(r.guide?.time || r.choice?.time || r.train));
-  const rowIndent = noClock ? "" : "ml-[5.5rem]";
+  // (the narrow mark column and its gap when no row has a time — Nov 30 2026)
+  const rowIndent = noClock ? "ml-9" : "ml-[5.5rem]";
   // "and N more ›" opens the day at the first line Home left out, not at the top of her plan
   const firstHidden = rows.find((r) => !shownRows.includes(r));
   // When lines Home always shows (a booking, a train) come after the ones it left out, "and N more" sits at the gap,
@@ -879,10 +899,21 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const guidedToday = data.days.find((d) => ymd(d.date) === today)?.dayType === "guided";
   const guidedDays = data.days.filter((d) => d.dayType === "guided").map((d) => ymd(d.date)).sort();
 
+  // Today's city, for the photo band at the top of the card: only a city in the trip's countries gets one (Nov 30 2026)
+  const todayCity = data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === today)?.cityId);
+  const todayHeading = <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Today · {dayLabel(today)}</h2>;
+  // On the day you fly out, before your first night in the trip, you are not in that city yet: the band says "On the
+  // way to Hanoi" (the fresh look, Nov 30 2026: Dec 14 read "Today … Hanoi" over a morning in San Francisco). Only
+  // with a flight of your own that day: someone whose flights aren't in Wander is already there on their first day.
+  const firstNight = data.stays.filter((s) => s.checkInDate && (!s.forWhom || /^everyone$/i.test(s.forWhom) || isFor({ forWhom: s.forWhom }, me))).map((s) => ymd(s.checkInDate!)).sort()[0];
+  const onTheWay = !!todayCity && !!firstNight && today < firstNight && todays.some((i) => i.kind === "flight" && isFor(i, me));
+
   return (
     <section className={card}>
       <div>
-        <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Today · {dayLabel(today)}</h2>
+        {todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={onTheWay ? `On the way to ${todayCity.name}` : undefined}>{todayHeading}</CityPhotoBand>
+          : todayHeading}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
         {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} onGo={() => openDay(today)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}
@@ -1094,16 +1125,16 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                 <li><button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button></li>
               )}
               {r.guide
-              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} />
+              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} marks onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} />
               : r.bits ? (
                 <li key={r.key}>
-                  <button onClick={() => openDay(today)} className="w-full text-left py-1.5 min-h-[44px] text-[13px] text-[#514636] leading-snug">
+                  <button onClick={() => openDay(today)} className="w-full text-left py-2.5 min-h-[44px] text-[13px] text-[#514636] leading-snug">
                     {v.plan ? "In the plan for today" : `In ${v.her} Itinerary for today`}: {r.bits.map((b) => `“${itemTitle(b, data.stays, today)}”`).join(" · ")}
                   </button>
                 </li>
               ) : r.train ? (
                 <li key={r.key}>
-                  <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
+                  <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left flex gap-3 py-2.5 min-h-[44px]">
                     {!noClock && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{twelveHour(colOf(r.train.r.cols, /^depart/))}</span>}
                     <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
                       {colOf(r.train.r.cols, /^train$/)} · {colOf(r.train.r.cols, /^route$/)}{colOf(r.train.r.cols, /^arrive/) ? ` · arrives ${twelveHour(colOf(r.train.r.cols, /^arrive/))}` : ""}
@@ -1116,8 +1147,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                   </button>
                 </li>
               ) : (
-                <li key={r.key} className="flex gap-3 py-1.5">
-                  {!noClock && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{r.choice!.time ? clock(r.choice!.time) : ""}</span>}
+                <li key={r.key} className="flex gap-3 py-2.5">
+                  {noClock && <span data-row-mark aria-hidden className="w-6 shrink-0 text-center text-sm leading-snug">{KIND_MARK.plan}</span>}
+                  {!noClock && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{r.choice!.time ? clock(r.choice!.time) : <span data-row-mark aria-hidden>{KIND_MARK.plan}</span>}</span>}
                   <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
                     {r.choice!.text}
                     <span className="block text-xs text-[#6b5d4a] mt-0.5">Added in Wander by {r.choice!.addedBy === me ? "you" : r.choice!.addedBy}</span>

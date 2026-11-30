@@ -2,6 +2,31 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-11-30 (Monday, at home) — Batch 119: the city's photo on Home's Today card, and one mark per row
+
+Ken (Nov 30): "always optimize between the needed content but not being busy, crowded, overwhelming in UI. The home
+page is a good place to build that visual vocabulary… Images help and inspire and bring joy to most people."
+Additive: the rows' words are unchanged. Japan's Home reads as it did (its trip is over, so its Today card isn't shown).
+
+- **Home, the Today card: the city's photo across the top.** A band 104 pt tall with the city's kept photo (the day
+  screen's own), the card's heading and the city's name on it, and the photographer's line at the top right on a small dark
+  tab, so it reads over a pale sky or a sunlit roof. A sight's name longer than 34 characters keeps its part before the
+  first comma ("North Observation Deck"). Its height never changes: with no photo it is the city's pastel with dark words, and nothing below moves. Only for a city in the
+  trip's countries.
+- **"On the way to Hanoi".** On the day you fly out, before your first night in the trip, the band says where you are
+  going. A person whose flights aren't in Wander sees the city's name on their first day: they are there.
+- **Home, before the trip:** the same band on "The trip starts in 14 days", with the city of your own first day.
+- **One mark per row.** In Today's list a row with no time wears its kind's mark (🧭 🍽 🛎 🧳 🚐 ✈️ •) where the time
+  would be. The plane is now in colour here and on the day screen, as the others are. A day with no time anywhere has a narrow mark column, so its words start further left. Rows have the same
+  space above and below (10 pt).
+- **Someone else's row reads quieter.** In Today's list a row marked "For …" is in the lighter brown, so your own day
+  stands out.
+- **The tour's last line wears the compass.** A plan line that starts "Backroads" has 🧭 on Home, Next and the day
+  screen (it wore "•").
+- **Next:** the "Tomorrow ·" line sits under a hairline with space above it, clear of the Walk and Taxi buttons.
+
+SPEC: Part II §2.2 (two new bullets at the top).
+
 ## 2026-11-30 (Monday, at home) — Batch 118: a day with no clock, notes on the day, and each person's own days
 
 Found in the Nov 29 night review of the December plan trip. Part 1 and part 3 apply to a plan trip only; part 2 applies

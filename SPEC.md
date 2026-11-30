@@ -1517,6 +1517,19 @@ under it. With the same days as the trip, nothing is paler and the line is absen
 
 During the trip the Today card is today from her Guide, on Japan's date for you:
 
+- **The city's photo across the top** (Nov 30 2026; a day whose city is in the trip's countries). A band 104 pt tall
+  holds the city's kept photo (the day screen's own, §3 and §16), with the card's heading ("Today · Saturday, Dec 26")
+  and the city's name on it in white, and the photographer's line small at the top right, on its own dark tab so
+  it reads over any photo; a sight's name longer than 34 characters keeps its part before the first comma. The band's
+  height never changes: until the photo arrives, or with no signal, it is the city's pastel with dark words, and nothing below it
+  moves. On the day you fly out, before your first night in the trip, the band says "On the way to Hanoi" in place of
+  the city's name. The before-trip card ("The trip starts in 14 days") has the same band, with the city of your own
+  first day.
+- **One mark per row** (Nov 30 2026). A row with a time shows the time. A row with none shows its kind's mark (the day
+  screen's own: 🧭 🍽 🛎 🧳 🚐 ✈️ •) in the same column, never both. A day with no time anywhere has a narrow mark
+  column. Rows have the same space above and below. A row that is someone else's ("For …") reads in a quieter colour
+  than your own. The tour's own "Backroads …" line wears the compass here, on Next and on the day screen. On Next the
+  "Tomorrow ·" line sits under a hairline, clear of Walk and Taxi.
 - Her open question about today comes first ("Still open in her Guide: …"), unless her own line marks it done.
 - Her Itinerary line for the day leads, saying whose it is when it's someone else's ("— For Ken & Larisa"). Short
   untimed bits share one line: "In her Itinerary for today: "…" · "…"".
