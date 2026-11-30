@@ -2,6 +2,72 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-11-29 (Sunday, at home) — Batch 117: whose it is and what's true on a plan trip; the tour follows the bar; request limits count each person
+
+Found in the Nov 29 night review of the December plan trip (a plan trip is a trip written from a plan file, as
+December's is; Japan comes from Larisa's Guide). Each change below is gated on a plan trip unless it says otherwise,
+and Japan reads as it did.
+- **A stay marked "Everyone" in the plan is shown as Everyone's.** Home's "Tonight" and a day's sleeping section take the
+  plan's own word for who sleeps where, for Ken and for a person from another family alike. On Japan the old narrowing
+  to who is on the trip that night stays. Where: Home, Tonight; a day's "The night of …" (lib/guideDisplay.ts, nightOf).
+  SPEC §22.1.
+- **No "Larisa's words" on a plan trip.** A plan has no guide owner, so a line in the first person ("our", "we",
+  "your") is printed as written, with no label saying whose voice it is. Japan keeps its labels. Where: day screens
+  (lib/guideDisplay.ts, speaksAsHer). SPEC §22.1.
+- **Sunset is said on the day's own clock.** Hué on Dec 26 reads about 5:24 PM; it was worked out on Japan's clock and
+  read 7:24 PM. Play the day's cover says AM or PM as the time is (it always said PM). Tokyo's sunset is the same as
+  before. The cover's range ends on a clock time when the day's last moment is a check-in "from 3:00 PM" (Jan 2 read
+  "5:40 AM to from 3:00 PM"); this one applies to every trip. Where: Play the day's cover and the sunset moment (pages/DayPage.tsx, components/PlayTheDay.tsx). SPEC §3.7.
+- **Someone else's flight row always says whose clock.** On a plan trip, a flight of another person on a different clock
+  shows the same hours on that clock with its zone words ("10:05 PM Thailand time") when the two places are on the same
+  offset from UTC. With another offset it shows the time converted to the day's clock, with a weekday and the day's zone
+  words ("Tue 2:45 AM Vietnam time"). The time column is wider on such a row. Japan's rows are unchanged. Where: a day,
+  the rows for someone else's lines (pages/DayPage.tsx, ItemCard). SPEC §22.2.
+- **City matching ignores accents and works for short names.** "Flight to Hué" now counts as the line that gets you to
+  Hué (a three-letter name and the é had made it miss). Where: the day's order and Next, wherever a line is matched to a
+  city (lib/guideDisplay.ts, getsYouTo). SPEC §22.2.
+- **Maybes, on a plan trip.** The empty line ("No maybes for Hanoi yet.") no longer shows when the city has a real maybe,
+  now or earlier. A maybe said with no day gets the "Today" badge only when today is a day of the trip; before the trip
+  it read as if the maybe were happening today. Where: Maybes (pages/IdeasPage.tsx). SPEC §8.
+- **Notes, on a plan trip.** A note opened from a day has a "‹ Back" to that day at the left of the title (it opens
+  from "+ Add a note for this day"). The place after saving keeps that day's city, as long as the note's day is that
+  day; it read "The whole trip". The question about trip stories no longer lands under the first note a person saves in
+  a visit: it waits for a visit that began with a note already saved. The Back and the story question apply on Japan
+  too. Where: Notes (pages/NotesPage.tsx). SPEC §9.1, §9.5.
+- **To-dos and deadlines has one header on a plan trip.** The line under the title that repeated it is gone. Japan still
+  says "Deadlines and to-dos from Larisa". Where: To-dos and deadlines (components/ActionsPanel.tsx). SPEC §11.
+- **Budget's example for Scout follows the day's money.** "Or tell Scout: “We paid 400,000 dong for lunch.”" says
+  dong on a day in Vietnam (and before the trip), "$20" in Cambodia, "4,000 yen" in Japan. Where: Budget with nothing
+  kept (pages/FamilyBudget.tsx). SPEC §24.3.
+- **The bar's Budget initials take only the newest answer.** Two asks on the way can no longer land in the wrong order,
+  which had left the badge on "DE" while Budget said Ken & Larisa. Applies to every trip. Where: the bottom bar
+  (components/BottomNav.tsx). SPEC §24.8.
+- **Whole trip lists a plan trip's flights and trains.** "Flights and trains" (Japan: "Flights and booked trains") now
+  holds the plan's flights and its trains, which arrive as travel lines titled "Flight …" and as train lines.
+  Where: Whole trip (pages/WholeTripPage.tsx). SPEC §4.6, §22.1.
+- **"Scout asks" sits below Today's card on Home.** The offer to ask each night used to be above it and filled the
+  top half of Home. It now follows the Today card and the Maybes line, just above the budget line. Applies to every
+  trip, as before only during the trip and not on its last day. Where: Home (pages/TripOverview.tsx). SPEC §9.1.
+- **Show me around follows the bar.** The tour's order is Home, Today, Next, Notes, Scout, Budget, then Convert and
+  Phrases when those buttons are on the bar: six steps, eight with both. Convert has a step of its own (a price in
+  dollars, the banknotes drawn in their colours). On a plan trip Next says "The buttons under it open Google Maps"
+  (Train is offered in Japan only), Budget says families and that the button shows the initials of the family whose turn it
+  is, and Phrases says the language of the country you're in. Japan keeps its words for those three; its order now
+  matches the bar (Scout before Budget). Starting the tour puts Scout away completely, the panel and the slim bar, so
+  nothing of Scout shows under the dim or after it. Where: Settings and How Wander works, "Show me around"
+  (components/ShowMeAround.tsx, components/ChatBubble.tsx, components/ConvertCard.tsx). SPEC §17.1.
+- **Request limits count each signed-in person.** Ten people on one hotel Wi-Fi share an address, and counting by
+  address turned away the sixth. Everything under the API now counts 1,000 a minute for each signed-in person (a phone
+  with no token, or a bad one, counts by its address). Scout's chat counts 20 a minute for each person and still
+  answers "Give Scout a moment to catch up". Pictures (place, trip and city photos) have a count of their own, 6,000 a
+  minute per address, and never spend the address's. Sign-in and joining by invite share 30 POSTs a minute per address
+  (it was 10); opening an invite page has its own 60 a minute per address. A refusal answers in JSON with "That was a
+  lot at once. Try again in a minute." Where: the server (backend/src/lib/rateLimits.ts, backend/src/index.ts). SPEC
+  Part I §5 (Security posture).
+- Tests added: backend/tests/rate-limits.test.ts and backend/tests/night-a-phone.test.ts.
+- Not in this batch: a check-in's place after the last arrival that day, and "Rooms are ready" only after an arrival
+  before 6 PM (moved to Deploy B, with the day's order).
+
 ## 2026-11-25 (Wednesday, at home) — Batch 116: the bar floats on glass
 
 Ken (Nov 25 2026): "Ok. Build it to the standard for apple. do your best to specifically mitigate the risk."

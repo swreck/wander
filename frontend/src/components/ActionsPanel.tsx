@@ -523,7 +523,8 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
           </button>
           <div>
             <h1 className="text-lg font-medium text-[#3a3128]">To-dos and deadlines</h1>
-            <span className="text-xs text-[#6b5d4a]">{voiceFor(me).plan ? "Deadlines and to-dos" : `Deadlines and to-dos from ${voiceFor(me).guide}`}</span>
+            {/* (a plan trip: the subtitle only repeated the title; Nov 29 2026) */}
+            {!voiceFor(me).plan && <span className="text-xs text-[#6b5d4a]">{`Deadlines and to-dos from ${voiceFor(me).guide}`}</span>}
           </div>
         </div>
         <button

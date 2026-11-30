@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { makeApiLimiter, makeChatLimiter, makeLoginLimiter, makeJoinPageLimiter, makePictureLimiter } from "./lib/rateLimits.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import authRoutes from "./routes/auth.js";
@@ -90,35 +90,14 @@ app.set("trust proxy", 1);
 // Rate limiting — strict on login, moderate on API, tight on AI chat
 // Disabled during tests (all requests come from 127.0.0.1)
 if (!process.env.VITEST) {
-  const loginLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Too many login attempts — try again in a minute" },
-  });
-  // (one person browsing makes ~250 requests a minute — photos count — and four phones on one hotel Wi-Fi share an
-  // address: 200 would have turned them away mid-page; Oct 16, measured on the test copy: 124 in 30 s)
-  const apiLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 1000,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
-  const chatLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 20,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Give Scout a moment to catch up" },
-    // (reading your conversation back, on another device, isn't asking Scout anything — Oct 4)
-    skip: (req) => req.method === "GET",
-  });
-
+  // (the limits, and why each is what it is, are in lib/rateLimits.ts; Nov 29 2026)
+  const loginLimiter = makeLoginLimiter();
   app.use("/api/auth/login", loginLimiter);
   app.use("/api/auth/join", loginLimiter);
-  app.use("/api/chat", chatLimiter);
-  app.use("/api", apiLimiter);
+  app.use("/api/auth/join", makeJoinPageLimiter());
+  app.use("/api/chat", makeChatLimiter());
+  app.use("/api", makePictureLimiter());
+  app.use("/api", makeApiLimiter());
 }
 
 // (Scout takes files dragged in or pasted — a few PDFs and pictures with one question; services/attachments.ts)

@@ -692,17 +692,18 @@ export default function TripOverview() {
             Face ID key made here in Safari is the one the Home Screen app signs in with — proven on her iPhone) */}
         {settingUpHere && <FaceIdSetup variant="card" />}
         {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
-        {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
-            when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside */}
-        <EveningNudgeOffer className="mb-3" today={trip?.startDate && trip?.endDate ? (() => {
-          const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
-          return d >= String(trip.startDate).slice(0, 10) && d < String(trip.endDate).slice(0, 10) ? d : null;
-        })() : null} />
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
         <EveningQuestion tripId={trip?.id} className="mb-3" />
         {/* Something new on Maybes from someone else — one quiet line (Oct 2 2026) */}
         {trip && <MaybesLine tripId={trip.id} />}
         <TripGlance tripId={trip.id} />
+        {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
+            when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
+            (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
+        <EveningNudgeOffer className="mb-3" today={trip?.startDate && trip?.endDate ? (() => {
+          const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
+          return d >= String(trip.startDate).slice(0, 10) && d < String(trip.endDate).slice(0, 10) ? d : null;
+        })() : null} />
         {/* Who pays next — Larisa's idea (Oct 15 2026): one quiet line, a tap for the money page */}
         {trip && <WhoPaysNextLine tripId={trip.id} />}
         {/* (her to-dos and the Guide's deadlines, which the Actions tab opened — its place in the bar went to Budget;

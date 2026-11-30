@@ -166,6 +166,11 @@ Wander uses a pre-generated access code system. There are no usernames, no passw
 - This is a low-security application for a trusted group
 - The goal is friction-free access, not enterprise security
 - Basic abuse prevention only — no aggressive rate limiting
+- (Nov 29 2026) The limits count each signed-in person, not the address, because ten people on one hotel Wi-Fi share one
+  address. The API allows 1,000 requests a minute per person and Scout's chat 20 a minute per person (a phone with no
+  token, or a bad one, counts by its address). Pictures have a count of their own, 6,000 a minute per address. Sign-in
+  and joining by invite share 30 POSTs a minute per address, and opening an invite page has 60 a minute per address. A
+  refusal answers in JSON with a plain sentence ("Give Scout a moment to catch up" for Scout).
 
 ---
 
@@ -1851,7 +1856,7 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
 - **Rain and sunset** (Oct 15). Play has no weather band, so the band's rain hours are said on the moments they touch:
   "The forecast has rain likely 2–6 PM" on the first moment of that span, "One forecast sees showers 9–10 AM" likewise.
   They come from the same forecast as the band, for days up to three ahead (§6.4). Today, only what's still ahead, on
-  the next moment ("… until 6 PM"). Sunset is worked out on the phone for the day's city and said as "about": on the
+  the next moment ("… until 6 PM"). Sunset is worked out on the phone for the day's city, on the day's own clock (Hué on Dec 26 is about 5:24 PM), and said as "about" with AM or PM as it is: on the
   cover ("sunset about 5:07 PM", never split across lines) and on the moment the sun goes down in. No sunset line once
   the sun is down. Ken (Oct 15): "the feature or info or view the user would want before they realize they want it".
 - **Today**, each moment says when it is: Now, "in 45 min", Under way (someone else's line), Earlier today. A moment
@@ -2007,7 +2012,8 @@ From CLAUDE.md §2: "Her view-only share links (Apple Maps guides, her Google ma
   never wrote: "Nothing in your Guide says '…' — at least in the copy Wander has."
 - **The whole trip on one page** (Home, under the calendar): day by day (where, her line for the day, where you sleep,
   meals booked); where you sleep (dates, nights, whose, check-in and check-out, confirmation, free to cancel until);
-  every meal in her dining tab with any disagreement; flights and booked trains in one list; every date to keep in mind.
+  every meal in her dining tab with any disagreement; flights and booked trains in one list (on a plan trip, "Flights
+  and trains", holding the plan's flights and trains); every date to keep in mind.
   A table on a laptop, a list on a phone. Every row opens its day.
 - **Open at this spot in her sheet.** The phone opens her Google Sheet at that tab and those cells; Google decides who
   may see it. Wander never opens her sheet itself. A tab Wander has no address for opens her sheet, with the tab and
@@ -2442,7 +2448,7 @@ cream?". No polls, votes or alerts.
   X marks and Wander's I'm ins together, one name a person, "you" for yourself. Your own X in her Guide already counts.
 - **Seen by** lists the others who have looked at that city's list since.
 - **Tags and filters**: "Today" / "Tomorrow" beside an idea on that day's plan or put on that day in Wander (a day it's
-  put on decides; a small maybe on no day says "Today" only on the day it was said); "In Larisa's plan for Mon, Oct 26 ›" on
+  put on decides; a small maybe on no day says "Today" only on the day it was said, and on a plan trip only when that day is a day of the trip); "In Larisa's plan for Mon, Oct 26 ›" on
   ideas her days already have (matched by her words, a long word one letter off still matching). Under "Show:", one
   sideways row: Next 2 days, and themes (Food & drink · Temples & history · Art & craft · Shopping · Nature · Other), one
   at a time. A theme is only ever a filter, never stated as a fact. Who: Everyone · What you're in on · a person's.
@@ -2461,6 +2467,8 @@ cream?". No polls, votes or alerts.
 - **Done or out of date isn't shown** (Ken, Oct 14: "if it is done or out of date, you don't show it"): a maybe or one of
   her ideas whose every day (on her plan, or put on in Wander) has passed leaves the list (Oct 16).
 - **Something new**: one quiet line on Home.
+- **An empty list** says so ("No maybes for Hanoi yet.") only when it is empty. On a plan trip a real maybe, from today
+  or earlier, means the list isn't empty.
 - **Scout**: "maybe we should…", "I'm in", "Julie's in too", "never mind the ice cream", remove and put back, by the same
   rules (§7.9).
 
@@ -2482,7 +2490,10 @@ Trip notes are kept word for word, the original always kept. The design for late
   Yes (the iPhone's own box), No (final), Ask me again tomorrow. With a yes, at 9 PM (10 PM when the plan runs past 7:30)
   a notification, "Anything worth remembering from today?", opens Notes for that day — once a night, not on the trip's
   last day or a day you fly, not when you've written about the evening already. Home's evening question asks the same
-  in the app; a note written earlier in the day no longer puts it away.
+  in the app; a note written earlier in the day no longer puts it away. The offer sits on Home below the Today card
+  and the Maybes line, above the budget line (Nov 29: above the card it filled the top half of Home).
+- **Opened from a day** ("+ Add a note for this day"), Notes has a "‹ Back" to that day at the left of its title. On a
+  plan trip the place under a saved note keeps that day's city while the note's day is that day.
 - **Write or talk**. Every word is kept exactly and read back with its count ("Saved — 142 words, every one kept";
   "spoken" for a spoken note). Talk keeps listening through the iPhone's pauses until you tap stop, and the screen stays
   on while it listens or while you're writing (§7.5).
@@ -2536,8 +2547,8 @@ are never tidied.
 
 Someone else sees only a shared note's words as they read now, never the first-saved words or the dictation before
 tidying, on screen, in search or in Scout. Notes copies and drafts are kept per person on a shared phone; signing out,
-or in as someone else, clears the phone's saved copies. Asked once, after a first note: may others' trip stories use
-what you say about places (never anything personal)? The choice lives in Settings too.
+or in as someone else, clears the phone's saved copies. Asked once, after a first note, on a later visit (never under the first note saved in a visit that began with no note):
+may others' trip stories use what you say about places (never anything personal)? The choice lives in Settings too.
 
 ### 9.6 Papers
 
@@ -2757,7 +2768,8 @@ The 日 card: Japanese phrases to say, and characters to find.
 Ken (Oct 9): "it seems to include old actions, non actions, and actions not for me".
 
 Since Oct 15 Actions has no tab of its own (Budget took its place). It opens from **To-dos and deadlines ›** on Home,
-under the budget line.
+under the budget line. Its title is "To-dos and deadlines"; on a sheet trip a line under it says "Deadlines and to-dos
+from Larisa", and a plan trip has no such line.
 
 ### 11.1 The Actions screen
 
@@ -2990,9 +3002,12 @@ setting never replaces the others.
 
 - **The welcome card** on Home (first open): "Hi Julie. This is Larisa's plan for the trip, day by day, on your phone.
   There's nothing you need to do — it's here when you want it." It comes up just above the tab bar, so nothing moves.
-- **Show me around**: seven short steps, one for each button along the bottom including the 日. The screen dims, the
+- **Show me around**: six short steps, eight when Convert and the 日 are on the bar, one for each button along the
+  bottom in the bar's order (Home, Today, Next, Notes, Scout, Budget, Convert, Phrases). The screen dims, the
   button stays lit (in its own rounded slot's shape, inside the glass capsule, since batch 116), and a sentence or
-  two says what it's for, with Back, Next and Skip. Nothing starts on its own. Ken
+  two says what it's for, with Back, Next and Skip. Starting it puts Scout away completely, the panel and the slim bar.
+  On a plan trip, Next says its buttons open Google Maps, Budget says families and that the button shows the initials
+  of the family whose turn it is, and Phrases says the language of the country you're in. Nothing starts on its own. Ken
   (Oct 4): "I'd like it offered at least 3x with Yes, Next time, No Thanks". Offered up to three times: "Show me around",
   "Next time" (back on a visit at least 12 hours later), "No thanks"; the third says it's the last and that it's always in
   Settings. The answer is kept per person on Wander. Also in Settings and at the top of How Wander works.
@@ -3191,6 +3206,11 @@ what differs. Japan's trip reads exactly as it did.
 - What a source marks as not booked or not confirmed is never a plan line (§22.4).
 - The words on every screen say "the plan" where a sheet trip says her Guide. Help has a plan version. A plan trip has
   no "Tell Larisa" button and no leaving card.
+- A plan has no guide owner, so a line in the first person ("our", "we", "your") is printed as written, with no
+  "Larisa's words" label.
+- A stay the plan marks "Everyone" is shown as Everyone's: Home's "Tonight" and a day's sleeping section take the
+  plan's own word for who sleeps where. A stay marked for one family is that family's.
+- Whole trip's "Flights and trains" lists the plan's flights (its travel lines titled "Flight …") and its trains.
 - A day with a summary and no lines says the plan "has no times set for this day"; with neither, "has nothing set for
   this day".
 - A hotel check-in with no time sits in the day where the day reaches the hotel: after the last line that names the
@@ -3219,6 +3239,11 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
 - A change of planes: the landing card names the next flight from that airport and when it leaves. The way to the hotel
   is asked from the last airport of the day, and only on the day that flight lands.
 - A flight's "Takes off" time on a second clock shows only when the flight's clock and the day's clock differ.
+- A flight row for someone else on another clock always says whose clock: the same hours with the zone's words ("10:05
+  PM Thailand time") when both places are on the same offset from UTC, otherwise the time on the day's clock with its
+  weekday and zone words ("Tue 2:45 AM Vietnam time").
+- A line such as "Flight to Hué" counts as getting you to Hué: city names match without accents and at any length.
+- The sunset on a day is worked out on the day's own clock (§3.7).
 - Under a place, Walk and Taxi open Google Maps. Train is offered in Japan only.
 - The phrase card opens on the country you're in today, its countries in the order the trip visits them. The bar's
   button reads "Phrases".
@@ -3415,7 +3440,8 @@ paid so far is never shown.
 
 - **Nothing kept yet**, then "When someone pays for the group, add it here. Each cost is split per person among
   everyone on the trip that day. Budget counts in US dollars." Under + Add entry: "Or tell Scout: “We paid 400,000
-  dong for lunch.”"
+  dong for lunch.”" The example follows the day's money: dong in Vietnam and before the trip, "$20" in Cambodia, "4,000
+  yen" in Japan.
 - **A family pays next**: "Who pays next", the family's badge and name in large type, then one line for each family
   that would pay: "To be even now, <family> would pay <family> $21.36." or "…would pay <family> $21.36 and <family>
   $16.24."
@@ -3528,7 +3554,7 @@ a tap outside closes it.
   <family> $21.36", or "2 payments would make the families even". Nothing while Budget isn't set up.
 - **The bar's Budget tab**: the badge of the family that pays next, in its colour; with no one to pay next, the coin
   shows "$" in place of "¥". It comes from the phone's saved copy and then from the answer the bar already asks for, so
-  "$" shows on the first screen.
+  "$" shows on the first screen. When two asks are on the way, only the newest answer changes the badge.
 
 ### 24.9 Changing, removing, the Log, who sees it
 

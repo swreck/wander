@@ -1107,7 +1107,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const close = () => minimizeRef.current();
     window.addEventListener("wander-open-chat", handler);
     window.addEventListener("wander-close-chat", close);
-    return () => { window.removeEventListener("wander-open-chat", handler); window.removeEventListener("wander-close-chat", close); };
+    // (the tour: close the panel AND the slim bar, so nothing of Scout stays visible under the dim or after it)
+    const putAway = () => { setOpen(false); setDocked(false); setReturnTo(null); setConfirmingClear(false); };
+    window.addEventListener("wander-put-chat-away", putAway);
+    return () => { window.removeEventListener("wander-open-chat", handler); window.removeEventListener("wander-close-chat", close); window.removeEventListener("wander-put-chat-away", putAway); };
   }, []);
 
   // retryText: resend a question already on screen. asNew: a tapped example question — show it as theirs.

@@ -310,10 +310,14 @@ export default function IdeasPage() {
   // Today / Tomorrow: on that day's plan, put on that day, or a small maybe said today (Ken, Oct 3: "highlight if within
   // 48 hours… filter to things in the next 2 days")
   const tomorrow = (() => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
+  // (a plan trip: "added today" says "Today" only on a day of the trip itself; before it the badge read as "happening
+  // today"; Nov 29 2026)
+  const createdTodayCounts = !isPlanTrip() || (!!guide && !!ymd(guide.trip.startDate) && !!ymd(guide.trip.endDate)
+    && today >= ymd(guide.trip.startDate) && today <= ymd(guide.trip.endDate));
   const whenOf = (e: Experience): "Today" | "Tomorrow" | null => {
     const dates = [...(planDays.get(e.id) || []), ...choices.filter((c) => c.experienceId === e.id).map((c) => c.date)];
     // (put on a day, that day says when — "Today" beside "Sat, Oct 17 · added by Julie"; fresh tester, Oct 16)
-    if (dates.includes(today) || (!dates.length && !e.sheetRowRef && !e.sourceUrl && !e.dayId && localDay(e.createdAt) === today)) return "Today";
+    if (dates.includes(today) || (createdTodayCounts && !dates.length && !e.sheetRowRef && !e.sourceUrl && !e.dayId && localDay(e.createdAt) === today)) return "Today";
     return dates.includes(tomorrow) ? "Tomorrow" : null;
   };
   // A theme each (her restaurant section, or read once by Wander) — for the filter only
@@ -509,7 +513,9 @@ export default function IdeasPage() {
 
               {/* (with a day or theme filter on, the line above already says what's missing) */}
               {/* (nor "No maybes for Hanoi yet." under two sample maybes: the samples say the list is empty of real ones) */}
-              {shown.length === 0 && !soon && !activeTheme && !(person === "everyone" && sampleMaybes.length > 0) && (
+              {/* (a plan trip: a real maybe, now or earlier, means the list isn't empty; Nov 29 2026) */}
+              {shown.length === 0 && !soon && !activeTheme && !(person === "everyone" && sampleMaybes.length > 0)
+                && !(voiceFor(user?.displayName).plan && (maybesNow.length > 0 || maybesEarlier.length > 0)) && (
                 <p className="text-sm text-[#6b5d4a] bg-white rounded-xl border border-[#e0d8cc] p-4 mb-5">
                   {person !== "everyone" ? `${person} hasn't said they're in on anything in ${city?.name} yet.`
                     // (all of hers taken off the list — "has no ideas" would be untrue)
