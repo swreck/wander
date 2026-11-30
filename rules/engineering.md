@@ -16,7 +16,7 @@ is in the product."
 - Deploy path: (1) `npx tsx trip-data/session-tools/backup-prod.ts <label>` (Neon branch + JSON in
   ~/Documents/WanderBackups; keeps the 2 newest; Ken, Oct 10: "even 10 backups is more than I would expect");
   (2) schema change → `prisma db push` to production FIRST (preview: schema-diff-prod.mjs); (3) merge 2.0 → main only with
-  trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Dec 1 2026 Railway check): Railway
+  trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Jan 1 2027 Railway check): Railway
   auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
   (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
 - Never run delete-trip.ts, reimport.ts, clean-*, fix-* or final-cleanup scripts. Never commit trip-data/, *.xlsx,
