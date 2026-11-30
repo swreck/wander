@@ -31,7 +31,8 @@ export const isLanding = (i: GuideItem) => i.kind === "flight" && /^Land at/i.te
  * plans, whatever the hotel's latest time), then everything with a time, then the rest.
  * A check-in time is only when the room opens ("from 2:00 PM"): it comes after the same people land.
  */
-export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo"): GuideItem[] {
+export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo", plan: boolean = isPlanTrip()): GuideItem[] {
+  if (plan) return sortPlanDay(list, tripZone);
   const checkouts = list.filter((i) => i.kind === "checkout");
   const rest = list.filter((i) => i.kind !== "checkout");
   const at = (i: GuideItem) => {
@@ -44,16 +45,74 @@ export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo"): Gui
   // Lines with no time are usually the day's own plan ("day 4 - Shibuya…", "Nagoya to Tokyo",
   // "Rikuro Cheesecake") and come before the timed evening; a dinner or a deadline with no time
   // belongs at the end. (Oct 13 used to list the 2:00 PM check-in above the train to Tokyo.)
-  const evening = (i: GuideItem) => i.kind === "deadline" || /\bdinner\b/i.test(i.title)
-    || (i.kind === "meal" && !/\b(lunch|brunch|breakfast)\b/i.test(i.title));
   const untimed = rest.filter((i) => !i.time);
   return [
     ...checkouts,
-    ...untimed.filter((i) => !evening(i)),
+    ...untimed.filter((i) => !isEveningLine(i)),
     ...rest.filter((i) => i.time).sort((a, b) => at(a) - at(b)),
-    ...untimed.filter(evening),
+    ...untimed.filter(isEveningLine),
   ];
 }
+
+/** A line that belongs at the end of a day: a deadline, a dinner, a meal that isn't breakfast, brunch or lunch */
+const isEveningLine = (i: GuideItem) => i.kind === "deadline" || /\bdinner\b/i.test(i.title)
+  || (i.kind === "meal" && !/\b(lunch|brunch|breakfast)\b/i.test(i.title));
+
+/** Do two lines' people overlap? Nobody named, or "Everyone", overlaps anyone; otherwise they share a first name. */
+const peopleOverlap = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  if (!a || !b || /^everyone$/i.test(a) || /^everyone$/i.test(b)) return true;
+  return a.split(/\s*(?:&|,|\band\b)\s*/).some((n) => !!n.trim() && hasName(b, n.trim()));
+};
+const isRide = (i: GuideItem) => !!i.time && ["flight", "train", "travel"].includes(i.kind);
+
+/**
+ * A plan trip's day in the order it is lived (Nov 29 2026). A tour's lines have an order and no clock, so the day part
+ * keeps its own order and follows the line that starts the day: the 10:30 meeting, or the landing. The evening (from the
+ * first dinner on) is last, and a check-in comes after the last ride of the same people that day, never between two flights.
+ */
+function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
+  const checkouts = list.filter((i) => i.kind === "checkout");
+  const rest = list.filter((i) => i.kind !== "checkout");
+  // (a to-do's last day with no time is no part of the day's order: it goes last, and never starts the evening)
+  const untimed = rest.filter((i) => !i.time && i.kind !== "deadline");
+  const lastDays = rest.filter((i) => !i.time && i.kind === "deadline");
+  const tailAt = untimed.findIndex(isEveningLine);
+  const tail = tailAt < 0 ? [] : untimed.slice(tailAt);
+  const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
+  const clockOf = (i: GuideItem) => tripClockMinutes(i, tripZone);
+  const timed = rest.filter((i) => i.time).sort((a, b) => clockOf(a) - clockOf(b));
+  const opener = timed.find((i) => i.kind !== "checkin" && i.kind !== "deadline");
+  let follow: GuideItem[] = [];
+  if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
+  else if (opener && isLanding(opener)) follow = dayPart.filter((i) => peopleOverlap(i.forWhom, opener.forWhom));
+  // A check-in goes after the last ride of the same people, when that ride is later than its own hour (or it has no hour)
+  const after = new Map<GuideItem, GuideItem[]>();
+  for (const c of rest.filter((i) => i.kind === "checkin")) {
+    const rides = timed.filter((r) => isRide(r) && peopleOverlap(r.forWhom, c.forWhom));
+    if (!rides.length) continue;
+    const last = rides.reduce((a, b) => (clockOf(b) >= clockOf(a) ? b : a));
+    if (c.time && clockOf(last) <= clockOf(c)) continue;
+    after.set(last, [...(after.get(last) || []), c]);
+  }
+  const moved = new Set([...after.values()].flat());
+  const placed = (i: GuideItem) => !moved.has(i);
+  const followHere = follow.filter(placed);
+  const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i))];
+  for (const t of timed.filter(placed)) {
+    out.push(t);
+    if (t === opener) out.push(...followHere);
+    // (a ride that opened the day keeps the lines that follow it directly; its check-ins come after those)
+    for (const [ride, cs] of after) if (ride === t) out.push(...cs);
+  }
+  out.push(...tail.filter(placed), ...lastDays);
+  return out;
+}
+
+/** Where the evening starts in a plan trip's sorted day (its first dinner with no time), or the day's length with none */
+export const planTailIndex = (sorted: GuideItem[]): number => {
+  const k = sorted.findIndex((i) => !i.time && i.kind !== "checkout" && isEveningLine(i));
+  return k < 0 ? sorted.length : k;
+};
 
 /**
  * A line's time as minutes into its date on the trip's clock, for putting a day in order. A time on another clock
@@ -874,6 +933,47 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
   if (nowMin >= 18 * 60) return true;
   return dayLines.some((i) => i.kind === "checkin" && !!i.time && isFor(i, me) && nowMin >= (mins(i.time) ?? Infinity));
 }
+/**
+ * The lines behind me on a day (Nov 29 2026): everything up to and including my last "anchor", something known to be over.
+ * An anchor is a timed line whose time has come; tonight's check-in once it's evening and nothing (a ride still running,
+ * a flight, an evening line) says I'm not there yet; or, with no check-in today, the last of the day's lines before dinner.
+ * Nothing else is guessed from the hour. `nowMin`: minutes into this day on the trip's clock. Returns line ids.
+ */
+export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean } = {}): Set<string> {
+  const zone = opts.tripZone || "Asia/Tokyo";
+  // (a to-do's last day is never behind you: a passed hour must not fold it away)
+  const mine = sorted.filter((i) => isFor(i, me) && i.kind !== "deadline");
+  const clockOf = (i: GuideItem) => tripClockMinutes(i, zone);
+  const endOf = (i: GuideItem) => (i.endTime ? clockOf({ ...i, time: i.endTime }) : clockOf(i));
+  const evening = nowMin >= 18 * 60 && !!opts.staysTonight;
+  const untimed = mine.filter((i) => !i.time);
+  const tailAt = untimed.findIndex(isEveningLine);
+  const dayPartLast = (tailAt < 0 ? untimed : untimed.slice(0, tailAt)).slice(-1)[0];
+  const hasCheckin = mine.some((i) => i.kind === "checkin");
+  let last = -1;
+  mine.forEach((i, n) => {
+    let anchor = false;
+    if (i.time && i.kind !== "checkin" && i.kind !== "deadline") anchor = nowMin >= clockOf(i);
+    else if (i.kind === "checkin" && evening && (!i.time || nowMin >= clockOf(i))) {
+      const before = mine.slice(0, n);
+      anchor = before.every((b) => !isRide(b) || nowMin >= endOf(b))
+        && !before.some((b) => b.kind === "flight" && !!b.time)
+        && !before.some((b) => !b.time && /\b(evening|night|late)\b/i.test(`${b.title} ${b.detail || ""}`));
+    } else if (!hasCheckin && evening && i === dayPartLast) anchor = true;
+    if (anchor) last = n;
+  });
+  return new Set(mine.slice(0, last + 1).map((i) => i.id));
+}
+
+/** What "Next" lists on a day: my lines not behind me, up to the next one with a time. A hotel line alone is no list. */
+export function todayInOrder(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean } = {}): { lines: GuideItem[]; nextTimed: GuideItem | null } {
+  const done = doneThrough(sorted, me, nowMin, opts);
+  const remaining = sorted.filter((i) => isFor(i, me) && !done.has(i.id) && i.kind !== "deadline");
+  const nextTimed = remaining.find((i) => !!i.time && i.kind !== "checkin" && i.kind !== "checkout") || null;
+  const head = nextTimed ? remaining.slice(0, remaining.indexOf(nextTimed)) : remaining;
+  return { lines: head.some((i) => i.kind !== "checkin" && i.kind !== "checkout") ? head : [], nextTimed };
+}
+
 /** A line with no time that only gets you to tonight's city ("Karatsu to Hakata 1.5 hrs", "Karatsu → Hakata · Local
  *  train") — behind you once you've arrived */
 export function getsYouTo(title: string, city: string): boolean {

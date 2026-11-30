@@ -19,7 +19,8 @@ import SheetNotesCard from "../components/SheetNotesCard";
 import SyncAlert from "../components/SyncAlert";
 import ActionsPanel from "../components/ActionsPanel";
 import FaceIdSetup from "../components/FaceIdSetup";
-import { warmGuideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData } from "../lib/guideData";
+import { myDays } from "../lib/planScreens";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
@@ -93,6 +94,8 @@ export default function TripOverview() {
   const [trip, setTrip] = useState<Trip | null>(_cachedTrip || savedHome?.trip || null);
   const [allTrips, setAllTrips] = useState<Trip[]>(savedHome?.allTrips || []);
   const [days, setDays] = useState<Day[]>(_cachedTrip ? _cachedDays : savedHome?.days || []);
+  // (counts up only when a fresh copy of the trip changes which days are yours: the calendar below reads the phone's copy)
+  const [, setOwnDaysSeen] = useState(0);
   const [experiences, setExperiences] = useState<Experience[]>(_cachedExperiences);
   const [loading, setLoading] = useState(!_cachedTrip && !savedHome);
   const [showCreate, setShowCreate] = useState(false);
@@ -205,7 +208,11 @@ export default function TripOverview() {
       if (!effectiveActive) { setShowCreate(true); }
       else {
         // Fetch the Guide's day-by-day items now, so tapping a day opens at once
-        warmGuideData(effectiveActive.id);
+        // (a first open has no copy on the phone yet: when the fresh one says your days differ, the calendar is drawn again)
+        const mineBefore = JSON.stringify(savedGuideData(effectiveActive.id)?.status?.mine ?? null);
+        guideData(effectiveActive.id)
+          .then((g) => { if (JSON.stringify(g.status?.mine ?? null) !== mineBefore) setOwnDaysSeen((n) => n + 1); })
+          .catch(() => { /* the Day screen will retry and explain */ });
         const [d, e] = await Promise.all([
           api.get<Day[]>(`/days/trip/${effectiveActive.id}`),
           api.get<Experience[]>(`/experiences/trip/${effectiveActive.id}`),
@@ -701,8 +708,16 @@ export default function TripOverview() {
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
         <EveningNudgeOffer className="mb-3" today={trip?.startDate && trip?.endDate ? (() => {
-          const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
-          return d >= String(trip.startDate).slice(0, 10) && d < String(trip.endDate).slice(0, 10) ? d : null;
+          // (the date on the trip's own clock, as the evening question reads it: on Japan's clock a "tomorrow" tapped after
+          // 10 PM in Vietnam waited two days. And your own days when you're on part of the trip: the 9 PM question is sent
+          // on those only, and five days before joining this asked about days that weren't yours; Nov 30 2026)
+          // (a phone with no copy of the trip yet doesn't know whose days these are: it offers on a later opening, as the
+          // evening question does)
+          const copy = savedGuideData(trip.id);
+          if (!copy) return null;
+          const d = new Date().toLocaleDateString("en-CA", { timeZone: copy.trip.timeZone || "Asia/Tokyo" });
+          const own = myDays(copy.status?.mine, String(trip.startDate).slice(0, 10), String(trip.endDate).slice(0, 10));
+          return d >= own.first && d < own.last ? d : null;
         })() : null} />
         {/* Who pays next — Larisa's idea (Oct 15 2026): one quiet line, a tap for the money page */}
         {trip && <WhoPaysNextLine tripId={trip.id} />}
@@ -737,6 +752,15 @@ export default function TripOverview() {
             days={days}
             finished={!!trip && !!finishedLastDay([...days.map((d) => d.date), trip.endDate], zoneOfLastDay(days, trip.endDate, savedGuideData(trip.id)?.trip.timeZone || "Asia/Tokyo"))}
             cities={trip.cities}
+            ownDays={(() => {
+              // Your own days, from this phone's copy of the trip's status (the same copy the line above reads): only when
+              // they differ from the trip's
+              const mine = trip ? savedGuideData(trip.id)?.status?.mine : null;
+              const dates = days.map((d) => d.date.slice(0, 10)).sort();
+              if (!mine || !dates.length) return null;
+              const own = myDays(mine, dates[0], dates[dates.length - 1]);
+              return own.first === dates[0] && own.last === dates[dates.length - 1] ? null : { first: own.first, last: own.last };
+            })()}
             selectedPerDay={selectedPerDay}
             backroadsDays={backroadsDays}
             experiences={experiences}
@@ -1005,10 +1029,12 @@ function TripSwitcherList({
 
 function HomeViewToggle({
   days, finished, cities, selectedPerDay, backroadsDays, experiences,
-  routeSegments, accommodations, decisions,
+  routeSegments, accommodations, decisions, ownDays,
   onDayClick, onCityClick,
 }: {
   days: Day[];
+  /** the person's own days when they differ from the trip's: the squares outside them are paler */
+  ownDays?: { first: string; last: string } | null;
   /** the trip's last day is past: each day's square in its city's color (Nov 15) */
   finished?: boolean;
   cities: City[];
@@ -1046,6 +1072,7 @@ function HomeViewToggle({
         routeSegments={routeSegments}
         accommodations={accommodations}
         decisions={decisions}
+        ownDays={ownDays}
       />
       {/* What the "B" means, said once (round 9: it had no legend on screen) */}
       {backroadsDays.size > 0 && (
@@ -1202,9 +1229,11 @@ function CalendarGrid({
   routeSegments,
   accommodations,
   decisions,
+  ownDays,
 }: {
   days: Day[];
   finished?: boolean;
+  ownDays?: { first: string; last: string } | null;
   cities: City[];
   selectedPerDay: Record<string, number>;
   backroadsDays: Set<string>;
@@ -1253,8 +1282,10 @@ function CalendarGrid({
           showDetails={showDetails}
           routeSegments={routeSegments}
           accommodations={accommodations}
+          ownDays={ownDays}
         />
       ))}
+      {ownDays && <p className="text-xs text-[#6b5d4a] mt-2">The paler days are before you join and after you leave.</p>}
     </section>
   );
 }
@@ -1277,8 +1308,10 @@ function CalendarCluster({
   showDetails,
   routeSegments,
   accommodations,
+  ownDays,
 }: {
   clusterDays: Day[];
+  ownDays?: { first: string; last: string } | null;
   finished?: boolean;
   allSortedDays: Day[];
   cities: City[];
@@ -1375,13 +1408,15 @@ function CalendarCluster({
 
               const dayKey = new Date(day.date).toISOString().slice(0, 10);
               const isToday = dayKey === phoneTodayKey;
+              // (before you join or after you leave: still there to open, only paler)
+              const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
               return (
                 <button
                   key={day.id}
                   onClick={() => onDayClick(day.cityId, day.id)}
-                  aria-label={`${new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}`}
+                  aria-label={`${new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}`}
                   aria-current={isToday ? "date" : undefined}
-                  className={`aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}`}
+                  className={`aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}${outside ? " opacity-50" : ""}`}
                   style={{ backgroundColor: cityColor, borderLeft: `4px solid ${dotColor}` }}
                 >
                   {mapUrl && (

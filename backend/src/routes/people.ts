@@ -45,7 +45,15 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
     const existing = await prisma.traveler.findFirst({ where: { displayName: { equals: i.expectedName, mode: "insensitive" } }, select: { id: true } });
     people.push({ travelerId: existing?.id || `invite:${i.id}`, name: i.expectedName, role: null as any, status: "not-yet", faceIdPhones: 0, isMe: false });
   }
-  res.json({ people, canSendLinks: myRole === "planner" });
+  // (for a planner adding someone: the trip's list of people whose first name no member and no open link has yet)
+  let notInvited: string[] = [];
+  if (myRole === "planner") {
+    const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true } });
+    const firstWord = (s: string) => s.trim().toLowerCase().split(/\s+/)[0];
+    const taken = new Set([...members.map((m) => firstWord(m.traveler.displayName)), ...pending.map((i) => firstWord(i.expectedName))]);
+    notInvited = roster.map((r) => r.name).filter((n) => !taken.has(firstWord(n)));
+  }
+  res.json({ people, canSendLinks: myRole === "planner", notInvited });
 });
 
 router.post("/:tripId/link", async (req: AuthRequest, res) => {

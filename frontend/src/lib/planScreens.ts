@@ -7,10 +7,32 @@ export function emptyDayLine(guideWord: string, opts: { plan: boolean; hasRealSu
   return `${guideWord} ${opts.plan && opts.hasRealSummary ? "has no times set for this day." : "has nothing set for this day."}`;
 }
 
-/** Before the trip, Next's line: "The trip starts in 27 days" when the day shown is the trip's first, else "You leave tomorrow" (the day you leave). */
-export function startWords(first: string, tripFirst: string, leaveDay: string, today: string): string {
+/** Before the trip, Next's line: "The trip starts in 27 days" when the day shown is the trip's first, else "You leave tomorrow" (the day you leave).
+ *  For someone whose first day is only the day the list of people says they join (`joins`), "You join the trip tomorrow":
+ *  Wander doesn't know the day they leave home. */
+export function startWords(first: string, tripFirst: string, leaveDay: string, today: string, joins = false): string {
   const n = Math.round((new Date(`${leaveDay}T00:00:00Z`).getTime() - new Date(`${today}T00:00:00Z`).getTime()) / 86400000);
-  return `${first === tripFirst ? "The trip starts" : "You leave"} ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`}`;
+  const when = n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+  if (joins) return `You join the trip ${when}`;
+  return `${first === tripFirst ? "The trip starts" : "You leave"} ${when}`;
+}
+
+/** The first and last day that are this person's. `mine` is what the server says their days are (the membership's, else
+ *  the trip's list of people); an end counts only if it is a date inside the trip. A flight or check-in of their own
+ *  (`lineFirst`) still decides the first day, as it always has: it is the day they leave home. With none, the first day is
+ *  the day the list says they join (`joins`). Nothing known: the trip's own days. */
+export function myDays(
+  mine: { from?: string | null; to?: string | null } | null | undefined,
+  tripFirst: string,
+  tripLast: string,
+  lineFirst?: string,
+): { first: string; last: string; joins: boolean } {
+  const counted = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= tripFirst && d <= tripLast ? d : null);
+  const from = counted(mine?.from);
+  const to = counted(mine?.to);
+  const first = lineFirst ? (lineFirst > tripFirst ? lineFirst : tripFirst) : from || tripFirst;
+  const last = to && to >= first ? to : tripLast;
+  return { first, last, joins: !lineFirst && !!from && from > tripFirst };
 }
 
 export interface CityForMaybes { id: string; name: string; hidden?: boolean | null }

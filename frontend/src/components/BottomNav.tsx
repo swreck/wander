@@ -17,6 +17,7 @@ import { savedGuideData } from "../lib/guideData";
 import { travelerToday } from "../lib/guideDisplay";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay } from "../lib/dayZone";
+import { myDays } from "../lib/planScreens";
 
 /** The traveler's own today: Japan's date once they've landed, from the Guide this phone keeps (else Japan's date) */
 function todayPath(): string {
@@ -37,8 +38,15 @@ function todayPath(): string {
       const mine = travelerToday(g.items, me, g.trip.timeZone || "Asia/Tokyo", phone);
       // Before the trip's first day, Today opens that first day — it opened today's date, "This date isn't part of the
       // trip" on an empty page (Nov 22 2026: December, three weeks out)
-      const first = [...(g.days || []).map((x) => x.date), g.trip.startDate].filter((x): x is string => !!x).map((x) => String(x).slice(0, 10)).sort()[0];
-      return `/day/${first && mine < first ? first : mine}`;
+      const dates = [...(g.days || []).map((x) => x.date), g.trip.startDate].filter((x): x is string => !!x).map((x) => String(x).slice(0, 10)).sort();
+      const first = dates[0];
+      // Someone on part of the trip: Today keeps to their own days, as Home and Next do — the first before they join, the
+      // last once they're home (Nov 30 2026: on Jan 2, a person home since Jan 1 opened Today on the organisers' day in
+      // Japan). Every other day still opens from the calendar and the arrows.
+      const own = first && g.status?.mine ? myDays(g.status.mine, first, dates[dates.length - 1]) : null;
+      if (own && mine > own.last) return `/day/${own.last}`;
+      const start = own ? own.first : first;
+      return `/day/${start && mine < start ? start : mine}`;
     }
   } catch { /* nothing kept: Japan's date */ }
   return `/day/${japan}`;

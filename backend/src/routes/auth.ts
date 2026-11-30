@@ -12,6 +12,7 @@ import { stringSimilarity } from "../services/geocoding.js";
 import { getUserRole } from "../middleware/role.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip } from "../services/planTrip.js";
+import { resolveDays, rowFor } from "../services/abroad.js";
 import {
   RP_ID,
   RP_NAME,
@@ -338,9 +339,22 @@ router.get("/join/:token", async (req, res) => {
       prisma.experience.count({ where: { tripId: trip.id } }),
       prisma.city.findFirst({ where: { tripId: trip.id, hidden: false }, orderBy: { sequenceOrder: "asc" }, select: { name: true } }),
     ]);
-    const dateRange = trip.startDate && trip.endDate
-      ? `${new Date(trip.startDate).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })} – ${new Date(trip.endDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`
-      : null;
+    const rangeOf = (a: Date, b: Date) =>
+      `${new Date(a).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" })} – ${new Date(b).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+    const dateRange = trip.startDate && trip.endDate ? rangeOf(trip.startDate, trip.endDate) : null;
+    // (the days of the person this link is for, from the trip's list of people, when they differ from the trip's)
+    let myDateRange: string | null = null;
+    if (trip.startDate && trip.endDate) {
+      try {
+        const roster = await prisma.tripPerson.findMany({ where: { tripId: trip.id }, orderBy: { sortOrder: "asc" }, select: { name: true, abroadFrom: true, abroadTo: true } });
+        if (rowFor(personalInvite.expectedName, roster)) {
+          const days = resolveDays(null, personalInvite.expectedName, roster);
+          const tripFrom = trip.startDate.toISOString().slice(0, 10), tripTo = trip.endDate.toISOString().slice(0, 10);
+          const from = days.from || tripFrom, to = days.to || tripTo;
+          if (from !== tripFrom || to !== tripTo) myDateRange = rangeOf(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
+        }
+      } catch { /* the trip's dates alone */ }
+    }
     res.json({
       tripId: trip.id,
       tripName: trip.name,
@@ -352,6 +366,7 @@ router.get("/join/:token", async (req, res) => {
       cityCount,
       experienceCount,
       dateRange,
+      myDateRange,
       firstCityName: firstCity?.name || null,
       // (a trip built from a plan: the join screen says "the plan", never "Larisa's Guide" — S2d)
       plan: await isPlanTrip(trip.id),

@@ -1501,6 +1501,15 @@ It shows only if it's ready before they've touched anything, with nothing else o
 (Oct 10): "conflict in the UI since both are early and unexpected info… Overlap, race condition". Ken can preview it
 with a setting: "If Julie and Andy open Wander today, this is what they'll see:".
 
+**Your own days** (a plan trip, Nov 30 2026). A person's days on the trip can be fewer than the trip's (§22.3), and Home
+follows them. Before a person's first day, for someone with no flight or check-in of their own in the plan, the card
+reads "You join the trip in N days" (tomorrow: "You join the trip tomorrow"), shows that day's lines that name them or
+everyone, and "Your flights aren't in Wander." under "See the day ›". Wander knows the day they join and not the day they
+leave home, so it never says "You leave". Someone with a flight or check-in of their own reads "You leave in N days" as
+before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." The calendar shows the
+days outside a person's own paler, each still one tap, with "The paler days are before you join and after you leave."
+under it. With the same days as the trip, nothing is paler and the line is absent.
+
 **If Google's map won't load**, Home opens at the trip's name without the map, and the phone tells Wander's server why
 (Oct 15).
 
@@ -1535,7 +1544,21 @@ On a Japan date you're still at home, Home's now and next only take lines that n
 After the trip: "Welcome home, Ken." with the trip's days and places, a way into the trip notes (or an offer to write
 some), "The story of the trip ›" (§9.8; Next links to it after the trip too), and the last day. While the flight home
 is in the air: "Should be in the air"; after it lands, "Safe travels
-home." Each person's own trip is counted.
+home." Each person's own trip is counted. The city the trip leaves from is not one of its places: that is the first day's
+city only when no hotel of the trip is in it (Japan began in San Francisco; December begins in Hanoi, which counts;
+Nov 30 2026).
+
+**A plan trip's day with no clock** (Nov 30 2026). A tour's lines have an order and almost no times, so Home's card does
+not wait for a clock. It lists the lines still ahead for you in the order the day is lived, in one style of row, with no
+"In the plan for today:" quotes. A line is behind you by the rules in §2.4. When no row shown has a time, the empty time
+column is left out. The next line with a time sits among the rows at its place, and the separate Next box and the list of
+check-outs are not drawn while the rows hold them. "and N more ›" opens the day at the first line Home left out. On Dec 26
+at 7 AM the card lists check-out, shuttle, flight, bike fitting, biking, "and 3 more ›" and Tonight. At 6 PM it lists
+the Citadel walk and dinner.
+
+**A person's own last day** (a plan trip). After their last day, Home says "Welcome home" even while the trip goes on.
+On their last day there is no "Tonight", and past it no "Tomorrow". The last day is the person's own (§22.3). The other
+days stay open to everyone.
 
 ### 2.3 The trip map on Home
 
@@ -1619,6 +1642,24 @@ in Apple Maps, stay Apple's.
   estimate shows, labelled as one, only when her Guide gives no way.
 - **Tomorrow**, naming its clock on a phone not on Japan time.
 - (Until Oct 16 a labelled **日 Phrases** button sat in the header; the bar's **日 Phrases** is now the one way in, §10.)
+
+**A day with no clock, on a plan trip** (Nov 30 2026). On a tour day most lines have no time, so Next goes by the order
+of the lines.
+- **Today, in order.** When lines for you with no time come before the day's next line with a time, and at least one
+  of them is not a check-in or check-out, Next shows "TODAY, IN ORDER" and those lines as the day page's short cards
+  (their checked photos come with them), with no countdown. On a tour day "Backroads sets the times." sits under them. The
+  next line with a time follows in a quieter card, "Then · in 11 hr 25 min". With no such list Next is as before.
+- **What is behind you.** A line with a time is behind you once its time has passed. Tonight's check-in is behind you from
+  6 PM, when its own time has come, every ride before it has ended, you have no flight before it, and no line before it
+  says evening, night or late. On a day with no check-in for you and a stay tonight, from 6 PM every line with no time
+  that comes before dinner is behind you. Everything up to the last of these is behind you. Only lines for you count, and
+  a to-do's last day is never behind you. Dec 26 at 7 AM and 1 PM: nothing is behind you. At 6 PM and 9:30 PM only the
+  Citadel walk and dinner remain. Dec 30: nothing is behind you at any hour.
+- **Tonight and Tomorrow.** Tonight's card shows "Tomorrow" from 6 PM, or when nothing remains today, and is not drawn
+  when it would be empty.
+- **Getting to the airport.** A line with no time such as "Shuttle to the airport" is the plan for getting there, so
+  Wander's own "leave for the airport" estimate is not shown.
+- **After your own last day** Next reads "Welcome home. Here's your last day." and shows that day (§22.3).
 
 A screen opened from Next says "‹ What's next".
 
@@ -1786,6 +1827,16 @@ in Wander)" (§11).
 Kyoto Thu… ↗"). A disagreement already said at the top points up: "The sources give two times for this — see the top of
 the day ↑".
 
+**A plan trip's day with no clock** (Nov 30 2026). The list is in the order the day is lived (§22.1).
+- **Earlier today.** On today, what is behind you (§2.4) is one quiet row, "Earlier today: <title> ›". With two lines
+  the titles are joined by semicolons. With more, the first title and "and N more". A tap opens them in place.
+- **"Backroads sets the times."** On a tour day with lines that have no time, it is the first quiet line of the list. It
+  goes with the lines when none without a time is left.
+- **Short cards.** When no row has a time, the cards leave out the time column. On a tour day a short card does not repeat
+  "From Backroads' itinerary", and the opened card keeps it.
+- **Walk and Taxi.** A day that is not today offers Maps only. On today, a line after your last ride before your first
+  check-in that is not behind you, and the hotel, offer Maps only, since you are not in that city yet (§22.2).
+
 **Source links** are quiet: "From Larisa's Guide — the Itinerary tab ↗" in small gray, opening her sheet at the exact
 cells (§4.6). Phone numbers can be tapped only when they're shaped like a phone number.
 
@@ -1801,9 +1852,16 @@ else is written on its first tap (about a minute) and then opens at once for eve
 ### 3.5 Reference, last
 
 At the foot of the day: "Also in her Guide for today" for what has no line of hers; where everyone sleeps ("Tonight",
-or "The night of Wed, Oct 14" on another day); "Photos from the day" (§3.8); her note for a whole stay, folded to one
+or "The night of Wed, Oct 14" on another day); "Notes for this day" (below); "Photos from the day" (§3.8); her note for a whole stay, folded to one
 row ("Larisa's note for the Okayama stay, Oct 6–8 ›"); the papers kept for that day (§9.6); and the gray footer: "Larisa's Guide, as Wander last read
 it …" and "The trains are from your rail sheet, as Wander last read it … Japan time."
+
+**Notes for this day** (Nov 30 2026, every trip). A day page shows the trip notes written for that day (§9.1) in a section
+"NOTES FOR THIS DAY" just above "Photos from the day". Each note is shown whole, in the order written, with "Shared with
+the trip" or "Just you". Someone else's shared note names its author and says "shared with the trip". A note that came
+from Scout's evening question, a spoken note, or one told to Scout or kept from a Scout answer says so, and a changed note
+says "changed". Another person's private note is never shown. A day with no notes has no section. Next never shows it.
+With no signal the notes this phone has saved are shown. A note whose author tidied it (§9.4) shows the tidied words.
 
 ### 3.6 Send this day
 
@@ -2489,8 +2547,11 @@ Trip notes are kept word for word, the original always kept. The design for late
   trip, a phone that hasn't decided sees on Home: "Can I ask you each night what's worth remembering from the day?" —
   Yes (the iPhone's own box), No (final), Ask me again tomorrow. With a yes, at 9 PM (10 PM when the plan runs past 7:30)
   a notification, "Anything worth remembering from today?", opens Notes for that day — once a night, not on the trip's
-  last day or a day you fly, not when you've written about the evening already. Home's evening question asks the same
-  in the app; a note written earlier in the day no longer puts it away. The offer sits on Home below the Today card
+  last day or a day you fly, not when you've written about the evening already. On a plan trip neither the notification
+  nor the question reaches a day outside a person's own days or their own last evening (§22.3). Home's evening question
+  asks the same in the app; a note written earlier in the day no longer puts it away. Home shows one of the two in a
+  visit: the evening question first, the offer on another visit (Nov 30 2026). The offer shows only on a person's own
+  days, read on the trip's clock. The offer sits on Home below the Today card
   and the Maybes line, above the budget line (Nov 29: above the card it filled the top half of Home).
 - **Opened from a day** ("+ Add a note for this day"), Notes has a "‹ Back" to that day at the left of its title. On a
   plan trip the place under a saved note keeps that day's city while the note's day is that day.
@@ -2895,6 +2956,10 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
+- **On a plan trip** (Nov 30 2026). When the trip's list of people names the invited person and their days differ from the
+  trip's, the invitation page adds "Your days: December 25 – January 1, 2027" under the trip's dates. In a planner's add
+  form, "On this trip's list, not added yet:" shows a button for each name on the list whose first name no member and no open
+  link has. A tap puts the name in the box and sends nothing. Only a planner is offered the names.
 
 ### 14.3 Accounts and access
 
@@ -3053,7 +3118,9 @@ date on the October trip; on a trip through several countries, the date on the c
 that it is the phone's own date. Once the trip's last day is past, the Today tab opens that last day (Nov 15; it opened
 the current date: "This date isn't part of the trip", a dead end). Before the trip's first day, the Today tab opens
 that first day (Nov 22 2026, for the same reason). The Today tab takes its date from this rule (Nov 22 2026: it had
-always opened Japan's date, which from 10 PM in Vietnam and Cambodia is tomorrow; components/BottomNav.tsx).
+always opened Japan's date, which from 10 PM in Vietnam and Cambodia is tomorrow; components/BottomNav.tsx). For someone
+on part of a plan trip the Today tab keeps to their own days (§22.3): their first day before they join, their last day
+once it is past (Nov 30 2026).
 
 A finished trip isn't looked at again in the background: no refresh of its places' opening hours on app open (for
 someone whose trips are all over), no week-old re-check of a stop's photos by Google and Claude, and each city keeps
@@ -3067,7 +3134,10 @@ land.
 On Home before you've arrived, "Right now in Japan" says where the others really are, by the schedule and their booked
 trains: "Ken & Larisa haven't left home yet — they're due to land at …", "should be in the air…", "landed at … by the
 schedule, and are on their way to … — due there about 7:05 PM", "the others are in Nagoya now" once the day's booked
-train has arrived, "the others travel from Nagoya to Tokyo today".
+train has arrived, "the others travel from Nagoya to Tokyo today". A landing is a party's arrival only when no hotel of
+theirs starts before it, so a flight in the middle of the trip is never read as leaving home. A party that lands and flies
+on with no landing line for the second flight stays "landed at … and are on their way to …" until their hotel's day
+(Nov 30 2026).
 
 ### 18.4 Flights, by their schedule
 
@@ -3220,6 +3290,13 @@ what differs. Japan's trip reads exactly as it did.
 - A guided day starts where its people meet: when a meeting is the day's first line with a time, that itinerary's lines
   with no time follow it (Dec 25: check out, "10:30 AM Meet the Backroads leaders", the day's walks, the check-in,
   dinner). On the day you land, lines with no time follow your landing, whichever of the plan's groups names you.
+- A plan trip's day is in the order it is lived (Nov 30 2026). Check-outs come first. The day's lines with no time keep the
+  plan's order and the lines with a time go by the clock. The evening starts at the first line with no time that is a
+  dinner or a meal other than breakfast, brunch or lunch, and runs to the end. A to-do with a last day and no time is last of
+  all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
+  when that ride is later than the check-in's own time or the check-in has none. Without a ride it stays where the plan puts
+  it. A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind
+  you, and what Next lists, are in §2.4 and §3.4.
 
 ### 22.2 A day's own country and clock
 
@@ -3245,6 +3322,8 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
 - A line such as "Flight to Hué" counts as getting you to Hué: city names match without accents and at any length.
 - The sunset on a day is worked out on the day's own clock (§3.7).
 - Under a place, Walk and Taxi open Google Maps. Train is offered in Japan only.
+- Walk and Taxi are offered only for a place in the city you are in today. A day that is not today offers Maps only. On
+  today, the lines after your last ride before your first check-in that is not behind you, and the hotel, offer Maps only.
 - The phrase card opens on the country you're in today, its countries in the order the trip visits them. The bar's
   button reads "Phrases".
 - Maybes has a tab for every city still ahead; "Next 2 days" shows once the trip has begun.
@@ -3262,6 +3341,25 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
 A person's row on the trip can hold the days they are abroad. Trip notices skip a person outside their days. A message
 to Ken (§13) is not a trip notice and reaches him at home.
 
+A person's days are found one way everywhere (Nov 30 2026). Their membership's first and last day count where set, each
+end on its own. Otherwise their row on the trip's list of people counts. Their row is the one with their whole name, else
+the one row with their first name. When two rows share the first name and none has the whole name, there is no row and
+nothing is guessed. A date on the list that is not YYYY-MM-DD counts as not set. The days are worked out each time they
+are read and are never copied onto the membership at joining, so a change to the list reaches every later read. A trip with no list
+and no days on its members (Japan) has no days of a person's own, and the trip's days are theirs.
+
+The server gives the phone these days with the trip's status. On the phone an end counts only when it is a date inside the
+trip. A flight or check-in of the person's own still decides their first day, the day they leave home. With none, their
+first day is the list's, and Home and Next say "You join the trip" (§2.1). Their last day is the list's when it is not
+before their first day, else the trip's. Where a person's days are used:
+- Home's before-trip card, "Welcome home", "Tonight" and "Tomorrow" (§2.1, §2.2), Next (§2.4), and the calendar (§2.1).
+- The bar's Today tab (§18.2) and the offer to ask each night (§9.1).
+- Trip notices (the first paragraph above) and the evening notification and question, which also skip the person's own
+  last evening (§9.1).
+- Samples, which end on the person's own first day (§22.4).
+- The invitation page and People's add form (§14.2).
+The day page's arrows and every other day stay open to everyone.
+
 ### 22.4 Samples: what only Ken sees
 
 Ken (Nov 16): "larisa sees what is real only and I see what is real plus clearly designated placeholder text or images
@@ -3276,7 +3374,8 @@ Ken (Nov 16): "larisa sees what is real only and I see what is real plus clearly
 - Only the person whose row on the trip asks for samples is handed any (Ken, on December). Nobody else's phone
   receives one.
 - A real entry in a sample's slot removes the sample: a real timed line in that part of the day, a real summary, two
-  real maybes in the city, the viewer's own note or photo that day. No sample shows once the viewer is abroad.
+  real maybes in the city, the viewer's own note or photo that day. No sample shows once the viewer is abroad, from their
+  own first day (§22.3).
 - Samples reach nothing else: not Scout, a summary, a total, History, a notice, a sent day, an export, or the phone's
   saved copies. There are no sample expenses, so Budget is always real.
 - Home and Next show no sample.

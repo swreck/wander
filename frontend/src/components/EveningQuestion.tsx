@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { holdKeyboard } from "../lib/keyboardHold";
 import { momentOn } from "../lib/dayZone";
+import { myDays } from "../lib/planScreens";
 
 /** Whether to ask tonight, from the trip's lines (the day it's for, or null) */
 function askFor(g: TripGuideData, tripId: string, me: string | null): string | null {
@@ -28,7 +29,10 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
   const sixPm = momentOn(today, "18:00", tz).getTime();
   const wroteToday = (savedCopy(tripId)?.notes || []).some((n) => n.mine && n.dayDate === today && (n.source === "evening" || new Date(n.createdAt).getTime() >= sixPm));
   // (not on the last day — that evening is the flight home; it asked above "Should be in the air"; tester k1)
-  const lastDay = [...tripDays].sort().pop();
+  // (their own days when the trip's status says them — it comes with the trip's copy `g` this already reads: a person who
+  // joins for part of the trip is asked on those days only, and not on their own last evening)
+  const sortedDays = [...tripDays].sort();
+  const own = myDays(g.status?.mine, sortedDays[0] || "", sortedDays[sortedDays.length - 1] || "");
   // …nor the evening you land (Julie's first night: it stood where the way to the hotel should be; round 15)
   const mine = (g.items || []).filter((i: GuideItem) => i.date && String(i.date).slice(0, 10) === today && isFor(i, me));
   const landedToday = mine.some(isLanding);
@@ -45,7 +49,7 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
     && Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)) > nowMin)
     // …or a booked dinner under way (at 7 PM, mid-yakiniku, it asked under "Now · Yakiniku Yazawa")
     || !!mealUnderWay((g.items || []).filter((i: GuideItem) => i.date && String(i.date).slice(0, 10) === today), nowMin, me);
-  return tripDays.includes(today) && today !== lastDay && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk ? today : null;
+  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk ? today : null;
 }
 
 export default function EveningQuestion({ tripId, className = "" }: { tripId: string | null | undefined; className?: string }) {
@@ -58,7 +62,11 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
   const [ask, setAsk] = useState<string | null>(() => {
     if (!tripId) return null;
     const g = savedGuideData(tripId);
-    return g ? askFor(g, tripId, me) : null;
+    const day = g ? askFor(g, tripId, me) : null;
+    // (taken here, in the first drawing: Home draws the nightly-question offer after this one and in the same pass, so an
+    // ask taken only once the screen was up came too late, and both dark "Scout asks" cards stood on Home; Nov 30 2026)
+    if (day) takeVisitAsk("evening");
+    return day;
   });
 
   // (shown: it's this visit's ask — the tour offer waits for another visit)

@@ -2,6 +2,102 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-11-30 (Monday, at home) — Batch 118: a day with no clock, notes on the day, and each person's own days
+
+Found in the Nov 29 night review of the December plan trip. Part 1 and part 3 apply to a plan trip only; part 2 applies
+to every trip. Japan reads as it did, except that its day pages show "Notes for this day" when a day has notes.
+
+**Part 1. A day with no clock** (a guided-tour day whose lines have almost no times)
+- **Next lists the day's lines in the order they are lived.** On a plan trip, when lines with no time come before the day's
+  next line with a time, Next shows "TODAY, IN ORDER" and those lines, with no countdown, and "Backroads sets the times."
+  under them on a tour day. The next line with a time follows in a quieter card ("Then · in 11 hr 25 min"). A list that is
+  only a check-in or a check-out is not shown. The rows are the day page's short cards, so a place's checked photos come
+  with them. Where: Next (pages/DayPage.tsx; lib/guideDisplay.ts, todayInOrder). SPEC §2.4.
+- **Wander knows what is behind you without a clock.** A line with a time is behind you once its time has passed. Tonight's
+  check-in is behind you from 6 PM, when every ride before it has ended and no flight of yours or line that says evening,
+  night or late comes before it. On a day with no check-in and a stay tonight, from 6 PM every line before dinner is
+  behind you. Everything up to the last of these counts. Lines for other people and a to-do's last day are never behind
+  you. Dec 26 at 7 AM and at 1 PM nothing is behind you. At 6 PM only the Citadel walk and dinner remain. Where: Next,
+  Home and the day page (lib/guideDisplay.ts, doneThrough). SPEC §2.4.
+- **Home's Today card lists the rest of the day in that order.** One style of row, in lived order, with no "In the plan for
+  today:" quotes. When no row has a time, the empty time column is left out. "and N more ›" still opens the day at the
+  first line Home left out. The separate Next box is not drawn while Next has its list. Where: Home (components/
+  TripGlance.tsx). SPEC §2.2.
+- **The day page folds what is behind you into one row.** "Earlier today: <title> and N more ›" (two or fewer: the titles
+  joined by semicolons) opens in place. On a tour day "Backroads sets the times." is the first quiet line of the list and
+  goes when nothing without a time is left. A tour day's short cards no longer repeat "From Backroads' itinerary" (the
+  opened card keeps it). A list with no time on any row leaves out the time column. Where: a day's list (pages/DayPage.tsx,
+  ItemCard). SPEC §3.4.
+- **A plan trip's day is sorted in the order it is lived.** Check-outs first. When the day's first line with a time is a
+  meeting, that tour's lines with no time follow it. A check-in goes after the last flight, train or travel line of the
+  same people that day when that ride is later than its time or the check-in has none. The evening starts at the first
+  dinner or non-lunch meal with no time. A to-do with a last day and no time goes last. Where: lib/guideDisplay.ts,
+  sortDay and planTailIndex. SPEC §22.1.
+- **A line with no time that reads "… airport" counts as the plan for getting to the airport.** Wander's own "leave for
+  the airport" estimate is then not shown. Where: Home and the day page (herAirportPlan). SPEC §2.4.
+- **Tonight's card on Next waits for the evening.** "Tomorrow" shows from 6 PM or when nothing remains today, and a Tonight
+  card with nothing inside it is not drawn. Where: Next (pages/DayPage.tsx). SPEC §2.4.
+- **Walk and Taxi are offered only for a place in the city you are in today.** On a plan trip a day that is not today
+  offers Maps only. Today, the lines after your last ride before your check-in, and the hotel, offer Maps only until the
+  check-in is behind you. Where: components/GetThere.tsx (GetThereFar) and pages/DayPage.tsx (notThere). SPEC §22.2.
+
+**Part 2. Notes on the day**
+- **A day page shows "NOTES FOR THIS DAY" near the photos.** Each note is shown whole, in the order written, with "Shared
+  with the trip" or "Just you". Someone else's shared note names its author. The section is absent when the day has no
+  notes. It is on day pages only (never on Next), on every trip, and uses the phone's saved notes with no signal. A note
+  the author tidied shows its tidied words. Where: a day page above "Photos from the day" (components/DayNotes.tsx).
+  SPEC §3.5.
+
+**Part 3. A person's own days** (a trip's list of people holds each person's first and last day)
+- **One rule gives each person's days.** The membership's first and last day, each end on its own, else the person's row on
+  the trip's list. The row is the one with their whole name, else the one row with their first name. Two rows with that
+  first name and none with the whole name: no row, nothing guessed. A date that is not YYYY-MM-DD counts as not set.
+  Nothing is copied at joining; the days are read each time. No schema change. Where: backend/src/services/abroad.ts
+  (resolveDays, ownDays). SPEC §22.3.
+- **Home's before-trip card counts to the person's own first day.** For someone with no flight or check-in of their own, it
+  reads "You join the trip in N days" or "You join the trip tomorrow", shows the lines that name them or everyone on that
+  day, and adds "Your flights aren't in Wander." Someone with their own flight still reads "You leave in N days". Next says
+  the same, then "Here's your first day. Your flights aren't in Wander." Where: Home and Next (components/TripGlance.tsx,
+  pages/DayPage.tsx; lib/planScreens.ts, myDays and startWords). SPEC §2.1.
+- **"Welcome home" comes after the person's own last day.** Home has no "Tonight" on that day and no "Tomorrow" past it. Next
+  after it reads "Welcome home. Here's your last day." and shows that day. The day page's arrows and every other day stay
+  open to everyone. Where: Home and Next. SPEC §2.2.
+- **The evening nudge and the evening question follow the person's days.** No notice or question outside them, and none on
+  their own last evening. Where: backend/src/services/eveningNudge.ts, backend/src/services/abroad.ts (pushAllowed) and
+  components/EveningQuestion.tsx. SPEC §9.1, §22.3.
+- **Samples end on the person's own first day.** Where: backend/src/services/samples.ts. SPEC §22.4.
+- **The calendar shows which days are yours.** When a person's days differ from the trip's, squares before and after them
+  are paler (still one tap) and the line "The paler days are before you join and after you leave." sits under the grid.
+  Where: Home's calendar (pages/TripOverview.tsx, CalendarGrid). SPEC §2.1.
+- **The invitation page says the person's days.** Under the trip's dates, "Your days: <dates>" when the list names the
+  invited person and their days differ from the trip's. Where: the join page (pages/JoinPage.tsx; backend/src/routes/
+  auth.ts, GET /join/:token). SPEC §14.2.
+- **People offers the names on the trip's list that nobody has been added for.** A planner's add form shows "On this trip's
+  list, not added yet:" with a button for each name. A tap puts the name in the box and sends nothing. Where: People
+  (pages/PeoplePage.tsx; backend/src/routes/people.ts). SPEC §14.2.
+- The server tells the phone the person's days: GET /guide/status/:tripId adds `mine` (null on Japan).
+- Tests added: backend/tests/night-b-phone.test.ts, backend/tests/night-b1-days.test.ts and backend/tests/night-b1-phone.test.ts.
+
+**Part 4. Found walking a person's own days** (Nov 30, before the deploy)
+- **Home shows one "Scout asks" card in the evening, never two.** The evening question takes the visit's one ask as Home
+  first draws, so the offer to ask each night waits for another visit. Since Oct 17 both could show together. Where:
+  Home (components/EveningQuestion.tsx). SPEC §2.1, §9.1.
+- **The offer to ask each night keeps to the person's own days and the trip's clock.** It showed to someone five days
+  before they joined and after they were home, and it read the date on Tokyo's clock on a trip in Vietnam. A phone
+  that has no copy of the trip yet offers on a later opening, as the evening question does. Where: Home
+  (pages/TripOverview.tsx). SPEC §9.1.
+- **"Haven't left home yet" is said only of people who haven't.** A landing counts as a party's arrival only when no
+  hotel of theirs starts before it. On Dec 20 Home told someone joining on the 25th that three people five days into the
+  trip "haven't left home yet — they're due to land at Tokyo Haneda", their Jan 2 flight on from Cambodia. And a party
+  that lands and flies on, with no landing line for the second flight, stays "landed at … and are on their way to …"
+  until their hotel's day. Where: Home's "Right now" line (components/TripGlance.tsx, othersArriving). SPEC §18.3.
+- **"Welcome home" counts the trip's first city when the trip stays there.** The first day's city was always dropped as
+  the city left from, so December read "3 places, from Hué to Siem Reap" without Hanoi. It is dropped only when no hotel
+  of the trip is in it (Japan's San Francisco). Where: Home after the trip (components/TripGlance.tsx). SPEC §2.2.
+- **The bar's Today keeps to the person's own days.** Before their first day it opens that day, and after their last day
+  it opens that one. It had opened the organisers' day in Japan for a person home since Jan 1. Where: the bottom bar
+  (components/BottomNav.tsx). SPEC §18.2.
+
 ## 2026-11-29 (Sunday, at home) — Batch 117: whose it is and what's true on a plan trip; the tour follows the bar; request limits count each person
 
 Found in the Nov 29 night review of the December plan trip (a plan trip is a trip written from a plan file, as
