@@ -970,6 +970,7 @@ import { backWord } from "../lib/cameFrom";
 import GuideText from "../components/GuideText";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
+import { markOf } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
 import { holdKeyboard } from "../lib/keyboardHold";
@@ -1103,16 +1104,7 @@ function NowJump() {
 
 /** words in a Backroads moment's title that don't name anything ("then", "your") — for choosing the sentences it quotes */
 const SAID_STOP = new Set("with from into your yours their then this that there over back time some they them".split(" "));
-const KIND_MARK: Record<string, string> = {
-  flight: "✈︎", train: "🚄", travel: "🚐", meeting: "📍", tour: "🧭", meal: "🍽", checkin: "🛎", checkout: "🧳",
-  // Her notes get a plain mark — a pencil read as "tap to edit" and did nothing (round 6)
-  deadline: "⏰", plan: "•", note: "•",
-};
-/** A travel line that is a flight wears the plane, not the van (S3d: Backroads' "Flight to Hué" and its "Hanoi → Hué"
- *  leg, "A morning flight, about 1 hour") */
-const markOf = (i: { kind: string; title: string; detail?: string | null }) =>
-  i.kind === "travel" && (/^flight\b/i.test(i.title) || (/ → /.test(i.title) && /\bflight\b/i.test(i.detail || "")))
-    ? KIND_MARK.flight : KIND_MARK[i.kind] || "•";
+// KIND_MARK and markOf live in lib/lineMarks.ts (Nov 30 2026) so Home's Today card wears the same marks
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean; _pending?: boolean; _pickFor?: string }
 
@@ -2853,13 +2845,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <p className="text-sm text-[#6b5d4a]">Nothing more with a time today.</p>
                 ) : null}
                 {showTomorrow && tomorrowTrain && (
-                  <button onClick={() => navigate(`/day/${tomorrowDate}#trains`)} className="w-full text-left min-h-[44px] text-sm text-[#3a3128]">
+                  <button onClick={() => navigate(`/day/${tomorrowDate}#trains`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {twelveHour(colOf(tomorrowTrain.cols, /^depart/))}{phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · {colOf(tomorrowTrain.cols, /^train$/)} · {colOf(tomorrowTrain.cols, /^route$/)} ›
                   </button>
                 )}
                 {showTomorrow && tomorrowFirst && (
-                  <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left min-h-[44px] text-sm text-[#3a3128]">
+                  <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
                     {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{itemTitle(tomorrowFirst, stays, addDays(date, 1))}
