@@ -3814,4 +3814,40 @@ On a plan trip, Scout's rule 55 is replaced whole. Japan's trip keeps its rule 5
   days), planTrip.ts (on a plan trip, rules 46f and 55 are replaced whole, five of Japan's weather sentences are swapped,
   get_weather's and packing_tips' own words are the plan's, and the advisory tool is left out); routes/chat.ts.
 
+### 25.5 Only the plan's words (Nov 30 2026, from Scout's 25-question exam)
+
+Ken (Nov 30): "devise a set of questions, pre define a good answer, ask them in authentic clean fresh way, and
+evaluate." Each rule here is in Wander because Scout said the opposite in that exam. Japan's trip is unchanged.
+
+- **Ideas and facts that belong to no one day.** The plan's ideas for a town (the four for the free days in Hanoi)
+  and its facts (visas, e-bikes, the ski hotel's gondola) reach Scout under "ALSO IN THE PLAN", each with whose it
+  is. An idea is said as an idea, with nothing booked. One that nobody has read against its source, or that is
+  marked unconfirmed, is held back.
+- **Where the person asking sleeps is worked out by Wander, never by Scout.** With each question Scout is given the
+  person's own days and the countries of those days, and tonight's stay by the plan, or that the plan has none for
+  them and the next night it has. A stay is theirs when it is for everyone or names them by their whole first name
+  (the evening note's rule). On their last day, with no stay that night, Scout is told it is their last day. Another
+  family's hotel is never given in its place: "Wander doesn't have where you're sleeping tonight. The first night
+  the plan has for you is Fri, Dec 25." Someone on every day of the trip is told nothing about "other people's
+  days". Days recorded the wrong way round are read as the whole trip. Not sent: after the trip, or to someone who
+  isn't one of the plan's people; Scout then reads the plan's stays itself.
+- **A day with nothing in it** is marked so for Scout, and Scout says "Nothing's in the plan for Thursday yet", with
+  that night's stay when the plan has it, and the town's ideas as ideas.
+- **What only the plan can say.** Where a place sits (which side of a station, how long a walk) and what leaders, a
+  van, a hotel's desk, an airline or a driver will do are said only from the plan. With nothing there, Scout says
+  that it isn't in the plan and who would know ("Whether you can get in early isn't in the plan; the front desk can
+  tell you"). Asked why the plan is as it is, it says the plan doesn't say why, what it does hold, and who would
+  know.
+- **Times** carry AM or PM. A count of nights comes with its dates.
+- **Directions**: the search names the country of the plan's own town or hotel of that name, and no country when
+  the plan has no such town or the name fits towns in two countries. A place named after a town in another country
+  ("Tokyo" in a Hanoi restaurant's name), asked with no town, still gets that country; the button says it only
+  searches.
+- Where: services/planTrip.ts (PLAN_BLOCK, planExtrasOf, planAskerLine), guide/scoutContext.ts, routes/chat.ts
+  (case "directions"; the line sent with RIGHT NOW). The plan's ideas and facts are stored by the plan import.
+- Known soft spots after the exam's re-asks (one answer each, none a wrong time, place or booking): the word "line"
+  for something in the plan (the plan trip's context still uses the word in three places, scoutContext.ts); a
+  "briefing" the plan doesn't hold; another person's room named, as theirs, unasked. The exam's own bar (all 25
+  good) was not met: 23 of 25.
+
 *End of Part II, written Oct 15, 2026. Keep it current.*

@@ -9,6 +9,7 @@ import path from "path";
 import prisma from "../src/services/db.js";
 import { dayHashes, currentSummaries, EMPTY_DAY_HASH } from "../src/services/guide/daySummaries.js";
 import { fakePlan } from "./fixtures/fake-plan.js";
+import { planExtrasOf } from "../src/services/planTrip.js";
 
 const DIR = path.resolve(import.meta.dirname, "../../trip-data/session-tools/december");
 const have = fs.existsSync(path.join(DIR, "plan-lib.mts"));
@@ -304,6 +305,44 @@ describe.skipIf(!have)("the plan tool writes the plan (T-c)", () => {
     await prisma.sheetSyncConfig.update({ where: { tripId: id }, data: { tabMappings: { ...(cfg!.tabMappings as any), keepMe: 1 } } });
     await run(planFor());
     expect(((await prisma.sheetSyncConfig.findUnique({ where: { tripId: id } }))!.tabMappings as any).keepMe).toBe(1);
+  });
+
+  // Nov 30 2026: the plan's ideas and facts were read by nothing, so Scout never knew of them.
+  it("the plan's ideas and facts are kept for Scout, with the town's name and never the checker's note", async () => {
+    await run(planFor());
+    const id = await tid();
+    const tm = (await prisma.sheetSyncConfig.findUnique({ where: { tripId: id } }))!.tabMappings as any;
+    expect(tm.planExtras).toEqual({
+      ideas: [{ city: "City A", items: ["A cooking class"], from: "Pat's notes", note: "Nothing booked." }],
+      facts: [{ text: "A made-up fact.", from: "Pat's notes" }],
+    });
+    expect(planExtrasOf(tm)).toEqual(tm.planExtras);
+    expect(JSON.stringify(tm.planExtras)).not.toMatch(/p8|p9/);
+    expect(tm.daySummaries["2027-03-03"].text).toBe("Fly to City B and settle in.");
+    expect((await run(planFor())).text).toMatch(/\b0 changes\b/);
+  });
+
+  it("an idea or fact that was not read, is unconfirmed, or names no town of the plan waits; one taken out of the plan goes", async () => {
+    const r = await run(planFor((x) => {
+      x.ideas.push({ city: "city-b", items: ["A tea house"], from: "Pat's notes", read: "a transcript" });
+      x.ideas.push({ city: "city-b", items: ["A long walk"], from: "Pat's notes", status: "unconfirmed" });
+      x.ideas.push({ city: "city-z", items: ["Nowhere"], from: "Pat's notes" });
+      x.facts.push({ text: "Not read by me: a fact.", from: "Pat's notes" });
+      x.facts.push({ text: "A second fact.", from: "The tour company" });
+    }));
+    expect(r.refused, r.text).toBeFalsy();
+    const id = await tid();
+    const read = async () => planExtrasOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId: id } }))!.tabMappings);
+    expect((await read()).ideas.map((g) => g.items)).toEqual([["A cooking class"]]);
+    expect((await read()).facts.map((f) => f.text)).toEqual(["A made-up fact.", "A second fact."]);
+    expect(r.text).toMatch(/ideas 2: HELD/);
+    expect(r.text).toMatch(/ideas 3: HELD/);
+    expect(r.text).toMatch(/ideas 4: HELD/);
+    expect(r.text).toMatch(/fact 2: HELD/);
+    await run(planFor((x) => { x.ideas = []; x.facts = []; }));
+    expect(await read()).toEqual({ ideas: [], facts: [] });
+    await run(planFor());
+    expect((await read()).ideas).toHaveLength(1);
   });
 
   it("a city with no coordinates gets null, never a guess; find names each one", async () => {

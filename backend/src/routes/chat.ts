@@ -21,7 +21,7 @@ import { setDecisionVotes } from "../services/decisionVotes.js";
 import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
-import { isPlanTrip, planSystemPrompt, planTools } from "../services/planTrip.js";
+import { isPlanTrip, planAskerLine, planSystemPrompt, planTools } from "../services/planTrip.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
 import { wrongWeekdays, withoutWrongWeekdays } from "../services/weekdays.js";
@@ -3712,9 +3712,11 @@ export async function executeTool(
 
     case "directions": {
       const place = String(input.place || "").replace(/\s+/g, " ").trim();
-      if (!place) return { result: { error: "Which place? Name it as her Guide does." } };
       const town = String(input.town || "").trim();
       const tripId = String(input.tripId || "");
+      // (a trip built from a plan: its words are "the plan", and its towns are in several countries)
+      const onPlan = tripId ? await isPlanTrip(tripId) : false;
+      if (!place) return { result: { error: onPlan ? "Which place? Name it as the plan does." : "Which place? Name it as her Guide does." } };
       // her words, without a leading emoji, with "(Yotsuya)" read as part of the address
       const dest = place.replace(/^[^\p{L}\p{N}]+/u, "").replace(/\s*\(([^)]*)\)\s*/g, ", $1").replace(/,\s*$/, "").trim();
       // Her own place for it, best first: the pin of a Google Maps place she linked (Tokyodo), the address she wrote
@@ -3768,7 +3770,23 @@ export async function executeTool(
         const known = noteFor(await placeNotesOf(tripId), dest.split(",")[0]);
         if (known) herPlace = known.lat != null && known.lng != null ? `${known.lat},${known.lng}` : known.address;
       }
-      const where = herPlace || `${dest}${town && !flat(dest).includes(flat(town)) ? `, ${town}` : ""}, Japan`;
+      // A search names the country. A Guide trip is Japan. A plan trip crosses countries, so it is the country of the
+      // plan's own town or hotel of that name, and none when the plan has no such town (Nov 30 2026: the button for a
+      // Siem Reap hotel searched "<the hotel>, Siem Reap, Japan").
+      let country: string | null = null;
+      if (onPlan) {
+        const [planTowns, planStays] = await Promise.all([
+          prisma.city.findMany({ where: { tripId }, select: { name: true, country: true } }),
+          prisma.accommodation.findMany({ where: { tripId }, select: { name: true, city: { select: { country: true } } } }),
+        ]);
+        const said = flat(`${dest} ${town}`);
+        const has = (name: string) => flat(name).length >= 3 && ` ${said} `.includes(` ${flat(name)} `);
+        const found = [...new Set([...planTowns.filter((c) => has(c.name)).map((c) => c.country), ...planStays.filter((s) => has(s.name)).map((s) => s.city?.country)].filter(Boolean) as string[])];
+        country = found.length === 1 ? found[0] : null;
+      }
+      const asSaid = `${dest}${town && !flat(dest).includes(flat(town)) ? `, ${town}` : ""}`;
+      // (a Guide trip's search always ends ", Japan", as it did; a plan trip's never says its country twice)
+      const where = herPlace || (onPlan ? `${asSaid}${country && !` ${flat(asSaid)} `.includes(` ${flat(country)} `) ? `, ${country}` : ""}` : `${asSaid}, Japan`);
       const way: "walk" | "train" | "taxi" = input.way === "train" || input.way === "taxi" ? input.way : "walk";
       const how = { walk: { verb: "Walk to", apple: "w", google: "walking" }, train: { verb: "Train to", apple: "r", google: "transit" }, taxi: { verb: "Taxi to", apple: "d", google: "driving" } }[way];
       // Scout never lies: with nothing of hers to go on, the button only searches Maps for a name — it says so, and so
@@ -3776,15 +3794,17 @@ export async function executeTool(
       const searchOnly = !herPlace;
       return {
         result: searchOnly
-          ? { ok: true, shown: `a button that opens directions, but nothing of hers gives an address or map place for this, so Maps will only SEARCH for "${where}"`,
+          ? { ok: true, shown: `a button that opens directions, but nothing ${onPlan ? "in the plan" : "of hers"} gives an address or map place for this, so Maps will only SEARCH for "${where}"`,
               // (verify15: a place found online got "her Guide has no address", as if it were hers)
-              say: "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say her Guide has no address for it only when it's one of her places; a place you found online is never hers." }
-          : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place in her Guide (in Google Maps)` },
+              say: onPlan
+                ? "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say the plan has no address for it only when it's a place in the plan; a place you found online is never the plan's. Say nothing of where it sits or how far it is."
+                : "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say her Guide has no address for it only when it's one of her places; a place you found online is never hers." }
+          : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place ${onPlan ? "as the plan has it" : "in her Guide"} (in Google Maps)` },
         route: {
           label: `${how.verb} ${dest.split(",")[0]}`,
           apple: `https://maps.apple.com/?daddr=${encodeURIComponent(where)}&dirflg=${how.apple}`,
           google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}&travelmode=${how.google}`,
-          ...(searchOnly && { search: where.replace(/, Japan$/, "") }),
+          ...(searchOnly && { search: onPlan ? asSaid : where.replace(/, Japan$/, "") }),
         },
       };
     }
@@ -5490,11 +5510,20 @@ router.post("/", async (req: AuthRequest, res) => {
     // kept at 11:30 PM Dec 20 in Hanoi is still Dec 20), said with that clock's words. Null on every other trip, whose
     // expressions below are Japan's, as they were.
     let planClock: string | null = null;
+    // …and what the plan holds for the person asking (their own days and countries, tonight's stay or that it has none),
+    // worked out by Wander and sent with RIGHT NOW. "" on every other trip, and nothing is added to its text.
+    let planAskerNow = "";
     if (tripId && (await isPlanTrip(tripId))) {
       try {
         const { dayZone: zoneOfDay, tripToday: todayOfTrip } = await import("../services/dayCountry.js");
         planClock = await zoneOfDay(tripId, await todayOfTrip(tripId));
       } catch { /* Japan's clock, as before */ }
+      try {
+        if (req.user?.displayName && req.user.travelerId) {
+          const { ownDays } = await import("../services/abroad.js");
+          planAskerNow = await planAskerLine(tripId, req.user.displayName, await ownDays(tripId, req.user.travelerId), validDay ? clientTime.localDate : null);
+        }
+      } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }
     // Other sources (Ken's rail sheet): each its own cited document, never merged into her Guide
     let otherDocs: { title: string; lines: ContextLine[] }[] = [];
@@ -5861,6 +5890,7 @@ RULES:
     const liveTail = [
       "RIGHT NOW (this question):",
       nowLine,
+      ...(planAskerNow ? [planAskerNow] : []),
       liveLines.length ? `(What ${planTripNow ? "the plan's" : "her Guide's"} deadlines and flights stand at right now is in the document "${LIVE_TITLE}".)` : "",
       ...otherFreshness,
       ...nearLines,

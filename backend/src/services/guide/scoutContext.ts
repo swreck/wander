@@ -49,7 +49,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 }
 
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
-import { isPlanKind } from "../planTrip.js";
+import { isPlanKind, planExtrasOf } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 /** "Tue, Oct 13, 12:00 PM California time" */
@@ -341,6 +341,11 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       say(out, `  - ${c.time || "(no time given)"} ADDED IN WANDER by ${c.traveler.displayName} (not in ${W("the Guide", "the plan")}): ${c.text}`,
         { type: "added", by: c.traveler.displayName, text: c.text });
     }
+    // (a plan trip's empty day says so in the words a person would hear: with nothing under the date Scout told Larisa
+    // "Thursday, Dec 17 has no lines at all", Nov 30 2026)
+    if (plan && !(itemsByDate.get(k) || []).length && !(choicesByDate.get(k) || []).length) {
+      say(out, "  - (nothing is in the plan for this day yet)", worked("Nothing is in the plan for this day", []));
+    }
   }
   // Every deadline's status at this moment, worked out here — Scout once read a cancellation policy
   // itself and told Larisa free cancellation ended "tonight" when the 60% charge had already begun
@@ -491,7 +496,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     }
     const [h, m] = f.time.split(":").map(Number);
     const leave = Math.floor((h * 60 + m - 150 - travel) / 5) * 5;
-    say(estimates, `- ${weekday(ymd(f.date))}: ${f.title} at ${clockOf(h * 60 + m)} → leave ${cityName} for ${AIRPORT_WORDS[code!] || code} by about ${clockOf(leave)} (about ${travel} min to the airport + 2 hr 30 min there for an international flight). This is WANDER'S OWN ESTIMATE, shown on Home and Now; if asked, give this same time, say it's an estimate, and add how you'd get there if useful.`,
+    say(estimates, `- ${weekday(ymd(f.date))}: ${f.title} at ${clockOf(h * 60 + m)} → leave ${cityName} for ${AIRPORT_WORDS[code!] || code} by about ${clockOf(leave)} (about ${travel} min to the airport + 2 hr 30 min there for an international flight). This is WANDER'S OWN ESTIMATE, shown on ${W("Home and Now", "Home and Next")}; if asked, give this same time, say it's an estimate, and add how you'd get there if useful.`,
       worked(`Wander's estimate of when to leave for the airport: the flight's time, less about ${travel} minutes to ${AIRPORT_WORDS[code!] || code} and 2½ hours there. Not in ${W("her Guide", "the plan")}`, [partOf(f)]));
   }
   if (estimates.length) { say(out, `\nLEAVING FOR THE AIRPORT (Wander's estimate, not ${W("the Guide", "the plan")}):`); out.push(...estimates); }
@@ -500,6 +505,20 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   if (undated.length) {
     say(out, "Undated notes:");
     for (const i of undated) say(out, `  - ${i.title}${i.detail ? ` — ${i.detail}` : ""} (source: ${i.source})`, { type: "guide", label: i.source, cells: cellsOfItem(i, tabs) });
+  }
+
+  // What the plan says that belongs to no one day: ideas for a town (nothing booked) and facts, kept by the plan tool
+  // beside the day summaries. Nov 30 2026: asked "anything planned today?" on a free Hanoi day, Scout never knew of
+  // the four ideas in Larisa's notes; asked about a hard ride, never knew e-bikes are offered. A plan trip only.
+  if (plan) {
+    // (a failed read here costs the ideas and facts, never the rest of the plan)
+    const cfg = await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null);
+    const extras = planExtrasOf(cfg?.tabMappings);
+    if (extras.ideas.length || extras.facts.length) {
+      say(out, "\nALSO IN THE PLAN (belongs to no one day; an idea is an idea, with nothing booked):");
+      for (const g of extras.ideas) say(out, `- Ideas for ${g.city}, from ${g.from || "the plan"}, nothing booked: ${g.items.join(" · ")}.${g.note ? ` The plan's note on them: "${g.note}"` : ""}`, { type: "guide", label: g.from || "The plan", cells: [] });
+      for (const f of extras.facts) say(out, `- ${f.text} (${f.from || "the plan"})`, { type: "guide", label: f.from || "The plan", cells: [] });
+    }
   }
 
   if (ideas.length) {
