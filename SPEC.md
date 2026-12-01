@@ -3845,9 +3845,16 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   searches.
 - Where: services/planTrip.ts (PLAN_BLOCK, planExtrasOf, planAskerLine), guide/scoutContext.ts, routes/chat.ts
   (case "directions"; the line sent with RIGHT NOW). The plan's ideas and facts are stored by the plan import.
-- Known soft spots after the exam's re-asks (one answer each, none a wrong time, place or booking): the word "line"
-  for something in the plan (the plan trip's context still uses the word in three places, scoutContext.ts); a
-  "briefing" the plan doesn't hold; another person's room named, as theirs, unasked. The exam's own bar (all 25
-  good) was not met: 23 of 25.
+- **The three phrases the exam left (Dec 1 2026).** Ken (Dec 1): "the reason for tests is to figure out problems and
+  then fix them." Nothing is added after "your leaders will know" or "the front desk can tell you" (Scout had said
+  "at tonight's briefing", which the plan doesn't hold). In an answer about a route, a time or a day, another
+  person's room or stay is left out unless they ask about that person or about everyone. The plan trip's text for
+  Scout no longer calls a thing in the plan a "line" (Scout had told a traveler "no line brings you back to the
+  hotel"); a test holds that. An empty day has one order: nothing is set, tonight's stay, then the town's ideas.
+  Each of the three questions was asked three more times after the change, and none of the three phrases came back.
+- Still seen in those re-asks, in one answer each: a small conclusion drawn from the plan's own words ("the
+  climbing is the same either way", of a ride the plan gives as "23 or 28 miles (700 ft of climbing)"; "one is
+  available to you that day", of e-bikes the plan says are offered in Vietnam). None is a wrong time, place or
+  booking.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

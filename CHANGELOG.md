@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-01 (Tuesday, at home) — Batch 121: the three phrases Scout's exam left
+
+Ken (Dec 1): "the reason for tests is to figure out problems and then fix them." Batch 120 left three phrases in,
+one answer each. They are fixed here. A plan trip only: Japan's prompt, tools and context are unchanged, by their own
+tests. No screen changes. SPEC §25.5.
+
+- **Nothing after "your leaders will know".** Scout had ended an answer "your leaders will know at tonight's
+  briefing"; the plan holds no briefing. When, where or how someone would tell you is not in the plan either, so the
+  sentence ends on who would know.
+- **Another person's room stays out.** Asked the way to the hotel, Scout had added another traveler's room. In an
+  answer about a route, a time or a day, someone else's room or stay is left out unless they ask about that person
+  or about everyone.
+- **"Line" is gone from what Scout reads on a plan trip.** Scout had said "no line brings you back to the hotel".
+  The heading over the days, the people sentence, the check-out caution and the airport note now say "the plan" and
+  "something in the plan". After the change it said "nothing in the plan brings you back to the hotel".
+- **An empty day has one order**: nothing is set, tonight's stay, then the town's ideas.
+- Checked: each of the three questions asked three more times on the local copy, and four others the change could
+  touch; none of the three phrases came back. Still seen once each: a small conclusion drawn from the plan's own
+  words ("the climbing is the same either way").
+
 ## 2026-11-30 (Monday, at home) — Batch 120: Scout keeps to the plan's own words (its 25-question exam)
 
 Ken (Nov 30): "When ready to test scout, devise a set of questions, pre define a good answer, ask them in authentic
