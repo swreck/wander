@@ -2,6 +2,43 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-11-30 (Monday, at home) — Batch 120: Scout keeps to the plan's own words (its 25-question exam)
+
+Ken (Nov 30): "When ready to test scout, devise a set of questions, pre define a good answer, ask them in authentic
+clean fresh way, and evaluate… five each what, where, when, why, and how questions designed around actual real time
+traveling human use case requirements." The 25 were asked on a local copy of the December plan trip, as its people, on
+the trip's own days. Each change below is here because Scout said the opposite. A plan trip only: Japan's prompt, tools
+and context are unchanged, by their own tests.
+
+- **Where you sleep tonight is worked out by Wander.** Asked by someone the plan has no night for, Scout had named
+  another family's hotel and its address. With each question it now gets the asker's own days and countries, and
+  tonight's stay by the plan, or that the plan has none for them and the next night it has. It answers: "Wander doesn't
+  have where you're sleeping tonight. The first night the plan has for you is…", with that night's date and hotel.
+  On a person's last day, with no stay that night, it is told it is their last day. A stay is a person's when it is
+  for everyone or names them by their whole first name.
+- **Your own days and countries.** A person on the tour's eight days was told their days "run through Vietnam, Cambodia
+  and Japan". Scout is now given the countries of the person's own days; in the exam it then said "Your own days are in
+  two countries".
+- **The plan's ideas and facts reach Scout.** The four ideas for the free days in Hanoi, and the plan's facts (visas,
+  e-bikes in Vietnam only, the ski hotel's gondola), are given as ideas with nothing booked, and each with whose it is.
+- **A day with nothing in it**: "Nothing's in the plan for today yet. Tonight you're at…", with the hotel, then the
+  town's ideas. It had said the day "has no lines".
+- **Only what the plan says.** Scout had placed a hotel "just by the station's Nihonbashi side" and said "the front desk
+  will usually hold your bags". Where a place sits, and what leaders, a van or a desk will do, now come only from the
+  plan; otherwise "Whether they'd let you in before 3:00 PM isn't in the plan; the front desk can tell you". Asked why
+  the plan is as it is: "The plan doesn't say why", and what it holds.
+- **Times carry AM or PM**, and a count of nights comes with its dates ("five nights, Dec 15–20").
+- **Directions on a plan trip** search with the country of the plan's own town or hotel. A hotel in Siem Reap was
+  searched as "…, Siem Reap, Japan".
+- **"Home and Next"**: Scout named a tab "Now" that a plan trip doesn't have.
+
+The exam's own bar (all 25 good) was not met: 23 of 25 on each question's last asking. Left as they are after three
+rounds of re-asking, one answer each, none a wrong time, place or booking: the word "line" for something in the plan; a
+"briefing" the plan doesn't hold; another person's room named, as theirs, unasked.
+
+Where: Scout, on a trip built from a plan (services/planTrip.ts, guide/scoutContext.ts, routes/chat.ts). The plan's
+ideas and facts arrive with the plan import. SPEC: Part II §25.5 (new).
+
 ## 2026-11-30 (Monday, at home) — Batch 119: the city's photo on Home's Today card, and one mark per row
 
 Ken (Nov 30): "always optimize between the needed content but not being busy, crowded, overwhelming in UI. The home

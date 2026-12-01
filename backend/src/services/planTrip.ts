@@ -35,24 +35,131 @@ export async function planSourcesOf(tripId: string): Promise<string[]> {
 
 /** Scout's rule for dates in the Guide (the whole bullet) and the one that replaces it on a plan trip */
 export const GUIDE_DATE_RULE_START = "- Every date in the Guide is a Japan date.";
-export const PLAN_DATE_RULE = "- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date's lines; never map a date onto another country's calendar.";
+export const PLAN_DATE_RULE = "- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.";
 
-/** The block that comes right after Scout's first paragraph on a plan trip (word for word, Nov 17 2026) */
+/** What the plan says that belongs to no one day: ideas for a town (nothing booked) and facts. The plan tool keeps them
+ *  in the trip's config beside the day summaries (tabMappings.planExtras); Scout's context reads them here. Anything
+ *  that isn't in that shape reads as nothing. */
+export interface PlanExtras {
+  ideas: { city: string; items: string[]; from: string | null; note: string | null }[];
+  facts: { text: string; from: string | null }[];
+}
+export function planExtrasOf(tabMappings: unknown): PlanExtras {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const ideas = (Array.isArray(x?.ideas) ? x.ideas : []).map((g: any) => ({
+    city: text(g?.city), items: (Array.isArray(g?.items) ? g.items : []).map(text).filter(Boolean) as string[], from: text(g?.from), note: text(g?.note),
+  })).filter((g: any) => g.city && g.items.length) as PlanExtras["ideas"];
+  const facts = (Array.isArray(x?.facts) ? x.facts : []).map((f: any) => ({ text: text(f?.text), from: text(f?.from) })).filter((f: any) => f.text) as PlanExtras["facts"];
+  return { ideas, facts };
+}
+
+/** What the plan holds for the person asking, worked out here and sent with their question, so Scout never works it out
+ *  (Nov 30 2026, the 25-question exam: asked "where are we sleeping tonight" by someone the plan has no night for,
+ *  one answer in three named another family's hotel; asked about visas, it told a person whose days end in Cambodia
+ *  that their days "run through Vietnam, Cambodia and Japan", from the trip's name). Their own days and the countries
+ *  of those days; tonight's stay by the plan, or that it has none for them; the first night it has for them.
+ *  `own`: their days (services/abroad ownDays). `today`: the date on their phone. "" when there is nothing to say. */
+export async function planAskerLine(tripId: string, person: string, ownGiven: { from: string | null; to: string | null }, today: string | null): Promise<string> {
+  const me = person.trim().split(/\s+/)[0]?.toLowerCase();
+  if (!me) return "";
+  // (days the wrong way round are no days: the person is read as on the whole trip, never as on none of it)
+  const own = ownGiven.from && ownGiven.to && ownGiven.from > ownGiven.to ? { from: null, to: null } : ownGiven;
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  const words = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+  const [days, stays] = await Promise.all([
+    prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true, hidden: true } } }, orderBy: { date: "asc" } }),
+    prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true }, orderBy: { checkInDate: "asc" } }),
+  ]);
+  if (!days.length) return "";
+  const first = ymd(days[0].date), last = ymd(days[days.length - 1].date);
+  const mineDay = (k: string) => (!own.from || k >= own.from) && (!own.to || k <= own.to);
+  const out: string[] = [];
+  if (own.from || own.to) {
+    const from = own.from && own.from > first ? own.from : first, to = own.to && own.to < last ? own.to : last;
+    const countries = [...new Set(days.filter((d) => mineDay(ymd(d.date)) && d.city && !d.city.hidden && d.city.country).map((d) => d.city!.country!.trim()))];
+    if (from <= to && countries.length) {
+      // (someone on every day of the trip has no "other days")
+      const part = from > first || to < last;
+      out.push(`${person}'s own days on this trip, from the trip's list of who travels when: ${words(from)} to ${words(to)}, in ${and(countries)}.${part ? ` The trip's other days and countries are other people's: never say they are ${person}'s.` : ""}`);
+    }
+  }
+  // Each night the plan has a stay for them: a stay for everyone or one that names them, on their own days only
+  const nights = new Map<string, string[]>();
+  for (const s of stays) {
+    if (!s.checkInDate || !s.checkOutDate) continue;
+    // (a whole first name, as the evening note reads it: "Ken" is not in "Kenji")
+    if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
+    for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = ymd(d);
+      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.name]);
+    }
+  }
+  const validToday = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null;
+  const firstNight = [...nights.keys()].sort()[0];
+  const sleeps: string[] = [];
+  if (validToday && validToday >= first && validToday <= last) {
+    const tonight = nights.get(validToday);
+    // (their last day, or a day after it: no stay is what the plan means, not something Wander is missing)
+    const ended = !!own.to && validToday >= own.to;
+    if (tonight) sleeps.push(`tonight (${words(validToday)}) the plan has ${person} at ${and(tonight)}`);
+    else if (ended && validToday === own.to) sleeps.push(`${words(validToday)} is ${person}'s last day on this trip, and the plan has no stay for them tonight`);
+    else if (ended) sleeps.push(`${person}'s days on this trip ended ${words(own.to!)}; the plan has no stay for them tonight (${words(validToday)})`);
+    else sleeps.push(`the plan has no stay for ${person} tonight (${words(validToday)})`);
+    if (!tonight && !ended) {
+      const next = [...nights.keys()].sort().find((k) => k > validToday);
+      if (next) sleeps.push(`the next night it has for them is ${words(next)}, at ${and(nights.get(next)!)}`);
+    }
+  } else if (firstNight && (!validToday || validToday < first)) {
+    sleeps.push(`the first night the plan has a stay for ${person} is ${words(firstNight)}, at ${and(nights.get(firstNight)!)}`);
+  }
+  if (sleeps.length) out.push(`Where ${person} sleeps, worked out by Wander from WHERE EVERYONE SLEEPS: ${sleeps.join("; ")}. Asked where they sleep, say this as given; a stay for other people is never part of the answer.`);
+  return out.join(" ");
+}
+
+/** The block that comes right after Scout's first paragraph on a plan trip (Nov 17 2026). Nov 30 2026, after the
+ *  25-question exam: "lines" is never said to a person; ALSO IN THE PLAN; where someone sleeps; only the plan's words
+ *  are the plan; AM or PM. Each is in the block because Scout said the opposite: "has no lines"; nothing of her Hanoi
+ *  ideas; another family's hotel and its address to a person the plan has no night for; "the hotel sits just by the
+ *  station's Nihonbashi side" and "the front desk will usually hold your bags", neither in the plan; "at 12:00". */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
-- The plan is the one Larisa and Ken are building for this trip. Wander holds it as plan lines, and each line says
-  where it came from ("Larisa's notes", "Backroads' itinerary"). Call it "the plan": "the plan has…", "that isn't in
+- The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
+  says where it came from ("Larisa's notes", "Backroads' itinerary"). Call it "the plan": "the plan has…", "that isn't in
   the plan yet". On this trip there is no Guide, no sheet, no tab, no cell and no rail sheet: never say those words.
   Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is Larisa's; a fact
   from Backroads' itinerary is Backroads'.
-- The plan is unfinished, and many days have nothing in it yet. Of a day with no lines, say that nothing is in the
-  plan for it yet, and name where they sleep that night if the plan has it. Never fill a day with ideas said as
-  plans. A person whose travel the plan doesn't hold: say the plan doesn't have their travel yet.
-- The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a line on another clock
+- The plan is unfinished, and many days are marked "nothing is in the plan for this day yet". Of such a day, say
+  just that, then where they sleep that night if the plan has it: "Nothing's in the plan for Thursday yet. Tonight
+  you're at the …". Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
+  plan doesn't have their travel yet. To a person, all of it is "the plan": "the plan has…", "the plan doesn't say".
+- ALSO IN THE PLAN, in the trip's text below, holds what the plan says that belongs to no one day: ideas for a town,
+  with nothing booked, and facts. Asked about a day in that town with nothing in the plan, or what there is to do
+  there: say first that nothing is set, then give the town's ideas with whose they are and that nothing is booked
+  ("Larisa's notes have ideas for the free Hanoi days, nothing booked: …"). A fact there is said with whose it is.
+- Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
+  where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
+  has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
+  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at who
+  holds their booking. RIGHT NOW also gives the person's own days and countries: the rest of the trip is not theirs.
+- Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
+  walk) is said only when the plan says it, however well known the place: the directions button gives the route.
+  What Backroads' leaders, a van, a hotel's desk, an airline or a driver will do (carry or hold bags, pick up a
+  rider part way, let someone skip a climb, let them into a room early) is said only when the plan says it. When
+  it doesn't, say that it isn't in the plan and who would know, and stop there: "Whether you can get in early
+  isn't in the plan; the front desk can tell you", "Where the bags go isn't in the plan; your leaders will know".
+  How hotels, tours or airlines mostly work is not an answer here.
+- Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
+  doesn't say why, give what it does hold, and say who would know. No reason pieced together from a note, a room's
+  size or a date. Write the answer once, as you mean it: never correct yourself part way through a sentence.
+- A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
+  beside it ("five nights, Dec 15–20").
+- The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
   time" for a time outside Japan, and never give two flights' times as if they were on one clock.
-- Backroads days are marked "with Backroads". Their lines are Backroads' itinerary, and the leaders set the times on
-  the day. When a line has no time, say the plan gives none; never estimate one as the plan.
+- Backroads days are marked "with Backroads". What they hold is Backroads' itinerary, and the leaders set the
+  times on the day. Where the plan gives no time, say it gives none; never estimate one as the plan.
 - What is Japan's only: the storm watch, Tabelog, search_train_schedules and the JR pages. Use them for the days in
   Japan. On a day outside Japan, storms, typhoons and warnings: say Wander's storm watch covers Japan only and has
   not checked that country; if they want, web_search, said as found online.
@@ -63,9 +170,9 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   can't keep that currency yet, and keep nothing.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
-  Say "today", "tonight" or "tomorrow" of a plan line only when its date is that day on the calendar in RIGHT
-  NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or WHERE
-  EVERYONE SLEEPS: never work one out.`;
+  Say "today", "tonight" or "tomorrow" of something in the plan only when its date is that day on the calendar
+  in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
+  WHERE EVERYONE SLEEPS: never work one out.`;
 
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
 const SWAPS: [string, string][] = [

@@ -39,7 +39,7 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE } = await import("../src/services/planTrip.js");
+const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, planAskerLine } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -179,20 +179,42 @@ describe("S6 Scout never sees a sample or an unconfirmed entry", () => {
 describe("S7 the plan trip's prompt", () => {
   // (copied here from the brief, apart from the source file, so a drift in either shows)
   const BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
-- The plan is the one Larisa and Ken are building for this trip. Wander holds it as plan lines, and each line says
-  where it came from ("Larisa's notes", "Backroads' itinerary"). Call it "the plan": "the plan has…", "that isn't in
+- The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
+  says where it came from ("Larisa's notes", "Backroads' itinerary"). Call it "the plan": "the plan has…", "that isn't in
   the plan yet". On this trip there is no Guide, no sheet, no tab, no cell and no rail sheet: never say those words.
   Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is Larisa's; a fact
   from Backroads' itinerary is Backroads'.
-- The plan is unfinished, and many days have nothing in it yet. Of a day with no lines, say that nothing is in the
-  plan for it yet, and name where they sleep that night if the plan has it. Never fill a day with ideas said as
-  plans. A person whose travel the plan doesn't hold: say the plan doesn't have their travel yet.
-- The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a line on another clock
+- The plan is unfinished, and many days are marked "nothing is in the plan for this day yet". Of such a day, say
+  just that, then where they sleep that night if the plan has it: "Nothing's in the plan for Thursday yet. Tonight
+  you're at the …". Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
+  plan doesn't have their travel yet. To a person, all of it is "the plan": "the plan has…", "the plan doesn't say".
+- ALSO IN THE PLAN, in the trip's text below, holds what the plan says that belongs to no one day: ideas for a town,
+  with nothing booked, and facts. Asked about a day in that town with nothing in the plan, or what there is to do
+  there: say first that nothing is set, then give the town's ideas with whose they are and that nothing is booked
+  ("Larisa's notes have ideas for the free Hanoi days, nothing booked: …"). A fact there is said with whose it is.
+- Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
+  where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
+  has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
+  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at who
+  holds their booking. RIGHT NOW also gives the person's own days and countries: the rest of the trip is not theirs.
+- Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
+  walk) is said only when the plan says it, however well known the place: the directions button gives the route.
+  What Backroads' leaders, a van, a hotel's desk, an airline or a driver will do (carry or hold bags, pick up a
+  rider part way, let someone skip a climb, let them into a room early) is said only when the plan says it. When
+  it doesn't, say that it isn't in the plan and who would know, and stop there: "Whether you can get in early
+  isn't in the plan; the front desk can tell you", "Where the bags go isn't in the plan; your leaders will know".
+  How hotels, tours or airlines mostly work is not an answer here.
+- Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
+  doesn't say why, give what it does hold, and say who would know. No reason pieced together from a note, a room's
+  size or a date. Write the answer once, as you mean it: never correct yourself part way through a sentence.
+- A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
+  beside it ("five nights, Dec 15–20").
+- The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
   time" for a time outside Japan, and never give two flights' times as if they were on one clock.
-- Backroads days are marked "with Backroads". Their lines are Backroads' itinerary, and the leaders set the times on
-  the day. When a line has no time, say the plan gives none; never estimate one as the plan.
+- Backroads days are marked "with Backroads". What they hold is Backroads' itinerary, and the leaders set the
+  times on the day. Where the plan gives no time, say it gives none; never estimate one as the plan.
 - What is Japan's only: the storm watch, Tabelog, search_train_schedules and the JR pages. Use them for the days in
   Japan. On a day outside Japan, storms, typhoons and warnings: say Wander's storm watch covers Japan only and has
   not checked that country; if they want, web_search, said as found online.
@@ -203,9 +225,9 @@ describe("S7 the plan trip's prompt", () => {
   can't keep that currency yet, and keep nothing.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
-  Say "today", "tonight" or "tomorrow" of a plan line only when its date is that day on the calendar in RIGHT
-  NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or WHERE
-  EVERYONE SLEEPS: never work one out.`;
+  Say "today", "tonight" or "tomorrow" of something in the plan only when its date is that day on the calendar
+  in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
+  WHERE EVERYONE SLEEPS: never work one out.`;
   // (rules 61 and 63 of the prompt: what Japan's says, and what a plan trip's says in its place)
   const SWAPS: [string, string][] = [
     ["the amount as said, yen unless they said dollars, and what it was for", "the amount as said, the currency only if they said one (on a day in Japan, yen unless they said dollars), and what it was for"],
@@ -220,7 +242,7 @@ describe("S7 the plan trip's prompt", () => {
       "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;
-  const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date's lines; never map a date onto another country's calendar.`;
+  const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.`;
   let system = "";
   beforeAll(async () => {
     sentToModel.length = 0;
@@ -443,6 +465,170 @@ describe("F1 two rooms in one hotel are two bookings, not an open question", () 
     } finally {
       await prisma.accommodation.deleteMany({ where: { id: { in: made.map((m) => m.id) } } });
     }
+  });
+});
+
+// Nov 30 2026, the 25-question exam. Asked "anything planned today?" on a free day, Scout knew nothing of the ideas in
+// the plan for that town; asked how hard a ride was, nothing of the fact that e-bikes are offered. Neither had reached it.
+describe("H1 what the plan says that belongs to no one day reaches Scout, as ideas and facts and never as plans", () => {
+  const extras = {
+    ideas: [{ city: "City A", items: ["A cooking class", "A pottery village"], from: "Larisa's notes", note: "Ideas for the free days, nothing booked." }],
+    facts: [{ text: "E-bikes are offered in Vietnam only.", from: "Backroads" }, { text: "A fact with no one's name." }],
+  };
+  const withConfig = async (tabMappings: any, body: (text: string, parts: any) => void | Promise<void>) => {
+    await prisma.sheetSyncConfig.upsert({ where: { tripId: plan.tripId }, create: { tripId: plan.tripId, spreadsheetId: "", lastSyncAt: new Date(), lastSyncStatus: "success", tabMappings }, update: { tabMappings } });
+    try { const parts = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW }); await body(`${parts.stable}\n${parts.live}`, parts); }
+    finally { await prisma.sheetSyncConfig.deleteMany({ where: { tripId: plan.tripId } }); }
+  };
+  it("with none kept, the heading is not there", () => {
+    expect(`${stable}\n${live}`).not.toContain("ALSO IN THE PLAN");
+  });
+  it("the ideas say their town, whose they are and that nothing is booked; each fact says whose it is", async () => {
+    await withConfig({ planExtras: extras, daySummaries: {} }, (text) => {
+      expect(text).toContain("\nALSO IN THE PLAN (belongs to no one day; an idea is an idea, with nothing booked):\n");
+      expect(text).toContain(`- Ideas for City A, from Larisa's notes, nothing booked: A cooking class · A pottery village. The plan's note on them: "Ideas for the free days, nothing booked."`);
+      expect(text).toContain("- E-bikes are offered in Vietnam only. (Backroads)");
+      expect(text).toContain("- A fact with no one's name. (the plan)");
+      for (const word of [/\bGuide\b/i, /\bsheet\b/i, /\btabs?\b/i, /\bcell\b/i]) expect(text).not.toMatch(word);
+    });
+  });
+  it("the ideas are in no day of DAY BY DAY", async () => {
+    await withConfig({ planExtras: extras }, (text) => {
+      const days = text.slice(text.indexOf("DAY BY DAY"), text.indexOf("ALSO IN THE PLAN"));
+      expect(days.length).toBeGreaterThan(200);
+      expect(days).not.toContain("cooking class");
+    });
+  });
+  it("chaos: a config in any other shape reads as nothing, and nothing breaks", async () => {
+    for (const bad of [{}, { planExtras: null }, { planExtras: "x" }, { planExtras: { ideas: "x", facts: [null, 3, { text: "  " }, {}] } }, { planExtras: { ideas: [{ city: "City A", items: [] }, { items: ["No town"] }, null] } }]) {
+      await withConfig(bad, (text) => { expect(text, JSON.stringify(bad)).not.toContain("ALSO IN THE PLAN"); expect(text).toContain("DAY BY DAY (from the plan;"); });
+    }
+    await withConfig({ planExtras: { ideas: [{ city: "City A", items: ["One", 7, "", null, " Two "] }], facts: [] } }, (text) => {
+      expect(text).toContain("- Ideas for City A, from the plan, nothing booked: One · Two.");
+    });
+  });
+  // (a source check: this made-up plan has no flight home that gets the estimate. Scout told Larisa the estimate was
+  // "on Home and Now"; the bar's word for that screen is Next. Japan's words stay as they were, by its hash.)
+  it("the estimate of when to leave for the airport names the screens as the bar does on a plan trip: Home and Next", () => {
+    const src = readFileSync(new URL("../src/services/guide/scoutContext.ts", import.meta.url), "utf8");
+    expect(src).toContain('shown on ${W("Home and Now", "Home and Next")}; if asked');
+    expect(`${stable}\n${live}`).not.toContain("shown on Home and Now");
+  });
+});
+
+// Nov 30 2026: the button for a hotel in Cambodia searched Maps for "…, Siem Reap, Japan".
+describe("H2 a plan trip's directions name the plan's own country for the town, never Japan by default", () => {
+  const go = async (place: string, town?: string) => (await executeTool("directions", { tripId: plan.tripId, place, town, way: "taxi" }, ken)) as any;
+  const dest = (r: any) => decodeURIComponent(new URL(r.route.google).searchParams.get("destination")!);
+  it("a hotel of the plan's in Cambodia, with no address: Cambodia, and the search is the name and its town", async () => {
+    const r = await go("Stay B Resort", "City B");
+    expect(dest(r)).toBe("Stay B Resort, City B, Cambodia");
+    expect(decodeURIComponent(r.route.apple)).toContain("daddr=Stay B Resort, City B, Cambodia");
+    expect(r.route.search).toBe("Stay B Resort, City B");
+    expect(JSON.stringify(r)).not.toMatch(/Japan/);
+  });
+  it("the hotel named with no town still gets its country, from the plan's stay", async () => {
+    expect(dest(await go("Stay B Resort"))).toBe("Stay B Resort, Cambodia");
+  });
+  it("a place in the plan's town in Japan: Japan; in its town in Vietnam: Vietnam", async () => {
+    expect(dest(await go("Some Noodle Bar", "City C"))).toBe("Some Noodle Bar, City C, Japan");
+    expect(dest(await go("Some Noodle Bar", "City A"))).toBe("Some Noodle Bar, City A, Vietnam");
+  });
+  it("a town the plan doesn't have: no country at all; a country already said is not said twice", async () => {
+    const r = await go("Some Noodle Bar", "Nowhere Town");
+    expect(dest(r)).toBe("Some Noodle Bar, Nowhere Town");
+    expect(r.route.search).toBe("Some Noodle Bar, Nowhere Town");
+    expect(dest(await go("Some Noodle Bar", "City A, Vietnam"))).toBe("Some Noodle Bar, City A, Vietnam");
+    expect(dest(await go("Some Noodle Bar"))).toBe("Some Noodle Bar");
+  });
+  it("the words are the plan's: no Guide, no 'hers'; a search says nothing of where the place sits", async () => {
+    const searched = await go("Stay B Resort", "City B");
+    expect(searched.result.shown).toContain("nothing in the plan gives an address or map place for this");
+    expect(searched.result.say).toContain("Say nothing of where it sits or how far it is.");
+    const known = await go("Stay A Hotel", "City A");
+    expect(dest(known)).toBe("1 Made Up Street, City A");
+    expect(known.result.shown).toContain("to the place as the plan has it");
+    expect(known.route.search).toBeUndefined();
+    for (const r of [searched, known, await executeTool("directions", { tripId: plan.tripId, place: "", way: "walk" }, ken)]) expect(JSON.stringify((r as any).result)).not.toMatch(/\bGuide\b|\bhers?\b/i);
+  });
+});
+
+// Nov 30 2026, the exam's re-asks. Asked "where are we sleeping tonight" by someone the plan has no night for, one
+// answer in three still named another family's hotel; a person whose days end in Cambodia was told their days "run
+// through Vietnam, Cambodia and Japan"; a free day "has no lines at all". Wander works each out and says it to Scout.
+describe("H3 what the plan holds for the person asking is worked out by Wander and sent with their question", () => {
+  const line = (person: string, own: { from: string | null; to: string | null }, today: string | null) => planAskerLine(plan.tripId, person, own, today);
+  const ALL = { from: null, to: null };
+  it("tonight's stay, when the plan has one for them", async () => {
+    const t = await line(NAMES.a, ALL, "2026-12-15");
+    expect(t).toBe(`Where ${NAMES.a} sleeps, worked out by Wander from WHERE EVERYONE SLEEPS: tonight (Tue, Dec 15) the plan has ${NAMES.a} at Stay A Hotel. Asked where they sleep, say this as given; a stay for other people is never part of the answer.`);
+  });
+  it("their own days and only the countries of those days; a night before their days has no stay, and the next one is named", async () => {
+    const t = await line(NAMES.a, { from: "2026-12-25", to: "2027-01-01" }, "2026-12-24");
+    expect(t).toContain(`${NAMES.a}'s own days on this trip, from the trip's list of who travels when: Fri, Dec 25 to Fri, Jan 1, in Vietnam and Cambodia. The trip's other days and countries are other people's: never say they are ${NAMES.a}'s.`);
+    expect(t).not.toContain("Japan");
+    expect(t).toContain(`the plan has no stay for ${NAMES.a} tonight (Thu, Dec 24); the next night it has for them is Fri, Dec 25, at Stay A Hotel.`);
+  });
+  it("a stay that names other people is never theirs: no stay tonight, and the hotel isn't said", async () => {
+    const t = await line("Lee Other", ALL, "2026-12-27");
+    expect(t).toContain("the plan has no stay for Lee Other tonight (Sun, Dec 27); the next night it has for them is Wed, Dec 30, at Stay B Resort.");
+    expect(t).not.toContain("Stay D");
+    expect(await line(NAMES.a, ALL, "2026-12-27")).toContain(`tonight (Sun, Dec 27) the plan has ${NAMES.a} at Stay D Hotel.`);
+  });
+  it("before the trip: the first night; after it: nothing about a night; days that end early leave later stays out", async () => {
+    expect(await line(NAMES.a, ALL, "2026-12-10")).toContain(`the first night the plan has a stay for ${NAMES.a} is Tue, Dec 15, at Stay A Hotel.`);
+    expect(await line(NAMES.a, ALL, "2027-02-01")).toBe("");
+    const early = await line(NAMES.a, { from: null, to: "2026-12-20" }, "2026-12-26");
+    expect(early).toContain("Mon, Dec 14 to Sun, Dec 20, in Vietnam.");
+    expect(early).toContain(`${NAMES.a}'s days on this trip ended Sun, Dec 20; the plan has no stay for them tonight (Sat, Dec 26).`);
+    expect(early).not.toMatch(/Stay [BD]/);
+  });
+  it("their last day reads as their last day, and a stay that night still shows; someone on every day has no 'other days'", async () => {
+    // (Stay B's last night is Dec 31: a person whose days end Jan 1 flies home that day)
+    const last = await line(NAMES.a, { from: "2026-12-25", to: "2027-01-01" }, "2027-01-01");
+    expect(last).toContain(`Fri, Jan 1 is ${NAMES.a}'s last day on this trip, and the plan has no stay for them tonight.`);
+    expect(last).not.toContain("the next night");
+    expect(await line(NAMES.a, { from: "2026-12-14", to: "2026-12-27" }, "2026-12-27")).toContain(`tonight (Sun, Dec 27) the plan has ${NAMES.a} at Stay D Hotel`);
+    const whole = await line(NAMES.a, { from: "2026-12-14", to: "2027-01-02" }, "2026-12-15");
+    expect(whole).toContain("Mon, Dec 14 to Sat, Jan 2, in Vietnam, Cambodia and Japan.");
+    expect(whole).not.toContain("other people's");
+  });
+  it("chaos: no name, a trip that isn't there, a date that isn't one, days the wrong way round", async () => {
+    expect(await line("", ALL, "2026-12-15")).toBe("");
+    expect(await planAskerLine("no-such-trip", NAMES.a, ALL, "2026-12-15")).toBe("");
+    expect(await line(NAMES.a, ALL, "tonight")).toContain("the first night the plan has a stay for");
+    expect(await line(NAMES.a, ALL, null)).toContain("the first night the plan has a stay for");
+    // (days the wrong way round are read as no days of their own: the stay for everyone is still theirs)
+    const backwards = await line(NAMES.a, { from: "2027-01-01", to: "2026-12-25" }, "2026-12-25");
+    expect(backwards).not.toContain("own days");
+    expect(backwards).not.toContain("no stay");
+    expect(backwards).toContain(`tonight (Fri, Dec 25) the plan has ${NAMES.a} at Stay A Hotel.`);
+  });
+  it("a stay is a person's by their whole first name: a name inside another's gets nothing of theirs", async () => {
+    // (Stay D Hotel, the night of Dec 27, is "Pat"'s on one row and "Sam"'s on the other)
+    for (const other of ["Pa Short", "Sammy Long", "Am Inside"]) {
+      const said = await line(other, ALL, "2026-12-27");
+      expect(said).toContain(`the plan has no stay for ${other} tonight (Sun, Dec 27)`);
+      expect(said).not.toMatch(/tonight \(Sun, Dec 27\) the plan has .* at Stay D Hotel/);
+    }
+    expect(await line("Sam Whole", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Sam Whole at Stay D Hotel.");
+    expect(await line("SAM", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has SAM at Stay D Hotel.");
+  });
+  it("it goes to Scout with RIGHT NOW on a plan trip, after the time", async () => {
+    sentToModel.length = 0;
+    await request(app).post("/api/chat").set("Authorization", `Bearer ${tok}`).send({
+      message: "where do we sleep tonight", context: { page: "Home", tripId: plan.tripId }, history: [],
+      clientTime: { iso: "2026-12-15T15:00:00Z", localDate: "2026-12-15", localTime: "10:00 PM", weekday: "Tuesday", timeZone: "Asia/Ho_Chi_Minh" },
+    });
+    const sent = JSON.stringify(sentToModel[0].messages);
+    expect(sent).toContain(`tonight (Tue, Dec 15) the plan has ${NAMES.a} at Stay A Hotel`);
+    expect(sent.indexOf("RIGHT NOW for")).toBeLessThan(sent.indexOf("worked out by Wander from WHERE EVERYONE SLEEPS"));
+    expect(sentToModel[0].system[0].text).not.toContain("worked out by Wander from WHERE EVERYONE SLEEPS");
+  });
+  it("a day with nothing in the plan says so in a person's words, and a day with something doesn't", () => {
+    expect(dayBlock("2026-12-17")).toContain("\n  - (nothing is in the plan for this day yet)");
+    expect(dayBlock("2026-12-15")).not.toContain("nothing is in the plan for this day yet");
+    expect(dayBlock("2026-12-20")).not.toContain("nothing is in the plan for this day yet");
   });
 });
 
