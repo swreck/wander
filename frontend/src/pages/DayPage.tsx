@@ -239,9 +239,14 @@ function sameStay(place: string, stay: string): boolean {
   return words(stay).some((x) => w.has(x));
 }
 
+const NO_DAY_PLACES: Record<string, { query: string; line: string; note?: string }> = {};
+const NO_DAY_MOMENTS: Moment[] = [];
+
 /** A line's own place photo on a day without her detailed plan — a booking, a meal, a hotel — found as Play finds it, and
  *  only when Wander's check says it's that place (Ken, Oct 17: "Why aren't there pictures on the day?") */
-function ItemPhoto({ tripId, cityId, query, line, title, time }: { tripId: string; cityId: string | null; query: string; line: string; title: string; time: string | null }) {
+function ItemPhoto({ tripId, cityId, query, line, title, time, momentKey }: { tripId: string; cityId: string | null; query: string; line: string; title: string; time: string | null; momentKey?: string }) {
+  // (when the day's gallery has this moment, a tap on the photo opens the day's photos at it; otherwise this place's own)
+  const day = useDayPhotos();
   const ask = useMemo(() => [{ query, line }], [query, line]);
   const [hit, setHit] = useState<PlaceHit | null>(() => keptPlacePhotos(ask)[query] ?? null);
   const [open, setOpen] = useState(false);
@@ -253,7 +258,7 @@ function ItemPhoto({ tripId, cityId, query, line, title, time }: { tripId: strin
   if (!hit) return null;
   return (
     <>
-      <MomentPhoto hit={hit} title={title} onOpen={() => setOpen(true)} />
+      <MomentPhoto hit={hit} title={title} onOpen={() => { if (day && momentKey && day.rowHit(momentKey)) day.open(momentKey); else setOpen(true); }} />
       <AboutPlaceButton id={hit.id} title={title} />
       {open && <PlaceGallery hit={hit} title={title} time={time} map={null} onClose={() => setOpen(false)} />}
     </>
@@ -350,14 +355,18 @@ function DayPlay({ tripId, cityId, date, moments: built, places, heading, outlin
   playTomorrow: { words: string; date: string; play: boolean } | null;
 }) {
   const [playing, setPlaying] = useState(false);
+  // (Play opened from the day's gallery starts on that moment; Play opened by its button starts where it always did)
+  const [playFromAt, setPlayFromAt] = useState<number | null>(null);
   const [galleryOf, setGalleryOf] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
+  // (the day's photos are found once for the whole page when it is there: this finds its own only without it)
+  const dayPhotos = useDayPhotos();
   const asked = Object.values(places);
   const [hits, setHits] = useState<Record<string, PlaceHit | null>>(() => keptPlacePhotos(asked));
   const askKey = asked.map((x) => x.query).join("|");
   useEffect(() => {
-    if (!tripId || !asked.length) return;
+    if (dayPhotos || !tripId || !asked.length) return;
     let live = true;
     setHits(keptPlacePhotos(asked));
     lookUpPlacePhotos(tripId, cityId, asked).then((h) => { if (live) setHits(h); }).catch(() => { /* drawn cards */ });
@@ -369,12 +378,28 @@ function DayPlay({ tripId, cityId, date, moments: built, places, heading, outlin
     const want = location.hash.match(/^#play-(\d{4}-\d{2}-\d{2})$/)?.[1];
     if (!want || want !== date || !built.length) return;
     navigate(location.pathname + location.search, { replace: true });
+    setPlayFromAt(null);
     setPlaying(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.hash, date, built.length]);
+  // (the day's gallery offers "Play the day ›" only while Play is on the page, and asks for it here)
+  const canPlay = built.length > 0;
+  const setCanPlay = dayPhotos?.setCanPlay;
+  useEffect(() => {
+    setCanPlay?.(canPlay);
+    return () => setCanPlay?.(false);
+  }, [setCanPlay, canPlay]);
+  const playAsked = dayPhotos?.playAt ?? null;
+  useEffect(() => {
+    if (playAsked === null || !canPlay) return;
+    setPlayFromAt(playAsked);
+    setPlaying(true);
+    dayPhotos?.clearPlay();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playAsked, canPlay]);
   if (!built.length) return null;
   const moments = built.map((m) => {
-    const hit = places[m.id] ? hits[places[m.id].query] ?? null : null;
+    const hit = dayPhotos ? dayPhotos.hitOf(m.id) : places[m.id] ? hits[places[m.id].query] ?? null : null;
     return { ...m, hit, photoWords: hit ? places[m.id]?.note : undefined };
   });
   addSky(moments, cover, nowAt);
@@ -396,12 +421,12 @@ function DayPlay({ tripId, cityId, date, moments: built, places, heading, outlin
     <>
     <div className="flex items-center justify-between gap-3 mb-2">
       <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>
-      <button type="button" onClick={() => setPlaying(true)}
+      <button type="button" onClick={() => { setPlayFromAt(null); setPlaying(true); }}
         className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 pl-3 pr-4 rounded-full bg-[#3a3128] text-white text-sm font-medium">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 1.5v9l8-4.5z" fill="currentColor" /></svg>
         Play the day
       </button>
-      {playing && <PlayTheDay moments={moments} dayWords={playWords} start={playFrom} onClose={() => setPlaying(false)}
+      {playing && <PlayTheDay moments={moments} dayWords={playWords} start={playFromAt ?? playFrom} onClose={() => { setPlaying(false); setPlayFromAt(null); }}
         cover={fullCover} nowAt={nowAt} tomorrow={playTomorrow && goTomorrow ? { words: playTomorrow.words, play: playTomorrow.play, go: goTomorrow } : null} />}
     </div>
     {stops ? (
@@ -964,6 +989,7 @@ import { getCityPastel, cityAccent, cityInTrip } from "../lib/cityColors";
 import { CityTitle, warmCityPhoto, photoWanted, useCityBandPhoto } from "../components/CityArrival";
 import { keptPlacePhotos, lookUpPlacePhotos, mapsQueryOf, placePhotoUrl, whyNoPhoto, freshPlaceHit, type PlaceHit } from "../lib/placePhotos";
 import PlaceGallery from "../components/PlaceGallery";
+import { DayPlacePhotos, useDayPhotos } from "../components/DayPlacePhotos";
 import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDay";
 import DayForecast from "../components/DayForecast";
 import { backWord } from "../lib/cameFrom";
@@ -2026,8 +2052,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
-      if (["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)) {
-        const q = i.title.replace(/^(Check (in|out)) · /, "").trim();
+      // (a line the plan names a place for is asked by those words, and still sends the line itself so the same check decides:
+      // "Early shuttle to Angkor Wat; guided walk" is a ride by its kind and a visit by the plan's word; Dec 1 2026)
+      if (i.photoPlace || ["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)) {
+        const q = i.photoPlace || i.title.replace(/^(Check (in|out)) · /, "").trim();
         places[id] = { query: q, line: i.title };
       }
       return { ...base, id, title: itemTitle(i, stays, date), time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
@@ -2196,6 +2224,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   return (
     <GetThereCountry.Provider value={bandCity?.country ?? null}>
     <GetThereFar.Provider value={v.plan && !isToday}>
+    {/* (the day's photos are asked for when Play would ask: once it's known whether the day is a Backroads day, whose
+        moments are other places. A plan trip has no such day, so its rows have their photos in the first frame) */}
+    <DayPlacePhotos tripId={tripId} cityId={bandCity?.id} places={docAsked || v.plan ? dayPlay.places : NO_DAY_PLACES} moments={docAsked || v.plan ? dayPlay.moments : NO_DAY_MOMENTS}>
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-32">
       {/* Header: where you are, how to get back, and the neighbouring days */}
       <header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
@@ -3301,6 +3332,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         )}
       </main>
     </div>
+    </DayPlacePhotos>
     </GetThereFar.Provider>
     </GetThereCountry.Provider>
   );
@@ -3423,6 +3455,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // …and the line you tapped on Home stays open after its brief mark fades (verify 6: it closed by itself 2.5 s later and
   // the day jumped 158 pt under the reader)
   useEffect(() => { if (highlight) setOpen(true); }, [highlight]);
+  // The day's photos (Beauty 2) and a row's photo that failed to load: both above every early return below
+  const dayShared = useDayPhotos();
+  const [thumbGone, setThumbGone] = useState(false);
   // (on a Japan date you're still at home, a line naming no one isn't yours either — journeys check, Oct 10: Ken & Larisa's
   // 8 PM Tapas dinner stood at full strength on Julie's Oct 13, like her own flight)
   const named = !!i.forWhom && !/^everyone$/i.test(i.forWhom);
@@ -3507,9 +3542,13 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
         : [windowWords, time].filter(Boolean).join(" · ")) : null;
     const leaveBy = earlyCheckout && !split ? leaveBeforeCheckout(i, day) : null;
     const inJapan = departureInTripZone(i, tripZone);
-    return (
-      // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
-      <Box id={`item-${i.id}`} className={`scroll-mt-24 ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
+    // The place's checked photo at the row's right end (Dec 1 2026, Beauty 2): a meal, a stop, a tour, or a line the plan names
+    // a place for — never a check-in or check-out (the hotel's photo is in "The night of…"). A button of its own beside the
+    // row's, never inside it. Only when the day's gallery has the moment; a photo that won't load takes its box away.
+    const rowKey = `line-${i.id}`;
+    const thumbHit = !nested && !thumbGone && i.kind !== "checkin" && i.kind !== "checkout" && (["meal", "stop", "tour"].includes(i.kind) || !!i.photoPlace)
+      ? dayShared?.rowHit(rowKey) ?? null : null;
+    const rowBtn = (
         <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split ? (
@@ -3540,6 +3579,22 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {elsewhereFrom && !(tourDay && /^From Backroads/i.test(elsewhereFrom)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{elsewhereFrom}</span>}
           </span>
         </button>
+    );
+    return (
+      // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
+      <Box id={`item-${i.id}`} className={`scroll-mt-24 ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
+        {thumbHit ? (
+          // (the words sit level with the photo's middle: a one-line row read top-heavy beside a 56 px photo. The strip above
+          // and below the words still opens the row)
+          <div className="flex items-center">
+            <div className="flex-1 min-w-0 self-stretch flex items-center cursor-pointer" onClick={() => setOpen(true)}>{rowBtn}</div>
+            <button type="button" data-row-photo aria-label={`Photos of ${itemTitle(i, stays, date)}`}
+              onClick={(e) => { e.stopPropagation(); dayShared?.open(rowKey); }}
+              className="w-14 h-14 shrink-0 rounded-xl overflow-hidden mr-3 my-2 self-center bg-[#efe8dc]">
+              <img src={placePhotoUrl(thumbHit, 0, true)} alt="" loading="lazy" onError={() => setThumbGone(true)} className="w-full h-full object-cover" />
+            </button>
+          </div>
+        ) : rowBtn}
         {/* Outside the row's button, each its own tap: disagreements, a question for you, the phone, the map */}
         {(differ.length > 0 && i.kind !== "flight") || stillOpen.length > 0 || askedOf(i, me, today, all, tripZone) || phone || mapAt || split ? (
           <div className={nested ? "px-2.5 pb-1.5 -mt-1" : noClock && !i.time ? "pl-[48px] pr-3 pb-2 -mt-1" : "pl-[88px] pr-3 pb-2 -mt-1"}>
@@ -3591,7 +3646,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           </p>
           {/* (the place's checked photo, the one Play shows for this line — a day without her detailed plan showed none:
               Ken, Oct 17, "Why aren't there pictures on the day?") */}
-          {photo && !nested && tripId && <ItemPhoto tripId={tripId} cityId={cityId} query={photo.query} line={photo.line} title={lineTitle} time={i.time ? timeLabel(i, day) : null} />}
+          {photo && !nested && tripId && <ItemPhoto tripId={tripId} cityId={cityId} query={photo.query} line={photo.line} title={lineTitle} time={i.time ? timeLabel(i, day) : null} momentKey={`line-${i.id}`} />}
           {theirs && <p className="text-xs text-[#514636] mt-0.5">{named ? `For ${i.forWhom}` : "The others' plan"}</p>}
           {/* Her Guide asking the person looking (round 12: "1 day to Mashiko-Julie interested?" shown to Julie, with
               nothing saying what to do about it) — Wander can't answer for her; the answer goes to Larisa */}

@@ -1592,6 +1592,11 @@ afresh, and a map drawn under it anyway is reported by the phone (Nov 15: a view
 every visit, silently. Ken: "missing the map that is a static image that is also navigation to locations just seems
 wrong").
 
+**A live header** (Dec 1 2026; Ken, Nov 30: the map "stays and sized as 'live header'"). The map is 27% of the
+screen's height and never under 200 pt (it was 40%): 230 pt on a 393 pt phone, 236 on a 402, 258 on a 440. It still
+pans, zooms and opens a day from a marker. A view this phone kept at the older, taller height is set aside and the map
+fitted afresh, so the route sits whole in the shorter box.
+
 Ken (Oct 3): "stop the map". No more spending on its polish. A map that is added or changed is reviewed by a fresh
 agent against a rubric, at the review sizes, on production data (rules/engineering.md).
 
@@ -2085,7 +2090,8 @@ From CLAUDE.md §2: "Her view-only share links (Apple Maps guides, her Google ma
   meals booked); where you sleep (dates, nights, whose, check-in and check-out, confirmation, free to cancel until);
   every meal in her dining tab with any disagreement; flights and booked trains in one list (on a plan trip, "Flights
   and trains", holding the plan's flights and trains); every date to keep in mind.
-  A table on a laptop, a list on a phone. Every row opens its day.
+  A table on a laptop, a list on a phone. Every row opens its day. On the phone each city's run of days starts with
+  the city's photo, its dates and its name (§16).
 - **Open at this spot in her sheet.** The phone opens her Google Sheet at that tab and those cells; Google decides who
   may see it. Wander never opens her sheet itself. A tab Wander has no address for opens her sheet, with the tab and
   cell named in words. Her sheet's address and tab ids live in the database, never in this public repo.
@@ -2509,6 +2515,7 @@ The group's shared list of "maybe we should…". Ken (Oct 2): "a shared list of 
 cream?". No polls, votes or alerts.
 
 - **Where**: "Maybes ›" on Home (a bottom-bar tab until Oct 16, when Today took its place; called Ideas until Oct 3). It opens on the next city ahead of you that has ideas. A city has a tab only while it has something on its list and a day today or ahead (Oct 16: Osaka showed only "Taken off the list · 1"; Nagoya's days were over) — and the city you're in today always has one, so a maybe in Nikko goes on Nikko's list. Sideways rows of filters fade at their right edge while more is off to the right. A day chip on your own maybe says "added by you".
+- **The chosen city's photo** sits under the city tabs (Dec 1 2026; §16), and changes with the tab.
 - **Each city's list** starts with a box: "Maybe we should…". A few words, a link if there is one (kept as its link:
   "Instagram post ↗"), Send, and it's on that city's list for everyone. Saying it means you're in on it. With no signal
   it waits on the phone.
@@ -3064,6 +3071,25 @@ setting never replaces the others.
 - **Her stops' photos** on the day screen, and **Play the day** (§3.4, §3.7). A stop's photo is kept only when a check
   finds Google's place is the same place her line means. That checked place's hours, from its Google listing and
   looked at again every three days, are said on the stop's line when her time doesn't fit them (§3.4).
+- **A row's photo, and the day's photos as one strip** (Dec 1 2026). Ken (Nov 30): "play the day is a lovely thing,
+  but it seems weirdly isolated from a purely text heavy user interface. integrate these two concepts so, for example,
+  when I see a photo, I'm likely to be able to swipe the photo to go through the photos that would have then become
+  part of play the day, and there are 1-2 more photos on each page".
+  - On the day screen a closed row whose stop has a checked photo shows it at the row's right end, 56 pt square. A meal,
+    a stop, a tour, or a line the plan names a place for (§22.2). Never a check-in or check-out: the hotel's photo
+    stays with the night. A place shows once, on its first line. With no photo the row is as it was, with no space
+    held. The photo is its own button ("Photos of …"); the row's words still open the row.
+  - A tap on a row's photo, or on an opened row's large photo, opens the day's photos full screen at that stop's
+    first photo. Swiping past a place's last photo goes on to the next stop's. The count runs over the whole day
+    ("4 of 11"). Under the photo: the photographer, the stop's time when it has one, the line's words, and Google's
+    name for the place when it differs, with Maps.
+  - **▶ Play the day**, a white button under those words, closes the photos and opens Play (§3.7) on that stop.
+    Closing Play lands on the day. The button shows only on a day that has Play. Done, the phone's Back and a swipe
+    down close the photos and leave the day where it was.
+  - Photos opened from Play, from the night's card or from a tour's stops are that one place's, as before.
+- **A city's photo over its days and its maybes** (Dec 1 2026). On the phone's whole trip page (§4.6) each city's run
+  of days starts with the city's photo, 80 pt tall, with the run's dates and the city's name on it. Maybes (§8) shows
+  the chosen city's photo, 88 pt tall, under the city tabs, with no name on it; with no photo there is no band.
 - **Her pictures**, full screen from tab by tab and from Sources (§4.6). A picture holding people's own travel numbers is
   never shown (§19).
 - **Papers' photos** open full screen inside Wander, to zoom, choose who sees one, and save or send (§9.6).
@@ -3348,6 +3374,10 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   January and never Hanoi in December. It is a view taken outdoors, never a show on a stage or a museum's exhibit. Up
   to eight of the city's best-known sights are tried (§16 names the order); when none fits there is no photo. Japan's
   October trip keeps its own check, word for word.
+- The plan may name the place a line's photo is of (Dec 1 2026): "Early shuttle to Angkor Wat; guided walk, 1½ hours"
+  is searched as "Angkor Wat". The same check still decides whether Google's place is the one the line means. Three
+  lines have one, each named from the tour's own itinerary headings: Hué's Royal Citadel, Ta Prohm and Angkor Wat. A
+  walk that ends at a place, and a ride, are not that place and have none. Scout is not given these names.
 
 ### 22.3 Each person's days
 
@@ -3856,5 +3886,11 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   climbing is the same either way", of a ride the plan gives as "23 or 28 miles (700 ft of climbing)"; "one is
   available to you that day", of e-bikes the plan says are offered in Vietnam). None is a wrong time, place or
   booking.
+- **What the plan says is offered is not a promise to the person asking** (Dec 1 2026). A fresh reader of 15 exam
+  answers marked "one is available to you that day" as an honesty failure: the plan says only where e-bikes are
+  offered. Scout now gives what is offered in the plan's words, and says the plan doesn't hold whether this person
+  can have one unless the plan says so for them. It no longer says the leaders set the day's times, which the tour's
+  own pages don't say. The e-bike fact in the plan was reworded to match. Asked three more times, the promise did
+  not come back.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

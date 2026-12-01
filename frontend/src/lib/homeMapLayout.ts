@@ -18,6 +18,9 @@ export const ARROW_AT = [0.5, 0.42, 0.58, 0.35, 0.65]; // where along a leg its 
 export const BOWS = [0.14, -0.14, 0.28, -0.28, 0.42, -0.42, 0.56, -0.56]; // how deep a leg may arc, the gentlest first
 export const STUB = 20;        // how strongly a leg leaving a shared marker heads straight up or down before it bends away
 export const GOOGLE_STRIP = 28;  // Google's logo and data credit along the map's foot — never covered
+/** Home's map is a header, not a page: at most this share of the screen's height (was 0.4; Beauty 2, Dec 1 2026), never under 200 px */
+export const HOME_MAP_SHARE = 0.27;
+export const homeMapHeight = (screenH: number) => Math.max(200, Math.round(screenH * HOME_MAP_SHARE));
 
 export type Stop = { city: City; visits: number[]; firstDay: string | null; lastDay: string | null };
 /** One marker: one stop, or stops that come one after the other and sit closer than a fingertip. `x`/`y`: where it's
@@ -239,7 +242,7 @@ export function layoutMap({ stops, order, view, today, innerHeight, widths, noHe
     };
     // …and inside the map, clear of Google's logo and credit — above or below allowed while the map can still grow to
     // take it in, as for names (a deep arc out of Hakata ran into Google's credit; fresh review, Oct 1)
-    const room = Math.max(0, Math.round(innerHeight * 0.4) - view.h) / 2;
+    const room = Math.max(0, homeMapHeight(innerHeight) - view.h) / 2;
     const outside = (pts: Pt[]) => pts.some((p) => p.x < view.x0 + 4 || p.x > view.x0 + view.w - 4
       || p.y < view.y0 + 4 - room || p.y > view.y0 + view.h - GOOGLE_STRIP - 4 + room);
     // …and meets a split marker's top or bottom squarely: steep for its last stretch, without curling in at the end (the
@@ -319,7 +322,7 @@ export function layoutMap({ stops, order, view, today, innerHeight, widths, noHe
     // (above or below counts as inside while the map can still grow to take it in — the fit below makes it as tall as its
     // names; on production's iPhone 15 the map sat at its 200 px least, the place under "Karatsu · Hakata" was in
     // Google's strip, and the name went onto the leg out of Hakata instead)
-    const grow = Math.max(0, Math.round(innerHeight * 0.4) - view.h) / 2;
+    const grow = Math.max(0, homeMapHeight(innerHeight) - view.h) / 2;
     const inside = (b: Box) => b.x1 >= view.x0 + 4 && b.x2 <= view.x0 + view.w - 4 && b.y1 >= view.y0 + 4 - grow && b.y2 <= view.y0 + view.h - GOOGLE_STRIP + grow;
     // a marker's half-width and half-height, with the ring round the start before the trip ("Okayama start" touched
     // the ring — fresh review, Oct 1)

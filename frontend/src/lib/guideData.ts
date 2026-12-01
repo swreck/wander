@@ -31,6 +31,8 @@ export interface GuideItem {
   timeText?: string | null;
   /** Her order within the reading — a day plan is shown in this order, not re-sorted by clock */
   sortOrder?: number;
+  /** A plan trip only: the words the plan gives for finding this line's place photo (its `photoPlaces`) */
+  photoPlace?: string;
 }
 
 export interface GuideStatus {

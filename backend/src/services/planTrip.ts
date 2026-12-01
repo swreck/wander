@@ -54,6 +54,26 @@ export function planExtrasOf(tabMappings: unknown): PlanExtras {
   return { ideas, facts };
 }
 
+/** The place the plan names for a line's photo (Dec 1 2026, Beauty 2 part C): the plan file's `photoPlaces`, kept by the plan
+ *  tool in the trip's config beside the ideas and facts (tabMappings.planExtras.photoPlaces), by the line's sourceRef →
+ *  search words. Only text keys with words are kept; anything else reads as none. Separate from `planExtrasOf`, which
+ *  Scout's context reads and which stays as it is. */
+export function planPhotoPlacesOf(tabMappings: unknown): Record<string, string> {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const p: any = x && typeof x === "object" ? x.photoPlaces : null;
+  const out: Record<string, string> = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  for (const [k, v] of Object.entries(p)) if (k && typeof v === "string" && v.trim()) out[k] = v.trim();
+  return out;
+}
+
+/** A plan trip's items with `photoPlace` on the lines the plan names a place for; every other line is untouched (no key). */
+export function withPhotoPlaces<T extends { sourceRef: string }>(items: T[], tabMappings: unknown): (T & { photoPlace?: string })[] {
+  const places = planPhotoPlacesOf(tabMappings);
+  if (!Object.keys(places).length) return items;
+  return items.map((i) => (Object.prototype.hasOwnProperty.call(places, i.sourceRef) ? { ...i, photoPlace: places[i.sourceRef] } : i));
+}
+
 /** What the plan holds for the person asking, worked out here and sent with their question, so Scout never works it out
  *  (Nov 30 2026, the 25-question exam: asked "where are we sleeping tonight" by someone the plan has no night for,
  *  one answer in three named another family's hotel; asked about visas, it told a person whose days end in Cambodia

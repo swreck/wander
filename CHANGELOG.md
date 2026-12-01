@@ -2,6 +2,39 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-01 (Tuesday, at home) — Batch 122: the day's photos and "Play the day" as one thing; Home's map as a header
+
+Ken (Nov 30): "play the day is a lovely thing, but it seems weirdly isolated from a purely text heavy user interface.
+integrate these two concepts so, for example, when I see a photo, I'm likely to be able to swipe the photo to go
+through the photos that would have then become part of play the day, and there are 1-2 more photos on each page".
+And the map "stays and sized as 'live header'". SPEC §2.3, §4.6, §8, §16, §22.2, §25.5.
+
+- **A photo on the row** (the day screen). A closed row whose stop has a checked photo shows it at the row's right
+  end, 56 pt square: a meal, a stop, a tour, or a line the plan names a place for. Never a check-in or check-out. A
+  place shows once, on its first line. A row with no photo is as it was.
+- **The day's photos as one strip.** A tap on a row's photo, or on an opened row's large photo, opens the day's photos
+  full screen at that stop. Swiping past a place's last photo goes on to the next stop's; the count runs over the day
+  ("4 of 11"); the words under the photo are always the stop of the photo in view.
+- **▶ Play the day, from the photos.** A white button under those words closes the photos and opens Play on that
+  stop; closing Play lands on the day. (A fresh reviewer read the first version, underlined words at the top of the
+  screen, as a link out of a thumb's reach.)
+- **The plan can name the place a line's photo is of.** Three lines of the December plan have one, each from the
+  tour's own itinerary headings: Hué's Royal Citadel, Ta Prohm and Angkor Wat. The same check still decides whether
+  Google's place is the one the line means. Scout is not given these names.
+- **A city's photo over its days** (the whole trip, on the phone): each city's run of days starts with the city's
+  photo, the run's dates and the city's name. **And over its maybes**: the chosen city's photo under the city tabs.
+- **Home's map is a header**: 27% of the screen's height, never under 200 pt (it was 40%). It still pans, zooms and
+  opens a day from a marker. A view kept at the old height is set aside and the map fitted afresh.
+- **Scout: what the plan says is offered is not a promise to the person asking** (a plan trip only; Japan's prompt is
+  unchanged by its own test). A fresh reader of the exam's answers found "an e-bike… is available to you that day"
+  from a fact that says only where e-bikes are offered. Scout now gives what is offered in the plan's words. The
+  fact was reworded to match.
+- Checked before shipping: nine tests written before the build, each failing on the old build and passing on this
+  one; pictures at 393, 402, 440 and 820 pt read by three fresh reviewers against a rubric written first. Photos that
+  arrive late move the page 0.021 at most (the bar is 0.1). Known and left: a row with a photo is taller than one
+  without; when a photo arrives on a first visit the row's words re-wrap once; the iPad's whole trip keeps its table,
+  with no photos.
+
 ## 2026-12-01 (Tuesday, at home) — Batch 121: the three phrases Scout's exam left
 
 Ken (Dec 1): "the reason for tests is to figure out problems and then fix them." Batch 120 left three phrases in,
