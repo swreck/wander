@@ -487,8 +487,10 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
   const from = origin ? ` from ${origin}` : "";
   // The landing time on a phone still on home time names its clock, and adds the phone's (round 11: at 1:00 AM in
   // California, "Was due to land at 3:00 PM" could be read as 3:00 PM California time, still ahead)
+  // (not when the phone is on the landing's own clock, a clock that isn't the trip's: Seoul's landing, read in Seoul)
+  const sameClock = !!landing.timeZone && landing.timeZone !== tripZone && phoneOnClock(landing.timeZone, lands);
   const landsAt = phoneIsElsewhere(tripZone)
-    ? `${clock(landing.time)} ${landsZoneWord} (${lands.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`
+    ? `${clock(landing.time)} ${landsZoneWord}${sameClock ? "" : ` (${lands.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`}`
     : clock(landing.time);
   if (departs && at < departs) {
     // Taking off in another zone: its own time, and the trip's ("Tue, Oct 13" reads as yesterday on a Wednesday phone)
@@ -555,6 +557,28 @@ export const landsSameDay = (f: GuideItem, items: GuideItem[]): boolean => {
   return !svc || !items.some((l) => isLanding(l) && landingService(l.title) === svc && ymd(l.date) > ymd(f.date));
 };
 
+/**
+ * A landing day with a change of planes (a plan trip's Dec 15: land at Seoul 5:40 PM Korea time, on to Hanoi at 6:45 PM,
+ * there at 9:45 PM Vietnam time). The last flight of the change: where it goes, whether it has left by its schedule, and
+ * when it lands, from its own "Lands at …" words (null when it doesn't say, or lands on a later date, where that day has
+ * its own landing line). Null with no change of planes. Dec 1 2026: at 8 PM Vietnam time, in the air to Hanoi, Home
+ * said "Getting from Seoul Incheon to" the Hanoi hotel, and Next's way to the hotel was cut off three hours after Seoul.
+ */
+export function finalArrival(land: GuideItem, items: GuideItem[], me: string | null | undefined, tripZone: string, now: Date = new Date()):
+  { chain: GuideItem[]; last: GuideItem; airport: string; sameDay: boolean; left: boolean; lands: { at: Date; zone: string } | null } | null {
+  const chain = connectionsAfter(land, items, me, tripZone);
+  const last = chain[chain.length - 1];
+  if (!last) return null;
+  const date = ymd(last.date);
+  const sameDay = landsSameDay(last, items);
+  return {
+    chain, last, sameDay,
+    airport: flightRoute(last)!.to.replace(/,\s*Terminal\s*\w+\s*$/i, ""),
+    left: now.getTime() >= zonedMoment(date, mins(last.time) ?? 0, last.timeZone || tripZone).getTime(),
+    lands: sameDay ? scheduledLandingAt(last.detail, date.slice(0, 4), date) : null,
+  };
+}
+
 /** A take-off on another clock, said in the trip's: "That's Wed 4:00 AM Japan time" (round 8: on Japan's Oct 13
  * page, "12:00 PM California time" sat among the day's Japan times as if it were noon there). */
 export function departureInTripZone(i: GuideItem, tripZone: string, plan: boolean = isPlanTrip()): string | null {
@@ -580,7 +604,9 @@ export function homeOnJapanDate(items: GuideItem[], me: string | null | undefine
   const party = partyOf(items, me);
   if (!party) return null;
   const flight = items
-    .filter((f) => f.kind === "flight" && !isLanding(f) && f.date && f.time && f.forWhom === party && f.timeZone && f.timeZone !== tripZone)
+    // (a plan trip: their first flight is the one out from home, whatever clock the day asked about is on. Dec 1 2026: Dec 14
+    // is lived on California's clock, the SFO flight's own, and skipping it made the Dec 15 Seoul flight "the flight from home")
+    .filter((f) => f.kind === "flight" && !isLanding(f) && f.date && f.time && f.forWhom === party && f.timeZone && (plan || f.timeZone !== tripZone))
     .sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)))[0];
   if (!flight) return null;
   const departs = zonedMoment(ymd(flight.date), mins(flight.time) ?? 0, flight.timeZone!);
@@ -632,6 +658,13 @@ function phoneZone(): string | null {
 export function phoneIsElsewhere(tripZone: string) {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone !== tripZone && zoneOffsetMinutes(Intl.DateTimeFormat().resolvedOptions().timeZone, new Date()) !== zoneOffsetMinutes(tripZone, new Date()); }
   catch { return false; }
+}
+
+/** Is the phone on this zone's clock at that moment? Then "(… your time)" after a time said on that clock is the same
+ *  time twice (Dec 1 2026: at Incheon, "5:40 PM Korea time (Tue 5:40 PM your time)"). */
+export function phoneOnClock(zone: string, at: Date = new Date()): boolean {
+  const mine = phoneZone();
+  try { return !!mine && (mine === zone || zoneOffsetMinutes(mine, at) === zoneOffsetMinutes(zone, at)); } catch { return false; }
 }
 
 /** "11:59 PM Japan time (7:59 AM Mon your time)" — the phone's time added when it's somewhere else. */

@@ -31,16 +31,17 @@ import { cityInTrip } from "../lib/cityColors";
 import { KIND_MARK, markOf } from "../lib/lineMarks";
 import CityPhotoBand from "./CityPhotoBand";
 import { isPlanTrip } from "../lib/planTrip";
+import { crossingFrom } from "../lib/phraseCountries";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
 import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMarks";
 import { useLinePhotos, airportDirectionsHref } from "../lib/linePlaces";
 import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
-import { zoneOfDay } from "../lib/dayZone";
+import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
+  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
   doneThrough, todayInOrder, planTailIndex,
 } from "../lib/guideDisplay";
@@ -303,7 +304,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     const hotel = n.stays.length === 1 ? stayMapsQuery(n.stays[0].stay, cityName(n.stays[0].stay.cityId), countryOfCity(data.trip.cities, n.stays[0].stay.cityId)) : null;
     const dayWords = dayItems.filter((i) => !i.time && /itinerary/i.test(i.source) && (["plan", "tour", "note"].includes(i.kind) || /^(\w+\s)?day\s*\d+\s*-/i.test(i.title)) && !besideHotel(i)).map((o) => o.title).join(" ");
     // (the day's own country, its city's — a Hanoi place is searched in Vietnam, not Japan)
-    const country = data.trip.cities.find((c) => c.id === cityId)?.country ?? null;
+    const country = (dayIsElsewhere(data.days, today) ? countryOfDay(data.days, today) : data.trip.cities.find((c) => c.id === cityId)?.country) ?? null;
     return { blocks, cityId, ctx: { hotel, dayWords, bookings: dayItems.filter((m) => m.kind === "meal"), country } };
   }, [data, today, me]);
   const linePhoto = useLinePhotos(tripId, linePlaces.cityId, linePlaces.blocks, linePlaces.ctx);
@@ -391,7 +392,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const japanNowWords = new Date().toLocaleString("en-US", { timeZone: tz, weekday: "short", hour: "numeric", minute: "2-digit" });
   const openDay = (date: string, itemId?: string) => navigate(`/day/${date}${itemId ? `#item-${itemId}` : ""}`);
   const cityOn = (date: string) => data.days.find((x) => ymd(x.date) === date)?.city?.name || null;
-  const countryOn = (date: string) => data.days.find((x) => ymd(x.date) === date)?.city?.country || null;
+  // (the day's own country first: December's first day is lived at home, though its town is Hanoi. Dec 1 2026)
+  const countryOn = (date: string) => countryOfDay(data.days, date);
   // Where the others are on a Japan date: on a moving day, the move itself (round 8: at 10 AM on the Nagoya →
   // Tokyo day, Julie's Home said "the others are in Tokyo" while they were still in Nagoya or on the train) —
   // the same "from → to" the day screen's header uses
@@ -620,7 +622,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {groupStarted && japanToday >= first && japanToday <= last && (
           // The others live on Japan's clock: when it's Wednesday evening here, it's already Thursday there
           <button onClick={() => openDay(japanToday)} className="w-full text-left text-sm text-[#514636] min-h-[44px]">
-            Right now {countryOn(japanToday) ? `in ${countryOn(japanToday)} ` : ""}({japanNowWords}): {othersArriving() || othersWhere(japanToday)} ›
+            Right now {countryOn(japanToday) ? `in ${theCountry(countryOn(japanToday)!)} ` : ""}({japanNowWords}): {othersArriving() || othersWhere(japanToday)} ›
           </button>
         )}
         {/* The ticket pickup (Ken's rail sheet): two of its steps are for before you leave home */}
@@ -749,7 +751,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // …and her lines naming no group, still to come — with that said (not the one already shown as next or now)
   const unownedRows = plan.unowned.filter((b) => b !== unownedSoon && b !== currentUnowned && toMin(b.time!) > tripNow && !duringRide(b));
   // After the flight home has left: say so, and when it lands (the day's other lines are behind them)
-  const departed = !!flight && flightNow >= flightAt;
+  // (…until half an hour past its scheduled landing, when it says one: Dec 1 2026, at 10:30 PM in Hanoi, 45 minutes
+  // after DL 7807 was due in, Home still said "Should be in the air". The flight home is over before this: the trip is)
+  const flightLanded = !!flight && (() => { const l = scheduledLandingAt(flight.detail, today.slice(0, 4), today); return !!l && Date.now() > l.at.getTime() + 30 * 60_000; })();
+  const departed = !!flight && flightNow >= flightAt && !flightLanded;
   const landsWords = departed ? ((flight!.detail || "").match(/Lands at [^\n|]+/)?.[0] || "").trim() : "";
   // On a day with her detailed plan, her Itinerary tab's own untimed line for the day is shown as hers, up top
   // (a "see above …" row points at her sheet's layout, not at anything here — it's never the day's headline;
@@ -907,15 +912,18 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // with a flight of your own that day: someone whose flights aren't in Wander is already there on their first day.
   const firstNight = data.stays.filter((s) => s.checkInDate && (!s.forWhom || /^everyone$/i.test(s.forWhom) || isFor({ forWhom: s.forWhom }, me))).map((s) => ymd(s.checkInDate!)).sort()[0];
   const onTheWay = !!todayCity && !!firstNight && today < firstNight && todays.some((i) => i.kind === "flight" && isFor(i, me));
+  // A day that crosses a border (Dec 30: Hoi An left, Siem Reap reached): the band says both towns, all day (A6)
+  const crossing = crossingFrom(data.trip.cities, today);
+  const bandName = onTheWay ? `On the way to ${todayCity!.name}` : crossing ? `${crossing.from.name} → ${crossing.to.name}` : undefined;
 
   return (
     <section className={card}>
       <div>
         {todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
-          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={onTheWay ? `On the way to ${todayCity.name}` : undefined}>{todayHeading}</CityPhotoBand>
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={bandName}>{todayHeading}</CityPhotoBand>
           : todayHeading}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
-        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} onGo={() => openDay(today)} />, weatherSlot)}
+        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={() => openDay(today)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}
         <TicketWarnings className="mt-2" list={untickedTickets(otherSources, today, me, (s) => railAudience(data.items, s.owner).ownerParty,
           (r, s) => { const a = railAudience(data.items, s.owner); return legIsFor(r, s, me, a.ownerParty, a.groupSize); },
@@ -932,13 +940,18 @@ export default function TripGlance({ tripId }: { tripId: string }) {
             (delight audit: Julie opens Home at Narita, and only Now had it) */}
         {(() => {
           // (four hours, as on Now — Narita to the hotel can take that; round 15)
-          if (!landedToday || tripNow < toMin(landedToday.time!) || tripNow > toMin(landedToday.time!) + 240) return null;
+          // (the landing's time on the landing's own clock; a change of planes on a plan trip: the way to the hotel is from
+          // the LAST airport, from the first landing until four hours past the last. Dec 1 2026: in the air to Hanoi, Home
+          // said "Getting from Seoul Incheon to InterContinental Hanoi Westlake")
+          if (!landedToday || nowFor(landedToday) < toMin(landedToday.time!)) return null;
+          const fin = v.plan ? finalArrival(landedToday, data.items, me, tz) : null;
+          if (fin ? !fin.sameDay || (!!fin.lands && Date.now() > fin.lands.at.getTime() + 240 * 60_000) : nowFor(landedToday) > toMin(landedToday.time!) + 240) return null;
           const hotel = night?.stays[0]?.stay;
           if (!hotel || myRail.length) return null;
           const saysHow = todays.some((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight"
             && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`));
           if (saysHow) return null;
-          const airport = landedToday.title.replace(/^Land at /i, "").split(" · ")[0].replace(/\s*\([A-Z]{3}\)$/, "");
+          const airport = (fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]).replace(/\s*\([A-Z]{3}\)$/, "");
           const online = typeof navigator === "undefined" || navigator.onLine !== false;
           // Her own hotel notes, quoted with their tab — never "doesn't say" when a tab does (delight audit)
           const ways = notesByTab ? airportWaysTo(notesByTab, hotel.name) : [];

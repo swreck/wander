@@ -16,10 +16,12 @@ const { buildGuideContextParts } = await import("../src/services/guide/scoutCont
 const { noteFor, placeNotesOf } = await import("../src/services/guide/placeNotes.js");
 const prisma = new PrismaClient();
 
-let tripId = "";
+let tripId = "", travelerId = "";
 beforeAll(async () => {
   tripId = (await prisma.trip.create({ data: { name: "Place Notes Trip", status: "archived", timeZone: "Asia/Tokyo", startDate: new Date("2027-05-01"), endDate: new Date("2027-05-05") } })).id;
   await prisma.guideSnapshot.create({ data: { tripId, sourceName: "pn.xlsx", sourceKind: "xlsx", contentHash: "pn", status: "current", tabs: [] } });
+  travelerId = (await prisma.traveler.create({ data: { displayName: "Kip" } })).id;
+  await prisma.tripMember.create({ data: { tripId, travelerId, role: "traveler" } });
   const city = await prisma.city.create({ data: { tripId, name: "Mossvale", sequenceOrder: 0, latitude: 34.89, longitude: 138.92 } });
   await prisma.accommodation.create({ data: { tripId, cityId: city.id, name: "Mossvale", checkInDate: new Date("2027-05-02T00:00:00Z"), checkOutDate: new Date("2027-05-04T00:00:00Z") } });
   await prisma.sheetSyncConfig.create({ data: { tripId, spreadsheetId: "", tabMappings: { source: "snapshot", placeNotes: [
@@ -28,6 +30,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await prisma.trip.delete({ where: { id: tripId } }).catch(() => {});
+  await prisma.traveler.delete({ where: { id: travelerId } }).catch(() => {});
   await prisma.$disconnect();
 });
 
@@ -39,7 +42,7 @@ describe("Wander's note on her place", () => {
     expect((line.src as any).wanderNotes).toEqual(["Where it is comes from the tour company's description, added by Kip: an inn in a forested valley on the Kiri Peninsula, 12 Valley Road, Kiri"]);
   });
   it("Walk/Train/Taxi goes to its location", async () => {
-    const r = await executeTool("directions", { tripId, place: "Mossvale", town: "Kiri", way: "train" }, { travelerId: "x", code: "K", displayName: "Kip" } as any);
+    const r = await executeTool("directions", { tripId, place: "Mossvale", town: "Kiri", way: "train" }, { travelerId, code: "K", displayName: "Kip" } as any);
     expect(new URL(r.route!.apple).searchParams.get("daddr")).toBe("34.89,138.92");
     expect(r.route!.search).toBeUndefined();
   });

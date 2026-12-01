@@ -11,10 +11,12 @@ import { useEffect, useState } from "react";
 import { dayForecastFor, savedDayForecast, rainDisputed, rainInches, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import { theHotel } from "./DayForecast";
 
-export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo" }: { tripId: string; date: string; japanToday: string; onGo: () => void; zone?: string }) {
+export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo", away = false }: { tripId: string; date: string; japanToday: string; onGo: () => void; zone?: string; away?: boolean }) {
   // (a day already over where the trip is has no weather — the day page's own rule. Julie and Andy, flying on Oct 13 by
   // their own clock while Tokyo was on Oct 14, would have read Tokyo's finished Oct 13; verify28)
-  const over = date < japanToday;
+  // (`away`: a day lived away from its town, December's first, at home in California: not the town's forecast, and not
+  // one this phone kept before; Dec 1 2026)
+  const over = away || date < japanToday;
   const [f, setF] = useState<DayForecast | null>(() => (over ? null : savedDayForecast(tripId, date)));
   useEffect(() => {
     if (over) { setF(null); return; }

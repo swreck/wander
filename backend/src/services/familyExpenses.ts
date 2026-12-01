@@ -14,7 +14,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "./db.js";
 import { familyMath, abroadOn, type RosterPerson } from "./familyLedger.js";
 import { ratesPerDollar, toDollars, type Rates, type Currency, type Foreign } from "./rates.js";
-import { tripToday, dayZone } from "./dayCountry.js";
+import { tripToday, dayZone, countryOfDayRow, morningCountry } from "./dayCountry.js";
 import { logChange, tellScreens, mayChange, mayChangeAs, organizerOf, keepReceipt, moneyWords } from "./expenses.js";
 import type { PaperFile } from "./papers.js";
 
@@ -69,8 +69,8 @@ export type FamilyLedger = {
   items: FamilyItem[];
   rates: Rates;
   /** each day of the trip and the money of its country (null where Wander keeps no rate for it), so the entry sheet
-   *  opens on the money a person is holding that day */
-  days: { date: string; money: Foreign | null }[];
+   *  opens on the money a person is holding that day; `morning` only on a day that crosses a border */
+  days: { date: string; money: Foreign | null; morning?: Foreign }[];
 };
 
 /** The money of a day's country, for the countries Wander keeps a rate for; null for any other, never a guess
@@ -240,9 +240,22 @@ export async function familyLedger(tripId: string, roster: Roster, who?: { trave
       };
     }),
     rates: await ratesPerDollar(),
-    days: (await prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true } } }, orderBy: { date: "asc" } }))
-      .map((d) => ({ date: d.date.toISOString().slice(0, 10), money: moneyOfCountry(d.city?.country) })),
+    days: await ledgerDays(tripId),
   };
+}
+
+/** Each day and the money of its country; a day that crosses a border also carries `morning`, the money of the country
+ *  left (only when Wander keeps a rate for it): a payment of that day is most likely in it (A6) */
+async function ledgerDays(tripId: string): Promise<{ date: string; money: Foreign | null; morning?: Foreign }[]> {
+  const [days, towns] = await Promise.all([
+    prisma.day.findMany({ where: { tripId }, select: { date: true, country: true, city: { select: { country: true } } }, orderBy: { date: "asc" } }),
+    prisma.city.findMany({ where: { tripId, hidden: false }, select: { country: true, arrivalDate: true, departureDate: true, sequenceOrder: true } }),
+  ]);
+  return days.map((d) => {
+    const date = d.date.toISOString().slice(0, 10);
+    const morning = moneyOfCountry(morningCountry(towns, date));
+    return { date, money: moneyOfCountry(countryOfDayRow(d)), ...(morning ? { morning } : {}) };
+  });
 }
 
 export type FamilyKept = { id: string; party: string; paidByName: string | null; amount: number; currency: Currency; usd: number; rate: number | null; rateDate: string | null; approx: boolean; forPeople: string[] | null; dayDate: string; again?: boolean };

@@ -7,7 +7,7 @@
  * up the iPhone's keyboard.
  */
 import { convert, currencyOfCountry, money, MONEY_SIGNS, type Currency, type Foreign, type Rates } from "./rates";
-import type { CityForPhrases } from "./phraseCountries";
+import { crossingFrom, type CityForPhrases } from "./phraseCountries";
 import { finishedLastDay } from "./tripPhase";
 import { zoneOfLastDay, type DayLike } from "./dayZone";
 
@@ -247,16 +247,29 @@ export function moneyCountries(cities: CityForPhrases[]): MoneyCountry[] {
  * come), the first country before the trip and after it — the phrase card's rule (openingCountry). `today` is the phone's
  * date; `tripEnd` ends a trip whose last city has no departure. Null when the trip has no money Wander keeps.
  */
-export function openingMoney(cities: CityForPhrases[], today: string, tripEnd?: string | null): Foreign | null {
+export function openingMoney(cities: CityForPhrases[], today: string, tripEnd?: string | null, hour?: number): Foreign | null {
   const offered = moneyCountries(cities);
   if (offered.length < 2) return offered[0]?.currency ?? null;
   const ordered = withMoney(cities);
   const first = ymd(ordered[0].arrivalDate);
   const end = ymd(ordered[ordered.length - 1].departureDate) || ymd(tripEnd);
   if (!first || today < first || (end && today > end)) return offered[0].currency;
+  // (a day that crosses a border, given the phone's hour: the country left, until 6 PM; without an hour, as before)
+  if (hour !== undefined && hour < 18) { const x = crossingFrom(cities, today); const m = x ? currencyOfCountry(x.from.country) : null; if (m) return m; }
   let here = ordered[0];
   for (const c of ordered) if (ymd(c.arrivalDate) && ymd(c.arrivalDate) <= today) here = c;
   return currencyOfCountry(here.country) ?? offered[0].currency;
+}
+
+/**
+ * The money of a day in Budget's list: on a day that crosses a border, the country left (`morning`), except on that day
+ * itself from 6 PM on. So a payment of Dec 30 written the next day opens on the morning's money: most of that day was
+ * lived in the country left. Null for a day not in the list. `today` is the trip's lived day; `hour` the phone's.
+ */
+export function moneyOnDay(days: { date: string; money: Foreign | null; morning?: Foreign }[], d: string, today: string, hour: number): Foreign | null {
+  const row = days.find((x) => x.date === d);
+  if (!row) return null;
+  return row.morning && !(d === today && hour >= 18) ? row.morning : row.money;
 }
 
 /** The button shows before the trip and on every day of it, while the trip has some money to offer; never once it's over */
@@ -285,7 +298,7 @@ export function convertTripFrom(answer: unknown): ConvertTrip | null {
   const cities = answer.cities.filter(isObject).map(cityFrom);
   const days: DayLike[] = (Array.isArray(answer.days) ? answer.days : [])
     .filter((d): d is Record<string, unknown> => isObject(d) && typeof d.date === "string")
-    .map((d) => ({ date: d.date as string, city: isObject(d.city) ? (d.city as DayLike["city"]) : null }));
+    .map((d) => ({ date: d.date as string, timeZone: typeof d.timeZone === "string" ? d.timeZone : null, country: typeof d.country === "string" ? d.country : null, city: isObject(d.city) ? (d.city as DayLike["city"]) : null }));
   const endDate = typeof answer.endDate === "string" ? answer.endDate : null;
   const dates = [...new Set([...days.map((d) => d.date), endDate].filter((d): d is string => !!d).map((d) => d.slice(0, 10)))].sort();
   const tripZone = typeof answer.timeZone === "string" && answer.timeZone ? answer.timeZone : "Asia/Tokyo";

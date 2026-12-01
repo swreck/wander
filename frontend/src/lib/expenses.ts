@@ -50,7 +50,7 @@ export type FamilyLedger = {
   items: FamilyItem[];
   rates: Rates;
   /** each day of the trip and the money of its country (null where Wander keeps no rate for it) */
-  days: { date: string; money: Foreign | null }[];
+  days: { date: string; money: Foreign | null; morning?: Foreign }[];
 };
 
 export type Ledger = {

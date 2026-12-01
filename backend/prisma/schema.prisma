@@ -447,6 +447,10 @@ model Day {
   explorationZone String? @map("exploration_zone")
   notes           String?
   costEstimate    Json?   @map("cost_estimate") // { hotelJA, hotelKL, mealsJA, mealsKL, other }
+  // Where this day is lived when that is not its city's place (a plan trip's flight day: Dec 14 is spent in California,
+  // though its city is the first town of the trip). null = the city's, then the trip's. A Guide trip's days carry neither.
+  timeZone        String? @map("time_zone")
+  country         String?
 
   trip           Trip            @relation(fields: [tripId], references: [id], onDelete: Cascade)
   city           City            @relation(fields: [cityId], references: [id], onDelete: Cascade)

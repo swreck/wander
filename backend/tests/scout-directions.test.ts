@@ -16,13 +16,15 @@ const { executeTool } = await import("../src/routes/chat.js");
 const prisma = new PrismaClient();
 
 let tripId = "";
-const user = { travelerId: "x", code: "DirTester", displayName: "DirTester" } as any;
+const user = { travelerId: "", code: "DirTester", displayName: "DirTester" } as any;
 const go = async (place: string, town: string, way: string) =>
   (await executeTool("directions", { tripId, place, town, way }, user)).route!;
 const dest = (href: string) => new URL(href).searchParams.get("daddr");
 
 beforeAll(async () => {
   tripId = (await prisma.trip.create({ data: { name: "Directions Trip", status: "archived", timeZone: "Asia/Tokyo" } })).id;
+  user.travelerId = (await prisma.traveler.create({ data: { displayName: "DirTester" } })).id;
+  await prisma.tripMember.create({ data: { tripId, travelerId: user.travelerId, role: "traveler" } });
   const city = await prisma.city.create({ data: { tripId, name: "Kyoto", sequenceOrder: 0 } });
   await prisma.city.create({ data: { tripId, name: "Tokyo", sequenceOrder: 1 } });
   const snap = await prisma.guideSnapshot.create({ data: { tripId, sourceName: "test.xlsx", sourceKind: "xlsx", contentHash: "dir", tabs: [] } });
@@ -41,6 +43,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await prisma.trip.delete({ where: { id: tripId } }).catch(() => {});
+  await prisma.traveler.delete({ where: { id: user.travelerId } }).catch(() => {});
   await prisma.$disconnect();
 });
 

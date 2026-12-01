@@ -46,6 +46,10 @@ export interface Day {
   tripId: string;
   cityId: string;
   date: string;
+  /** the day's own clock and country, when it is lived somewhere other than its city (a plan trip's flight day that
+   *  starts at home); null on a Guide's days: the city's, then the trip's (lib/dayZone) */
+  timeZone?: string | null;
+  country?: string | null;
   dayNumber: number | null;
   dayType: string; // "free" | "guided"
   explorationZone: string | null;
@@ -142,6 +146,8 @@ export interface Experience {
   description: string | null;
   sourceUrl: string | null;
   sourceText: string | null;
+  /** Set when Wander's own plan wrote this idea ("plan:idea:<town>:<slug>"); null on every other row */
+  planKey?: string | null;
   locationStatus: "unlocated" | "pending" | "confirmed";
   latitude: number | null;
   longitude: number | null;

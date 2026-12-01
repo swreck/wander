@@ -150,7 +150,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   const planCountries = () => (trip && isPlanTrip() ? countriesInVisitOrder(trip.cities || []) : []);
   const firstCountries = () => (trip ? (planCountries().length ? planCountries() : detectCountries(trip.name || "", trip.cities || [])) : rememberedCountries());
   const firstActive = () => {
-    if (trip && planCountries().length > 1) return openingCountry(trip.cities || [], phoneDay(), trip.endDate) || firstCountries()[0] || "";
+    if (trip && planCountries().length > 1) return openingCountry(trip.cities || [], phoneDay(), trip.endDate, new Date().getHours()) || firstCountries()[0] || "";
     if (!trip && isPlanTrip()) { const r = rememberedOpen(); if (r && rememberedCountries().includes(r)) return r; }
     return firstCountries()[0] || "";
   };
@@ -392,7 +392,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
         setTripCountries(countries);
         if (visited.length > 1) {
           // (today's country, each time the trip is read; a tap on another tab in the card still works until the next screen)
-          const open = openingCountry(t.cities || [], phoneDay(), t.endDate) || countries[0];
+          const open = openingCountry(t.cities || [], phoneDay(), t.endDate, new Date().getHours()) || countries[0];
           rememberOpen(tripId, open);
           setActiveCountry(open);
         } else if (countries.length > 0) {

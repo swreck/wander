@@ -3714,6 +3714,13 @@ export async function executeTool(
       const place = String(input.place || "").replace(/\s+/g, " ").trim();
       const town = String(input.town || "").trim();
       const tripId = String(input.tripId || "");
+      // (a trip's places are for its members: anyone else, and a trip that is no trip, get the same answer)
+      if (tripId) {
+        const me = (user as any).travelerId as string | undefined;
+        if (!me || !(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: me } } }))) {
+          return { result: { error: "That trip isn't one of yours." } };
+        }
+      }
       // (a trip built from a plan: its words are "the plan", and its towns are in several countries)
       const onPlan = tripId ? await isPlanTrip(tripId) : false;
       if (!place) return { result: { error: onPlan ? "Which place? Name it as the plan does." : "Which place? Name it as her Guide does." } };

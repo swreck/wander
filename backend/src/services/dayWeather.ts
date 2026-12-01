@@ -14,7 +14,7 @@
 import prisma from "./db.js";
 import { meteo } from "./meteo.js";
 import { pinsOf, stayPoint, modelsAgree, hotelPoint, type ModelRain } from "./packingWeather.js";
-import { dayZone } from "./dayCountry.js";
+import { dayZone, dayIsElsewhere } from "./dayCountry.js";
 import { dateIn } from "./zoneWords.js";
 
 /** A zone as Open-Meteo's address carries it ("Asia/Tokyo" → "Asia%2FTokyo"); Japan's, as always, when none is given */
@@ -231,7 +231,10 @@ export async function dayPlaces(tripId: string, person: string, date: string): P
     town = stay.city.name;
   }
   if (!point) {
-    const day = await prisma.day.findFirst({ where: { tripId, date: new Date(`${date}T00:00:00Z`) }, select: { city: { select: { name: true, latitude: true, longitude: true } } } });
+    const day = await prisma.day.findFirst({ where: { tripId, date: new Date(`${date}T00:00:00Z`) }, select: { country: true, city: { select: { name: true, latitude: true, longitude: true, country: true } } } });
+    // (a day lived outside its city's country — the flight day that starts at home — has no forecast: the city's
+    // weather is not that day's, and nobody is there yet)
+    if (dayIsElsewhere(day)) return null;
     if (day?.city?.latitude == null || day.city.longitude == null) return null;
     point = { lat: day.city.latitude, lng: day.city.longitude, atHotel: false };
     place = day.city.name;

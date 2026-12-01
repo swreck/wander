@@ -16,7 +16,7 @@ import { queuedBodies, phonePerson } from "../lib/offlineStore";
 import { useAuth } from "../contexts/AuthContext";
 import type { Experience, Trip } from "../lib/types";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
-import { mapsLink, voiceFor, linkLabel, partyOf, homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
+import { mapsLink, voiceFor, linkLabel, partyOf, homeOnJapanDate, notLandedYet, planSourceNames } from "../lib/guideDisplay";
 import { maybesChanged, type SeenRow } from "../lib/maybesNews";
 import { tellGroup, personOf } from "../lib/tellGroup";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
@@ -318,7 +318,7 @@ export default function IdeasPage() {
   const whenOf = (e: Experience): "Today" | "Tomorrow" | null => {
     const dates = [...(planDays.get(e.id) || []), ...choices.filter((c) => c.experienceId === e.id).map((c) => c.date)];
     // (put on a day, that day says when — "Today" beside "Sat, Oct 17 · added by Julie"; fresh tester, Oct 16)
-    if (dates.includes(today) || (createdTodayCounts && !dates.length && !e.sheetRowRef && !e.sourceUrl && !e.dayId && localDay(e.createdAt) === today)) return "Today";
+    if (dates.includes(today) || (createdTodayCounts && !dates.length && !e.sheetRowRef && !e.planKey && !e.sourceUrl && !e.dayId && localDay(e.createdAt) === today)) return "Today";
     return dates.includes(tomorrow) ? "Tomorrow" : null;
   };
   // A theme each (her restaurant section, or read once by Wander) — for the filter only
@@ -333,7 +333,8 @@ export default function IdeasPage() {
   const maybes = filtered.filter((i) => !i.sheetRowRef).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // A small maybe ("tea or ice cream?" — no link, not on a day) from a day before today folds into "Earlier"
   // (never one put on today or a day ahead — on Sat Oct 17 Julie's maybe for that day sat folded under "Earlier"; fresh tester)
-  const earlierThan = (e: Experience) => !e.sourceUrl && !e.dayId && localDay(e.createdAt) < today
+  // (never one the plan wrote: its ideas would hide under "Earlier" the day after the import)
+  const earlierThan = (e: Experience) => !e.planKey && !e.sourceUrl && !e.dayId && localDay(e.createdAt) < today
     && !choices.some((c) => c.experienceId === e.id && c.date >= today);
   const maybesNow = maybes.filter((e) => !earlierThan(e));
   const maybesEarlier = maybes.filter(earlierThan);
@@ -343,13 +344,13 @@ export default function IdeasPage() {
   const me = user?.displayName || "You";
   const myName = personOf(me).toLowerCase();
   // Seen by: the others who've looked at this city's list since the maybe went up (not its writer, not you)
-  const seenByFor = (e: Experience) => seenRows
+  const seenByFor = (e: Experience) => e.planKey ? [] : seenRows
     .filter((r) => !r.me && personOf(r.name).toLowerCase() !== personOf(e.createdBy).toLowerCase())
     .filter((r) => cityId && r.seen[cityId] && new Date(r.seen[cityId]).getTime() >= new Date(e.createdAt).getTime())
     .map((r) => personOf(r.name));
   // New to you: someone else's, since your last look (never looked: from the last day)
   const isNewFor = (e: Experience) => {
-    if (personOf(e.createdBy).toLowerCase() === myName || !cityId) return false;
+    if (e.planKey || personOf(e.createdBy).toLowerCase() === myName || !cityId) return false;
     const last = lastLook[cityId];
     const at = new Date(e.createdAt).getTime();
     return last ? at > new Date(last).getTime() : Date.now() - at < 86400_000;
@@ -698,7 +699,9 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
       {/* A maybe: who said it and when */}
       {isMaybe && (
         <p className="text-xs text-[#6b5d4a] mb-0.5">
-          {personOf(exp.createdBy).toLowerCase() === myName ? "You" : personOf(exp.createdBy)} · {agoWords(exp.createdAt)}
+          {exp.planKey
+            ? `From ${planSourceNames([exp.sourceText || "the plan"], me).join(" and ")}`
+            : <>{personOf(exp.createdBy).toLowerCase() === myName ? "You" : personOf(exp.createdBy)} · {agoWords(exp.createdAt)}</>}
           {isNew && <span className="ml-1.5 px-1.5 py-px rounded bg-[#f5e6c8] text-[#7a4f12]">New</span>}
         </p>
       )}
@@ -836,7 +839,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
           <button onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat", { detail: { prefill: isMaybe ? `About this maybe in ${cityName} — "${exp.name}": ` : `Tell me about ${exp.name} in ${cityName}` } }))}
             className="min-h-[44px] text-sm text-[#514636]">Ask Scout</button>
           {/* Anything on the list to the group text — a maybe with its writer's name, one of hers as from her Guide */}
-          <button onClick={async () => setMessage(await tellGroup(exp.createdBy, exp.name, exp.sourceUrl, cityName, isMaybe ? undefined : voiceFor(me).plan ? "the plan" : "Larisa's Guide"))}
+          <button onClick={async () => setMessage(await tellGroup(exp.createdBy, exp.name, exp.sourceUrl, cityName, exp.planKey ? planSourceNames([exp.sourceText || "the plan"]).join(" and ") : isMaybe ? undefined : voiceFor(me).plan ? "the plan" : "Larisa's Guide"))}
             className="min-h-[44px] text-sm text-[#514636]">Tell the group</button>
         </div>
       )}
