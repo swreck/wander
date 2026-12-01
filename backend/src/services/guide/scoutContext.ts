@@ -156,7 +156,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const memberNames = members.map((m) => m.traveler.displayName);
   const waiting = Array.from(new Set(pending.map((p) => p.expectedName).filter((n): n is string => !!n && !memberNames.includes(n))));
   say(out, `PEOPLE ON THIS TRIP IN WANDER (the People screen shows the same): ${memberNames.join(", ")}${waiting.length ? `; invited, hasn't opened their link yet: ${waiting.join(", ")}` : ""}. ${plan
-      ? `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. A line's "For" says who it applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
+      ? `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
       : "The Guide's traveling group may be smaller — say so when it matters."}`,
     worked("Who is on this trip in Wander (the People screen)", []));
 
@@ -240,7 +240,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   for (const c of choices) choicesByDate.set(c.date, [...(choicesByDate.get(c.date) || []), c]);
 
   say(out, plan
-    ? "\nDAY BY DAY (from the plan; each day names its own country and clock, and a time is on that clock unless its line says another in brackets; 'For' says who it applies to; lines marked ADDED IN WANDER are the group's own same-day additions, not part of the plan):"
+    ? "\nDAY BY DAY (from the plan; each day names its own country and clock, and a time is on that clock unless it says another in brackets; 'For' says who it applies to; anything marked ADDED IN WANDER is the group's own same-day addition, not part of the plan):"
     : "\nDAY BY DAY (from the Guide; times are local; 'For' says who it applies to; lines marked ADDED IN WANDER are the group's own same-day plans, not Larisa's):");
   const itemsByDate = new Map<string, typeof items>();
   for (const i of items) {
@@ -311,7 +311,10 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         i.detail ? `— ${i.detail}` : null,
         i.place ? `at ${i.place}` : null,
         i.forWhom ? `For ${i.forWhom}` : null,
-        i.kind === "checkout" && i.time && earliestOther && earliestOther < i.time
+        // (a plan trip, Dec 1 2026: the same caution without "line" or "she": Scout told a traveler "no line brings you back")
+        i.kind === "checkout" && i.time && earliestOther && earliestOther < i.time && plan
+          ? `[${clockOf(toMin(i.time))} is the hotel's LATEST check-out, not when they check out: the plan already has something at ${clockOf(toMin(earliestOther))} that day. Never list check-out as a ${clockOf(toMin(i.time))} step after it; say "the hotel's check-out is by ${clockOf(toMin(i.time))}", and if the plan says when they check out, give that time as the plan's]`
+          : i.kind === "checkout" && i.time && earliestOther && earliestOther < i.time
           ? `[${clockOf(toMin(i.time))} is the hotel's LATEST check-out, not when they check out: this day's plan already has a line at ${clockOf(toMin(earliestOther))}. Never list check-out as a ${clockOf(toMin(i.time))} step after that line; say "the hotel's check-out is by ${clockOf(toMin(i.time))}", and if a plan line says when she has them checking out, give that line's time as hers]`
           : null,
         noOwner.has(i.id)
@@ -489,7 +492,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       && /haruka|airport|\bKIX\b|transfer|station/i.test(`${b.title} ${b.detail || ""}`));
     if (herPlan.length) {
       say(estimates, plan
-        ? `- ${weekday(ymd(f.date))}: the plan has its own way of getting to the airport — use the plan's lines (the DAY BY DAY lines for this date), not an estimate. If two lines disagree on a time, say both, with where each came from.`
+        ? `- ${weekday(ymd(f.date))}: the plan has its own way of getting to the airport — use what the plan has under this date in DAY BY DAY, not an estimate. If two things in the plan disagree on a time, say both, with where each came from.`
         : `- ${weekday(ymd(f.date))}: Larisa's Guide has its own plan for getting to the airport — use HER plan (the DAY BY DAY lines for this date, with their tabs), not an estimate. If her tabs disagree on a time (e.g. the Itinerary tab's note vs the day's tab), say both with their tabs.`,
         worked(W(`Her own plan for getting to the airport on ${weekday(ymd(f.date))}`, `The plan's own way of getting to the airport on ${weekday(ymd(f.date))}`), herPlan.map(partOf)));
       continue;

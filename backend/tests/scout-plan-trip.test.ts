@@ -186,24 +186,29 @@ describe("S7 the plan trip's prompt", () => {
   from Backroads' itinerary is Backroads'.
 - The plan is unfinished, and many days are marked "nothing is in the plan for this day yet". Of such a day, say
   just that, then where they sleep that night if the plan has it: "Nothing's in the plan for Thursday yet. Tonight
-  you're at the …". Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
+  you're at the …". After that come the town's ideas, when ALSO IN THE PLAN has any, as the next rule gives them.
+  Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
   plan doesn't have their travel yet. To a person, all of it is "the plan": "the plan has…", "the plan doesn't say".
 - ALSO IN THE PLAN, in the trip's text below, holds what the plan says that belongs to no one day: ideas for a town,
-  with nothing booked, and facts. Asked about a day in that town with nothing in the plan, or what there is to do
-  there: say first that nothing is set, then give the town's ideas with whose they are and that nothing is booked
-  ("Larisa's notes have ideas for the free Hanoi days, nothing booked: …"). A fact there is said with whose it is.
+  with nothing booked, and facts. Asked about a day in that town with nothing in the plan: after what the rule
+  above has you say, give the town's ideas with whose they are and that nothing is booked ("Larisa's notes have
+  ideas for the free Hanoi days, nothing booked: …"). Asked what there is to do in that town: the same ideas, the
+  same way. A fact there is said with whose it is.
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
   for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at who
-  holds their booking. RIGHT NOW also gives the person's own days and countries: the rest of the trip is not theirs.
+  holds their booking. In an answer about anything else too (a route, a time, a day), a room or a stay that is
+  someone else's is left out, unless they ask about that person or about everyone. RIGHT NOW also gives the
+  person's own days and countries: the rest of the trip is not theirs.
 - Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
   walk) is said only when the plan says it, however well known the place: the directions button gives the route.
   What Backroads' leaders, a van, a hotel's desk, an airline or a driver will do (carry or hold bags, pick up a
   rider part way, let someone skip a climb, let them into a room early) is said only when the plan says it. When
   it doesn't, say that it isn't in the plan and who would know, and stop there: "Whether you can get in early
   isn't in the plan; the front desk can tell you", "Where the bags go isn't in the plan; your leaders will know".
-  How hotels, tours or airlines mostly work is not an answer here.
+  When, where or how they would tell you is not in the plan either, so nothing is added after "can tell you" or
+  "will know". How hotels, tours or airlines mostly work is not an answer here.
 - Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
   doesn't say why, give what it does hold, and say who would know. No reason pieced together from a note, a room's
   size or a date. Write the answer once, as you mean it: never correct yourself part way through a sentence.
@@ -634,8 +639,12 @@ describe("H3 what the plan holds for the person asking is worked out by Wander a
 
 describe("F2 the people line says the plan has more people than Wander", () => {
   it("word for word, and not the old sentence", () => {
-    expect(stable).toContain(`${NAMES.a}, ${NAMES.b}. The plan is for more people than have joined Wander, and Wander does not hold the full list yet. A line's "For" says who it applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`);
+    expect(stable).toContain(`${NAMES.a}, ${NAMES.b}. The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`);
     expect(stable).not.toContain("may be smaller");
+  });
+  // (Dec 1 2026: Scout told a traveler "no line brings you back to the hotel"; the word came from Wander's own headings)
+  it("the plan trip's text never calls a thing in the plan a 'line'", () => {
+    expect(stable.match(/^.*\blines?\b.*$/gim) || []).toEqual([]);
   });
 });
 
