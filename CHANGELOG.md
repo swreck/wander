@@ -2,6 +2,73 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-01 (Tuesday, at home) — Batch 124: where the day is
+
+Found by the Nov 29 night review and by opening December's days at set hours, old build against new. Dec 14 is lived at
+home in California and in the air, though its town is Hanoi: the server's "today" had turned to Dec 15 at 9 AM California
+time, Hanoi's weather showed, and money read dong. Dec 30 crosses from Hoi An to Siem Reap, and Phrases and Convert opened
+on Cambodia from the first hour. SPEC §2.2, §6.2, §6.4, §7.7, §8, §9.1, §18.2, §22.1, §22.2, §23, §24.3, §24.5, §25.4.
+Deadlines on a day's own clock are not in this batch.
+
+- **A day can carry its own clock and country.** The days table has two optional columns, `time_zone` and `country`. A
+  day is lived where it says, else in its city's place, else the trip's, else Japan's. A Guide trip's days carry neither,
+  so Japan reads as it did. The server's `dayCountry`, `dayZone`, `tripToday` and the new `livedDay`
+  (services/dayCountry.ts) and the phone's lib/dayZone.ts follow that one rule. The plan tool writes each plan day's zone
+  and country; only Dec 14 differs from its city (California, United States).
+- **Dec 14 stays Dec 14 until midnight in California.** "Today" is the first day whose own clock reads its own date, so
+  the server (Scout's "today", notices) no longer moves to Dec 15 at 9 AM California time. Before the trip it is the
+  date on the first day's clock, after it the date on the last day's.
+- **A day lived away from its town has nothing of the town's.** No forecast on the day page, on Home or from the server.
+  Map searches and the airport directions end in the day's own country. "On this date" names no country. Home's "Right
+  now in" line names the day's country ("the United States"). A receipt is read with "2026-12-14 United States" and no
+  money. A payment dated that day opens Budget's amount on dollars. No evening question and no evening notification that
+  day.
+- **The evening question and notification are at 9 PM where the day is lived.** They used the trip's clock, Vietnam's on
+  December, so on a Japan day the question came two hours late by Japan's clock. `askFor` in
+  components/EveningQuestion.tsx, `nudgeNow` in services/eveningNudge.ts (which now keeps each trip's days, so the
+  database is still asked only in the evening's window), and Home's nightly offer use `livedDay`.
+- **Dec 15's change of planes reads on the right clocks.** Seoul's 5:40 PM landing was compared with Vietnam's clock and
+  stood as ahead for two more hours. It is past by its own clock. In the air to Hanoi, Home's way to the hotel is asked
+  from Hanoi's airport (it said Seoul's), until four hours past the last landing. The day page and Next say "You land at
+  Hanoi's airport at 9:45 PM Vietnam time today.", then "Your flight was due to land … that's the schedule.", until
+  three hours past the last landing. A phone on the landing's own clock no longer adds "(… your time)". Home's "Should be
+  in the air" ends 30 minutes past the scheduled landing. `finalArrival` and `phoneOnClock` in lib/guideDisplay.ts. The
+  Dec 14 flight from California stays "the flight from home" (`homeOnJapanDate`).
+- **A day that crosses a border opens on the country left, until 6 PM.** Dec 30, Hoi An to Siem Reap (A6). `crossingFrom`
+  (lib/phraseCountries.ts) finds it from the towns' own dates: the town reached today, the town before it left today,
+  and their countries differ. Home's band reads "Hoi An → Siem Reap" all day. Phrases (`openingCountry`) and Convert
+  (`openingMoney`) open on the country left until 6 PM on the phone's clock, then on the country reached; the other is
+  one tap away. Budget's amount hint and the entry sheet's first row follow it (`moneyOnDay`, lib/convertPad.ts). The
+  server's ledger days carry `morning` on that day only (`morningCountry`, services/dayCountry.ts), so a Dec 30 payment
+  written on Dec 31 opens on dong. The night in the air from Jan 1 to Jan 2 is no crossing.
+- **The plan's ideas for a town are on that town's Maybes list.** Each reads "From Larisa's notes" ("From your notes" to
+  her), as its source names it. An idea of the plan's is never under "Earlier", never "New", never "Today", has no "seen
+  by", and is not in Home's "what's new" (`/maybes/recent` leaves rows with a `planKey` out). Remove works as for any
+  maybe. Tell the group sends it as from its source. The plan tool writes each idea once, with a `planKey`
+  ("plan:idea:<town>:<slug>"), in the plan's order, and never changes or removes one: a removal or a rewording by a
+  person stands, a second run writes nothing, and an idea no longer in the plan is named in the run and left. An idea
+  nobody has read against its source makes no row. What Scout is told about the trip carries no maybes, so that is
+  unchanged; its place lookups can return these four as they return any maybe.
+- **A hotel's phone dials from abroad.** The plan tool's `planPhone` writes a phone as "+" and digits when it is sure of
+  the country (Vietnam, Japan, Cambodia): bare digits that begin with the country's code, a leading 0 that takes the
+  code, and "(0)" after a code dropped when the number then checks. A "+" number stays as written. A number it is not
+  sure of stays exactly as written, with no link. Before, a number with a leading 0 was dialed as Japan's and a bare
+  number had no link. The phone's own linker (`withPhoneLinks`) is unchanged.
+- **Scout's directions tool refuses a trip the asker is not on.** With a trip given, a person who is not a member of it,
+  and a trip that is no trip, get "That trip isn't one of yours." (`case "directions"`, routes/chat.ts). Scout's words
+  about a day's town are unchanged; only its "today" follows the day's clock.
+- **"The plan was last updated" names the plan's last change.** A day's foot on December read "Nov 18" after a dozen
+  later changes, and past seven days it added "Larisa's notes may have changed since." The plan tool set that date only
+  on its first run. A run that changes the plan now sets it; a run with 0 changes, and a find, leave it.
+- Test: backend/tests/day-own-place.test.ts (36 cases: the one rule, today at the Dec 14 hours, no forecast and no
+  receipt money for a day lived away, the evening hour, the change of planes, the border day on the phone and the
+  server); backend/tests/plan-tool-rows.test.ts (phones, 4; ideas, 9; the plan's date, 1, failed first); backend/tests/maybes.test.ts (the recent list,
+  1); backend/tests/scout-plan-trip.test.ts (directions, 1). The cases for the border day, the ideas, the phones, the
+  recent list and the directions were written before the build and failed on the old code (19 in all). The first 21 of
+  the day-place cases failed 13 on the old code. Three Japan-era files (apple-guides, scout-directions, place-notes) now
+  sign in as a member of their trip; their assertions are unchanged. The whole backend suite after the build: 2,376
+  pass, and the three failures known before it (chaos S33 and S39, plan-s1's evening nudge).
+
 ## 2026-12-01 (Tuesday, at home) — Batch 123: a hotel's photos are checked once, not each time the other day is opened
 
 Found reading what batch 122's walks cost. Server only; nothing on screen changes. SPEC §3.4 ("Her stops' photos").

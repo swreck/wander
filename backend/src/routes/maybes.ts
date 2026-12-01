@@ -98,7 +98,8 @@ router.get("/recent/:tripId", async (req: AuthRequest, res) => {
   const since = new Date(Date.now() - 14 * 86400_000);
   const [maybes, notes] = await Promise.all([
     prisma.experience.findMany({
-      where: { tripId, sheetRowRef: null, removedAt: null, createdAt: { gte: since } },
+      // (an idea the plan wrote is not someone's activity: planKey null)
+      where: { tripId, sheetRowRef: null, planKey: null, removedAt: null, createdAt: { gte: since } },
       select: { id: true, cityId: true, name: true, createdBy: true, createdAt: true, city: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
     }),

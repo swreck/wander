@@ -30,7 +30,7 @@ import {
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
-  withoutDone, countryOfCity, myFirstDay, connectionsAfter, flightRoute, flightService, landsSameDay,
+  withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
   doneThrough, todayInOrder, planTailIndex,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
@@ -53,7 +53,7 @@ import PictureViewer from "../components/PictureViewer";
 import AboutPlaceButton, { useLineAbout } from "../components/PlaceAbout";
 import { aboutLines, lineKey } from "../lib/placeAbout";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
-import { zoneWords, stillHomeOn, firstDayIn, dateIn, zoneOfDay, offsetIso } from "../lib/dayZone";
+import { zoneWords, stillHomeOn, firstDayIn, dateIn, zoneOfDay, offsetIso, dayIsElsewhere, countryOfDay } from "../lib/dayZone";
 import { choicesOf, planMapHref, areaOf, TRAVEL, useLinePhotos, photoLineOf, photoQueryOf, placedRoute, choiceMapHref, airportDirectionsHref } from "../lib/linePlaces";
 import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
@@ -1758,12 +1758,15 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // that names you is yours — S3d: Jan 2 listed "Haneda → Tokyo Station" above the landing)
   const myLanding = (() => { const party = partyOf(items, me); return party ? dayItems.find((l) => isLanding(l) && l.time && (l.forWhom === party || (v.plan && !!l.forWhom && !/^everyone$/i.test(l.forWhom) && isFor(l, me)))) : undefined; })();
   const landedAt = myLanding?.time ? toMin(myLanding.time) : null;
+  // (right now on the landing's own clock: Dec 15's Seoul landing, 5:40 PM Korea time, was read against Vietnam's clock,
+  // two hours behind, and stood as still ahead until 7:40 PM in Korea. A landing on the day's clock: as before. Dec 1 2026)
+  const landNow = myLanding ? nowFor(myLanding) : tripNow;
   // The leg with no booking between landing and the first booked train (KIX → Shin-Osaka), shown as what's next then
   // …only until you're on your way: once a pickup step is ticked, or 90 minutes after landing (delight audit: "Next ·
   // After landing · Airport train" stayed on top through the pickup, until 6:05 PM)
   const pickupToday = myLegs.length ? otherSources.flatMap((s) => s.checklists.filter((c) => c.date === date).map((c) => ({ s, c }))) : [];
   const pickupStarted = pickupToday.some(({ s, c }) => pickupProgress(s.id, c).started);
-  const legBeforeTrain = now && isToday && landedAt !== null && tripNow >= landedAt && tripNow < landedAt + 90 && !pickupStarted
+  const legBeforeTrain = now && isToday && landedAt !== null && landNow >= landedAt && landNow < landedAt + 90 && !pickupStarted
     && firstBookedDep !== null && tripNow < firstBookedDep
     ? myLegs.find(({ r }) => !isBookedTrain(r) && firstBookedRow !== null && r.row < firstBookedRow) : undefined;
   // The last 20 minutes before your first train: the train leads Now, nothing else above it (delight audit: at 6:05,
@@ -1771,7 +1774,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const trainImminent = now && isToday && nextBookedDep !== null && nextBookedDep - tripNow <= 20 && nextBookedDep >= tripNow;
   // Before you've landed, the landing is what's next — the pickup card waits (delight audit: 2:00 PM, pickup above "Land
   // · in 50 min")
-  const notLandedYet = landedAt !== null && tripNow < landedAt;
+  const notLandedYet = landedAt !== null && landNow < landedAt;
   // The pickup card is on Now right now (the sheet owner's couple, between landing and the first train)
   const pickupCardShown = !!now && isToday && pickupToday.some(({ s }) => { const p = railAudience(items, s.owner).ownerParty; return !!p && isFor({ forWhom: p }, me); })
     && !(firstBookedDep !== null && tripNow >= firstBookedDep) && !trainImminent && !notLandedYet && !legBeforeTrain;
@@ -1893,11 +1896,15 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (Next's own lines' photos — the same checked ones the day's list finds, each looked up by its own LinePhotos: a hook
   // here would sit below the loading screen's early return — React #310, caught before shipping)
   // (country: the day's own, its city's — a Hanoi place is searched in Vietnam, not Japan)
-  const lineCtx = { hotel: tonightHotel, dayWords: itineraryLines.map((l) => l.title).join(" "), bookings: dayItems.filter((m) => m.kind === "meal"), country: bandCity?.country ?? null };
+  // (a day lived away from its town, December's first, at home and in the air: nothing of the town's is that day's)
+  const elsewhere = dayIsElsewhere(days, date);
+  const dayCountryName = (elsewhere ? countryOfDay(days, date) : bandCity?.country) ?? null;
+  const lineCtx = { hotel: tonightHotel, dayWords: itineraryLines.map((l) => l.title).join(" "), bookings: dayItems.filter((m) => m.kind === "meal"), country: dayCountryName };
   // The day's weather in the city band: the live forecast for where you are (components/DayForecast — Ken, Oct 10: "It
   // should be your best internet forecast available at run time"); her pre-trip line only when there's none
   const forecastCity = trip?.cities.find((c) => c.name === cityName) || null;
-  const weather = (forecastCity?.latitude != null || forecast) ? (
+  // (no forecast on a day lived away from its town: Dec 14, at home in California, showed Hanoi's weather; Dec 1 2026)
+  const weather = !elsewhere && (forecastCity?.latitude != null || forecast) ? (
     <DayForecast tripId={tripId} lat={forecastCity?.latitude} lon={forecastCity?.longitude} date={date} zone={bandCity?.timeZone || tripZone} place={cityName}
       herLine={forecast?.title || null} her={v.Her} />
   ) : null;
@@ -2222,7 +2229,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const sampleSummary = !now && samples.length && !summariesByDay[date] ? sampleFor("summary", date, samples) : null;
 
   return (
-    <GetThereCountry.Provider value={bandCity?.country ?? null}>
+    <GetThereCountry.Provider value={dayCountryName}>
     <GetThereFar.Provider value={v.plan && !isToday}>
     {/* (the day's photos are asked for when Play would ask: once it's known whether the day is a Backroads day, whose
         moments are other places. A plan trip has no such day, so its rows have their photos in the first frame) */}
@@ -2431,8 +2438,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {gone
-                    ? <>{stillHomeOn(bandCity?.country)} you were still at home — your flight was due to take off {shortDate(ymd(out.date))}, {clock(out.time)} {zoneWords(out.timeZone!)}.{othersTail}</>
-                    : <>{stillHomeOn(bandCity?.country)} you're still at home — your flight takes off {shortDate(ymd(out.date))}, {clock(out.time)} {zoneWords(out.timeZone!)}.{othersTail}</>}
+                    ? <>{stillHomeOn(elsewhere ? null : bandCity?.country)} you were still at home — your flight was due to take off {shortDate(ymd(out.date))}, {clock(out.time)} {zoneWords(out.timeZone!)}.{othersTail}</>
+                    : <>{stillHomeOn(elsewhere ? null : bandCity?.country)} you're still at home — your flight takes off {shortDate(ymd(out.date))}, {clock(out.time)} {zoneWords(out.timeZone!)}.{othersTail}</>}
                 </p>
               );
             })()}
@@ -2444,14 +2451,20 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const airport = land.title.replace(/^Land at /i, "").split(" · ")[0];
               // Past its time, by the schedule only; and on a phone still on home time, that time on its clock too
               // (round 11: at 1:00 AM in California, "You land … 3:00 PM Japan time today" read as still ahead)
-              const due = isToday && tripNow >= toMin(land.time!);
+              const due = isToday && landNow >= toMin(land.time!);
               // On Now, the landing is past news four hours later (delight audit: it led Now all evening) — not sooner:
               // immigration, bags and the bus or train from Narita take hours, and at 90 minutes the way to the hotel went
               // while Julie was still on her way (round 15)
               // (three hours: at 6:30 PM it still filled Julie's first screen and her 7 PM dinner was below it; verify 6)
               // (on the day's page too: at 9 PM Julie's page still led with the 3:00 PM landing and the way from Narita,
               // and said the landing three times — verify52. The landing stays in the day, by the clock)
-              if (due && tripNow > toMin(land.time!) + 180) return null;
+              // A change of planes (plan trips): once the last flight has left, the card is about ITS landing, and it stays
+              // until three hours past that (Dec 1 2026: at 8 PM Vietnam time, in the air to Hanoi, the card had gone three
+              // hours after Seoul and the way from Hanoi's airport to the hotel went with it; the old build still said Seoul)
+              const fin = v.plan ? finalArrival(land, items, me, tripZone) : null;
+              const onward = isToday && !!fin && fin.left;
+              if (onward && !fin!.sameDay) return null;
+              if (fin ? onward && !!fin.lands && Date.now() > fin.lands.at.getTime() + 180 * 60_000 : due && landNow > toMin(land.time!) + 180) return null;
               // Only when the day has someone else's lines (round r1: Ken & Larisa's Oct 6 said "the others' plan" with
               // no one else in Japan)
               const others = dayItems.some((i) => i.forWhom && !/^everyone$/i.test(i.forWhom) && !isFor(i, me));
@@ -2464,7 +2477,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 || otherSources.some((s) => { const a = railAudience(items, s.owner); return s.rail.some((r) => r.date === date && legIsFor(r, s, me, a.ownerParty, a.groupSize)); });
               // A change of planes (plan trips): the way to the hotel is from the last airport, and only when the last
               // flight lands today (S3 fix 1: Seoul on the way to Hanoi is not "the plan doesn't say how to get to the hotel")
-              const chain = v.plan ? connectionsAfter(land, items, me, tripZone) : [];
+              const chain = fin?.chain ?? [];
               const lastFlight = chain[chain.length - 1];
               const helpAirport = lastFlight ? flightRoute(lastFlight)!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : airport;
               const helpShort = helpAirport.replace(/\s*\([A-Z]{3}\)$/, "");
@@ -2473,15 +2486,27 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // lines are the others', or how to get to the hotel (day review, Oct 4 — Ken: "not sure why it is there"; on
               // Oct 6, with no one else in Japan, it repeated the summary and the 2:50 PM line). Now keeps it as what's next.
               if (!now && !others && !helpHome && !chain.length) return null;
-              const yours = phoneIsElsewhere(tripZone)
-                ? ` (${zonedMoment(date, toMin(land.time!), land.timeZone || tripZone).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`
+              // (the phone's own time beside it, on a phone that is somewhere else; never when the phone is on the very
+              // clock just named: at Incheon, "5:40 PM Korea time (Tue 5:40 PM your time)". A landing on the trip's own
+              // clock reads as it always has)
+              const yourTime = (at: Date, zone: string) => phoneIsElsewhere(tripZone) && !(zone !== tripZone && phoneOnClock(zone, at))
+                ? ` (${at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`
                 : "";
+              const yours = yourTime(zonedMoment(date, toMin(land.time!), land.timeZone || tripZone), land.timeZone || tripZone);
+              // The last flight's landing, on its own clock ("9:45 PM Vietnam time")
+              const finMin = onward && fin!.lands ? nowMinutesOn(date, fin!.lands.zone, fin!.lands.at) : null;
+              const finClock = finMin !== null && finMin >= 0 && finMin < 24 * 60 ? clock(`${String(Math.floor(finMin / 60)).padStart(2, "0")}:${String(finMin % 60).padStart(2, "0")}`) : null;
+              if (onward && !finClock && !helpHome) return null;
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
-                  {due
+                  {onward
+                    ? finClock && (Date.now() >= fin!.lands!.at.getTime()
+                      ? <>Your flight was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} — that's the schedule.</>
+                      : <>You land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
+                    : due
                     ? <>Your flight was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours} — that's the schedule.{others ? " Anything earlier on this day is the others' plan." : ""}</>
                     : <>You land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
-                  {chain.length > 0 && <> Your next flight, {flightService(chain[0].title)} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
+                  {chain.length > 0 && !onward && <> Your next flight, {flightService(chain[0].title)} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
                   {(() => {
                     // Her own words about it from her other tabs, when she wrote any — quoted, with the tab; never "doesn't say"
                     // when a tab does (delight audit: her Hotel Options tab names the Limousine Bus and the Narita Express)
@@ -2499,7 +2524,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                               ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${helpShort} to ${hotel}?` } }))}
                                   className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Ask Scout the ways to go ›</button>
                               : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]">Scout can answer once you have signal</span>}
-                            <a href={airportDirectionsHref(helpShort, tonightHotel || hotel, bandCity?.country)}
+                            <a href={airportDirectionsHref(helpShort, tonightHotel || hotel, dayCountryName)}
                               target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
                           </span>
                         </span>
@@ -2767,7 +2792,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const opts = u.kind === "block" ? choicesOf(u) : [];
               const pick = opts.length ? choices.find((c) => opts.some((o) => c.text === `${u.title}: ${o.name}`)) : undefined;
               const pickOpt = pick ? opts.find((o) => pick.text === `${u.title}: ${o.name}`) : undefined;
-              const mapHref = pickOpt ? choiceMapHref(pickOpt, u, bandCity?.country) : u.kind === "block" ? planMapHref(u, lineCtx) : (mapsQueryFor(u) ? mapsLink(mapsQueryFor(u)!) : null);
+              const mapHref = pickOpt ? choiceMapHref(pickOpt, u, dayCountryName) : u.kind === "block" ? planMapHref(u, lineCtx) : (mapsQueryFor(u) ? mapsLink(mapsQueryFor(u)!) : null);
               // The same train Ken's rail sheet has at another time: the note up top already gives her time and every
               // source's, and the rail card has the countdown — no second "Next" (round 12: Oct 29 at 12:10 stacked
               // "Next train · in 1 hr 20 min" over "Next · in 20 min" and said the difference five times). Her line
@@ -2952,7 +2977,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   )),
                 ]}
                 differBelow={(b) => (trainsUnder.get(b.id) || []).some((x) => differsFor(x).length > 0)}
-                blocks={planBlocks} overview={itineraryLines} me={me} highlight={highlight} hotel={tonightHotel} bookings={dayItems.filter((m) => m.kind === "meal")} country={bandCity?.country ?? null} zone={bandCity?.timeZone || tripZone}
+                blocks={planBlocks} overview={itineraryLines} me={me} highlight={highlight} hotel={tonightHotel} bookings={dayItems.filter((m) => m.kind === "meal")} country={dayCountryName} zone={(elsewhere ? null : bandCity?.timeZone) || tripZone}
                 picked={new Map(choices.filter((c) => pickTexts.has(c.text)).map((c) => [c.text, c]))}
                 onPick={(text, time, pickFor) => pickChoice(text, time, pickFor)}
                 onUndo={removeChoice}

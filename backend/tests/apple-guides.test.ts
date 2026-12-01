@@ -21,7 +21,7 @@ const { appleGuidesOf, guideLinksByDay, closeness, guideLines, metres, distanceW
 const { buildGuideContext } = await import("../src/services/guide/scoutContext.js");
 const prisma = new PrismaClient();
 
-let tripId = "", member = "", outsider = "";
+let tripId = "", member = "", outsider = "", memberId = "";
 const LINK = "https://maps.apple/ug/AbcDef123~xyz";
 // Three shops a few hundred metres apart, and one across town
 const SHOP_A = { name: "Paper Shop", address: "1-1 Ginza", lat: 35.6720, lng: 139.7650 };
@@ -42,6 +42,7 @@ beforeAll(async () => {
   const mk = async (n: string) => (await prisma.traveler.findFirst({ where: { displayName: n } })) || prisma.traveler.create({ data: { displayName: n } });
   const a = await mk("AGMember"), o = await mk("AGOutsider");
   await prisma.tripMember.create({ data: { tripId, travelerId: a.id, role: "traveler" } });
+  memberId = a.id;
   member = signToken({ code: "AGMember", displayName: "AGMember", travelerId: a.id });
   outsider = signToken({ code: "AGOutsider", displayName: "AGOutsider", travelerId: o.id });
 });
@@ -101,7 +102,7 @@ describe("Scout", () => {
     expect(ctx).toMatch(/for Monday, May 3/);
   });
   it("Walk/Train/Taxi goes to her map's own location for a place her sheet has none for — by name only", async () => {
-    const u = { travelerId: "x", code: "AGMember", displayName: "AGMember" } as any;
+    const u = { travelerId: memberId, code: "AGMember", displayName: "AGMember" } as any;
     const knife = await executeTool("directions", { tripId, place: "Knife Shop", town: "Tokyo", way: "walk" }, u);
     expect(new URL(knife.route!.apple).searchParams.get("daddr")).toBe(`${SHOP_B.lat},${SHOP_B.lng}`);
     expect(knife.route!.search).toBeUndefined();

@@ -33,15 +33,41 @@ export function zoneFromWords(words: string): string | null {
   return hit ? hit[0] : null;
 }
 
-/** A day of the trip, as the phone holds it (guideData's `days`): its date and the city it is lived in */
-export type DayLike = { date: string; city?: { timeZone?: string | null; country?: string | null } | null };
+/** A day of the trip, as the phone holds it (guideData's `days`): its date, the city it is filed under, and its own
+ *  clock and country when it is lived somewhere else (Dec 1 2026: December's first day is spent in California and in
+ *  the air, though its city is the trip's first town). The server's rule is the same (services/dayCountry.ts). */
+export type DayLike = { date: string; timeZone?: string | null; country?: string | null; city?: { timeZone?: string | null; country?: string | null } | null };
 
 const same = (a: string, b: string) => a.slice(0, 10) === b.slice(0, 10);
+const said = (s?: string | null) => (typeof s === "string" && s.trim() ? s.trim() : null);
 
-/** The clock a date is lived on: its city's zone, else the trip's. */
+/** The clock a date is lived on: the day's own zone, else its city's, else the trip's. */
 export function zoneOfDay(days: DayLike[] | undefined | null, date: string, tripZone: string): string {
   const d = (days || []).find((x) => same(x.date, date));
-  return d?.city?.timeZone || tripZone;
+  return said(d?.timeZone) || d?.city?.timeZone || tripZone;
+}
+
+/** A day that says it is lived outside its city's country (a flight day that starts at home): nothing of the city's
+ *  is that day's — not its forecast, its money or its phrases. */
+export function dayIsElsewhere(days: DayLike[] | undefined | null, date: string): boolean {
+  const d = (days || []).find((x) => same(x.date, date));
+  const own = said(d?.country), citys = said(d?.city?.country);
+  return !!own && !!citys && own.toLowerCase() !== citys.toLowerCase();
+}
+
+/** The day being lived at a moment, and its clock: the first day whose own clock reads its own date; before the trip the
+ *  first day's clock, after it the last day's, else the trip's (the server's livedDay, the same rule). */
+export function livedDay(days: DayLike[] | undefined | null, tripZone: string, now: Date = new Date()): { date: string; zone: string } {
+  const sorted = [...(days || [])].sort((a, b) => a.date.localeCompare(b.date));
+  const clockOf = (d: DayLike) => said(d.timeZone) || d.city?.timeZone || tripZone;
+  const at = (zone: string) => ({ date: dateIn(zone, now), zone });
+  const here = sorted.find((d) => dateIn(clockOf(d), now) === d.date.slice(0, 10));
+  if (here) return at(clockOf(here));
+  if (!sorted.length) return at(tripZone);
+  const first = sorted[0], last = sorted[sorted.length - 1];
+  if (dateIn(clockOf(first), now) < first.date.slice(0, 10)) return at(clockOf(first));
+  if (dateIn(clockOf(last), now) > last.date.slice(0, 10)) return at(clockOf(last));
+  return at(tripZone);
 }
 
 /** The clock the trip's LAST day is lived on (the day that decides when the trip is over), as the server's tripOver does. */
@@ -50,11 +76,14 @@ export function zoneOfLastDay(days: DayLike[] | undefined | null, endDate: strin
   return last ? zoneOfDay(days, last, tripZone) : tripZone;
 }
 
-/** The country a date is lived in: its city's. Null when the day or its city doesn't say. */
+/** The country a date is lived in: the day's own, else its city's. Null when neither says. */
 export function countryOfDay(days: DayLike[] | undefined | null, date: string): string | null {
   const d = (days || []).find((x) => same(x.date, date));
-  return d?.city?.country?.trim() || null;
+  return said(d?.country) || d?.city?.country?.trim() || null;
 }
+
+/** A country as it is said after "in": "the United States", "Vietnam" */
+export const theCountry = (country: string) => (/^(united states|united kingdom|netherlands|philippines)$/i.test(country.trim()) ? `the ${country.trim()}` : country.trim());
 
 /** "On this Vietnam date" — the day's own country; a day whose country isn't known says "On this date", never Japan */
 export const stillHomeOn = (country?: string | null) => (country?.trim() ? `On this ${country.trim()} date` : "On this date");

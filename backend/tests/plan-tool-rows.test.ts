@@ -61,6 +61,24 @@ describe.skipIf(!have)("the plan tool writes the plan (T-c)", () => {
     expect(JSON.stringify(await items(id))).toBe(before);
   });
 
+  // (Dec 1 2026: every December day's foot read "The plan was last updated Nov 18" after a dozen later runs had changed
+  // the plan; a changed plan kept its first run's date)
+  it("\"The plan was last updated\": a run that changes the plan sets the date; 0 changes and find leave it", async () => {
+    const id = await tid();
+    const old = new Date("2026-11-17T12:00:00Z");
+    const at = async () => (await prisma.guideSnapshot.findFirst({ where: { tripId: id, sourceKind: "wander_plan" } }))!.importedAt.getTime();
+    await prisma.guideSnapshot.updateMany({ where: { tripId: id, sourceKind: "wander_plan" }, data: { importedAt: old } });
+    expect((await run(planFor())).text).toMatch(/\b0 changes\b/);
+    expect(await at()).toBe(old.getTime());
+    const changed = planFor((x) => { x.trip.note = "Made up, and changed."; });
+    await run(changed, { mode: "find" });
+    expect(await at()).toBe(old.getTime());
+    const before = Date.now();
+    await run(changed);
+    expect(await at()).toBeGreaterThanOrEqual(before - 1000);
+    await run(planFor());
+  });
+
   it("find writes nothing", async () => {
     const id = await tid();
     const n = await prisma.guideItem.count({ where: { tripId: id } });
@@ -452,5 +470,129 @@ describe.skipIf(!have)("a check-in with no time sits where the day reaches the h
     await go(p());
     expect((await go(p())).text).toMatch(/\b0 changes\b/);
     await go(planFor());
+  });
+});
+
+// Dec 1 2026 (E3). The plan writes a hotel's phone as its source did: bare digits, a national number with its 0, "+84-(0)4-…".
+// The phone's linker reads a number that starts with 0 as Japan's, so a Hanoi hotel would have dialed Japan.
+describe.skipIf(!have)("a hotel's phone is written so that a tap dials that hotel (E3)", () => {
+  it("sure of the country: '+' and the digits", () => {
+    for (const [written, country, want] of [
+      ["842455500142", "Vietnam", "+842455500142"],            // bare, starting with the country's code
+      ["024 5550 0142", "Vietnam", "+842455500142"],           // a national number: its 0 becomes the code
+      ["0900 000 001", "Vietnam", "+84900000001"],
+      ["0269-00-0001", "Japan", "+81269000001"],
+      ["090-1234-5678", "Japan", "+819012345678"],
+      ["063 963 888", "Cambodia", "+85563963888"],
+      ["+84-(0)24-5550-0142", "Vietnam", "+842455500142"],     // "(0)" after the code is dropped
+      ["  024 5550 0142 ", "viet nam", "+842455500142"],
+    ]) expect(lib.planPhone(written, country), `${written} (${country})`).toBe(want);
+  });
+  it("a '+' number stays as its source wrote it", () => {
+    for (const [written, country] of [["+84900000001", "Vietnam"], ["+81-269-00-0001", "Japan"], ["+10000000001", "Vietnam"], ["+84 24 5550 0142", "Vietnam"]])
+      expect(lib.planPhone(written, country), written).toBe(written);
+  });
+  it("not sure: left exactly as written, never a guess", () => {
+    for (const [written, country] of [
+      ["+84-(0)4-38266919", "Vietnam"],     // an area code Vietnam no longer has: 9 digits that start with 4
+      ["842455500142", "Japan"],            // another country's code
+      ["024 5550 0142", "Portugal"],        // a country Wander has no rule for
+      ["024 5550 0142", ""],
+      ["12345", "Vietnam"],
+      ["0123", "Japan"],
+      ["841234", "Vietnam"],
+      ["ask at the desk", "Vietnam"],
+    ]) expect(lib.planPhone(written, country), `${written} (${country})`).toBe(written);
+  });
+  it("the check-in line carries it, and the phone's own linker dials those digits; as its source wrote it, it dialed Japan", async () => {
+    const { withPhoneLinks } = await import("../../frontend/src/lib/guideDisplay.ts");
+    const dials = (text: string) => withPhoneLinks(text).map((p: any) => p.tel).filter(Boolean);
+    expect(dials("Phone: 024 5550 0142")).toEqual(["+812455500142"]);
+    const detailOf = (phone: string) => lib.buildDesired(planFor((p) => { p.stays[0].phone = phone; })).items.find((i: any) => i.sourceRef === "plan:stay:stay-a:in").detail;
+    expect(detailOf("024 5550 0142")).toBe("Room: A King Room, 1 room, 2 adults\nPhone: +842455500142");
+    expect(dials(detailOf("024 5550 0142"))).toEqual(["+842455500142"]);
+    expect(dials(detailOf("842455500142"))).toEqual(["+842455500142"]);
+    expect(dials(detailOf("+84900000001"))).toEqual(["+84900000001"]);
+    // (not sure: shown as written, with nothing to tap)
+    expect(detailOf("+84-(0)4-38266919")).toBe("Room: A King Room, 1 room, 2 adults\nPhone: +84-(0)4-38266919");
+    expect(dials(detailOf("+84-(0)4-38266919"))).toEqual([]);
+    expect(detailOf("+10000000001")).toBe("Room: A King Room, 1 room, 2 adults\nPhone: +10000000001");
+  });
+});
+
+// Dec 1 2026 (E2). The plan's ideas for a town reached Scout and no screen. Each is now a maybe in its town, written
+// once: what a person does with it afterwards (removes it, rewords it) is theirs, and a later run never undoes it.
+describe.skipIf(!have)("the plan's ideas are maybes in their town (E2)", () => {
+  const ideas = () => prisma.experience.findMany({ where: { tripId: ownTripId, planKey: { not: null } }, include: { city: true }, orderBy: { createdAt: "desc" } });
+  const two = (over: (p: any) => void = () => {}) => planFor((p) => { p.ideas[0].items = ["A cooking class", "Pottery village, by the river!"]; p.ideas[0].from = `${names.b}'s notes`; over(p); });
+  const shape = (rows: any[]) => rows.map((r) => [r.name, r.city.name, r.planKey, r.sourceText, r.createdBy, r.sheetRowRef, r.state, r.removedAt]);
+
+  it("the made-up plan's one idea, from someone who is not on the trip: a maybe by 'Wander's plan'", async () => {
+    await run(planFor());
+    expect(shape(await ideas())).toEqual([["A cooking class", "City A", "plan:idea:city-a:a-cooking-class", "Pat's notes", "Wander's plan", null, "possible", null]]);
+  });
+  it("a second idea, and a source that names a person on the trip: hers, in the plan's order, the first one newest", async () => {
+    const first = (await ideas())[0];
+    const r = await run(two());
+    expect(r.text).toMatch(/create maybe: .*Pottery village/);
+    const rows = await ideas();
+    // (the idea already there is left as it was written, source and all; only the new one is made)
+    expect(shape(rows)).toEqual([
+      ["Pottery village, by the river!", "City A", "plan:idea:city-a:pottery-village-by-the-river", `${names.b}'s notes`, names.b, null, "possible", null],
+      ["A cooking class", "City A", "plan:idea:city-a:a-cooking-class", "Pat's notes", "Wander's plan", null, "possible", null],
+    ]);
+    expect(rows[1].id).toBe(first.id);
+  });
+  it("a group of ideas written in one run keeps the plan's order under the screen's newest-first", async () => {
+    await prisma.experience.deleteMany({ where: { tripId: ownTripId, planKey: { not: null } } });
+    await run(two());
+    expect((await ideas()).map((r) => r.name)).toEqual(["A cooking class", "Pottery village, by the river!"]);
+    expect((await ideas()).map((r) => r.createdBy)).toEqual([names.b, names.b]);
+  });
+  it("run again: 0 changes, the same rows", async () => {
+    const before = JSON.stringify(await ideas());
+    expect((await run(two())).text).toMatch(/\b0 changes\b/);
+    expect(JSON.stringify(await ideas())).toBe(before);
+  });
+  it("find writes nothing and says what it would make", async () => {
+    const before = JSON.stringify(await ideas());
+    const r = await run(two((p) => { p.ideas[0].items.push("A third thing"); }), { mode: "find" });
+    expect(r.text).toMatch(/would create maybe: .*A third thing/);
+    expect(JSON.stringify(await ideas())).toBe(before);
+  });
+  it("one a person removed stays removed, and one a person reworded keeps their words: no second row", async () => {
+    const [cooking, pottery] = await ideas();
+    await prisma.experience.update({ where: { id: cooking.id }, data: { removedAt: new Date(), removedBy: names.a } });
+    await prisma.experience.update({ where: { id: pottery.id }, data: { name: "The pottery village, Thursday?" } });
+    expect((await run(two())).text).toMatch(/\b0 changes\b/);
+    const rows = await prisma.experience.findMany({ where: { tripId: ownTripId, planKey: { not: null } }, orderBy: { planKey: "asc" } });
+    expect(rows.map((r) => [r.planKey, r.name, r.removedBy])).toEqual([
+      ["plan:idea:city-a:a-cooking-class", "A cooking class", names.a],
+      ["plan:idea:city-a:pottery-village-by-the-river", "The pottery village, Thursday?", null],
+    ]);
+  });
+  it("an idea the plan no longer has is left where it is and named in the run's words; leaving it is not a change", async () => {
+    const less = () => planFor((p) => { p.ideas[0].from = `${names.b}'s notes`; });
+    const r = await run(less());
+    // (what Scout reads of the plan's ideas did change, and says so; no maybe is made, changed or removed)
+    expect(r.text).not.toMatch(/(create|change|remove) maybe/);
+    expect(r.text).toMatch(/no longer in the plan.*pottery/i);
+    const again = await run(less());
+    expect(again.text).toMatch(/\b0 changes\b/);
+    expect(again.text).toMatch(/no longer in the plan.*pottery/i);
+    expect(await prisma.experience.count({ where: { tripId: ownTripId, planKey: { not: null } } })).toBe(2);
+  });
+  it("an idea that waits (not read by me), the same words twice, and words with no letters: no row, one row, no row", async () => {
+    await prisma.experience.deleteMany({ where: { tripId: ownTripId, planKey: { not: null } } });
+    await run(planFor((p) => { p.ideas = [{ ...p.ideas[0], items: ["Held thing"], read: "a transcript" }, { ...p.ideas[0], items: ["Tea house", "tea house", "???"] }]; }));
+    expect((await ideas()).map((r) => [r.name, r.planKey])).toEqual([["Tea house", "plan:idea:city-a:tea-house"]]);
+  });
+  it("nothing of another trip is touched, and a person's own maybe in the same town is left alone", async () => {
+    const town = (await prisma.city.findFirst({ where: { tripId: ownTripId, planKey: "city-a" } }))!.id;
+    const own = await prisma.experience.create({ data: { tripId: ownTripId, cityId: town, name: "tea or ice cream?", createdBy: names.a } });
+    await run(two());
+    const kept = await prisma.experience.findUnique({ where: { id: own.id } });
+    expect([kept!.name, kept!.planKey, kept!.removedAt]).toEqual(["tea or ice cream?", null, null]);
+    await run(planFor());
   });
 });

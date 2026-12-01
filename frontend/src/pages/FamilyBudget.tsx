@@ -11,7 +11,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { useAuth } from "../contexts/AuthContext";
 import { addPayment, changePayment, removePayment, putBackPayment, keepKeyFor, letGoOfKeep, readReceiptPhoto, attachReceiptPhoto, MONEY_KEPT_LATE, type FamilyLedger, type FamilyItem, type ReceiptPhoto } from "../lib/expenses";
 import { convert, money, rateWords, perDollarWords, MONEY_NAMES, type Currency, type Foreign } from "../lib/rates";
-import { padClear, padFold, padNewMoney, padPaid, padStart, padText } from "../lib/convertPad";
+import { moneyOnDay, padClear, padFold, padNewMoney, padPaid, padStart, padText } from "../lib/convertPad";
 import PayNextBadge, { familyColor, SHARED_BLUE, CHECK_RED } from "../components/PayNextBadge";
 import MoneyPad, { Grabber, Segments, type Pad, type PadRow } from "../components/MoneyPad";
 import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
@@ -120,7 +120,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const whyNoNext = fromLine ?? (f.here.length === 1 ? `Only ${f.here[0]}'s family is on the trip now, so no one pays next.` : null);
   // The example for Scout follows the day's money, from the same value the entry sheet's first row uses (Nov 29 2026):
   // dong (or before the trip), dollars in Cambodia where they're used most, yen in Japan
-  const hintMoney: Foreign = f.days.find((x) => x.date === f.today)?.money ?? [...f.days.map((x) => x.money).filter((m): m is Foreign => !!m), ...THREE][0];
+  const hintMoney: Foreign = moneyOnDay(f.days, f.today, f.today, new Date().getHours()) ?? [...f.days.map((x) => x.money).filter((m): m is Foreign => !!m), ...THREE][0];
   const hintPaid = hintMoney === "KHR" ? "$20" : hintMoney === "JPY" ? "4,000 yen" : "400,000 dong";
   // Every entry by its day, newest day first; on one day, the last kept first
   const byDay = [...f.items].sort((a, b) => (b.dayDate || "").localeCompare(a.dayDate || "") || b.createdAt.localeCompare(a.createdAt));
@@ -294,7 +294,7 @@ function EntrySheet({ tripId, f, item, onClose }: { tripId: string; f: FamilyLed
 
   // The day's money, and the row typed in on opening: the day's money (dollars in Cambodia, where they're used most, and
   // before the trip)
-  const moneyOn = (d: string) => f.days.find((x) => x.date === d)?.money ?? null;
+  const moneyOn = (d: string) => moneyOnDay(f.days, d, f.today, new Date().getHours());
   const openingOn = (d: string): Currency => { const m = moneyOn(d); return m && m !== "KHR" ? m : "USD"; };
   const openingRow = (d: string): PadRow => (openingOn(d) === "USD" ? "usd" : "local");
   // The trip's moneys that aren't dollars, in the order it meets them (any it never meets, after): the chips' order

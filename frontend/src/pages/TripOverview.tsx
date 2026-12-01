@@ -22,7 +22,7 @@ import FaceIdSetup from "../components/FaceIdSetup";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { myDays } from "../lib/planScreens";
 import { finishedLastDay } from "../lib/tripPhase";
-import { zoneOfLastDay } from "../lib/dayZone";
+import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
 import EveningQuestion from "../components/EveningQuestion";
 import EveningNudgeOffer from "../components/EveningNudgeOffer";
@@ -715,7 +715,7 @@ export default function TripOverview() {
           // evening question does)
           const copy = savedGuideData(trip.id);
           if (!copy) return null;
-          const d = new Date().toLocaleDateString("en-CA", { timeZone: copy.trip.timeZone || "Asia/Tokyo" });
+          const d = livedDay(copy.days, copy.trip.timeZone || "Asia/Tokyo").date;
           const own = myDays(copy.status?.mine, String(trip.startDate).slice(0, 10), String(trip.endDate).slice(0, 10));
           return d >= own.first && d < own.last ? d : null;
         })() : null} />

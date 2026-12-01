@@ -243,6 +243,9 @@ Fields:
 - date
 - exploration_zone (optional text description, e.g., "Gion district")
 - notes
+- time_zone and country (both optional; Dec 1 2026): where the day is lived when that is not its city's place. A plan
+  trip's first day, spent at home in California, carries them. A day is lived on its own clock and in its own country,
+  else its city's, else the trip's, else Japan's. A Guide trip's days carry neither (§22.2).
 
 ### 6.5 Experience
 
@@ -1523,7 +1526,8 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   it reads over any photo; a sight's name longer than 34 characters keeps its part before the first comma. The band's
   height never changes: until the photo arrives, or with no signal, it is the city's pastel with dark words, and nothing below it
   moves. On the day you fly out, before your first night in the trip, the band says "On the way to Hanoi" in place of
-  the city's name. The before-trip card ("The trip starts in 14 days") has the same band, with the city of your own
+  the city's name. On a day that crosses a border (Dec 30) it names both towns all day: "Hoi An → Siem Reap" (§22.2).
+  The before-trip card ("The trip starts in 14 days") has the same band, with the city of your own
   first day.
 - **One mark per row** (Nov 30 2026). A row with a time shows the time. A row with none shows its kind's mark (the day
   screen's own: 🧭 🍽 🛎 🧳 🚐 ✈️ •) in the same column, never both. A day with no time anywhere has a narrow mark
@@ -2177,6 +2181,8 @@ side, a test failing if they differ). Wander asks for 15 days (asking for 16 fai
 
 ### 6.2 Which place
 
+- **A day lived away from its town** (December's first day, at home in California) has no forecast, on the day page, on
+  Home or from the server: the town's weather is not that day's (Dec 1 2026).
 - **Where you sleep that night**: "Forecast at the <hotel>: 48‑66°F, 68% chance of rain". The town's forecast only when
   there's no stay that night, and before a person's own first night (they're on the plane). More than 7 days out the
   line says "Early outlook". A day that's over shows no forecast.
@@ -2411,6 +2417,8 @@ direction of your hotel".
   the way her plan names, else Walk and Train. It never writes turn-by-turn steps or travel times of its own. The destination is hers, best first
   (her linked pin, her address, a hotel's booked address, her map's pin); it never sends you to a different place of
   hers. When it can only search, the button says so: "Maps will search for … Check it's the right place before you go."
+  A trip's places are for its members: asked about a trip the person is not on, or one that is no trip, it answers "That
+  trip isn't one of yours." and gives nothing (Dec 1 2026).
 - **The phone's position** is sent only with a question that needs it, goes to Google only for "near me" questions,
   rounded to about 100 m, and is never stored (Ken approved, Oct 12).
 
@@ -2525,6 +2533,13 @@ cream?". No polls, votes or alerts.
 - **The group's maybes**, newest first, sit above Larisa's ideas ("Things to do · from Larisa's Guide"). Each says who and
   when ("Andy · 12 min ago · New"). A small maybe from a day before today folds into "Earlier · n ›", unless it's put on
   today or a day ahead (Oct 16: on its own day it sat folded away).
+- **A plan's ideas** (Dec 1 2026). On a plan trip (§22) the ideas the plan holds for a town are on that town's list as
+  maybes, each saying where it is from, as the source names it: "From Larisa's notes", and "From your notes" to her. They
+  keep the plan's order, are never folded into "Earlier", never marked "New" or "Today", show no "seen by", and are not
+  in Home's "something new". A person removes one as any maybe (above), and a removal or rewording stays: the plan tool
+  writes each idea once and never changes or removes it. Tell the group sends it as from its source. Scout knows these
+  ideas from the plan (§25.4); what it is told about the trip does not change. Its place lookups can return them, as
+  they return any maybe.
 - **I'm in** on any maybe or any of her ideas; tap again to take it back. "Interested:" is one line: her Activities tab's
   X marks and Wander's I'm ins together, one name a person, "you" for yourself. Your own X in her Guide already counts.
 - **Seen by** lists the others who have looked at that city's list since.
@@ -2570,11 +2585,13 @@ Trip notes are kept word for word, the original always kept. The design for late
   trip, a phone that hasn't decided sees on Home: "Can I ask you each night what's worth remembering from the day?" —
   Yes (the iPhone's own box), No (final), Ask me again tomorrow. With a yes, at 9 PM (10 PM when the plan runs past 7:30)
   a notification, "Anything worth remembering from today?", opens Notes for that day — once a night, not on the trip's
-  last day or a day you fly, not when you've written about the evening already. On a plan trip neither the notification
+  last day, a day you fly or a day lived away from its town (December's first, at home), not when you've written about
+  the evening already. The hours are on the clock of the day being lived (Dec 1 2026): on December's Japan days that is
+  Japan's 9 PM, where it had been Vietnam's, the trip's clock. On a plan trip neither the notification
   nor the question reaches a day outside a person's own days or their own last evening (§22.3). Home's evening question
   asks the same in the app; a note written earlier in the day no longer puts it away. Home shows one of the two in a
   visit: the evening question first, the offer on another visit (Nov 30 2026). The offer shows only on a person's own
-  days, read on the trip's clock. The offer sits on Home below the Today card
+  days, read on the clock of the day being lived. The offer sits on Home below the Today card
   and the Maybes line, above the budget line (Nov 29: above the card it filled the top half of Home).
 - **Opened from a day** ("+ Add a note for this day"), Notes has a "‹ Back" to that day at the left of its title. On a
   plan trip the place under a saved note keeps that day's city while the note's day is that day.
@@ -3157,8 +3174,9 @@ else's to-do is off your day and Home (Ken still sees all). A question in her Gu
 
 "Today" for a person is the date where the plan has them, from their scheduled landing until their flight home: Japan's
 date on the October trip; on a trip through several countries, the date on the clock of their latest landing. Before
-that it is the phone's own date. Once the trip's last day is past, the Today tab opens that last day (Nov 15; it opened
-the current date: "This date isn't part of the trip", a dead end). Before the trip's first day, the Today tab opens
+that it is the phone's own date. The server's "today" (Scout's, the notices') is the first day of the trip whose own
+clock reads its own date (§22.2): on Dec 14 in California it is Dec 14 until California's midnight (Dec 1 2026). Once
+the trip's last day is past, the Today tab opens that last day (Nov 15; it opened the current date: "This date isn't part of the trip", a dead end). Before the trip's first day, the Today tab opens
 that first day (Nov 22 2026, for the same reason). The Today tab takes its date from this rule (Nov 22 2026: it had
 always opened Japan's date, which from 10 PM in Vietnam and Cambodia is tomorrow; components/BottomNav.tsx). For someone
 on part of a plan trip the Today tab keeps to their own days (§22.3): their first day before they join, their last day
@@ -3314,8 +3332,13 @@ what differs. Japan's trip reads exactly as it did.
   trip whose plan is Wander's own.
 - Each fact names its source by the source's own name ("From Backroads' itinerary", "From Larisa's notes"; to Larisa,
   "From your notes"). Ken (Nov 16): a fact read from Larisa's notes or sheet shows as from Larisa. There is no "open in
-  her Guide", tab or cell on a plan trip; the freshness line reads "The plan was last updated <date>."
+  her Guide", tab or cell on a plan trip; the freshness line reads "The plan was last updated <date>.", the date of the
+  plan tool's last run that changed anything (a run with 0 changes leaves it; Dec 1 2026).
 - What a source marks as not booked or not confirmed is never a plan line (§22.4).
+- A hotel's phone is written so that a tap dials it from abroad (Dec 1 2026). When the plan tool is sure of the country
+  (Vietnam, Japan, Cambodia) it writes "+" and the digits: bare digits that begin with the country's code, a leading 0
+  that takes the code, and "(0)" after a code dropped when the number then checks. A number written with "+" stays as
+  written. A number it is not sure of stays as written and has no link, never a guess.
 - The words on every screen say "the plan" where a sheet trip says her Guide. Help has a plan version. A plan trip has
   no "Tell Larisa" button and no leaving card.
 - A plan has no guide owner, so a line in the first person ("our", "we", "your") is printed as written, with no
@@ -3344,9 +3367,16 @@ what differs. Japan's trip reads exactly as it did.
 
 The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bangkok.
 
-- A day's clock is its city's, else the trip's; its country is its city's. Times say their clock in words when it isn't
-  the phone's ("10:30 AM Vietnam time"). A landing is said on the landing's clock; "today" is the date on the clock of
-  where the plan has the person.
+- A day's clock is its own, else its city's, else the trip's; its country is its own, else its city's (§6.4). Only the
+  first day carries its own: it is lived at home in California and in the air (Dec 1 2026). Times say their clock in words
+  when it isn't the phone's ("10:30 AM Vietnam time"). A landing is said on the landing's clock; "today" is the date on
+  the clock of where the plan has the person. On the server it is the first day whose own clock reads its own date, so
+  Dec 14 lasts until midnight in California. Before the trip it is the date on the first day's clock, after it the
+  date on the last day's.
+- **A day lived away from its town** (the first day) has nothing of the town's: no forecast (§6.2), map searches and
+  directions in its own country, "On this date" with no country, "Right now in the United States" for the others, no
+  evening question or notification (§9.1), and Budget's amount opens on dollars. Receipts are read with the day's country
+  and no money.
 - Map links and place searches end in the day's country; a hotel's end in its own city's country.
 - The first day is the day you leave home. Before your first bed of the trip a night in the air is headed "On the way
   to <city>"; a later night in the air keeps the city you woke in (Jan 1 reads "Siem Reap"). The night shows the one
@@ -3356,7 +3386,12 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
 - The whole trip names each hotel once a night. On the phone a hotel that isn't yours that night says whose it is
   ("Sleep: <hotel> (<their name>)"); the laptop table always says whose.
 - A change of planes: the landing card names the next flight from that airport and when it leaves. The way to the hotel
-  is asked from the last airport of the day, and only on the day that flight lands.
+  is asked from the last airport of the day, and only on the day that flight lands. Every "is it past?" on a landing
+  asks the landing's own clock (Dec 1 2026): Seoul's 5:40 PM landing is past at 5:40 PM in Korea, not later by Vietnam's
+  clock. Once the last flight has left, the card is about its landing ("You land at Hanoi's airport at 9:45 PM Vietnam
+  time today.", then "Your flight was due to land … that's the schedule.") until three hours past it, and Home's way to
+  the hotel is from that airport until four hours past it. "(… your time)" is left off a time on the phone's own clock.
+  Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing.
 - A flight's "Takes off" time on a second clock shows only when the flight's clock and the day's clock differ.
 - A flight row for someone else on another clock always says whose clock: the same hours with the zone's words ("10:05
   PM Thailand time") when both places are on the same offset from UTC, otherwise the time on the day's clock with its
@@ -3368,6 +3403,12 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   today, the lines after your last ride before your first check-in that is not behind you, and the hotel, offer Maps only.
 - The phrase card opens on the country you're in today, its countries in the order the trip visits them. The bar's
   button reads "Phrases".
+- **A day that crosses a border** (Dec 1 2026; Dec 30, Hoi An to Siem Reap) is found from the towns' own dates: the town
+  reached today, the town before it left today, and their countries differ. Home's band names both towns all day. The
+  phrase card and Convert open on the country left until 6 PM on the phone's clock, then on the country reached, and
+  the other country is one tap away. Budget's amount hint and its entry sheet's first row follow the same rule, and a
+  payment dated that day, written on a later day, opens on the country left. A night in the air that ends on the next
+  day (Jan 1 to Jan 2) is no crossing: Cambodia's phrases and money last until the phone's date is Jan 2.
 - Maybes has a tab for every city still ahead; "Next 2 days" shows once the trip has begun.
 - Japan's storm watch (§6.6) runs only on a plan trip's days in Japan.
 - Every city of a plan trip is part of the trip, whatever its country: each has its arrival photo and its band photo
@@ -3470,7 +3511,8 @@ most innovative design for doing conversion and expenses should use the same inp
   between, the keys. The keys are the last thing on it, so they sit in the same place whichever country is chosen.
   Nothing it did before Nov 25 changed; its look did.
 - **Which money**: the country of the day's city, by the trip's own dates (§22.2), never the phone's location. Before
-  the trip, the first country. A trip with more than one country has one switch across the top with a part for each,
+  the trip, the first country. On a day that crosses a border it is the country left until 6 PM on the phone's clock,
+  then the country reached (Dec 1 2026; §22.2). A trip with more than one country has one switch across the top with a part for each,
   in the order visited, the chosen one white and raised. A trip with one country has its name there.
 - **Two amounts**, the country's money and US dollars, in one white card with a line between them, each with its
   flag at the left. Tap either to type in it; the other follows as you type, in the same dark ink: it is the answer.
@@ -3586,7 +3628,7 @@ paid so far is never shown.
 - **Nothing kept yet**, then "When someone pays for the group, add it here. Each cost is split per person among
   everyone on the trip that day. Budget counts in US dollars." Under + Add entry: "Or tell Scout: “We paid 400,000
   dong for lunch.”" The example follows the day's money: dong in Vietnam and before the trip, "$20" in Cambodia, "4,000
-  yen" in Japan.
+  yen" in Japan. On a day that crosses a border it is the country left until 6 PM (§22.2).
 - **A family pays next**: "Who pays next", the family's badge and name in large type, then one line for each family
   that would pay: "To be even now, <family> would pay <family> $21.36." or "…would pay <family> $21.36 and <family>
   $16.24."
@@ -3626,7 +3668,8 @@ it holds, so Save stays in one place when the keys fold away.
   used Convert already knows how. Ken (Nov 24 2026): "expenses should use the same input panel to breed familiarity."
   The first row is a money that isn't dollars (a kept entry's own, else the day's; before the trip, the trip's first);
   the second is US dollars. A new entry types in the day's money first: dong in Vietnam, yen in Japan, and dollars in
-  Cambodia and before the trip.
+  Cambodia, before the trip and on a day lived at home (Dec 14). On a day that crosses a border it is the money of the
+  country left, until 6 PM of that day itself; a payment dated that day and written later opens on it too (Dec 1 2026).
 - **The money paid is the row the amount was typed in.** That row reads "Paid in Vietnamese dong" (Cambodian riel,
   Japanese yen, US dollars). Once an amount is typed, the other row reads "About, in US dollars" (or the first row's
   money) with the amount converted. A tap on the other row alone never changes the money paid; the first key there
@@ -3855,7 +3898,8 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
 - **Ideas and facts that belong to no one day.** The plan's ideas for a town (the four for the free days in Hanoi)
   and its facts (visas, e-bikes, the ski hotel's gondola) reach Scout under "ALSO IN THE PLAN", each with whose it
   is. An idea is said as an idea, with nothing booked. One that nobody has read against its source, or that is
-  marked unconfirmed, is held back.
+  marked unconfirmed, is held back. The same ideas are the town's maybes on screen (§8); what Scout is told about the
+  trip does not change with them.
 - **Where the person asking sleeps is worked out by Wander, never by Scout.** With each question Scout is given the
   person's own days and the countries of those days, and tonight's stay by the plan, or that the plan has none for
   them and the next night it has. A stay is theirs when it is for everyone or names them by their whole first name

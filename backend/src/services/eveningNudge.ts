@@ -4,18 +4,20 @@
  * of Oct 10 answered it; Larisa, Julie and Andy had written none. He chose "one gentle push notification around 9 PM…
  * opening Notes for that day" for everyone: "Yes, build the request for others".
  *
- * At 9 PM in the trip's time zone (10 PM when their plan has a line from 7:30 PM on), once a night, to each person's
+ * At 9 PM on the clock of the day being lived (the day's own zone, else its city's, else the trip's: on December's
+ * Japan days that is Japan's 9 PM, not Vietnam's; Dec 1 2026) (10 PM when their plan has a line from 7:30 PM on), once a night, to each person's
  * phones that allowed Wander's notifications: "Anything worth remembering from today?", opening Notes for that day. Not
- * on the trip's last day or a day they fly, not to someone who has already written about the evening (a note about today
+ * on the trip's last day, a day they fly or a day lived away from its town, not to someone who has already written about the evening (a note about today
  * kept after 6 PM, or one from the evening question). The database is only asked in the evening's window.
  */
 import prisma from "./db.js";
 import { sendToPhones } from "./push.js";
 import { onDays, resolveDays } from "./abroad.js";
+import { livedDay, dayIsElsewhere, type DayPlace } from "./dayCountry.js";
 
 const sent = new Map<string, number>();   // `${travelerId}:${date}` → when (a restart in the window may send once more; the
                                           // notice's tag shows it once on the phone)
-let trips: { id: string; zone: string; first: string; last: string }[] = [];
+let trips: { id: string; zone: string; first: string; last: string; days: (DayPlace & { date: Date })[] }[] = [];
 let tripsAt = 0;
 
 /** Minutes past midnight, and the date, in a time zone */
@@ -29,15 +31,21 @@ const named = (forWhom: string | null, name: string) => !forWhom || /^everyone$/
 /** Who is due tonight, and send to them. Exported for the checks. */
 export async function nudgeNow(at = new Date()): Promise<{ to: string; date: string }[]> {
   if (Date.now() - tripsAt > 6 * 3600_000 || !trips.length) {
-    const rows = await prisma.trip.findMany({ where: { guideSnapshots: { some: { status: "current" } } }, select: { id: true, timeZone: true, startDate: true, endDate: true } });
-    trips = rows.filter((t) => t.startDate && t.endDate).map((t) => ({ id: t.id, zone: t.timeZone || "Asia/Tokyo", first: t.startDate!.toISOString().slice(0, 10), last: t.endDate!.toISOString().slice(0, 10) }));
+    const rows = await prisma.trip.findMany({ where: { guideSnapshots: { some: { status: "current" } } }, select: { id: true, timeZone: true, startDate: true, endDate: true,
+      days: { select: { date: true, timeZone: true, country: true, city: { select: { timeZone: true, country: true } } }, orderBy: { date: "asc" } } } });
+    trips = rows.filter((t) => t.startDate && t.endDate).map((t) => ({ id: t.id, zone: t.timeZone || "Asia/Tokyo", first: t.startDate!.toISOString().slice(0, 10), last: t.endDate!.toISOString().slice(0, 10), days: t.days }));
     tripsAt = Date.now();
   }
   const out: { to: string; date: string }[] = [];
   for (const t of trips) {
-    const { date, min } = clockIn(t.zone, at);
+    // (the clock of the day being lived, from the days kept with the trip: no database outside the window)
+    const zone = livedDay(t.days, t.zone, at).zone;
+    const { date, min } = clockIn(zone, at);
     // (the window: 9 PM to 11 PM — nothing is asked of the database outside it)
     if (date < t.first || date >= t.last || min < 21 * 60 || min >= 23 * 60) continue;
+    // (not on a day lived away from its town: December's first, at home and then in the air all evening. The phone's
+    // own question keeps the same rule — components/EveningQuestion)
+    if (dayIsElsewhere(t.days.find((d) => d.date.toISOString().slice(0, 10) === date))) continue;
     const members = await prisma.tripMember.findMany({ where: { tripId: t.id }, include: { traveler: { select: { id: true, displayName: true, pushSubscriptions: { select: { id: true } } } } } });
     const lines = await prisma.guideItem.findMany({ where: { tripId: t.id, date: new Date(`${date}T00:00:00Z`) }, select: { kind: true, time: true, forWhom: true, title: true } });
     // (the trip's list of people, read once: it holds the days of those who joined by a link)
@@ -59,7 +67,7 @@ export async function nudgeNow(at = new Date()): Promise<{ to: string; date: str
       const late = mine.some((l) => ["block", "meal", "tour"].includes(l.kind) && l.time && Number(l.time.slice(0, 2)) * 60 + Number(l.time.slice(3, 5)) >= 19 * 60 + 30);
       if (min < (late ? 22 : 21) * 60) continue;
       // (not when they've already written about the evening)
-      const evening = await prisma.tripNote.findFirst({ where: { tripId: t.id, travelerId: who.id, dayDate: date, OR: [{ source: "evening" }, { createdAt: { gte: new Date(`${date}T18:00:00${offsetOf(t.zone, at)}`) } }] }, select: { id: true } });
+      const evening = await prisma.tripNote.findFirst({ where: { tripId: t.id, travelerId: who.id, dayDate: date, OR: [{ source: "evening" }, { createdAt: { gte: new Date(`${date}T18:00:00${offsetOf(zone, at)}`) } }] }, select: { id: true } });
       sent.set(key, Date.now());
       if (evening) continue;
       const n = await sendToPhones(who.id, { title: "Scout asks", body: "Anything worth remembering from today? A line or a page, kept word for word.", tag: `evening-${date}`, url: `/notes?from=evening&day=${date}` }, { tripId: t.id });

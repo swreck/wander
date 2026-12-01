@@ -111,7 +111,7 @@ export default function ConvertCard() {
   if (!shows || !trip) return null;
 
   const offered = moneyCountries(trip.cities);
-  const today = openingMoney(trip.cities, phoneDay(), trip.dates[trip.dates.length - 1]) ?? offered[0].currency;
+  const today = openingMoney(trip.cities, phoneDay(), trip.dates[trip.dates.length - 1], new Date().getHours()) ?? offered[0].currency;
   const currency: Foreign = chosen && offered.some((m) => m.currency === chosen) ? chosen : today;
 
   const openSheet = () => {

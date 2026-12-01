@@ -11,6 +11,7 @@ import prisma from "./db.js";
 import { townName, type PaperFile } from "./papers.js";
 import { amountKept, moneyOfCountry, MOST } from "./familyExpenses.js";
 import type { Currency } from "./rates.js";
+import { dayIsElsewhere } from "./dayCountry.js";
 
 const MONEYS: Currency[] = ["VND", "KHR", "JPY", "USD"];
 
@@ -45,6 +46,15 @@ const moneyWords = (country: string | null | undefined) => {
   return m === "VND" ? "dong" : m === "KHR" ? "US dollars and riel" : m === "JPY" ? "yen" : null;
 };
 
+/** A trip day as the reader is told it: "2026-12-20 Hanoi, Vietnam (dong)". A day lived outside its city's country (the
+ *  flight day that starts at home) names that country alone, with no town and no money of the town's. */
+export function receiptDayLine(d: { date: Date; country?: string | null; city?: { name?: string | null; country?: string | null } | null }): { date: string; line: string } {
+  const date = d.date.toISOString().slice(0, 10);
+  if (dayIsElsewhere(d)) return { date, line: `${date} ${d.country!.trim()}` };
+  const town = townName(d.city?.name || ""), country = (d.city?.country || "").trim(), money = moneyWords(country);
+  return { date, line: `${date} ${town}${country ? `, ${country}` : ""}${money ? ` (${money})` : ""}` };
+}
+
 export type FamilyReceiptRead = { amount: number | null; currency: Currency | null; what: string; date: string | null };
 
 let client: Anthropic | null = null;
@@ -53,11 +63,8 @@ let client: Anthropic | null = null;
 export async function readFamilyReceipt(tripId: string, file: PaperFile): Promise<FamilyReceiptRead | null> {
   if (!file.mediaType.startsWith("image/")) return null;
   client ??= new Anthropic();
-  const rows = await prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { name: true, country: true } } }, orderBy: { date: "asc" } });
-  const days = rows.map((d) => {
-    const date = d.date.toISOString().slice(0, 10), town = townName(d.city?.name || ""), country = (d.city?.country || "").trim(), money = moneyWords(country);
-    return { date, line: `${date} ${town}${country ? `, ${country}` : ""}${money ? ` (${money})` : ""}` };
-  });
+  const rows = await prisma.day.findMany({ where: { tripId }, select: { date: true, country: true, city: { select: { name: true, country: true } } }, orderBy: { date: "asc" } });
+  const days = rows.map(receiptDayLine);
   try {
     const response = await client.messages.create({
       model: "claude-opus-5",

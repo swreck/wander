@@ -234,6 +234,14 @@ describe("seen and recent", () => {
     expect(r.body.notes.length).toBe(1);
     expect(r.body.notes[0].by).toBe("MBAndy B");
   });
+  it("recent: an idea the plan wrote is not someone's news; a maybe a person adds beside it still is", async () => {
+    const town = (await prisma.city.create({ data: { tripId, name: "Planham", sequenceOrder: 5 } })).id;
+    const idea = await prisma.experience.create({ data: { tripId, cityId: town, name: "A cooking class", planKey: "plan:idea:planham:a-cooking-class", sourceText: "MBLarisa's notes", createdBy: "MBLarisa" } });
+    const own = await prisma.experience.create({ data: { tripId, cityId: town, name: "noodles by the lake?", createdBy: "MBLarisa" } });
+    const r = await as(ken).get(`/api/maybes/recent/${tripId}`);
+    expect(r.body.maybes.some((m: any) => m.id === idea.id)).toBe(false);
+    expect(r.body.maybes.some((m: any) => m.id === own.id)).toBe(true);
+  });
   it("Home's Recent activity: an I'm in taken back, a no-longer-in and a put-back aren't news; a removal hides the item", async () => {
     const town = (await prisma.city.create({ data: { tripId, name: "Feedham", sequenceOrder: 4 } })).id;
     const idea = (await prisma.experience.create({ data: { tripId, cityId: town, name: "Rope bridge walk", sheetRowRef: "Activities Template|Rope bridge walk", createdBy: "MBLarisa" } })).id;

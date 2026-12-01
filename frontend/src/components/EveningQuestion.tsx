@@ -8,17 +8,18 @@ import { useNavigate } from "react-router-dom";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
 import { isFor, isLanding, homeOnJapanDate, mealUnderWay } from "../lib/guideDisplay";
 import { visitAsk, takeVisitAsk } from "../lib/visitAsks";
-import { savedCopy, keepCopy, tripToday, type TripNote } from "../lib/tripNotes";
+import { savedCopy, keepCopy, type TripNote } from "../lib/tripNotes";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { holdKeyboard } from "../lib/keyboardHold";
-import { momentOn } from "../lib/dayZone";
+import { momentOn, livedDay, dayIsElsewhere } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 
 /** Whether to ask tonight, from the trip's lines (the day it's for, or null) */
 function askFor(g: TripGuideData, tripId: string, me: string | null): string | null {
-  const tz = g.trip.timeZone || "Asia/Tokyo";
-  const today = tripToday(tz);
+  // (the evening of the day being lived, on that day's own clock: on December's Japan days the trip's clock is Vietnam's,
+  // two hours behind, and 6 PM came at 8. A Guide trip's days carry no clock of their own: the trip's, as before. Dec 1 2026)
+  const { date: today, zone: tz } = livedDay(g.days, g.trip.timeZone || "Asia/Tokyo");
   const tripDays = g.days.map((d: any) => String(d.date).slice(0, 10));
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(new Date()));
   let dismissed = false;
@@ -49,7 +50,9 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
     && Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)) > nowMin)
     // …or a booked dinner under way (at 7 PM, mid-yakiniku, it asked under "Now · Yakiniku Yazawa")
     || !!mealUnderWay((g.items || []).filter((i: GuideItem) => i.date && String(i.date).slice(0, 10) === today), nowMin, me);
-  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk ? today : null;
+  // …nor on a day lived away from its town (December's first day: at home, then in the air all evening)
+  const elsewhere = dayIsElsewhere(g.days, today);
+  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere ? today : null;
 }
 
 export default function EveningQuestion({ tripId, className = "" }: { tripId: string | null | undefined; className?: string }) {

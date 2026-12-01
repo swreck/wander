@@ -558,6 +558,20 @@ describe("H2 a plan trip's directions name the plan's own country for the town, 
     expect(known.route.search).toBeUndefined();
     for (const r of [searched, known, await executeTool("directions", { tripId: plan.tripId, place: "", way: "walk" }, ken)]) expect(JSON.stringify((r as any).result)).not.toMatch(/\bGuide\b|\bhers?\b/i);
   });
+  // Dec 1 2026: the tool read a trip's places for anyone who named its id.
+  it("someone who is not on the trip gets nothing of it, whatever place they name; a trip that is no trip, the same", async () => {
+    const stranger = await prisma.traveler.create({ data: { displayName: `${NAMES.a}-stranger` } });
+    try {
+      for (const place of ["Stay A Hotel", "Stay B Resort", ""]) {
+        const r: any = await executeTool("directions", { tripId: plan.tripId, place, town: "City A", way: "taxi" }, who("Stranger", stranger.id));
+        expect(r.result, place).toEqual({ error: "That trip isn't one of yours." });
+        expect(r.route, place).toBeUndefined();
+      }
+      const gone: any = await executeTool("directions", { tripId: "no-such-trip", place: "Stay A Hotel", way: "taxi" }, ken);
+      expect(gone.result).toEqual({ error: "That trip isn't one of yours." });
+      expect(gone.route).toBeUndefined();
+    } finally { await prisma.traveler.delete({ where: { id: stranger.id } }); }
+  });
 });
 
 // Nov 30 2026, the exam's re-asks. Asked "where are we sleeping tonight" by someone the plan has no night for, one
