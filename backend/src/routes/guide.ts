@@ -24,7 +24,7 @@ import { tripDocumentsOf, dayMomentsOf } from "../services/guide/tripDocuments.j
 import { tabsOfCopy, cellsOfItem, completeCells, spotsOf } from "../services/guide/sources.js";
 import { withDaySwaps } from "../services/guide/daySwaps.js";
 import { withoutFinancialDetails, holdsPersonalNumbers } from "../services/sources/filter.js";
-import { isPlanKind, planSourcesOf } from "../services/planTrip.js";
+import { isPlanKind, planSourcesOf, withPhotoPlaces } from "../services/planTrip.js";
 import { ownDays } from "../services/abroad.js";
 
 const router = Router();
@@ -122,9 +122,17 @@ router.get("/items/:tripId", async (req: AuthRequest, res) => {
   // Her cells' words travel with Scout's answers ("Sources"), not with every screen's download (103 KB, not 222) —
   // only where each line is in her sheet: its tabs and cell addresses, so a day screen can open that spot (round 16:
   // settling "your tabs differ" was a reason to open the sheet instead). Completed as Scout's lines are (sources.ts).
-  const snap = await prisma.guideSnapshot.findFirst({ where: { tripId, status: "current" }, orderBy: { importedAt: "desc" }, select: { id: true } });
+  const snap = await prisma.guideSnapshot.findFirst({ where: { tripId, status: "current" }, orderBy: { importedAt: "desc" }, select: { id: true, sourceKind: true } });
   const tabs = snap ? await tabsOfCopy(snap.id) : [];
-  res.json(items.map(({ cells, ...i }) => ({ ...i, spots: spotsOf(completeCells(`${i.title}\n${i.detail || ""}`, cellsOfItem({ cells, sourceRef: i.sourceRef }, tabs), tabs, i.source)) })));
+  const rows = items.map(({ cells, ...i }) => ({ ...i, spots: spotsOf(completeCells(`${i.title}\n${i.detail || ""}`, cellsOfItem({ cells, sourceRef: i.sourceRef }, tabs), tabs, i.source)) }));
+  // (a plan trip only: the plan names a place for some lines' photos, kept in the trip's config — Beauty 2, Dec 1 2026. A
+  // sheet trip reads nothing more and its response is as it was, with no `photoPlace` key.)
+  if (snap && isPlanKind(snap.sourceKind)) {
+    const cfg = await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null);
+    res.json(withPhotoPlaces(rows, cfg?.tabMappings));
+    return;
+  }
+  res.json(rows);
 });
 
 // ── Her words, every tab, for "Find in your Guide" (round 16: finding where she wrote a word was a reason to open the

@@ -27,7 +27,7 @@ import { zoneOfLastDay } from "../lib/dayZone";
 import { homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
-import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, pixel, place, tagFor, isHere, layoutMap, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
+import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -120,7 +120,10 @@ function shortHash(s: string) {
  *  the map is fitted afresh; and one under it is never kept. */
 const LEAST = 180;
 const usable = (s: Settled | undefined) => (s && Number.isFinite(s.height) && s.height >= LEAST ? s : undefined);
-const settledView = (viewKey: string) => usable(settledViews.get(viewKey)) ?? usable(fromPhone<Settled>(VIEWS_ON_PHONE, viewKey));
+// (a view this phone kept when the map was taller is not used either: its zoom and centre were fitted to that height,
+// so the map is fitted afresh under today's cap — Dec 1 2026, the map became a header)
+const underCap = (s: Settled | undefined) => (s && typeof window !== "undefined" && s.height > homeMapHeight(window.innerHeight) ? undefined : s);
+const settledView = (viewKey: string) => underCap(usable(settledViews.get(viewKey))) ?? underCap(usable(fromPhone<Settled>(VIEWS_ON_PHONE, viewKey)));
 const keepSettledView = (viewKey: string, s: Settled) => { if (!usable(s)) return; settledViews.set(viewKey, s); toPhone(VIEWS_ON_PHONE, viewKey, s, 4); };
 
 /** Google refused the key (its error box would cover the map) */
@@ -178,7 +181,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [stopsKey]);
 
-  // The map as tall as the trip needs at the phone's width (with room for names), up to 40% of the screen — a fixed
+  // The map as tall as the trip needs at the phone's width (with room for names), up to HOME_MAP_SHARE of the screen (a header; was 40%) — a fixed
   // 40% left a third of it empty sea on a phone and pushed Today below the fold on a small one (map review round 3)
   const estimate = useMemo(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 390, h = typeof window !== "undefined" ? window.innerHeight : 844;
@@ -186,7 +189,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     const dx = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x));
     const dy = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
     const tall = dx > 0 ? dy * ((w - 64) / dx) + 120 : 280;
-    return Math.max(LEAST, Math.round(Math.min(h * 0.4, Math.max(220, tall))));
+    return Math.max(LEAST, Math.round(Math.min(homeMapHeight(h), Math.max(220, tall))));
   }, [stops]);
   // …then, once drawn, exactly as tall as the markers and names need (a stop drawn inside a shared marker left its own
   // place as empty sea — map review round 4) — remembered, so coming back to Home it's that height at once, no jump
@@ -241,7 +244,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
         >
           <Fit stops={stops} again={refit} viewKey={viewKey} />
           <Markers stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={setFitted}
-            canResize={(want) => refit > 0 || want > (fitted ?? estimate) || Date.now() - openedAt.current < 300}
+            canResize={(want) => refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300}
             again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey} />
         </GoogleMap>
       </APIProvider>
@@ -431,7 +434,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
       ...drawnRoute.flatMap(({ pts }) => pts.map((p) => ({ x1: p.x - 3, y1: p.y - 3, x2: p.x + 3, y2: p.y + 3 })))];
     const top = Math.min(...boxes.map((b) => b.y1)), bottom = Math.max(...boxes.map((b) => b.y2));
     const left = Math.min(...boxes.map((b) => b.x1)), right = Math.max(...boxes.map((b) => b.x2));
-    const want = Math.max(LEAST, Math.round(Math.min(window.innerHeight * 0.4, Math.max(200, bottom - top + 16 + GOOGLE_STRIP))));
+    const want = Math.max(LEAST, Math.round(Math.min(homeMapHeight(window.innerHeight), Math.max(200, bottom - top + 16 + GOOGLE_STRIP))));
     // centered in the part above Google's strip
     // (8 above the content, 8 + the strip below it: the view's middle is half the strip below the content's)
     const cx = (left + right) / 2, cy = (top + bottom) / 2 + GOOGLE_STRIP / 2;

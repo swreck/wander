@@ -12,6 +12,8 @@ import type { Trip } from "../lib/types";
 import { guideData, type TripGuideData } from "../lib/guideData";
 import { sourcesData, isBookedTrain, colOf, twelveHour, type OtherSource } from "../lib/sources";
 import { useAuth } from "../contexts/AuthContext";
+import CityPhotoBand from "../components/CityPhotoBand";
+import type { City } from "../lib/types";
 import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
 
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -87,6 +89,27 @@ export default function WholeTripPage() {
   const cancelBy = (name: string) => deadlines.filter((d) => isFreeCancel(d) && namesStay(d.title, name));
   const checkinOf = (name: string) => items.find((i) => i.kind === "checkin" && i.confirmation && namesStay(i.title, name));
 
+  // A phone's list opens each run of days in one city with that city's photo, the run's dates and the city's name (Dec 1
+  // 2026). A day with no city ends a run; the same city again later starts another.
+  const runStarts = useMemo(() => {
+    const starts = new Map<string, { city: City; from: string; to: string }>();
+    let open: { city: City; from: string; to: string } | null = null;
+    for (const d of [...(data?.days || [])].sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)))) {
+      const day = ymd(d.date);
+      const c = d.cityId ? data?.trip.cities.find((x) => x.id === d.cityId) : undefined;
+      if (!c) { open = null; continue; }
+      if (open && open.city.id === c.id) { open.to = day; continue; }
+      open = { city: c, from: day, to: day };
+      starts.set(day, open);
+    }
+    return starts;
+  }, [data]);
+  const runDates = (r: { from: string; to: string }) => {
+    if (r.from === r.to) return shortDate(r.from);
+    const sameMonth = r.from.slice(0, 7) === r.to.slice(0, 7);
+    return `${shortDate(r.from)} – ${sameMonth ? Number(r.to.slice(8, 10)) : shortDate(r.to)}`;
+  };
+
   const section = "mt-7";
   const h2 = "text-xs uppercase tracking-wide text-[#6b5d4a] mb-2";
   const row = "w-full text-left bg-white rounded-xl border border-[#e0d8cc] px-3 py-2.5 min-h-[44px]";
@@ -129,6 +152,13 @@ export default function WholeTripPage() {
               <ul className="md:hidden space-y-1.5">
                 {days.map((d) => (
                   <li key={d.date}>
+                    {runStarts.get(d.date) && data && (
+                      <div className="mb-1.5 mt-2">
+                        <CityPhotoBand plain height={80} city={runStarts.get(d.date)!.city} cities={data.trip.cities} planTrip={v.plan}>
+                          <p className="text-[13px] font-medium text-[#514636]">{runDates(runStarts.get(d.date)!)}</p>
+                        </CityPhotoBand>
+                      </div>
+                    )}
                     <button onClick={() => navigate(`/day/${d.date}`)} className={`${row} ${d.date === today ? "border-[#c8a060]" : ""}`}>
                       <span className="block text-sm text-[#3a3128]">
                         <span className="font-medium">{dayWords(d.date)}</span> · {d.city}{d.guided ? " · with Backroads" : ""}

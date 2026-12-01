@@ -54,6 +54,26 @@ export function planExtrasOf(tabMappings: unknown): PlanExtras {
   return { ideas, facts };
 }
 
+/** The place the plan names for a line's photo (Dec 1 2026, Beauty 2 part C): the plan file's `photoPlaces`, kept by the plan
+ *  tool in the trip's config beside the ideas and facts (tabMappings.planExtras.photoPlaces), by the line's sourceRef →
+ *  search words. Only text keys with words are kept; anything else reads as none. Separate from `planExtrasOf`, which
+ *  Scout's context reads and which stays as it is. */
+export function planPhotoPlacesOf(tabMappings: unknown): Record<string, string> {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const p: any = x && typeof x === "object" ? x.photoPlaces : null;
+  const out: Record<string, string> = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  for (const [k, v] of Object.entries(p)) if (k && typeof v === "string" && v.trim()) out[k] = v.trim();
+  return out;
+}
+
+/** A plan trip's items with `photoPlace` on the lines the plan names a place for; every other line is untouched (no key). */
+export function withPhotoPlaces<T extends { sourceRef: string }>(items: T[], tabMappings: unknown): (T & { photoPlace?: string })[] {
+  const places = planPhotoPlacesOf(tabMappings);
+  if (!Object.keys(places).length) return items;
+  return items.map((i) => (Object.prototype.hasOwnProperty.call(places, i.sourceRef) ? { ...i, photoPlace: places[i.sourceRef] } : i));
+}
+
 /** What the plan holds for the person asking, worked out here and sent with their question, so Scout never works it out
  *  (Nov 30 2026, the 25-question exam: asked "where are we sleeping tonight" by someone the plan has no night for,
  *  one answer in three named another family's hotel; asked about visas, it told a person whose days end in Cambodia
@@ -156,7 +176,9 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   it doesn't, say that it isn't in the plan and who would know, and stop there: "Whether you can get in early
   isn't in the plan; the front desk can tell you", "Where the bags go isn't in the plan; your leaders will know".
   When, where or how they would tell you is not in the plan either, so nothing is added after "can tell you" or
-  "will know". How hotels, tours or airlines mostly work is not an answer here.
+  "will know". What the plan says is offered (in a country, at a hotel, on a tour) is given in the plan's own
+  words. Whether this person can have it, or have it on this day, is not in the plan unless the plan says so for
+  them: say who would know. How hotels, tours or airlines mostly work is not an answer here.
 - Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
   doesn't say why, give what it does hold, and say who would know. No reason pieced together from a note, a room's
   size or a date. Write the answer once, as you mean it: never correct yourself part way through a sentence.
@@ -166,8 +188,8 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
   time" for a time outside Japan, and never give two flights' times as if they were on one clock.
-- Backroads days are marked "with Backroads". What they hold is Backroads' itinerary, and the leaders set the
-  times on the day. Where the plan gives no time, say it gives none; never estimate one as the plan.
+- Backroads days are marked "with Backroads". What they hold is Backroads' itinerary. Where the plan gives no
+  time, say it gives none and that the leaders will know; never estimate one as the plan.
 - What is Japan's only: the storm watch, Tabelog, search_train_schedules and the JR pages. Use them for the days in
   Japan. On a day outside Japan, storms, typhoons and warnings: say Wander's storm watch covers Japan only and has
   not checked that country; if they want, web_search, said as found online.

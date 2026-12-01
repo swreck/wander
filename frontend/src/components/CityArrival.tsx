@@ -57,6 +57,12 @@ export function warmCityPhoto(cityId: string | null | undefined): Promise<void> 
  * once it's decoded, so the band never waits or changes height for it — with no signal the band is as it was.
  */
 const bandPhotos = new Map<string, Shown>();
+/** Does this phone already hold the city's photo? Read while drawing: a band that is drawn only with its photo keeps its
+ *  space from the first frame when the answer is yes, so nothing below it moves as the photo is decoded (Dec 1 2026). */
+export function cityPhotoKept(cityId: string): boolean {
+  if (bandPhotos.get(cityId)?.src) return true;
+  try { return !!(JSON.parse(localStorage.getItem(infoKey(cityId)) || "null") as Info | null)?.image; } catch { return false; }
+}
 export function useCityBandPhoto(cityId: string | null | undefined, enabled: boolean): Shown | null {
   const [shown, setShown] = useState<Shown | null>(() => (cityId && enabled ? bandPhotos.get(cityId) || null : null));
   useEffect(() => {
