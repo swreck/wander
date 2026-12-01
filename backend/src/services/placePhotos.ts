@@ -15,7 +15,7 @@
  * well as the rest of Wander. And yes, we're at la table."). Google's up-to-10 photos of the place are each looked at,
  * and only the ones that show it are kept, the best first — up to six; a lesser place keeps fewer. A line her booking
  * names ("her booking for it: LeTable de Joel Robuchon - 1F") is checked as that booking. A "no" is searched once more
- * by her line's own words, and asked again after a day, not a week.
+ * by her line's own words. Every answer keeps for a week (a "no" too, since Dec 1 2026).
  */
 // Nov 16 2026: the photos themselves are no longer kept by Google's references (they expire after about a month and may
 // not be stored). A place's checked photos are Wander's own verdicts (services/placePhotoChecks.ts), shown from Google's
@@ -149,7 +149,7 @@ async function refreshHours(row: { id: string; placeId: string | null }): Promis
 
 /** Places with photos checked before the current rules (Oct 17: every photo shown checked, up to six): each checked once
  *  more, one at a time, in the background — a phone gets them through /known, which never reaches resolve() for a place
- *  already checked. A "no" is checked again only when a phone asks for it (after a day, or under new rules): a phone
+ *  already checked. A "no" is checked again only when a phone asks for it (after a week, or under new rules): a phone
  *  sends her line as it reads now — with her booking's name — and the line kept here may be older (Robuchon's, kept
  *  without it, searched again by its own words, would find Gastronomy, the room upstairs). The test copy doesn't run it
  *  (WARMERS=off): sixty places' photos looked at again, for nothing. */
@@ -224,9 +224,12 @@ async function resolve(query: string, line: string, near: { lat: number; lng: nu
   const kept = await prisma.placePhoto.findUnique({ where: { query } });
   // (checked again when her words for it changed — a new Guide copy, the stop her tab names, her booking for it; the same
   // words with less said — a phone on an older Wander that doesn't send her booking's name — aren't a change)
-  const sameLine = !!kept && (kept.line === line || kept.line.startsWith(`${line} (`));
-  // (a "no" is asked again after a day, not a week — Robuchon's waited a week, Oct 17)
-  const fresh = !!kept && Date.now() - kept.checkedAt.getTime() < (kept.verdict === "no" ? DAY : WEEK);
+  // (nor is a stay's other end: "Check out · X" after "Check in · X" is the same hotel by the same words, Dec 1 2026)
+  const sameLine = sameWords(kept?.line ?? null, line);
+  // (a "no" keeps for a week like any answer. It was a day, from Oct 17, so a corrected search reached Robuchon's the
+  // next day; a corrected rule now reaches every answer at once through RULES. Asked daily, the same question had the
+  // same answer, a search and a place check each time, for each "no" line of each day anyone opened; Dec 1 2026)
+  const fresh = !!kept && Date.now() - kept.checkedAt.getTime() < WEEK;
   if (kept && sameLine && fresh && current(kept)) {
     // (a place her line means: its hours, when Wander has none yet or they're three days old)
     const h = kept.hours as Hours | null;
