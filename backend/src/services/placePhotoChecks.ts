@@ -192,8 +192,16 @@ const checking = new Map<string, Promise<void>>();
 const checkedOn = new Map<string, string>();
 /** The words a place's verdicts were judged against (null: judged before they were kept — Nov 16 2026's first look) */
 export const judgedWords = (all: { words: string | null }[]) => all.find((v) => v.words)?.words ?? null;
+/** A stay's line without Wander's own label for which end of it the day is: a day sends "Check in · X" when you arrive
+ *  and "Check out · X" when you leave, both searched as "X". Read as changed words, each opening of the other day had
+ *  Google's place, the place check and the photo check run again, and the photos' addresses change (Dec 1 2026) */
+const withoutStayEnd = (s: string) => s.replace(/^Check (?:in|out) · /, "");
 /** The same words, or the same with less said — a phone on an older Wander sends her line without her list's description */
-export const sameWords = (judged: string | null, words: string) => !!judged && (judged === words || judged.startsWith(`${words} (`));
+export const sameWords = (judged: string | null, words: string) => {
+  if (!judged) return false;
+  const j = withoutStayEnd(judged), w = withoutStayEnd(words);
+  return j === w || j.startsWith(`${w} (`);
+};
 
 /** The place's photos looked at by the photo check, against `words` (her line, with her list's description when it has
  *  one; the place's line when not given): each photo not yet judged against these words, once; the verdicts kept. One

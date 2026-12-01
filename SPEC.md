@@ -1786,7 +1786,10 @@ social media vision of a visual flow… It might be an option when you see a pic
 - **Her booking's place.** When a line's Maps search is her booking's address, the check reads her booking's name too
   ("her booking for it: LeTable de Joel Robuchon - 1F"): her Oct 17 day plan says Gastronomy, her Dining Resos tab books
   La Table in the same château, and Ken: "we're at la table". "Her tabs differ" stays on the line.
-- A "no" is searched once more by her line's own words, and asked again after a day.
+- A "no" is searched once more by her line's own words. Every answer keeps for a week, a "no" too (Dec 1 2026; it was a
+  day). A hotel is one place from both ends of the stay: "Check in · X" and "Check out · X" are the same words, so
+  opening the other day checks nothing again and the photos keep their addresses. Words that truly change are checked
+  again, once.
 - **Photos on every day** (Oct 17; Ken: "Why aren't there pictures on the day?"). On a day without her detailed plan,
   each booking, meal, stay, tour and check-in/out line shows its place's checked photo (the one Play shows); on a
   Backroads day their stops are listed with their photos and lengths; tonight's hotel shows its photo. A line of her

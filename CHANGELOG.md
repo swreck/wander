@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-01 (Tuesday, at home) — Batch 123: a hotel's photos are checked once, not each time the other day is opened
+
+Found reading what batch 122's walks cost. Server only; nothing on screen changes. SPEC §3.4 ("Her stops' photos").
+
+- **A stay's two ends are one set of words.** A day asks for a hotel's photos as "Check in · X" on the day you arrive
+  and "Check out · X" on the day you leave, both searched as "X". The kept answer held one of the two lines, so each
+  opening of the other day read as changed words: Google's listing, the place check and the photo check ran again,
+  and the photos got new addresses (production, Dec 1: one hotel at 19:47 and again at 20:02 UTC). The label is
+  Wander's own and is no longer part of the words compared (`sameWords`, services/placePhotoChecks.ts, now also used
+  by the lookup in services/placePhotos.ts). On a finished trip the photo check had the same repeat, once a day.
+- **A "no" keeps for a week**, like every other answer. It was a day (Oct 17, so a corrected search reached one
+  restaurant the next day); a corrected rule now reaches every answer at once. Asked daily, each "no" line of each
+  day anyone opened cost a search and a place check for the same answer (a plan trip's day asks for its lines' photos
+  when it opens).
+- Test: backend/tests/place-photo-stay-ends.test.ts (8; 4 fail on the old code).
+
 ## 2026-12-01 (Tuesday, at home) — Batch 122: the day's photos and "Play the day" as one thing; Home's map as a header
 
 Ken (Nov 30): "play the day is a lovely thing, but it seems weirdly isolated from a purely text heavy user interface.
