@@ -2,8 +2,10 @@
 // one country's card is drawn in, and what is saved when a person arranges it.
 //
 // A line added on a trip was always Japanese. A line can now be written for one country's card (TripPhrase.country), and
-// can carry a headline: the few words a reader must get at a glance (an allergy, shown to a server). Such a line is first
-// on its country's card for everyone until a person moves it themselves.
+// can carry a headline: the few words a reader must get at a glance (an allergy, shown to a server). In the list such a
+// line is a row like any other, where any added line is (Ken, Dec 2 2026: "distracting for it to be so different from the
+// rest of the phrases… It should be lower down on their list, but available"). The server puts it first in the saved
+// order of the person it is for (backend services/phrasePrefs withFirstFor), so it is first on their card alone.
 
 /** The country whose card holds an added line: its own; a line with none is Japanese, as every line was */
 export const countryOfLine = (p: { country?: string | null }): string => p.country || "japan";
@@ -40,6 +42,28 @@ export function glanceParts(glance: string): { pictures: string[]; words: string
 }
 
 /**
+ * The glance's words on one line, for the card's list, where the line is a row like any other. A line break between
+ * two lines of one list (both hold the list's dot) becomes that dot, so the last food of one line and the first of the
+ * next stay two foods; any other line break becomes a space.
+ */
+export function glanceLine(words: string): string {
+  const lines = words.split("\n").map((l) => l.trim()).filter(Boolean);
+  const dot = (l: string) => (l.match(/\s·\s|・/) || [""])[0];
+  return lines.reduce((all, l, i) => (i === 0 ? l : all + (dot(lines[i - 1]) && dot(lines[i - 1]) === dot(l) ? dot(l) : " ") + l), "");
+}
+
+/**
+ * A line for the card's list. The large card's red words are written all in capitals; in the list, among rows written
+ * small, capitals are the one thing that sets the row apart. So a line with no small letter at all gets one capital and
+ * then small letters. A line with its own capitals ("No nuts in Tokyo") and writing that has none are left as written.
+ */
+export function rowCase(line: string): string {
+  if (line === line.toLowerCase() || line !== line.toUpperCase()) return line;
+  const first = Array.from(line)[0];
+  return first + line.slice(first.length).toLowerCase();
+}
+
+/**
  * A card's Japanese cut into its words, so a line can end between two words and never inside one (a food's name split
  * across two lines reads as two things). Each piece is `[text, keepWhole]`; the pieces joined are the text, unchanged.
  * Japanese has no spaces and the browser's word list cuts ロブスター in three, so the rule is the card's own: a short
@@ -59,15 +83,14 @@ export function wordPieces(text: string, lang: string): [string, boolean][] {
 }
 
 /**
- * One country's card in the order this person sees it: a line with a headline that they have not placed themselves,
- * first; then their own order; then anything new, in its first order. With no headline line it is the order it always
- * was. `rows` are that country's lines in their first order; `mineOrder` is the person's saved order (every country's keys).
+ * One country's card in the order this person sees it: their own order; then anything they have not placed, in its
+ * first order (the everyday phrases, then the lines added on the trip, a line with a headline among them). `rows` are
+ * that country's lines in their first order; `mineOrder` is the person's saved order (every country's keys).
  */
 export function cardOrder(rows: { key: string; headline?: string | null }[], mineOrder: string[]): string[] {
   const keys = rows.map((r) => r.key);
   const here = new Set(keys);
-  const first = rows.filter((r) => !!r.headline && !mineOrder.includes(r.key)).map((r) => r.key);
-  return [...first, ...mineOrder.filter((k) => here.has(k)), ...keys.filter((k) => !mineOrder.includes(k) && !first.includes(k))];
+  return [...mineOrder.filter((k) => here.has(k)), ...keys.filter((k) => !mineOrder.includes(k))];
 }
 
 /**

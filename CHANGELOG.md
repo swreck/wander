@@ -2,6 +2,30 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 126a: the allergy line is a row like any other
+
+Ken (Dec 2), of Batch 125's first row: "takes up too much vertical space, and it is distracting for it to be so
+different from the rest of the phrases… It should be lower down on their list, but available, and only at the top of"
+one person's list. SPEC §10.
+
+- **In the Phrases list the line is a plain row**: its English title, its few words in the reader's language on one
+  line (cut with "…" when the phone is narrow), and an underlined **Show large**. No box, no red, no pictures in the
+  list (components/PhraseCard.tsx; `glanceLine` in lib/phraseOrder.ts joins the glance's lines into one). Words the
+  large card writes all in capitals are written in the list as the rows around them are, one capital then small
+  letters (`rowCase`); the large card keeps its capitals.
+- **Where it is.** For everyone it is with the lines added on the trip, after the everyday phrases. `cardOrder` in
+  lib/phraseOrder.ts is now a person's own order, then what they have not placed. A person who had already moved it
+  keeps it where they put it.
+- **First on one person's card.** `trip_phrases` has a new column, `first_for` (first names; empty for every line
+  that existed). For a person named there, the server puts the line first in the order it sends them until they move
+  it themselves (`withFirstFor`, services/phrasePrefs.ts). Reading saves nothing.
+- **No phone is sent whose card it is first on**: `GET /api/phrases/trip/:id` leaves `first_for` out (routes/phrases.ts),
+  so a name is never beside a health fact on another person's phone.
+- **Show large is unchanged**: the same ruled card, sized to the screen, with its questions.
+- Scout is not changed. Japan 2026's card has no such line and reads as it did.
+- Tests: backend/tests/phrase-country-line.test.ts ("a line that is first for one person") and
+  phrase-order-phone.test.ts (`glanceLine`, `rowCase`, the new `cardOrder`).
+
 ## 2026-12-02 (Wednesday, at home) — Batch 125: the allergy card
 
 Ken (Dec 1): "We still need the way clear allergy alert." Then, of the allergy card Vietnam's Ministry of Health
