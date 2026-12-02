@@ -39,7 +39,7 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, planAskerLine } = await import("../src/services/planTrip.js");
+const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -226,7 +226,14 @@ describe("S7 the plan trip's prompt", () => {
   Japan. On a day outside Japan, storms, typhoons and warnings: say Wander's storm watch covers Japan only and has
   not checked that country; if they want, web_search, said as found online.
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
-  card holds Japanese only so far: outside Japan give the words in your answer, and never add_phrase them.
+  card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
+  they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
+  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
+  doesn't have, give them in your answer and never add_phrase them.
+- A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
+  allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
+  which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
+  hide them), and say to show the card and ask. Never call a dish safe.
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
@@ -247,6 +254,10 @@ describe("S7 the plan trip's prompt", () => {
     ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
     ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
       "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+    // (the phrase card, Dec 2 2026: scout-card-step.test.ts T2 has the reasons; the photos block's food sentence is
+    // japanFood, below)
+    ["(\"one guest has an allium allergy\", not \"your allergy\")", "(\"one traveler has a food allergy\", not \"your allergy\")"],
+    ["That card opens from 日 at the right end of the bottom bar, on any screen.", "That card opens from Phrases at the right end of the bottom bar, on any screen."],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;
   const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.`;
@@ -279,6 +290,14 @@ describe("S7 the plan trip's prompt", () => {
   });
   // (Japan's packing rule, read from where it is written: one line of Scout's prompt, with no escapes in it)
   const japanPacking = readFileSync(new URL("../src/routes/chat.ts", import.meta.url), "utf8").split("\n").find((l) => l.startsWith("46f. Packing:")) ?? "";
+  // (Japan's food sentence in the photos block, read from where it is written: it names one of that trip's people, so
+  // it is copied nowhere else)
+  const japanFood = (() => {
+    const src = readFileSync(new URL("../src/routes/chat.ts", import.meta.url), "utf8");
+    const from = src.indexOf(FOOD_SENTENCE_START);
+    const to = src.indexOf(FOOD_SENTENCE_END, from);
+    return from < 0 || to < 0 ? "" : src.slice(from, to + FOOD_SENTENCE_END.length);
+  })();
   it("the packing rule is the plan trip's own, whole: none of Japan's list, Julie's offer or ryokans", () => {
     expect(japanPacking).toContain("the packing list Scout offered Julie");
     expect(system).toContain(`\n${PLAN_PACKING_RULE}\n`);
@@ -289,6 +308,10 @@ describe("S7 the plan trip's prompt", () => {
     const firstEnd = system.indexOf("\n\n");
     let undone = (system.slice(0, firstEnd + 2) + system.slice(firstEnd + 2 + BLOCK.length + 2)).replace(NEW_RULE, OLD_RULE);
     for (const [was, now] of SWAPS) undone = undone.replace(now, was);
+    expect(japanFood.length).toBeGreaterThan(100);
+    expect(system).toContain(PLAN_FOOD_SENTENCE);
+    expect(system).not.toContain(japanFood);
+    undone = undone.replace(PLAN_FOOD_SENTENCE, () => japanFood);
     undone = undone.replace(PLAN_PACKING_RULE, () => japanPacking).replace(PLAN_ADVISORY_RULE, () => japanAdvisory);
     expect(sha(undone)).toBe(JAPAN_SYSTEM_HASH);
   });

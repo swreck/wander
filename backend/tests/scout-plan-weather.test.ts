@@ -340,6 +340,10 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     "61. the amount as said, yen unless they said dollars, and what it was for",
     "63. gets until: that moment, Japan time; it's gone",
     ...SWAPS.map(([was], i) => `w${i}. ${was}`),
+    // (the phrase card's three spots, Dec 2 2026: the photos block's food sentence, the Guide-facts example, rule 27's bar)
+    "Food and allergies (Zed can't have a made-up food): point it out, and confirm with the staff.",
+    "(\"one guest has an allium allergy\", not \"your allergy\")",
+    "That card opens from 日 at the right end of the bottom bar, on any screen.",
     "46f. Packing: Japan's own list, the one Scout offered Julie.",
     "46h. The rule after it.",
     "55. Use get_travel_advisories for visas and shots: the April list.",
@@ -358,6 +362,12 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     for (const [was] of SWAPS) expect(() => planSystemPrompt(BASE.replace(was, "gone"))).toThrow(/no longer has the spots/);
     // (the packing rule too, Nov 24 2026: a prompt whose rule 46f has moved is refused the same way)
     expect(() => planSystemPrompt(BASE.replace("46f. Packing:", "46f. Bags:"))).toThrow(/no longer has the spots/);
+    // (the photos block's food sentence, Dec 2 2026: found by its first and last words; one that has lost either, or
+    // whose end is far past its start, is refused the same way)
+    expect(planSystemPrompt(BASE)).not.toContain("Zed");
+    expect(() => planSystemPrompt(BASE.replace("Food and allergies (", "Food ("))).toThrow(/no longer has the spots/);
+    expect(() => planSystemPrompt(BASE.replace("and confirm with the staff.", "and ask."))).toThrow(/no longer has the spots/);
+    expect(() => planSystemPrompt(BASE.replace("point it out, and confirm", `point it out, ${"and more, ".repeat(50)}and confirm`))).toThrow(/no longer has the spots/);
     // (and rule 55, the advisory list's: a plan trip is never sent Japan's by a moved line)
     expect(() => planSystemPrompt(BASE.replace("55. Use get_travel_advisories", "55. For visas use get_travel_advisories"))).toThrow(/no longer has the spots/);
   });

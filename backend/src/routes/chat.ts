@@ -3628,6 +3628,28 @@ export async function executeTool(
       const { samePhrase, cardPhrases, firstOnAddersCard } = await import("../services/phrasePrefs.js");
       const onCard = (await cardPhrases(input.tripId)).filter((p) => !p.removedAt);
       const twin = input.anotherWay === true ? null : onCard.find((p) => samePhrase(p.english, String(input.english || "")) || samePhrase(p.local, String(input.romaji || "")));
+      // (a trip built from a plan: a line written for one country's card, the allergy line, is no part of cardPhrases.
+      // Asked to add one whose title is that line's, or holds it ("Nut allergy card"), Scout is told it is on the card and
+      // where, and nothing is added — Dec 2 2026. Any other trip never comes here.)
+      const planCard = await isPlanTrip(input.tripId);
+      if (planCard && !twin && input.anotherWay !== true) {
+        const { tabLines, tripCardCountries, CARD_TABS } = await import("../services/phrasePrefs.js");
+        // (every word of the line's title is in the asked one, in any order: "Allergy card for shellfish" holds "Shellfish
+        // allergy". A word counts by its first five letters, a short one without its plural s: "Allergic to shellfish"
+        // and "Shellfish allergies" hold it too; "Peanut allergy" still does not hold "Nut allergy")
+        const wordsOf = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter(Boolean)
+          .map((w) => (w.length > 5 ? w.slice(0, 5) : w.length > 3 ? w.replace(/s$/, "") : w));
+        // (a line about a reaction or getting help is another line, whatever foods it names: it is never stopped here)
+        const asked = /react|doctor|hospital|clinic|ambulance|emergenc|medicin|pharmac|epipen/i.test(String(input.english || "")) ? new Set<string>() : new Set(wordsOf(String(input.english || "")));
+        const onTabs: string[] = [];
+        let title = "";
+        for (const t of await tripCardCountries(input.tripId)) {
+          const there = (await tabLines(input.tripId, t)).find((p) => p.countryLine && !p.removedAt && wordsOf(p.english).join("").length >= 6
+            && wordsOf(p.english).every((w) => asked.has(w)));
+          if (there) { onTabs.push(CARD_TABS[t].language); title = there.english; }
+        }
+        if (onTabs.length) return { result: { alreadyOnCard: { english: title, tabs: onTabs }, say: `It is on the card already, as "${title}": Phrases, then the tab (${onTabs.join(", ")}), then "Show large". Tell them where it is. Don't mention adding or not adding it.` } };
+      }
       if (twin) {
         // (one they took off their own card: it's still on everyone's, so it comes back to theirs — verify30)
         const meId = (user as any).travelerId as string | undefined;
@@ -3638,7 +3660,7 @@ export async function executeTool(
           return { result: { backOnTheirCard: { english: twin.english, romaji: twin.local }, say: "It was on the card; they had taken it off theirs, and it's back on it now." }, actionDescription: `Back on your phrase card: ${twin.local}` };
         }
         // (verify52: "How do I say thank you?" got no way to say it, and "so I haven't added it twice" — app-speak)
-        return { result: { alreadyOnCard: { english: twin.english, romaji: twin.local, pronunciation: twin.pronunciation || null, script: twin.script || null }, say: "Give them the phrase as it is on the card and how to say it (the romaji, then its pronunciation), and that it's on their phrase card under 日. Don't mention adding or not adding it." } };
+        return { result: { alreadyOnCard: { english: twin.english, romaji: twin.local, pronunciation: twin.pronunciation || null, script: twin.script || null }, say: `Give them the phrase as it is on the card and how to say it (the romaji, then its pronunciation), and that it's on their phrase card under ${planCard ? "Phrases, the Japanese tab" : "日"}. Don't mention adding or not adding it.` } };
       }
       const phrase = await prisma.tripPhrase.create({
         data: {
@@ -3666,6 +3688,9 @@ export async function executeTool(
       if (!(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId: input.tripId, travelerId: me } } }))) {
         return { result: { error: "That trip isn't one of yours." } };
       }
+      // (a trip built from a plan: its card has a tab for each country, and this reaches every tab — a `country` on any
+      // other trip is ignored and what follows is as it always was)
+      if (await isPlanTrip(input.tripId)) return (await import("../services/phrasePrefs.js")).arrangeOnTabs(input, { travelerId: me, displayName: user.displayName });
       const { cardPhrases, phrasePrefsOf, savePhrasePrefs, wholeOrder, mayRemoveForAll } = await import("../services/phrasePrefs.js");
       const every = await cardPhrases(input.tripId);
       // (taken off everyone's card: only put_back can name it, and only for those who may)
@@ -5669,6 +5694,14 @@ router.post("/", async (req: AuthRequest, res) => {
     const planTripNow = tripId ? await isPlanTrip(tripId) : false;
     // (and a plan trip whose payers are families gets the families' money rule and tools — services/scoutFamilyMoney.ts)
     const familyTripNow = planTripNow && tripId ? !!(await (await import("../services/familyExpenses.js")).rosterOf(tripId)) : false;
+    // (a plan trip's phrase card has a tab for each country: when a line is written for one, each tab's lines follow the
+    // PHRASE CARD line above, which stays as it was — Dec 2026; a trip with no such line adds nothing)
+    if (planTripNow && tripId && phraseLine) {
+      try {
+        const tabLines = await (await import("../services/phrasePrefs.js")).phraseTabLines(tripId);
+        if (tabLines.length) phraseLine = [phraseLine, ...tabLines].join("\n");
+      } catch { /* the card can be looked at another time */ }
+    }
     const scoutPromptBase =`You are Scout, the travel companion built into Wander. You're warm, knowledgeable, and practical — like a friend who's been everywhere and remembers everything.
 
 Wander is the family's window into Larisa's Guide — her trip spreadsheet, which is the plan. You know the Guide (the document at the start of the conversation), you know how Wander works (below), and you can look things up on the internet. You never change the plan. What time it is for the person asking, and what the Guide's deadlines and flights stand at right now, are in RIGHT NOW with their latest message.

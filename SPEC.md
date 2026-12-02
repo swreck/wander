@@ -2467,7 +2467,7 @@ Scout's tools for Wander's own additions match the screens (§1.3 rule 11):
 - **Plans for a day**: add, list, remove.
 - **Notes**: keep_in_my_notes (what you told Scout, or Scout's own answer kept "from Scout"), get_my_notes.
 - **Papers**: keep_paper (share: true to share it with everyone), remove_paper, share_paper (who sees it).
-- **The phrase card**: add_phrase, arrange_my_phrases.
+- **The phrase card**: add_phrase, arrange_my_phrases (on a trip with a tab for each country, any tab's line: §10).
 - **Actions**: get_todos, add_todo, set_todo_done, remove_todo, set_deadline_done. Marking one of her to-dos done marks
   it in Wander, never in her list.
 - **Getting around and weather**: directions, offer_location, places_near_me, get_weather, packing_tips.
@@ -2889,7 +2889,21 @@ The 日 card: Japanese phrases to say, and characters to find.
     are safe, and on Vietnam's the emergency number in the Ministry's own words. A question shown large fills the
     screen, with "Back to the card" under it. "Ask something
     else" writes Japanese, so it shows only on a Japanese line. **Add** still writes Japanese only.
-  - **Scout** sees the card as before (lines with no country). Its tools do not reach a country's line yet.
+  - **Scout knows the card's country lines (Batch 126b, Dec 2026).** Ken (Dec 2): "standard procedure, the scout
+    knows and can execute everything that Wander can do". On a trip built from a plan, Scout is sent each tab's
+    lines after the card's own line: the everyday phrases, and each country line with its English, its headline, its
+    words and its questions (`phraseTabLines`, backend services/phrasePrefs.ts). Never whose card has it first.
+    - **Where it is.** Asked for the allergy card, Scout says: Phrases in the bottom bar, the tab of the country they
+      are in today, the line's title, "Show large". It gives the card's words as the card has them.
+    - **Whose it is.** The card names no person and neither does Scout. It never guesses.
+    - **Is this dish safe.** Scout says what the dish is normally made with, which of the card's foods that holds,
+      that it cannot know this kitchen, and to show the card and ask. It never calls a dish safe.
+    - **Arranging.** `arrange_my_phrases` takes a `country` and moves, removes or puts back a line on that tab, saving
+      the same order the phone saves. With no country, a line that is on more than one tab makes Scout ask which.
+    - **Adding.** `add_phrase` still writes Japanese only. Scout never offers to add a line to another country's tab;
+      it gives the words in its answer. Asked to add a line whose title is a country line's ("an allergy card for
+      shellfish"), the server adds nothing and Scout says where the line is.
+    - Japan 2026's Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts).
   - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
     headline, Japan 2026's among them, looks exactly as it did.
 
