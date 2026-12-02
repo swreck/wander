@@ -119,8 +119,10 @@ Claude Code must implement Wander using exactly the following stack. No substitu
 - Railway for all deployment — single unified deployment
 - Frontend is built into dist/, copied into backend/public/, served as static files by Express
 - Backend serves both the API and the static frontend from one Railway service
-- Nixpacks builder
-- railway.toml handles build: compile frontend, copy dist to backend/public, start node dist/index.js
+- The Dockerfile handles the build: compile frontend, copy dist to backend/public, start node dist/index.js
+- Railway's own service settings name the Dockerfile, the start command and the watched folders (/backend,
+  /frontend, /Dockerfile), so a docs-only commit does not redeploy. railway.toml was removed Dec 2 2026: Railway
+  stops reading such files on Jan 1 2027
 - No Vercel, no Render, no split deployment
 
 **Environment Variables Required:**
