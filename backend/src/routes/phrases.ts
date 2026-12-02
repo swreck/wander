@@ -20,8 +20,10 @@ router.param("tripId", tripMemberParam);
 // GET /trip/:tripId — the phrases added on a trip (ordered by creation); one taken off everyone's card comes only to
 // those who may put it back (its adder and the trip's organizer), marked removed
 router.get("/trip/:tripId", async (req: AuthRequest, res) => {
+  // (?every=1: with the lines written for one country's card — Dec 2026. A card that doesn't ask, an older one still
+  // open on a phone, gets the Japanese lines only: it would draw a Vietnamese line among them)
   const phrases = await prisma.tripPhrase.findMany({
-    where: { tripId: req.params.tripId as string },
+    where: { tripId: req.params.tripId as string, ...(req.query.every === "1" ? {} : { country: null }) },
     orderBy: { createdAt: "asc" },
   });
   const who = { travelerId: req.user?.travelerId, displayName: req.user?.displayName || "" };
@@ -135,7 +137,7 @@ router.post("/", async (req: AuthRequest, res) => {
   }
   // The same line already on the card is that line, not a second one: two quick taps on Add's "Add to the card" put it
   // on everyone's card twice (verify53)
-  const twin = (await prisma.tripPhrase.findMany({ where: { tripId, removedAt: null } }))
+  const twin = (await prisma.tripPhrase.findMany({ where: { tripId, removedAt: null, country: null } }))
     .find((p) => samePhrase(p.romaji, String(romaji)) && samePhrase(p.english, String(english)));
   if (twin) { res.status(200).json(twin); return; }
 

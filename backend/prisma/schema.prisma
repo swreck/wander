@@ -1008,6 +1008,12 @@ model TripPhrase {
   // onion or garlic?" (Ken, Oct 14, after a ramen menu where every main had garlic: "make it a smart option for the user
   // to ask what they want")
   followUps Json?   @map("follow_ups")
+  // the country whose card holds the line ("vietnam", "cambodia", "japan"), for a line written in that country's
+  // language; none = a Japanese line, as every line was before Dec 2026. Scout's PHRASE CARD holds only those with none
+  country   String?
+  // for a line to show that must be understood at a glance (an allergy): its few words, and pictures, in the reader's
+  // language. Drawn first, large, on Show large; such a line is first on its country's card until a person moves it
+  headline  String?
   addedBy   String   @map("added_by")
   createdAt DateTime @default(now()) @map("created_at")
   // "Remove" by whoever added it or the trip's organizer: off everyone's card, never deleted; Put back undoes it

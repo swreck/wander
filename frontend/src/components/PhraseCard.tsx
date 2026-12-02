@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -7,6 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
+import { cardOrder, countryOfLine, glanceParts, headlineParts, orderToSave, wordPieces, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 
@@ -166,7 +167,9 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // (removedAt: off everyone's card — sent only to those who may put it back; mayRemoveForAll: this person added it, or
   // is the trip's organizer — the Maybes rule)
   type FollowUp = { english: string; script: string };
-  type Added = { id: string; english: string; romaji: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; addedBy: string; removedAt?: string | null; mayRemoveForAll?: boolean };
+  // (country: the one country's card a line is written for, none = Japanese; headline: the few words its reader must get
+  // at a glance, an allergy's "no shellfish" — Dec 2026, lib/phraseOrder)
+  type Added = { id: string; english: string; romaji: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; addedBy: string; removedAt?: string | null; mayRemoveForAll?: boolean; country?: string | null; headline?: string | null };
   // (the phone's copy first, so the card opens with them — user-julie2, Oct 16: her allergy line came 5 s after the card
   // opened, with nothing to say it was coming, and pushed the list under her finger; with no signal it never came)
   const addedKey = (t: string) => `wander:phrase-added:${t}`;
@@ -182,7 +185,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   };
   // "Show large" (Ken, Oct 14: "plus tappable "Show large" (button resulting in larger kanji version that stays until
   // "close" button)"): the line's Japanese across the whole screen, to hold up to a server or a driver
-  const [shownLarge, setShownLarge] = useState<{ title: string; english: string; script: string; followUps?: FollowUp[] | null } | null>(null);
+  type Large = { title: string; english: string; script: string; followUps?: FollowUp[] | null; headline?: string | null; country?: string };
+  const [shownLarge, setShownLarge] = useState<Large | null>(null);
   useBackToClose(!!shownLarge, () => showLarge(null));
   // …and the next question, shown large in its place (Ken, Oct 14, after a ramen menu where every main had garlic: "make
   // it a smart option for the user to ask what they want"): one of the line's own follow-ups, or their own, said or typed
@@ -196,9 +200,39 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // (which "Ask something else" request is the live one: a late answer after Close, Cancel or another card is dropped —
   // on weak signal it landed on the reopened allergy card; verify58)
   const ownReq = useRef(0);
+  // A line drawn as a card (it has a headline) is sized to the screen it is on: the largest type at which all of the
+  // card is in view with nothing to scroll, on any phone and for any length of words. A server handed the phone does
+  // not scroll it. The type is never under six tenths of its full size; below that the card scrolls. A line with no
+  // headline is drawn as it always was.
+  const largeBox = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const box = largeBox.current;
+    if (!box || !shownLarge) return;
+    const fit = () => {
+      if (!box.querySelector("[data-large-card]")) { box.style.removeProperty("--fit"); return; }
+      // (in view: nothing to scroll down to, and no word too long for the screen's width)
+      const lines = [...box.querySelectorAll("p")];
+      const inView = () => box.scrollHeight <= box.clientHeight + 1 && lines.every((p) => p.scrollWidth <= p.clientWidth + 1);
+      box.style.setProperty("--fit", "1");
+      if (inView()) return;
+      let lo = 0.6, hi = 1;
+      for (let i = 0; i < 7; i++) {
+        const mid = (lo + hi) / 2;
+        box.style.setProperty("--fit", String(mid));
+        if (inView()) lo = mid; else hi = mid;
+      }
+      box.style.setProperty("--fit", String(lo));
+    };
+    fit();
+    // (a face that arrives late, Khmer's above all, changes the card's height)
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) fit(); }).catch(() => { /* sized as drawn */ });
+    window.addEventListener("resize", fit);
+    return () => { live = false; window.removeEventListener("resize", fit); };
+  }, [shownLarge, largeNow]);
   // Show large opened, changed or closed: everything about the last one goes at once, in the same drawing (verify58: a
   // one-frame flash of the old question), and the microphone stops
-  const showLarge = (next: { title: string; english: string; script: string; followUps?: FollowUp[] | null } | null) => {
+  const showLarge = (next: Large | null) => {
     ownReq.current++;
     setLargeNow(null); setAskOwn(false); setOwnText(""); setOwnNote(null); setOwnBusy(false); setAsksOpen(false);
     if (voiceRef.current) { stopVoice(voiceRef.current); voiceRef.current = null; setListening(false); }
@@ -273,7 +307,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     if (!open || !tripId) return;
     let live = true;
     try { const c = JSON.parse(localStorage.getItem(`wander:phrase-mine:${tripId}`) || "null"); if (c?.order && c?.hidden) setMine(c); } catch { /* none kept */ }
-    api.get<Added[]>(`/phrases/trip/${tripId}`)
+    api.get<Added[]>(`/phrases/trip/${tripId}?every=1`)
       .then((list) => { if (live && Array.isArray(list)) setAdded(list); })
       .catch(() => { /* no signal: the essentials only */ });
     api.get<{ order: string[]; hidden: string[] }>(`/phrases/trip/${tripId}/mine`)
@@ -293,7 +327,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     if (!tripId) return;
     let live = true;
     try { const c = JSON.parse(localStorage.getItem(addedKey(tripId)) || "null"); if (Array.isArray(c)) setAddedNow(c); } catch { /* none kept */ }
-    api.get<Added[]>(`/phrases/trip/${tripId}`).then((list) => { if (live && Array.isArray(list)) setAdded(list); }).catch(() => { /* the phone's copy */ });
+    api.get<Added[]>(`/phrases/trip/${tripId}?every=1`).then((list) => { if (live && Array.isArray(list)) setAdded(list); }).catch(() => { /* the phone's copy */ });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId]);
@@ -333,6 +367,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   };
   const arrange = (next: { order: string[]; hidden: string[] }) => {
     if (!tripId) return;
+    // (the open country's card, as arranged; what they placed on the other countries' cards is kept — lib/phraseOrder)
+    next = { order: orderToSave(next.order, mine.order), hidden: next.hidden };
     setMine(next);
     setSaveNote(null);
     try { localStorage.setItem(`wander:phrase-mine:${tripId}`, JSON.stringify(next)); } catch { /* private window */ }
@@ -461,13 +497,16 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
 
   // The card's phrases as this person has arranged them: their order first, anything new after in its first order;
   // the ones they took off apart (services/phrasePrefs keys the same way)
-  type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean };
+  type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean; headline?: string | null };
+  // (an added line is on its own country's card; one with no country is Japanese, as every line was — Dec 2026)
   const allRows: Row[] = [
     ...activePhrases.phrases.map((p) => ({ key: `core:${activeCountry}:${p.english}`, local: p.local, pronunciation: p.pronunciation, english: p.english })),
-    ...(activeCountry === "japan" ? added.map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt })) : []),
+    ...added.filter((p) => countryOfLine(p) === activeCountry).map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt, headline: p.headline })),
   ];
   const byKey = new Map(allRows.map((r) => [r.key, r]));
-  const orderNow = [...mine.order.filter((k) => byKey.has(k)), ...allRows.map((r) => r.key).filter((k) => !mine.order.includes(k))];
+  // (a line with a headline, an allergy to show a server, is first until this person moves it — lib/phraseOrder)
+  const orderNow = cardOrder(allRows, mine.order);
+  const lang = LANG_OF[activeCountry] || undefined;
   const shown = orderNow.filter((k) => !mine.hidden.includes(k) && !byKey.get(k)!.offForAll).map((k) => byKey.get(k)!);
   const removed = orderNow.filter((k) => mine.hidden.includes(k) || byKey.get(k)!.offForAll).map((k) => byKey.get(k)!);
   // Remove: a phrase this person added (or any added one, for the organizer) off everyone's card; anything else off
@@ -722,7 +761,22 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           {!adding && addNote && <p role="status" className="text-sm text-[#514636] py-1">{addNote}</p>}
           {!adding && shown.map((p, i) => (
             <div key={p.key} className="py-1.5">
-              <div className="flex items-center gap-1">
+              {/* A line that must be understood at a glance (an allergy, to show a server): its title, its few words in
+                  the reader's language, and Show large as a button; all of it is on the screen Show large opens (Ken,
+                  Dec 1 2026: "We still need the way clear allergy alert") */}
+              <div data-must-see={p.headline ? "" : undefined} className={`flex items-center gap-1 ${p.headline ? "rounded-xl border border-[#ecc9c3] bg-[#fdf5f3] pl-3 pr-2" : ""}`}>
+                {p.headline ? (
+                  <>
+                    <div className="flex-1 min-w-0 py-2">
+                      <div className="text-base font-medium text-[#3a3128]">{p.english}</div>
+                      <div lang={lang} className="text-sm font-semibold text-[#b3261e] whitespace-pre-line">{headlineParts(p.headline).glance}</div>
+                    </div>
+                    {!editing && p.script && (
+                      <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps, headline: p.headline, country: activeCountry })}
+                        className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#514636] text-white text-sm">Show large</button>
+                    )}
+                  </>
+                ) : (
                 <div className="flex-1 min-w-0 py-1">
                   <div className="text-base font-medium text-[#3a3128]">{p.english}</div>
                   <div className="text-sm text-[#3a3128]">
@@ -732,14 +786,15 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                   {/* (the Japanese to show someone, and the way to show it large — Ken, Oct 14) */}
                   {p.script && (
                     <div className="mt-0.5">
-                      <div lang="ja" className="text-base text-[#3a3128] whitespace-pre-line" style={{ lineBreak: "strict" }}>{p.script}</div>
+                      <div lang={lang} className="text-base text-[#3a3128] whitespace-pre-line" style={{ lineBreak: "strict" }}>{p.script}</div>
                       {!editing && (
-                        <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps })}
+                        <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps, country: activeCountry })}
                           className="min-h-[44px] -mb-2 text-sm text-[#514636] underline underline-offset-2">Show large</button>
                       )}
                     </div>
                   )}
                 </div>
+                )}
                 {editing && askingRemove !== p.key && (
                   <>
                     <button onClick={() => move(p.key, -1)} disabled={i === 0} aria-label={`Move ${p.english} up`}
@@ -768,7 +823,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
               <div className="text-xs text-[#6b5d4a] pt-1">Removed</div>
               {removed.map((p) => (
                 <div key={p.key} className="py-1 flex items-center gap-2">
-                  <div className="flex-1 min-w-0 text-sm text-[#6b5d4a]">{p.english} <span className="text-xs">({p.local}) · {p.offForAll ? "off everyone's card" : "off your card"}</span></div>
+                  {/* (a card's long English is what it says, shown when it is held up: here its title is enough) */}
+                  <div className="flex-1 min-w-0 text-sm text-[#6b5d4a]">{p.english} <span className="text-xs">{p.headline ? "" : `(${p.local}) `}· {p.offForAll ? "off everyone's card" : "off your card"}</span></div>
                   <button onClick={() => putBack(p)} aria-label={`Put back ${p.english}`}
                     className="shrink-0 min-h-[44px] px-2 text-sm text-[#514636] underline underline-offset-2">Put back</button>
                 </div>
@@ -790,7 +846,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
       </div>
       {/* Show large: the Japanese across the screen, until Close (Ken, Oct 14). Above everything, the card included */}
       {shownLarge && (
-        <div role="dialog" aria-modal="true" aria-label={`${shownLarge.title}, in Japanese`}
+        <div role="dialog" aria-modal="true" aria-label={`${shownLarge.title}, in ${COUNTRY_PHRASES[shownLarge.country || "japan"]?.language || "Japanese"}`}
           // (above everything, notices and the update prompt included: nothing may cover an allergy card held up to a
           // server — verify56)
           className="fixed inset-0 bg-white flex flex-col"
@@ -799,7 +855,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
             <div className="min-w-0">
               <div className="text-sm font-medium text-[#514636]">{largeNow ? "You're showing" : shownLarge.title}</div>
               {/* (what the Japanese says, so they know what they're showing — Ken, Oct 14) */}
-              <div className="text-xs text-[#6b5d4a]">{(largeNow ?? shownLarge).english}</div>
+              {/* (a card's English is long and read once before the phone is handed over: a size larger and darker) */}
+              <div className={shownLarge.headline ? "text-[13px] leading-snug text-[#514636]" : "text-xs text-[#6b5d4a]"}>{(largeNow ?? shownLarge).english}</div>
             </div>
             <button onClick={() => showLarge(null)} className="shrink-0 min-h-[44px] px-4 rounded-xl bg-[#514636] text-white text-base">Close</button>
           </div>
@@ -833,16 +890,62 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           )}
           {/* (centred with my-auto, not items-center: a card taller than the screen scrolls from its first line instead
               of losing it above the top; a long card is a size smaller so four sentences fit a phone without scrolling) */}
-          <div className="flex-1 overflow-y-auto flex flex-col px-6 py-4">
-            <p lang="ja" className="my-auto w-full text-[#1f1a14] font-medium whitespace-pre-line"
-              // (by the screen's height too, so a phone on its side shows the whole card; strict breaks keep ー and small
-              // kana off the start of a line — verify57)
-              // (a very long card a size smaller again, so all of it is in view for the person reading it)
-              style={{ fontSize: (largeNow ?? shownLarge).script.length > 100 ? "clamp(20px, min(6.2vw, 4.8vh), 48px)" : (largeNow ?? shownLarge).script.length > 40 ? "clamp(24px, min(7.4vw, 9vh), 56px)" : "clamp(30px, min(10vw, 12vh), 72px)", lineHeight: 1.35, lineBreak: "strict" }}>{(largeNow ?? shownLarge).script}</p>
+          <div ref={largeBox} className={`flex-1 overflow-y-auto flex flex-col ${!largeNow && shownLarge.headline ? "px-3 py-3" : "px-6 py-4"}`}>
+            {/* A line with a headline is drawn as a card: a plain ruled box, its title on top, the way the allergy card a
+                hospital gives is drawn where it is read (Vietnam: the Ministry of Health's "THẺ DỊ ỨNG"), so the reader
+                knows what kind of card it is. Then the few words that must be understood at a glance, largest, in red: a
+                server handed the phone for three seconds reads this much. The card's sentences follow (Dec 2026). Never a
+                hospital's name or a doctor's line: it is the traveler's own card. */}
+            {(() => {
+              const lang = LANG_OF[shownLarge.country || "japan"];
+              const khmer = shownLarge.country === "cambodia";
+              const card = !largeNow && !!shownLarge.headline;
+              // (a card's own question fills the screen it is on: it starts large and takes the same fit as the card)
+              const cardAsk = !!largeNow && !!shownLarge.headline;
+              // (a card's type is its full size times the fit found for this screen — `largeBox`, above)
+              const fitted = (size: string) => (card || cardAsk ? `calc(${size} * var(--fit, 1))` : size);
+              const words = (
+                <p lang={lang} data-large-card={cardAsk ? "" : undefined} className={`${card ? "" : "my-auto"} w-full text-[#1f1a14] font-medium whitespace-pre-line`}
+                  // (by the screen's height too, so a phone on its side shows the whole card; strict breaks keep ー and small
+                  // kana off the start of a line — verify57)
+                  // (a very long card a size smaller again, so all of it is in view for the person reading it)
+                  // (Khmer stacks marks above and below its letters: its lines stand further apart)
+                  style={{ fontSize: fitted(cardAsk ? "clamp(30px, min(13vw, 12vh), 84px)" : (largeNow ?? shownLarge).script.length > 100 ? "clamp(20px, min(6.2vw, 4.8vh), 48px)" : (largeNow ?? shownLarge).script.length > 40 ? "clamp(24px, min(7.4vw, 9vh), 56px)" : "clamp(30px, min(10vw, 12vh), 72px)"), lineHeight: khmer ? 1.7 : 1.35, lineBreak: "strict", textWrap: cardAsk ? "balance" : undefined }}>
+                  {/* (a card's Japanese never breaks inside a food's name; any other line is drawn as it always was) */}
+                  {card || cardAsk
+                    ? wordPieces((largeNow ?? shownLarge).script, lang).map(([piece, whole], i) => whole ? <span key={i} className="whitespace-nowrap">{piece}</span> : piece)
+                    : (largeNow ?? shownLarge).script}
+                </p>
+              );
+              if (!card) return words;
+              const { title, glance } = headlineParts(shownLarge.headline);
+              const { pictures, words: glanceWords } = glanceParts(glance);
+              return (
+                <div data-large-card className="my-auto w-full rounded-md border-2 border-[#1f1a14] bg-white px-4 pb-3 pt-2">
+                  {title && (
+                    <p lang={lang} data-large-title className="w-full text-center text-[#1f1a14] font-bold whitespace-pre-line border-b border-[#1f1a14]"
+                      style={{ fontSize: fitted("clamp(20px, min(6vw, 4vh), 44px)"), lineHeight: khmer ? 1.7 : 1.3, letterSpacing: khmer ? undefined : "0.04em", paddingBottom: "0.25em", marginBottom: "0.4em" }}>{title}</p>
+                  )}
+                  {/* The pictures, in one red ring with one bar across all of them: the "no" is every picture's, not only
+                      the first one's. A cook who reads little, or a word of ours that is off, still gets it. */}
+                  {pictures.length > 0 && (
+                    <div data-large-pictures aria-hidden="true" className="relative mx-auto w-fit max-w-full flex flex-wrap justify-center rounded-full border-solid border-[#b3261e]"
+                      style={{ fontSize: fitted("clamp(24px, min(8vw, 5.6vh), 60px)"), lineHeight: 1.2, gap: "0.14em", padding: "0.1em 0.5em", borderWidth: "0.1em", marginBottom: "0.2em" }}>
+                      {pictures.map((p, i) => <span key={i}>{p}</span>)}
+                      <span className="absolute inset-0 rounded-full"
+                        style={{ background: "linear-gradient(to top right, transparent calc(50% - 0.065em), #b3261e calc(50% - 0.065em), #b3261e calc(50% + 0.065em), transparent calc(50% + 0.065em))" }} />
+                    </div>
+                  )}
+                  <p lang={lang} data-large-headline className="w-full text-center text-[#b3261e] font-bold whitespace-pre-line"
+                    style={{ fontSize: fitted("clamp(26px, min(8.4vw, 6vh), 64px)"), lineHeight: khmer ? 1.6 : 1.3, marginBottom: "0.4em" }}>{glanceWords}</p>
+                  {words}
+                </div>
+              );
+            })()}
           </div>
           {/* Ask them: the line's own next questions, and their own (Ken, Oct 14: "make it a smart option for the user to
               ask what they want" — every main had garlic; the useful question is what CAN be made) */}
-          {!askOwn && (
+          {!askOwn && ((shownLarge.followUps || []).length > 0 || (shownLarge.country || "japan") === "japan") && (
             <div className="px-5 pt-2 pb-3 border-t border-[#e5ddd0]">
               <div className="flex flex-wrap items-center gap-x-4">
                 {largeNow && (
@@ -861,7 +964,10 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                       {f.english}
                     </button>
                   ))}
-                  <button onClick={() => { setAskOwn(true); setAsksOpen(false); }} className="min-h-[44px] px-3 py-1.5 rounded-xl text-sm text-[#514636] border border-[#d8cdbd]">Ask something else</button>
+                  {/* (their own question is written in Japanese: on a Japanese line only) */}
+                  {(shownLarge.country || "japan") === "japan" && (
+                    <button onClick={() => { setAskOwn(true); setAsksOpen(false); }} className="min-h-[44px] px-3 py-1.5 rounded-xl text-sm text-[#514636] border border-[#d8cdbd]">Ask something else</button>
+                  )}
                 </div>
               )}
             </div>
