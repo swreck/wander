@@ -172,3 +172,23 @@ me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.
   Ken (Oct 13), on Scout arranging the phrase card in words: "Good job ensuring scout can reorder like a user. that is
   big picture thinking. Keep it." Ken (Oct 16), on receipts kept by Scout: "Good disciple ensuring scout can do any
   function".
+
+## 9. Cost: working inside Ken's plan (Ken, Dec 2 2026, his message whole)
+
+"Cost check from Ken, 2026-12-02. Read all of this before your next action.
+
+What happened: my Claude plan's weekly limit ran out, and Claude Code then charged usage credits at API prices: $205.78 so far this month. Measured from the session records on this Mac, this Wander session was the largest user in the last 24 hours: 1,566 model calls on Fable, each re-reading about 120,000 tokens of conversation, plus 22 helper agents (19 Sonnet, 3 Opus). I used a free reset today, so the week reads 0% again. I want the work to continue inside my plan, not on credits.
+
+How to work from now on:
+1. Clear often. A long conversation makes every call expensive. At every natural stopping point, bring the handoff up to date and commit, then tell me "Safe to clear now" and give me the one paste I use after clearing. Never let a compaction stand in for a clear.
+2. No helper agents without my yes. Before starting any, tell me how many, which model, why, and roughly what share of my weekly allowance. Use Sonnet for mechanical work only after it has passed a trial whose answer you know. Use Opus or Fable only for judgment.
+3. Read less. Search files and read only the lines you need. Never open large files or logs whole, and never re-read what is already in this conversation.
+4. Take fewer, larger steps. Put a batch of edits and checks into one script instead of many small tool calls. Never wait by polling in a way that calls the model.
+5. Tests that use the app's own AI features charge my Console bill. Run them only when they are what you are testing, and tell me first.
+6. When I tell you the week is nearly used up, stop at the next clean point instead of carrying on into credits.
+
+Record this message word for word in the file where this project keeps my rulings, so it survives clearing.
+
+Your next reply, in five lines or fewer: what you are doing now, whether anything is running, how far you are from a clean stopping point, and whether it is safe to clear now. Then carry on under these rules."
+
+(Claude) [Overrides global: a fresh agent's check, and many-file work for an agent, wait for his yes.]

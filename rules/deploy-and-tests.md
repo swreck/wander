@@ -1,0 +1,32 @@
+# Wander: deploy and test detail (read every word before any test run, walk or deploy)
+
+Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps the rules that hold at all times.
+
+## Deploy path
+- Deploy path: (1) `npx tsx trip-data/session-tools/backup-prod.ts <label>` (Neon branch + JSON in
+  ~/Documents/WanderBackups; keeps the 2 newest; Ken, Oct 10: "even 10 backups is more than I would expect");
+  (2) schema change → `prisma db push` to production FIRST (preview: schema-diff-prod.mjs); (3) merge 2.0 → main only with
+  trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Jan 1 2027 Railway check): Railway
+  auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
+  (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
+
+## Tests
+- Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 93 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
+- Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
+  Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
+  SELECT 1 warmup in tests/vitest-setup.ts stays. Vitest binds :3001, so local walks use :3004 / :5182.
+- Browser: Playwright on its own headless shell (trip-data/session-tools/playwright.prod.config.ts). Never
+  `npx playwright install`. Every suite reads BASE; stop old preview servers first. Production walks skip Google's map
+  (MAPS=1 to include).
+- backend/.env is PRODUCTION. Local walks use the test copy (e2e-backend.mjs: background jobs off unless --warm;
+  --stub-scout unless testing Scout's words). Stop servers and previews when idle.
+- Data-changing behaviour gets chaos tests: normal, repeated, invalid or deleted ids, empty input, interaction with
+  existing features. Scout tools above all.
+- Screens and plumbing: synthetic data, Scout stubbed. A real Scout call only checks Scout's own answers (CLAUDE.md §4
+  Spending). Maps also need production data (read-only).
+- Timing bars: layout shift under 0.1, no freeze over 0.3 s at CPU 2×; time pages through gzip-serve.mjs.
+
+## Reviews on the iPhone's sizes
+- Review sizes: 393, 402 and 440 pt wide plus iPad. The 375 SE must work, without polish.
+- Every map added or changed: a fresh agent reviews it against a rubric written first, at those sizes, on production
+  data. (Claude) Oct 1: a test-copy review passed a map that production's real places covered.
