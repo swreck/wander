@@ -194,7 +194,14 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   Japan. On a day outside Japan, storms, typhoons and warnings: say Wander's storm watch covers Japan only and has
   not checked that country; if they want, web_search, said as found online.
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
-  card holds Japanese only so far: outside Japan give the words in your answer, and never add_phrase them.
+  card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
+  they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
+  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
+  doesn't have, give them in your answer and never add_phrase them.
+- A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
+  allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
+  which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
+  hide them), and say to show the card and ask. Never call a dish safe.
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
@@ -218,7 +225,21 @@ const SWAPS: [string, string][] = [
   ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
   ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
     "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+  // (the phrase card, Dec 2 2026: Japan's allergy and its 日 are Japan's. A2: the example in the Guide-facts bullet;
+  // rule 27: a plan trip's bar button reads "Phrases", its tile showing the letter of the country the card is open on,
+  // so it is no "日 at the right end" — frontend PhraseCard.tsx kind "bar". A1, the photos block's food sentence, is
+  // below: FOOD_SENTENCE_START)
+  ["(\"one guest has an allium allergy\", not \"your allergy\")", "(\"one traveler has a food allergy\", not \"your allergy\")"],
+  ["That card opens from 日 at the right end of the bottom bar, on any screen.", "That card opens from Phrases at the right end of the bottom bar, on any screen."],
 ];
+
+/** The photos block's food sentence is Japan 2026's own: it names one of that trip's people. A plan trip has
+ *  PLAN_FOOD_SENTENCE in its place (Dec 2 2026). The sentence is found by how it starts and ends, so its words are
+ *  written in one place only, Scout's prompt; FOOD_SENTENCE_MOST is the most it may run to. */
+export const FOOD_SENTENCE_START = "Food and allergies (";
+export const FOOD_SENTENCE_END = "confirm with the staff.";
+export const FOOD_SENTENCE_MOST = 400;
+export const PLAN_FOOD_SENTENCE = "Food and allergies: PHRASE CARD holds this trip's allergy lines, if any. Point out what the photo shows that may contain those foods, say which line on the card to show a server and where it is, and say plainly that a menu photo can't prove what's in a dish — confirm with the staff.";
 
 /** Scout's packing rule (the whole line: Japan's is Japan's own list, Julie's offer, ryokans and bullet trains) and the
  *  one a plan trip has in its place (Nov 24 2026): the checked notes of services/planPacking.ts, country by country. */
@@ -250,6 +271,11 @@ export function planSystemPrompt(base: string): string {
     if (!withRule.includes(was)) throw gone();
     withRule = withRule.replace(was, () => now);
   }
+  // (the photos block's food sentence: from its first words to its last, whatever Japan's says between them)
+  const food = withRule.indexOf(FOOD_SENTENCE_START);
+  const foodEnd = food < 0 ? -1 : withRule.indexOf(FOOD_SENTENCE_END, food);
+  if (food < 0 || foodEnd < 0 || foodEnd + FOOD_SENTENCE_END.length - food > FOOD_SENTENCE_MOST) throw gone();
+  withRule = `${withRule.slice(0, food)}${PLAN_FOOD_SENTENCE}${withRule.slice(foodEnd + FOOD_SENTENCE_END.length)}`;
   // (the packing rule: the whole line, from its number at the start of a line to the line's end)
   const pack = withRule.indexOf(`\n${PACKING_RULE_START}`);
   if (pack < 0) throw gone();
@@ -282,6 +308,16 @@ const TOOL_OWN_WORDS: { tool: string; has: string; now: string }[] = [
     now: "Wander's checked packing notes for this trip: for each country of the asker's own days, what to bring and why, each with who says so and a link to the page, and the weather where they sleep (the forecast when the days are near, past years when they are far off). Use when someone asks what to pack or bring, for the whole trip or for one country, and for a question about a visa, an entry paper, vaccines, malaria or medicines (then with notesOnly)." },
 ];
 
+/** A few words inside a tool's own words that name Japan or a person, and what a plan trip is told instead (Dec 2 2026,
+ *  the phrase card). `field`: one of its properties; none = the tool's own description. `was` must still be there. */
+const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] = [
+  { tool: "add_phrase", field: "script", was: "('Allium allergy' → a polite written statement)", now: "('Vegetarian' → a polite written statement)" },
+  { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
+];
+
+/** What arrange_my_phrases takes on a plan trip only: the card has a tab for each country */
+const CARD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "which tab of the card; leave out when they didn't say" };
+
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
 
@@ -291,8 +327,18 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   return offered.filter((t) => t.name !== ADVISORY_TOOL).map((t) => {
     const mine = TOOL_WORDS.filter((x) => x.tool === t.name);
     const own = TOOL_OWN_WORDS.find((x) => x.tool === t.name);
-    if (!mine.length && !own) return t;
+    const parts = TOOL_PARTS.filter((x) => x.tool === t.name);
+    if (!mine.length && !own && !parts.length) return t;
     const copy: any = JSON.parse(JSON.stringify(t));
+    for (const { field, was, now } of parts) {
+      const holder = field ? copy.input_schema?.properties?.[field] : copy;
+      if (typeof holder?.description !== "string" || !holder.description.includes(was)) throw new Error(`Scout's tool ${t.name} no longer says "${was}"`);
+      holder.description = holder.description.replace(was, () => now);
+    }
+    if (t.name === "arrange_my_phrases") {
+      if (!copy.input_schema?.properties) throw new Error("Scout's tool arrange_my_phrases no longer takes anything");
+      copy.input_schema.properties.country = CARD_COUNTRY;
+    }
     for (const { field, now } of mine) {
       if (!copy.input_schema?.properties?.[field]) throw new Error(`Scout's tool ${t.name} no longer has "${field}"`);
       copy.input_schema.properties[field].description = now;

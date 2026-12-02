@@ -15,9 +15,11 @@ export const NAMES_OF = {
   // (the weather and packing files build both trips too, and run beside scout-plan-trip and scout-japan-unchanged)
   "weather-japan": { a: "Pat Hashwjp", b: "Sam Hashwjp" }, "weather-plan": { a: "Pat Hashwplan", b: "Sam Hashwplan" },
   "packing-japan": { a: "Pat Hashpjp", b: "Sam Hashpjp" }, "packing-plan": { a: "Pat Hashpplan", b: "Sam Hashpplan" },
+  // (the phrase card step: Scout and the card's tabs, on a plan trip)
+  "card-plan": { a: "Pat Hashcplan", b: "Sam Hashcplan" },
 };
 export const TRIP_NAMES = { japan: "Hashtest Japan Trip", plan: "Hashtest Plan Trip", "sample-japan": "Hashtest Sample Japan Trip", "sample-plan": "Hashtest Sample Plan Trip",
-  "weather-japan": "Hashtest Weather Japan Trip", "weather-plan": "Hashtest Weather Plan Trip", "packing-japan": "Hashtest Packing Japan Trip", "packing-plan": "Hashtest Packing Plan Trip" };
+  "weather-japan": "Hashtest Weather Japan Trip", "weather-plan": "Hashtest Weather Plan Trip", "packing-japan": "Hashtest Packing Japan Trip", "packing-plan": "Hashtest Packing Plan Trip", "card-plan": "Hashtest Card Plan Trip" };
 type Which = keyof typeof NAMES_OF;
 
 export async function cleanFixtures(prisma: PrismaClient, which: Which) {
@@ -100,7 +102,7 @@ export function makeJapan(prisma: PrismaClient, which: "japan" | "sample-japan" 
 }
 
 /** A trip built from a plan: Vietnam, Cambodia, then Japan, flown from California through Seoul and Bangkok */
-export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" = "plan") {
+export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" | "card-plan" = "plan") {
   return build(prisma, {
     which, name: TRIP_NAMES[which], start: "2026-12-14", end: "2027-01-02", zone: VN, kind: "wander_plan", sourceName: "The plan",
     cities: [

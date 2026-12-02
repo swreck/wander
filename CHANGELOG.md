@@ -2,6 +2,36 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 126b: Scout knows the phrase card's country lines
+
+Ken (Dec 2): "standard procedure, the scout knows and can execute everything that Wander can do". SPEC §10, and the
+tool list in §9. Server only: no screen changed. A trip built from a plan only; Japan 2026's Scout is sent exactly
+what it was (backend/tests/scout-japan-unchanged.test.ts, its hashes untouched).
+
+- **Scout is sent each tab's lines** (`phraseTabLines`, backend/src/services/phrasePrefs.ts; joined to the card's line
+  in routes/chat.ts): the everyday phrases of each country and each country line with its English, headline, words
+  and questions. The Vietnamese and Khmer everyday lines are now kept on the server too, held equal to the phone's by
+  a test. Scout is never sent whose card has a line first.
+- **The plan trip's prompt** (services/planTrip.ts) no longer carries Japan 2026's allergy. It says: the card has a tab
+  for each country; give a line's words as the card has them and where it is (Phrases, the country's tab, "Show
+  large"); the card names no person and neither does Scout; never call a dish safe (what it is normally made with,
+  which of the card's foods that holds, that this kitchen can't be known, show the card and ask). Where the prompt said
+  the card "opens from 日", a plan trip is told "opens from Phrases". Japan's food sentence is found by its first and
+  last words (`FOOD_SENTENCE_START`, `FOOD_SENTENCE_END`), so it is written in Scout's prompt and nowhere else.
+- **`arrange_my_phrases` reaches every tab**: an optional `country`. It saves the same keys and order as the phone's
+  own move, remove and put back. With no country, a line on more than one tab comes back as a question for the person.
+  For a line to show, what Scout is told back is the line's English title.
+- **`add_phrase` on a plan trip**: asked for a title that holds every word of a country line's title, in any order, it
+  adds nothing and tells Scout where the line is. A word counts by its first five letters ("Allergic to shellfish"
+  and "Shellfish allergies" hold "Shellfish allergy"; "Peanut allergy" does not hold "Nut allergy"). A line about a reaction or getting help (a doctor, a pharmacy)
+  is another line and is added. A person who asks for another way to say it still gets one. "Already on the card"
+  names "Phrases, the Japanese tab".
+- **Scout offers no line it cannot add.** Its first exam answer to "Add an allergy card for shellfish" offered a second
+  wording "as another line" in Hanoi, which the Vietnamese tab cannot take. A line beside the tabs now says so.
+- Tests: backend/tests/scout-card-step.test.ts (28: the prompt and tools, the lines Scout is sent, arranging across
+  tabs with its chaos cases, the saved order against the phone's, the add that adds nothing); scout-plan-trip.test.ts
+  follows the new Languages wording. Scout's exam: 15 questions written before it was asked, each asked once.
+
 ## 2026-12-02 (Wednesday, at home) — Batch 126a: the allergy line is a row like any other
 
 Ken (Dec 2), of Batch 125's first row: "takes up too much vertical space, and it is distracting for it to be so

@@ -23,6 +23,194 @@ export const JAPAN_EVERYDAY = [
   { english: "Check please", local: "Okaikei onegaishimasu", pronunciation: "Oh-kai-keh oh-neh-guy-shee-mahs" },
 ];
 
+// The everyday phrases of the Vietnamese and Khmer tabs, as the card's own (PhraseCard.tsx COUNTRY_PHRASES.vietnam and
+// .cambodia); change both together (tests/scout-card-step.test.ts holds them equal)
+export const VIETNAM_EVERYDAY = [
+  { english: "Hello", local: "Xin chào", pronunciation: "Sin chow" },
+  { english: "Thank you", local: "Cảm ơn", pronunciation: "Kahm uhn" },
+  { english: "Yes", local: "Vâng / Dạ", pronunciation: "Vung / Yah" },
+  { english: "No", local: "Không", pronunciation: "Kohm" },
+  { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew?" },
+  { english: "Excuse me", local: "Xin lỗi", pronunciation: "Sin loy" },
+  { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngon kwah!" },
+];
+export const CAMBODIA_EVERYDAY = [
+  { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-a" },
+  { english: "Thank you", local: "Orkun", pronunciation: "Or-koon" },
+  { english: "Yes", local: "Baat / Jaa", pronunciation: "Baht / Jah" },
+  { english: "No", local: "Oteh", pronunciation: "Oh-teh" },
+  { english: "How much?", local: "T'lay pon maan?", pronunciation: "T'lay pon mahn?" },
+  { english: "Excuse me", local: "Som toh", pronunciation: "Som toe" },
+  { english: "Delicious!", local: "Ch'ngain!", pronunciation: "Ch'ngine!" },
+];
+
+/** The tabs of a plan trip's phrase card that Scout can reach (Dec 2026) */
+export type CardCountry = "japan" | "vietnam" | "cambodia";
+export const CARD_TABS: Record<CardCountry, { language: string; everyday: { english: string; local: string; pronunciation: string }[] }> = {
+  japan: { language: "Japanese", everyday: JAPAN_EVERYDAY },
+  vietnam: { language: "Vietnamese", everyday: VIETNAM_EVERYDAY },
+  cambodia: { language: "Khmer", everyday: CAMBODIA_EVERYDAY },
+};
+export const isCardCountry = (v: unknown): v is CardCountry => typeof v === "string" && Object.prototype.hasOwnProperty.call(CARD_TABS, v);
+
+// Which tab a city belongs to: frontend/src/lib/phraseCountries.ts phraseKeyOf, the same words in the same order
+const TAB_WORDS: [string, string[]][] = [
+  ["japan", ["japan", "tokyo", "kyoto", "osaka"]],
+  ["vietnam", ["vietnam", "ho chi minh", "hanoi", "saigon", "da nang"]],
+  ["cambodia", ["cambodia", "siem reap", "phnom penh"]],
+  ["portugal", ["portugal", "lisbon", "porto"]],
+];
+export function tabKeyOf(city: { name: string; country?: string | null }): string | null {
+  for (const text of [(city.country || "").toLowerCase(), (city.name || "").toLowerCase()]) {
+    if (!text) continue;
+    for (const [key, words] of TAB_WORDS) if (words.some((w) => text.includes(w))) return key;
+  }
+  return null;
+}
+/** The tabs a plan trip's card has that Scout can reach, in the order the trip visits them (phraseCountries.ts
+ *  countriesInVisitOrder: cities by arrival date, then their order; each country once). A trip's other tabs (Portugal)
+ *  are not Scout's: it is never told of them. */
+export async function tripCardCountries(tripId: string): Promise<CardCountry[]> {
+  const cities = await prisma.city.findMany({ where: { tripId, hidden: false }, select: { name: true, country: true, arrivalDate: true, sequenceOrder: true } });
+  const ymd = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "9999");
+  const ordered = [...cities].sort((a, b) => ymd(a.arrivalDate).localeCompare(ymd(b.arrivalDate)) || a.sequenceOrder - b.sequenceOrder);
+  const out: CardCountry[] = [];
+  for (const c of ordered) { const k = tabKeyOf(c); if (isCardCountry(k) && !out.includes(k)) out.push(k); }
+  return out;
+}
+
+export type TabLine = { key: string; id?: string; english: string; local: string; pronunciation?: string | null; script?: string | null; headline?: string | null; followUps?: unknown; addedBy?: string; removedAt?: Date | null; countryLine: boolean };
+/** One tab's lines in their first order, as the phone draws that tab: its everyday phrases, then the lines added on the
+ *  trip for it (the Japanese tab holds the lines with no country too). A line taken off everyone's card is in it, with
+ *  removedAt. The lines' whose-card-first (firstFor) is never read here. */
+export async function tabLines(tripId: string, tab: CardCountry): Promise<TabLine[]> {
+  const added = await prisma.tripPhrase.findMany({
+    where: { tripId, ...(tab === "japan" ? { OR: [{ country: null }, { country: "japan" }] } : { country: tab }) },
+    select: { id: true, english: true, romaji: true, pronunciation: true, script: true, headline: true, followUps: true, addedBy: true, removedAt: true, country: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return [
+    ...CARD_TABS[tab].everyday.map((p) => ({ key: `core:${tab}:${p.english}`, english: p.english, local: p.local, pronunciation: p.pronunciation, countryLine: false })),
+    ...added.map((p) => ({ key: `p:${p.id}`, id: p.id, english: p.english, local: p.romaji, pronunciation: p.pronunciation, script: p.script, headline: p.headline, followUps: p.followUps, addedBy: p.addedBy, removedAt: p.removedAt, countryLine: p.country !== null })),
+  ];
+}
+
+/** The PHRASE CARD lines Scout is sent in addition to the Japanese one: when a plan trip has a country line (one
+ *  written for one country's card) that is not taken off, one line per tab of the trip, in the trip's order. A country
+ *  line is its English title, what it says in English, and, when it is one to show, where it is ("Show large"), the
+ *  card's headline and its words, and its follow-up questions. Never whose card has it first. The Japanese tab's line
+ *  holds only its country lines: its other lines are in the PHRASE CARD line Scout has always had. */
+export async function phraseTabLines(tripId: string): Promise<string[]> {
+  if (!(await prisma.tripPhrase.count({ where: { tripId, country: { not: null }, removedAt: null } }))) return [];
+  const one = (s: string) => s.replace(/\s*\n\s*/g, " / ").trim();
+  const entry = (p: TabLine) => {
+    const head = `${p.english}: ${p.local}${p.pronunciation ? ` (${p.pronunciation})` : ""}`;
+    if (!p.countryLine || !p.script) return head;
+    const asks = (Array.isArray(p.followUps) ? p.followUps : [])
+      .map((f: any) => (f && typeof f.english === "string" && typeof f.script === "string" ? `${f.english}: ${one(f.script)}` : ""))
+      .filter(Boolean);
+    return `${head} [a line to show: "Show large"${p.headline ? `; its headline: ${one(p.headline)}` : ""}; its words: ${one(p.script)}]${asks.length ? ` [its questions: ${asks.join(" · ")}]` : ""}`;
+  };
+  const out: string[] = [];
+  const others: string[] = [];
+  for (const tab of await tripCardCountries(tripId)) {
+    const live = (await tabLines(tripId, tab)).filter((p) => !p.removedAt && (tab !== "japan" || p.countryLine));
+    if (live.length) out.push(`PHRASE CARD, ${CARD_TABS[tab].language} tab: ${live.map(entry).join(" · ")}`);
+    if (live.length && tab !== "japan") others.push(CARD_TABS[tab].language);
+  }
+  // (Scout's exam, Dec 2 2026: asked to add an allergy card in Hanoi it said the card had one, then offered "a second
+  // wording… I'll add that as another line", which add_phrase cannot do on a Vietnamese tab. Said here, beside the tabs.)
+  if (others.length) out.push(`PHRASE CARD, adding a line: add_phrase writes to the Japanese tab only. Never offer to add a line, or another wording of one, to the ${others.join(" or ")} tab: offer the words in your answer.`);
+  return out;
+}
+
+/** Scout's arrange_my_phrases on a plan trip, whose card has a tab for each country (Dec 2026). With `country`, it works
+ *  on that tab's lines; without, on the one tab a phrase fits, and when it fits lines on more than one tab the result
+ *  says so and Scout asks (the screen takes one country's line off at a time). What is saved is what the phone saves for
+ *  the same action (orderToSave). Taking a line off everyone's card keeps the card's rule: its adder and the trip's
+ *  organizer, and only in so many words. The caller has checked that the person is on the trip. */
+export async function arrangeOnTabs(input: { tripId: string; phrase?: unknown; action?: unknown; forEveryone?: unknown; country?: unknown }, me: { travelerId: string; displayName: string }): Promise<{ result: any; actionDescription?: string }> {
+  const tripId = input.tripId, action = String(input.action);
+  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const want = flat(String(input.phrase || ""));
+  if (!want) return { result: { error: "Which phrase?" } };
+  const trip = await tripCardCountries(tripId);
+  const tabs: CardCountry[] = trip.length ? trip : ["japan"];
+  const named = (ts: CardCountry[]) => ts.map((t) => CARD_TABS[t].language);
+  const asked = input.country === undefined || input.country === null || input.country === "" ? null : String(input.country);
+  if (asked !== null && !(isCardCountry(asked) && tabs.includes(asked))) {
+    return { result: { error: `This trip's card has no ${asked} tab. Its tabs: ${named(tabs).join(", ")}.`, tabs: named(tabs) } };
+  }
+  // (a line taken off everyone's card: only put_back can name it)
+  const load = async (tab: CardCountry) => {
+    const every = await tabLines(tripId, tab);
+    return { every, all: every.filter((p) => !p.removedAt || action === "put_back") };
+  };
+  const nearOf = (all: TabLine[]) => {
+    const exact = all.filter((p) => flat(p.english) === want || flat(p.local) === want);
+    return exact.length ? exact : all.filter((p) => flat(p.english).includes(want) || flat(p.local).includes(want));
+  };
+  // (a country line to show is named by its English title: its second line is a paragraph, what the card says in English)
+  const full = (p: TabLine) => (p.countryLine && p.script ? p.english : `${p.local} (${p.english})`);
+  const short = (p: TabLine) => (p.countryLine && p.script ? p.english : p.local);
+  const loaded = new Map<CardCountry, Awaited<ReturnType<typeof load>>>();
+  for (const t of asked ? [asked as CardCountry] : tabs) loaded.set(t, await load(t));
+  const listOf = (ts: CardCountry[]) => ts.flatMap((t) => loaded.get(t)!.all.map((p) => (ts.length > 1 ? `${CARD_TABS[t].language}: ` : "") + full(p)));
+  let tab: CardCountry;
+  if (asked) tab = asked as CardCountry;
+  else {
+    const fits = tabs.filter((t) => nearOf(loaded.get(t)!.all).length > 0);
+    if (fits.length > 1) return { result: { error: `That fits lines on more than one tab of the card (${named(fits).join(", ")}): ask which tab they mean.`, tabs: named(fits) } };
+    if (!fits.length) return { result: { error: "No phrase on the card fits that.", onTheCard: listOf(tabs) } };
+    tab = fits[0];
+  }
+  const { every, all } = loaded.get(tab)!;
+  const near = nearOf(all);
+  if (near.length !== 1) {
+    return { result: { error: near.length ? "More than one phrase fits — ask which they mean." : "No phrase on the card fits that.", onTheCard: listOf([tab]) } };
+  }
+  const hit = near[0];
+  const forAll = !!hit.id && await mayRemoveForAll({ travelerId: me.travelerId, displayName: me.displayName }, { tripId, addedBy: hit.addedBy || "" });
+  if (action === "remove" && forAll && input.forEveryone === true) {
+    await prisma.tripPhrase.update({ where: { id: hit.id! }, data: { removedAt: new Date(), removedBy: me.displayName } });
+    return { result: { done: true, tab: CARD_TABS[tab].language, phrase: full(hit), offEveryonesCard: true, say: "One short line: it's off the phrase card for everyone, and can be put back." }, actionDescription: `Off the phrase card: ${short(hit)}` };
+  }
+  if (action === "put_back" && hit.removedAt) {
+    if (!forAll) return { result: { error: "Only the person who added it, or the trip's organizer, can put it back." } };
+    await prisma.tripPhrase.update({ where: { id: hit.id! }, data: { removedAt: null, removedBy: null } });
+    return { result: { done: true, tab: CARD_TABS[tab].language, phrase: full(hit), backOnEveryonesCard: true }, actionDescription: `Back on the phrase card: ${short(hit)}` };
+  }
+  const prefs = await phrasePrefsOf(me.travelerId, tripId);
+  let { hidden } = prefs;
+  // (the tab's order as the phone has it, every line of the tab in it, those taken off too)
+  let order = tabOrder(every.map((p) => p.key), prefs.order);
+  if (action === "remove") hidden = [...new Set([...hidden, hit.key])];
+  else if (action === "put_back") hidden = hidden.filter((k) => k !== hit.key);
+  else if (action === "move_to_top") { order = [hit.key, ...order.filter((k) => k !== hit.key)]; hidden = hidden.filter((k) => k !== hit.key); }
+  else if (action === "move_to_bottom") { order = [...order.filter((k) => k !== hit.key), hit.key]; hidden = hidden.filter((k) => k !== hit.key); }
+  else return { result: { error: "Say remove, put_back, move_to_top or move_to_bottom." } };
+  await savePhrasePrefs(me.travelerId, tripId, { order: orderToSave(order, prefs.order), hidden });
+  const words = { remove: "Taken off your phrase card", put_back: "Back on your phrase card", move_to_top: "First on your phrase card", move_to_bottom: "Last on your phrase card" }[action as "remove"];
+  return {
+    result: { done: true, tab: CARD_TABS[tab].language, phrase: full(hit), onlyTheirCard: true, say: "One short line: what changed, on their own card only, and on which tab. 'Put back' brings a removed one back.",
+      ...(action === "remove" && input.forEveryone === true && !forAll ? { notForEveryone: "Only the person who added it, or the trip's organizer, can take it off everyone's card; it's off theirs." } : {}) },
+    actionDescription: `${words}: ${short(hit)}`,
+  };
+}
+
+/** One tab's keys as the phone orders them (frontend phraseOrder.ts cardOrder): the person's own order, then what they
+ *  have not placed, in the tab's first order */
+export function tabOrder(keys: string[], mineOrder: string[]): string[] {
+  const here = new Set(keys);
+  return [...mineOrder.filter((k) => here.has(k)), ...keys.filter((k) => !mineOrder.includes(k))];
+}
+/** What the phone saves when a person arranges one tab (frontend phraseOrder.ts orderToSave): the tab's new order, then
+ *  every key they placed on another tab's card as they left it */
+export function orderToSave(cardNow: string[], mineOrder: string[]): string[] {
+  const now = new Set(cardNow);
+  return [...cardNow, ...mineOrder.filter((k) => !now.has(k))];
+}
+
 /** Everything on a trip's Japanese card, in its first order: the everyday phrases, then those added on the trip (with
  *  removedAt for one taken off everyone's card). A line written for one country's card (TripPhrase.country, Dec 2026)
  *  is no part of it: Scout, Add's "already on the card" and Scout's tools see the Japanese card as they always did. */
