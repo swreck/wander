@@ -8,7 +8,7 @@ import { useState, useEffect, Fragment } from "react";
 import { api } from "../lib/api";
 import { useToast } from "../contexts/ToastContext";
 import { guideData, type TripGuideData } from "../lib/guideData";
-import { deadlineOver, deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson } from "../lib/guideDisplay";
+import { deadlineOver, deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson, rowToOpen } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import { sourcesData, railAudience, beforeTravelSteps, sourceWordsFor, type OtherSource } from "../lib/sources";
 import { checklistTitle } from "./RailSheet";
@@ -347,7 +347,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
     const named = i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`) : bookedWords(i, me);
     return (
       <li key={i.id} className={mine ? "bg-[#fff8ec] rounded-xl border border-[#e8c98f]" : "bg-white rounded-xl border border-[#e0d8cc]"}>
-        <button onClick={() => onNavigate?.(`/day/${(i.date || "").slice(0, 10)}#item-${i.id}`)}
+        <button onClick={() => { const t = rowToOpen(i, guide?.items || []); onNavigate?.(`/day/${(t.date || "").slice(0, 10)}#item-${t.id}`); }}
           className="w-full text-left p-3.5 pb-2">
           <div className="text-sm text-[#3a3128]"><span className={mine ? "text-[#8a5a1a]" : "text-[#6b5d4a]"}>{deadlineWhen(i, todayYmd)}</span> · {i.title}</div>
           {/* Whose it is: the people it names, else whose name the booking is under (round 10) */}
@@ -559,7 +559,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                 <ul>
                   {myQuietDeadlines.map((i) => (
                     <li key={i.id}>
-                      <button onClick={() => onNavigate?.(`/day/${(i.date || "").slice(0, 10)}#item-${i.id}`)}
+                      <button onClick={() => { const t = rowToOpen(i, guide?.items || []); onNavigate?.(`/day/${(t.date || "").slice(0, 10)}#item-${t.id}`); }}
                         className="w-full text-left min-h-[44px] py-1 text-sm text-[#514636]">
                         <span className="text-[#6b5d4a]">{deadlineWhen(i, todayYmd)}</span> · {i.title} ›
                       </button>

@@ -39,7 +39,7 @@ import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight,
-  deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, leaveForAirport, minutesToClock,
+  deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
@@ -504,7 +504,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           const passed = deadlineOver(i, tz);
           return (
             <li key={i.id}>
-              <button onClick={() => openDay(ymd(i.date), i.id)} className="w-full text-left py-1.5 min-h-[44px]">
+              <button onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left py-1.5 min-h-[44px]">
                 <span className={`block text-sm ${passed ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
                   {/* Under "Just passed" the heading says it once (round 9: "JUST PASSED / Passed · …") */}
                   {passed && title !== "Deadlines coming up" && title !== "Deadlines in the next few days" ? null : <><span className="text-[#8a5a1a]">{passed ? "Passed" : deadlineWhen(i, today)}</span> · </>}{i.title}
@@ -1181,18 +1181,20 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               // (the time left out because the deadline's own words say it — "Until 11:59 PM Japan time" — words Home
               // doesn't show: then those words; verify9/10, Ken's "Last day" said no time while Julie's did)
               const time = deadlineTimeWords(i, tz) || (i.detail || "").match(/^Until [^\n]+/m)?.[0] || null;
+              const opensAt = isOpening(i) ? openingAt(i, tz) : null;
+              const openNow = !!opensAt && opensAt.getTime() <= Date.now();
               return (
                 <li key={i.id} className="flex gap-3 py-1.5">
                   {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
                       "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
-                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
+                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open now" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
                   <span className={`flex-1 min-w-0 text-sm leading-snug ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
                     {i.title}
                     <span className="block text-xs text-[#6b5d4a] mt-0.5 no-underline">
                       {/* Whose booking, when no one's name is on it (round 10: Andy, just landed, was told "Today is the
                           last day" to reconfirm Larisa's dinner) */}
                       {/* (charges that have started: whose name it's booked under, never anyone's "to do" — re-audit 2) */}
-                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now — nothing to do; it stays booked" : `Ended ${time || "today"}`) : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
+                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now — nothing to do; it stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
                       {over && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && `. ${cantTell}`}
                       {!over && isFreeCancel(i) && <span className="block">{FREE_CANCEL_WORDS}</span>}
                     </span>

@@ -27,6 +27,10 @@ export interface GuideItem {
   source: string;
   /** A deadline that can be done over several days: its first day (YYYY-MM-DD) */
   windowStart?: string | null;
+  /** An opening (E1): the clock time on windowStart, "HH:MM" on the row's own timeZone. A row with it opens at that moment; its date is the day of the thing itself */
+  windowStartTime?: string | null;
+  /** Where the row came from ("plan:leg:x" for a plan's line; an opening's ends ":opens") */
+  sourceRef?: string | null;
   /** A day-plan block's time exactly as she wrote it ("~8:30–9:15", "Morning") */
   timeText?: string | null;
   /** Her order within the reading — a day plan is shown in this order, not re-sorted by clock */

@@ -372,7 +372,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     for (const i of items.filter((x) => x.kind === "deadline" && x.date)) {
       const last = ymd(i.date);
       // (a plan trip: a deadline is on the clock of the day it falls on; a Guide trip's are all the trip's)
-      const zone = plan ? zoneFor(days.find((d) => ymd(d.date) === last)?.city.timeZone, trip.timeZone) : tripClock;
+      // (E1: a row that names its own clock is on it — a hotel's free cancellation is on the hotel's clock, wherever the day falls)
+      const zone = i.timeZone || (plan ? zoneFor(days.find((d) => ymd(d.date) === last)?.city.timeZone, trip.timeZone) : tripClock);
       // Its own time: the time field, else a time in its words ("…free cancellation ends 3:00 PM Kyoto
       // time"), as the screens read it — else the end of the day. (A bare end-of-day once told Scout
       // the Four Seasons cutoff was 11:59 PM when her booking says 3:00 PM.)
@@ -380,7 +381,10 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       const saidMin = said ? ((Number(said[1]) % 12) + (/pm/i.test(said[3]) ? 12 : 0)) * 60 + Number(said[2] || 0) : null;
       const timeMin = i.time ? Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)) : saidMin;
       const end = zonedMoment(last, timeMin ?? 23 * 60 + 59, zone);
-      const start = i.windowStart ? zonedMoment(i.windowStart, 0, zone) : null;
+      // (E1: an OPENING has a clock time on its first day, windowStartTime; its date is the day of the thing itself)
+      const openMin = i.windowStart && i.windowStartTime ? toMin(i.windowStartTime) : null;
+      const openAt = openMin !== null ? zonedMoment(i.windowStart!, openMin, zone) : null;
+      const start = i.windowStart ? zonedMoment(i.windowStart, openMin ?? 0, zone) : null;
       // A date when charges START closes the free window as that day begins (Oct 4 copy: "La Table … (Oct 17): free
       // cancellation ends — 60% charge from this date" on Oct 10 read "OPEN NOW — last chance Oct 10" — so Scout would
       // have told Larisa she could still cancel free on the 10th; the policy charges 60% from that day)
@@ -398,6 +402,10 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
           : `OPEN NOW — free through the end of ${dayBefore.toISOString().slice(0, 10)} ${plan ? `(${zoneWords(zone)})` : zone === "Asia/Tokyo" ? "in Japan" : `(${zone})`}; charges start ${last}${phoneWords(chargesStart, zone)}`
         : opts.now > end
         ? "PASSED — it's over; say so gently"
+        : openAt && opts.now < openAt
+        ? `NOT OPEN YET — it opens ${i.windowStart} at ${clockOf(openMin!)} ${zoneWords(zone)}${phoneWords(openAt, zone)}; it is for ${last}`
+        : openAt
+        ? `OPEN NOW — it opened ${i.windowStart} at ${clockOf(openMin!)} ${zoneWords(zone)}; it is for ${last}; the plan gives no last day to do it, so never state one`
         : start && opts.now < start
         ? `NOT OPEN YET — it can be done from ${i.windowStart} through ${last}`
         : timeMin !== null
