@@ -1709,6 +1709,8 @@ waits up to 4 seconds, then says "Still getting the train times from the rail sh
   photographer credited (Oct 15; Ken: "Do it… the look was beautiful"). It carries the day's quiet facts: the forecast
   lines (§6), "With Backroads · day N of 8" on a Backroads day, and **Send this day ›**. Until the photo is ready, or
   with no signal, the band is plain; its height never changes. Tapping the city's name brings back the arrival photo.
+  A browser that refuses to decode the photo ahead of drawing it gets the photo as soon as it has loaded (Dec 2 2026;
+  before, the band stayed plain until the day was opened again).
 - **Her Kyoto map, one day at a time** (Oct 15). On each Kyoto day, just under the band, her illustrated Kyoto map's
   panel for that date, shown whole: a tall panel at most 340 pt, over a soft blur of itself, so the day's summary still
   starts on the first screen. Under it: "Larisa's map · tap to see all five days" ("Your map" to Larisa). A tap opens her

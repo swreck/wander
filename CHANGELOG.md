@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — A day's city photo no longer stays off when the browser refuses to decode it
+
+On the day screen, the city's photo across the top (and the first-time arrival photo) was drawn only after the browser
+decoded it ahead of time. A browser can refuse that for a picture it has in hand, and the band then stayed plain until
+the day was opened again. Now a refusal waits for the picture's own load and draws it. A picture that is missing still
+leaves the band plain. SPEC §3.1 (the city band). `pictureReady` in frontend/src/components/CityArrival.tsx.
+Not yet on production: it rides with the next deploy.
+
 ## 2026-12-02 (Wednesday, at home) — Batch 127: a deadline on its own clock, and the moment a train can be booked
 
 A hotel's free cancellation ends on the hotel's clock, and a train's seats go on sale on Japan's. Shown on the day's
