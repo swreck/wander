@@ -77,3 +77,13 @@ because it's not a dependency graph — it's meaning. Look anyway.
   thing itself.
 - Speak to the person: Larisa sees "your Guide", Ken sees "your rail sheet"; Wander's own lines never talk about
   them in the third person.
+
+### The phrase card (moved here word for word from CLAUDE.md §6 on Dec 2 2026)
+- Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
+  not use kanji. But in this case (and possibly future ones) the purpose is finding something on a Japanese device."
+  And: "title is Toilet flush ( in English) because that is what an English speaker scans for. Then my line. Use that
+  approach if I add anything else like this. That should be obvious to you!"
+  A line to show a Japanese reader has "Show large", and its small English says what the Japanese says. Ken (Oct 14):
+  "make sure the small type English always makes it clear to the user what they are giving to the Japanese reader".
+  Removing a phrase asks "Just your card, or everyone's?" Ken (Oct 14): "yes, good suggestion. But ensure just your
+  card is default. I don't want Larisa or Julie to accidentally remove for andy!"

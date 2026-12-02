@@ -239,7 +239,7 @@ function sameStay(place: string, stay: string): boolean {
   return words(stay).some((x) => w.has(x));
 }
 
-const NO_DAY_PLACES: Record<string, { query: string; line: string; note?: string }> = {};
+const NO_DAY_PLACES: Record<string, { query: string; line: string; note?: string; first?: boolean }> = {};
 const NO_DAY_MOMENTS: Moment[] = [];
 
 /** A line's own place photo on a day without her detailed plan — a booking, a meal, a hotel — found as Play finds it, and
@@ -258,9 +258,44 @@ function ItemPhoto({ tripId, cityId, query, line, title, time, momentKey }: { tr
   if (!hit) return null;
   return (
     <>
-      <MomentPhoto hit={hit} title={title} onOpen={() => { if (day && momentKey && day.rowHit(momentKey)) day.open(momentKey); else setOpen(true); }} />
+      <MomentPhoto hit={hit} title={title} onOpen={() => { if (day && momentKey && day.rowPhoto(momentKey)) day.open(momentKey); else setOpen(true); }} />
       <AboutPlaceButton id={hit.id} title={title} />
       {open && <PlaceGallery hit={hit} title={title} time={time} map={null} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The night card's top (Dec 2 2026, Ken: "If I'm checking out a hotel, I want a small photo there so I can find out what it
+ *  looks like, so I know what I'm looking for."): the stay's name and facts (children), "About this place" under them, and
+ *  the hotel's photo as a 56 px thumb at the card's right, opening that hotel's own photos. `thumb` false (a day whose
+ *  check-in row already shows it) leaves the thumb out and keeps "About this place". Nothing extra when no photo is checked. */
+function StayTop({ tripId, cityId, query, line, name, thumb, children }: { tripId: string; cityId: string | null; query: string; line: string; name: string; thumb: boolean; children: ReactNode }) {
+  const ask = useMemo(() => [{ query, line }], [query, line]);
+  const [hit, setHit] = useState<PlaceHit | null>(() => keptPlacePhotos(ask)[query] ?? null);
+  const [open, setOpen] = useState(false);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    let live = true;
+    lookUpPlacePhotos(tripId, cityId, ask).then((h) => { if (live) setHit(h[query] ?? null); }).catch(() => { /* drawn without */ });
+    return () => { live = false; };
+  }, [tripId, cityId, ask, query]);
+  if (!hit) return <>{children}</>;
+  const showThumb = thumb && !gone && hit.photos.length > 0;
+  return (
+    <>
+      <div className="flex items-start gap-3">
+        <div className="flex-1 min-w-0">
+          {children}
+          <AboutPlaceButton id={hit.id} title={name} />
+        </div>
+        {showThumb && (
+          <button type="button" data-night-photo aria-label={`Photos of ${name}`} onClick={() => setOpen(true)}
+            className="w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-[#efe8dc]">
+            <img src={placePhotoUrl(hit, 0, true)} alt="" loading="lazy" onError={() => setGone(true)} className="w-full h-full object-cover" />
+          </button>
+        )}
+      </div>
+      {open && <PlaceGallery hit={hit} title={name} time={null} map={null} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -347,7 +382,7 @@ function DayPlay({ tripId, cityId, date, moments: built, places, heading, outlin
   stops?: { ids: string[]; head: string } | null;
   /** what to look up for a moment's photo, by moment id ({ query, line } as the plan's photos are found; `note` says what
    *  the photo is when it's an example, shown only with the photo) */
-  places: Record<string, { query: string; line: string; note?: string }>;
+  places: Record<string, { query: string; line: string; note?: string; first?: boolean }>;
   heading: string; playWords: string; cover: PlayCover; nowAt: number | null;
   /** on a Backroads day, what their itinerary holds, in a line — the ride and the stops weren't on the day's page at all,
    *  only inside Play ("If I'd only scrolled the day page I'd think Sunday was a bus day" — user-andy4) */
@@ -1972,7 +2007,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // own lines where they are those moments (the 8:30 meeting, her dinner, the check-out); any other day is her lines in
   // the list's order. A time only where she gives one — Backroads gives lengths, never start times.
   const dayPlay = (() => {
-    const places: Record<string, { query: string; line: string; note?: string }> = {};
+    const places: Record<string, { query: string; line: string; note?: string; first?: boolean }> = {};
     if (planBlocks.length) return { moments: [] as Moment[], places, stops: [] as string[], notes: [] as string[] };
     const hm = (t: string | null | undefined) => (t && /^\d{2}:\d{2}/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
     const firstSentence = (t: string) => (t.replace(/^…/, "").match(/^.*?[.!?](?=\s|$)/)?.[0] || t).trim();
@@ -2064,11 +2099,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
-      // (a line the plan names a place for is asked by those words, and still sends the line itself so the same check decides:
-      // "Early shuttle to Angkor Wat; guided walk" is a ride by its kind and a visit by the plan's word; Dec 1 2026)
+      // (a line the plan names a place for is asked by those words, the same words as its line: every row naming that place,
+      // on any day, is then one kept place with one check; Dec 2 2026. A check-in or check-out row is `first`: it shows the
+      // place's photo 0, other rows of the place the next ones; the flag is not sent to the server nor kept)
       if (i.photoPlace || ["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)) {
         const q = i.photoPlace || i.title.replace(/^(Check (in|out)) · /, "").trim();
-        places[id] = { query: q, line: i.title };
+        places[id] = { query: q, line: i.photoPlace || i.title, ...(i.kind === "checkin" || i.kind === "checkout" ? { first: true } : {}) };
       }
       return { ...base, id, title: itemTitle(i, stays, date), time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
         note: detail[0] && detail[0].length <= 140 ? detail[0] : null, full: detail.join("\n") || null, info: [] };
@@ -3279,20 +3315,27 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                           <p className="text-xs text-[#514636] mt-1">{/^everyone$/i.test(a.who) ? "Everyone" : a.who}</p>
                         </li>
                       ))}
-                      {night.stays.map(({ stay: s, who }) => (
+                      {night.stays.map(({ stay: s, who }) => {
+                        const top = (
+                          <>
+                            <p className="text-[15px] text-[#3a3128]">{s.name}</p>
+                            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
+                              {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
+                              {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
+                              {s.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(s.confirmationNumber)}</span>}
+                            </div>
+                          </>
+                        );
+                        return (
                         <li key={s.id} className="bg-white rounded-xl border border-[#e0d8cc] p-3">
-                          <p className="text-[15px] text-[#3a3128]">{s.name}</p>
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
-                            {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
-                            {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
-                            {s.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(s.confirmationNumber)}</span>}
-                          </div>
-                          {/* (where they sleep, as it looks — on a travel day the one place photo the day has; Ken, Oct 17:
-                              "Why aren't there pictures on the day?") */}
-                          {/* (only on a day without her detailed plan — on one with it, the hotel's own line may show it already) */}
-                          {/* (…nor when Backroads' own stops that day are the hotel — the Ritz showed twice, one under the
-                              other; fresh photo check, Oct 17) */}
-                          {tripId && !planBlocks.length && !(docDay?.moments || []).some((m) => !!m.place && sameStay(m.place, s.name)) && <ItemPhoto tripId={tripId} cityId={s.cityId ?? null} query={stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId))} line={`Tonight's hotel: ${s.name}`} title={s.name} time={null} />}
+                          {/* (where they sleep, as it looks: a 56 px photo at the card's right, no 16:9 box — Ken, Dec 2 2026: "If
+                              I'm checking out a hotel, I want a small photo there so I can find out what it looks like". Kept to a
+                              day without her detailed plan, and not when Backroads' own stops that day are the hotel (the Ritz
+                              showed twice, Oct 17); and the thumb not on a day whose check-in row names this stay and shows it) */}
+                          {tripId && !planBlocks.length && !(docDay?.moments || []).some((m) => !!m.place && sameStay(m.place, s.name))
+                            ? <StayTop tripId={tripId} cityId={s.cityId ?? null} query={stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId))} line={`Tonight's hotel: ${s.name}`} name={s.name}
+                                thumb={!dayItems.some((x) => x.kind === "checkin" && sameStay(x.title, s.name))}>{top}</StayTop>
+                            : top}
                           {date < today
                             ? <a href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">
                                 {s.address ? <><KeepPostal text={s.address} /> ↗</> : "Maps ↗"}
@@ -3303,7 +3346,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                                 <GetThere href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} name={s.name} mapOnly={!!notThere} />
                               </>}
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   </>
                 )}
@@ -3577,12 +3621,14 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
         : [windowWords, time].filter(Boolean).join(" · ")) : null;
     const leaveBy = earlyCheckout && !split ? leaveBeforeCheckout(i, day) : null;
     const inJapan = departureInTripZone(i, tripZone);
-    // The place's checked photo at the row's right end (Dec 1 2026, Beauty 2): a meal, a stop, a tour, or a line the plan names
-    // a place for — never a check-in or check-out (the hotel's photo is in "The night of…"). A button of its own beside the
-    // row's, never inside it. Only when the day's gallery has the moment; a photo that won't load takes its box away.
+    // The place's checked photo at the row's right end (Dec 2 2026, Ken: "If I'm checking out a hotel, I want a small photo
+    // there so I can find out what it looks like… The same is true of any of the events in the itinerary."): a meal, a stop,
+    // a tour, a check-in, a check-out, or a line the plan names a place for. The photo is the one the day gives this row
+    // (a check row its place's first; other rows of the place the next ones). A button of its own beside the row's, never
+    // inside it; it opens the day's gallery at that photo. A photo that won't load takes its box away.
     const rowKey = `line-${i.id}`;
-    const thumbHit = !nested && !thumbGone && i.kind !== "checkin" && i.kind !== "checkout" && (["meal", "stop", "tour"].includes(i.kind) || !!i.photoPlace)
-      ? dayShared?.rowHit(rowKey) ?? null : null;
+    const thumbPhoto = !nested && !thumbGone && (["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind) || !!i.photoPlace)
+      ? dayShared?.rowPhoto(rowKey) ?? null : null;
     const rowBtn = (
         <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
@@ -3620,7 +3666,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     return (
       // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
       <Box id={`item-${i.id}`} className={`scroll-mt-24 ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
-        {thumbHit ? (
+        {thumbPhoto ? (
           // (the words sit level with the photo's middle: a one-line row read top-heavy beside a 56 px photo. The strip above
           // and below the words still opens the row)
           <div className="flex items-center">
@@ -3628,7 +3674,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             <button type="button" data-row-photo aria-label={`Photos of ${itemTitle(i, stays, date)}`}
               onClick={(e) => { e.stopPropagation(); dayShared?.open(rowKey); }}
               className="w-14 h-14 shrink-0 rounded-xl overflow-hidden mr-3 my-2 self-center bg-[#efe8dc]">
-              <img src={placePhotoUrl(thumbHit, 0, true)} alt="" loading="lazy" onError={() => setThumbGone(true)} className="w-full h-full object-cover" />
+              <img src={placePhotoUrl(thumbPhoto.hit, thumbPhoto.n, true)} alt="" loading="lazy" onError={() => setThumbGone(true)} className="w-full h-full object-cover" />
             </button>
           </div>
         ) : rowBtn}

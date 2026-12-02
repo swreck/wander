@@ -117,14 +117,7 @@ read it before writing or auditing words people see.
   for me". Ken (Oct 8): "I like notes function. It will become source info for an ai assisted summary later. I'm sure I
   want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
 - Invitations live inside Wander. Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away."
-- Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
-  not use kanji. But in this case (and possibly future ones) the purpose is finding something on a Japanese device."
-  And: "title is Toilet flush ( in English) because that is what an English speaker scans for. Then my line. Use that
-  approach if I add anything else like this. That should be obvious to you!"
-  A line to show a Japanese reader has "Show large", and its small English says what the Japanese says. Ken (Oct 14):
-  "make sure the small type English always makes it clear to the user what they are giving to the Japanese reader".
-  Removing a phrase asks "Just your card, or everyone's?" Ken (Oct 14): "yes, good suggestion. But ensure just your
-  card is default. I don't want Larisa or Julie to accidentally remove for andy!"
+- Phrase card (Ken, Oct 14): rules/tone.md, "The phrase card". Read it before changing the card or its words.
 - Place photos. Ken (Oct 17), on Robuchon with none: "I would expect four to six pictures of the restaurant and food."
   Then: "Add to my documentation agreement with your plan that would then apply to the Robichon restaurant as well as
   the rest of Wander." (Claude) Each photo shown is checked; best first. Ken (Nov 16, Larisa's report): "larisa loved
@@ -162,13 +155,30 @@ me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.
 
 ## 8. Docs
 
-- SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
-  when I listed it as a choice: "yes. Always! Should not need my approval!" (Claude) Kept current every batch.
-- After any behaviour change, a dated entry at the TOP of CHANGELOG.md: what changed, where in the UI, which SPEC
-  sections. Never rewrite old entries.
+- SPEC.md and CHANGELOG.md are brought current every batch: rules/deploy-and-tests.md, "Docs, every batch".
 - Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now only for
   Wander's own additions. When a UI action changes Wander-owned data, Scout gets a matching
   tool (definition, executeTool case, numbered prompt rule), and the reverse. Never for Guide-derived data.
   Ken (Oct 13), on Scout arranging the phrase card in words: "Good job ensuring scout can reorder like a user. that is
   big picture thinking. Keep it." Ken (Oct 16), on receipts kept by Scout: "Good disciple ensuring scout can do any
   function".
+
+## 9. Cost: working inside Ken's plan (Ken, Dec 2 2026, his message whole)
+
+"Cost check from Ken, 2026-12-02. Read all of this before your next action.
+
+What happened: my Claude plan's weekly limit ran out, and Claude Code then charged usage credits at API prices: $205.78 so far this month. Measured from the session records on this Mac, this Wander session was the largest user in the last 24 hours: 1,566 model calls on Fable, each re-reading about 120,000 tokens of conversation, plus 22 helper agents (19 Sonnet, 3 Opus). I used a free reset today, so the week reads 0% again. I want the work to continue inside my plan, not on credits.
+
+How to work from now on:
+1. Clear often. A long conversation makes every call expensive. At every natural stopping point, bring the handoff up to date and commit, then tell me "Safe to clear now" and give me the one paste I use after clearing. Never let a compaction stand in for a clear.
+2. No helper agents without my yes. Before starting any, tell me how many, which model, why, and roughly what share of my weekly allowance. Use Sonnet for mechanical work only after it has passed a trial whose answer you know. Use Opus or Fable only for judgment.
+3. Read less. Search files and read only the lines you need. Never open large files or logs whole, and never re-read what is already in this conversation.
+4. Take fewer, larger steps. Put a batch of edits and checks into one script instead of many small tool calls. Never wait by polling in a way that calls the model.
+5. Tests that use the app's own AI features charge my Console bill. Run them only when they are what you are testing, and tell me first.
+6. When I tell you the week is nearly used up, stop at the next clean point instead of carrying on into credits.
+
+Record this message word for word in the file where this project keeps my rulings, so it survives clearing.
+
+Your next reply, in five lines or fewer: what you are doing now, whether anything is running, how far you are from a clean stopping point, and whether it is safe to clear now. Then carry on under these rules."
+
+(Claude) [Overrides global: a fresh agent's check, and many-file work for an agent, wait for his yes.]

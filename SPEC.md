@@ -3079,6 +3079,14 @@ trip, or an item on one, refuses anyone not on that trip; a traveler's profile i
 A person's name comes from their account, so a renamed person is known by the new name at once. Saving one personal
 setting never replaces the others.
 
+**A reviewer account** (Dec 2 2026). Ken: "Please keep instinct out of the way, but do not hide its existence." An
+account that checks Wander for Ken can be on a trip without being one of its people. People shows it last, after anyone
+still invited, with "Ken's AI reviewer" where a person's sign-in status would be. It is in no other list of who is on
+the trip: the invitation page's "… are already here", who "Tell everyone" goes to (§7.7a), who has or hasn't tapped a
+message, a shared paper's card (§9.6), a maybe's "Seen by" (§8), a notice to a phone. A note written to it alone still
+reaches it. Scout doesn't name it among the people on the trip and says what it is when asked. It may do in Wander
+what a traveler may. The mark is the membership's role, "reviewer" (backend/src/services/reviewer.ts).
+
 ---
 
 ## 15. Offline and Updates
@@ -3163,13 +3171,22 @@ setting never replaces the others.
   when I see a photo, I'm likely to be able to swipe the photo to go through the photos that would have then become
   part of play the day, and there are 1-2 more photos on each page".
   - On the day screen a closed row whose stop has a checked photo shows it at the row's right end, 56 pt square. A meal,
-    a stop, a tour, or a line the plan names a place for (§22.2). Never a check-in or check-out: the hotel's photo
-    stays with the night. A place shows once, on its first line. With no photo the row is as it was, with no space
-    held. The photo is its own button ("Photos of …"); the row's words still open the row.
-  - A tap on a row's photo, or on an opened row's large photo, opens the day's photos full screen at that stop's
-    first photo. Swiping past a place's last photo goes on to the next stop's. The count runs over the whole day
-    ("4 of 11"). Under the photo: the photographer, the stop's time when it has one, the line's words, and Google's
-    name for the place when it differs, with Maps.
+    a stop, a tour, a check-in, a check-out, or a line the plan names a place for (§22.2). With no photo the row is as
+    it was, with no space held. The photo is its own button ("Photos of …"); the row's words still open the row.
+  - **Which photo a row shows** (Dec 2 2026). Ken: "If I'm checking out a hotel, I want a small photo there so I can
+    find out what it looks like, so I know what I'm looking for… The same is true of any of the events in the
+    itinerary." A check-in or check-out row shows the hotel's best photo. Other rows of the same place that day take its
+    next photos, so no picture is on a page twice. A row that only carries people to a place whose own row follows (an
+    airport shuttle, a flight, a train) has none. A hotel shows once a day unless a row sends people to a named part of
+    it.
+  - **The night's card** (§3.5; Dec 2 2026) no longer holds a large photo. It keeps every fact. On a night no check-in
+    row that day names the stay, the hotel's photo is the same 56 pt square at the card's right and opens that
+    hotel's photos.
+  - A tap on a row's photo opens the day's photos full screen at that very photo, under that row's own words and
+    time. A tap on an opened row's large photo opens them at that stop. Swiping past a place's last photo goes on to
+    the next stop's. Under the photo, one dot for each photo of the stop in view, the current one solid, and none for
+    a single photo (a screen reader still hears "Photo 2 of 6"). Then the photographer, the stop's time when it has
+    one, the line's words, and Google's name for the place when it says something the line doesn't, with Maps.
   - **▶ Play the day**, a white button under those words, closes the photos and opens Play (§3.7) on that stop.
     Closing Play lands on the day. The button shows only on a day that has Play. Done, the phone's Back and a swipe
     down close the photos and leave the day where it was.

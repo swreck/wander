@@ -319,7 +319,7 @@ router.get("/join/:token", async (req, res) => {
     include: {
       trip: {
         include: {
-          tripMembers: { include: { traveler: true } },
+          tripMembers: { include: { traveler: true }, orderBy: { joinedAt: "asc" } },
           tripInvites: true,
         },
       },
@@ -332,7 +332,8 @@ router.get("/join/:token", async (req, res) => {
       return;
     }
     const trip = personalInvite.trip;
-    const members = trip.tripMembers.map((m) => m.traveler.displayName);
+    // ("… are already here": the people, in the order they joined; a reviewer account is on People only, services/reviewer.ts)
+    const members = trip.tripMembers.filter((m) => m.role !== "reviewer").map((m) => m.traveler.displayName);
     // Count cities and experiences for the trip snapshot
     const [cityCount, experienceCount, firstCity] = await Promise.all([
       prisma.city.count({ where: { tripId: trip.id, hidden: false } }),

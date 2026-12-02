@@ -8,6 +8,7 @@
  * — `until`, set by Scout). The sender and the trip's first member can take one back — hidden, never deleted.
  */
 import prisma from "./db.js";
+import { REVIEWER, isReviewer } from "./reviewer.js";
 
 export const KEEP_MS = 3 * 86_400_000;
 const MAX_CHARS = 600;
@@ -88,20 +89,23 @@ export async function afterDoing(tripId: string, person: { travelerId?: string |
   for (const n of ONE_TIME_NOTES) if (n.after === what && n.who.toLowerCase() === first) await noteFromScoutOnce(tripId, person.travelerId, n.key, n.text);
 }
 
-/** Everyone on the trip but the sender, by first name — who it goes to */
+/** Everyone on the trip but the sender, by first name — who it goes to. Never a reviewer account (services/reviewer.ts). */
 export async function othersOn(tripId: string, me: string): Promise<{ id: string; name: string }[]> {
-  const members = await prisma.tripMember.findMany({ where: { tripId, travelerId: { not: me } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
+  const members = await prisma.tripMember.findMany({ where: { tripId, travelerId: { not: me }, role: { not: REVIEWER } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
   return members.map((m) => ({ id: m.travelerId, name: m.traveler.displayName }));
 }
 
 /** What this person should see now, on any of their trips: not theirs, not taken back, not Got it, and a Remind me an
  *  hour old or more. Oldest first. */
 export async function pendingFor(travelerId: string, now = Date.now()) {
-  const trips = (await prisma.tripMember.findMany({ where: { travelerId }, select: { tripId: true } })).map((m) => m.tripId);
+  const mine = await prisma.tripMember.findMany({ where: { travelerId }, select: { tripId: true, role: true } });
+  const trips = mine.map((m) => m.tripId);
   if (!trips.length) return [];
+  // (on a trip where this account is a reviewer, a message to everyone isn't for it; a note to it alone is)
+  const reviewing = mine.filter(isReviewer).map((m) => m.tripId);
   const alerts = await prisma.tripAlert.findMany({
     // (everyone's but their own, or a note to them alone)
-    where: { tripId: { in: trips }, withdrawnAt: null, createdAt: { gt: new Date(now - KEEP_MS) }, OR: [{ toId: null, fromId: { not: travelerId } }, { toId: travelerId }] },
+    where: { tripId: { in: trips }, withdrawnAt: null, createdAt: { gt: new Date(now - KEEP_MS) }, OR: [{ toId: null, fromId: { not: travelerId }, tripId: { notIn: reviewing } }, { toId: travelerId }] },
     include: { seen: { where: { travelerId } } }, orderBy: { createdAt: "asc" },
   });
   const waiting = alerts.filter((a) => live(a, now))
@@ -145,13 +149,16 @@ async function firstMember(tripId: string): Promise<string | null> {
 export async function sentOn(tripId: string, travelerId: string) {
   const all = (await firstMember(tripId)) === travelerId;
   const alerts = await prisma.tripAlert.findMany({ where: { tripId, toId: null, ...(all ? {} : { fromId: travelerId }) }, include: { seen: true }, orderBy: { createdAt: "desc" }, take: 20 });
-  const people = await prisma.tripMember.findMany({ where: { tripId }, select: { travelerId: true, traveler: { select: { displayName: true } } } });
+  const members = await prisma.tripMember.findMany({ where: { tripId }, select: { travelerId: true, role: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
+  // (a reviewer account is in none of the three lists, tapped or not: the message was never for it)
+  const reviewers = new Set(members.filter(isReviewer).map((m) => m.travelerId));
+  const people = members.filter((m) => !isReviewer(m));
   const name = (id: string) => people.find((p) => p.travelerId === id)?.traveler.displayName || "someone";
   return alerts.map((a) => ({
     id: a.id, from: a.fromName, text: a.text, sent: a.createdAt.toISOString(), ...(a.withdrawnAt ? { takenBack: a.withdrawnAt.toISOString() } : {}),
     ...(a.until ? { until: a.until.toISOString() } : {}), stillShowing: live(a),
-    gotIt: a.seen.filter((s) => s.state === "got").map((s) => name(s.travelerId)),
-    remindLater: a.seen.filter((s) => s.state === "later").map((s) => name(s.travelerId)),
+    gotIt: a.seen.filter((s) => s.state === "got" && !reviewers.has(s.travelerId)).map((s) => name(s.travelerId)),
+    remindLater: a.seen.filter((s) => s.state === "later" && !reviewers.has(s.travelerId)).map((s) => name(s.travelerId)),
     // (Wander knows only who tapped: someone who saw it and tapped nothing is here too)
     noTapYet: people.filter((p) => p.travelerId !== a.fromId && !a.seen.some((s) => s.travelerId === p.travelerId)).map((p) => p.traveler.displayName),
   }));

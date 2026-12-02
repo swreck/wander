@@ -87,9 +87,11 @@ export async function ownDays(tripId: string, travelerId: string): Promise<OwnDa
 export async function pushAllowed(travelerId: string, tripId: string, at = new Date()): Promise<boolean> {
   const m = await prisma.tripMember.findUnique({
     where: { tripId_travelerId: { tripId, travelerId } },
-    select: { trip: { select: { timeZone: true } } },
+    select: { role: true, trip: { select: { timeZone: true } } },
   }).catch(() => null);
   if (!m) return true;
+  // (a reviewer account is sent no notice about the trip: services/reviewer.ts)
+  if (m.role === "reviewer") return false;
   const days = await ownDays(tripId, travelerId);
   return onDays(days, dayIn(m.trip.timeZone || "Asia/Tokyo", at));
 }
