@@ -7,7 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
-import { cardOrder, countryOfLine, glanceParts, headlineParts, orderToSave, wordPieces, LANG_OF } from "../lib/phraseOrder";
+import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 
@@ -504,7 +504,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     ...added.filter((p) => countryOfLine(p) === activeCountry).map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt, headline: p.headline })),
   ];
   const byKey = new Map(allRows.map((r) => [r.key, r]));
-  // (a line with a headline, an allergy to show a server, is first until this person moves it — lib/phraseOrder)
+  // (a line with a headline, an allergy to show a server, is where any added line is; the server's copy of the order
+  // of the person it is for has it first — lib/phraseOrder)
   const orderNow = cardOrder(allRows, mine.order);
   const lang = LANG_OF[activeCountry] || undefined;
   const shown = orderNow.filter((k) => !mine.hidden.includes(k) && !byKey.get(k)!.offForAll).map((k) => byKey.get(k)!);
@@ -761,21 +762,20 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           {!adding && addNote && <p role="status" className="text-sm text-[#514636] py-1">{addNote}</p>}
           {!adding && shown.map((p, i) => (
             <div key={p.key} className="py-1.5">
-              {/* A line that must be understood at a glance (an allergy, to show a server): its title, its few words in
-                  the reader's language, and Show large as a button; all of it is on the screen Show large opens (Ken,
-                  Dec 1 2026: "We still need the way clear allergy alert") */}
-              <div data-must-see={p.headline ? "" : undefined} className={`flex items-center gap-1 ${p.headline ? "rounded-xl border border-[#ecc9c3] bg-[#fdf5f3] pl-3 pr-2" : ""}`}>
+              {/* A line that must be understood at a glance (an allergy, to show a server) is a row like any other here:
+                  its title, its few words in the reader's language on one line, and Show large, which draws all of it
+                  as a card (Ken, Dec 2 2026: "takes up too much vertical space, and it is distracting for it to be so
+                  different from the rest of the phrases") */}
+              <div data-must-see={p.headline ? "" : undefined} className="flex items-center gap-1">
                 {p.headline ? (
-                  <>
-                    <div className="flex-1 min-w-0 py-2">
-                      <div className="text-base font-medium text-[#3a3128]">{p.english}</div>
-                      <div lang={lang} className="text-sm font-semibold text-[#b3261e] whitespace-pre-line">{headlineParts(p.headline).glance}</div>
-                    </div>
+                  <div className="flex-1 min-w-0 py-1">
+                    <div className="text-base font-medium text-[#3a3128]">{p.english}</div>
+                    <div lang={lang} data-glance-line className="text-base text-[#3a3128] truncate">{rowCase(glanceLine(glanceParts(headlineParts(p.headline).glance).words))}</div>
                     {!editing && p.script && (
                       <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps, headline: p.headline, country: activeCountry })}
-                        className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#514636] text-white text-sm">Show large</button>
+                        className="min-h-[44px] -mb-2 text-sm text-[#514636] underline underline-offset-2">Show large</button>
                     )}
-                  </>
+                  </div>
                 ) : (
                 <div className="flex-1 min-w-0 py-1">
                   <div className="text-base font-medium text-[#3a3128]">{p.english}</div>

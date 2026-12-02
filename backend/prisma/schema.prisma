@@ -1012,8 +1012,12 @@ model TripPhrase {
   // language; none = a Japanese line, as every line was before Dec 2026. Scout's PHRASE CARD holds only those with none
   country   String?
   // for a line to show that must be understood at a glance (an allergy): its few words, and pictures, in the reader's
-  // language. Drawn first, large, on Show large; such a line is first on its country's card until a person moves it
+  // language. Drawn first, large, on Show large. In the card's list it is a row like any other
   headline  String?
+  // first names of the people whose own card has this line first until they move it themselves; for everyone else it
+  // is where any added line is (Ken, Dec 2 2026: "lower down on their list, but available, and only at the top of"
+  // one person's). Kept on the server: no phone is sent it (services/phrasePrefs phrasePrefsOf)
+  firstFor  String[] @default([]) @map("first_for")
   addedBy   String   @map("added_by")
   createdAt DateTime @default(now()) @map("created_at")
   // "Remove" by whoever added it or the trip's organizer: off everyone's card, never deleted; Put back undoes it

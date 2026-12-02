@@ -76,10 +76,20 @@ export function arranged(all: string[], prefs: PhrasePrefs): string[] {
 const KEY = /^(core:[a-z]+:[^\n]{1,80}|p:[\w-]{1,40})$/;
 const clean = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === "string" && KEY.test(k)))].slice(0, 300) : []);
 
+/** A person's order with the lines that are first for them (TripPhrase.firstFor holds their first name) put first,
+ *  when they have not placed those lines themselves. One they placed, anywhere, stays where they put it. */
+export function withFirstFor(order: string[], name: string, lines: { id: string; firstFor: string[] }[]): string[] {
+  const me = firstName(name);
+  const mine = !me ? [] : lines.filter((l) => l.firstFor.some((n) => firstName(n) === me)).map((l) => `p:${l.id}`).filter((k) => !order.includes(k));
+  return mine.length ? [...mine, ...order] : order;
+}
+
 export async function phrasePrefsOf(travelerId: string, tripId: string): Promise<PhrasePrefs> {
-  const t = await prisma.traveler.findUnique({ where: { id: travelerId }, select: { preferences: true } });
+  const t = await prisma.traveler.findUnique({ where: { id: travelerId }, select: { preferences: true, displayName: true } });
   const p = (((t?.preferences as any) || {}).phrases || {})[tripId] || {};
-  return { order: clean(p.order), hidden: clean(p.hidden) };
+  // (a line that is first for this person: Ken, Dec 2 2026, "only at the top of" one person's list)
+  const firsts = t ? await prisma.tripPhrase.findMany({ where: { tripId, removedAt: null, firstFor: { isEmpty: false } }, orderBy: { createdAt: "asc" }, select: { id: true, firstFor: true } }) : [];
+  return { order: withFirstFor(clean(p.order), t?.displayName || "", firsts), hidden: clean(p.hidden) };
 }
 
 export async function savePhrasePrefs(travelerId: string, tripId: string, next: { order?: unknown; hidden?: unknown }): Promise<PhrasePrefs> {

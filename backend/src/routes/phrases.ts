@@ -35,7 +35,9 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
   for (const p of phrases) {
     const may = isOrganizer || first(p.addedBy) === first(who.displayName);
     if (p.removedAt && !may) continue;
-    out.push({ ...p, mayRemoveForAll: may });
+    // (whose card has a line first stays on the server: it would put a name beside a health fact on every phone)
+    const { firstFor: _firstFor, ...line } = p;
+    out.push({ ...line, mayRemoveForAll: may });
   }
   res.json(out);
 });

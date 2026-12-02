@@ -1,7 +1,8 @@
 /**
  * A LINE WRITTEN FOR ONE COUNTRY'S CARD (Dec 2026). A trip through three countries carries a line to show a server in
- * each country's own language (an allergy), first on that country's card. Until now every added line was Japanese and
- * drawn on the Japanese card only.
+ * each country's own language (an allergy). Until now every added line was Japanese and drawn on the Japanese card
+ * only. Such a line is first on the card of the person it is for (TripPhrase.firstFor, kept on the server) and with the
+ * other added lines on everyone else's.
  *
  * What must hold:
  *  - the card that asks (?every=1) gets the line with its country and its headline; a card that doesn't ask (an older
@@ -20,7 +21,7 @@ process.env.JWT_SECRET = "test-secret-phrase-country";
 const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { executeTool } = await import("../src/routes/chat.js");
-const { cardPhrases, phrasePrefsOf } = await import("../src/services/phrasePrefs.js");
+const { cardPhrases, phrasePrefsOf, withFirstFor } = await import("../src/services/phrasePrefs.js");
 const prisma = new PrismaClient();
 
 let tripId = "", orgId = "", otherId = "", orgTok = "", otherTok = "", vi = "", km = "", ja = "";
@@ -123,9 +124,71 @@ describe("a line written for one country's card", () => {
     const at = (k: string) => order.indexOf(k);
     expect(at("core:vietnam:Hello")).toBeLessThan(at(`p:${vi}`));
     expect(at("core:japan:Thank you")).toBeLessThan(at(`p:${ja}`));
-    // (a line nobody placed is in nobody's order: the card draws it first)
+    // (a line nobody placed is in nobody's order: the card draws it with the other added lines, after the everyday ones)
     expect((await mine(orgTok)).order).not.toContain(`p:${vi}`);
     expect(order).not.toContain(`p:${km}`);
+  });
+
+  // Ken (Dec 2 2026): "It should be lower down on their list, but available, and only at the top of" one person's list
+  describe("a line that is first for one person", () => {
+    let a = "", b = "", gone = "";
+    const mk = async (english: string, country: string, firstFor: string[]) => (await prisma.tripPhrase.create({ data: {
+      tripId, english, romaji: "(made-up English)", script: "(made-up words)", headline: HEAD, country, firstFor, addedBy: "CLOrganizer" } })).id;
+    it("the rule itself: their first name, any case; a line they placed stays put; no name, no line", () => {
+      const lines = [{ id: "1", firstFor: ["Pat"] }, { id: "2", firstFor: ["sam", "PAT"] }, { id: "3", firstFor: [] }, { id: "4", firstFor: ["", "  "] }];
+      expect(withFirstFor(["core:japan:Hello"], "pat", lines)).toEqual(["p:1", "p:2", "core:japan:Hello"]);
+      expect(withFirstFor(["core:japan:Hello"], "Pat Hash", lines)).toEqual(["p:1", "p:2", "core:japan:Hello"]);
+      expect(withFirstFor(["core:japan:Hello", "p:1"], "Pat", lines)).toEqual(["p:2", "core:japan:Hello", "p:1"]);
+      expect(withFirstFor(["core:japan:Hello"], "Sam", lines)).toEqual(["p:2", "core:japan:Hello"]);
+      expect(withFirstFor(["core:japan:Hello"], "Patricia", lines)).toEqual(["core:japan:Hello"]);
+      expect(withFirstFor(["core:japan:Hello"], "", lines)).toEqual(["core:japan:Hello"]);
+      expect(withFirstFor([], "Pat", [])).toEqual([]);
+    });
+    it("it is first in that person's order and in nobody else's, and reading changes nothing", async () => {
+      await prisma.traveler.update({ where: { id: otherId }, data: { preferences: {} } });
+      a = await mk("Nut allergy", "vietnam", ["clother"]);
+      b = await mk("Nut allergy", "cambodia", ["CLOther"]);
+      expect((await mine(otherTok)).order).toEqual([`p:${a}`, `p:${b}`]);
+      expect((await mine(otherTok)).order).toEqual([`p:${a}`, `p:${b}`]);
+      expect((await mine(orgTok)).order).not.toContain(`p:${a}`);
+      // (nothing was saved by reading)
+      expect(JSON.stringify((await prisma.traveler.findUnique({ where: { id: otherId } }))!.preferences)).toBe("{}");
+    });
+    it("no phone is sent whose line it is: not the person's own, not the organizer's", async () => {
+      for (const tok of [otherTok, orgTok]) {
+        const r = await request(app).get(`/api/phrases/trip/${tripId}?every=1`).set("Authorization", `Bearer ${tok}`);
+        expect(r.body.length).toBeGreaterThan(3);
+        expect(JSON.stringify(r.body)).not.toMatch(/firstFor|first_for/i);
+        // (the two lines themselves, added by the organizer: the person's name is nowhere in what is sent)
+        const sent = (r.body as Line[]).filter((p) => p.id === a || p.id === b);
+        expect(sent).toHaveLength(2);
+        expect(JSON.stringify(sent)).not.toMatch(/clother/i);
+      }
+    });
+    it("they move it down: it stays where they put it; they take it off their card: it stays off", async () => {
+      await patch(otherTok, { order: ["core:vietnam:Hello", `p:${a}`] });
+      // (the Khmer one they never placed is still first)
+      expect((await mine(otherTok)).order).toEqual([`p:${b}`, "core:vietnam:Hello", `p:${a}`]);
+      await patch(otherTok, { hidden: [`p:${b}`] });
+      expect((await mine(otherTok)).hidden).toEqual([`p:${b}`]);
+    });
+    it("Scout moving another phrase keeps it; a line taken off everyone's card is first for nobody", async () => {
+      await prisma.traveler.update({ where: { id: otherId }, data: { preferences: {} } });
+      const r = await executeTool("arrange_my_phrases", { tripId, phrase: "Excuse me", action: "move_to_top" }, other());
+      expect(r.result.done).toBe(true);
+      const order = (await mine(otherTok)).order;
+      expect(order[0]).toBe("core:japan:Excuse me");
+      expect(order.indexOf(`p:${a}`)).toBeGreaterThan(0);
+      expect(order.indexOf(`p:${a}`)).toBeLessThan(order.indexOf("core:japan:Hello"));
+      await prisma.traveler.update({ where: { id: otherId }, data: { preferences: {} } });
+      gone = await mk("Egg allergy", "japan", ["CLOther"]);
+      expect((await mine(otherTok)).order).toContain(`p:${gone}`);
+      expect((await request(app).post(`/api/phrases/${gone}/remove`).set("Authorization", `Bearer ${orgTok}`).send({})).status).toBe(200);
+      expect((await mine(otherTok)).order).not.toContain(`p:${gone}`);
+      // (a trip id that is not theirs, or not there: an empty order, no error)
+      expect((await phrasePrefsOf(otherId, "no-such-trip")).order).toEqual([]);
+      expect((await phrasePrefsOf("no-such-person", tripId)).order).toEqual([]);
+    });
   });
 
   it("someone not on the trip gets none of it", async () => {
