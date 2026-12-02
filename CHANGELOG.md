@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 129: a reviewer account stays out of the way, and a photo on every row with a place
+
+**A reviewer account.** Ken: "Please keep instinct out of the way, but do not hide its existence." A membership whose
+role is "reviewer" stays on People, last, reading "Ken's AI reviewer". It is no longer on the invitation page's "… are
+already here", in who "Tell everyone" goes to, in who has or hasn't tapped a message, on a shared paper's card, in a
+maybe's "Seen by", or sent a notice. A note to it alone still reaches it. Scout is told what it is, in one sentence that
+exists only on a trip with such an account. The invitation page's names are now in the order people joined (they had no
+set order). SPEC §14.3. backend/src/services/reviewer.ts; routes/auth.ts, people.ts, maybes.ts; services/tripAlerts.ts,
+abroad.ts, guide/scoutContext.ts; frontend PeoplePage.tsx. Tests: backend/tests/reviewer-account.test.ts (14; 11 failed
+on the old code) and one in scout-plan-trip.test.ts.
+
+**Photos in the day's rows.** Ken (Dec 2): "If I'm checking out a hotel, I want a small photo there so I can find out
+what it looks like, so I know what I'm looking for… The same is true of any of the events in the itinerary." On the day
+screen a check-in and a check-out row now carry the hotel's photo; rows of one place take its different photos; a
+shuttle, flight or train row has none. The night's card loses its large photo and shows the hotel as the same small
+square on a night with no check-in row for it. A row's photo opens the day's photos at that very photo, and dots under
+the photo replace "4 of 11". SPEC §16. frontend DayPage.tsx (`StayTop`, `rowPhoto`), DayPlacePhotos.tsx,
+PlaceGallery.tsx, lib/rowPhotos.ts.
+
 ## 2026-12-02 (Wednesday, at home) — Scout is no longer told the plan's list of people is missing when it is in Wander
 
 On a trip built from a plan, the text Scout reads about the trip said "Wander does not hold the full list yet", beside

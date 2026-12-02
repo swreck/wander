@@ -17,6 +17,7 @@ import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
 import { normalizeCredentials } from "../services/passkeys.js";
+import { isReviewer, REVIEWER_LABEL } from "../services/reviewer.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -34,17 +35,21 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { id: true, displayName: true, webauthnCredentials: true, createdAt: true } } }, orderBy: { joinedAt: "asc" } }),
     prisma.tripInvite.findMany({ where: { tripId, claimedByTravelerId: null }, orderBy: { createdAt: "asc" } }),
   ]);
-  const people: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean }[] = members.map((m) => {
+  const joined: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean; label?: string }[] = members.map((m) => {
     const faceIdPhones = normalizeCredentials(m.traveler.webauthnCredentials).length;
     const status: Status = faceIdPhones > 0 ? "face-id" : "link";
-    return { travelerId: m.traveler.id, name: m.traveler.displayName, role: m.role, status, faceIdPhones, isMe: m.traveler.id === req.user?.travelerId };
+    return { travelerId: m.traveler.id, name: m.traveler.displayName, role: m.role, status, faceIdPhones, isMe: m.traveler.id === req.user?.travelerId,
+      ...(isReviewer(m) ? { label: REVIEWER_LABEL } : {}) };
   });
-  const memberNames = new Set(people.map((p) => p.name.toLowerCase()));
+  // (a reviewer account is kept, said for what it is, after the people and after anyone still invited: services/reviewer.ts)
+  const people = joined.filter((p) => !isReviewer(p));
+  const memberNames = new Set(joined.map((p) => p.name.toLowerCase()));
   const invited = Array.from(new Map(pending.filter((i) => !memberNames.has(i.expectedName.toLowerCase())).map((i) => [i.expectedName.toLowerCase(), i])).values());
   for (const i of invited) {
     const existing = await prisma.traveler.findFirst({ where: { displayName: { equals: i.expectedName, mode: "insensitive" } }, select: { id: true } });
     people.push({ travelerId: existing?.id || `invite:${i.id}`, name: i.expectedName, role: null as any, status: "not-yet", faceIdPhones: 0, isMe: false });
   }
+  people.push(...joined.filter((p) => isReviewer(p)));
   // (for a planner adding someone: the trip's list of people whose first name no member and no open link has yet)
   let notInvited: string[] = [];
   if (myRole === "planner") {

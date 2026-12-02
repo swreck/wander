@@ -21,6 +21,8 @@ interface Person {
   status: "face-id" | "link" | "not-yet";
   faceIdPhones: number;
   isMe: boolean;
+  /** an account that isn't a traveler: what it is, shown in place of how it signs in */
+  label?: string;
 }
 
 type MyTrip = Trip & { myRole?: string | null };
@@ -288,7 +290,7 @@ export default function PeoplePage() {
                         {p.name}{p.isMe && <span className="text-[#6b5d4a]"> (you)</span>}
                       </p>
                       <p className="text-xs text-[#6b5d4a] mt-0.5">
-                        {p.role === "planner" ? "Plans the trip · " : ""}{statusLine(p)}
+                        {p.label || `${p.role === "planner" ? "Plans the trip · " : ""}${statusLine(p)}`}
                       </p>
                     </div>
                     {canSend && (

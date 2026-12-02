@@ -16,11 +16,15 @@ import { placePhotoUrl, whyNoPhoto, type PlaceHit } from "../lib/placePhotos";
 import { lockScroll } from "../lib/scrollLock";
 
 export type GalleryStop = { hit: PlaceHit; title: string; time: string | null; map: string | null };
+/** A name with its accents, capitals and punctuation taken off, to tell whether two lines say the same name */
+const plainName = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || s.toLowerCase().trim(); // (a name in kana or kanji compares as written)
 
-export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, onPlay }: {
+export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, startPhoto = 0, onPlay }: {
   hit: PlaceHit; title: string; time: string | null; map: string | null; start?: number; onClose: () => void;
   /** the day's stops in order, each with its photos: this is then the day's gallery (hit, title, time and map are unused) */
   stops?: GalleryStop[]; startStop?: number;
+  /** with `stops`: the photo of `startStop` it opens on (a row's own photo, Dec 2 2026) */
+  startPhoto?: number;
   /** the stop of the photo in view when "Play the day ›" is tapped */
   onPlay?: (stop: number) => void;
 }) {
@@ -28,7 +32,9 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
   const list: GalleryStop[] = stops ?? [{ hit, title, time, map }];
   // (every photo of every stop, in order; each frame has its own key, so a failure is that photo's alone)
   const frames = list.flatMap((s, si) => s.hit.photos.map((_, n) => ({ si, n, key: `${s.hit.id}:${n}` })));
-  const startFrame = stops ? Math.max(0, frames.findIndex((f) => f.si === startStop)) : start;
+  const startFrame = stops
+    ? Math.max(0, frames.findIndex((f) => f.si === startStop && f.n === startPhoto), frames.findIndex((f) => f.si === startStop))
+    : start;
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(startFrame);
   const [failed, setFailed] = useState<Record<string, "gone" | "signal">>({});
@@ -67,6 +73,10 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
   const frame = shown[pos];
   const stop = list[frame?.si ?? 0];
   const credit = frame ? stop.hit.photos[frame.n]?.credit : undefined;
+  // (the photos of the stop in view still shown: one dot each, and what a screen reader hears; Dec 2 2026, Ken: "Tapping the
+  // small photo enlarges it and automatically has a user interface indicating there are more photos like dots at the bottom")
+  const ofStop = shown.filter((f) => f.si === (frame?.si ?? 0));
+  const dotAt = Math.max(0, ofStop.indexOf(frame));
   if (none) return null;
   return (
     <div role="dialog" aria-modal="true" aria-label={`Photos of ${stop.hit.name || stop.title}`} data-day-gallery={stops ? "" : undefined} className="fixed inset-0 z-[310] bg-black flex flex-col"
@@ -74,8 +84,9 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
       onTouchStart={(e) => { e.stopPropagation(); downY.current = e.touches[0].clientY; }}
       onTouchEnd={(e) => { e.stopPropagation(); if (downY.current !== null && e.changedTouches[0].clientY - downY.current > 110) onClose(); downY.current = null; }}
       onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center justify-between px-4 text-white" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 6px)" }}>
-        <span className="text-sm text-white/80" data-gallery-counter={stops ? "" : undefined}>{pos + 1} of {shown.length}</span>
+      <div className="flex items-center justify-end px-4 text-white" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 6px)" }}>
+        {/* (the dots below say where you are; a visible "4 of 11" beside them was a second signal that could disagree) */}
+        <span className="sr-only" data-gallery-counter aria-live="polite">Photo {dotAt + 1} of {ofStop.length}</span>
         <button type="button" onClick={onClose} className="min-h-[44px] min-w-[64px] text-[15px] font-medium text-white">Done</button>
       </div>
       <div ref={strip} className="flex-1 flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none]"
@@ -88,11 +99,19 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
           </div>
         ))}
       </div>
+      {ofStop.length > 1 && (
+        <div data-gallery-dots aria-hidden className="flex justify-center gap-1.5 py-2.5">
+          {ofStop.map((f, k) => <span key={f.key} aria-current={k === dotAt ? "true" : undefined} className={`w-1.5 h-1.5 rounded-full ${k === dotAt ? "bg-white" : "bg-white/40"}`} />)}
+        </div>
+      )}
       <div data-gallery-caption={stops ? "" : undefined} className="px-4 pt-3 text-white bg-gradient-to-t from-black via-black/90 to-transparent" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)" }}>
         {credit && <p className="text-[11px] text-white/60">Photo: {credit} · Google</p>}
         {stop.time && <p className="text-sm text-white/80 mt-1">{stop.time}</p>}
         <p className="text-lg leading-snug">{stop.title}</p>
-        {stop.hit.name && stop.hit.name.toLowerCase() !== stop.title.toLowerCase() && <p className="text-sm text-white/70">{stop.hit.name}</p>}
+        {/* (the name the photos were found under, only when it says something the title doesn't: "Azerai La Residence Hue"
+            under "Azerai La Résidence Hué" was the same name twice, and "Old Quarter" under "Cyclo ride through the Old
+            Quarter" said two of its words again; fresh looks, Dec 2 2026) */}
+        {stop.hit.name && !` ${plainName(stop.title)} `.includes(` ${plainName(stop.hit.name)} `) && <p className="text-sm text-white/70">{stop.hit.name}</p>}
         {stop.map && <a href={stop.map} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] mt-1 text-[15px] text-white underline underline-offset-2">Maps ↗</a>}
         {/* (the day page's own button, under the thumb: as underlined words at the top it read as a link and sat where a
             thumb can't reach — the fresh look, Dec 1 2026) */}

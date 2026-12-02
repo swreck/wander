@@ -83,7 +83,8 @@ router.get("/seen/:tripId", async (req: AuthRequest, res) => {
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { id: true, displayName: true, preferences: true } } } }),
     organizerOf(tripId),
   ]);
-  res.json(members.map((m) => ({
+  // (a reviewer account is in nobody's "Seen by"; its own phone still gets its own row, which holds its last look)
+  res.json(members.filter((m) => m.role !== "reviewer" || m.traveler.id === req.user?.travelerId).map((m) => ({
     name: m.traveler.displayName,
     me: m.traveler.id === req.user?.travelerId,
     // (may take anything off the list — Remove)

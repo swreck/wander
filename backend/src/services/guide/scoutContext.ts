@@ -51,6 +51,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
 import { isPlanKind, planExtrasOf } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
+import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 /** "Tue, Oct 13, 12:00 PM California time" */
 function momentWords(at: Date, zone: string) {
@@ -153,8 +154,12 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { displayName: true } } }, orderBy: [{ joinedAt: "asc" }, { id: "asc" }] }),
     prisma.tripInvite.findMany({ where: { tripId, claimedAt: null }, select: { expectedName: true }, orderBy: { id: "asc" } }),
   ]);
-  const memberNames = members.map((m) => m.traveler.displayName);
-  const waiting = Array.from(new Set(pending.map((p) => p.expectedName).filter((n): n is string => !!n && !memberNames.includes(n))));
+  // (a reviewer account, Dec 2 2026, Ken: "Please keep instinct out of the way, but do not hide its existence": it is
+  // not in the list of people, and Scout is told what it is in a sentence that is there only when such an account is)
+  const memberNames = members.filter((m) => !isReviewer(m)).map((m) => m.traveler.displayName);
+  const reviewerNames = members.filter(isReviewer).map((m) => m.traveler.displayName);
+  const joinedNames = members.map((m) => m.traveler.displayName);
+  const waiting = Array.from(new Set(pending.map((p) => p.expectedName).filter((n): n is string => !!n && !joinedNames.includes(n))));
   // (a plan trip only: is the plan's own list of people, by family, in Wander? Dec 2 2026: with the list in Wander and
   // the families' prompt sending Scout to money_so_far for it, this text still said Wander did not hold it. A failed
   // read is "not there": the older sentence, never a promise of a list)
@@ -163,7 +168,9 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       ? planListHere
         ? `The plan's own list of who is on this trip, by family, is in Wander: money_so_far gives it (its "families"). It can be longer than who has joined Wander. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, answer from the plan's list by family; who has joined Wander is said only when they ask that.`
         : `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
-      : "The Guide's traveling group may be smaller — say so when it matters."}`,
+      : "The Guide's traveling group may be smaller — say so when it matters."}${reviewerNames.length
+      ? ` The People screen also lists ${reviewerNames.join(", ")}, last, as "${REVIEWER_LABEL}": an account that checks Wander for Ken, not a traveler. Never name it among the people on the trip. Asked who or what ${reviewerNames.join(" or ")} is, say that plainly.`
+      : ""}`,
     worked("Who is on this trip in Wander (the People screen)", []));
 
   // A hotel's line: her hotel cell, and the check-in and check-out lines for that hotel (her rows, her

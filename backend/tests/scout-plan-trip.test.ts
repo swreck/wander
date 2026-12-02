@@ -698,6 +698,24 @@ describe("F2 the people line says the plan has more people than Wander", () => {
     }
     expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).toBe(stable);
   });
+  // (Dec 2 2026, Ken: "Please keep instinct out of the way, but do not hide its existence")
+  it("a reviewer account is not in the list of people; one sentence says what it is; without it, not a byte moves", async () => {
+    const bot = await prisma.traveler.create({ data: { displayName: "Rvscout" } });
+    try {
+      await prisma.tripMember.create({ data: { tripId: plan.tripId, travelerId: bot.id, role: "reviewer" } });
+      const withBot = (await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable;
+      const line = withBot.match(/^PEOPLE ON THIS TRIP IN WANDER.*$/m)![0];
+      expect(line).toContain(`: ${NAMES.a}, ${NAMES.b}. The plan is for more people`);
+      expect(line.endsWith(` The People screen also lists Rvscout, last, as "Ken's AI reviewer": an account that checks Wander for Ken, not a traveler. Never name it among the people on the trip. Asked who or what Rvscout is, say that plainly.`)).toBe(true);
+      expect(line.match(/Rvscout/g)).toHaveLength(2);
+      const cut = (s: string) => s.replace(/^PEOPLE ON THIS TRIP IN WANDER.*$/m, "");
+      expect(cut(withBot)).toBe(cut(stable));
+    } finally {
+      await prisma.tripMember.deleteMany({ where: { travelerId: bot.id } });
+      await prisma.traveler.delete({ where: { id: bot.id } });
+    }
+    expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).toBe(stable);
+  });
   // (Dec 1 2026: Scout told a traveler "no line brings you back to the hotel"; the word came from Wander's own headings)
   it("the plan trip's text never calls a thing in the plan a 'line'", () => {
     expect(stable.match(/^.*\blines?\b.*$/gim) || []).toEqual([]);
