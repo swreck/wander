@@ -1709,6 +1709,8 @@ waits up to 4 seconds, then says "Still getting the train times from the rail sh
   photographer credited (Oct 15; Ken: "Do it… the look was beautiful"). It carries the day's quiet facts: the forecast
   lines (§6), "With Backroads · day N of 8" on a Backroads day, and **Send this day ›**. Until the photo is ready, or
   with no signal, the band is plain; its height never changes. Tapping the city's name brings back the arrival photo.
+  A browser that refuses to decode the photo ahead of drawing it gets the photo as soon as it has loaded (Dec 2 2026;
+  before, the band stayed plain until the day was opened again).
 - **Her Kyoto map, one day at a time** (Oct 15). On each Kyoto day, just under the band, her illustrated Kyoto map's
   panel for that date, shown whole: a tall panel at most 340 pt, over a soft blur of itself, so the day's summary still
   starts on the first screen. Under it: "Larisa's map · tap to see all five days" ("Your map" to Larisa). A tap opens her
@@ -3851,7 +3853,9 @@ untouched.
   named go into the money of the country they are in today. It keeps nothing.
 - **"Who is on this trip?"**: Scout answers from the same list Budget shares by (money_so_far's families): each family
   and the people in it, and how many in all, with nothing about money. Who has joined Wander is a shorter list, said
-  as that. The list gives no arrival, departure or flight: those come only from the plan's own lines.
+  as that. The list gives no arrival, departure or flight: those come only from the plan's own lines. The trip's own
+  text for Scout says the same once the plan's list is in Wander (Dec 2 2026: it had gone on saying Wander did not
+  hold the list); a plan with no list of people yet still says the list is not in Wander.
 
 ### 24.11 Where
 

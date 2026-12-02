@@ -677,9 +677,26 @@ describe("H3 what the plan holds for the person asking is worked out by Wander a
 });
 
 describe("F2 the people line says the plan has more people than Wander", () => {
-  it("word for word, and not the old sentence", () => {
+  it("word for word while the plan has no list of people, and not the old sentence", () => {
     expect(stable).toContain(`${NAMES.a}, ${NAMES.b}. The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`);
     expect(stable).not.toContain("may be smaller");
+  });
+  // (Dec 2 2026: with the plan's ten people in Wander, this text still told Scout the list was not there)
+  it("once the plan's list of people is in Wander, it says so and where the list is; with the list gone, the first sentence is back", async () => {
+    const people: [string, number][] = [[NAMES.a, 1], [NAMES.b, 1], ["Sam", 2], ["Lee", 3]];
+    try {
+      for (const [i, [name, family]] of people.entries())
+        await prisma.tripPerson.create({ data: { tripId: plan.tripId, name, family, familyLabel: `Family ${family}`, abroadFrom: "2026-12-14", abroadTo: "2027-01-02", sortOrder: i } });
+      const withList = (await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable;
+      expect(withList).toContain(`${NAMES.a}, ${NAMES.b}. The plan's own list of who is on this trip, by family, is in Wander: money_so_far gives it (its "families"). It can be longer than who has joined Wander. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, answer from the plan's list by family; who has joined Wander is said only when they ask that.`);
+      expect(withList).not.toMatch(/does not hold the full list|full list is not in Wander|may be smaller/);
+      // (nothing else in the trip's text moves)
+      const cut = (s: string) => s.replace(/^PEOPLE ON THIS TRIP IN WANDER.*$/m, "");
+      expect(cut(withList)).toBe(cut(stable));
+    } finally {
+      await prisma.tripPerson.deleteMany({ where: { tripId: plan.tripId } });
+    }
+    expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).toBe(stable);
   });
   // (Dec 1 2026: Scout told a traveler "no line brings you back to the hotel"; the word came from Wander's own headings)
   it("the plan trip's text never calls a thing in the plan a 'line'", () => {

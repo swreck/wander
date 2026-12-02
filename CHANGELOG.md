@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Scout is no longer told the plan's list of people is missing when it is in Wander
+
+On a trip built from a plan, the text Scout reads about the trip said "Wander does not hold the full list yet", beside
+a rule that sends Scout to that very list (money_so_far's families). Once the plan's list of people is in Wander the
+text now says the list is there, where it is, and that it can be longer than who has joined Wander. A plan with no list
+yet reads as before, and Japan's trip is unchanged (its hash holds). Nothing on a screen changed. SPEC §24.10 ("Who is
+on this trip?"). `planListHere` in backend/src/services/guide/scoutContext.ts; tests F2 in scout-plan-trip.test.ts and
+"who is on this trip?" in scout-family-money.test.ts. Scout's own words were not asked for: that is a paid call.
+
+## 2026-12-02 (Wednesday, at home) — A day's city photo no longer stays off when the browser refuses to decode it
+
+On the day screen, the city's photo across the top (and the first-time arrival photo) was drawn only after the browser
+decoded it ahead of time. A browser can refuse that for a picture it has in hand, and the band then stayed plain until
+the day was opened again. Now a refusal waits for the picture's own load and draws it. A picture that is missing still
+leaves the band plain. SPEC §3.1 (the city band). `pictureReady` in frontend/src/components/CityArrival.tsx.
+Not yet on production: it rides with the next deploy.
+
 ## 2026-12-02 (Wednesday, at home) — Batch 127: a deadline on its own clock, and the moment a train can be booked
 
 A hotel's free cancellation ends on the hotel's clock, and a train's seats go on sale on Japan's. Shown on the day's

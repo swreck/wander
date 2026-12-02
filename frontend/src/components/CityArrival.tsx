@@ -16,6 +16,17 @@ type Shown = { src: string | null; place: string | null; credit: string | null }
 
 const seen = (cityId: string) => { try { return !!localStorage.getItem(seenKey(cityId)); } catch { return true; } };
 
+/** The picture, ready to draw. A browser may refuse to decode ahead of drawing a picture it has in hand (Chrome and
+ *  Safari both do at times); the photo then stayed off the day until the next visit (Dec 2 2026: Hué's band drew
+ *  plain once, every answer good). A refusal now waits for the picture's own load instead. (No clock of its own: a
+ *  picture that never loads and never fails waits on the browser's own give-up, as decode() always did.) */
+export function pictureReady(img: HTMLImageElement): Promise<void> {
+  return img.decode().catch(() => new Promise<void>((resolve, reject) => {
+    if (img.complete) { if (img.naturalWidth > 0) resolve(); else reject(new Error("no picture")); return; }
+    img.addEventListener("load", () => resolve(), { once: true });
+    img.addEventListener("error", () => reject(new Error("no picture")), { once: true });
+  }));
+}
 /** Photos on the phone and ready to show, by city — asked for ahead of the day (Home warms today's city; the day screen
  *  asks while its own lines load). The first-time photo shows only if it's ready when the day is first drawn: one that
  *  arrived after landed over a day being read (Oct 10 re-audit: 0.5–0.8 s after the day's first lines, for ~3.8 s). */
@@ -43,7 +54,7 @@ export function warmCityPhoto(cityId: string | null | undefined): Promise<void> 
         const img = new Image();
         img.src = info.image;
         // (decoded, not just fetched — so it shows in the same moment as the day, not a beat after)
-        return img.decode().then(() => { readyPhotos.set(cityId, { src: info.image!, place: info.place || null, credit: info.credit || null }); });
+        return pictureReady(img).then(() => { readyPhotos.set(cityId, { src: info.image!, place: info.place || null, credit: info.credit || null }); });
       })
       .catch(() => { /* no photo this time — the day just opens */ })
       .finally(() => { clearTimeout(giveUp); warming.delete(cityId); }));
@@ -80,7 +91,7 @@ export function useCityBandPhoto(cityId: string | null | undefined, enabled: boo
       if (!i?.image) return;
       const img = new Image();
       img.src = i.image;
-      return img.decode().then(() => {
+      return pictureReady(img).then(() => {
         const s = { src: i.image!, place: i.place || null, credit: i.credit || null };
         bandPhotos.set(cityId, s);
         if (live) setShown(s);
