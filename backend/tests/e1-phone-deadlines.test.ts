@@ -157,3 +157,64 @@ describe("P6 a tap on an opening goes to the train's own row", () => {
     expect(rowToOpen(bare, [trainRow, bare])).toBe(bare);
   });
 });
+
+describe("P7 another family's deadline is not on my day page", () => {
+  const { deadlineNotMyParty } = gd;
+  // (the booking row for the train carries the party line; partiesOf reads deadline, flight, check-in and check-out rows)
+  const trainBook = item({ id: "tb", date: "2027-01-07T00:00:00.000Z", forWhom: "Ken, Larisa & Sam", title: "Book Train 9", sourceRef: "plan:leg:a:opens" });
+  const flights = item({ id: "fl", kind: "flight", date: "2026-12-14T00:00:00.000Z", time: "10:00", forWhom: "Andy & Julie", title: "Flight to Stay M", sourceRef: "plan:leg:b" });
+  const cancelKL = item({ id: "ckl", date: "2026-12-30T00:00:00.000Z", time: "23:59", timeZone: JP, forWhom: "Ken & Larisa", title: "Free cancellation ends · Stay M", sourceRef: "plan:stay:m:freecancel" });
+  const cancelSam = item({ id: "cs", date: "2026-12-29T00:00:00.000Z", timeZone: JP, forWhom: "Sam", title: "Free cancellation ends · Stay N", sourceRef: "plan:stay:n:freecancel" });
+  const everyone = item({ id: "ev", date: "2026-12-30T00:00:00.000Z", forWhom: "Everyone", title: "Pay the balance", sourceRef: "plan:pay:z" });
+  const bareKL = item({ id: "bk", date: "2026-12-30T00:00:00.000Z", forWhom: "Ken & Larisa", title: "Free cancellation ends · Stay M" });
+  const items = [trainBook, flights, cancelKL, cancelSam, everyone, bareKL];
+  it("Andy: both free-cancellation rows are another family's", () => {
+    expect(deadlineNotMyParty(cancelKL, items, "Andy")).toBe(true);
+    expect(deadlineNotMyParty(cancelSam, items, "Andy")).toBe(true);
+  });
+  it("Julie: both are another family's", () => {
+    expect(deadlineNotMyParty(cancelKL, items, "Julie")).toBe(true);
+    expect(deadlineNotMyParty(cancelSam, items, "Julie")).toBe(true);
+  });
+  it("Ken: his own row, and Sam's, who shares the train's line with him, both stay", () => {
+    expect(deadlineNotMyParty(cancelKL, items, "Ken")).toBe(false);
+    expect(deadlineNotMyParty(cancelSam, items, "Ken")).toBe(false);
+  });
+  it("Larisa: the same", () => {
+    expect(deadlineNotMyParty(cancelKL, items, "Larisa")).toBe(false);
+    expect(deadlineNotMyParty(cancelSam, items, "Larisa")).toBe(false);
+  });
+  it("a row for Everyone is nobody's other family", () => expect(deadlineNotMyParty(everyone, items, "Julie")).toBe(false));
+  it("the same row with no sourceRef (Japan's kind) is left alone for Julie", () => expect(deadlineNotMyParty(bareKL, items, "Julie")).toBe(false));
+  it("no person set, or a row that is no deadline: false", () => {
+    expect(deadlineNotMyParty(cancelKL, items, null)).toBe(false);
+    expect(deadlineNotMyParty(flights, items, "Ken")).toBe(false);
+  });
+});
+
+describe("P8 a deadline with no time, on another clock, says its moment on the day's", () => {
+  const { quietDeadlineTime } = gd;
+  const noTime = item({ date: "2026-12-29T00:00:00.000Z", timeZone: JP, title: "Free cancellation ends · Stay N", sourceRef: "plan:stay:n:freecancel" });
+  it("Tokyo row on a Vietnam day: Tue 10:00 PM Vietnam time", () => expect(quietDeadlineTime(noTime, VN)).toBe("Tue 10:00 PM Vietnam time"));
+  it("Tokyo row on a Tokyo day: nothing to convert", () => expect(quietDeadlineTime(noTime, JP)).toBeNull());
+  it("the same row with a time: its own time column says it", () => expect(quietDeadlineTime({ ...noTime, time: "23:59" }, VN)).toBeNull());
+  it("no sourceRef (Japan's kind): null", () => expect(quietDeadlineTime({ ...noTime, sourceRef: null }, VN)).toBeNull());
+  it("an opening: null", () => {
+    const opening = item({ date: "2027-01-07T00:00:00.000Z", windowStart: "2026-12-07", windowStartTime: "10:00", timeZone: JP, title: "Book Train 9", sourceRef: "plan:leg:a:opens" });
+    expect(quietDeadlineTime(opening, VN)).toBeNull();
+  });
+});
+
+describe("P9 the train's own row says 'Not booked yet' until its booking is done or the day is over", () => {
+  const { notBookedYet } = gd;
+  const opening = item({ id: "o", date: "2027-01-07T00:00:00.000Z", windowStart: "2026-12-07", windowStartTime: "10:00", timeZone: JP, title: "Book Train 9", sourceRef: "plan:leg:a:opens" });
+  const train = item({ id: "t", kind: "train", date: "2027-01-07T00:00:00.000Z", time: "19:05", title: "Train 9", sourceRef: "plan:leg:a" });
+  const items = [train, opening];
+  const notDone = () => false;
+  const now = at("2026-12-30T09:00:00+07:00");
+  it("not done, Dec 30: true", () => expect(notBookedYet(train, items, notDone, JP, now)).toBe(true));
+  it("marked done: false", () => expect(notBookedYet(train, items, (o) => o === opening, JP, now)).toBe(false));
+  it("after the train's day (Jan 8, 12:30 AM Japan): false", () => expect(notBookedYet(train, items, notDone, JP, at("2027-01-08T00:30:00+09:00"))).toBe(false));
+  it("a row with no sourceRef: false", () => expect(notBookedYet({ ...train, sourceRef: null }, items, notDone, JP, now)).toBe(false));
+  it("the opening itself: false", () => expect(notBookedYet(opening, items, notDone, JP, now)).toBe(false));
+});

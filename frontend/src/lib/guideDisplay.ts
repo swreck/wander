@@ -736,6 +736,34 @@ export const openingMinutes = (i: GuideItem): number | null => isOpening(i) ? Nu
 /** The moment an opening opens, or null when the row is no opening */
 export const openingAt = (i: GuideItem, tripZone: string): Date | null => isOpening(i) ? zonedMoment(i.windowStart!, openingMinutes(i)!, i.timeZone || tripZone) : null;
 
+/** Another family's deadline (E1, plan rows only): a plan deadline for people none of my own travelling groups names. The day page leaves
+ *  it out. A person who shares a "Ken, Larisa & X" line with the row's people still sees it. */
+export function deadlineNotMyParty(i: GuideItem, items: GuideItem[], me: string | null | undefined): boolean {
+  if (i.kind !== "deadline" || !me || !i.sourceRef?.startsWith("plan:")) return false;
+  const who = (i.forWhom || "").trim();
+  if (!who || /^everyone$/i.test(who) || isFor(i, me)) return false;
+  const people = who.split(/\s*(?:&|,|\band\b)\s*/i).map((p) => p.trim()).filter(Boolean);
+  const mine = partiesOf(items).filter((g) => hasName(g, me));
+  return !mine.some((g) => people.some((p) => hasName(g, p)));
+}
+
+/** A plan deadline with no time, on another clock than the day's (E1): the moment its date ends on its own clock, said on the day's
+ *  ("Tue 10:00 PM Vietnam time"). Null when there is nothing to convert. */
+export function quietDeadlineTime(i: GuideItem, dayZone: string): string | null {
+  if (i.kind !== "deadline" || !i.sourceRef?.startsWith("plan:") || isOpening(i) || i.time || !i.timeZone || !i.date) return null;
+  // (the same minute deadlineOver uses for a row with no time: over from the minute after 23:59)
+  const end = new Date(zonedMoment(ymd(i.date), 24 * 60 - 1, i.timeZone).getTime() + 60_000);
+  if (zoneOffsetMinutes(i.timeZone, end) === zoneOffsetMinutes(dayZone, end)) return null;
+  return `${end.toLocaleString("en-US", { timeZone: dayZone, weekday: "short", hour: "numeric", minute: "2-digit" })} ${zoneWords(dayZone)}`;
+}
+
+/** The train's own row while its booking has not opened or is open and not marked done (E1): "Not booked yet". */
+export function notBookedYet(i: GuideItem, items: GuideItem[], isDone: (o: GuideItem) => boolean, zone: string, now = new Date()): boolean {
+  if (!i.sourceRef || i.sourceRef.endsWith(":opens")) return false;
+  const key = `${i.sourceRef}:opens`;
+  return items.some((o) => isOpening(o) && o.sourceRef === key && !deadlineOver(o, zone, now) && !isDone(o));
+}
+
 /** A deadline worth showing on this date: its day, or any day of its window ("any day Oct 10–14"). */
 export function deadlineOnDate(i: GuideItem, date: string) {
   if (i.kind !== "deadline") return false;
