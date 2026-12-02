@@ -16,12 +16,10 @@ type Shown = { src: string | null; place: string | null; credit: string | null }
 
 const seen = (cityId: string) => { try { return !!localStorage.getItem(seenKey(cityId)); } catch { return true; } };
 
-/** Photos on the phone and ready to show, by city — asked for ahead of the day (Home warms today's city; the day screen
- *  asks while its own lines load). The first-time photo shows only if it's ready when the day is first drawn: one that
- *  arrived after landed over a day being read (Oct 10 re-audit: 0.5–0.8 s after the day's first lines, for ~3.8 s). */
 /** The picture, ready to draw. A browser may refuse to decode ahead of drawing a picture it has in hand (Chrome and
  *  Safari both do at times); the photo then stayed off the day until the next visit (Dec 2 2026: Hué's band drew
- *  plain once, every answer good). A refusal now waits for the picture's own load instead. */
+ *  plain once, every answer good). A refusal now waits for the picture's own load instead. (No clock of its own: a
+ *  picture that never loads and never fails waits on the browser's own give-up, as decode() always did.) */
 export function pictureReady(img: HTMLImageElement): Promise<void> {
   return img.decode().catch(() => new Promise<void>((resolve, reject) => {
     if (img.complete) { if (img.naturalWidth > 0) resolve(); else reject(new Error("no picture")); return; }
@@ -29,6 +27,9 @@ export function pictureReady(img: HTMLImageElement): Promise<void> {
     img.addEventListener("error", () => reject(new Error("no picture")), { once: true });
   }));
 }
+/** Photos on the phone and ready to show, by city — asked for ahead of the day (Home warms today's city; the day screen
+ *  asks while its own lines load). The first-time photo shows only if it's ready when the day is first drawn: one that
+ *  arrived after landed over a day being read (Oct 10 re-audit: 0.5–0.8 s after the day's first lines, for ~3.8 s). */
 const readyPhotos = new Map<string, Shown>();
 const warming = new Map<string, Promise<void>>();
 type Info = { image: string | null; place?: string | null; credit?: string | null };
