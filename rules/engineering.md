@@ -12,7 +12,7 @@ Ken (Oct 3): "'the goal' hasn't changed. The only change is Wander is in the han
 unstable." Ken (Oct 4): "be double careful, ask yourself what bad thing can happen with each change since someone else
 is in the product."
 - (Claude) Changes are additive; one careful deploy per batch; no deploy while travelers are waking or mid-use;
-  cosmetic fixes ride with a needed deploy. Docs-only commits don't deploy (railway.toml).
+  cosmetic fixes ride with a needed deploy. Docs-only commits don't deploy (Railway's settings).
 - Deploy path: (1) `npx tsx trip-data/session-tools/backup-prod.ts <label>` (Neon branch + JSON in
   ~/Documents/WanderBackups; keeps the 2 newest; Ken, Oct 10: "even 10 backups is more than I would expect");
   (2) schema change → `prisma db push` to production FIRST (preview: schema-diff-prod.mjs); (3) merge 2.0 → main only with
