@@ -764,6 +764,13 @@ export function notBookedYet(i: GuideItem, items: GuideItem[], isDone: (o: Guide
   return items.some((o) => isOpening(o) && o.sourceRef === key && !deadlineOver(o, zone, now) && !isDone(o));
 }
 
+/** The same row once its booking is open (E1): not done, not over, and its moment has come. The opened card says so. */
+export function reservationsOpenNow(i: GuideItem, items: GuideItem[], isDone: (o: GuideItem) => boolean, zone: string, now = new Date()): boolean {
+  if (!i.sourceRef || i.sourceRef.endsWith(":opens")) return false;
+  const key = `${i.sourceRef}:opens`;
+  return items.some((o) => isOpening(o) && o.sourceRef === key && !deadlineOver(o, zone, now) && !isDone(o) && now.getTime() >= openingAt(o, zone)!.getTime());
+}
+
 /** A deadline worth showing on this date: its day, or any day of its window ("any day Oct 10–14"). */
 export function deadlineOnDate(i: GuideItem, date: string) {
   if (i.kind !== "deadline") return false;

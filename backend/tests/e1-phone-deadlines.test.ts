@@ -218,3 +218,21 @@ describe("P9 the train's own row says 'Not booked yet' until its booking is done
   it("a row with no sourceRef: false", () => expect(notBookedYet({ ...train, sourceRef: null }, items, notDone, JP, now)).toBe(false));
   it("the opening itself: false", () => expect(notBookedYet(opening, items, notDone, JP, now)).toBe(false));
 });
+
+describe("P10 the train's own row says its reservations are open once they are", () => {
+  const { reservationsOpenNow, notBookedYet } = gd;
+  const opening = item({ id: "o", date: "2027-01-07T00:00:00.000Z", windowStart: "2026-12-07", windowStartTime: "10:00", timeZone: JP, title: "Book Train 9", sourceRef: "plan:leg:a:opens" });
+  const train = item({ id: "t", kind: "train", date: "2027-01-07T00:00:00.000Z", time: "19:05", title: "Train 9", sourceRef: "plan:leg:a" });
+  const items = [train, opening];
+  const notDone = () => false;
+  const before = at("2026-12-06T16:55:00-08:00"), after = at("2026-12-06T17:05:00-08:00");
+  it("4:55 PM Pacific, five minutes before: false, and still not booked yet", () => {
+    expect(reservationsOpenNow(train, items, notDone, JP, before)).toBe(false);
+    expect(notBookedYet(train, items, notDone, JP, before)).toBe(true);
+  });
+  it("5:05 PM Pacific, five minutes after: true", () => expect(reservationsOpenNow(train, items, notDone, JP, after)).toBe(true));
+  it("the same moment, marked done: false", () => expect(reservationsOpenNow(train, items, (o) => o === opening, JP, after)).toBe(false));
+  it("Jan 8, 12:30 AM Japan: false", () => expect(reservationsOpenNow(train, items, notDone, JP, at("2027-01-08T00:30:00+09:00"))).toBe(false));
+  it("a row with no sourceRef: false", () => expect(reservationsOpenNow({ ...train, sourceRef: null }, items, notDone, JP, after)).toBe(false));
+  it("the opening itself: false", () => expect(reservationsOpenNow(opening, items, notDone, JP, after)).toBe(false));
+});

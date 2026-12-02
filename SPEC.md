@@ -2960,7 +2960,8 @@ Sun, Dec 6 · Book Asama 600 · Nagano → Tokyo", then "5:00 PM your time (Mon 
 "Opens today"; from that moment, "Open now". The people it is for, or Ken, can **Mark it done**, which takes it off Home
 and To-dos. A tap opens the train's own line on the train's day. On a day's page it shows only on today's, while open and
 not done. Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
-Until it is marked done, the train's own line on its day says "Not booked yet" under its name.
+Until it is marked done, the train's own line on its day says "Not booked yet" under its name; once reservations
+have opened, "Not booked yet · reservations are open", and opened, "Reservations are open now." above the plan's words.
 
 On a day's page a deadline for named people shows only to them and to the people they travel with (anyone the plan
 names on a line beside them). Another family's is left out. To the people they travel with it is one quiet line, and

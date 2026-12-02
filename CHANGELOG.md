@@ -26,8 +26,9 @@ such rows and its Scout is sent exactly what it was (backend/tests/scout-japan-u
   a person's day (`deadlineNotMyParty`: it showed a hotel's free cancellation to a family not staying there); a quiet
   line for someone you travel with says when its day ends, on the day's clock, when it has no time
   (`quietDeadlineTime`: "Tue 10:00 PM Vietnam time"); the train's own line says "Not booked yet" until its opening is
-  marked done (`notBookedYet`; closed, the line read as a booked train).
-- Tests: backend/tests/e1-deadline-clock.test.ts (10), backend/tests/e1-phone-deadlines.test.ts (47).
+  marked done (`notBookedYet`; closed, the line read as a booked train), and once they have opened it says so
+  (`reservationsOpenNow`: Home said "Open now" while the line it led to still read "Reservations open Dec 7…").
+- Tests: backend/tests/e1-deadline-clock.test.ts (10), backend/tests/e1-phone-deadlines.test.ts (53).
 
 ## 2026-12-02 (Wednesday, at home) — Batch 126b: Scout knows the phrase card's country lines
 
