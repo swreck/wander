@@ -117,14 +117,7 @@ read it before writing or auditing words people see.
   for me". Ken (Oct 8): "I like notes function. It will become source info for an ai assisted summary later. I'm sure I
   want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
 - Invitations live inside Wander. Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away."
-- Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
-  not use kanji. But in this case (and possibly future ones) the purpose is finding something on a Japanese device."
-  And: "title is Toilet flush ( in English) because that is what an English speaker scans for. Then my line. Use that
-  approach if I add anything else like this. That should be obvious to you!"
-  A line to show a Japanese reader has "Show large", and its small English says what the Japanese says. Ken (Oct 14):
-  "make sure the small type English always makes it clear to the user what they are giving to the Japanese reader".
-  Removing a phrase asks "Just your card, or everyone's?" Ken (Oct 14): "yes, good suggestion. But ensure just your
-  card is default. I don't want Larisa or Julie to accidentally remove for andy!"
+- Phrase card (Ken, Oct 14): rules/tone.md, "The phrase card". Read it before changing the card or its words.
 - Place photos. Ken (Oct 17), on Robuchon with none: "I would expect four to six pictures of the restaurant and food."
   Then: "Add to my documentation agreement with your plan that would then apply to the Robichon restaurant as well as
   the rest of Wander." (Claude) Each photo shown is checked; best first. Ken (Nov 16, Larisa's report): "larisa loved
@@ -162,10 +155,7 @@ me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.
 
 ## 8. Docs
 
-- SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
-  when I listed it as a choice: "yes. Always! Should not need my approval!" (Claude) Kept current every batch.
-- After any behaviour change, a dated entry at the TOP of CHANGELOG.md: what changed, where in the UI, which SPEC
-  sections. Never rewrite old entries.
+- SPEC.md and CHANGELOG.md are brought current every batch: rules/deploy-and-tests.md, "Docs, every batch".
 - Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now only for
   Wander's own additions. When a UI action changes Wander-owned data, Scout gets a matching
   tool (definition, executeTool case, numbered prompt rule), and the reverse. Never for Guide-derived data.

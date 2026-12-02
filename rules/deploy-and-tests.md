@@ -10,6 +10,12 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
   (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
 
+## Docs, every batch (moved here word for word from CLAUDE.md §8 on Dec 2 2026)
+- SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
+  when I listed it as a choice: "yes. Always! Should not need my approval!" (Claude) Kept current every batch.
+- After any behaviour change, a dated entry at the TOP of CHANGELOG.md: what changed, where in the UI, which SPEC
+  sections. Never rewrite old entries.
+
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 93 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
