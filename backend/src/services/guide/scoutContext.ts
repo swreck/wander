@@ -155,8 +155,14 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   ]);
   const memberNames = members.map((m) => m.traveler.displayName);
   const waiting = Array.from(new Set(pending.map((p) => p.expectedName).filter((n): n is string => !!n && !memberNames.includes(n))));
+  // (a plan trip only: is the plan's own list of people, by family, in Wander? Dec 2 2026: with the list in Wander and
+  // the families' prompt sending Scout to money_so_far for it, this text still said Wander did not hold it. A failed
+  // read is "not there": the older sentence, never a promise of a list)
+  const planListHere = plan ? (await prisma.tripPerson.count({ where: { tripId } }).catch(() => 0)) > 0 : false;
   say(out, `PEOPLE ON THIS TRIP IN WANDER (the People screen shows the same): ${memberNames.join(", ")}${waiting.length ? `; invited, hasn't opened their link yet: ${waiting.join(", ")}` : ""}. ${plan
-      ? `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
+      ? planListHere
+        ? `The plan's own list of who is on this trip, by family, is in Wander: money_so_far gives it (its "families"). It can be longer than who has joined Wander. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, answer from the plan's list by family; who has joined Wander is said only when they ask that.`
+        : `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
       : "The Guide's traveling group may be smaller — say so when it matters."}`,
     worked("Who is on this trip in Wander (the People screen)", []));
 

@@ -3853,7 +3853,9 @@ untouched.
   named go into the money of the country they are in today. It keeps nothing.
 - **"Who is on this trip?"**: Scout answers from the same list Budget shares by (money_so_far's families): each family
   and the people in it, and how many in all, with nothing about money. Who has joined Wander is a shorter list, said
-  as that. The list gives no arrival, departure or flight: those come only from the plan's own lines.
+  as that. The list gives no arrival, departure or flight: those come only from the plan's own lines. The trip's own
+  text for Scout says the same once the plan's list is in Wander (Dec 2 2026: it had gone on saying Wander did not
+  hold the list); a plan with no list of people yet still says the list is not in Wander.
 
 ### 24.11 Where
 

@@ -405,6 +405,10 @@ describe("what Scout is told on a families' trip", () => {
     expect(p).toMatch(/Never say Wander\s+doesn't hold the list/);
     expect(p).toMatch(/gives no arrival, departure or flight/);
     expect(p).toContain("\n- Past, now and ahead come from RIGHT NOW.");
+    // (Dec 2 2026: beside that rule, the trip's own text still told Scout the list was not in Wander)
+    const all = JSON.stringify(sentToModel[0]);
+    expect(all).not.toMatch(/does not hold the full list|full list is not in Wander/);
+    expect(all).toContain("The plan's own list of who is on this trip, by family, is in Wander: money_so_far gives it");
     const r = (await executeTool("money_so_far", { tripId }, who("Sflarisa"))).result;
     expect(Object.keys(r.families)).toEqual([F1, F2, F3]);
     expect(Object.values(r.families).flat().length).toBe(10);
