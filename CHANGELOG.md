@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 127: a deadline on its own clock, and the moment a train can be booked
+
+A hotel's free cancellation ends on the hotel's clock, and a train's seats go on sale on Japan's. Shown on the day's
+clock they were wrong by hours. SPEC §11.4 (the plan-trip paragraphs). A trip built from a plan only: Japan 2026 has no
+such rows and its Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts, untouched).
+
+- **A deadline's clock is its own row's** (`timeZone` on the row; with none, the trip's, as before): Scout's context
+  (backend/src/services/guide/scoutContext.ts) and the phone (`deadlineTimeWords`, `deadlineOver`, `deadlineJustPassed`
+  in frontend/src/lib/guideDisplay.ts). A row's own `time` is its deadline's time (`deadlineMinutes`), before any time
+  in its words.
+- **An opening** (new column `GuideItem.windowStartTime`, "HH:MM" on the row's clock; `isOpening`, `openingAt`): the
+  moment a booking opens. Home ("Deadlines coming up", and the day's own list in the trip) and To-dos say "Opens Sun,
+  Dec 6" with both clocks, "Opens today" on that date, "Open now" after. Never "Deadline", "Last day" or "Any day
+  through". Scout is told NOT OPEN YET with the moment on both clocks, then OPEN NOW with no last day to state.
+- **A tap on an opening opens the train's own line** on the train's day (`rowToOpen`; Home and To-dos).
+- **The day's page** (frontend/src/pages/DayPage.tsx): a deadline has no time in the left column (its amber line says
+  it once, with its clock); an opening shows only on today's page, while open and not done, and is not in the
+  "Deadline:" strip at the top.
+- **Mark it done** is on an opening for the people it is for, and Ken. A free cancellation asks nothing: "Nothing to do
+  unless plans change."
+- Tests: backend/tests/e1-deadline-clock.test.ts (10), backend/tests/e1-phone-deadlines.test.ts (30).
+
 ## 2026-12-02 (Wednesday, at home) — Batch 126b: Scout knows the phrase card's country lines
 
 Ken (Dec 2): "standard procedure, the scout knows and can execute everything that Wander can do". SPEC §10, and the

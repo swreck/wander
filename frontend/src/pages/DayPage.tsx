@@ -22,7 +22,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
-  nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen,
+  nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt,
   leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, leavingOn, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
@@ -1502,7 +1502,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // window; Larisa's budget and bookkeeping notes sit apart from the plan.
   const { dayItems, planningNotes, stopNotes, planBlocks, forecast } = useMemo(() => {
     // (another party's to-do — Larisa's Robuchon reminder on Julie's days — isn't among your lines; Oct 10 audit)
-    const onDay = withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? deadlineOnDate(i, date) && !othersPartysJob(i, items, me) : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items);
+    // (E1: an OPENING is on no day's list but today's, while it is open and not done: its own day already says "Not booked…" on the
+    // train's line, and a month of days must not repeat it)
+    const at = new Date();
+    const showsOn = (i: GuideItem) => isOpening(i) ? date === today && at.getTime() >= openingAt(i, tripZone)!.getTime() && !deadlineOver(i, tripZone, at) && !doneMarks.has(deadlineKey(i)) : deadlineOnDate(i, date);
+    const onDay = withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? showsOn(i) && !othersPartysJob(i, items, me)  : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items);
     return {
       dayItems: sortDay(onDay.filter((i) => !isPlanningNote(i)), tripZone),
       planningNotes: onDay.filter(isPlanningNote),
@@ -1513,7 +1517,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       // Her forecast for the stay this day is in
       forecast: items.find((i) => i.kind === "weather" && (i.windowStart || ymd(i.date)) <= date && date <= ymd(i.date)) || null,
     };
-  }, [items, date, stays, tripZone, me]);
+  }, [items, date, stays, tripZone, me, today, doneMarks]);
   // On a day with her detailed plan, her Itinerary tab's own untimed line for the day ("Kyoto day 2 - Viator
   // Tour?") goes in the plan's header as hers; everything else (bookings, deadlines, flights) follows the plan
   const { itineraryLines, otherItems } = useMemo(() => {
@@ -2181,11 +2185,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         body: <>Check before the {twelveHour(colOf(x.r.cols, /^depart/))} {colOf(x.r.cols, /^train$/)}: {withTwelveHour(ready.split(/(?<=[.;])\s+/)[0]).replace(/;$/, ".")}</> }];
     }),
     // (not one that asks nothing — "Free cancellation ends" is "nothing to do unless plans change"; Oct 10 audit)
-    ...dayItems.filter((i) => i.kind === "deadline" && ymd(i.date) === date && !deadlineOver(i, tripZone) && !doneMarks.has(deadlineKey(i)) && isFor(i, me) && !someoneElsesJob(i) && !isFreeCancel(i))
+    ...dayItems.filter((i) => i.kind === "deadline" && !isOpening(i) && ymd(i.date) === date && !deadlineOver(i, tripZone) && !doneMarks.has(deadlineKey(i)) && isFor(i, me) && !someoneElsesJob(i) && !isFreeCancel(i))
       .map((i) => ({ key: `deadline-${i.id}`, to: `item-${i.id}`, body: <>Deadline: {itemTitle(i, stays, date)}</> })),
     // …and one ending today that's the job of someone you travel with — said as theirs (day review, Oct 8: on Oct 14 Ken's
     // page had Larisa's last day to reconfirm Robuchon only as a card below dinner; Julie and Andy don't get it)
-    ...dayItems.filter((i) => i.kind === "deadline" && ymd(i.date) === date && !deadlineOver(i, tripZone) && !doneMarks.has(deadlineKey(i)) && isFor(i, me) && someoneElsesJob(i)
+    ...dayItems.filter((i) => i.kind === "deadline" && !isOpening(i) && ymd(i.date) === date && !deadlineOver(i, tripZone) && !doneMarks.has(deadlineKey(i)) && isFor(i, me) && someoneElsesJob(i)
       && (partyOf(items, me) || "").toLowerCase().split(/\s*(?:&|,|\band\b)\s*/).includes(bookedByName(i)!.split(/\s+/)[0].toLowerCase()))
       .map((i) => ({ key: `deadline-${i.id}`, to: `item-${i.id}`, body: <>{bookedByName(i)!.split(/\s+/)[0]}'s to-do, last day today: {itemTitle(i, stays, date)}</> })),
     // (her line, or the booking under it when that's where the difference is said — never both)
@@ -3452,7 +3456,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const herLinks = allHerLinks.filter((u) => !(u === herMap && (goTrio || wayAbove)));
   const time = deadline ? deadlineTimeWords(i, tripZone) : null;
   // The detail already spells out the window; on the day itself, say it's open now
-  const windowWords = deadline && i.windowStart && date === today && today < ymd(i.date) ? deadlineWhen(i, today) : null;
+  // (E1: an opening always says when it opens, or that it is open, beside its clock words)
+  const windowWords = deadline && isOpening(i) ? deadlineWhen(i, today, new Date(), tripZone) : deadline && i.windowStart && date === today && today < ymd(i.date) ? deadlineWhen(i, today) : null;
   // Check-out on a morning the Guide lists two places: each hotel's own time and code, never blended
   const bothLeaving = i.kind === "checkout" ? leavingOn(stays, date) : [];
   const split = bothLeaving.length > 1;
@@ -3576,7 +3581,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const rowBtn = (
         <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
-            {i.time && !split ? (
+            {i.time && !split && !deadline ? (
               <>
                 <span className={`block text-sm font-medium ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>{keepClock(timeLabel(i, day))}</span>
                 {i.endTime && i.kind !== "flight" && <span className="block text-xs text-[#6b5d4a] whitespace-nowrap">{["travel", "train"].includes(i.kind) ? "→ " : "to "}{clock(i.endTime)}</span>}
@@ -3586,7 +3591,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           </span>
           <span className="flex-1 min-w-0">
             <span className={`block ${nested ? "text-sm" : "text-[15px]"} leading-snug ${over || past ? "text-[#6b5d4a]" : maybe ? "text-[#6b5d4a] italic" : "text-[#3a3128]"}`}>
-              {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : "Deadline · "}</span>}
+              {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : isOpening(i) ? "" : "Deadline · "}</span>}
               {lineTitle}{booked ? ` · ${booked}` : ""}
               <span className="text-[#6b5d4a]">{"\u00a0"}›</span>
             </span>
@@ -3651,7 +3656,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       data-now={focus && !nested ? focus : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
       <div className="flex gap-3">
         <div className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
-          {i.time && !split ? (
+          {i.time && !split && !deadline ? (
             <>
               {/* (a time is never split from its AM/PM: in this narrow column "by 11:00 AM" broke as "by 11:00 / AM";
                   now it breaks as "by / 11:00 AM") */}
@@ -3667,7 +3672,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
         <div className="flex-1 min-w-0">
           {focus && !nested && <p className="text-[12px] uppercase tracking-wide font-semibold mb-0.5" style={{ color: NOW_MAROON }}>{focus}</p>}
           <p className={`${nested ? "text-sm" : focus ? "text-[17px] font-medium" : "text-[15px]"} leading-snug ${focus ? "" : over ? "text-[#6b5d4a]" : maybe ? "text-[#6b5d4a] italic" : "text-[#3a3128]"}`} style={focus && !nested ? { color: NOW_MAROON } : undefined}>
-            {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : "Deadline · "}</span>}{lineTitle}
+            {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : isOpening(i) ? "" : "Deadline · "}</span>}{lineTitle}
           </p>
           {/* (the place's checked photo, the one Play shows for this line — a day without her detailed plan showed none:
               Ken, Oct 17, "Why aren't there pictures on the day?") */}

@@ -668,9 +668,21 @@ export function phoneOnClock(zone: string, at: Date = new Date()): boolean {
 }
 
 /** "11:59 PM Japan time (7:59 AM Mon your time)" — the phone's time added when it's somewhere else. */
-export function deadlineTimeWords(i: GuideItem, tripZone: string): string | null {
-  const at = deadlineMinutes(i);
+export function deadlineTimeWords(i: GuideItem, tripZone: string, now = new Date()): string | null {
   if (!i.date) return null;
+  // (E1: a row that names its own clock is on it: a hotel's free cancellation ends on the hotel's clock, wherever the day falls)
+  const zone = i.timeZone || tripZone;
+  // An opening: the moment it opens, own clock first (a person acts then); nothing once it is open
+  if (isOpening(i)) {
+    const openAt = openingAt(i, tripZone)!;
+    if (now.getTime() >= openAt.getTime()) return null;
+    const own = `${minutesToClock(openingMinutes(i)!)} ${zoneWords(zone)}`;
+    if (!phoneIsElsewhere(zone)) return own;
+    const day = openAt.toLocaleDateString("en-US", { weekday: "short", timeZone: zone });
+    return `${openAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} your time (${day} ${own})`;
+  }
+  tripZone = zone;
+  const at = deadlineMinutes(i);
   const zoneWord = zoneWords(tripZone);
   if (at === null) {
     // No time in the Guide: the day ends in Japan hours before it ends at home — say when, in your time
@@ -691,7 +703,7 @@ export function deadlineTimeWords(i: GuideItem, tripZone: string): string | null
 export function deadlineJustPassed(i: GuideItem, tripZone: string, now = new Date()) {
   if (i.kind !== "deadline" || !i.date || !deadlineOver(i, tripZone, now)) return false;
   const at = deadlineMinutes(i) ?? 24 * 60 - 1;
-  return now.getTime() - zonedMoment(ymd(i.date), at, tripZone).getTime() < 24 * 3600 * 1000;
+  return now.getTime() - zonedMoment(ymd(i.date), at, i.timeZone || tripZone).getTime() < 24 * 3600 * 1000;
 }
 
 
@@ -701,12 +713,28 @@ export const CHARGES_FROM = /\bcharges? (?:start|begin)s?\b|\bcharges? from this
 /** True once a deadline has gone by — its stated time in the trip's zone, or the end of its day. */
 export function deadlineOver(i: GuideItem, tripZone: string, now = new Date()) {
   if (i.kind !== "deadline" || !i.date) return false;
+  tripZone = i.timeZone || tripZone;   // (E1: the row's own clock first)
   // (a date when charges start is past as that day begins — the free window ended the day before)
   if (CHARGES_FROM.test(i.title) && deadlineMinutes(i) === null) return now.getTime() >= zonedMoment(ymd(i.date), 0, tripZone).getTime();
   const at = deadlineMinutes(i) ?? 24 * 60 - 1;
   // "Ends 3:00 PM" holds through 3:00 itself — over from 3:01 (it read "Passed" at 3:00:00)
   return now.getTime() >= zonedMoment(ymd(i.date), at, tripZone).getTime() + 60_000;
 }
+
+/** An OPENING (E1): a deadline row with a clock time on its first day (windowStartTime, "HH:MM" on the row's own clock). It opens at
+ *  that moment; its date is the day of the thing itself (the train's), never a last day. */
+export const isOpening = (i: GuideItem): boolean => i.kind === "deadline" && !!i.windowStart && !!i.windowStartTime && /^\d{1,2}:\d{2}$/.test(i.windowStartTime);
+/** Where a tap on a deadline row goes (E1): an opening ("plan:leg:x:opens") goes to the train's own row ("plan:leg:x") on its own day;
+ *  with no such row, or any other row, the row itself. */
+export const rowToOpen = (i: GuideItem, items: GuideItem[]): GuideItem => {
+  if (!isOpening(i) || !i.sourceRef || !i.sourceRef.endsWith(":opens")) return i;
+  const own = i.sourceRef.slice(0, -":opens".length);
+  return items.find((x) => x.sourceRef === own) || i;
+};
+/** Minutes after midnight of an opening's clock time, or null when the row is no opening */
+export const openingMinutes = (i: GuideItem): number | null => isOpening(i) ? Number(i.windowStartTime!.split(":")[0]) * 60 + Number(i.windowStartTime!.split(":")[1]) : null;
+/** The moment an opening opens, or null when the row is no opening */
+export const openingAt = (i: GuideItem, tripZone: string): Date | null => isOpening(i) ? zonedMoment(i.windowStart!, openingMinutes(i)!, i.timeZone || tripZone) : null;
 
 /** A deadline worth showing on this date: its day, or any day of its window ("any day Oct 10–14"). */
 export function deadlineOnDate(i: GuideItem, date: string) {
@@ -717,9 +745,17 @@ export function deadlineOnDate(i: GuideItem, date: string) {
 }
 
 /** "Any day now through Wed, Oct 14" / "By Wed, Oct 14" — how a window deadline reads on a given day. */
-export function deadlineWhen(i: GuideItem, today: string) {
+export function deadlineWhen(i: GuideItem, today: string, now = new Date(), tripZone?: string) {
   const last = ymd(i.date);
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  // (E1: an opening is told by the moment it opens, on the phone's own calendar: nobody is told a "last day" for it)
+  if (isOpening(i)) {
+    const openAt = openingAt(i, i.timeZone || tripZone || phoneZone() || "UTC")!;
+    if (now.getTime() >= openAt.getTime()) return "Open now";
+    const mine = phoneZone() || i.timeZone || tripZone || "UTC";
+    if (openAt.toLocaleDateString("en-CA", { timeZone: mine }) === today) return "Opens today";
+    return `Opens ${openAt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: mine })}`;
+  }
   // (a date when charges START is no "last day" — Oct 4 copy: "La Table … (Oct 17): free cancellation ends — 60% charge
   // from this date" on Sat, Oct 10 read "Today is the last day", as if cancelling free were still possible that day)
   if (today === last) return CHARGES_FROM.test(i.title) ? "From today" : deadlineMinutes(i) !== null ? "Today" : "Today is the last day";
@@ -1474,6 +1510,9 @@ export const countryHasTrain = (country?: string | null): boolean => !country ||
  * after midnight local time. Null when no time is stated (then it lasts the whole day).
  */
 export function deadlineMinutes(i: GuideItem): number | null {
+  // (E1: the row's own time first; the words are read only when it has none)
+  const own = i.time ? /^(\d{1,2}):(\d{2})/.exec(i.time) : null;
+  if (own && Number(own[1]) <= 23 && Number(own[2]) <= 59) return Number(own[1]) * 60 + Number(own[2]);
   const text = `${i.title} ${i.detail || ""}`;
   const m = text.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i) || text.match(/\b(\d{1,2})\s*(am|pm)\b/i);
   if (!m) return null;

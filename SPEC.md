@@ -2949,6 +2949,18 @@ time says when the day ends in Japan. Each says whose booking it is ("Booked und
 date when charges start closes as the day begins, never "Today is the last day". A passed reconfirm says Wander can't tell
 whether it was done, and to ask Larisa.
 
+**A trip built from a plan (Dec 2 2026).** A deadline is on its own clock: the hotel's for a free cancellation, the
+clock the plan names for a train. Its time is said once, in the amber line, with the clock's name and "your time" beside
+it on a phone elsewhere: "6:00 PM Vietnam time (Mon 3:00 AM your time)". On the day's page it has no time in the left
+column. The plan's words give the clock; a time with no clock named is held back and never shown on a guessed one.
+
+An **opening** is the moment something can first be booked (a train's seats going on sale). It is never called a
+deadline or a last day, and has none. Before it opens, Home and To-dos say when on the phone's own clock first: "Opens
+Sun, Dec 6 · Book Asama 600 · Nagano → Tokyo", then "5:00 PM your time (Mon 10:00 AM Japan time)". On that date it says
+"Opens today"; from that moment, "Open now". The people it is for, or Ken, can **Mark it done**, which takes it off Home
+and To-dos. A tap opens the train's own line on the train's day. On a day's page it shows only on today's, while open and
+not done. Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
+
 ---
 
 ## 12. Ideas for Wander
