@@ -1,0 +1,81 @@
+// The phrase card's rules that need no screen (Dec 2026): which country's card holds a line added on a trip, the order
+// one country's card is drawn in, and what is saved when a person arranges it.
+//
+// A line added on a trip was always Japanese. A line can now be written for one country's card (TripPhrase.country), and
+// can carry a headline: the few words a reader must get at a glance (an allergy, shown to a server). Such a line is first
+// on its country's card for everyone until a person moves it themselves.
+
+/** The country whose card holds an added line: its own; a line with none is Japanese, as every line was */
+export const countryOfLine = (p: { country?: string | null }): string => p.country || "japan";
+
+/** The writing's language, for the browser (it picks the face and the line breaks by it) */
+export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
+
+/**
+ * A headline's two parts. Words before a first empty line are the card's title: what such a card is called where it is
+ * read, so the reader knows the kind of card at once (Ken, Dec 1 2026: "make it look at least similar, so it is
+ * something they're used to seeing"). The rest is the glance: the few words, and pictures, that must be understood in
+ * three seconds. A headline with no empty line is all glance, as it was.
+ */
+export function headlineParts(headline: string | null | undefined): { title: string | null; glance: string } {
+  const h = (headline || "").replace(/\r/g, "").trim();
+  const cut = h.search(/\n[ \t]*\n/);
+  if (cut < 0) return { title: null, glance: h };
+  const title = h.slice(0, cut).trim();
+  const glance = h.slice(cut).trim();
+  return title && glance ? { title, glance } : { title: null, glance: title || glance };
+}
+
+/**
+ * The glance's pictures: its first line, when that line holds no letter and no number (a row of foods after a "no"
+ * sign). Show large draws the row inside one red ring with one bar across all of it, so the "no" belongs to every
+ * picture and not only to the one beside the sign. `pictures` are the row's pictures without the sign; `words` is the
+ * rest of the glance. A glance whose first line has words has no pictures row.
+ */
+export function glanceParts(glance: string): { pictures: string[]; words: string } {
+  const [first = "", ...rest] = glance.split("\n");
+  if (!first.trim() || /[\p{L}\p{N}]/u.test(first)) return { pictures: [], words: glance };
+  const pictures = first.trim().split(/\s+/).filter((p) => !/^[\u{1F6AB}\u{26D4}]\u{FE0F}?$/u.test(p));
+  return pictures.length ? { pictures, words: rest.join("\n").trim() } : { pictures: [], words: glance };
+}
+
+/**
+ * A card's Japanese cut into its words, so a line can end between two words and never inside one (a food's name split
+ * across two lines reads as two things). Each piece is `[text, keepWhole]`; the pieces joined are the text, unchanged.
+ * Japanese has no spaces and the browser's word list cuts ロブスター in three, so the rule is the card's own: a short
+ * run between two marks (an item of a list: はまぐり) is whole, and so is any run of katakana (オイスターソース). The
+ * rest breaks where it always did. Any other language: one piece, drawn as it always was.
+ */
+export function wordPieces(text: string, lang: string): [string, boolean][] {
+  if (lang !== "ja") return [[text, false]];
+  const out: [string, boolean][] = [];
+  text.split(/([、。・（）()？?！!：:\s]+)/).forEach((run, i) => {
+    if (!run) return;
+    if (i % 2) { out.push([run, false]); return; }
+    if (run.length <= 6) { out.push([run, run.length > 1]); return; }
+    run.split(/([ァ-ヺー]{2,})/).forEach((piece, j) => { if (piece) out.push([piece, j % 2 === 1]); });
+  });
+  return out;
+}
+
+/**
+ * One country's card in the order this person sees it: a line with a headline that they have not placed themselves,
+ * first; then their own order; then anything new, in its first order. With no headline line it is the order it always
+ * was. `rows` are that country's lines in their first order; `mineOrder` is the person's saved order (every country's keys).
+ */
+export function cardOrder(rows: { key: string; headline?: string | null }[], mineOrder: string[]): string[] {
+  const keys = rows.map((r) => r.key);
+  const here = new Set(keys);
+  const first = rows.filter((r) => !!r.headline && !mineOrder.includes(r.key)).map((r) => r.key);
+  return [...first, ...mineOrder.filter((k) => here.has(k)), ...keys.filter((k) => !mineOrder.includes(k) && !first.includes(k))];
+}
+
+/**
+ * What is saved when a person arranges one country's card: that card's new order, then every key they placed on another
+ * country's card, as they left it. (Saving the open card's keys alone lost the others: on a trip through three countries,
+ * moving one Vietnamese phrase put the Japanese card back in its first order.)
+ */
+export function orderToSave(cardNow: string[], mineOrder: string[]): string[] {
+  const now = new Set(cardNow);
+  return [...cardNow, ...mineOrder.filter((k) => !now.has(k))];
+}

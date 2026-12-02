@@ -2,6 +2,34 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 125: the allergy card
+
+Ken (Dec 1): "We still need the way clear allergy alert." Then, of the allergy card Vietnam's Ministry of Health
+prescribes: "make it look at least similar, so it is something they're used to seeing, but perhaps with more or better
+complete content" and "It would have to be shown from a phone to an employee". SPEC §10.
+
+- **A phrase line can belong to one country.** `trip_phrases` has two optional columns, `country` and `headline`. A
+  line with a country shows on that country's tab of the phrase card (Phrases, in the bottom bar). A line with neither
+  is Japanese, as every added line was, so Japan 2026's card reads and looks as it did (compared old build beside new,
+  words and pictures).
+- **A line with a headline is the first row on its tab**, for everyone, until a person moves it: its English title,
+  its few words in the reader's language in red, and a **Show large** button. Each person can move it, or take it off
+  their own card. `cardOrder` and `orderToSave` in frontend/src/lib/phraseOrder.ts; the server's `wholeOrder` in
+  services/phrasePrefs.ts keeps what a person placed on another country's card when they arrange one.
+- **Show large draws it as a card**: a ruled box, a title in the reader's language (Vietnam's is the Ministry card's
+  own title), the foods' pictures on one line inside one red ring with one bar across, the few words in red, then the
+  sentences. It carries no person's name, no hospital, no doctor's line. The card measures itself and scales its type
+  so all of it is in view without scrolling on the phone it is on, and a food's name never breaks across two lines
+  (components/PhraseCard.tsx; `glanceParts` and `wordPieces` in lib/phraseOrder.ts).
+- **Its questions** are under "Ask them a question"; one shown large fills the screen. "Ask something else" writes
+  Japanese, so it shows only on a Japanese line. Add still writes Japanese only.
+- **An older build still open on a phone** is sent Japanese lines only: the new card asks
+  `GET /api/phrases/trip/:id?every=1` (routes/phrases.ts).
+- **Scout is not changed**: its prompt, its tools' reach and its PHRASE CARD context hold lines with no country, as
+  examined. Reaching a country's line from Scout is a later step with its own exam.
+- The card's words are data on the trip, written after the deploy. They are not in this repository.
+- Tests: backend/tests/phrase-country-line.test.ts, backend/tests/phrase-order-phone.test.ts.
+
 ## 2026-12-01 (Tuesday, at home) — Batch 124: where the day is
 
 Found by the Nov 29 night review and by opening December's days at set hours, old build against new. Dec 14 is lived at

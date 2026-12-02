@@ -3666,7 +3666,7 @@ export async function executeTool(
       if (!(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId: input.tripId, travelerId: me } } }))) {
         return { result: { error: "That trip isn't one of yours." } };
       }
-      const { cardPhrases, phrasePrefsOf, savePhrasePrefs, arranged, mayRemoveForAll } = await import("../services/phrasePrefs.js");
+      const { cardPhrases, phrasePrefsOf, savePhrasePrefs, wholeOrder, mayRemoveForAll } = await import("../services/phrasePrefs.js");
       const every = await cardPhrases(input.tripId);
       // (taken off everyone's card: only put_back can name it, and only for those who may)
       const all = every.filter((p) => !p.removedAt || String(input.action) === "put_back");
@@ -3694,7 +3694,8 @@ export async function executeTool(
       }
       const prefs = await phrasePrefsOf(me, input.tripId);
       let { hidden } = prefs;
-      let order = arranged(all.map((p) => p.key), prefs);
+      // (their whole order: what they placed on another country's card keeps its place — Dec 2026)
+      let order = wholeOrder(all.map((p) => p.key), prefs);
       const action = String(input.action);
       if (action === "remove") hidden = [...new Set([...hidden, hit.key])];
       else if (action === "put_back") hidden = hidden.filter((k) => k !== hit.key);

@@ -2861,6 +2861,28 @@ The 日 card: Japanese phrases to say, and characters to find.
 - **Scout** adds phrases (one request is one line; a second way of saying what's there only when asked) and arranges the
   card in words ("put Sumimasen first", "take Konnichiwa off it"), taking a phrase off the asker's card unless they say
   everyone's.
+- **A line for one country, and the allergy card (Batch 125, Dec 2026).** Ken (Dec 1): "We still need the way clear
+  allergy alert." An added line can belong to one country of the trip (`TripPhrase.country`) and shows on that
+  country's tab only (§22). A line with a headline (`TripPhrase.headline`: the few words and pictures a reader must get
+  at a glance) is the first row on its tab for everyone, until a person moves it, with a **Show large** button.
+  - **Show large draws it as a card**: a ruled box, a title in the reader's language, the foods' pictures on one line
+    inside one red ring with one bar across, the few words in red (they say "cannot eat" on a line of their own), then
+    the sentences. The English above it says what the card says, the red words first. A food's name never breaks
+    across two lines (`wordPieces`, frontend/src/lib/phraseOrder.ts). Ken
+    (Dec 1), of the allergy card Vietnam's Ministry of Health prescribes: "make it look at least similar, so it is
+    something they're used to seeing, but perhaps with more or better complete content" and "It would have to be shown
+    from a phone to an employee". Vietnam's card carries that card's title, "THẺ DỊ ỨNG". It never carries a
+    hospital's name, a doctor's line or an id number: it is a traveler's card and reads as one.
+  - **Sized to the screen**: all of the card is in view without scrolling, in the largest type that fits (the card
+    measures itself and scales its three type sizes together, never below 60%).
+  - **No name is on it.** Everyone on the trip has the row; anyone can move it, or take it off their own card.
+  - **Its next questions** sit under "Ask them a question": the food's hidden forms (a paste, a sauce), which dishes
+    are safe, and on Vietnam's the emergency number in the Ministry's own words. A question shown large fills the
+    screen, with "Back to the card" under it. "Ask something
+    else" writes Japanese, so it shows only on a Japanese line. **Add** still writes Japanese only.
+  - **Scout** sees the card as before (lines with no country). Its tools do not reach a country's line yet.
+  - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
+    headline, Japan 2026's among them, looks exactly as it did.
 
 ---
 

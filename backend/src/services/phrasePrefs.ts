@@ -24,13 +24,22 @@ export const JAPAN_EVERYDAY = [
 ];
 
 /** Everything on a trip's Japanese card, in its first order: the everyday phrases, then those added on the trip (with
- *  removedAt for one taken off everyone's card) */
+ *  removedAt for one taken off everyone's card). A line written for one country's card (TripPhrase.country, Dec 2026)
+ *  is no part of it: Scout, Add's "already on the card" and Scout's tools see the Japanese card as they always did. */
 export async function cardPhrases(tripId: string): Promise<{ key: string; id?: string; english: string; local: string; pronunciation?: string | null; script?: string | null; addedBy?: string; removedAt?: Date | null }[]> {
-  const added = await prisma.tripPhrase.findMany({ where: { tripId }, orderBy: { createdAt: "asc" } });
+  const added = await prisma.tripPhrase.findMany({ where: { tripId, country: null }, orderBy: { createdAt: "asc" } });
   return [
     ...JAPAN_EVERYDAY.map((p) => ({ key: `core:japan:${p.english}`, english: p.english, local: p.local, pronunciation: p.pronunciation })),
     ...added.map((p) => ({ key: `p:${p.id}`, id: p.id, english: p.english, local: p.romaji, pronunciation: p.pronunciation, script: p.script, addedBy: p.addedBy, removedAt: p.removedAt })),
   ];
+}
+
+/** A person's whole order, with anything on the Japanese card they haven't placed yet after it. Every key they placed
+ *  keeps its place: one on another country's card (Dec 2026: each country's card draws only its own lines), and one off
+ *  everyone's card, which comes back where it was. (Before, rearranging the Japanese card kept only its own keys: a
+ *  Vietnamese card put in order went back to its first order when its owner added a Japanese phrase.) */
+export function wholeOrder(all: string[], prefs: PhrasePrefs): string[] {
+  return [...prefs.order, ...all.filter((k) => !prefs.order.includes(k))];
 }
 
 /** A phrase just added goes first on the card of the person who added it; everyone else finds it at the bottom of
@@ -41,7 +50,7 @@ export async function firstOnAddersCard(travelerId: string | undefined, tripId: 
   const prefs = await phrasePrefsOf(travelerId, tripId);
   const key = `p:${phraseId}`;
   const all = (await cardPhrases(tripId)).filter((p) => !p.removedAt).map((p) => p.key);
-  await savePhrasePrefs(travelerId, tripId, { order: [key, ...arranged(all, prefs).filter((k) => k !== key)] });
+  await savePhrasePrefs(travelerId, tripId, { order: [key, ...wholeOrder(all, prefs).filter((k) => k !== key)] });
 }
 
 const firstName = (s: string) => String(s || "").trim().split(/\s+/)[0].toLowerCase();
