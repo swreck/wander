@@ -13,7 +13,9 @@
  *  - ai.photo_check 150 a day (~$5 at the measured $0.034 a check): one check per place whose photos are new or whose
  *    words changed; a whole trip judged again once fits. Was 80, raised the same day for the same reason.
  *  - ai.place_check 150 a day: "is Google's place the one her line means", once per new line a week.
- * Other callers (Scout, the city photo, geocoding, "About this place") are counted, not limited.
+ * Other callers (Scout, the city photo, geocoding, "About this place") are counted, not limited. One "About this
+ * place" piece is one ai.about (its tokens across the writing and its check) and its web searches as ai.about.search
+ * (Dec 3 2026: until then only its Google listing was counted, so no record held what a piece cost).
  */
 import prisma from "./db.js";
 
@@ -49,12 +51,13 @@ export async function allow(kind: string): Promise<boolean> {
   }
 }
 
-/** One use of `kind`, counted with no ceiling (and its tokens, for AI calls) */
-export function note(kind: string, tokens?: { in?: number; out?: number }): void {
-  const day = today(), tin = Math.round(tokens?.in || 0), tout = Math.round(tokens?.out || 0);
+/** One use of `kind`, counted with no ceiling (and its tokens, for AI calls). `times` counts several uses at once
+ *  (the web searches one "About this place" piece ran). */
+export function note(kind: string, tokens?: { in?: number; out?: number }, times = 1): void {
+  const day = today(), tin = Math.round(tokens?.in || 0), tout = Math.round(tokens?.out || 0), n = Math.max(1, Math.round(times));
   prisma.$executeRaw`
-    INSERT INTO service_usage (day, kind, count, tokens_in, tokens_out) VALUES (${day}, ${kind}, 1, ${tin}, ${tout})
-    ON CONFLICT (day, kind) DO UPDATE SET count = service_usage.count + 1, tokens_in = service_usage.tokens_in + ${tin}, tokens_out = service_usage.tokens_out + ${tout}`
+    INSERT INTO service_usage (day, kind, count, tokens_in, tokens_out) VALUES (${day}, ${kind}, ${n}, ${tin}, ${tout})
+    ON CONFLICT (day, kind) DO UPDATE SET count = service_usage.count + ${n}, tokens_in = service_usage.tokens_in + ${tin}, tokens_out = service_usage.tokens_out + ${tout}`
     .catch((e: any) => console.warn("[usage]", kind, e?.message || e));
 }
 

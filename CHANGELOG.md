@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: what an "About this place" piece costs is on record
+
+Nothing recorded what one piece used, so the cost of writing a trip's pieces ahead could not be stated. The writer
+now counts each piece in the usage record: one ai.about with the tokens of its writing and its check, and its web
+searches as ai.about.search, also when the writing fails after its first answer (placeAbout.ts, usage.ts). The
+server's log prints the piece's usage in one line. Nothing a traveler sees changes. Check: place-about.test.ts,
+failed on the old code (0 counted, 3 expected), 16 pass now with Claude stood in for. The first piece measured, a
+hotel in Hue written again on production: 45,401 tokens in, 3,253 out, 2 searches, 44 seconds, $0.328 at list
+prices. SPEC: the usage record's line under the photos.
+
+Scout's four exam questions were asked after the fix below: the train's opening on both clocks with no last day
+stated, the Hanoi hotel's free cancellation, the Tokyo hotel's two rooms each with its own last day, and the ten
+people by family. All four read right.
+
 ## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: Scout names no last day for a booking that has not opened
 
 Asked "When can I book the Jan 7 train?" before its reservations open, Scout gave both clocks correctly and then

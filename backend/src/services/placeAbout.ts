@@ -10,7 +10,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import prisma from "./db.js";
-import { googleFetch } from "./usage.js";
+import { googleFetch, note } from "./usage.js";
 import { sharedJobs, type Writing } from "./sharedJob.js";
 
 export type About = { name: string; kind: "reviews" | "stay" | "background"; gist: string; paragraphs: string[]; rating: number | null; ratingCount: number | null; sources: { title: string; url: string }[]; writtenAt: string };
@@ -148,12 +148,24 @@ async function writeAbout(placeId: string, name: string, address: string, line: 
     // (every turn's blocks are kept: the pages read in any of them — the check's own searches too — are the sources;
     // only the first pass's were, and "go by the restaurant's own site" had no such page under it; fact-check #2)
     const turns: any[][] = [];
+    // (what this one piece used, across the writing and its check — Dec 3 2026: nothing recorded a piece's cost, so
+    // Ken could not be told what writing December's places ahead would come to)
+    const used = { calls: 0, in: 0, out: 0, searches: 0 };
+    const count = (r: any) => {
+      const u = r?.usage || {};
+      used.calls++;
+      used.in += (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+      used.out += u.output_tokens || 0;
+      used.searches += u.server_tool_use?.web_search_requests || 0;
+    };
     const ask = async (msgs: any[]) => {
       let r: any = await client!.messages.create({ model: "claude-opus-5", max_tokens: 6000, system, tools, messages: msgs } as any, { timeout: 90_000, maxRetries: 1 });
+      count(r);
       turns.push(r.content || []);
       // (a long search can pause the turn: carry on from where it stopped)
       if (r.stop_reason === "pause_turn") {
         r = await client!.messages.create({ model: "claude-opus-5", max_tokens: 6000, system, tools, messages: [...msgs, { role: "assistant", content: r.content }] } as any, { timeout: 90_000, maxRetries: 1 });
+        count(r);
         turns.push(r.content || []);
       }
       return r;
@@ -163,8 +175,16 @@ async function writeAbout(placeId: string, name: string, address: string, line: 
       // …then each sentence checked against what was read (the pages stay in the conversation)
       checked = await ask([...messages, { role: "assistant", content: res.content }, { role: "user", content: CHECK }]);
     } catch (e: any) {
-      console.warn("[place-about] write:", e?.status ?? e?.message ?? e);
+      // (a call that failed gave no usage: it may still be billed, and the record below holds only the answered ones)
+      console.warn(`[place-about] write failed after ${used.calls} answered call(s), the failed one not in the usage record:`, e?.status ?? e?.message ?? e);
       return { error: "Scout couldn't write this just now. Try again in a minute." };
+    } finally {
+      // (counted whether or not a piece came of it: a writing that failed after its first answer was still paid for)
+      if (used.calls) {
+        note("ai.about", { in: used.in, out: used.out });
+        if (used.searches) note("ai.about.search", undefined, used.searches);
+        console.log(`[place-about] usage "${name}": calls=${used.calls} input=${used.in} output=${used.out} searches=${used.searches} ≈ $${((used.in * 5 + used.out * 25) / 1e6 + used.searches * 0.01).toFixed(3)}`);
+      }
     }
     const text = (checked.content || []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("").trim();
     // (the pages it leaned on: the ones the words cite first, then the others it read — Google's own listing always)
