@@ -3280,7 +3280,12 @@ else's to-do is off your day and Home (Ken still sees all). A question in her Gu
 date on the October trip; on a trip through several countries, the date on the clock of their latest landing. Before
 that it is the phone's own date. The server's "today" (Scout's, the notices') is the first day of the trip whose own
 clock reads its own date (§22.2): on Dec 14 in California it is Dec 14 until California's midnight (Dec 1 2026). Once
-the trip's last day is past, the Today tab opens that last day (Nov 15; it opened the current date: "This date isn't part of the trip", a dead end). Before the trip's first day, the Today tab opens
+the trip's last day is past, the Today tab opens that last day (Nov 15; it opened the current date: "This date isn't part of the trip", a dead end). A date outside
+a plan trip that one of the plan's dates to keep in mind falls on (a hotel's free cancellation that ended before the
+trip began) says that sentence and then the date itself: what it is, whose it is, what it means now, and the plan's
+own words, since its row on the whole-trip page opens that page (Dec 3 2026; pages/DayPage.tsx). A free cancellation
+the plan gives as "before <date>" with no time zone ends with the day before, on the hotel's own clock, and its line
+says so; the amount charged afterwards is never shown. Before the trip's first day, the Today tab opens
 that first day (Nov 22 2026, for the same reason). The Today tab takes its date from this rule (Nov 22 2026: it had
 always opened Japan's date, which from 10 PM in Vietnam and Cambodia is tomorrow; components/BottomNav.tsx). For someone
 on part of a plan trip the Today tab keeps to their own days (§22.3): their first day before they join, their last day

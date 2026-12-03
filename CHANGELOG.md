@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — A date the plan keeps before the trip opens on its own page
+
+The plan now holds one Hanoi hotel's free cancellation, read from the booking picture in Larisa's notes: "Free
+cancellation before" a date, with no time zone. Wander counts its last day as the day before, on the hotel's own
+clock, and says so beside it. The charge that follows is said as a charge; the amount stays out, since the plan keeps
+no prices. It ended before the trip's first day, the first date in a plan to do so. The whole-trip page says it under
+the hotel and in "Dates to keep in mind", as passed; To-dos, Home and the days stay quiet about a passed date; Scout
+is told it has passed.
+Its row on the whole-trip page opened "This date isn't part of the trip." and nothing else. A day page for a date
+outside the trip now lists the plan's dates to keep in mind that fall on it: what it is, whose it is, what it means
+now, and the plan's own words (pages/DayPage.tsx). A date with nothing of the plan's on it, and every date of a
+sheet trip, reads as before.
+The find box's two sentences no longer hold a long dash (components/FindInGuide.tsx).
+Check: the reader's check was written from her words first: 8 rows failed on the old reader, all pass now. On the
+local copy the old build's tap showed the one sentence; on the new one (outside-date-walk.mjs) Ken at 402, Larisa at
+393 and a traveler outside the booking at 440 each read the date's page and return with its own Back; Japan's dates
+and find box were read too. SPEC: §18.2 (a date outside the trip).
+
 ## 2026-12-03 (Thursday, at home) — "About this place" says a place's own website in plain words
 
 A hotel's piece opened with sentences from the hotel's own brochure, and another led with its check-out time. The

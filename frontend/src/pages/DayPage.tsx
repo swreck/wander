@@ -2460,7 +2460,24 @@ export default function DayPage({ now = false }: { now?: boolean }) {
 
       <main className="px-4 pt-4 max-w-xl mx-auto">
         {!day && (!first || date < first || date > last) ? (
-          <p className="text-sm text-[#6b5d4a] mt-6 text-center">This date isn't part of the trip.</p>
+          <>
+            <p className="text-sm text-[#6b5d4a] mt-6 text-center">This date isn't part of the trip.</p>
+            {/* A plan's date to keep in mind that falls outside the trip is said here, where its row leads (Dec 3 2026: a
+                hotel's free cancellation ended before the trip's first day; its row on the whole-trip page opened the
+                sentence above and nothing else). An opening is told on its train's day. A sheet trip's dates are as they were. */}
+            {v.plan && items.filter((i) => i.kind === "deadline" && !isOpening(i) && ymd(i.date) === date).map((i) => {
+              const whose = i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`) : "";
+              const said = deadlineOver(i, tripZone) ? passedWords(i, null) : isFreeCancel(i) ? FREE_CANCEL_WORDS : "";
+              return (
+                <div key={i.id} id={`item-${i.id}`} className="mt-4 bg-white rounded-xl border border-[#e0d8cc] px-3 py-2.5">
+                  <p className="text-sm text-[#3a3128] font-medium">{i.title}</p>
+                  {whose && <p className="text-xs text-[#514636] mt-0.5">{whose}</p>}
+                  {said && <p className="text-[13px] text-[#514636] mt-1.5">{said}</p>}
+                  {(i.detail || "").trim() && <p className="text-[13px] text-[#6b5d4a] mt-1.5 whitespace-pre-line">{(i.detail || "").trim()}</p>}
+                </div>
+              );
+            })}
+          </>
         ) : (
           <>
             {/* ("Send this day" — the day, in her words, to someone outside the four — is in the city band above) */}
