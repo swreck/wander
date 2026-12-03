@@ -475,6 +475,25 @@ describe("F1 two rooms in one hotel are two bookings, not an open question", () 
     expect(co).toContain("Check out · Stay D Hotel");
     expect(co).not.toMatch(/OPEN QUESTION|lists two places/);
   });
+  // Ken, Dec 3 2026: "Put the family of four … in the same hotel as us for those days. please put tentative next to the name"
+  it("a tentative stay is said as tentative, beside the hotel's name, to Scout and to the person it is for; the booked one beside it is not", async () => {
+    const sam = await prisma.accommodation.findFirst({ where: { tripId: plan.tripId, name: "Stay D Hotel", forWhom: "Sam" } });
+    await prisma.accommodation.update({ where: { id: sam!.id }, data: { tentative: true } });
+    try {
+      const text = (await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable;
+      expect(text).toMatch(/^- Stay D Hotel \(City A\); TENTATIVE: not confirmed yet\. Say "tentative" whenever you give this stay; sleeping there the nights of 2026-12-27 \(Sun\);.*; for Sam$/m);
+      expect(text).toMatch(/^- Stay D Hotel \(City A\); sleeping there the nights of 2026-12-27 \(Sun\);.*; for Pat$/m);
+      expect(text.match(/TENTATIVE/g)!.length).toBe(1);
+      expect(text).not.toMatch(/OPEN QUESTION|SEPARATE BOOKINGS/);
+      const ALL = { from: null, to: null };
+      expect(await planAskerLine(plan.tripId, "Sam", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Sam at Stay D Hotel (tentative: not confirmed yet).");
+      expect(await planAskerLine(plan.tripId, "Pat", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Pat at Stay D Hotel.");
+    } finally {
+      await prisma.accommodation.update({ where: { id: sam!.id }, data: { tentative: false } });
+    }
+    expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).not.toMatch(/TENTATIVE/);
+  });
+
   it("two different stays, both for Everyone (or one with no 'for'), on one night: the open question still prints, in plan words", async () => {
     const cityA = plan.cities.get("city-a")!;
     const day = (s: string) => new Date(`${s}T00:00:00Z`);

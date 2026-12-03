@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — A tentative stay says so beside the hotel's name
+
+Ken, on a family's nights that Larisa's sheet names with no booking yet: put them "in the same hotel as us for those
+days. please put tentative next to the name". The plan now holds that stay, marked tentative (a new `tentative`
+column on a stay). A small amber "Tentative" tag follows the hotel's name on the night's card, the whole-trip page and
+Home's "Tonight" line; the stay's check-in and check-out lines end "(tentative)". The name itself is never changed.
+Scout is told the stay is tentative and to say so whenever it gives it.
+Walking it as one of that family and as Ken found three faults of two families in one hotel, fixed here:
+- the morning both leave read "Check out · X or X (the plan lists both)", with "no check-out time in the plan" twice.
+  One hotel is one place (lib/guideDisplay.ts, leavingOn);
+- one family's passed free-cancellation date showed under the other family's stay on the whole-trip page. A date and
+  a confirmation now go only under the stay of the people they belong to (pages/WholeTripPage.tsx);
+- the tentative stay's check-in and check-out lines gave the name unmarked.
+A date the plan keeps that has passed now reads "That's passed. Nothing to do. It stays booked." with no long dash.
+Check: tests/same-hotel-phone.test.ts written from the words seen (10 checks); with the nine other files that
+read these helpers or the plan's text for Scout, 377 tests pass. Whole suite: 2514 pass, 15 fail, all known (12 need the AI key, which tests don't have). On the
+local copy at 393, 402 and 440, as one of the family and as Ken: the night's card, check-in opened, the morning they
+leave, the whole trip and Home on the evening of the first night; no sideways scroll, no page error. Scout's words
+were read in the text it is given; no paid question was asked. SPEC: §22 (a tentative stay; two families in one hotel).
+
 ## 2026-12-03 (Thursday, at home) — A date the plan keeps before the trip opens on its own page
 
 The plan now holds one Hanoi hotel's free cancellation, read from the booking picture in Larisa's notes: "Free

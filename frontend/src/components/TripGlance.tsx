@@ -37,6 +37,7 @@ import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMark
 import { useLinePhotos, airportDirectionsHref } from "../lib/linePlaces";
 import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
+import { TentativeTag } from "./TentativeTag";
 import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
@@ -513,7 +514,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                     restaurant in Tokyo?" about Larisa's Robuchon booking) — for charges that have started, whose name
                     it's booked under, not anyone's to-do (re-audit 2) */}
                 {(who || time || bookedBy(i)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{[passed && startsSomething(i) ? bookedWords(i, me) : who || bookedWords(i, me), passed && startsSomething(i) ? null : time].filter(Boolean).join(" · ")}</span>}
-                {passed && startsSomething(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">These charges apply now — nothing to do; it stays booked.</span>}
+                {passed && startsSomething(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">These charges apply now. Nothing to do. It stays booked.</span>}
                 {!passed && isFreeCancel(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{FREE_CANCEL_WORDS}</span>}
                 {passed && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && (
                   <span className="block text-xs text-[#6b5d4a] mt-0.5">{cantTell}</span>
@@ -1194,7 +1195,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                       {/* Whose booking, when no one's name is on it (round 10: Andy, just landed, was told "Today is the
                           last day" to reconfirm Larisa's dinner) */}
                       {/* (charges that have started: whose name it's booked under, never anyone's "to do" — re-audit 2) */}
-                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now — nothing to do; it stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
+                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now. Nothing to do. It stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
                       {over && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && `. ${cantTell}`}
                       {!over && isFreeCancel(i) && <span className="block">{FREE_CANCEL_WORDS}</span>}
                     </span>
@@ -1208,7 +1209,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           night.away.length === 0 && night.stays.length === 1 ? (
             // One place tonight: tap it for Maps (found by name — a district address pinned the wrong spot)
             <a href={mapsLink(stayMapsQuery(night.stays[0].stay, cityOn(today), countryOfCity(data.trip.cities, night.stays[0].stay.cityId)))} className="flex items-center min-h-[44px] text-sm text-[#3a3128] mt-1">
-              <span><span className="text-[#6b5d4a]">Tonight · </span>{night.stays[0].stay.name} <span className="text-[#514636] underline underline-offset-2 whitespace-nowrap">Maps ↗</span></span>
+              <span><span className="text-[#6b5d4a]">Tonight · </span>{night.stays[0].stay.name}{night.stays[0].stay.tentative && <TentativeTag />} <span className="text-[#514636] underline underline-offset-2 whitespace-nowrap">Maps ↗</span></span>
             </a>
           ) : (
             <p className="text-sm text-[#3a3128] mt-2">
@@ -1216,7 +1217,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               {night.away.length > 0
                 ? night.away[0].text
                 : <>
-                    {night.stays.map((s) => s.stay.name).join(" or ")}
+                    {night.stays.map((s) => `${s.stay.name}${s.stay.tentative ? " (tentative)" : ""}`).join(" or ")}
                     {night.stays.length > 1 && <span className="text-[#8a5a1a]"> (the {v.plan ? "plan" : "Guide"} lists both)</span>}
                   </>}
             </p>

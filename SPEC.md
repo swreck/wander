@@ -3454,6 +3454,15 @@ what differs. Japan's trip reads exactly as it did.
   "Larisa's words" label.
 - A stay the plan marks "Everyone" is shown as Everyone's: Home's "Tonight" and a day's sleeping section take the
   plan's own word for who sleeps where. A stay marked for one family is that family's.
+- **A tentative stay says so beside the hotel's name** (Dec 3 2026). Ken, on a family's nights the sheet names with
+  no booking yet: "please put tentative next to the name". The plan marks the stay `tentative`. A small amber
+  "Tentative" tag follows the name on the night's card, the whole-trip page and Home's "Tonight" line (a screen
+  reader hears "name, Tentative"); that stay's check-in and check-out lines end "(tentative)". The hotel's name is
+  never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
+  plan and every one of these goes.
+- **Two families in one hotel are one place.** Their stays are kept apart, each with its own nights and people. A
+  morning both leave reads "Check out · X" once, never "X or X (the plan lists both)". One family's free
+  cancellation date and confirmation are never shown under the other's stay.
 - Whole trip's "Flights and trains" lists the plan's flights (its travel lines titled "Flight …") and its trains.
 - A day with a summary and no lines says the plan "has no times set for this day"; with neither, "has nothing set for
   this day".

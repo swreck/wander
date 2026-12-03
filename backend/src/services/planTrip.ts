@@ -90,7 +90,7 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
   const [days, stays] = await Promise.all([
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true, hidden: true } } }, orderBy: { date: "asc" } }),
-    prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true }, orderBy: { checkInDate: "asc" } }),
+    prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true, tentative: true }, orderBy: { checkInDate: "asc" } }),
   ]);
   if (!days.length) return "";
   const first = ymd(days[0].date), last = ymd(days[days.length - 1].date);
@@ -113,7 +113,8 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
     if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
     for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
       const k = ymd(d);
-      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.name]);
+      // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
+      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.tentative ? `${s.name} (tentative: not confirmed yet)` : s.name]);
     }
   }
   const validToday = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null;

@@ -9,12 +9,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
-import { guideData, type TripGuideData } from "../lib/guideData";
+import { guideData, type TripGuideData, type Stay } from "../lib/guideData";
 import { sourcesData, isBookedTrain, colOf, twelveHour, type OtherSource } from "../lib/sources";
 import { useAuth } from "../contexts/AuthContext";
 import CityPhotoBand from "../components/CityPhotoBand";
 import type { City } from "../lib/types";
 import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
+import { TentativeTag } from "../components/TentativeTag";
 
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -86,8 +87,11 @@ export default function WholeTripPage() {
   const cityWords = new Set((data?.trip.cities || []).flatMap((c) => distinctWords(c.name)));
   const nameWords = (s: string) => distinctWords(s).filter((w) => !/^(hotel|hotels|ryokan|resort|free|cancellation|ends|check|checkin)$/.test(w) && !cityWords.has(w));
   const namesStay = (text: string, name: string) => { const have = new Set(nameWords(text)); return nameWords(name).some((w) => have.has(w)); };
-  const cancelBy = (name: string) => deadlines.filter((d) => isFreeCancel(d) && namesStay(d.title, name));
-  const checkinOf = (name: string) => items.find((i) => i.kind === "checkin" && i.confirmation && namesStay(i.title, name));
+  // (a hotel two parties booked apart: one party's cancel-by date and confirmation never hang under the other's stay.
+  //  Dec 3 2026: Ken's and Larisa's passed date showed under the four's tentative stay at the same hotel)
+  const sameParty = (a?: string | null, b?: string | null) => !a?.trim() || !b?.trim() || a.trim().toLowerCase() === b.trim().toLowerCase();
+  const cancelBy = (s: Stay) => deadlines.filter((d) => isFreeCancel(d) && namesStay(d.title, s.name) && sameParty(d.forWhom, s.forWhom));
+  const checkinOf = (s: Stay) => items.find((i) => i.kind === "checkin" && i.confirmation && namesStay(i.title, s.name) && sameParty(i.forWhom, s.forWhom));
 
   // A phone's list opens each run of days in one city with that city's photo, the run's dates and the city's name (Dec 1
   // 2026). A day with no city ends a run; the same city again later starts another.
@@ -184,17 +188,17 @@ export default function WholeTripPage() {
                 {stays.map((s) => {
                   const inD = ymd(s.checkInDate), outD = ymd(s.checkOutDate);
                   const n = nightsBetween(inD, outD);
-                  const conf = s.confirmationNumber || checkinOf(s.name)?.confirmation || null;
+                  const conf = s.confirmationNumber || checkinOf(s)?.confirmation || null;
                   return (
                     <li key={s.id}>
                       <button onClick={() => navigate(`/day/${inD}`)} className={row}>
-                        <span className="block text-sm text-[#3a3128] font-medium">{s.name}</span>
+                        <span className="block text-sm text-[#3a3128] font-medium">{s.name}{s.tentative && <TentativeTag />}</span>
                         <span className="block text-[13px] text-[#514636]">{shortDate(inD)} → {shortDate(outD)} · {n} night{n === 1 ? "" : "s"}{forWords(s.forWhom) ? ` · ${forWords(s.forWhom, me)}` : ""}</span>
                         {(s.checkInTime || s.checkOutTime) && <span className="block text-xs text-[#6b5d4a]">{[s.checkInTime && `Check-in ${clock(s.checkInTime)}`, s.checkOutTime && `check-out ${clock(s.checkOutTime)}`].filter(Boolean).join(" · ")}</span>}
                         {conf && <span className="block text-xs text-[#6b5d4a] [overflow-wrap:anywhere]">Confirmation {confirmationWords(conf)}</span>}
-                        {cancelBy(s.name).map((c) => (
+                        {cancelBy(s).map((c) => (
                           <span key={c.id} className={`block text-xs mt-0.5 ${ymd(c.date) < today ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>
-                            Free to cancel until {dayWords(ymd(c.date))}{forWords(c.forWhom) ? ` (${c.forWhom})` : ""}{ymd(c.date) < today ? " — that's passed" : ""}
+                            Free to cancel until {dayWords(ymd(c.date))}{forWords(c.forWhom) ? ` (${c.forWhom})` : ""}{ymd(c.date) < today ? ". That's passed." : ""}
                           </span>
                         ))}
                       </button>
@@ -253,7 +257,7 @@ export default function WholeTripPage() {
                       <button onClick={() => navigate(`/day/${ymd(d.date)}#item-${d.id}`)} className={row}>
                         <span className={`block text-sm ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}><span className="font-medium">{dayWords(ymd(d.date))}</span> · {d.title}</span>
                         {forWords(d.forWhom) && <span className="block text-xs text-[#514636]">{forWords(d.forWhom, me)}</span>}
-                        <span className="block text-xs text-[#6b5d4a]">{past ? (isFreeCancel(d) ? "That's passed — nothing to do; it stays booked." : startsSomething(d) ? "These charges apply now — nothing to do; it stays booked." : "That date has passed.") : isFreeCancel(d) ? FREE_CANCEL_WORDS : ""}</span>
+                        <span className="block text-xs text-[#6b5d4a]">{past ? (isFreeCancel(d) ? "That's passed. Nothing to do. It stays booked." : startsSomething(d) ? "These charges apply now. Nothing to do. It stays booked." : "That date has passed.") : isFreeCancel(d) ? FREE_CANCEL_WORDS : ""}</span>
                       </button>
                     </li>
                   );
