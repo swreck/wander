@@ -27,6 +27,10 @@ Her sheet is the master. Wander reads it and never changes it. Ken (Oct 2): "The
 is the danger of you changing something or deleting something or destroying something she created."
 - Ken: "never reach her online sheet". Read only the snapshot
   copies Ken exports into trip-data/. Changing that is Ken's call alone.
+- Her December sheet is read live. Ken (Dec 3 2026), sending its link: "It's the promised start of the Larisa
+  spreadsheet. For you, it is READ ONLY. Never write or edit unless you have specific written instructions from me."
+  (Claude) Read calls only; settings.local.json refuses the write calls. Each read is saved dated in trip-data/ and
+  set against the plan. Her Japan Guide stays snapshot-only. His whole message: memory, reference_december_sheet.
 - Her view-only share links (Apple Maps guides, her Google map) may be read; say so first. Ken's own rail sheet is
   read live, read-only.
 - Never use the Google Drive connector for Wander. Nothing in Wander writes to any sheet.
