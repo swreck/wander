@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-02 (Wednesday, at home) — Batch 130: "About this place" waits for a piece that is still being written
+
+Ken (Dec 2), on a hotel nobody had opened: "it failed. I think it said something like try again, but then the content
+was there, so there's some snag in middle that eventually succeeded." Production's record: his phone let go of the
+request after 46 seconds and the server finished the piece 20 seconds later. A first piece takes about a minute, longer
+than a phone keeps one request alive once its screen locks or another app comes forward. Now the screen asks, is told
+"still writing" within 20 seconds, and asks again until the piece is there; an ask the phone dropped is asked again.
+The server writes a place once however many phones ask, and a failed writing is started again only by a person's own
+"Try again". The waiting words and the screen are unchanged. Phones still on the earlier Wander are answered as before.
+SPEC §3.4, "About this place". backend/src/services/sharedJob.ts (new), services/placeAbout.ts, routes/placePhotos.ts;
+frontend/src/lib/placeAbout.ts, components/PlaceAbout.tsx. Tests: backend/tests/shared-job.test.ts (8) and two in
+place-about.test.ts, with Google and Claude stood in for. In a real browser on the local copy, six cases (his own, a
+failed writing, no signal, a phone that drops every ask, a piece already written, a writing that never ends): the
+earlier build failed four, his among them; this one passes all six.
+
 ## 2026-12-02 (Wednesday, at home) — Batch 129: a reviewer account stays out of the way, and a photo on every row with a place
 
 **A reviewer account.** Ken: "Please keep instinct out of the way, but do not hide its existence." A membership whose

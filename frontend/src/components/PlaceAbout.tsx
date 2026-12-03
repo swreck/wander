@@ -29,7 +29,7 @@ function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose
   useEffect(() => {
     let live = true;
     setError(null);
-    aboutOf(id).then((a) => { if (!live) return; if ("error" in a) { if (!about) setError(a.error); } else setAbout(a); });
+    aboutOf(id, tries > 0).then((a) => { if (!live) return; if ("error" in a) { if (!about) setError(a.error); } else setAbout(a); });
     return () => { live = false; };
   }, [id, tries]); // eslint-disable-line react-hooks/exhaustive-deps
   // (the name the person tapped — it switched to Google's, typos and all: "Nineizaka"; design review, Oct 27)

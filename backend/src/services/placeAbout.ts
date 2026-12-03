@@ -11,6 +11,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import prisma from "./db.js";
 import { googleFetch } from "./usage.js";
+import { sharedJobs, type Writing } from "./sharedJob.js";
 
 export type About = { name: string; kind: "reviews" | "background"; gist: string; paragraphs: string[]; rating: number | null; ratingCount: number | null; sources: { title: string; url: string }[]; writtenAt: string };
 
@@ -47,15 +48,23 @@ const CHECK = `Now check every sentence of your piece against Google's listing a
 
 let client: Anthropic | null = null;
 
-/** The piece for a checked place (place_photos row id): the one kept, or written now (~15–30 s) */
-export async function aboutPlace(placePhotoId: string): Promise<About | { error: string }> {
+const COULDNT = "Wander couldn't write this just now. Try again in a minute.";
+/** One writing per place, however many phones ask while it runs (sharedJob.ts has the story: Ken, Dec 2 2026) */
+const writings = sharedJobs<About>(COULDNT);
+
+/** The piece for a checked place (place_photos row id): the one kept, or written now (about a minute: production
+ *  took 65 seconds for a hotel on Dec 2 2026). `soonMs`: answer within that time, `{ writing: true }` if the piece
+ *  is still being written; `fresh`: the person's own "Try again" after a failure. */
+export async function aboutPlace(placePhotoId: string, opts: { soonMs?: number; fresh?: boolean } = {}): Promise<About | { error: string } | Writing> {
   const row = await prisma.placePhoto.findUnique({ where: { id: placePhotoId }, select: { placeId: true, name: true, address: true, verdict: true, line: true } });
   if (!row || row.verdict !== "yes" || !row.placeId) return { error: "Wander doesn't know this place well enough to write about it." };
   const kept = await prisma.placeAbout.findUnique({ where: { placeId: row.placeId } });
   if (kept) return toAbout(kept);
-  const written = await writeAbout(row.placeId, row.name || "", row.address || "", row.line);
-  if ("error" in written) return written;
-  return toAbout(written);
+  const placeId = row.placeId;
+  return writings.ask(placeId, async () => {
+    const written = await writeAbout(placeId, row.name || "", row.address || "", row.line);
+    return "error" in written ? written : toAbout(written);
+  }, opts);
 }
 
 /**

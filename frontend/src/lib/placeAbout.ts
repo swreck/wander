@@ -26,20 +26,42 @@ export function aboutLines(): Promise<Set<string>> {
   return lines;
 }
 
-/** The piece for a checked place (`id`) or for a line of her plan (`line:` key) — a place's is written on the first ask
- *  anywhere (up to a minute), so this waits longer than a read */
-export async function aboutOf(id: string): Promise<About | { error: string }> {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 90_000);
-  try {
-    const token = localStorage.getItem("wander_token");
-    const path = id.startsWith("line:") ? `/api/place-photos/about-line?title=${encodeURIComponent(id.slice(5))}` : `/api/place-photos/about/${encodeURIComponent(id)}`;
-    const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
-    const body = await res.json().catch(() => null);
-    if (!res.ok || !body || body.error) return { error: body?.error || "Wander couldn't write this just now. Try again in a minute." };
-    try { localStorage.setItem(KEY(id), JSON.stringify(body)); } catch { /* full */ }
-    return body as About;
-  } catch {
-    return { error: navigator.onLine === false ? "No signal right now. It opens once there's signal." : "That took too long. Try again in a moment." };
-  } finally { clearTimeout(t); }
+const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+
+/** The piece for a checked place (`id`) or for a line of her plan (`line:` key). A place's is written on the first ask
+ *  anywhere, which takes about a minute, longer than a phone keeps one request alive: Ken (Dec 2 2026) was told to try
+ *  again while the server was still writing (his phone let go after 46 seconds; a phone drops its connections when the
+ *  screen locks, another app comes forward or the network changes). So this asks, is told "writing" within 20 seconds,
+ *  and asks again until the piece is there; an ask the phone dropped is simply asked again, and every ask joins the one
+ *  writing at the server (services/sharedJob.ts). `again` = the person's own "Try again" after a failure. */
+export async function aboutOf(id: string, again = false): Promise<About | { error: string }> {
+  const token = localStorage.getItem("wander_token");
+  const path = id.startsWith("line:") ? `/api/place-photos/about-line?title=${encodeURIComponent(id.slice(5))}` : `/api/place-photos/about/${encodeURIComponent(id)}?soon=1`;
+  let dropped = 0, fresh = again; // (fresh until one ask is answered: a dropped "Try again" is still a "Try again")
+  for (let asks = 0; asks < 15; asks++) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 45_000);
+    const asked = Date.now();
+    try {
+      const res = await fetch(path + (fresh ? "&fresh=1" : ""), { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: ctl.signal });
+      const body = await res.json().catch(() => null);
+      fresh = false;
+      if (res.ok && body?.writing === true) {
+        // (still being written: ask again. The server holds each ask up to 20 seconds, so this is no tight loop;
+        // the pause covers an answer that came back at once)
+        if (Date.now() - asked < 2000) await pause(2000);
+        continue;
+      }
+      if (!res.ok || !body || body.error) return { error: body?.error || "Wander couldn't write this just now. Try again in a minute." };
+      try { localStorage.setItem(KEY(id), JSON.stringify(body)); } catch { /* full */ }
+      return body as About;
+    } catch {
+      // (the phone let go of this ask: the writing goes on at the server, so ask again, a few times)
+      asks--;
+      if (++dropped > 5) break;
+      await pause(2000);
+      if (navigator.onLine === false) return { error: "No signal right now. It opens once there's signal." };
+    } finally { clearTimeout(t); }
+  }
+  return { error: "That took too long. Try again in a moment." };
 }

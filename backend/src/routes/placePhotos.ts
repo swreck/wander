@@ -61,12 +61,18 @@ router.get("/known", requireAuth, async (req: AuthRequest, res) => {
   freshenPlaces();
 });
 
-// GET /about/:id — "About this place" for a checked place (services/placeAbout.ts): kept, or written now (~15–30 s)
+// GET /about/:id — "About this place" for a checked place (services/placeAbout.ts): kept, or written now (about a
+// minute). ?soon=1 (every Wander since Dec 3 2026): answered within 20 seconds, `{ writing: true }` while the piece is
+// still being written, and the phone asks again (a phone drops a request held for a minute: sharedJob.ts). &fresh=1 is
+// the person's own "Try again". Without ?soon the whole wait is held, as phones on an older Wander expect.
 // (before /:id/:n, which would take "about" for an id)
 router.get("/about/:id", requireAuth, async (req, res) => {
   const { aboutPlace } = await import("../services/placeAbout.js");
-  const r = await aboutPlace(String(req.params.id)).catch((e) => { console.warn("[place-about]", e?.message || e); return { error: "Wander couldn't write this just now. Try again in a minute." }; });
+  // (WANDER_ABOUT_SOON_MS: the tests' shorter wait; production has none set and answers within 20 seconds)
+  const opts = req.query.soon === "1" ? { soonMs: Number(process.env.WANDER_ABOUT_SOON_MS) || 20_000, fresh: req.query.fresh === "1" } : {};
+  const r = await aboutPlace(String(req.params.id), opts).catch((e) => { console.warn("[place-about]", e?.message || e); return { error: "Wander couldn't write this just now. Try again in a minute." }; });
   if ("error" in r) { res.status(404).json(r); return; }
+  if ("writing" in r) { res.set("Cache-Control", "no-store"); res.json(r); return; }
   res.set("Cache-Control", "private, max-age=3600");
   res.json(r);
 });
