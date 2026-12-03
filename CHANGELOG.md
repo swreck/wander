@@ -2,6 +2,40 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — Batch 131: today's "Next · …" line stays in view, Scout is named for what Scout does, a hotel's piece reads as a hotel's
+
+**Today's "Next · …" line stays in view.** Ken (Dec 2): "maybe a floating next button on the today page that is
+visible even if user scrolls? Consider Ux first. Don't just agree. Then recommend." The line under the day's summary
+("Now · …" or "Next · in 50 min …") scrolled away with the summary. It now stays under the top bar while the day's
+list scrolls; its arrow turns to ↑ when its row is above; a tap brings the row to just below it. At rest the day
+looks as it did. Nothing is fixed at the bottom of the screen and nothing outside the day screen changed; the Next
+button in the bar is as it was. Found on the way and fixed: as the Home Screen app the top bar is the status bar's
+room taller, and a row a tap jumped to (from this line, or a tall row opened from Home) stopped behind the bar. It
+now stops below the bar and the line. SPEC §3.4. frontend/src/pages/DayPage.tsx (NowJump, dayPin), index.css
+(.day-stop). In a real browser on the local copy (a Japan tour day and a quiet day, a past day, a day ahead, a day
+with nothing left, two December days; 402 and 393 wide and 402 as the Home Screen app): the build before fails
+42 of 200 checks, this one passes all 222. The October day-screen risk checks give the same results on both builds
+(8 pass, 10 fail on each: the ten are trains and October lines the local copy no longer holds, so a jump to a
+train's row is not proven by them). Not seen on a real iPhone: the line shows only on a day of a trip under way.
+
+**Scout is named for what Scout does.** Ken (Dec 3): "wander is the context and scout is the active entity"
+(rules/tone.md). 23 lines on screen that had Wander reading, writing, finding, describing or working something out
+now say Scout: a saved paper ("Scout couldn't read this one, so it's kept as it is."), a pasted picture ("described
+by Scout"), "About this place" ("Written by Scout from…", "Scout couldn't write this just now."), Scout's sources
+("Scout's note, not her words", "Worked out by Scout", "Scout couldn't point to the one cell for this."), the
+families' Budget ("Scout names who pays next from…"), the trip's story, Find in the Guide's pictures, and the two
+"add anything" boxes. Lines about what Wander holds, shows or can reach stay Wander's ("the copy Wander has", "as
+Wander last read it"). Japan's own Budget screen is untouched. No behavior changed.
+
+**A hotel's piece reads as a hotel's, and the writer is told the trip's own country.** The writer of "About this
+place" was told "four friends on a trip in Japan" for every place, and headed a hotel's piece "What reviewers say" as
+if it were a restaurant. A hotel or other place to stay is now its own kind: "Staying here", with Google's rating,
+about what staying there is like. The writer is told the country from the place's own address; for a place in Japan
+its instructions are word for word what they were (a test holds their fingerprint). Nothing about the travelers is
+sent. A piece already kept keeps its heading until it is written again; no piece was written or rewritten for this
+batch (each is a paid writing). SPEC §3.4. backend/src/services/placeAbout.ts; frontend PlaceAbout.tsx,
+lib/placeAbout.ts. Tests: place-about.test.ts (7) and shared-job.test.ts (8), Google and Claude stood in for.
+
 ## 2026-12-02 (Wednesday, at home) — Batch 130: "About this place" waits for a piece that is still being written
 
 Ken (Dec 2), on a hotel nobody had opened: "it failed. I think it said something like try again, but then the content

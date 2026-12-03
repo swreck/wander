@@ -116,7 +116,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const together = f.here.length < 2
     ? [...new Set(f.people.map((p) => p.abroadFrom.slice(0, 10)))].filter((d) => d > f.today).sort().find((d) => familiesOn(d) >= 2) ?? null
     : null;
-  const fromLine = together ? `Wander names who pays next from ${shortDay(together)}, when the families are traveling together.` : null;
+  const fromLine = together ? `Scout names who pays next from ${shortDay(together)}, when the families are traveling together.` : null;
   const whyNoNext = fromLine ?? (f.here.length === 1 ? `Only ${f.here[0]}'s family is on the trip now, so no one pays next.` : null);
   // The example for Scout follows the day's money, from the same value the entry sheet's first row uses (Nov 29 2026):
   // dong (or before the trip), dollars in Cambodia where they're used most, yen in Japan
@@ -447,7 +447,7 @@ function EntrySheet({ tripId, f, item, onClose }: { tripId: string; f: FamilyLed
     setReadNote(amt
       ? told ? `From the receipt: ${money(r.read!.amount!, c)}${said ? `, ${said}` : ""}. Check it, then tap who paid.`
         : `From the receipt: ${money(r.read!.amount!, c)}${said ? `, ${said}` : ""}. It doesn't say which money, so check that too, then tap who paid.`
-      : "Wander couldn't find a total on it. If it's a receipt, type the amount; the photo is kept with it.");
+      : "Scout couldn't find a total on it. If it's a receipt, type the amount; the photo is kept with it.");
   };
   const dropReceipt = () => {
     const prev = filled.current;

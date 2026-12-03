@@ -14,9 +14,22 @@ process.env.GOOGLE_MAPS_API_KEY = "test-key-never-real";
 process.env.WANDER_ABOUT_SOON_MS = "150";
 const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
+const { kindOf, countryOf } = await import("../src/services/placeAbout.js");
 const prisma = new PrismaClient();
 let tok = "", yesId = "", noId = "", newId = "";
 const PLACE = `test-place-about-${Date.now()}`;
+// Google and Claude are stood in for in this whole file: nothing is ever asked of either. One stand-in for the file
+// (the writer keeps the fetch it is first given), and each test sets what it answers.
+const realFetch = globalThis.fetch;
+const noNetwork = async (): Promise<Response> => { throw new Error("stand-in: no network in this test"); };
+let standIn: (url: string, init?: any) => Promise<Response> = noNetwork;
+const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input: any, init?: any) => {
+  const url = String(input?.url ?? input);
+  return /googleapis\.com|anthropic\.com/.test(url) ? standIn(url, init) : realFetch(input, init);
+});
+const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+/** The writer's instructions for a place in Japan, as they stood before the families' trip (Dec 3 2026): 3,124 characters */
+const JAPAN_SYSTEM_SHA256 = "96be8b3969e85afbe1c919c175db41a9537719ec9c744d48cb21d1c47376d6ff";
 
 beforeAll(async () => {
   const t = (await prisma.traveler.findFirst({ where: { displayName: "PAReader" } })) || await prisma.traveler.create({ data: { displayName: "PAReader" } });
@@ -28,6 +41,7 @@ beforeAll(async () => {
     text: "First paragraph.\n\nSecond paragraph.\n\nThird paragraph.", rating: 4.3, ratingCount: 516, sources: [{ title: "Google's listing and reviews", url: "https://www.google.com/maps" }] } });
 });
 afterAll(async () => {
+  spy.mockRestore();
   await prisma.placeAbout.deleteMany({ where: { placeId: { startsWith: PLACE } } });
   await prisma.placePhoto.deleteMany({ where: { query: { startsWith: PLACE } } });
   await prisma.$disconnect();
@@ -74,15 +88,12 @@ describe("About this place", () => {
   // Ken (Dec 2 2026), a hotel nobody had opened: the screen said to try again while the server was still writing.
   // Google and Claude are stood in for here (slow, then failing): nothing is asked of either.
   it("a place nobody has opened: 'writing' within the short wait (never kept by the phone), one writing for every ask, a failure not paid for twice, Try again starts it again", async () => {
-    const real = globalThis.fetch;
     let google = 0, claude = 0;
-    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input: any, init?: any) => {
-      const url = String(input?.url ?? input);
-      if (!/googleapis\.com|anthropic\.com/.test(url)) return real(input, init);
+    standIn = async (url) => {
       if (/googleapis/.test(url)) google++; else claude++;
       await new Promise((ok) => setTimeout(ok, 300));
       throw new Error("stand-in: no network in this test");
-    });
+    };
     const untilAnswered = async (first: any) => {
       let last = first;
       for (let i = 0; i < 80 && last.body?.writing; i++) last = await get(`${newId}?soon=1`);
@@ -117,6 +128,75 @@ describe("About this place", () => {
       expect(old.status).toBe(404);
       expect(old.body.writing).toBeUndefined();
       expect(google).toBe(3);
-    } finally { spy.mockRestore(); }
+    } finally { standIn = noNetwork; }
+  }, 60_000);
+
+  // Dec 2 2026: December's ten were written for as "four friends on a trip in Japan", and the Dec 26 hotel's piece
+  // was written and headed as a place to eat. A piece is kept once per place for every trip, so who reads it goes by
+  // the place's own country; a place in Japan is asked for exactly as it always was.
+  it("who reads it goes by the place's own country, a hotel is written as a place to stay, and a place in Japan is asked for word for word as before", async () => {
+    const { createHash } = await import("node:crypto");
+    const places: Record<string, any> = {
+      [`${PLACE}-jp`]: { name: "Stand-in Temple", formatted_address: "1 Test, Kyoto, Japan", address_components: [{ long_name: "Kyoto", types: ["locality"] }, { long_name: "Japan", short_name: "JP", types: ["country", "political"] }], types: ["tourist_attraction", "place_of_worship"] },
+      [`${PLACE}-vn`]: { name: "Stand-in Hotel", formatted_address: "1 Test, Hanoi 100000, Vietnam", address_components: [{ long_name: "Vietnam", short_name: "VN", types: ["country", "political"] }], types: ["lodging", "restaurant", "bar", "point_of_interest"], rating: 4.6, user_ratings_total: 1234 },
+      // (no country from Google: the last part of its address)
+      [`${PLACE}-kh`]: { name: "Stand-in Kitchen", formatted_address: "2 Test, Siem Reap 17252, Cambodia", types: ["restaurant", "food"], rating: 4.4, user_ratings_total: 87 },
+    };
+    const ids: Record<string, string> = {};
+    for (const [placeId, p] of Object.entries(places)) ids[placeId] = (await prisma.placePhoto.create({ data: { query: `${PLACE} ${placeId}`, line: p.name, placeId, name: p.name, verdict: "yes" } })).id;
+    const asked: Record<string, any[]> = {};
+    standIn = async (url, init) => {
+      if (/googleapis/.test(url)) {
+        expect(url).toMatch(/fields=[^&]*address_components/);
+        return json({ status: "OK", result: places[new URL(url).searchParams.get("place_id")!] });
+      }
+      const body = JSON.parse(String(init?.body));
+      const which = Object.keys(places).find((id) => String(body.messages[0].content).includes(places[id].name))!;
+      (asked[which] ||= []).push(body);
+      return json({ id: "msg_stand_in", type: "message", role: "assistant", model: body.model, stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 },
+        content: [{ type: "text", text: "The gist in one sentence.\n\nA first paragraph.\n\nA second paragraph.\n\nA third paragraph." }] });
+    };
+    try {
+      const jp = await get(ids[`${PLACE}-jp`]);
+      expect(jp.status).toBe(200);
+      expect(jp.body.kind).toBe("background");
+      const jpAsks = asked[`${PLACE}-jp`];
+      expect(jpAsks).toHaveLength(2); // the writing, then its check
+      for (const b of jpAsks) expect(createHash("sha256").update(b.system).digest("hex")).toBe(JAPAN_SYSTEM_SHA256);
+      expect(jpAsks[0].system).toContain("for four friends on a trip in Japan, who read it on a phone");
+      expect(jpAsks[0].messages[0].content).toMatch(/^Write the background\. Her plan's line for it: "Stand-in Temple"\.\n\nGoogle's listing:\n/);
+
+      const vn = await get(ids[`${PLACE}-vn`]);
+      expect(vn.status).toBe(200);
+      expect(vn.body).toMatchObject({ kind: "stay", rating: 4.6, ratingCount: 1234, gist: "The gist in one sentence." });
+      const vnAsks = asked[`${PLACE}-vn`];
+      for (const b of vnAsks) {
+        expect(b.system).toContain("for a group of family and friends travelling together in Vietnam, who read it on a phone");
+        expect(b.system).not.toMatch(/Japan|four friends/);
+        // (everything after who reads it is the same instructions)
+        expect(b.system.split("who read it on a phone")[1]).toBe(jpAsks[0].system.split("who read it on a phone")[1]);
+      }
+      expect(vnAsks[0].messages[0].content).toMatch(/^This is a hotel or another place to stay, so write what staying there is like/);
+      expect(vnAsks[0].messages[0].content).not.toMatch(/^This is a place to eat or drink/);
+      // (nothing about the travelers goes to the writer: no names, no ages, no count)
+      expect(JSON.stringify(vnAsks)).not.toMatch(/PAReader|years old|\bages?\b/i);
+
+      const kh = await get(ids[`${PLACE}-kh`]);
+      expect(kh.body.kind).toBe("reviews");
+      expect(asked[`${PLACE}-kh`][0].system).toContain("travelling together in Cambodia, who read it");
+      expect(asked[`${PLACE}-kh`][0].messages[0].content).toMatch(/^This is a place to eat or drink: write what reviewers say\. Her plan's line for it: /);
+
+      // a kept hotel piece comes back as a stay, to any trip
+      expect((await get(ids[`${PLACE}-vn`])).body.kind).toBe("stay");
+      expect(asked[`${PLACE}-vn`]).toHaveLength(2);
+    } finally { standIn = noNetwork; }
+
+    expect(kindOf(["japanese_inn", "point_of_interest"])).toBe("stay");
+    expect(kindOf(["cafe"])).toBe("reviews");
+    expect(kindOf(["museum"])).toBe("background");
+    expect(kindOf([])).toBe("background");
+    expect(countryOf({}, "Shigaraki, Shiga, Japan")).toBe("Japan");
+    expect(countryOf({ formatted_address: "12 Hang Bac, Hanoi 100000" }, "")).toBeNull(); // a town and a postcode is not a country
+    expect(countryOf({}, "")).toBeNull();
   }, 60_000);
 });

@@ -592,7 +592,7 @@ export default function CreateTrip({ onCreated, existingTrips, onSwitchTrip }: P
             {greeting}{user ? `, ${user.displayName}` : ""}.
           </h1>
           <p className="text-[15px] text-[#6b5d4a] leading-relaxed">
-            Drop a PDF, paste text, or share a URL — Wander will extract your cities, hotels, and activities automatically.
+            Drop a PDF, paste text, or share a URL — Scout will extract your cities, hotels, and activities automatically.
           </p>
         </div>
 

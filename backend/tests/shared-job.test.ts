@@ -49,9 +49,9 @@ describe("a slow piece of work, shared", () => {
   it("a failure reaches whoever is waiting; a screen asking again by itself does not start it again; Try again does", async () => {
     const jobs = sharedJobs<Piece>("couldn't");
     let starts = 0;
-    const fail = async () => { starts++; return { error: "Wander couldn't write this just now. Try again in a minute." }; };
-    expect(await jobs.ask("p1", fail, { soonMs: 200 })).toEqual({ error: "Wander couldn't write this just now. Try again in a minute." });
-    expect(await jobs.ask("p1", fail, { soonMs: 200 })).toEqual({ error: "Wander couldn't write this just now. Try again in a minute." });
+    const fail = async () => { starts++; return { error: "Scout couldn't write this just now. Try again in a minute." }; };
+    expect(await jobs.ask("p1", fail, { soonMs: 200 })).toEqual({ error: "Scout couldn't write this just now. Try again in a minute." });
+    expect(await jobs.ask("p1", fail, { soonMs: 200 })).toEqual({ error: "Scout couldn't write this just now. Try again in a minute." });
     expect(starts).toBe(1);
     const good = async () => { starts++; return { name: "A hotel" }; };
     expect(await jobs.ask("p1", good, { soonMs: 200, fresh: true })).toEqual({ name: "A hotel" });
@@ -69,9 +69,9 @@ describe("a slow piece of work, shared", () => {
   });
 
   it("work that throws is said in Wander's words, never left hanging", async () => {
-    const jobs = sharedJobs<Piece>("Wander couldn't write this just now. Try again in a minute.");
+    const jobs = sharedJobs<Piece>("Scout couldn't write this just now. Try again in a minute.");
     const r = await jobs.ask("p1", async () => { throw new Error("socket hang up"); });
-    expect(r).toEqual({ error: "Wander couldn't write this just now. Try again in a minute." });
+    expect(r).toEqual({ error: "Scout couldn't write this just now. Try again in a minute." });
     expect(jobs.isRunning("p1")).toBe(false);
   });
 

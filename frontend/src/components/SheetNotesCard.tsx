@@ -229,8 +229,8 @@ export default function SheetNotesCard({ tripId }: { tripId: string }) {
           {v.Guide}, tab by tab
           <span className="block text-[#6b5d4a] font-normal text-xs mt-0.5">
             {v.mine
-              ? "Your other tabs, as you wrote them, in your order. Where you pasted a picture, Wander describes it and shows it when tapped. The Itinerary is the days above; Activities are in Maybes; Actions are in Actions."
-              : "Her other tabs, as she wrote them, in her order. Where she pasted a picture, Wander describes it and shows it when you tap. The Itinerary is the days above; Activities are in Maybes; Actions are in Actions."}
+              ? "Your other tabs, as you wrote them, in your order. Where you pasted a picture, Scout describes it and it shows when tapped. The Itinerary is the days above; Activities are in Maybes; Actions are in Actions."
+              : "Her other tabs, as she wrote them, in her order. Where she pasted a picture, Scout describes it and it shows when you tap. The Itinerary is the days above; Activities are in Maybes; Actions are in Actions."}
           </span>
         </h2>
         <span className="text-sm text-[#6b5d4a]">{expanded ? "\u25B4" : "\u25BE"}</span>
@@ -293,7 +293,7 @@ export default function SheetNotesCard({ tripId }: { tripId: string }) {
                         // Wander's words about a picture she pasted — never passed off as hers — and the picture itself
                         // one tap away (round 12: "you can't see the subway map")
                         <li key={note.rowIndex} className="text-sm text-[#514636] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere] bg-[#f6f1e8] rounded-lg px-3 py-2">
-                          <span className="block text-xs text-[#6b5d4a] mb-0.5">{v.mine ? "A picture you pasted" : "A picture Larisa pasted"} — Wander's description</span>
+                          <span className="block text-xs text-[#6b5d4a] mb-0.5">{v.mine ? "A picture you pasted" : "A picture Larisa pasted"}, described by Scout</span>
                           {note.text.replace(/^Picture:\s*/, "").replace(/^Picture \(not read yet\)$/, "Not described yet.")}
                           {oldPictureTabs.has(tabName) && (
                             <span className="block mt-1 text-xs text-[#8a5a1a]">The dates in this picture are from an earlier plan. {v.mine ? "Your" : "Her"} text in this tab is the plan Wander follows.</span>

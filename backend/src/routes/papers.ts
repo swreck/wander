@@ -63,7 +63,7 @@ router.post("/trip/:tripId", async (req: AuthRequest, res) => {
   const paper = await keepPaper({ tripId, travelerId, authorName: req.user?.displayName || "", file,
     title: read?.title || (file.mediaType === "application/pdf" ? "A PDF" : "A photo"),
     dayDate: read?.date || todayOnTrip,
-    summary: read?.summary || "Wander couldn't read this one, so it's kept as it is.", text: read?.text || null });
+    summary: read?.summary || "Scout couldn't read this one, so it's kept as it is.", text: read?.text || null });
   // (one like it already kept that day, by them or the one who shares theirs — two photos of the same bill; verify21: by
   // the first word of the title, "Yōyōkaku bill" ~ "Yōyōkaku ryokan bill, Karatsu")
   const first = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).find((w) => w.length >= 4) || "";

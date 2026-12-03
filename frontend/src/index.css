@@ -66,6 +66,11 @@ textarea, input, [contenteditable="true"] {
   padding-top: max(env(safe-area-inset-top, 0px), 8px);
 }
 
+/* A row of the day that a tap jumps to stops clear of the day's top bar: below the pinned "Next · …" line when today has
+   one (--day-pin, measured by NowJump in DayPage.tsx), else 88 px below the bar's own top padding, which is the 96 px
+   it always was in a browser and 147 as the Home Screen app, where the bar is the status bar's room higher. */
+.day-stop { scroll-margin-top: var(--day-pin, calc(max(env(safe-area-inset-top, 0px), 8px) + 5.5rem)); }
+
 /* The iPad's window controls (iPadOS 26: the "•••" / red-yellow-green in the top-left corner of every app) sit over
    a web app's top-left — "‹ Home" was under them (Ken's iPad, Oct 2). Apple asks apps to keep that corner clear;
    Safari doesn't tell a page where the controls are, so on the iPad Home Screen app only (html.ipad-app, set in

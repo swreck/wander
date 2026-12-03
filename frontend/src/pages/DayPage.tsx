@@ -736,7 +736,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
     her: v.Her,
   };
   return (
-    <section id="plan" className="mb-5 scroll-mt-24">
+    <section id="plan" className="mb-5 day-stop">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{v.OwnersPlan} for the day</h2>
         {/* (the day as moments, full screen — Ken, Oct 15: "'Play the day' feels right") */}
@@ -1131,13 +1131,62 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
   );
 }
 
+/** How far below the top of the screen a line jumped to must land to be clear of the top bar and, today, the pinned
+ *  "Next · …" line under it (NowJump sets --day-pin). With no pinned line: 35 px below the bar as it measures, which
+ *  is the 96 px it always was in a browser; as the Home Screen app the bar is the status bar's 59 pt higher, and a row
+ *  stopped at 96 had its first lines behind it (day-pin-check, Dec 3 2026). The rows' own stop: .day-stop, index.css */
+const dayPin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--day-pin"))
+  || Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
+
 /**
  * Under the day's summary, today: what's now (or next) and a tap down to it — the line itself is a screen or two below
  * the summary, and on opening "now" couldn't be seen (stability walk, Oct 16). It reads the line marked on the page
  * (data-now), so it can never name a different one; the page keeps the summary first (the day screen's order).
+ *
+ * …and it stays in view (Ken, Dec 2026: Today's own "Next · …" line, under the top bar while the day's list scrolls).
+ * It is the same one line, pinned by the page itself (position: sticky) once the summary has scrolled away: nothing
+ * fixed, nothing at the bottom, and all of it inside this component (rules/engineering.md, iPhone). The top bar's
+ * height is measured, never assumed: it grows with the phone's status bar and on a travel day's two-line title.
  */
 function NowJump() {
   const [line, setLine] = useState<{ label: string; title: string } | null>(null);
+  const [pin, setPin] = useState({ top: 0, stuck: false, above: false });
+  const wrap = useRef<HTMLDivElement>(null);
+  const shown = !!line;
+  useEffect(() => {
+    if (!shown) return;
+    const bar = document.querySelector<HTMLElement>("[data-day-header]");
+    let frame = 0, lastTop = -1;
+    const soon = () => { frame ||= requestAnimationFrame(measure); };
+    function measure() {
+      frame = 0;
+      const el = wrap.current;
+      if (!el) return;
+      const top = bar ? Math.floor(bar.getBoundingClientRect().height) : 0;
+      const box = el.getBoundingClientRect();
+      const row = document.querySelector("[data-now]")?.getBoundingClientRect();
+      const stuck = box.top <= top + 1;
+      // (the line it names has scrolled up past it: the arrow points back up)
+      const above = !!row && row.top < box.bottom - 4;
+      document.documentElement.style.setProperty("--day-pin", `${Math.ceil(top + box.height + 8)}px`);
+      setPin((was) => (was.top === top && was.stuck === stuck && was.above === above ? was : { top, stuck, above }));
+      // (the line moves to its measured place on the next frame: looked at once more there)
+      if (top !== lastTop) { lastTop = top; soon(); }
+    }
+    measure();
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(soon) : null;
+    if (bar) sizes?.observe(bar);
+    if (wrap.current) sizes?.observe(wrap.current);
+    return () => {
+      window.removeEventListener("scroll", soon);
+      window.removeEventListener("resize", soon);
+      sizes?.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty("--day-pin");
+    };
+  }, [shown]);
   useEffect(() => {
     const look = () => {
       const el = document.querySelector<HTMLElement>("[data-now]");
@@ -1152,14 +1201,21 @@ function NowJump() {
   }, []);
   if (!line) return null;
   return (
-    // (clear of the sticky header — scrolled to the very top, "NOW" and the time sat behind it; stability walk 2)
-    <button type="button" data-now-jump onClick={() => { const el = document.querySelector("[data-now]"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); }}
-      className="w-full text-left mb-4 -mt-1 min-h-[44px] flex items-center gap-2 text-[15px]" style={{ color: NOW_MAROON }}>
-      <span className="text-[12px] uppercase tracking-wide font-semibold shrink-0">{line.label}</span>
-      {/* (two lines, not one: "DINNER RESERVATION: UN…" cut the restaurant's name off; fresh tester, Oct 16) */}
-      <span className="flex-1 min-w-0 line-clamp-2 font-medium">{line.title}</span>
-      <span aria-hidden className="shrink-0">↓</span>
-    </button>
+    // (as wide as the screen's column, with the page's own colour behind it, so the lines scrolling under it don't show
+    // through; its edge only once it's pinned, so at rest under the summary it looks as it always has)
+    <div ref={wrap} data-now-pin={pin.stuck ? "pinned" : "rest"} style={{ top: pin.top }}
+      className={`sticky z-[9] -mx-4 px-4 mb-[15px] -mt-1 bg-[#faf8f5]/95 backdrop-blur border-b ${pin.stuck ? "border-[#e0d8cc]" : "border-transparent"}`}>
+      {/* (clear of the sticky header — scrolled to the very top, "NOW" and the time sat behind it; stability walk 2.
+          Now also clear of this line itself, which is still on screen when the jump lands) */}
+      <button type="button" data-now-jump onClick={() => { const el = document.querySelector("[data-now]"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - dayPin(), behavior: "smooth" }); }}
+        className="w-full text-left min-h-[44px] flex items-center gap-2 text-[15px]" style={{ color: NOW_MAROON }}>
+        <span className="text-[12px] uppercase tracking-wide font-semibold shrink-0">{line.label}</span>
+        {/* (two lines, not one: "DINNER RESERVATION: UN…" cut the restaurant's name off; fresh tester, Oct 16) */}
+        {/* (lines set closer: at the usual spacing two lines filled the strip edge to edge once it had an edge) */}
+        <span className="flex-1 min-w-0 line-clamp-2 leading-tight font-medium">{line.title}</span>
+        <span aria-hidden className="shrink-0">{pin.above ? "↑" : "↓"}</span>
+      </button>
+    </div>
   );
 }
 
@@ -1629,14 +1685,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const place = () => {
       const el = document.getElementById(`item-${id}`);
       if (!el || touched) return;
-      el.style.scrollMarginTop = "104px";
+      el.style.scrollMarginTop = `${dayPin() + 8}px`;
       const top = el.getBoundingClientRect().top;
-      if (top < 96 || top > window.innerHeight * 0.75) el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center" });
+      if (top < dayPin() || top > window.innerHeight * 0.75) el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center" });
     };
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = document.getElementById(`item-${id}`);
       if (!el) return;
-      el.style.scrollMarginTop = "104px";
+      el.style.scrollMarginTop = `${dayPin() + 8}px`;
       el.scrollIntoView({ block: el.offsetHeight > window.innerHeight * 0.5 ? "start" : "center" });
     }));
     setTimeout(place, 700);
@@ -2083,7 +2139,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       for (const i of dayItems) if (["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)) places[`line-${i.id}`] = { query: i.title.replace(/^(Check (in|out)) · /, "").trim(), line: i.title };
       // (Backroads' own stops — not her lines — listed with their photos on the day's page, as Play shows them)
       const stops = docDay.moments.map((d, k) => (d.place && !d.her ? `doc-${date}-${k}` : null)).filter((x): x is string => !!x);
-      // (said of the moments, not the summary above it — under Wander's summary of her plan, "From Backroads' general
+      // (said of the moments, not the summary above it — under Scout's summary of her plan, "From Backroads' general
       // itinerary" read as if the summary were Backroads'; user-larisa1)
       return { moments, places, stops, notes: [`The moments that follow are ${docDay.from}' general itinerary for their Day ${docDay.day}, with ${v.guide}'s own lines where they're the same moment. Details can differ for your departure.`] };
     }
@@ -2277,7 +2333,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     <DayPlacePhotos tripId={tripId} cityId={bandCity?.id} places={docAsked || v.plan ? dayPlay.places : NO_DAY_PLACES} moments={docAsked || v.plan ? dayPlay.moments : NO_DAY_MOMENTS}>
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-32">
       {/* Header: where you are, how to get back, and the neighbouring days */}
-      <header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
+      <header data-day-header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
         <div className="flex items-center gap-1">
           {now ? (
             // (the phrases are the bar's 日, on every screen — Ken, Oct 16: "Why are phrases now in the upper left and bottom
@@ -2599,7 +2655,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     likely kaiseki". The travellers' names stay as written — turning "Ken and Larisa" into "you and Larisa"
                     left the next sentence's "They check out…" pointing at Julie and Andy; verify 4, Oct 10) */}
                 <p className="text-[15px] leading-relaxed text-[#3a3128]">{v.say(summariesByDay[date])}</p>
-                <p className="text-xs text-[#6b5d4a] mt-1">Wander's summary of {v.ownersPlan}</p>
+                <p className="text-xs text-[#6b5d4a] mt-1">Scout's summary of {v.ownersPlan}</p>
               </section>
             )}
             {sampleSummary && <ul className="mb-4"><SampleRow sample={sampleSummary} /></ul>}
@@ -3072,7 +3128,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             ) : (
               <ol className="space-y-2">
                 {headline && (
-                  <li id={`item-${headline.id}`} className="text-[13px] text-[#514636] scroll-mt-24">
+                  <li id={`item-${headline.id}`} className="text-[13px] text-[#514636] day-stop">
                     {/* (the day shown, not always today — journeys check: "for today" on Julie's Oct 14 seen on Oct 10) */}
                     {/* (her own voice — "our arrival … your arrival" — names her: read bare, "our" was Andy's; journeys check) */}
                     {v.plan ? "In the plan for" : speaksAsHer(headline.title, me, owner) ? `${owner || "Larisa"}'s words in her Itinerary for` : `In ${v.her} Itinerary for`} {isToday ? "today" : "this day"}: “{headline.title}”
@@ -3665,7 +3721,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     );
     return (
       // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
-      <Box id={`item-${i.id}`} className={`scroll-mt-24 ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
+      <Box id={`item-${i.id}`} className={`day-stop ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
         {thumbPhoto ? (
           // (the words sit level with the photo's middle: a one-line row read top-heavy beside a 56 px photo. The strip above
           // and below the words still opens the row)
@@ -3703,8 +3759,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   }
   return (
     <Box id={`item-${i.id}`} className={nested
-      ? `scroll-mt-24 mt-2 rounded-lg border p-2.5 transition-shadow ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone} ${highlight ? "ring-2 ring-[#c8a060]" : ""}`
-      : `scroll-mt-24 rounded-xl border p-3 transition-shadow ${focus && !highlight ? "border-l-4 bg-[#fbf3f1] border-[#ead9d4]" : tone} ${highlight ? "ring-2 ring-[#c8a060] shadow-md" : ""}`}
+      ? `day-stop mt-2 rounded-lg border p-2.5 transition-shadow ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone} ${highlight ? "ring-2 ring-[#c8a060]" : ""}`
+      : `day-stop rounded-xl border p-3 transition-shadow ${focus && !highlight ? "border-l-4 bg-[#fbf3f1] border-[#ead9d4]" : tone} ${highlight ? "ring-2 ring-[#c8a060] shadow-md" : ""}`}
       style={focus && !highlight && !nested ? { borderLeftColor: NOW_MAROON } : undefined}
       data-now={focus && !nested ? focus : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
       <div className="flex gap-3">

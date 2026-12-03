@@ -3,7 +3,7 @@
  * its a restaurant or background if it's a historical site… about 3 to 5 paragraphs"). Backend: services/placeAbout.ts.
  * Kept on the phone once read, so it opens at once again — and with no signal.
  */
-export type About = { name: string; kind: "reviews" | "background"; gist: string; paragraphs: string[]; rating: number | null; ratingCount: number | null; sources: { title: string; url: string }[]; writtenAt: string };
+export type About = { name: string; kind: "reviews" | "stay" | "background"; gist: string; paragraphs: string[]; rating: number | null; ratingCount: number | null; sources: { title: string; url: string }[]; writtenAt: string };
 
 const KEY = (id: string) => `wander:place-about:${id}`;
 export const keptAbout = (id: string): About | null => { try { return JSON.parse(localStorage.getItem(KEY(id)) || "null"); } catch { return null; } };
@@ -52,7 +52,7 @@ export async function aboutOf(id: string, again = false): Promise<About | { erro
         if (Date.now() - asked < 2000) await pause(2000);
         continue;
       }
-      if (!res.ok || !body || body.error) return { error: body?.error || "Wander couldn't write this just now. Try again in a minute." };
+      if (!res.ok || !body || body.error) return { error: body?.error || "Scout couldn't write this just now. Try again in a minute." };
       try { localStorage.setItem(KEY(id), JSON.stringify(body)); } catch { /* full */ }
       return body as About;
     } catch {

@@ -74,7 +74,7 @@ function Cells({ cells, tripId }: { cells: CellWords[]; tripId?: string }) {
   // (her own words to Larisa: "your … tab")
   const v = voiceFor(useAuth().user?.displayName);
   // (a plan's lines were never in a sheet: no cell to point at, and nothing to say about one — S2d)
-  if (!cells.length) return v.plan ? null : <p className="text-sm text-[#6b5d4a]">Wander couldn't point to the one cell for this.</p>;
+  if (!cells.length) return v.plan ? null : <p className="text-sm text-[#6b5d4a]">Scout couldn't point to the one cell for this.</p>;
   // (after the last of a tab's cells: one way in for all of them)
   const lastOfTab = (i: number) => !cells.slice(i + 1).some((c) => c.tab === cells[i].tab);
   const spotsIn = (tab: string) => cells.flatMap((c) => (c.tab !== tab ? [] : c.kind === "cell" ? [c.a1] : c.kind === "picture" && c.anchor ? [c.anchor] : []));
@@ -90,7 +90,7 @@ function Cells({ cells, tripId }: { cells: CellWords[]; tripId?: string }) {
           ) : c.kind === "picture" ? (
             <Picture tab={c.tab} anchor={c.anchor} sha256={c.sha256} tripId={tripId} />
           ) : (
-            <p className="text-sm text-[#3a3128]">{v.Her} {c.tab} tab <span className="text-[#6b5d4a]">(Wander couldn't pin the exact cell)</span></p>
+            <p className="text-sm text-[#3a3128]">{v.Her} {c.tab} tab <span className="text-[#6b5d4a]">(Scout couldn't pin the exact cell)</span></p>
           )}
           {lastOfTab(i) && <OpenSpot tab={c.tab} a1s={spotsIn(c.tab)} />}
         </li>
@@ -166,7 +166,7 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
         <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">{v.plan ? named || v.Guide : v.Guide}</p>
         <HerSheet><Cells cells={s.cells} tripId={tripId} /></HerSheet>
         {s.wanderNotes?.map((n) => (
-          <p key={n} className="text-[13px] text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1.5">{v.plan ? "Wander's note, not the plan's words: " : "Wander's note, not her words: "}{n}</p>
+          <p key={n} className="text-[13px] text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1.5">{v.plan ? "Scout's note, not the plan's words: " : "Scout's note, not her words: "}{n}</p>
         ))}
       </div>
     );
@@ -174,7 +174,7 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
   if (s.type === "wander") {
     return (
       <div>
-        <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">Worked out by Wander</p>
+        <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">Worked out by Scout</p>
         <p className="text-sm text-[#3a3128]">{s.what}.</p>
         {s.from.length > 0 && (
           <div className="mt-1.5 pl-2 border-l-2 border-[#e0d8cc] space-y-2">
@@ -214,7 +214,7 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
       <div>
         <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">
           {/* (her Google map — "My Maps", Oct 11 — or an Apple Maps guide) */}
-          {s.worked ? `Worked out by Wander from ${v.her} ${s.app === "google" ? "Google map" : "Apple Maps guide"}` : `${v.Her} ${s.app === "google" ? "Google map" : "Apple Maps guide"}`} — not {guide}
+          {s.worked ? `Worked out by Scout from ${v.her} ${s.app === "google" ? "Google map" : "Apple Maps guide"}` : `${v.Her} ${s.app === "google" ? "Google map" : "Apple Maps guide"}`} — not {guide}
         </p>
         {s.worked && <p className="text-sm text-[#3a3128]">Straight-line distances between the places on {v.her} map, not walking times.</p>}
         <p className="text-sm text-[#3a3128]">“{s.guide}”, as Wander read it {read}: {s.places.map((p) => p.name).join(" · ")}</p>
@@ -321,7 +321,7 @@ export default function ScoutSources({ sources, tripId, onClose }: { sources: An
           {sources.claims.map((c, i) => (
             <section key={i} className="space-y-2">
               <p className="text-[15px] text-[#3a3128] italic">“{c.said}”</p>
-              {c.matched && <p className="text-[13px] text-[#6b5d4a]">Scout quoted these words without pointing to them — Wander found them here, word for word.</p>}
+              {c.matched && <p className="text-[13px] text-[#6b5d4a]">Scout quoted these words without pointing to them. They are here, word for word.</p>}
               {c.unmatchedTimes && (
                 <p className="text-[13px] text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1">
                   {c.unmatchedTimes.join(" and ")} {c.unmatchedTimes.length === 1 ? "isn't" : "aren't"} in the words below — Scout worked {c.unmatchedTimes.length === 1 ? "it" : "them"} out, or got {c.unmatchedTimes.length === 1 ? "it" : "them"} wrong. Worth checking.

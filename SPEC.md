@@ -1720,7 +1720,7 @@ waits up to 4 seconds, then says "Still getting the train times from the rail sh
 
 ### 3.2 The day in a few sentences
 
-"Wander's summary of Larisa's plan" (to Larisa, "your plan"), first under the band: two or three sentences on what
+"Scout's summary of Larisa's plan" (to Larisa, "your plan"), first under the band: two or three sentences on what
 kind of day it is, its shape, and what anchors the evening. It is written from the same day Scout reads (her lines,
 her pictures' words, who isn't in Japan yet, Backroads) and says only what they say. It names the people actually
 there and says "you" to the reader. It says Backroads leads its days and states her disagreements neutrally. Every
@@ -1753,7 +1753,11 @@ reckons, moving down the day as the hours pass. A booked meal under way counts a
 already past are quieter. The line that stands out shows its place's checked photos (Oct 17: up to six — the best wide,
 the rest small beneath it, each opening the full-screen photos at itself; two side by side; one alone); every other
 line one. Under the day's summary, "Now · Kappabashi Dougu Street ↓" (or "Next · in 50 min …") names it and scrolls down to
-it, stopping clear of the header. Ken: "imagine the full orientation being visible but the 'now' gets more prominence…
+it, stopping clear of the header. Once the summary has scrolled away, that one line stays in view under the top bar
+while the rest of the day scrolls (Batch 131, Dec 3 2026); its arrow turns to ↑ when its row is above it, and a tap
+brings the row up to just below it. A day that is over, a day ahead and a day with nothing left have no such line. A
+row a tap jumps to (from this line, from Home, from Next) stops below the bar and below this line, in a browser and as
+the Home Screen app, where the bar is the status bar's room taller. Ken: "imagine the full orientation being visible but the 'now' gets more prominence…
 So that exact page changes as hours pass on what pops out."
 
 **At its top**, her Itinerary's heading for the day as one quiet line: "In her Itinerary for today: …".
@@ -1872,12 +1876,17 @@ cells (§4.6). Phone numbers can be tapped only when they're shaped like a phone
 **About this place** (Ken, Oct 27: "a quick-access button that's colored and bold so it's evident but tasteful…
 reviews… or background… about 3 to 5 paragraphs"): an amber, bold button under the photos of each line that names a
 place Wander checked, here, on Next and on bookings. It opens full screen: "What reviewers say" with Google's rating for
-a place to eat or drink, "Background" for anything else; one bold sentence, then 3–5 short paragraphs; said as Wander's,
-from Google and the web, never her Guide; the sources behind "Where this comes from ›". Written once per place and
+a place to eat or drink, "Staying here" with Google's rating for a hotel or another place to stay (what staying there
+is like; a hotel with a restaurant is a hotel), "Background" for anything else; one bold sentence, then 3–5 short
+paragraphs; said as Scout's ("Written by Scout from Google's listing and reviews and pages on the web"), never her
+Guide; the sources behind "Where this comes from ›". The writer is told who reads it by the place's own country: for a
+place in Japan, word for word what it was always told; for a place anywhere else, "a group of family and friends
+travelling together in" that country. Nothing about the travelers themselves goes to the writer. A piece is kept once
+per place for every trip, so one written before Dec 3 2026 keeps its heading until it is written again. Written once per place and
 checked sentence by sentence against what was read: reviewers' words only as written, no inferences, disagreements
 said, prices only from the place or a dated guide, closures "as of". The trip's coming days are written ahead; anything
 else is written on its first tap (about a minute) and then opens at once for everyone. While it is written the screen
-reads "Reading about it… The first time takes about a minute: Wander reads and checks it. After that it opens at once,
+reads "Reading about it… The first time takes about a minute: Scout reads and checks it. After that it opens at once,
 for everyone." and keeps asking until the piece is there, also when the phone locks or loses its connection midway
 (each ask is answered within 20 seconds, "still writing" or the piece). However many phones ask, a place is written
 once. If the writing fails the screen says so with "Try again", and only that tap starts it again.
@@ -2323,8 +2332,8 @@ doesn't keep it"); a time Scout said that isn't in its sources ("Scout worked it
 and Scout's own words with no source. It names the copy of her Guide it came from.
 
 Sources are recorded when the answer is written (Anthropic citations), never worked out afterwards. Ken: a wrong source
-is worse than none. An exact quote Scout forgot to point to is found and shown as such ("Wander found them here, word
-for word"). Escape closes the Sources panel, and only it.
+is worse than none. An exact quote Scout forgot to point to is found and shown as such ("Scout quoted these words
+without pointing to them. They are here, word for word."). Escape closes the Sources panel, and only it.
 
 ### 7.5 Scout's panel
 
@@ -2678,7 +2687,7 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   **Back to the original** once edited — the photo as first kept is always kept (trip_papers.original). After an edit
   Wander reads its words again for Scout. Done on the phone; nothing is sent until Save. (The first Save said
   "Keep it" until Nov 24 2026. Ken: "People seem to find the phrase 'keep it' weird, so just change it to save".) After
-  Save: "Saved “<title>” under <day> · <town>.", or "Saved. Wander couldn't read it, so it's under <day>."; when someone
+  Save: "Saved “<title>” under <day> · <town>.", or "Saved. Scout couldn't read it, so it's under <day>."; when someone
   else saved one like it that day, "<name> saved one like it on that day. Remove one if it's the same paper." With no
   signal: "No signal right now. Save it again when there's signal. The paper stays on your phone meanwhile."
 - **Opening one** (Oct 25; it had opened the bare photo in its own window, a dead end in the Home Screen app): full
@@ -2715,7 +2724,7 @@ original.
 
 ### 9.8 The story of the trip
 
-The days lived, city by city, each city under its photo (Oct 15). Each day has Wander's summary of Larisa's plan, her
+The days lived, city by city, each city under its photo (Oct 15). Each day has Scout's summary of Larisa's plan, her
 stops with their photos (or her plan's lines in her words, or her Itinerary's lines with their times), the travelers'
 own words from Notes exactly, and **Play the day** / **Open the day**. It is headed "The story so far" during the trip
 and "The story of the trip" after it. No AI writing.
@@ -3722,7 +3731,7 @@ paid so far is never shown.
   $16.24."
 - **You're even** when every family is within a dollar.
 - **Otherwise**, "To be even" and the same lines without "To be even now,". Then one quiet line saying why no one is
-  named: "Wander names who pays next from <day>, when the families are traveling together." (the first day ahead on
+  named: "Scout names who pays next from <day>, when the families are traveling together." (the first day ahead on
   which two families are on the trip; it shows under "Nothing kept yet" too), or "Only <family>'s family is on the trip
   now, so no one pays next."
 - **A payment nobody was on the trip for** shows above the list in a red-brown box: "<what it was for, or 'A
@@ -3808,7 +3817,7 @@ it holds, so Save stays in one place when the keys fold away.
   receipt in Cambodia that prints both totals gives the dollar one.
 - It says "From the receipt: 1,250,000 ₫, Dinner. Check it, then tap who paid." When the receipt doesn't say which
   money: "It doesn't say which money, so check that too, then tap who paid." Who paid then waits for a tap. With no
-  total: "Wander couldn't find a total on it. If it's a receipt, type the amount; the photo is kept with it."
+  total: "Scout couldn't find a total on it. If it's a receipt, type the amount; the photo is kept with it."
 - A card, slip or phone number never goes into what it was for.
 - On a kept entry: "See the receipt", and "Add the receipt's photo" or "Replace the receipt's photo".
 
