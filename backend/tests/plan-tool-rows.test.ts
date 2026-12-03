@@ -169,6 +169,43 @@ describe.skipIf(!have)("the plan tool writes the plan (T-c)", () => {
     await run(planFor());
   });
 
+  // Ken, Dec 3 2026: "Put the family of four … in the same hotel as us for those days. please put tentative next to the name"
+  it("a tentative stay is a real stay for its people, marked: the name is the hotel's own, the mark is its own field and the first line under its check-in and check-out", async () => {
+    const withT = (extra: any = {}) => planFor((x) => {
+      x.stays.push({ key: "stay-t", city: "city-a", name: "Stay A Hotel", address: "1 Made Up Street, City A", phone: "+10000000001", checkIn: "2027-03-02", checkOut: "2027-03-03", forWhom: "Sam", status: "tentative", from: "Pat's notes", source: "p2", read: "me", ...extra });
+    });
+    const first = await run(withT());
+    expect(first.refused, first.text).toBeFalsy();
+    const id = await tid();
+    const t = await prisma.accommodation.findFirst({ where: { tripId: id, planKey: "stay-t" } });
+    expect([t!.name, t!.forWhom, t!.tentative, t!.address]).toEqual(["Stay A Hotel", "Sam", true, "1 Made Up Street, City A"]);
+    expect([t!.checkInDate!.toISOString().slice(0, 10), t!.checkOutDate!.toISOString().slice(0, 10)]).toEqual(["2027-03-02", "2027-03-03"]);
+    // (the booked stay at the same hotel is untouched and unmarked)
+    const a = await prisma.accommodation.findFirst({ where: { tripId: id, planKey: "stay-a" } });
+    expect([a!.name, a!.forWhom, a!.tentative]).toEqual(["Stay A Hotel", "Pat & Sam", false]);
+    const all = await items(id);
+    const cin = all.find((i) => i.sourceRef === "plan:stay:stay-t:in")!, cout = all.find((i) => i.sourceRef === "plan:stay:stay-t:out")!;
+    expect([cin.kind, cin.title, cin.forWhom, cin.detail]).toEqual(["checkin", "Check in · Stay A Hotel", "Sam", "Tentative\nPhone: +10000000001"]);
+    expect([cout.kind, cout.title, cout.forWhom, cout.detail]).toEqual(["checkout", "Check out · Stay A Hotel", "Sam", "Tentative"]);
+    expect(all.find((i) => i.sourceRef === "plan:stay:stay-a:in")!.detail).toBe("Room: A King Room, 1 room, 2 adults\nPhone: +10000000001");
+    // no sample is made of it, and "tentative" is in no name or title
+    expect(await prisma.sampleEntry.count({ where: { tripId: id } })).toBe(0);
+    expect([...all.map((i) => i.title), t!.name].join(" ")).not.toMatch(/tentative/i);
+    // run again: nothing changes
+    expect((await run(withT())).text).toMatch(/\b0 changes\b/);
+    // once it is confirmed, the mark goes and the row is the same row
+    const confirmed = await run(withT({ status: "confirmed" }));
+    expect(confirmed.text).not.toMatch(/\b0 changes\b/);
+    const after = await prisma.accommodation.findFirst({ where: { tripId: id, planKey: "stay-t" } });
+    expect([after!.id, after!.tentative]).toEqual([t!.id, false]);
+    expect((await items(id)).find((i) => i.sourceRef === "plan:stay:stay-t:in")!.detail).toBe("Phone: +10000000001");
+    // and taken out of the plan, it and its two rows are gone, the booked stay still there
+    await run(planFor());
+    expect(await prisma.accommodation.count({ where: { tripId: id, planKey: "stay-t" } })).toBe(0);
+    expect((await items(id)).some((i) => /stay-t/.test(i.sourceRef))).toBe(false);
+    expect(await prisma.accommodation.count({ where: { tripId: id, planKey: "stay-a" } })).toBe(1);
+  });
+
   it("an unconfirmed leg and an unconfirmed stay become sample entries, never rows", async () => {
     const p = planFor((x) => {
       x.legs.push({ key: "leg-u", date: "2027-03-04", who: "Sam", mode: "flight", service: "ZZ 9", from: "City B", to: "City A", note: "Maybe.", status: "unconfirmed", fromWhom: "Pat's notes", source: "p6", read: "me" });

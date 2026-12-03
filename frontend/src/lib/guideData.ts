@@ -46,7 +46,7 @@ export interface GuideStatus {
   mine?: { from: string | null; to: string | null } | null;
 }
 
-export type Stay = Accommodation & { checkInDate?: string | null; checkOutDate?: string | null; forWhom?: string | null };
+export type Stay = Accommodation & { checkInDate?: string | null; checkOutDate?: string | null; forWhom?: string | null; /** The plan holds this stay as tentative (Ken, Dec 3 2026) */ tentative?: boolean; /** The plan file's key for this stay; its check-in and check-out rows carry it ("plan:stay:<key>:in") */ planKey?: string | null };
 
 export interface TripGuideData {
   trip: Trip & { timeZone?: string | null };

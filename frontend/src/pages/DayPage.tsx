@@ -23,7 +23,7 @@ import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData"
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
-  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, leavingOn, stayMapsQuery,
+  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
@@ -57,6 +57,7 @@ import { zoneWords, stillHomeOn, firstDayIn, dateIn, zoneOfDay, offsetIso, dayIs
 import { choicesOf, planMapHref, areaOf, TRAVEL, useLinePhotos, photoLineOf, photoQueryOf, placedRoute, choiceMapHref, airportDirectionsHref } from "../lib/linePlaces";
 import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
+import { TentativeTag } from "../components/TentativeTag";
 
 /** How long a first open waits for the rest of the day (rail sheet, summaries…) after her Guide, when the phone has no
  *  copy of them yet — they're asked for together, so on a normal signal they come with the Guide and this is never hit */
@@ -81,8 +82,8 @@ function planTime(b: GuideItem): string {
  * missed); charges that started are in effect, not over.
  */
 function passedWords(i: GuideItem, time: string | null | undefined): string {
-  if (/free cancel|cancel(lation)? free|last day to cancel/i.test(i.title) && !/reconfirm/i.test(i.title)) return "Free cancellation has ended. Nothing to do — it stays booked.";
-  if (startsSomething(i)) return "These charges apply now. Nothing to do — it stays booked.";
+  if (/free cancel|cancel(lation)? free|last day to cancel/i.test(i.title) && !/reconfirm/i.test(i.title)) return "Free cancellation has ended. Nothing to do. It stays booked.";
+  if (startsSomething(i)) return "These charges apply now. Nothing to do. It stays booked.";
   return `Ended ${time || ""}`.trim() + ".";
 }
 
@@ -2989,7 +2990,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 ) : myTonight.stays.length === 1 ? (
                   <>
                     <p className="text-[15px] text-[#3a3128]">
-                      <span className="text-[#6b5d4a]">Tonight · </span>{myTonight.stays[0].stay.name}
+                      <span className="text-[#6b5d4a]">Tonight · </span>{myTonight.stays[0].stay.name}{myTonight.stays[0].stay.tentative && <TentativeTag />}
                       {/* (not in the evening — Sweep B: at 8 PM on Oct 27 it still said "check in any time from 3:00 PM") */}
                       {ymd(myTonight.stays[0].stay.checkInDate) === date && myTonight.stays[0].stay.checkInTime && !(isToday && tripNow >= 18 * 60) ? ` — check in any time from ${/^\d{1,2}:\d{2}$/.test(myTonight.stays[0].stay.checkInTime) ? clock(myTonight.stays[0].stay.checkInTime) : myTonight.stays[0].stay.checkInTime}` : ""}
                     </p>
@@ -3391,7 +3392,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       {night.stays.map(({ stay: s, who }) => {
                         const top = (
                           <>
-                            <p className="text-[15px] text-[#3a3128]">{s.name}</p>
+                            <p className="text-[15px] text-[#3a3128]">{s.name}{s.tentative && <TentativeTag />}</p>
                             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
                               {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
                               {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
@@ -3622,7 +3623,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const differ = tabsDiffer(i);
   // A landing says where its flight stands by the clock; that line replaces the booking's "Takes off from …"
   const flightNow = all ? landingStatus(i, all, tripZone) : null;
-  const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n");
+  // (a tentative stay's row says the word in its title, so the plan's own "Tentative" line under it is not said twice)
+  const tentRow = tentativeRow(i, stays);
+  const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
   const whyAt = allLines.findIndex((l) => l.startsWith("Worked out from:"));
   // Her travel note on a flight's row about the train to the airport, when the train's own line already quotes it whole
   // (round 12: Oct 29's flight card said "1:30-2:00p Haruka…" a third time beside the rail-sheet difference)

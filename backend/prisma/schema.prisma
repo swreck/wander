@@ -555,6 +555,8 @@ model Accommodation {
   guideKey           String?   @map("guide_key")       // stable key when this stay comes from Larisa's Guide
   /// Wander's own plan wrote this stay (December 2026 plan tool); null on every Guide row
   planKey            String?   @map("plan_key")
+  /// The plan holds this stay as tentative: said beside the hotel's name wherever it shows, and to Scout (Ken, Dec 3 2026)
+  tentative          Boolean   @default(false)
 
   trip Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
   city City  @relation(fields: [cityId], references: [id], onDelete: Cascade)

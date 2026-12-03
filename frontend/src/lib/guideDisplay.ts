@@ -905,9 +905,22 @@ export function isPlanningNote(i: GuideItem) {
   return i.kind === "note" && /\b(budget|placeholder|amount|cost|price|paid|deposit|lose 1 day|nites)\b/i.test(`${i.title} ${i.detail || ""}`);
 }
 
-/** Hotels whose last night was the night before this date. */
+/** Hotels whose last night was the night before this date: one for each hotel. Two parties leaving the same hotel are
+ *  one place, never "both" (Dec 3 2026: a second stay at one hotel read "Check out · X or X (the plan lists both)"). */
 export function leavingOn(stays: Stay[], date: string) {
-  return stays.filter((s) => ymd(s.checkOutDate) === date);
+  const seen = new Set<string>();
+  return stays.filter((s) => {
+    const name = s.name.trim().toLowerCase();
+    if (ymd(s.checkOutDate) !== date || seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
+/** A check-in or check-out of a stay the plan holds as tentative (Ken, Dec 3 2026: "put tentative next to the name"). */
+export function tentativeRow(i: GuideItem, stays: Stay[]) {
+  const key = (i.sourceRef || "").match(/^plan:stay:(.+):(?:in|out)$/)?.[1];
+  return !!key && stays.some((s) => s.planKey === key && !!s.tentative);
 }
 
 /**
@@ -1136,16 +1149,18 @@ export function isFragment(i: GuideItem) {
  * "Check out · Shiraume or Four Seasons Hotel Kyoto (the Guide lists both)".
  */
 export function itemTitle(i: GuideItem, stays: Stay[], date: string) {
+  // (the word sits beside the hotel's name; the name itself is never changed)
+  const mark = tentativeRow(i, stays) ? " (tentative)" : "";
   // A check-in on a night the Guide lists more than one place stays an open question
   if (i.kind === "checkin") {
     const tonight = stays.filter((s) => s.checkInDate && s.checkOutDate && ymd(s.checkInDate) <= date && date < ymd(s.checkOutDate));
     const others = tonight.filter((s) => !i.title.toLowerCase().includes(s.name.toLowerCase().split(" ")[0]));
-    if (tonight.length > 1 && others.length) return `${i.title} (the ${isPlanTrip() ? "plan" : "Guide"} also lists ${others.map((s) => s.name).join(" and ")} for tonight)`;
+    if (tonight.length > 1 && others.length) return `${i.title}${mark} (the ${isPlanTrip() ? "plan" : "Guide"} also lists ${others.map((s) => s.name).join(" and ")} for tonight)`;
   }
-  if (i.kind !== "checkout") return tidyTitle(i);
+  if (i.kind !== "checkout") return `${tidyTitle(i)}${mark}`;
   const leaving = leavingOn(stays, date);
   if (leaving.length > 1) return `Check out · ${leaving.map((s) => s.name).join(" or ")} (the ${isPlanTrip() ? "plan" : "Guide"} lists both)`;
-  return i.title;
+  return `${i.title}${mark}`;
 }
 
 /**
