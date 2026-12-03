@@ -80,11 +80,11 @@ export default function FindInGuide({ tripId }: { tripId: string }) {
         placeholder={v.mine ? "Find a word in your Guide" : "Find a word in Larisa's Guide"} aria-label={v.mine ? "Find a word in your Guide" : "Find a word in Larisa's Guide"}
         className="w-full min-h-[44px] bg-white border border-[#e0d8cc] rounded-xl px-3 text-[16px] text-[#3a3128] placeholder:text-[#6b5d4a]" />
       {q.trim().length >= 2 && (
-        <div className="mt-2" role="region" aria-label="What Wander found">
+        <div className="mt-2" role="region" aria-label="What Scout found">
           {state === "reading" && <p className="text-sm text-[#6b5d4a]">Reading {her} Guide…</p>}
           {state === "failed" && <p className="text-sm text-[#6b5d4a]">Wander needs a bar or two of signal to read {her} Guide once — then finding works anywhere.</p>}
           {state === "ready" && finds.length === 0 && (
-            <p className="text-sm text-[#6b5d4a]">Nothing in {her} Guide says “{q.trim()}” — at least in the copy Wander has. Pictures are searched by what Wander read in them.</p>
+            <p className="text-sm text-[#6b5d4a]">Nothing in {her} Guide says “{q.trim()}” — at least in the copy Wander has. Pictures are searched by what Scout read in them.</p>
           )}
           {finds.length > 0 && (
             <>

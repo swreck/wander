@@ -70,7 +70,7 @@ router.get("/about/:id", requireAuth, async (req, res) => {
   const { aboutPlace } = await import("../services/placeAbout.js");
   // (WANDER_ABOUT_SOON_MS: the tests' shorter wait; production has none set and answers within 20 seconds)
   const opts = req.query.soon === "1" ? { soonMs: Number(process.env.WANDER_ABOUT_SOON_MS) || 20_000, fresh: req.query.fresh === "1" } : {};
-  const r = await aboutPlace(String(req.params.id), opts).catch((e) => { console.warn("[place-about]", e?.message || e); return { error: "Wander couldn't write this just now. Try again in a minute." }; });
+  const r = await aboutPlace(String(req.params.id), opts).catch((e) => { console.warn("[place-about]", e?.message || e); return { error: "Scout couldn't write this just now. Try again in a minute." }; });
   if ("error" in r) { res.status(404).json(r); return; }
   if ("writing" in r) { res.set("Cache-Control", "no-store"); res.json(r); return; }
   res.set("Cache-Control", "private, max-age=3600");

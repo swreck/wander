@@ -1,9 +1,9 @@
 /**
  * "About this place" — a bold, coloured button beside a line's photos, on the day's list and on Next (Ken, Oct 27:
  * "colored and bold so it's evident but tasteful"), and what it opens: full screen inside Wander, one sentence first,
- * then 3 to 5 short paragraphs — what reviewers say about a place to eat or drink, the background of anything else.
- * Said as Wander's, from Google and the web, never as Larisa's Guide; where it comes from behind a tap (Ken, Sep 30:
- * sources only when asked). lib/placeAbout.ts.
+ * then 3 to 5 short paragraphs — what reviewers say about a place to eat or drink, what staying at a hotel is like,
+ * the background of anything else. Said as Scout's (rules/tone.md: Scout is who acts), from Google and the web, never
+ * as Larisa's Guide; where it comes from behind a tap (Ken, Sep 30: sources only when asked). lib/placeAbout.ts.
  */
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -58,15 +58,15 @@ function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose
         )}
         {about && (
           <article className="max-w-xl mx-auto">
-            <p className="text-xs uppercase tracking-wide text-[#a0521f] font-semibold">{about.kind === "reviews" ? "What reviewers say" : "Background"}</p>
-            {about.kind === "reviews" && about.rating != null && (
+            <p className="text-xs uppercase tracking-wide text-[#a0521f] font-semibold">{about.kind === "reviews" ? "What reviewers say" : about.kind === "stay" ? "Staying here" : "Background"}</p>
+            {(about.kind === "reviews" || about.kind === "stay") && about.rating != null && (
               <p className="mt-1 text-[14px] text-[#514636]"><span className="text-[#c98a1b]" aria-hidden>★ </span>{about.rating.toFixed(1)} on Google{about.ratingCount ? ` · ${about.ratingCount.toLocaleString("en-US")} reviews` : ""}</p>
             )}
             <p className="mt-3 text-[17px] leading-snug font-semibold text-[#3a3128]">{about.gist}</p>
             {about.paragraphs.map((p, i) => <p key={i} className="mt-3 text-[16px] leading-relaxed text-[#3a3128]">{p}</p>)}
             <p className="mt-6 text-[13px] text-[#6b5d4a]">{id.startsWith("line:")
-              ? `Written by Wander from pages on the web; Google has no listing for it. It isn't from ${isPlanTrip() ? "the plan" : "Larisa's Guide"}.`
-              : `Written by Wander from Google's listing and reviews and pages on the web. It isn't from ${isPlanTrip() ? "the plan" : "Larisa's Guide"}.`}</p>
+              ? `Written by Scout from pages on the web; Google has no listing for it. It isn't from ${isPlanTrip() ? "the plan" : "Larisa's Guide"}.`
+              : `Written by Scout from Google's listing and reviews and pages on the web. It isn't from ${isPlanTrip() ? "the plan" : "Larisa's Guide"}.`}</p>
             {about.sources.length > 0 && (
               <>
                 <button onClick={() => setSources((s) => !s)} className="min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2">{sources ? "Hide where this comes from" : "Where this comes from ›"}</button>

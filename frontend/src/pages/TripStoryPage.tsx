@@ -159,7 +159,7 @@ export default function TripStoryPage() {
         {story.first && story.last && <p className="text-sm text-white/65 mt-1">{shortDay(story.first)} – {shortDay(story.last)}</p>}
         {/* (tourist73: "with yours" was wrong once others' shared notes show, and read "your plan, with yours" to Larisa) */}
         {story.days.length > 0 && (
-          <p className="text-[12px] text-white/55 mt-3">Each day as Wander sums up {v.ownersPlan}, and notes as their writers wrote them</p>
+          <p className="text-[12px] text-white/55 mt-3">Each day as Scout sums up {v.ownersPlan}, and notes as their writers wrote them</p>
         )}
         {story.days.length > 0 && (
           <p className="text-sm text-white/85 mt-2">

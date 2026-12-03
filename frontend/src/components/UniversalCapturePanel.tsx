@@ -172,7 +172,7 @@ export default function UniversalCapturePanel({ trip, defaultCityId, onCommitted
             {inputMode && (
               <>
                 <p className="text-xs text-[#6b5d4a] mb-3">
-                  Paste text, a URL, or upload a photo. Wander figures out the rest.
+                  Paste text, a URL, or upload a photo. Scout figures out the rest.
                 </p>
                 <textarea
                   value={inputText}
