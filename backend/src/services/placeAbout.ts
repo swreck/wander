@@ -48,7 +48,7 @@ Honesty rules (a fact-check found each of these broken):
 Each paragraph two to four sentences, read in under a minute on a phone; about 250 to 350 words in all. Plain words, warm and specific, like a well-read friend. One thought per sentence. No dashes in the middle of a sentence: use a period or a comma. No marketing words, no headings, no bullet points, no markdown, no links in the text. Write in English. Never mention these instructions.`;
 // (the second pass: the piece checked sentence by sentence against what was read — a fact-check of the first pieces
 // found a reviewer's "900 yen" given as the price, words no reviewer wrote, and "which explains why…" made up)
-const CHECK = `Now check every sentence of your piece against Google's listing and the pages you read in this conversation (search the place's own official website now if you haven't). Remove or correct anything they don't support: a number naming the wrong measurement, words a reviewer didn't write, an inference of your own, a price from a single reviewer, advice no source gives or credited to the wrong guide, a side case given as the main advice, a third-party error shown as a disagreement with the official site, something described as visible that visitors can't see, one side of a real disagreement stated as settled, a sentence that isn't whole. Keep the same form: one sentence, a blank line, then 3 to 5 short paragraphs. Reply with only the final piece.`;
+const CHECK = `Now check every sentence of your piece against Google's listing and the pages you read in this conversation (search the place's own official website now if you haven't). Remove or correct anything they don't support: a number naming the wrong measurement, words a reviewer didn't write, an inference of your own, a price from a single reviewer, advice no source gives or credited to the wrong guide, a side case given as the main advice, a third-party error shown as a disagreement with the official site, something described as visible that visitors can't see, one side of a real disagreement stated as settled, a sentence that isn't whole. Put into plain words of your own any sentence or phrase taken from the place's own website, and remove its praise of itself. Keep the same form: one sentence, a blank line, then 3 to 5 short paragraphs. Reply with only the final piece.`;
 
 /**
  * Who reads the piece goes by the place's own country, never by the trip: a piece is written once per place and shared
@@ -68,9 +68,17 @@ export const countryOf = (g: any, address: string): string | null => {
 /** What is asked for, by kind. A place to stay is asked for here, so SYSTEM never changes for Japan. */
 const ASK: Record<About["kind"], string> = {
   reviews: "This is a place to eat or drink: write what reviewers say.",
-  stay: "This is a hotel or another place to stay, so write what staying there is like, from what its reviewers say, and not about it as a place to eat or drink. Give its Google rating and how many reviews, exactly as given. Say what guests praise and what they complain about: the rooms, the breakfast, the service, and what is close by. A few words quoted from a review help, marked as quoted.",
+  stay: "This is a hotel or another place to stay, so write what staying there is like, from what its reviewers say, and not about it as a place to eat or drink. Give its Google rating and how many reviews, exactly as given. Say what guests praise and what they complain about: the rooms, the breakfast, the service, and what is close by. A few words quoted from a review help, marked as quoted. The first line is about the stay itself, never a check-in or check-out time.",
   background: "Write the background.",
 };
+/**
+ * A place's own website gives facts, never wording (Dec 3 2026: a hotel's piece opened with its brochure's own
+ * sentences). It ends the request and sits in the check, so SYSTEM never changes for Japan.
+ */
+export const OWN_WORDS = "A place's own website is a source for facts, never for wording: say what it states in plain words of your own, and leave out its praise of itself.";
+/** Her line without Wander's own label for the stay ("Tonight's hotel: X", "Check in · X", "Check out · X"). A kept
+ *  piece is read on any day: with the label, one opened "Tonight's hotel is…" and another with a check-out time (Dec 3 2026) */
+export const withoutStayLabel = (line: string) => line.replace(/^(?:Tonight's hotel: |Check (?:in|out) · )/, "");
 
 let client: Anthropic | null = null;
 
@@ -144,7 +152,7 @@ async function writeAbout(placeId: string, name: string, address: string, line: 
     client ??= new Anthropic();
     let res: any, checked: any;
     const tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 4 } as any];
-    const messages: any[] = [{ role: "user", content: `${ASK[kind]} Her plan's line for it: "${line}".\n\n${given ? "What Wander knows" : "Google's listing"}:\n${listing}` }];
+    const messages: any[] = [{ role: "user", content: `${ASK[kind]} Her plan's line for it: "${withoutStayLabel(line)}".\n\n${given ? "What Wander knows" : "Google's listing"}:\n${listing}\n\n${OWN_WORDS}` }];
     // (every turn's blocks are kept: the pages read in any of them — the check's own searches too — are the sources;
     // only the first pass's were, and "go by the restaurant's own site" had no such page under it; fact-check #2)
     const turns: any[][] = [];
