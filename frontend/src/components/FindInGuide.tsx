@@ -82,9 +82,9 @@ export default function FindInGuide({ tripId }: { tripId: string }) {
       {q.trim().length >= 2 && (
         <div className="mt-2" role="region" aria-label="What Scout found">
           {state === "reading" && <p className="text-sm text-[#6b5d4a]">Reading {her} Guide…</p>}
-          {state === "failed" && <p className="text-sm text-[#6b5d4a]">Wander needs a bar or two of signal to read {her} Guide once — then finding works anywhere.</p>}
+          {state === "failed" && <p className="text-sm text-[#6b5d4a]">Wander needs a bar or two of signal to read {her} Guide once. After that, finding works anywhere.</p>}
           {state === "ready" && finds.length === 0 && (
-            <p className="text-sm text-[#6b5d4a]">Nothing in {her} Guide says “{q.trim()}” — at least in the copy Wander has. Pictures are searched by what Scout read in them.</p>
+            <p className="text-sm text-[#6b5d4a]">Nothing in {her} Guide says “{q.trim()}”, at least in the copy Wander has. Pictures are searched by what Scout read in them.</p>
           )}
           {finds.length > 0 && (
             <>
