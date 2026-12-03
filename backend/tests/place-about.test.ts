@@ -14,7 +14,7 @@ process.env.GOOGLE_MAPS_API_KEY = "test-key-never-real";
 process.env.WANDER_ABOUT_SOON_MS = "150";
 const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
-const { kindOf, countryOf } = await import("../src/services/placeAbout.js");
+const { kindOf, countryOf, withoutStayLabel } = await import("../src/services/placeAbout.js");
 const prisma = new PrismaClient();
 let tok = "", yesId = "", noId = "", newId = "";
 const PLACE = `test-place-about-${Date.now()}`;
@@ -143,7 +143,8 @@ describe("About this place", () => {
       [`${PLACE}-kh`]: { name: "Stand-in Kitchen", formatted_address: "2 Test, Siem Reap 17252, Cambodia", types: ["restaurant", "food"], rating: 4.4, user_ratings_total: 87 },
     };
     const ids: Record<string, string> = {};
-    for (const [placeId, p] of Object.entries(places)) ids[placeId] = (await prisma.placePhoto.create({ data: { query: `${PLACE} ${placeId}`, line: p.name, placeId, name: p.name, verdict: "yes" } })).id;
+    // (the hotel's line arrives as the day sends it, under Wander's own label for the stay)
+    for (const [placeId, p] of Object.entries(places)) ids[placeId] = (await prisma.placePhoto.create({ data: { query: `${PLACE} ${placeId}`, line: placeId.endsWith("-vn") ? `Tonight's hotel: ${p.name}` : p.name, placeId, name: p.name, verdict: "yes" } })).id;
     const asked: Record<string, any[]> = {};
     standIn = async (url, init) => {
       if (/googleapis/.test(url)) {
@@ -183,6 +184,19 @@ describe("About this place", () => {
       }
       expect(vnAsks[0].messages[0].content).toMatch(/^This is a hotel or another place to stay, so write what staying there is like/);
       expect(vnAsks[0].messages[0].content).not.toMatch(/^This is a place to eat or drink/);
+      // (a kept piece is read on any day: Wander's own label for the stay never reaches the writer. Dec 3 2026, one
+      // piece opened "Tonight's hotel is…" and another "Check-out is at 12:00 PM")
+      expect(vnAsks[0].messages[0].content).toContain(`Her plan's line for it: "Stand-in Hotel".`);
+      expect(JSON.stringify(vnAsks)).not.toMatch(/Tonight's hotel/);
+      expect(vnAsks[0].messages[0].content).toContain("The first line is about the stay itself, never a check-in or check-out time.");
+      expect(["Tonight's hotel: Stand-in Hotel", "Check in · Stand-in Hotel", "Check out · Stand-in Hotel\nher note", "Stand-in Hotel"].map(withoutStayLabel))
+        .toEqual(["Stand-in Hotel", "Stand-in Hotel", "Stand-in Hotel\nher note", "Stand-in Hotel"]);
+      // (a place's own website gives facts, never wording: the request ends with it and the check repeats it,
+      // in Japan too, where the instructions themselves stay word for word)
+      for (const asks of [jpAsks, vnAsks]) {
+        expect(asks[0].messages[0].content).toMatch(/\n\nA place's own website is a source for facts, never for wording: [^\n]+ leave out its praise of itself\.$/);
+        expect(asks[1].messages[2].content).toContain("Put into plain words of your own any sentence or phrase taken from the place's own website");
+      }
       // (nothing about the travelers goes to the writer: no names, no ages, no count)
       expect(JSON.stringify(vnAsks)).not.toMatch(/PAReader|years old|\bages?\b/i);
 

@@ -1884,7 +1884,12 @@ place in Japan, word for word what it was always told; for a place anywhere else
 travelling together in" that country. Nothing about the travelers themselves goes to the writer. A piece is kept once
 per place for every trip, so one written before Dec 3 2026 keeps its heading until it is written again. Written once per place and
 checked sentence by sentence against what was read: reviewers' words only as written, no inferences, disagreements
-said, prices only from the place or a dated guide, closures "as of". The trip's coming days are written ahead; anything
+said, prices only from the place or a dated guide, closures "as of". A place's own website gives the piece facts,
+never wording: its sentences and its praise of itself stay out, and a hotel's first line is about the stay, never a
+check-out time; Wander's own label on a stay's line ("Tonight's hotel:", "Check in ·", "Check out ·") never reaches
+the writer, since a kept piece is read on any day (Dec 3 2026). A plan trip's pieces are written ahead after each import and read word for word before
+travelers open them (Ken, Dec 3 2026: "preload (cache) each… review the text, make sure it is solidly 'Table for
+2'… both instant response and superior writing"). A Guide trip's coming days are written ahead; anything
 else is written on its first tap (about a minute) and then opens at once for everyone. While it is written the screen
 reads "Reading about it… The first time takes about a minute: Scout reads and checks it. After that it opens at once,
 for everyone." and keeps asking until the piece is there, also when the phone locks or loses its connection midway

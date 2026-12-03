@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — "About this place" says a place's own website in plain words
+
+A hotel's piece opened with sentences from the hotel's own brochure, and another led with its check-out time. The
+writer is now told, at the end of each request and again in its check, that a place's own website is a source for
+facts, never for wording, and that its praise of itself stays out. A hotel's first line is about the stay itself,
+never a check-in or check-out time (placeAbout.ts; Japan's instructions stay word for word, the hash test holds).
+A piece is kept and read on any day, so Wander's own label on a stay's line ("Tonight's hotel:", "Check in ·",
+"Check out ·") no longer reaches the writer: one piece had opened "Tonight's hotel is…".
+Check: place-about.test.ts, failed on the old code for each change, 7 pass now with Claude stood in for. The Hue
+hotel written again on production: the brochure sentences are gone. 17 of December's 22 places are written ahead
+and read word for word; four sentences in them were corrected by hand against their own sources (two first lines,
+Hoi An's ticket, the year of Hải Vân's fee). SPEC: Day view, "About this place".
+
 ## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: what an "About this place" piece costs is on record
 
 Nothing recorded what one piece used, so the cost of writing a trip's pieces ahead could not be stated. The writer
