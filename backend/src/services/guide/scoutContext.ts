@@ -416,7 +416,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         : opts.now > end
         ? "PASSED — it's over; say so gently"
         : openAt && opts.now < openAt
-        ? `NOT OPEN YET — it opens ${i.windowStart} at ${clockOf(openMin!)} ${zoneWords(zone)}${phoneWords(openAt, zone)}; it is for ${last}`
+        ? `NOT OPEN YET — it opens ${i.windowStart} at ${clockOf(openMin!)} ${zoneWords(zone)}${phoneWords(openAt, zone)}; it is for ${last}; the plan gives no last day to do it, so never state one`
         : openAt
         ? `OPEN NOW — it opened ${i.windowStart} at ${clockOf(openMin!)} ${zoneWords(zone)}; it is for ${last}; the plan gives no last day to do it, so never state one`
         : start && opts.now < start

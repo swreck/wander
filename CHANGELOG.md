@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: Scout names no last day for a booking that has not opened
+
+Asked "When can I book the Jan 7 train?" before its reservations open, Scout gave both clocks correctly and then
+added "After that you can book any day through Thu, Jan 7, the day of the train itself." The plan gives no last day
+and seats can sell out. Scout's line for a booking that is not open yet now ends as the open one already did: "the
+plan gives no last day to do it, so never state one" (scoutContext.ts). Check: e1-deadline-clock B3, two failed on
+the old words, 99 pass with Japan's unchanged-prompt test and the plan-trip tests. Scout's own answer is not re-read
+yet (a paid question).
+
 ## 2026-12-03 (Thursday, at home) — Batch 131: today's "Next · …" line stays in view, Scout is named for what Scout does, a hotel's piece reads as a hotel's
 
 **Today's "Next · …" line stays in view.** Ken (Dec 2): "maybe a floating next button on the today page that is
