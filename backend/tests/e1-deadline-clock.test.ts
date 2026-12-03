@@ -90,7 +90,7 @@ describe("B2 a 23:59 Japan-clock row on a Cambodia day", () => {
 });
 
 describe("B3 an opening is not a last chance", () => {
-  const NOT_YET = "NOT OPEN YET — it opens 2026-12-07 (Mon) at 10:00 AM Japan time = Sun, Dec 6, 5:00 PM on the asker's own clock (California time) — say both; it is for 2027-01-07 (Thu)";
+  const NOT_YET = "NOT OPEN YET — it opens 2026-12-07 (Mon) at 10:00 AM Japan time = Sun, Dec 6, 5:00 PM on the asker's own clock (California time) — say both; it is for 2027-01-07 (Thu); the plan gives no last day to do it, so never state one";
   const OPENED = "OPEN NOW — it opened 2026-12-07 (Mon) at 10:00 AM Japan time; it is for 2027-01-07 (Thu); the plan gives no last day to do it, so never state one";
   it("at 2026-12-06 16:59 PST: not open yet, word for word", async () => {
     const line = await lineAt("2026-12-07T00:59:00Z", CA, OPENING);
@@ -104,7 +104,7 @@ describe("B3 an opening is not a last chance", () => {
   });
   it("an asker on Japan's clock has no \"= …\" part", async () => {
     const before = await lineAt("2026-12-06T23:00:00Z", JP, OPENING);
-    expect(before).toContain("NOT OPEN YET — it opens 2026-12-07 (Mon) at 10:00 AM Japan time; it is for 2027-01-07 (Thu)");
+    expect(before).toContain("NOT OPEN YET — it opens 2026-12-07 (Mon) at 10:00 AM Japan time; it is for 2027-01-07 (Thu); the plan gives no last day to do it, so never state one");
     expect(before).not.toContain(" = ");
     expect(before).not.toMatch(/last chance/i);
   });

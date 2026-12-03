@@ -153,9 +153,14 @@ describe("About this place", () => {
       const body = JSON.parse(String(init?.body));
       const which = Object.keys(places).find((id) => String(body.messages[0].content).includes(places[id].name))!;
       (asked[which] ||= []).push(body);
-      return json({ id: "msg_stand_in", type: "message", role: "assistant", model: body.model, stop_reason: "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 },
+      return json({ id: "msg_stand_in", type: "message", role: "assistant", model: body.model, stop_reason: "end_turn", stop_sequence: null,
+        usage: { input_tokens: 1000, output_tokens: 200, server_tool_use: { web_search_requests: 2 } },
         content: [{ type: "text", text: "The gist in one sentence.\n\nA first paragraph.\n\nA second paragraph.\n\nA third paragraph." }] });
     };
+    // (what the usage record holds for today before any of these is written)
+    const usedNow = async () => Object.fromEntries((await prisma.$queryRaw<any[]>`SELECT kind, count, tokens_in, tokens_out FROM service_usage WHERE day = ${new Date().toISOString().slice(0, 10)} AND kind IN ('ai.about', 'ai.about.search')`)
+      .map((r) => [r.kind, { count: Number(r.count), in: Number(r.tokens_in), out: Number(r.tokens_out) }])) as Record<string, { count: number; in: number; out: number }>;
+    const before = await usedNow();
     try {
       const jp = await get(ids[`${PLACE}-jp`]);
       expect(jp.status).toBe(200);
@@ -189,6 +194,17 @@ describe("About this place", () => {
       // a kept hotel piece comes back as a stay, to any trip
       expect((await get(ids[`${PLACE}-vn`])).body.kind).toBe("stay");
       expect(asked[`${PLACE}-vn`]).toHaveLength(2);
+
+      // each piece's cost is on record: one ai.about a piece with the tokens of its writing and its check, and its web
+      // searches (three pieces here, two calls each; the kept piece opened again adds nothing)
+      let after = await usedNow();
+      for (let i = 0; i < 40 && (after["ai.about"]?.count ?? 0) - (before["ai.about"]?.count ?? 0) < 3; i++) { await new Promise((r) => setTimeout(r, 50)); after = await usedNow(); }
+      const grew = (kind: string, f: "count" | "in" | "out") => (after[kind]?.[f] ?? 0) - (before[kind]?.[f] ?? 0);
+      expect(grew("ai.about", "count")).toBe(3);
+      expect(grew("ai.about", "in")).toBe(6000);
+      expect(grew("ai.about", "out")).toBe(1200);
+      for (let i = 0; i < 40 && grew("ai.about.search", "count") < 12; i++) { await new Promise((r) => setTimeout(r, 50)); after = await usedNow(); }
+      expect(grew("ai.about.search", "count")).toBe(12);
     } finally { standIn = noNetwork; }
 
     expect(kindOf(["japanese_inn", "point_of_interest"])).toBe("stay");

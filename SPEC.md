@@ -3137,7 +3137,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   Words that change are judged again once. Credits read in full, in plain characters (an apostrophe in a
   photographer's name reads as an apostrophe; Nov 17 2026). Japan's places checked Oct 24–31 show exactly their October photos; Japan's
   others were looked at again when first opened after Nov 16. Each day's Google requests and AI checks are counted
-  (service_usage) under a daily ceiling; past it, a place's photos don't show.
+  (service_usage) under a daily ceiling; past it, a place's photos don't show. Each "About this place" piece is
+  counted there too, with no ceiling: its tokens across the writing and its check (ai.about) and its web searches
+  (ai.about.search), whether or not a piece came of it (Dec 3 2026).
 - The offline worker tries fresh data first and uses its copy only without signal.
 
 ### 15.2 Staying up to date

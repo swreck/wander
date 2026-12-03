@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: what an "About this place" piece costs is on record
+
+Nothing recorded what one piece used, so the cost of writing a trip's pieces ahead could not be stated. The writer
+now counts each piece in the usage record: one ai.about with the tokens of its writing and its check, and its web
+searches as ai.about.search, also when the writing fails after its first answer (placeAbout.ts, usage.ts). The
+server's log prints the piece's usage in one line. Nothing a traveler sees changes. Check: place-about.test.ts,
+failed on the old code (0 counted, 3 expected), 16 pass now with Claude stood in for. The first piece measured, a
+hotel in Hue written again on production: 45,401 tokens in, 3,253 out, 2 searches, 44 seconds, $0.328 at list
+prices. SPEC: the usage record's line under the photos.
+
+Scout's four exam questions were asked after the fix below: the train's opening on both clocks with no last day
+stated, the Hanoi hotel's free cancellation, the Tokyo hotel's two rooms each with its own last day, and the ten
+people by family. All four read right.
+
+## 2026-12-03 (Thursday, at home) — on 2.0, not deployed: Scout names no last day for a booking that has not opened
+
+Asked "When can I book the Jan 7 train?" before its reservations open, Scout gave both clocks correctly and then
+added "After that you can book any day through Thu, Jan 7, the day of the train itself." The plan gives no last day
+and seats can sell out. Scout's line for a booking that is not open yet now ends as the open one already did: "the
+plan gives no last day to do it, so never state one" (scoutContext.ts). Check: e1-deadline-clock B3, two failed on
+the old words, 99 pass with Japan's unchanged-prompt test and the plan-trip tests. Scout's own answer is not re-read
+yet (a paid question).
+
 ## 2026-12-03 (Thursday, at home) — Batch 131: today's "Next · …" line stays in view, Scout is named for what Scout does, a hotel's piece reads as a hotel's
 
 **Today's "Next · …" line stays in view.** Ken (Dec 2): "maybe a floating next button on the today page that is
