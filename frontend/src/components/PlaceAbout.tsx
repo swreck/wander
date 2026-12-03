@@ -47,7 +47,7 @@ function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose
         {!about && !error && (
           <div role="status" className="mt-10 text-center">
             <p className="text-[15px] text-[#514636]">Reading about it…</p>
-            <p className="text-[13px] text-[#6b5d4a] mt-1">The first time takes about a minute: Wander reads and checks it. After that it opens at once, for everyone.</p>
+            <p className="text-[13px] text-[#6b5d4a] mt-1">The first time takes about a minute: Scout reads and checks it. After that it opens at once, for everyone.</p>
           </div>
         )}
         {!about && error && (

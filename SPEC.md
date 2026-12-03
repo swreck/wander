@@ -1877,7 +1877,7 @@ from Google and the web, never her Guide; the sources behind "Where this comes f
 checked sentence by sentence against what was read: reviewers' words only as written, no inferences, disagreements
 said, prices only from the place or a dated guide, closures "as of". The trip's coming days are written ahead; anything
 else is written on its first tap (about a minute) and then opens at once for everyone. While it is written the screen
-reads "Reading about it… The first time takes about a minute: Wander reads and checks it. After that it opens at once,
+reads "Reading about it… The first time takes about a minute: Scout reads and checks it. After that it opens at once,
 for everyone." and keeps asking until the piece is there, also when the phone locks or loses its connection midway
 (each ask is answered within 20 seconds, "still writing" or the piece). However many phones ask, a place is written
 once. If the writing fails the screen says so with "Try again", and only that tap starts it again.

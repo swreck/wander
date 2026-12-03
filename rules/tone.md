@@ -77,6 +77,10 @@ because it's not a dependency graph — it's meaning. Look anyway.
   thing itself.
 - Speak to the person: Larisa sees "your Guide", Ken sees "your rail sheet"; Wander's own lines never talk about
   them in the third person.
+- Wander is where you are; Scout is who acts. Ken (Dec 3 2026), on "Wander reads and checks it": "I think the right
+  rule of thumb is wander is the context and scout is the active entity. If you agree then that line should be
+  "Scout reads and checks it."" (Claude) Agreed. Reading, checking, writing, finding and working something out are
+  Scout's. Wander is the app itself: what it holds, shows, and can or can't reach.
 
 ### The phrase card (moved here word for word from CLAUDE.md §6 on Dec 2 2026)
 - Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
