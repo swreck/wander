@@ -14,44 +14,8 @@ import PayNextBadge, { familyColor } from "./PayNextBadge";
 import { BAR_ICON, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 import useScoutDocked from "../hooks/useScoutDocked";
 import { api } from "../lib/api";
-import { savedGuideData } from "../lib/guideData";
-import { travelerToday } from "../lib/guideDisplay";
-import { finishedLastDay } from "../lib/tripPhase";
-import { zoneOfLastDay } from "../lib/dayZone";
-import { myDays } from "../lib/planScreens";
-
-/** The traveler's own today: Japan's date once they've landed, from the Guide this phone keeps (else Japan's date) */
-function todayPath(): string {
-  const japan = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
-  try {
-    const tripId = localStorage.getItem("wander:last-trip-id");
-    const g = tripId ? savedGuideData(tripId) : null;
-    // After the trip's last day, Today opens that last day — it opened today's date, "This date isn't part of the
-    // trip", a dead end (Ken, Nov 15: "I would like the old Japan to open, looking like it looked on the last day")
-    const last = g ? finishedLastDay([...(g.days || []).map((x) => x.date), g.trip.endDate], zoneOfLastDay(g.days, g.trip.endDate, g.trip.timeZone || "Asia/Tokyo")) : null;
-    if (last) return `/day/${last}`;
-    // (the phone keeps the name as plain words. It was read as JSON here, which threw, so Today was always Japan's date:
-    // from 10 PM in Hanoi that is tomorrow; Nov 22 2026)
-    const me = localStorage.getItem("wander_user") || null;
-    if (g) {
-      const d = new Date();
-      const phone = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      const mine = travelerToday(g.items, me, g.trip.timeZone || "Asia/Tokyo", phone);
-      // Before the trip's first day, Today opens that first day — it opened today's date, "This date isn't part of the
-      // trip" on an empty page (Nov 22 2026: December, three weeks out)
-      const dates = [...(g.days || []).map((x) => x.date), g.trip.startDate].filter((x): x is string => !!x).map((x) => String(x).slice(0, 10)).sort();
-      const first = dates[0];
-      // Someone on part of the trip: Today keeps to their own days, as Home and Next do — the first before they join, the
-      // last once they're home (Nov 30 2026: on Jan 2, a person home since Jan 1 opened Today on the organisers' day in
-      // Japan). Every other day still opens from the calendar and the arrows.
-      const own = first && g.status?.mine ? myDays(g.status.mine, first, dates[dates.length - 1]) : null;
-      if (own && mine > own.last) return `/day/${own.last}`;
-      const start = own ? own.first : first;
-      return `/day/${start && mine < start ? start : mine}`;
-    }
-  } catch { /* nothing kept: Japan's date */ }
-  return `/day/${japan}`;
-}
+// (the traveler's own today: lib/todayPath.ts since Dec 4 2026, so the old Next address opens the same page)
+import { todayPath } from "../lib/todayPath";
 
 interface Props {
   pendingChanges?: number;
@@ -89,7 +53,8 @@ const tabs = [
   },
   // (Next was a button here from Oct 2 to Dec 4 2026. Ken, Dec 3: "I see there is still a today button and a next button
   // on the nav bar. I still think those probably can be intelligently combined, maybe with a today page that has a
-  // floating and always visible now button". Next is now one tap from Today, on the Now button above the bar: NowButton)
+  // floating and always visible now button"; Dec 4: "today is supposed to completely include the functionality of
+  // next". Today holds it all now; the Now button above the bar takes you to the line: NowButton)
   // Trip notes (Oct 1 2026): always one tap away, whatever the screen
   {
     path: "/notes",
@@ -374,8 +339,7 @@ export default function BottomNav({ pendingChanges }: Props) {
             : tab.path === "/"
             ? location.pathname === "/" && !actionsOpen
             : tab.path === "__today__"
-            // (lit on the Next screen too, which the Now button on Today opens)
-            ? location.pathname === todayAt || location.pathname === "/now"
+            ? location.pathname === todayAt
             // (the tab's own screen or one under it — "/ideas-for-wander" isn't Maybes' "/ideas"; verify62)
             : location.pathname === tab.path || location.pathname.startsWith(`${tab.path}/`);
 

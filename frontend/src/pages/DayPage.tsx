@@ -1028,7 +1028,7 @@ import PlaceGallery from "../components/PlaceGallery";
 import { DayPlacePhotos, useDayPhotos } from "../components/DayPlacePhotos";
 import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDay";
 import DayForecast from "../components/DayForecast";
-import { backWord, cameFrom } from "../lib/cameFrom";
+import { backWord } from "../lib/cameFrom";
 import GuideText from "../components/GuideText";
 import CityBandStrip, { bandCaption, OVER_STRIP } from "../components/CityBandStrip";
 import type { GalleryStop } from "../components/PlaceGallery";
@@ -1036,7 +1036,6 @@ import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
-import useNowLine from "../hooks/useNowLine";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
 import { holdKeyboard } from "../lib/keyboardHold";
@@ -1142,34 +1141,7 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
  *  .day-stop, index.css. (--day-pin was the pinned "Next · …" line's height until Dec 4 2026; nothing sets it now.) */
 const dayPin = () => Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
 
-/**
- * Under the day's summary, today: what's now (or next) and a tap down to it — the line itself is a screen or two below
- * the summary, and on opening "now" couldn't be seen (stability walk, Oct 16). It reads the line marked on the page
- * (data-now), so it can never name a different one; the page keeps the summary first (the day screen's order).
- *
- * It no longer sticks under the top bar once the summary has scrolled away (Dec 3 2026, Batch 131, until Dec 4): the
- * Now button above the bottom bar carries that job (BottomNav, NowButton; Ken, Dec 3: "a today page that has a floating
- * and always visible now button"). This line stays where it rests and still takes you down to the row.
- */
-function NowJump() {
-  const { line } = useNowLine();
-  if (!line) return null;
-  return (
-    // (its place, size and edge exactly as it was at rest under the summary; "rest" is the only state it has now)
-    <div data-now-pin="rest" className="-mx-4 px-4 mb-[15px] -mt-1 border-b border-transparent">
-      {/* (clear of the sticky header — scrolled to the very top, "NOW" and the time sat behind it; stability walk 2.
-          Now also clear of this line itself, which is still on screen when the jump lands) */}
-      <button type="button" data-now-jump onClick={() => { const el = document.querySelector("[data-now]"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - dayPin(), behavior: "smooth" }); }}
-        className="w-full text-left min-h-[44px] flex items-center gap-2 text-[15px]" style={{ color: NOW_MAROON }}>
-        <span className="text-[12px] uppercase tracking-wide font-semibold shrink-0">{line.label}</span>
-        {/* (two lines, not one: "DINNER RESERVATION: UN…" cut the restaurant's name off; fresh tester, Oct 16) */}
-        {/* (lines set closer: at the usual spacing two lines filled the strip edge to edge once it had an edge) */}
-        <span className="flex-1 min-w-0 line-clamp-2 leading-tight font-medium">{line.title}</span>
-        <span aria-hidden className="shrink-0">↓</span>
-      </button>
-    </div>
-  );
-}
+// (NowJump, the "Now · … ↓" line under the day's summary, Oct 16 – Dec 4 2026: its job is the Now button's now, NowButton)
 
 /** words in a Backroads moment's title that don't name anything ("then", "your") — for choosing the sentences it quotes */
 const SAID_STOP = new Set("with from into your yours their then this that there over back time some they them".split(" "));
@@ -2258,7 +2230,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Itinerary's untimed line only when nothing has a time.
   const tomorrowDate = addDays(date, 1);
   const tomorrowLead = (() => {
-    if (!(now && isToday && !upcomingGuide && !upcomingChoice && date < myLast)) return null;
+    // (Today too since Dec 4 2026, when it took over Next's job; up to the person's own last day)
+    if (!(isToday && !upcomingGuide && !upcomingChoice && date < (now ? myLast : own.last))) return null;
     const guide = leadItem(sortDay(items.filter((i) => ymd(i.date) === tomorrowDate && !["deadline", "stop", "weather", "block"].includes(i.kind) && isFor(i, me) && !isPlanningNote(i) && !isFragment(i))));
     const at = (i: GuideItem) => tripClockMinutes(i, tripZone);
     const plan = items.filter((b) => b.kind === "block" && ymd(b.date) === tomorrowDate && !!b.time && (isFor(b, me) || !b.forWhom)).sort((a, b) => at(a) - at(b))[0];
@@ -2294,22 +2267,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         is drawn and is today. Its room at the foot grows by the button's height while the button shows: --now-button,
         set by BottomNav's NowButton, so the last line scrolls clear of it) */}
     <div className="min-h-[100dvh] bg-[#faf8f5]" data-day-drawn={date} data-day-today={isToday ? "" : undefined}
+      // (today after 6 PM with nothing timed left: the Now button then goes to Tonight and Tomorrow)
+      data-day-evening={isToday && !upcomingGuide && !upcomingChoice && tripNow >= 18 * 60 ? "" : undefined}
       style={{ paddingBottom: "calc(8rem + var(--now-button, 0px))" }}>
       {/* Header: where you are, how to get back, and the neighbouring days */}
       <header data-day-header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
         <div className="flex items-center gap-1">
-          {now ? (() => {
-            // Next is opened from Today's Now button now, no longer a tab of its own (Ken, Dec 3 2026), so it has a Back:
-            // "‹ Today" back to the place on Today it was left. Opened from somewhere else (Home's Today card), Back names
-            // that screen, as every Back does; opened with nothing behind it, it opens Today.
-            const back = (window.history.state?.idx ?? 0) > 0;
-            const word = !back || cameFrom(window.location.pathname) === `/day/${date}` ? "Today" : backWord(window.location.pathname, back);
-            return (
-              <button onClick={() => (back ? navigate(-1) : navigate(`/day/${date}`, { replace: true }))} data-now-back
-                aria-label={word === "Back" ? "Back" : `Back to ${word}`}
-                className="min-h-[44px] min-w-[44px] px-2 text-[#514636] text-sm whitespace-nowrap">‹ {word}</button>
-            );
-          })() : (
+          {now ? (
+            // (the phrases are the bar's 日, on every screen — Ken, Oct 16: "Why are phrases now in the upper left and bottom
+            // right?"; one way in. The room is kept so the day stays centred. Since Dec 4 2026 /now opens Today itself, App)
+            <div className="min-w-[44px]" aria-hidden />
+          ) : (
             <button
               // Step back to where they came from (Home, Ideas), so Back afterwards doesn't reopen this day
               onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/", { replace: true }))}
@@ -2467,6 +2435,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 its own line below (Nov 23 2026, a fresh review: three weeks out, Today showed Dec 14 as if it were today) */}
             {!now && !!tripFirst && today < tripFirst && date === tripFirst && (
               <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(tripFirst, tripFirst, tripFirst, today)}. This is its first day.</p>
+            )}
+            {/* …and someone who joins later, on their own first day, as Next said it (Dec 4 2026: Today now holds what Next
+                did; a fresh look found Elaine's Today on Dec 16 with no word of when she leaves) */}
+            {!now && !!tripFirst && own.first !== tripFirst && today < own.first && date === own.first && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart || own.first, today, own.joins)}. This is your first day.{own.joins ? " Your flights aren't in Wander." : ""}</p>
+            )}
+            {/* After a person's last day, Today opens that day: say so, with the story (as Next did, Dec 4 2026) */}
+            {!now && !!last && today > own.last && date === own.last && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-after-trip>Welcome home. This is {own.last !== last ? "your last day" : "the last day of the trip"}.{" "}
+                <button type="button" onClick={() => navigate("/story")} className="min-h-[44px] text-[#514636] underline underline-offset-2">The story of the trip ›</button>
+              </p>
             )}
             {/* Now tab: before the trip, after it, or what's next today */}
             {/* The morning you fly: your flight first, on your clock (round 11: Julie's Now opened on Wednesday's
@@ -2653,7 +2632,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               </section>
             )}
             {sampleSummary && <ul className="mb-4"><SampleRow sample={sampleSummary} /></ul>}
-            {!now && isToday && <NowJump />}
+            {/* (the "Now · … ↓" line that sat here, Oct 16 – Dec 4 2026, is the Now button above the bar now: the same
+                words three times on one screen confused a fresh look, Dec 4) */}
             {/* A note about today, from the top of the day (fresh notes audit, Oct 17: "+ Add a note for this day" sat four
                 screens down; it stays there too — Ken, Oct 13) */}
             {!now && isToday && (
@@ -3348,7 +3328,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
 
             {/* Where everyone sleeps tonight */}
             {date !== last && (
-              <section className="mt-6">
+              <section className="mt-6" data-day-tonight={isToday ? "" : undefined}>
                 {/* "Tonight" only on today's screen (round 11: Julie's Now showed Wednesday's hotel as "Tonight" on Tuesday) */}
                 <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">{isToday ? "Tonight" : `The night of ${shortDate(date)}`}</h2>
                 {night.stays.length === 0 && night.away.length === 0 ? (
@@ -3407,6 +3387,35 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 )}
               </section>
             )}
+
+            {/* What only Next had, on Today since Dec 4 2026 (Ken: "today is supposed to completely include the functionality
+                of next"; a fresh look found tomorrow and Scout's evening question only behind the button): in the evening,
+                or with nothing left today, tomorrow's first line, a tap to that day; then the evening question (after 6 PM,
+                once, as on Next) */}
+            {!now && isToday && showTomorrow && (tomorrowTrain || tomorrowFirst) && (
+              <section className="mt-6" data-day-tomorrow>
+                <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">Tomorrow</h2>
+                <div className="bg-white rounded-xl border border-[#e0d8cc] px-3">
+                  {tomorrowTrain && (
+                    <button onClick={() => navigate(`/day/${tomorrowDate}#trains`)} className="w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128]">
+                      {twelveHour(colOf(tomorrowTrain.cols, /^depart/))}{phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · {colOf(tomorrowTrain.cols, /^train$/)} · {colOf(tomorrowTrain.cols, /^route$/)} ›
+                    </button>
+                  )}
+                  {tomorrowFirst && (
+                    <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
+                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{itemTitle(tomorrowFirst, stays, addDays(date, 1))}
+                      {(() => {
+                        // The night before flying: when to leave (Wander's estimate), same as Home says
+                        if (tomorrowFirst.kind !== "flight" || isLanding(tomorrowFirst)) return null;
+                        const l = leaveForAirport(tomorrowFirst, cityName);
+                        return l ? ` — leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
+                      })()} ›
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+            {!now && isToday && <EveningQuestion tripId={tripId} className="mt-6" />}
 
             {/* Your photos from the day, and the ones the others shared (Oct 15: "Value, delight. Not gimmicks") */}
             {tripId && date && tripFirst && last && !now && <DayNotes tripId={tripId} date={date} me={me} />}

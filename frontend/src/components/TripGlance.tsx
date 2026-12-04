@@ -1106,7 +1106,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         )}
         {trainIsNext ? (
           <div className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "Then" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : "Next"}</p>
             <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
               <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{twelveHour(colOf(nextTrain!.r.cols, /^depart/))}</span>
               <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
@@ -1119,7 +1119,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           </div>
         ) : planIsNext ? (
           <div className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "Then" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : "Next"}</p>
             <button onClick={() => openDay(today)} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
               <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{clock(nextPlan!.time)}</span>
               <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
@@ -1130,7 +1130,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           </div>
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "Then" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : "Next"}</p>
             <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (

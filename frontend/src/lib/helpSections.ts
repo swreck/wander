@@ -38,7 +38,7 @@ The arrows at the top move a day at a time. **‹ Back** goes back where you cam
   {
     id: "travel-days",
     title: "What's next",
-    body: `On today's page, the maroon button just above the bar says where ${mine ? "your" : "Larisa's"} plan has you right now, or what's next and how long until it. Tap it for the way there: **Get there** opens Google Maps from where you're standing, walking, by train, or with a route to show a taxi driver. **‹ Today** takes you back.`,
+    body: `On today's page, the maroon button just above the bar says where ${mine ? "your" : "Larisa's"} plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Get there** under the line opens Google Maps from where you're standing, walking, by train, or with a route to show a taxi driver. In the evening, the button takes you to tonight's hotel and tomorrow.`,
   },
   {
     id: "phrases",
@@ -148,7 +148,7 @@ Along the bottom: **Today** (all of today by the clock, and a maroon button for 
 The arrows at the top move a day at a time. The word at the top left, like **‹ Home**, goes back where you came from.
 
 **+ Add a plan for this day** puts your own plan on it, like "Ken and Larisa: the night market at 7." Everyone sees it, marked as added in Wander.`,
-    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it for the way there: **Walk** and **Taxi** open Google Maps from where you're standing. In Japan there is **Train** as well. **‹ Today** takes you back.`,
+    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing. In Japan there is **Train** as well. In the evening, the button takes you to tonight's hotel and tomorrow.`,
     chat: [
       "Scout has read the whole plan and knows what day and time it is where you are. It answers from the plan first and tells you so. If the plan doesn't have something, Scout says that. It can also look things up online. It never changes the plan.",
       `_"Where are we sleeping tonight?"_
