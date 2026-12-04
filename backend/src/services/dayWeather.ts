@@ -16,6 +16,7 @@ import { meteo } from "./meteo.js";
 import { pinsOf, stayPoint, modelsAgree, hotelPoint, type ModelRain } from "./packingWeather.js";
 import { dayZone, dayIsElsewhere } from "./dayCountry.js";
 import { dateIn } from "./zoneWords.js";
+import { planOpenNightsOf, openNightFor } from "./planTrip.js";
 
 /** A zone as Open-Meteo's address carries it ("Asia/Tokyo" → "Asia%2FTokyo"); Japan's, as always, when none is given */
 const JAPAN_ZONE = "Asia/Tokyo";
@@ -225,7 +226,21 @@ export async function dayPlaces(tripId: string, person: string, date: string): P
   const pins = await pinsOf(tripId);
   let point: { lat: number; lng: number; atHotel: boolean } | null = null;
   let place = "", town = "";
-  if (stay) {
+  // (Dec 4 2026: a night the plan has them in a city with no hotel chosen yet. The forecast is that city's, at the city's
+  // own point, never the booked hotel's in the city they left. A trip with no such nights reads no city here.)
+  const openNights = planOpenNightsOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null))?.tabMappings);
+  const openCity = async (day: string) => {
+    const o = here ? openNightFor(openNights, me, day) : null;
+    if (!o) return null;
+    const c = await prisma.city.findFirst({ where: { tripId, OR: [...(o.cityKey ? [{ planKey: o.cityKey }] : []), { name: { equals: o.city, mode: "insensitive" as const } }] }, select: { name: true, latitude: true, longitude: true } });
+    return c?.latitude != null && c.longitude != null ? { lat: c.latitude, lng: c.longitude, name: c.name } : null;
+  };
+  const openTonight = await openCity(date);
+  if (openTonight) {
+    point = { lat: openTonight.lat, lng: openTonight.lng, atHotel: false };
+    place = openTonight.name;
+    town = openTonight.name;
+  } else if (stay) {
     point = await stayPoint(stay, pins);
     place = point?.atHotel ? stay.name : stay.city.name;
     town = stay.city.name;
@@ -254,8 +269,13 @@ export async function dayPlaces(tripId: string, person: string, date: string): P
     if (p && inJapan(p) && kmBetween(p, point) > 25) out.dayTrip = { ...p, place: tripTown };
   }
   // …or a travel day: last night in another town (the morning there, tonight here)
-  const last = here ? nightOf(stays, me, ymd(new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000))) : undefined;
-  if (last && stay && short(last.city.name).toLowerCase() !== town.toLowerCase()) {
+  const yesterday = ymd(new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000));
+  const last = here ? nightOf(stays, me, yesterday) : undefined;
+  // (where they woke: the city of an open night first, since a booking may still cover that night in the city they left)
+  const openLast = openNights.length ? await openCity(yesterday) : null;
+  if (openLast) {
+    if ((stay || openTonight) && short(openLast.name).toLowerCase() !== town.toLowerCase()) out.morning = { lat: openLast.lat, lng: openLast.lng, place: short(openLast.name) };
+  } else if (last && (stay || openTonight) && short(last.city.name).toLowerCase() !== town.toLowerCase()) {
     const p = await stayPoint(last, pins);
     if (p) out.morning = { lat: p.lat, lng: p.lng, place: short(last.city.name) };
   }

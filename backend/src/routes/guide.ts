@@ -24,7 +24,7 @@ import { tripDocumentsOf, dayMomentsOf } from "../services/guide/tripDocuments.j
 import { tabsOfCopy, cellsOfItem, completeCells, spotsOf } from "../services/guide/sources.js";
 import { withDaySwaps } from "../services/guide/daySwaps.js";
 import { withoutFinancialDetails, holdsPersonalNumbers } from "../services/sources/filter.js";
-import { isPlanKind, planSourcesOf, withPhotoPlaces } from "../services/planTrip.js";
+import { isPlanKind, planSourcesOf, planOpenNightsOf, withPhotoPlaces } from "../services/planTrip.js";
 import { ownDays } from "../services/abroad.js";
 
 const router = Router();
@@ -102,7 +102,10 @@ router.get("/status/:tripId", async (req: AuthRequest, res) => {
   // plan false and no planSources — and nothing else in `current` changes.)
   const { sourceKind, ...rest } = current || ({} as any);
   const plan = !!current && isPlanKind(sourceKind);
-  const shown = current ? { ...rest, plan, ...(plan ? { planSources: await planSourcesOf(tripId) } : {}) } : current;
+  // (Dec 4 2026: and the nights the plan has people in a city with no hotel chosen yet, for the night's card; always a
+  // list on a plan trip, so one taken out of the plan leaves the phone too)
+  const openNights = plan ? planOpenNightsOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null))?.tabMappings) : [];
+  const shown = current ? { ...rest, plan, ...(plan ? { planSources: await planSourcesOf(tripId), openNights } : {}) } : current;
   // (their own days on the trip: their membership's, else their row on the trip's list of people; null when neither)
   const own = req.user?.travelerId ? await ownDays(tripId, req.user.travelerId) : { from: null, to: null };
   const mine = own.from || own.to ? own : null;

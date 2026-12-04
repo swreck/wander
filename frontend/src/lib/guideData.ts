@@ -41,7 +41,7 @@ export interface GuideItem {
 
 export interface GuideStatus {
   /** (plan: built from a plan, not a sheet; planSources: a plan trip's source names; S2d) */
-  current: { sourceName: string; importedAt: string; plan?: boolean; planSources?: string[] } | null;
+  current: { sourceName: string; importedAt: string; plan?: boolean; planSources?: string[]; /** (Dec 4 2026) nights the plan has people in a city with no hotel chosen yet */ openNights?: unknown } | null;
   /** This person's own days on the trip (YYYY-MM-DD), from the server; null or missing: the trip's own days */
   mine?: { from: string | null; to: string | null } | null;
 }
@@ -62,7 +62,7 @@ export interface TripGuideData {
 /** A trip built from a plan is remembered the moment its status arrives, before any screen is handed the data (S2d) */
 function noteStatus(tripId: string, status: GuideStatus | null) {
   // (a saved copy from before this build has no answer: it says nothing either way)
-  if (status?.current && typeof status.current.plan === "boolean") notePlanTrip(tripId, status.current.plan, status.current.planSources);
+  if (status?.current && typeof status.current.plan === "boolean") notePlanTrip(tripId, status.current.plan, status.current.planSources, status.current.openNights);
 }
 
 const cache = new Map<string, Promise<TripGuideData>>();

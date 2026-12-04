@@ -67,6 +67,31 @@ export function planPhotoPlacesOf(tabMappings: unknown): Record<string, string> 
   return out;
 }
 
+/** Nights the plan has people in a city with no hotel chosen yet (Dec 4 2026): two of the people sleep three nights in
+ *  another city while bookings in the first city still cover those nights. The plan tool keeps them beside the ideas and
+ *  facts (tabMappings.planExtras.openNights). `from` is the first night, `to` the morning after the last. Only whole
+ *  entries are kept; anything else reads as none. The night's card, the forecast, Scout and the asker's line read this. */
+export interface OpenNight { city: string; cityKey: string | null; who: string; from: string; to: string }
+export function planOpenNightsOf(tabMappings: unknown): OpenNight[] {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const list: unknown = x && typeof x === "object" ? x.openNights : null;
+  if (!Array.isArray(list)) return [];
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  const out: OpenNight[] = [];
+  for (const o of list as any[]) {
+    const city = text(o?.city), who = text(o?.who), from = day(o?.from), to = day(o?.to);
+    if (city && who && from && to && from < to) out.push({ city, cityKey: text(o?.cityKey), who, from, to });
+  }
+  return out;
+}
+/** The open night that is this person's on this date, or null. `me`: their first name in lower case; a whole name, as
+ *  the asker's line reads a stay's people ("Pat" is not in "Patricia"); a night for everyone is everyone's. */
+export function openNightFor(list: OpenNight[], me: string, date: string): OpenNight | null {
+  if (!me) return null;
+  return list.find((o) => o.from <= date && date < o.to && (/^everyone$/i.test(o.who.trim()) || o.who.toLowerCase().split(/[^\p{L}]+/u).includes(me))) ?? null;
+}
+
 /** A plan trip's items with `photoPlace` on the lines the plan names a place for; every other line is untouched (no key). */
 export function withPhotoPlaces<T extends { sourceRef: string }>(items: T[], tabMappings: unknown): (T & { photoPlace?: string })[] {
   const places = planPhotoPlacesOf(tabMappings);
@@ -88,10 +113,12 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const words = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-  const [days, stays] = await Promise.all([
+  const [days, stays, cfg] = await Promise.all([
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true, hidden: true } } }, orderBy: { date: "asc" } }),
     prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true, tentative: true }, orderBy: { checkInDate: "asc" } }),
+    prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
   ]);
+  const openNights = planOpenNightsOf(cfg?.tabMappings);
   if (!days.length) return "";
   const first = ymd(days[0].date), last = ymd(days[days.length - 1].date);
   const mineDay = (k: string) => (!own.from || k >= own.from) && (!own.to || k <= own.to);
@@ -124,11 +151,15 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
     const tonight = nights.get(validToday);
     // (their last day, or a day after it: no stay is what the plan means, not something Wander is missing)
     const ended = !!own.to && validToday >= own.to;
-    if (tonight) sleeps.push(`tonight (${words(validToday)}) the plan has ${person} at ${and(tonight)}`);
+    // (Dec 4 2026: a night the plan has them in a city with no hotel chosen yet comes first; a booking that still covers
+    // that night is said as booked, never dropped and never said as where they sleep)
+    const open = mineDay(validToday) ? openNightFor(openNights, me, validToday) : null;
+    if (open) sleeps.push(`tonight (${words(validToday)}) the plan has ${person} in ${open.city}, with no hotel chosen yet${tonight ? `; the plan still holds ${and(tonight)} as booked that night` : ""}`);
+    else if (tonight) sleeps.push(`tonight (${words(validToday)}) the plan has ${person} at ${and(tonight)}`);
     else if (ended && validToday === own.to) sleeps.push(`${words(validToday)} is ${person}'s last day on this trip, and the plan has no stay for them tonight`);
     else if (ended) sleeps.push(`${person}'s days on this trip ended ${words(own.to!)}; the plan has no stay for them tonight (${words(validToday)})`);
     else sleeps.push(`the plan has no stay for ${person} tonight (${words(validToday)})`);
-    if (!tonight && !ended) {
+    if (!tonight && !open && !ended) {
       const next = [...nights.keys()].sort().find((k) => k > validToday);
       if (next) sleeps.push(`the next night it has for them is ${words(next)}, at ${and(nights.get(next)!)}`);
     }

@@ -42,7 +42,7 @@ import { usePlanRowPhotos } from "../lib/planRowPhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import { TentativeTag } from "./TentativeTag";
 import {
-  ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight,
+  ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
@@ -683,7 +683,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     || (hereBy !== null && hereBy === lastArr && tripNow >= hereBy && !todays.some((i) => isLanding(i) && isFor(i, me)));
   const leftOnTrain = trainsOn(today).some((t) => depMin(t) < tripNow);
   // A plan trip's day has no clock: what is behind me is what doneThrough says from the order of the lines (Nov 30 2026)
-  const staysTonight = !!night && night.stays.length > 0 && !night.away.length;
+  const staysTonight = !!night && sleepsSomewhere(night);
   const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight }) : new Set<string>();
   const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
   const gotHere = (i: GuideItem) => v.plan ? done.has(i.id)

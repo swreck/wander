@@ -2,6 +2,37 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, midday, at home) — Nights in a city with no hotel chosen yet
+
+Ken and Larisa spend three nights of December in Ho Chi Minh City (Ken, Dec 4 2026: "2 19 (but Watch for changes!)";
+her sheet's third column agrees). No hotel there is chosen, and two bookings in Hanoi still cover those nights.
+
+- **A day's "Tonight" card** (frontend/src/pages/DayPage.tsx; lib/guideDisplay.ts, nightOf, moreThanOnePlace): those
+  nights read "Ho Chi Minh City, hotel not chosen yet" with their names, beside the booking that still covers the night,
+  under "The plan lists more than one place for tonight. It is still being worked out." ("that night" on any day but
+  today; the sentence had a dash and always said "tonight"). No hotel is made up: no photo, no Maps link, no check-in.
+- **Home's and the day's "Tonight" line** say the same to the people it is for. Everyone else's night is as it was.
+- **Found on the first walk and fixed before shipping:** the sentence is said only to the people whose night it is
+  (moreThanOnePlace takes the person); the whole-trip page's "Sleep:" line leads with "Ho Chi Minh City, hotel not
+  chosen yet" (frontend/src/pages/WholeTripPage.tsx; it named only the Hanoi hotel); the small "Hanoi → Ho Chi Minh
+  City" under the date sits on the day they travel, and "Ho Chi Minh City → Hanoi" on the day back (lib/guideDisplay.ts,
+  openNightFrom; it sat on the day after the flight, where a Hanoi booking ends); Ken's sample lines for Dec 19 to 21,
+  written for Hanoi, are gone (trip-data).
+- **The day's title** names the city on such a night, never "On the way to"; an evening there counts as an evening
+  with a bed (lib/guideDisplay.ts, sleepsSomewhere).
+- **The forecast** (backend/src/services/dayWeather.ts) is for the city they sleep in; the morning after starts there.
+- **Scout** (backend/src/services/guide/scoutContext.ts, services/planTrip.ts): told the city, the people and each
+  night, never to name a hotel there for them, and that a booking covering the night is still in the plan as booked.
+- **The phone keeps the nights** (frontend/src/lib/planTrip.ts) with what it already keeps about a plan trip, so the
+  card reads the same with no signal. The status answer carries them (backend/src/routes/guide.ts, `openNights`).
+- **The plan's reader** (trip-data, not in the repo): a stay with status "open" has a city, people and nights and no
+  name; one line of a day can be for some of the people ("Travel back to Hanoi").
+- Left as it is, said to Ken: packing weather counts those nights as Hanoi; the two Hanoi bookings keep their
+  check-out and check-in lines until he decides what happens to them.
+- Tests: backend/tests/open-night-phone.test.ts (new), plan-tool-rows.test.ts "(Batch 142)", scout-plan-trip.test.ts
+  "H3" (26 cases failed on the old code).
+- SPEC: §22.1, "A city with no hotel chosen yet" and "A line of a hand-written day can be for some of the people".
+
 ## 2026-12-04 (Friday morning, at home) — A day written by hand keeps the order it was written in
 
 Larisa's sheet now gives some days as a short list with a time on some lines: "City exploration (coffee on train
