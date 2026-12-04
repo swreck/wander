@@ -3572,7 +3572,9 @@ what differs. Japan's trip reads exactly as it did.
   with no time follow it (Dec 25: check out, "10:30 AM Meet the Backroads leaders", the day's walks, the check-in,
   dinner). On the day you land, lines with no time follow your landing, whichever of the plan's groups names you.
 - A plan trip's day is in the order it is lived (Nov 30 2026). Check-outs come first. The day's lines with no time keep the
-  plan's order and the lines with a time go by the clock. The evening starts at the first line with no time that is a
+  plan's order and the lines with a time go by the clock. On a day written by hand, where some of its own lines have a
+  time and some have none ("1pm Tầm Vị, Christmas shopping night"), a line with no time follows the timed line written
+  before it; a line written before every timed line still opens the day (Dec 4 2026). The evening starts at the first line with no time that is a
   dinner or a meal other than breakfast, brunch or lunch, and runs to the end. A to-do with a last day and no time is last of
   all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
   when that ride is later than the check-in's own time or the check-in has none. Without a ride it stays where the plan puts
