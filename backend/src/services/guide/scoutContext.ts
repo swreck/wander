@@ -49,7 +49,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 }
 
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
-import { isPlanKind, planExtrasOf } from "../planTrip.js";
+import { isPlanKind, planExtrasOf, planOpenNightsOf } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -218,6 +218,16 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       ...(!s.address && placeNote(s.name) ? [`Where it is comes from ${placeNote(s.name)!.from}: ${placeNote(s.name)!.what}${placeNote(s.name)!.address ? `, ${placeNote(s.name)!.address}` : ""}`] : []),
     ];
     say(out, `- ${parts.join("; ")}`, { type: "guide", label: s.name, cells: dedupeCells(stayCells(s)), ...(sepNote.length ? { wanderNotes: sepNote } : {}) });
+  }
+  // (Dec 4 2026: nights the plan has people in a city with no hotel chosen yet. Said here, where Scout looks for where
+  // people sleep, so it never gives them the booked hotel as their bed, and never invents one in that city.)
+  if (plan) {
+    const cfg = await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null);
+    for (const o of planOpenNightsOf(cfg?.tabMappings)) {
+      const nightList: string[] = [];
+      for (let d = new Date(`${o.from}T00:00:00Z`); ymd(d) < o.to; d.setUTCDate(d.getUTCDate() + 1)) nightList.push(ymd(d));
+      say(out, `- ${o.city}, no hotel chosen yet: for ${o.who}, sleeping there the ${nightList.length === 1 ? "night" : "nights"} of ${nightList.join(", ")}. Never name a hotel in ${o.city} for them. A stay above that covers one of these nights is still in the plan as booked.`, { type: "guide", label: "The plan", cells: [] });
+    }
   }
   // Nights where the Guide lists more than one place — an open question, not an error
   const byNight = new Map<string, string[]>();

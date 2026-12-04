@@ -23,7 +23,7 @@ import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData"
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
-  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, leavingOn, tentativeRow, stayMapsQuery,
+  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, openNightFrom, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
@@ -1651,7 +1651,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
   // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
   const [bandFrame, setBandFrame] = useState<GalleryStop | null>(null);
-  const route = fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
+  // (around a night with no hotel chosen, the day before's city decides: Dec 20 read "Hanoi → Ho Chi Minh City", a day
+  // after the flight, because a Hanoi booking ends that day; and Dec 19, the day of the flight, had no arrow. Dec 4 2026)
+  const dayBefore = addDays(date, -1);
+  const movedFrom = v.plan ? openNightFrom(myNight(night, me), myNight(nightOf(dayBefore, stays, items, tripWideZone), me), days.find((d) => ymd(d.date) === dayBefore)?.city?.name ?? null, cityName) : undefined;
+  const route = movedFrom !== undefined ? (movedFrom ? `${movedFrom} → ${cityName}` : cityName) : fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
   const isToday = date === today;
   const hasPrev = !!first && date > first;
   const hasNext = !!last && date < last;
@@ -1978,7 +1982,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const myTonight = myNight(night, me);
   // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
   // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
-  const staysTonight = myTonight.stays.length > 0 && !myTonight.away.length;
+  const staysTonight = sleepsSomewhere(myTonight);
   const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight }) : new Set<string>();
   const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
   const guidedNoClock = v.plan && day?.dayType === "guided" && dayItems.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
@@ -2450,7 +2454,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // (a plan trip, the night in the air with no stay: "On the way to Hanoi", S3 fix 4)
                   // (only before your first bed of the trip: Jan 1, waking in Siem Reap and flying to Tokyo that night, read
                   // "On the way to Siem Reap", S3d)
-                  const onTheWay = v.plan && myTonight.stays.length === 0 && myTonight.away.length > 0
+                  // (a night in a city with no hotel chosen yet is a night there, not a night on the way: Dec 4 2026)
+                  const onTheWay = v.plan && myTonight.stays.length === 0 && myTonight.away.some((a) => !a.open)
                     && myNight(nightOf(addDays(date, -1), stays, items, tripWideZone), me).stays.length === 0;
                   return <CityTitle cityId={cityId} cityName={cityName} title={onTheWay ? `On the way to ${cityName}` : undefined} dateWords={longDate(date)} photo={away && !!cityId} onPhoto={!!bandPhoto} auto={away && date <= today && inCityNow && !notThereYet && !beforeMyLanding(items, me, tripZone) && !location.hash.startsWith("#item-")} />;
                 })()}
@@ -3391,12 +3396,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <p className="text-sm text-[#6b5d4a]">{v.Guide} doesn't list a place to sleep {isToday ? "tonight" : "that night"}.</p>
                 ) : (
                   <>
-                    {night.stays.length > 1 && new Set(night.stays.map((s) => s.who || "all")).size < night.stays.length && (
-                      <p className="text-sm text-[#8a5a1a] mb-2">The {v.plan ? "plan" : "Guide"} lists more than one place for tonight — still being worked out.</p>
+                    {moreThanOnePlace(night, me) && (
+                      <p className="text-sm text-[#8a5a1a] mb-2">The {v.plan ? "plan" : "Guide"} lists more than one place for {isToday ? "tonight" : "that night"}. It is still being worked out.</p>
                     )}
                     <ul className="space-y-2">
                       {night.away.map((a) => (
-                        <li key={`away-${a.who}`} className="bg-white rounded-xl border border-[#e0d8cc] p-3">
+                        <li key={`away-${a.who}${a.open ? "-open" : ""}`} className="bg-white rounded-xl border border-[#e0d8cc] p-3">
                           <p className="text-[15px] text-[#3a3128]">{a.text}</p>
                           <p className="text-xs text-[#514636] mt-1">{/^everyone$/i.test(a.who) ? "Everyone" : a.who}</p>
                         </li>

@@ -5,7 +5,7 @@
 
 import type { GuideItem, Stay } from "./guideData";
 import { ZONE_WORDS, zoneWords, ZONE_NAMES_PATTERN, zoneFromWords, dateIn } from "./dayZone";
-import { isPlanTrip, planSourcesOf } from "./planTrip";
+import { isPlanTrip, planSourcesOf, openNightsOf, type OpenNight } from "./planTrip";
 // (the table of clocks' words lives in dayZone.ts: one table, the same on the server)
 export { ZONE_WORDS, zoneWords };
 
@@ -275,7 +275,8 @@ function partySpan(items: GuideItem[], party: string) {
 }
 
 export interface NightStay { stay: Stay; who: string | null }
-export interface NightAway { who: string; text: string }
+/** `open`: not a flight. The plan has these people in a city that night with no hotel chosen yet (Dec 4 2026). */
+export interface NightAway { who: string; text: string; open?: boolean }
 export interface Night { stays: NightStay[]; away: NightAway[] }
 
 const AIRPORTS: Record<string, string> = { NRT: "Narita", KIX: "Kansai", HND: "Haneda", SFO: "San Francisco", ITM: "Itami", LAX: "Los Angeles",
@@ -314,7 +315,7 @@ export function overnightLanding(f: GuideItem, items: GuideItem[], date: string,
   return bare.length && leaving.length === 1 ? bare[0] : null;
 }
 
-export function nightOf(date: string, stays: Stay[], items: GuideItem[], tripZone: string = "Asia/Tokyo", phoneClock = false, plan: boolean = isPlanTrip()): Night {
+export function nightOf(date: string, stays: Stay[], items: GuideItem[], tripZone: string = "Asia/Tokyo", phoneClock = false, plan: boolean = isPlanTrip(), open: OpenNight[] = plan ? openNightsOf() : []): Night {
   const parties = partiesOf(items);
   const spans = new Map(parties.map((p) => [p, partySpan(items, p)]));
   const onTrip = (p: string) => {
@@ -366,6 +367,9 @@ export function nightOf(date: string, stays: Stay[], items: GuideItem[], tripZon
         : "Flying overnight";
     away.push({ who, text: `${takeOff} — ${landingWords(land, tripZone)}${land.time && landZone !== tripZone ? ` ${zoneWords(landZone)}` : ""}` });
   }
+  // (Dec 4 2026: a night the plan has people in a city with no hotel chosen yet. Said for them beside the bookings, which
+  // stay as booked: no stay is made up, so nothing looks for a photo or a map of a hotel that does not exist.)
+  if (plan) for (const o of open) if (o.from <= date && date < o.to) away.push({ who: o.who, text: `${o.city}, hotel not chosen yet`, open: true });
 
   const base = stays.filter((s) => s.checkInDate && s.checkOutDate && ymd(s.checkInDate) <= date && date < ymd(s.checkOutDate));
   const nightStays: NightStay[] = [];
@@ -390,6 +394,33 @@ function sharesWord(a: string, b: string) {
   const words = (s: string) => s.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && !["hotel", "check"].includes(w));
   const bw = new Set(words(b));
   return words(a).some((w) => bw.has(w));
+}
+
+/** Does a night hold two places for the same people? Two bookings for the same people, as before; or (Dec 4 2026) a city
+ *  with no hotel chosen yet beside a booking that still covers that night for one of its people. Two rooms for two
+ *  families, or a night on the plane beside a booking, are not. With a name, the open night must be that person's: the
+ *  four, who land in Hanoi that day, are not told their night is still being worked out because two others are away. */
+export function moreThanOnePlace(night: Night, me?: string | null): boolean {
+  if (night.stays.length > 1 && new Set(night.stays.map((s) => s.who || "all")).size < night.stays.length) return true;
+  const everyone = (w: string | null) => !w || /^everyone$/i.test(w.trim());
+  return night.away.some((a) => a.open && (me === undefined || isFor({ forWhom: a.who }, me)) && night.stays.some((s) => everyone(s.who) || everyone(a.who) || a.who.split(/\s*(?:&|,|\band\b)\s*/i).some((n) => hasName(s.who, n))));
+}
+
+/** Around a night with no hotel chosen, where a person's day starts (Dec 4 2026). The day screen's "Hanoi → Hoi An" comes
+ *  from the hotel checked out of that day; a city with no hotel has no check-out, and a booking kept in the city they
+ *  left would put the arrow on the wrong day. So when tonight or last night is theirs and open, the day before's city
+ *  decides: its name when it differs (the arrow), null when it is the same city (no arrow). Undefined: neither night is
+ *  open for them, and the check-out rule decides as before. */
+export function openNightFrom(mineTonight: Night, mineLastNight: Night, cityBefore: string | null, cityToday: string): string | null | undefined {
+  const open = (n: Night) => n.away.some((a) => a.open);
+  if (!open(mineTonight) && !open(mineLastNight)) return undefined;
+  return cityBefore && cityToday && cityBefore !== cityToday ? cityBefore : null;
+}
+
+/** Do they sleep in a bed tonight (so an evening's untimed lines are behind them)? A stay, or a city with no hotel chosen
+ *  yet; never a night in the air. With no open night this is the rule as it was: a stay and no one away. */
+export function sleepsSomewhere(night: Night): boolean {
+  return (night.stays.length > 0 || night.away.some((a) => a.open)) && !night.away.some((a) => !a.open);
 }
 
 /** Tonight for one person: their own stay(s) and whether they're in the air. */

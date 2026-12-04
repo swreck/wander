@@ -17,6 +17,7 @@ import { cityGalleryStops } from "../lib/cityGallery";
 import type { City } from "../lib/types";
 import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
 import { TentativeTag } from "../components/TentativeTag";
+import { openNightsOf } from "../lib/planTrip";
 
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -58,14 +59,19 @@ export default function WholeTripPage() {
   // A plan trip: each hotel once a night; whose it is on the laptop table, and on the phone only when it isn't yours
   // (S3d: the last day read "Sleep: <hotel>" to Ken & Larisa, who fly home that night; the room is someone else's.
   // And the night before, the table named the one hotel twice, once for each booking)
+  // (and a night in a city with no hotel chosen yet comes first, in the day screen's words: Dec 19 to 21 read "Sleep:
+  // InterContinental Hanoi Westlake" under Ho Chi Minh City. Dec 4 2026)
+  const openOn = (d: string) => (v.plan ? openNightsOf() : []).filter((o) => o.from <= d && d < o.to);
+  const sleeps = (d: string) => sleepOn(d).length > 0 || openOn(d).length > 0;
   const planSleep = (d: string, wide: boolean) => {
+    const open = openOn(d).map((o) => `${o.city}, hotel not chosen yet${wide || !isFor({ forWhom: o.who }, me) ? ` (${o.who})` : ""}`);
     const byName = new Map<string, string[]>();
     for (const s of sleepOn(d)) byName.set(s.name, [...(byName.get(s.name) || []), s.forWhom && !/^everyone$/i.test(s.forWhom) ? s.forWhom : ""]);
-    return [...byName].map(([name, who]) => {
+    return [...open, ...[...byName].map(([name, who]) => {
       const named = [...new Set(who.filter(Boolean))];
       const mine = who.some((w) => !w || isFor({ forWhom: w }, me));
       return `${name}${named.length && (wide || !mine) ? ` (${named.join("; ")})` : ""}`;
-    });
+    })];
   };
   // Her Itinerary's own line for the day, in her words (as Home quotes it)
   const herLine = (d: string) => items.find((i) => ymd(i.date) === d && !i.time && /^itinerary/i.test(i.source) && ["plan", "tour", "note", "stop", "meal"].includes(i.kind)
@@ -169,10 +175,10 @@ export default function WholeTripPage() {
                         <span className="font-medium">{dayWords(d.date)}</span> · {d.city}{d.guided ? " · with Backroads" : ""}
                       </span>
                       {herLine(d.date) && <span className="block text-[13px] text-[#514636] mt-0.5">“{herLine(d.date)}”</span>}
-                      {(sleepOn(d.date).length > 0 || mealsOn(d.date).length > 0) && (
+                      {(sleeps(d.date) || mealsOn(d.date).length > 0) && (
                         <span className="block text-xs text-[#6b5d4a] mt-0.5">
-                          {sleepOn(d.date).length > 0 && `Sleep: ${v.plan ? planSleep(d.date, false).join(" / ") : [...new Set(sleepOn(d.date).map((s) => s.name))].join(" / ")}`}
-                          {sleepOn(d.date).length > 0 && mealsOn(d.date).length > 0 && " · "}
+                          {sleeps(d.date) && `Sleep: ${v.plan ? planSleep(d.date, false).join(" / ") : [...new Set(sleepOn(d.date).map((s) => s.name))].join(" / ")}`}
+                          {sleeps(d.date) && mealsOn(d.date).length > 0 && " · "}
                           {mealsOn(d.date).length > 0 && `Booked: ${mealsOn(d.date).map((m) => `${m.time ? `${clock(m.time)} ` : ""}${m.title}`).join(", ")}`}
                         </span>
                       )}

@@ -3558,6 +3558,24 @@ what differs. Japan's trip reads exactly as it did.
   text "Send this day" sends. When two families booked the hotel and only one booking is tentative, the sent text
   says whose: "(tentative for …)" with that family's names (Dec 3 2026); when a tentative booking has no names, "(one booking tentative)" or "(some bookings tentative)". The hotel's name is never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
   plan and every one of these goes.
+- **A city with no hotel chosen yet** (Dec 4 2026). When the plan has people in a city for some nights and no hotel is
+  chosen, the plan holds an "open" stay: the city, the people and the nights, with no name. Wander makes no hotel of it:
+  no check-in or check-out line, no photo, no Maps link. The night's card on each of those days reads "Ho Chi Minh City,
+  hotel not chosen yet" with the people's names, and "Tonight" on Home and on the day says the same to them. A booking
+  that still covers the same night for the same people stays on the card as booked, under "The plan lists more than one
+  place for tonight. It is still being worked out." ("that night" on any day but today). Two families in two hotels
+  never get that sentence, and neither does a night on a plane beside a booking; and it is said only to the people
+  whose night it is (the others see the cards, without the sentence). The whole-trip page's "Sleep:" line leads with
+  the same words, naming the people when the night isn't yours (always on the laptop table). The day's small "Hanoi →
+  Ho Chi Minh City" under the date follows those people: it shows on the day they travel there and the day they travel
+  back, from the day before's city, and a booking that ends in the city they left draws no arrow on a later day.
+  Everyone else's arrow comes from the hotel checked out of, as before. Such a night is a night in that city:
+  the day's title names the city (never "On the way to"), the day's forecast is for it, and the next morning's forecast
+  starts there. Scout is told the city, the people and each night, never names a hotel there for them, and says a
+  booking that covers one of those nights is still in the plan as booked. When the plan names the hotel, the open stay
+  becomes a stay and all of this goes.
+- **A line of a hand-written day can be for some of the people** (Dec 4 2026): "Travel back to Hanoi" is for the two
+  who went; the day's other lines stay for no one in particular.
 - **Two families in one hotel are one place.** Their stays are kept apart, each with its own nights and people. A
   morning both leave reads "Check out · X" once, never "X or X (the plan lists both)". One family's free
   cancellation date and confirmation are never shown under the other's stay.

@@ -633,3 +633,55 @@ describe.skipIf(!have)("the plan's ideas are maybes in their town (E2)", () => {
     await run(planFor());
   });
 });
+
+// Dec 4 2026 (Batch 142). Two of the people sleep three nights in another city with no hotel chosen, while bookings in the
+// first city still cover those nights. A stay with status "open" is nights in a city and nothing else: no hotel row, no
+// check-in, no check-out, no photo to fetch. And a day whose lines are for no one in particular may have one line that is
+// for some of the people ("Travel back", for the two who were away).
+describe.skipIf(!have)("nights with no hotel chosen yet, and one line for some of the day's people (Batch 142)", () => {
+  const OPEN_STAY = { key: "open-b", city: "city-b", forWhom: "Pat, Sam", checkIn: "2027-03-02", checkOut: "2027-03-03", status: "open", from: "Pat's sheet", source: "p9", read: "me" };
+  const open = (over: (s: any) => void = () => {}) => planFor((p) => { const s = { ...OPEN_STAY }; over(s); p.stays.push(s); });
+
+  it("an open stay makes no hotel, no row and no sample; its nights are kept beside the ideas and facts", () => {
+    const base = lib.buildDesired(planFor()), w = lib.buildDesired(open());
+    expect(w.stays).toEqual(base.stays);
+    expect(w.items).toEqual(base.items);
+    expect(w.samples).toEqual(base.samples);
+    expect(w.items.some((i: any) => /open-b/.test(i.sourceRef))).toBe(false);
+    expect(w.extras.openNights).toEqual([{ city: "City B", cityKey: "city-b", who: "Pat & Sam", from: "2027-03-02", to: "2027-03-03" }]);
+    expect(w.held.some((h: string) => /open-b/.test(h))).toBe(false);
+  });
+  it("a plan with none keeps no such list (nothing changes for a plan as it was)", () => {
+    expect("openNights" in lib.buildDesired(planFor()).extras).toBe(false);
+  });
+  it("one not read by me, with no people, in no city of the plan, or with its dates the wrong way round is held and named", () => {
+    const wrong = [(s: any) => { s.read = "transcript only"; }, (s: any) => { delete s.forWhom; }, (s: any) => { s.city = "nowhere"; }, (s: any) => { s.checkOut = "2027-03-02"; }];
+    wrong.forEach((over) => {
+      const w = lib.buildDesired(open(over));
+      expect("openNights" in w.extras).toBe(false);
+      expect(w.held.some((h: string) => /stay open-b: .*HELD/.test(h))).toBe(true);
+      expect(w.stays).toEqual(lib.buildDesired(planFor()).stays);
+    });
+  });
+  it("the server reads the list the tool wrote, as the screens are sent it", async () => {
+    const { planOpenNightsOf, openNightFor } = await import("../src/services/planTrip.js") as any;
+    const list = planOpenNightsOf({ planExtras: lib.buildDesired(open()).extras });
+    expect(list).toEqual([{ city: "City B", cityKey: "city-b", who: "Pat & Sam", from: "2027-03-02", to: "2027-03-03" }]);
+    expect(openNightFor(list, "sam", "2027-03-02")?.city).toBe("City B");
+    expect(openNightFor(list, "sam", "2027-03-03")).toBeNull();
+  });
+  it("a line the plan gives to some of the people is theirs; the day's other lines are as the day says", () => {
+    const p = planFor((x) => { const d = x.days.find((y: any) => y.date === "2027-03-05"); d.lines = ["Travel back to City A", "A walk by the river"]; d.linesFrom = "Pat's sheet"; d.linesWho = ""; d.lineWho = { "Travel back to City A": "Pat, Sam" }; });
+    const rows = lib.buildDesired(p).items.filter((i: any) => /^plan:day:2027-03-05:line:/.test(i.sourceRef));
+    expect(rows.map((r: any) => [r.title, r.forWhom, r.source, r.sourceRef])).toEqual([
+      ["Travel back to City A", "Pat & Sam", "Pat's sheet", "plan:day:2027-03-05:line:1"],
+      ["A walk by the river", null, "Pat's sheet", "plan:day:2027-03-05:line:2"],
+    ]);
+  });
+  it("a lineWho that names no line of the day is held and named, never dropped in silence", () => {
+    const p = planFor((x) => { const d = x.days.find((y: any) => y.date === "2027-03-05"); d.lines = ["A walk by the river"]; d.linesFrom = "Pat's sheet"; d.lineWho = { "A walk": "Pat" }; });
+    const w = lib.buildDesired(p);
+    expect(w.held.some((h: string) => /day 2027-03-05 lineWho "A walk": HELD/.test(h))).toBe(true);
+    expect(w.items.find((i: any) => i.sourceRef === "plan:day:2027-03-05:line:1").forWhom).toBe("Pat & Sam");
+  });
+});

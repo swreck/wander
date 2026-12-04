@@ -565,6 +565,96 @@ describe("H1 what the plan says that belongs to no one day reaches Scout, as ide
   });
 });
 
+// Dec 4 2026 (Batch 142): one person sleeps two nights in another city with no hotel chosen, while the booking in the
+// first city still covers those nights. Scout, the asker's line, the day's forecast and the screens all say the city and
+// that no hotel is chosen, and never drop or rename the booking. Pat only: Sam stays where the booking is.
+describe("H3 nights in a city with no hotel chosen yet", () => {
+  const OPEN = [{ city: "City B", cityKey: "city-b", who: "Pat", from: "2026-12-17", to: "2026-12-19" }];
+  const NONE = { from: null, to: null };
+  const withOpen = async (body: (text: string) => void | Promise<void>, openNights: any = OPEN) => {
+    const tabMappings = { planExtras: { ideas: [], facts: [], openNights } };
+    await prisma.sheetSyncConfig.upsert({ where: { tripId: plan.tripId }, create: { tripId: plan.tripId, spreadsheetId: "", lastSyncAt: new Date(), lastSyncStatus: "success", tabMappings }, update: { tabMappings } });
+    try { const parts = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW }); await body(`${parts.stable}\n${parts.live}`); }
+    finally { await prisma.sheetSyncConfig.deleteMany({ where: { tripId: plan.tripId } }); }
+  };
+  const status = async () => (await request(app).get(`/api/guide/status/${plan.tripId}`).set("Authorization", `Bearer ${tok}`)).body.current;
+
+  it("with none in the plan, Scout's context says nothing of it and the screens are sent an empty list", async () => {
+    expect(`${stable}\n${live}`).not.toContain("no hotel chosen yet");
+    expect((await status()).openNights).toEqual([]);
+  });
+  it("Scout's context names the city, the people and each night, under where everyone sleeps, and keeps the booking", async () => {
+    await withOpen((text) => {
+      const line = "- City B, no hotel chosen yet: for Pat, sleeping there the nights of 2026-12-17 (Thu), 2026-12-18 (Fri). Never name a hotel in City B for them. A stay above that covers one of these nights is still in the plan as booked.";
+      expect(text).toContain(`\n${line}\n`);
+      expect(text.indexOf(line)).toBeGreaterThan(text.indexOf("WHERE EVERYONE SLEEPS (from the plan):"));
+      expect(text.indexOf(line)).toBeGreaterThan(text.indexOf("- Stay A Hotel (City A)"));
+      expect(text).toContain("- Stay A Hotel (City A); sleeping there the nights of 2026-12-15 (Tue), 2026-12-16 (Wed), 2026-12-17 (Thu), 2026-12-18 (Fri),");
+      expect(text).not.toContain("ALSO IN THE PLAN");
+      for (const word of [/\bGuide\b/i, /\bsheet\b/i, /\btabs?\b/i, /\bcell\b/i]) expect(text).not.toMatch(word);
+    });
+  });
+  it("the asker's line: Pat is in the city with no hotel chosen, and the booking is still said as booked; Sam is at the booking", async () => {
+    await withOpen(async () => {
+      expect(await planAskerLine(plan.tripId, NAMES.a, NONE, "2026-12-17")).toContain(`tonight (Thu, Dec 17) the plan has ${NAMES.a} in City B, with no hotel chosen yet; the plan still holds Stay A Hotel as booked that night.`);
+      expect(await planAskerLine(plan.tripId, NAMES.a, NONE, "2026-12-18")).toContain(`the plan has ${NAMES.a} in City B, with no hotel chosen yet`);
+      const sam = await planAskerLine(plan.tripId, NAMES.b, NONE, "2026-12-17");
+      expect(sam).toContain(`tonight (Thu, Dec 17) the plan has ${NAMES.b} at Stay A Hotel.`);
+      expect(sam).not.toContain("City B");
+      // (the morning they are back, the booking alone)
+      const back = await planAskerLine(plan.tripId, NAMES.a, NONE, "2026-12-19");
+      expect(back).toContain(`tonight (Sat, Dec 19) the plan has ${NAMES.a} at Stay A Hotel.`);
+      expect(back).not.toContain("no hotel chosen");
+    });
+    // (and with none in the plan, the line is as it was)
+    expect(await planAskerLine(plan.tripId, NAMES.a, NONE, "2026-12-17")).toContain(`tonight (Thu, Dec 17) the plan has ${NAMES.a} at Stay A Hotel.`);
+  });
+  it("the day's forecast is for the city they sleep in: its own point, never the booked hotel's; the morning is where they woke", async () => {
+    const { dayPlaces } = await import("../src/services/dayWeather.js");
+    await withOpen(async () => {
+      const pat17 = (await dayPlaces(plan.tripId, NAMES.a, "2026-12-17"))!;
+      expect([pat17.night.place, pat17.night.town, pat17.night.atHotel, pat17.night.lat, pat17.night.lng]).toEqual(["City B", "City B", false, 13.3671, 103.8448]);
+      expect(pat17.morning?.place).toBe("City A");
+      const pat18 = (await dayPlaces(plan.tripId, NAMES.a, "2026-12-18"))!;
+      expect([pat18.night.town, pat18.morning]).toEqual(["City B", undefined]);
+      const pat19 = (await dayPlaces(plan.tripId, NAMES.a, "2026-12-19"))!;
+      expect(pat19.night.town).toBe("City A");
+      expect([pat19.morning?.place, pat19.morning?.lat]).toEqual(["City B", 13.3671]);
+      const sam17 = (await dayPlaces(plan.tripId, NAMES.b, "2026-12-17"))!;
+      expect([sam17.night.town, sam17.morning]).toEqual(["City A", undefined]);
+    });
+    const asItWas = (await dayPlaces(plan.tripId, NAMES.a, "2026-12-17"))!;
+    expect([asItWas.night.town, asItWas.morning]).toEqual(["City A", undefined]);
+  });
+  it("the screens are sent the list with the plan's sources, and nothing else in the answer changes", async () => {
+    const before = await status();
+    await withOpen(async () => {
+      const cur = await status();
+      expect(cur.openNights).toEqual(OPEN);
+      expect({ ...cur, openNights: [] }).toEqual(before);
+    });
+  });
+  it("chaos: a list in any other shape is no open nights, and nothing breaks", async () => {
+    const { planOpenNightsOf, openNightFor } = await import("../src/services/planTrip.js") as any;
+    const bad = [null, 3, "City B", { city: "City B" }, { city: "City B", who: "Pat", from: "2026-12-18", to: "2026-12-17" }, { city: "City B", who: "Pat", from: "2026-12-17", to: "2026-12-17" },
+      { city: "City B", who: "Pat", from: "Dec 17", to: "2026-12-18" }, { city: " ", who: "Pat", from: "2026-12-17", to: "2026-12-18" }, { city: "City B", who: 7, from: "2026-12-17", to: "2026-12-18" }];
+    for (const tm of [null, "x", {}, { planExtras: null }, { planExtras: { openNights: "x" } }, { planExtras: { openNights: bad } }]) expect(planOpenNightsOf(tm), JSON.stringify(tm)).toEqual([]);
+    expect(planOpenNightsOf({ planExtras: { openNights: [...bad, { city: " City B ", who: " Pat ", from: "2026-12-17", to: "2026-12-18", extra: 1 }] } })).toEqual([{ city: "City B", cityKey: null, who: "Pat", from: "2026-12-17", to: "2026-12-18" }]);
+    await withOpen(async (text) => {
+      expect(text).not.toContain("no hotel chosen yet");
+      expect(text).toContain("DAY BY DAY (from the plan;");
+      expect(await planAskerLine(plan.tripId, NAMES.a, NONE, "2026-12-17")).toContain("at Stay A Hotel.");
+      expect((await status()).openNights).toEqual([]);
+    }, bad);
+    // (a whole first name: "Pat" is not in "Patricia"; a list for everyone is everyone's; the morning after is not a night)
+    const list = [{ city: "City B", cityKey: null, who: "Patricia & Sam", from: "2026-12-17", to: "2026-12-19" }, { city: "City C", cityKey: null, who: "Everyone", from: "2026-12-20", to: "2026-12-21" }];
+    expect(openNightFor(list, "pat", "2026-12-17")).toBeNull();
+    expect(openNightFor(list, "sam", "2026-12-18")?.city).toBe("City B");
+    expect(openNightFor(list, "sam", "2026-12-19")).toBeNull();
+    expect(openNightFor(list, "pat", "2026-12-20")?.city).toBe("City C");
+  });
+});
+
 // Nov 30 2026: the button for a hotel in Cambodia searched Maps for "…, Siem Reap, Japan".
 describe("H2 a plan trip's directions name the plan's own country for the town, never Japan by default", () => {
   const go = async (place: string, town?: string) => (await executeTool("directions", { tripId: plan.tripId, place, town, way: "taxi" }, ken)) as any;
