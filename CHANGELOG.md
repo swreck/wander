@@ -2,6 +2,34 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, afternoon) — Today holds everything Next did; one Now button
+
+Ken (Dec 3 2026): "I see there is still a today button and a next button on the nav bar. I still think those probably
+can be intelligently combined, maybe with a today page that has a floating and always visible now button". Ken (Dec 4,
+after a first version whose button opened the old Next screen): "today is supposed to completely include the
+functionality of next… prove to yourself you've done it with a fresh agent with fresh eyes, with a clear rubric". The
+first fresh look failed that version (a thinner copy of Today; "THEN"; tomorrow and the evening question only behind
+the button; three first days for Elaine); this is the version that answered it.
+
+- **The bar** (components/BottomNav.tsx): Next is gone; seven buttons (six on Japan).
+- **The Now button** (new components/NowButton.tsx, hooks/useNowLine.ts): on today's page, a maroon capsule just above
+  the bar saying the line Today lights ("Next · in 30 min · Cooking class ↓"); a tap brings that line up under the top
+  bar, on Today. After 6 PM with nothing timed left: "Tonight and tomorrow", to those. Nothing to go to: no button.
+  Inside the bar's own `<nav>`, above its row: the bar's box and placement code are unchanged. Hidden while typing,
+  while Scout is up, during the tour.
+- **Today** (pages/DayPage.tsx): gains Tomorrow (tomorrow's first line, evening or nothing left), Scout's evening
+  question, "You leave in N days. This is your first day." for someone joining later, "Welcome home… The story of the
+  trip ›" after a person's last day. The "Now · … ↓" line under the summary is gone (the button carries it).
+- **The old Next address** (App.tsx): /now opens Today at the lit line (#now). lib/cameFrom.ts never names /now as a
+  Back. The Next screen's code stays in DayPage but nothing opens it.
+- **Today's day** (new lib/todayPath.ts, from BottomNav): a person's first day is their first flight's date when the plan
+  has it, as on Home (Elaine's Today opened Dec 20 while Home said Dec 21).
+- **Home** (components/TripGlance.tsx): "After that" where it said "Then".
+- **Notices** (SavedCopyNotice, SyncIndicator) sit above the button while it shows.
+- **Words**: Show me around loses its Next step and Today's step names the button; How Wander works describes it; the
+  keyboard's numbers follow the bar (1 Home, 2 Today, 3 Notes, 4 Scout, 5 Budget; "g n" opens Today at what's next).
+- SPEC §1.4 (the bar, the Now button), §2.4 (Next is part of Today), the lit-line paragraph, Show me around.
+
 ## 2026-12-04 (Friday, midday, at home) — Nights in a city with no hotel chosen yet
 
 Ken and Larisa spend three nights of December in Ho Chi Minh City (Ken, Dec 4 2026: "2 19 (but Watch for changes!)";

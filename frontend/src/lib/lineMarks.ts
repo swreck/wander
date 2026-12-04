@@ -1,3 +1,7 @@
+/** Today's now-or-next line, its deep maroon (Ken, Oct 16: "color change to deep maroon"): the row on Today, the line
+ *  under the day's summary, and the Now button above the bar (Dec 4 2026) */
+export const NOW_MAROON = "#7a1f2b";
+
 export const KIND_MARK: Record<string, string> = {
   // (the plane in colour, as Home's map and the plan page show it: a flat black glyph sat oddly among the others)
   flight: "✈️", train: "🚄", travel: "🚐", meeting: "📍", tour: "🧭", meal: "🍽", checkin: "🛎", checkout: "🧳",

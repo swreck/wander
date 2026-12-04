@@ -1431,10 +1431,25 @@ reads "Larisa's Guide" and "Ken's rail sheet". Wander's own lines never talk abo
 
 ### 1.4 The screens
 
-The bottom bar, on every screen: **Home · Today · Next · Notes · Scout · Budget · Convert · Phrases** (Ken, Nov 25
+The bottom bar, on every screen: **Home · Today · Notes · Scout · Budget · Convert · Phrases** (Ken, Nov 25
 2026: "Last 3 buttons on right in menu should be budget >> convert >> phrases (so from left, home, today, next, notes,
-Scout, budget, convert, phrases)"). Convert shows only on a trip whose money Wander converts and that isn't over
-(§23), so Japan's October bar has seven. Every item is the same width and height with the same 11 pt label (10 pt on a
+Scout, budget, convert, phrases)"; then Dec 3: "I see there is still a today button and a next button on the nav bar.
+I still think those probably can be intelligently combined, maybe with a today page that has a floating and always
+visible now button"; Dec 4: "today is supposed to completely include the functionality of next"). Next left the bar on
+Dec 4 2026 and is part of Today (§2.4). Convert shows only on a trip whose money Wander converts and that isn't over
+(§23), so Japan's October bar has six.
+
+**The Now button** (Dec 4 2026). On today's page, one maroon capsule (the now-line's maroon) sits 8 pt above the bar,
+16 pt from the right, at least 44 pt tall, always in view while the day scrolls. It says the very line Today lights:
+"Next · in 30 min · Cooking class ↓" or "Now · Kappabashi Dougu Street ↑", one line, ending "…" when long; the arrow
+points the way to the line, and there is none while the line is in sight. A tap brings the line up just below the top
+bar, on Today itself, where its photos and Walk / Train / Taxi are. After 6 PM with nothing timed left it reads
+"Tonight and tomorrow" (or "Tonight") and goes to those. With nothing to go to (a day whose times Backroads sets,
+mid-day; before a person's first day; after their last) it is not shown. Not on any other day, Home, Notes or Budget;
+it steps aside while a box is being typed in, while Scout's panel or slim bar is up and while Show me around runs. It
+shows only once the day's page has drawn and is today, so it never names a line from a page that's gone. While it
+shows, the day's room at its foot grows by its height, and the "No signal" and "new changes" notices sit above it. It
+is part of the bar's own box (placed above the row), so it moves with the bar wherever the bar is placed. Every item is the same width and height with the same 11 pt label (10 pt on a
 phone under 390 pt wide), and the icons are one drawn family: Convert a banknote's outline with the day's money sign
 in it, Phrases the language's letter (V, 日) in a small outlined tile. The screen you're on has a soft pill behind its
 item, its icon filled and its label heavier and darker; before Nov 25 the two differed only by two browns. **Scout
@@ -1637,7 +1652,16 @@ agent against a rubric, at the review sizes, on production data (rules/engineeri
 
 ### 2.4 Next
 
-Next (the Now tab until Oct 2) answers what's next, when, and how to get there. Ken (Oct 10, Hakata): "given the time
+**Since Dec 4 2026 Next is part of Today** (Ken: "today is supposed to completely include the functionality of next").
+The bar has no Next; the Now button on Today (§1.4) takes you to the line. Its address (/now, from Home's Today card,
+the keyboard's "g n" or a saved link) opens Today at that line. What only Next had is on Today: in the evening, or with
+nothing left today, "Tomorrow" with tomorrow's first line (a tap opens that day); Scout's evening question after 6 PM;
+before a person's first day "You leave in 5 days. This is your first day." (the trip's first day keeps "The trip starts
+in 10 days. This is its first day."); after their last "Welcome home. This is your last day. The story of the trip ›".
+A person's first day is the same on Today and Home: their own first flight's date when the plan has it. The rest of this
+section describes the Next screen as it was (Oct 2 – Dec 4 2026), whose code stays but which no address opens.
+
+Next (the Now tab until Oct 2) answered what's next, when, and how to get there. Ken (Oct 10, Hakata): "given the time
 of day that you know, I would think you would realize that when I tapped on next, you would know that I was already in
 Hakata at the hotel, and so when I tapped on next, it would not tell me we were taking a local train to Hakata."
 
@@ -1781,12 +1805,11 @@ edge and wash, its title two points larger in maroon, and above it "Now" or "Nex
 reckons, moving down the day as the hours pass. A booked meal under way counts as now. The rest stays in view; lines
 already past are quieter. The line that stands out shows its place's checked photos (Oct 17: up to six — the best wide,
 the rest small beneath it, each opening the full-screen photos at itself; two side by side; one alone); every other
-line one. Under the day's summary, "Now · Kappabashi Dougu Street ↓" (or "Next · in 50 min …") names it and scrolls down to
-it, stopping clear of the header. Once the summary has scrolled away, that one line stays in view under the top bar
-while the rest of the day scrolls (Batch 131, Dec 3 2026); its arrow turns to ↑ when its row is above it, and a tap
-brings the row up to just below it. A day that is over, a day ahead and a day with nothing left have no such line. A
-row a tap jumps to (from this line, from Home, from Next) stops below the bar and below this line, in a browser and as
-the Home Screen app, where the bar is the status bar's room taller. Ken: "imagine the full orientation being visible but the 'now' gets more prominence…
+line one. The Now button above the bottom bar (§1.4) names it and takes you to it. (Until Dec 4 2026 a "Now · … ↓" line
+under the day's summary did that, and from Dec 3 it stuck under the top bar; a fresh look found the same words three
+times on one screen, so the button alone carries them now.) A day that is over, a day ahead and a day with nothing left
+have no lit line. A row a tap jumps to (from this line, from Home, from
+Next) stops below the top bar, in a browser and as the Home Screen app, where the bar is the status bar's room taller. Ken: "imagine the full orientation being visible but the 'now' gets more prominence…
 So that exact page changes as hours pass on what pops out."
 
 **At its top**, her Itinerary's heading for the day as one quiet line: "In her Itinerary for today: …".
@@ -3327,8 +3350,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 
 - **The welcome card** on Home (first open): "Hi Julie. This is Larisa's plan for the trip, day by day, on your phone.
   There's nothing you need to do — it's here when you want it." It comes up just above the tab bar, so nothing moves.
-- **Show me around**: six short steps, eight when Convert and the 日 are on the bar, one for each button along the
-  bottom in the bar's order (Home, Today, Next, Notes, Scout, Budget, Convert, Phrases). The screen dims, the
+- **Show me around**: five short steps, seven when Convert and the 日 are on the bar, one for each button along the
+  bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "The maroon button
+  just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). The screen dims, the
   button stays lit (in its own rounded slot's shape, inside the glass capsule, since batch 116), and a sentence or
   two says what it's for, with Back, Next and Skip. Starting it puts Scout away completely, the panel and the slim bar.
   On a plan trip, Next says its buttons open Google Maps, Budget says families and that the button shows the initials

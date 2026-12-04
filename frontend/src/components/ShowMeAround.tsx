@@ -1,5 +1,5 @@
 /**
- * "Show me around": six steps, eight with Convert and the phrases' 日 when they're on the bar, one for each button along the bottom, in the bar's order — the screen dims, the button stays lit, and a
+ * "Show me around": five steps, seven with Convert and the phrases' 日 when they're on the bar, one for each button along the bottom, in the bar's order — the screen dims, the button stays lit, and a
  * sentence or two says what it's for (Oct 2, Ken: "a little overlay you scroll through that points out 4-6 things on
  * the screen and then disappears"). Only when asked: the welcome card's "Show me around", Settings, and How Wander
  * works start it (window event "wander:show-around"). Nothing covers the trip uninvited.
@@ -8,6 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useAuth } from "../contexts/AuthContext";
 import { isPlanTrip } from "../lib/planTrip";
 import { BAR_SLOT_RADIUS } from "./barSlot";
+import { SHOW_AROUND_STATE } from "./NowButton";
 
 export const SHOW_AROUND = "wander:show-around";
 export const showMeAround = () => window.dispatchEvent(new Event(SHOW_AROUND));
@@ -18,8 +19,8 @@ const stepsFor = (mine: boolean, plan = false) => {
     // (plain words, no word that could mean two things — "a place for notes" in a travel app reads as a location; Ken)
     { tab: "Home", text: "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
     // (Today, Oct 16 2026, where Maybes was — Ken: "Replace 'maybes' with 'full itinerary for today'"; Maybes is on Home)
-    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. Maybes, the group's "maybe we should…" list, is on Home.` },
-    { tab: "Next", text: plan ? "Your next stop today, and how long until it. The buttons under it open Google Maps with directions from wherever you're standing." : "Your next stop today, and how long until it. The Walk, Train and Taxi buttons open Google Maps with directions from wherever you're standing." },
+    // (Next left the bar on Dec 4 2026: its step went, and Today's says where it is now — Ken, Dec 3)
+    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. The maroon button just above the bar says what's next and takes you to it, with the way there. Maybes, the group's "maybe we should…" list, is on Home.` },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
     // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
     { tab: "Scout", text: plan ? "Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip." : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip.` },
@@ -93,6 +94,13 @@ export default function ShowMeAround() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [step, close, steps.length]);
+
+  // (while it runs, Today's Now button steps aside: NowButton)
+  const touring = step !== null;
+  useEffect(() => {
+    document.documentElement.dataset.showAround = touring ? "1" : "0";
+    window.dispatchEvent(new CustomEvent(SHOW_AROUND_STATE, { detail: { open: touring } }));
+  }, [touring]);
 
   if (step === null) return null;
   const s = steps[step];

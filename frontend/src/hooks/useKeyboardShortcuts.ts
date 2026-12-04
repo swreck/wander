@@ -63,12 +63,14 @@ export default function useKeyboardShortcuts(actions?: ShortcutActions) {
         return;
       }
 
-      // Single-key shortcuts
+      // Single-key shortcuts: the numbers follow the bar's order (Dec 4 2026: Home, Today, Notes, Scout, Budget; Next
+      // left the bar and keeps "g n"). Today is the bar's own Today button, so it opens the same day.
       switch (key) {
         case "1": navigate("/"); e.preventDefault(); break;
-        case "2": navigate("/plan"); e.preventDefault(); break;
-        case "3": navigate("/now"); e.preventDefault(); break;
-        case "4": navigate("/history"); e.preventDefault(); break;
+        case "2": document.querySelector<HTMLButtonElement>('nav [data-tour="Today"]')?.click(); e.preventDefault(); break;
+        case "3": navigate("/notes"); e.preventDefault(); break;
+        case "4": window.dispatchEvent(new CustomEvent("wander-open-chat", { detail: {} })); e.preventDefault(); break;
+        case "5": navigate("/money"); e.preventDefault(); break;
         case "c":
           if (actions?.toggleCapture) { actions.toggleCapture(); e.preventDefault(); }
           break;

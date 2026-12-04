@@ -9,7 +9,9 @@ let previous: string | null = null;
 const isDay = (p: string | null) => !!p && /^\/day\//.test(p);
 
 export function notePath(path: string) {
-  if (path === current) return;
+  // (/now only passes through on its way to Today since Dec 4 2026: never a screen to go back to — a fresh look found
+  // Today's Back reading "‹ What's next")
+  if (path === current || path === "/now") return;
   if (!(isDay(path) && isDay(current))) previous = current;
   current = path;
 }

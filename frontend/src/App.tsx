@@ -44,6 +44,7 @@ import TripAlerts from "./components/TripAlerts";
 import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { api } from "./lib/api";
 import { notePath } from "./lib/cameFrom";
+import { todayPath } from "./lib/todayPath";
 
 function ShortcutHelp() {
   const [show, setShow] = useState(false);
@@ -57,10 +58,14 @@ function ShortcutHelp() {
   if (!show) return null;
 
   const shortcuts = [
-    ["1 or g h", "Trip Overview"],
-    ["2 or g p", "Plan page"],
-    ["3 or g n", "Next"],
-    ["4 or g l", "History"],
+    ["1 or g h", "Home"],
+    ["2", "Today"],
+    ["3", "Notes"],
+    ["4", "Scout"],
+    ["5", "Budget"],
+    ["g n", "Today, at what's next"],
+    ["g p", "Plan page"],
+    ["g l", "History"],
     ["c", "Toggle capture (Plan)"],
     ["i", "Toggle import (Plan)"],
     ["m", "Toggle map/list (Plan, mobile)"],
@@ -325,7 +330,9 @@ function AppRoutes() {
       {/* The planning board is retired (the Guide is the plan); old links land on the same city's ideas */}
       <Route path="/plan" element={<PlanToIdeas />} />
       {/* The Now tab: today from Larisa's Guide (the old Now screen's file is kept, not routed) */}
-      <Route path="/now" element={<ProtectedRoute><DayPage now /></ProtectedRoute>} />
+      {/* Next is part of Today since Dec 4 2026 (Ken: "today is supposed to completely include the functionality of
+          next"): its address, from Home's Today card, the keyboard or a saved link, opens Today at the line that's now */}
+      <Route path="/now" element={<ProtectedRoute><Navigate to={`${todayPath()}#now`} replace /></ProtectedRoute>} />
       <Route path="/day/:date" element={<ProtectedRoute><DayPage /></ProtectedRoute>} />
       <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
       <Route path="/notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />

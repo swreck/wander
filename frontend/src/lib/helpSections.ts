@@ -10,7 +10,7 @@ const sheetSections = (mine: boolean, meName: string) => [
 
 **Home** opens on what matters now. Under the trip's dates is today's weather, and **Go to today ›** opens today's full page. Below that: today, where you sleep tonight, tomorrow, and any deadlines coming up. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, Play the day), **Next** (what's next today, when, and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines, and **Maybes**, open from Home.`,
+Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, Play the day, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines, and **Maybes**, open from Home.`,
   },
   {
     id: "getting-around",
@@ -37,10 +37,8 @@ The arrows at the top move a day at a time. **‹ Back** goes back where you cam
   },
   {
     id: "travel-days",
-    title: "Next",
-    body: `The **Next** tab is today: where ${mine ? "your" : "Larisa's"} plan has you right now, what's next, and how long until it. Under it, **Get there** opens Google Maps from where you're standing: walking, by train, or a route to show a taxi driver.
-
-Before the trip, Next shows the first day. After it, the last.`,
+    title: "What's next",
+    body: `On today's page, the maroon button just above the bar says where ${mine ? "your" : "Larisa's"} plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Get there** under the line opens Google Maps from where you're standing, walking, by train, or with a route to show a taxi driver. In the evening, the button takes you to tonight's hotel and tomorrow.`,
   },
   {
     id: "phrases",
@@ -144,15 +142,13 @@ const planSections = (mine: boolean, meName: string, sources: string[]) => {
 
 **Home** opens on what matters now. **Go to today ›** opens today's full page. Below that: today, where you sleep tonight, and tomorrow. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today, by the clock), **Next** (what's next today, when, and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.`,
+Along the bottom: **Today** (all of today by the clock, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.`,
     "getting-around": `A day shows everything the plan has for that date, in time order: flights, meetings, tours, meals, check-ins and check-outs, and where you sleep that night. Each line says where it came from, and the bottom says when the plan was last updated.
 
 The arrows at the top move a day at a time. The word at the top left, like **‹ Home**, goes back where you came from.
 
 **+ Add a plan for this day** puts your own plan on it, like "Ken and Larisa: the night market at 7." Everyone sees it, marked as added in Wander.`,
-    "travel-days": `The **Next** tab is today: where the plan has you right now, what's next, and how long until it. Under it, **Walk** and **Taxi** open Google Maps from where you're standing. In Japan there is **Train** as well.
-
-Before the trip, Next shows the first day. After it, the last.`,
+    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing. In Japan there is **Train** as well. In the evening, the button takes you to tonight's hotel and tomorrow.`,
     chat: [
       "Scout has read the whole plan and knows what day and time it is where you are. It answers from the plan first and tells you so. If the plan doesn't have something, Scout says that. It can also look things up online. It never changes the plan.",
       `_"Where are we sleeping tonight?"_
