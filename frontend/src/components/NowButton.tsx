@@ -72,8 +72,9 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
     window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - Math.ceil(bar + 35)), behavior: smooth ? "smooth" : "auto" });
   };
 
-  // Its arrow points the way to the line: ↓ while it's below the screen, ↑ once you've scrolled past it, none while its
-  // top is in sight (an arrow pointing at nothing, seen on Dec 4 right after a tap had brought the line up)
+  // Where the line is: below the screen (↓), above it (↑), or in sight, when the button steps aside (a second fresh look,
+  // Dec 4: once it had landed, the button repeated the line right above it and covered tonight's hotel). Measured again
+  // as the page fills in, not only on a scroll: photos arriving above the line move it with no scroll at all.
   useEffect(() => {
     if (!visible) return;
     let frame = 0;
@@ -91,7 +92,10 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
     look();
     window.addEventListener("scroll", soon, { passive: true });
     window.addEventListener("resize", soon);
-    return () => { window.removeEventListener("scroll", soon); window.removeEventListener("resize", soon); if (frame) cancelAnimationFrame(frame); };
+    const page = document.querySelector("[data-day-drawn]");
+    const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(soon) : null;
+    if (page) sizes?.observe(page);
+    return () => { window.removeEventListener("scroll", soon); window.removeEventListener("resize", soon); sizes?.disconnect(); if (frame) cancelAnimationFrame(frame); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, goesTo, line?.title]);
 
@@ -124,20 +128,26 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
 
   if (!visible) return null;
   const words = line ? `${line.label} · ${line.title}` : tonight && tomorrow ? "Tonight and tomorrow" : tonight ? "Tonight" : "Tomorrow";
+  // (in sight: faded out and untappable, but still there, so the page's room at its foot never changes as you scroll)
+  const aside = above === "here";
   return (
     <button
       ref={ref}
       type="button"
       data-now-button
+      data-aside={aside ? "" : undefined}
+      aria-hidden={aside || undefined}
+      tabIndex={aside ? -1 : undefined}
       onClick={() => go(true)}
       aria-label={`${words}. Show it on today's page`}
       // (8 pt above the capsule, which sits --bar-top inside the row; 16 pt from the row's right edge, the screen's on a
-      // phone; never wider than the row less 32 pt, the words ending "…" when long, the arrow always shown)
-      className="absolute right-4 max-w-[calc(100%-32px)] min-h-[44px] px-4 py-2 rounded-full text-white text-[15px] font-medium leading-tight flex items-center gap-1.5 pointer-events-auto active:opacity-90"
+      // phone; never wider than the row less 32 pt. Two lines at most, so the place the line names is not the part cut
+      // off: "…Prince Hotel East → Nagan…", a fresh look, Dec 4)
+      className={`absolute right-4 max-w-[calc(100%-32px)] min-h-[44px] px-4 py-2 rounded-[22px] text-white text-[15px] font-medium leading-tight flex items-center gap-1.5 transition-opacity duration-200 ${aside ? "opacity-0 pointer-events-none" : "opacity-100 pointer-events-auto active:opacity-90"}`}
       style={{ bottom: "calc(100% + 8px - var(--bar-top, 0px))", background: NOW_MAROON, boxShadow: "0 6px 18px rgba(58, 49, 40, 0.28), 0 1px 3px rgba(58, 49, 40, 0.18)" }}
     >
-      <span className="min-w-0 truncate">{words}</span>
-      {above !== "here" && <span aria-hidden className="shrink-0">{above === "up" ? "↑" : "↓"}</span>}
+      <span className="min-w-0 line-clamp-2 text-left">{words}</span>
+      <span aria-hidden className="shrink-0">{above === "up" ? "↑" : "↓"}</span>
     </button>
   );
 }
