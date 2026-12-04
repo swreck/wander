@@ -36,7 +36,7 @@ import {
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
 import SheetSpots from "../components/SheetSpots";
-import SendOut, { dayText, bookingText } from "../components/SendOut";
+import SendOut, { dayText, bookingText, sleepNames } from "../components/SendOut";
 import { directionsHref } from "../lib/directions";
 import { appleGuides, savedAppleGuides, type GuidesByDay } from "../lib/appleGuides";
 import { guidePictures, savedGuidePictures, type GuidePicture } from "../lib/guidePictures";
@@ -2457,7 +2457,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 {(planBlocks.length > 0 || dayItems.length > 0) && (
                   <div className="shrink-0 -mb-2">
                     <SendOut label="Send this day ›" title={`${longDate(date)} — ${cityName}`}
-                      text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: night.stays.map((n) => `${n.stay.name}${n.stay.tentative ? " (tentative)" : ""}`), owner: owner || "Larisa", tripZone,
+                      text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: sleepNames(night.stays), owner: owner || "Larisa", tripZone,
                         trains: otherSources.flatMap((s) => { const a = railAudience(items, s.owner); return s.rail.filter((r) => r.date === date && isBookedTrain(r) && legIsFor(r, s, me, a.ownerParty, a.groupSize)); })
                           .map((r) => ({ time: colOf(r.cols, /^depart/), text: [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/), colOf(r.cols, /^arrive/) ? `arrives ${twelveHour(colOf(r.cols, /^arrive/))}` : ""].filter(Boolean).join(" · ") }))
                           .filter((t) => /^\d{1,2}:\d{2}$/.test(t.time)) })} />
@@ -3004,7 +3004,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     <p className="text-[15px] text-[#3a3128]">
                       <span className="text-[#6b5d4a]">Tonight · </span>{myTonight.stays[0].stay.name}{myTonight.stays[0].stay.tentative && <TentativeTag />}
                       {/* (not in the evening — Sweep B: at 8 PM on Oct 27 it still said "check in any time from 3:00 PM") */}
-                      {ymd(myTonight.stays[0].stay.checkInDate) === date && myTonight.stays[0].stay.checkInTime && !(isToday && tripNow >= 18 * 60) ? ` — check in any time from ${/^\d{1,2}:\d{2}$/.test(myTonight.stays[0].stay.checkInTime) ? clock(myTonight.stays[0].stay.checkInTime) : myTonight.stays[0].stay.checkInTime}` : ""}
+                      {ymd(myTonight.stays[0].stay.checkInDate) === date && myTonight.stays[0].stay.checkInTime && !(isToday && tripNow >= 18 * 60) ? `, check in any time from ${/^\d{1,2}:\d{2}$/.test(myTonight.stays[0].stay.checkInTime) ? clock(myTonight.stays[0].stay.checkInTime) : myTonight.stays[0].stay.checkInTime}` : ""}
                     </p>
                     {/* (the hotel's own checked photo — Ken, Oct 18: "Next page should have pictures") */}
                     {tripId && <ItemPhoto tripId={tripId} cityId={myTonight.stays[0].stay.cityId ?? null} query={stayMapsQuery(myTonight.stays[0].stay, cityOf(myTonight.stays[0].stay.cityId), countryOf(myTonight.stays[0].stay.cityId))} line={`Tonight's hotel: ${myTonight.stays[0].stay.name}`} title={myTonight.stays[0].stay.name} time={null} />}

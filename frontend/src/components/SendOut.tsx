@@ -14,6 +14,23 @@ const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en
 
 /** A day as text: her plan in her order, with its times as she wrote them and whose each line is; the bookings that
  *  day; where they sleep. No confirmation numbers — a day goes to friends, not front desks. */
+/** Where the night is slept, each hotel named once: two bookings at one hotel (two families) are one line. "(tentative)"
+ *  when every booking there is; when only some are, whose ("Hanoi Solis Hotel (tentative for …)"). */
+export function sleepNames(stays: { stay: { name: string; tentative?: boolean }; who: string | null }[]): string[] {
+  const byName = new Map<string, typeof stays>();
+  for (const s of stays) { const k = s.stay.name.trim().replace(/\s+/g, " ").toLowerCase(); byName.set(k, [...(byName.get(k) || []), s]); }
+  return [...byName.values()].map((list) => {
+    const name = list[0].stay.name.trim();
+    const unsure = list.filter((s) => s.stay.tentative);
+    if (!unsure.length) return name;
+    if (unsure.length === list.length) return `${name} (tentative)`;
+    const who = unsure.map((s) => s.who).filter((w): w is string => !!w);
+    // (whose, only when every tentative booking says whose: a name beside an unnamed one would read as the only one)
+    if (who.length === unsure.length) return `${name} (tentative for ${who.length > 2 ? `${who.slice(0, -1).join(", ")} and ${who[who.length - 1]}` : who.join(" and ")})`;
+    return `${name} (${unsure.length === 1 ? "one booking tentative" : "some bookings tentative"})`;
+  });
+}
+
 export function dayText({ date, city, overview, plan, others, sleep, owner, trains = [], tripZone = "Asia/Tokyo", fromPlan = isPlanTrip() }: {
   date: string; city: string; overview: GuideItem[]; plan: GuideItem[]; others: GuideItem[]; sleep: string[]; owner: string;
   tripZone?: string;
@@ -30,10 +47,10 @@ export function dayText({ date, city, overview, plan, others, sleep, owner, trai
     const t = elsewhere(i) ? `${clock(i.time!)} ${zoneWords(i.timeZone!)}` : i.timeText || (i.time ? clock(i.time) : "");
     const who = i.forWhom && !/^everyone$/i.test(i.forWhom) ? ` (${i.forWhom})` : "";
     // (a time her own tabs dispute never goes out as fact — round 16: "8:00 PM Cafe Ensou" vs her 1:00 lunch)
-    const doubt = !fromPlan && tabsDiffer(i).length ? " — her tabs differ on this; check before relying on it" : "";
+    const doubt = !fromPlan && tabsDiffer(i).length ? " (her tabs differ on this; check before relying on it)" : "";
     return `${t ? `${t}  ` : ""}${i.title}${who}${doubt}`;
   };
-  const out = [`${longDay(date)} — ${city}`];
+  const out = [`${longDay(date)}: ${city}`];
   if (overview.length) out.push("", ...overview.map((o) => o.title));
   const timed = [...plan, ...others.filter((o) => o.time && ["meal", "tour", "flight", "train", "checkin", "meeting"].includes(o.kind))];
   // (her lines in her order; each train at its time among them — a line with no time keeps its place after the one before)
@@ -61,14 +78,14 @@ export function bookingText(i: GuideItem, date: string): string {
   ].filter(Boolean).join("\n");
 }
 
-/** "Send this day ›" / "Send ›": the share sheet, or "Copied — paste it into a message." */
+/** "Send this day ›" / "Send ›": the share sheet, or "Copied. Paste it into a message." */
 export default function SendOut({ label, title, text, className = "" }: { label: string; title: string; text: () => string; className?: string; v?: ReturnType<typeof voiceFor> }) {
   const [said, setSaid] = useState<string | null>(null);
   return (
     <span className={className}>
       <button onClick={async () => {
         const r = await sendCopy(text(), title);
-        setSaid(r === "copied" ? "Copied — paste it into a message." : r === "failed" ? "This phone wouldn't share or copy it — try again?" : null);
+        setSaid(r === "copied" ? "Copied. Paste it into a message." : r === "failed" ? "This phone wouldn't share or copy it. Try again?" : null);
       }} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{label}</button>
       {said && <span role="status" className="block text-xs text-[#6b5d4a]">{said}</span>}
     </span>

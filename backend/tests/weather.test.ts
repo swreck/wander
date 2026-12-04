@@ -51,3 +51,34 @@ describe("the day's forecast route", () => {
     expect(r.body).toEqual({ weather: null });
   });
 });
+
+describe("the calendar's forecast route (every day a forecast reaches, in one read)", () => {
+  it("is for the trip's own people", async () => {
+    const r = await request(app).get(`/api/weather/trip/${tripId}/days`).set("Authorization", `Bearer ${stranger}`);
+    expect([403, 404]).toContain(r.status);
+    expect((await request(app).get(`/api/weather/trip/${tripId}/days`)).status).toBe(401);
+    const gone = await request(app).get(`/api/weather/trip/no-such-trip/days`).set("Authorization", `Bearer ${member}`);
+    expect([403, 404]).toContain(gone.status);
+  });
+  it("a trip with no day yet: an empty answer, twice over", async () => {
+    for (let k = 0; k < 2; k++) {
+      const r = await request(app).get(`/api/weather/trip/${tripId}/days`).set("Authorization", `Bearer ${member}`);
+      expect(r.status).toBe(200);
+      expect(r.body).toEqual({ days: {} });
+    }
+  });
+  it("days gone by and days months off get nothing, and nothing is asked for them", async () => {
+    const city = await prisma.city.create({ data: { tripId, name: "WX Nowhere", sequenceOrder: 0 } });
+    const far = new Date(Date.now() + 60 * 86_400_000);
+    await prisma.day.createMany({ data: [
+      { tripId, cityId: city.id, date: new Date("2026-10-11T00:00:00Z") },
+      { tripId, cityId: city.id, date: new Date(Date.now() - 5 * 86_400_000) },
+      { tripId, cityId: city.id, date: far },
+    ] });
+    const t0 = Date.now();
+    const r = await request(app).get(`/api/weather/trip/${tripId}/days`).set("Authorization", `Bearer ${member}`);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ days: {} });
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+});

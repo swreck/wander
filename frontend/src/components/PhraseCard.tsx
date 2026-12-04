@@ -646,10 +646,11 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
         className="fixed z-[60] left-1/2 -translate-x-1/2 bottom-0 bg-[#faf8f5] rounded-t-2xl shadow-2xl border border-b-0 border-[#e5ddd0] flex flex-col"
         style={{
           maxHeight: "50vh",
-          maxWidth: "360px",
-          // (as wide as it may be, so the header never wraps "Quick / Phrases" beside Add and Edit/Reorder — verify53)
-          width: "min(360px, calc(100vw - 24px))",
-          minWidth: "300px",
+          // (the screen's whole width on a phone, as Scout's sheet and Wander's others; Ken, Dec 3 2026: "Phrases card:
+          // yes on your recommendation". At 360 pt it was narrower than the bar beneath it, whose ends showed at its
+          // corners. On a wider screen it stays a column.)
+          width: "100%",
+          maxWidth: "448px",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
           ...placeStyle,
         }}

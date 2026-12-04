@@ -38,6 +38,7 @@ import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../
 import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMarks";
 import { useLinePhotos, airportDirectionsHref } from "../lib/linePlaces";
 import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
+import { usePlanRowPhotos } from "../lib/planRowPhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import { TentativeTag } from "./TentativeTag";
 import {
@@ -91,7 +92,7 @@ function whose(i: GuideItem, me: string | null | undefined) {
   return isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`;
 }
 
-function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, next, noTime = false, marks = false }: {
+function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, photoN = 0, photoSoon = false, next, noTime = false, marks = false }: {
   /** Today's list on Home: each row wears its kind's mark where its time would be, and the rows sit 10 pt apart
    *  (Nov 30 2026); the Next box, the before-trip card and the check-outs list leave it off */
   marks?: boolean;
@@ -100,6 +101,10 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   /** the place's checked photo (the day page's own), small at the line's end — or, for Next, filling the box's right side
    *  (Oct 16: Ken, "50-100% further" toward the visual; it never moves the page as it comes) */
   photo?: PlaceHit | null; next?: boolean;
+  /** which of the place's photos (a plan trip's day gives each row of one place its own, as the day's screen does) */
+  photoN?: number;
+  /** its photo is being asked for: the photo's room is kept, so the words don't re-wrap when it comes */
+  photoSoon?: boolean;
   /** Ken's rail sheet and any other source: what it has for a place her Guide asks you about (round 13) */
   sources?: OtherSource[];
   /** A line of her plan naming no group on a split day — said, with the group left unsaid (round 15) */
@@ -198,17 +203,18 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
     // (Next: the photo fills the right of its box, fading into it — the box keeps its height, nothing below moves)
     // (a button of its own beside the row's: the row opens the day, the photo opens the place's photos; Dec 3 2026)
     ? <button type="button" data-next-photo aria-label={`Photos of ${photo.name || itemTitle(i, stays, date)}`} onClick={() => setGallery(true)} className="absolute inset-y-0 right-0 w-[36%] overflow-hidden rounded-r-lg">
-        <img src={placePhotoUrl(photo, 0, true)} alt="" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }} />
+        <img src={placePhotoUrl(photo, photoN, true)} alt="" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }} />
         <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#f6f1e8] via-[#f6f1e8]/30 to-transparent" />
       </button>
     // (40 pt, over the row's own padding — a one-line row keeps its height as the photo comes: 0.124 layout shift at
     // 44 pt with no overlap; Oct 16)
     : <span aria-hidden className={`w-10 h-10 ${marks ? "-my-2" : "-my-1"} shrink-0 self-start rounded-md overflow-hidden bg-[#efe8dc]`}>
-        <img src={placePhotoUrl(photo, 0, true)} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
-      </span>) : null;
+        <img src={placePhotoUrl(photo, photoN, true)} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
+      </span>)
+    : photoSoon && !next ? <span aria-hidden data-photo-soon className={`w-10 h-10 ${marks ? "-my-2" : "-my-1"} shrink-0 self-start rounded-md bg-[#efe8dc]`} /> : null;
   // Every line opens its day, at that line (tapping "Hassun" on Home did nothing)
   return onOpen
-    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 ${marks ? "py-2.5" : "py-1.5"} min-h-[44px] ${photo && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}
+    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 ${marks ? "py-2.5" : "py-1.5"} min-h-[44px] ${(photo || photoSoon) && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}
         {gallery && photo && createPortal(<PlaceGallery hit={photo} title={itemTitle(i, stays, date)} time={i.time ? timeLabel(i, day) || null : null} map={null} onClose={() => setGallery(false)} />, document.body)}</li>
     : <li className={`flex gap-3 ${marks ? "py-2.5" : "py-1.5"}`}>{body}{!next && pic}</li>;
 }
@@ -302,7 +308,6 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // tonight's hotel, her Itinerary heading, the day's bookings), so each line shows the same photo on both (Oct 16)
   const linePlaces = useMemo(() => (data ? dayLinePlaces(data, me, today) : { blocks: [] as GuideItem[], cityId: null as string | null, ctx: {} }), [data, today, me]);
   const linePhoto = useLinePhotos(tripId, linePlaces.cityId, linePlaces.blocks, linePlaces.ctx);
-  const photoOf = (i: GuideItem): PlaceHit | null => (i.kind === "block" ? linePhoto(i) : null);
   // Deadlines marked done in Wander by the person they're for (Oct 9) — Home stops listing them
   const [doneMarks, setDoneMarks] = useState<Map<string, Mark>>(() => savedMarks(tripId));
   useEffect(() => {
@@ -359,6 +364,13 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     // (`last` is the person's own last day from here on; `first` stays the trip's)
     return { first, last: own.last, joins: own.joins, tz, tripWide, myFirst, on, planOn, deadlinesAhead };
   }, [data, me, doneMarks, today]);
+  // A plan trip's rows (it has no lines of her plan): each place's checked photo, the one its day's screen shows, for
+  // today's rows, your first day's before the trip, and a hotel's deadline (Ken, Dec 3 2026: "I thought your goal was a
+  // thumbnail photo by each location or activity."). A flight, a shuttle or a train names no place and has none.
+  const planRow = usePlanRowPhotos(tripId, data, [today, view?.myFirst]);
+  const photoOf = (i: GuideItem): PlaceHit | null => (i.kind === "block" ? linePhoto(i) : planRow(i)?.hit ?? null);
+  const photoNOf = (i: GuideItem): number => (i.kind === "block" ? 0 : planRow(i)?.n ?? 0);
+  const photoSoonOf = (i: GuideItem): boolean => i.kind !== "block" && planRow.soon(i);
   // Where Home keeps the day's weather line, just under the trip's dates (Ken, Oct 13: "63‑74°F, rain 6%      Go to
   // today ›" there, one line) — drawn from here, so it shows exactly when the Today card does
   const [weatherSlot, setWeatherSlot] = useState<Element | null>(null);
@@ -498,7 +510,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           const passed = deadlineOver(i, tz);
           return (
             <li key={i.id}>
-              <button onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left py-1.5 min-h-[44px]">
+              <button onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left py-1.5 min-h-[44px] flex items-center gap-3">
+               <span className="block flex-1 min-w-0">
                 <span className={`block text-sm ${passed ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
                   {/* Under "Just passed" the heading says it once (round 9: "JUST PASSED / Passed · …") */}
                   {passed && title !== "Deadlines coming up" && title !== "Deadlines in the next few days" ? null : <><span className="text-[#8a5a1a]">{passed ? "Passed" : deadlineWhen(i, today)}</span> · </>}{i.title}
@@ -512,6 +525,13 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                 {passed && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && (
                   <span className="block text-xs text-[#6b5d4a] mt-0.5">{cantTell}</span>
                 )}
+               </span>
+                {/* (a hotel's deadline: that hotel's photo, the one its check-in row shows; Dec 3 2026) */}
+                {(() => { const p = planRow(i); return p ? (
+                  <span aria-hidden data-deadline-photo className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-[#efe8dc]">
+                    <img src={placePhotoUrl(p.hit, p.n, true)} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
+                  </span>
+                ) : planRow.soon(i) ? <span aria-hidden data-photo-soon className="w-10 h-10 shrink-0 rounded-md bg-[#efe8dc]" /> : null; })()}
               </button>
             </li>
           );
@@ -606,7 +626,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
             check, Oct 10: Julie's flight was the seventh card, below the fold) */}
         <button onClick={() => openDay(myFirst, firstItems[0]?.id)} className="w-full text-left mt-1">
           <p className="text-base text-[#3a3128]">{dayLabel(myFirst)}</p>
-          {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} marks />)}</ul>}
+          {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} marks photo={photoOf(i)} photoN={photoNOf(i)} photoSoon={photoSoonOf(i)} />)}</ul>}
           <span className="inline-flex items-center min-h-[44px] text-sm text-[#514636]">See the day ›</span>
         </button>
         {joins && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
@@ -1012,7 +1032,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           ) : null;
         })}
         {pickups.filter((p) => p.c.date === addDays(today, 1)).map((p) => pickupLink(p, "Tomorrow · "))}
-        {checkouts.length > 0 && next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
+        {checkouts.length > 0 && next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} photo={photoOf(i)} photoN={photoNOf(i)} photoSoon={photoSoonOf(i)} />)}</ul>}
         {onTrain && (
           <button onClick={() => navigate(`/day/${today}#trains`)} className="w-full text-left mt-2 min-h-[44px] text-sm text-[#3a3128]">
             <span className="text-[#6b5d4a]">On the train now, by the schedule · </span>{colOf(onTrain.r.cols, /^train$/)} · {colOf(onTrain.r.cols, /^route$/)}
@@ -1111,12 +1131,12 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
             <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "Then" : "Next"}</p>
-            <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} next /></ul>
+            <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (
           <p className="text-sm text-[#6b5d4a] mt-2">{v.Guide} has nothing set for today.</p>
         ) : null}
-        {checkouts.length > 0 && !next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} />)}</ul>}
+        {checkouts.length > 0 && !next && !listNext && <ul className="mt-1">{checkouts.map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={today} day={dayWithPlan} onOpen={() => openDay(today, i.id)} photo={photoOf(i)} photoN={photoNOf(i)} photoSoon={photoSoonOf(i)} />)}</ul>}
         {/* Still at home on this Japan date: the rest of her day is the others' (round 11: Julie's Home listed
             "Nagoya to Tokyo" and "Maybe: Mashiko" under her flight with no names; the day screen says this) */}
         {rows.length > 0 && (() => {
@@ -1132,7 +1152,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                 <li><button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button></li>
               )}
               {r.guide
-              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} marks onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} />
+              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} marks onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} photoN={photoNOf(r.guide)} photoSoon={photoSoonOf(r.guide)} />
               : r.bits ? (
                 <li key={r.key}>
                   <button onClick={() => openDay(today)} className="w-full text-left py-2.5 min-h-[44px] text-[13px] text-[#514636] leading-snug">

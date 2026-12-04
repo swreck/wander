@@ -26,12 +26,12 @@ export default function InviteSheet({ name, tripName, url, isMe, note, onClose }
 
   const message = isMe
     ? `My Wander link for ${tripName}. Open it on the new phone.`
-    : `Hi ${name} — here's your link to ${tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
+    : `Hi ${name}, here's your link to ${tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(`${message}\n${url}`);
-      setStatus(`Copied — paste it into a message to ${isMe ? "yourself" : name}.`);
+      setStatus(`Copied. Paste it into a message to ${isMe ? "yourself" : name}.`);
     } catch {
       setStatus("This phone didn't let Wander copy. Show the code instead, or try again.");
     }

@@ -26,7 +26,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 const P = await import("../../frontend/src/lib/planTrip.ts");
 const G = await import("../../frontend/src/lib/guideDisplay.ts");
 const { sectionsFor } = await import("../../frontend/src/lib/helpSections.ts");
-const { dayText } = await import("../../frontend/src/components/SendOut.tsx");
+const { dayText, sleepNames } = await import("../../frontend/src/components/SendOut.tsx");
 
 beforeEach(() => { store.clear(); storageBroken = false; P.forgetPlanTripsInMemory(); });
 
@@ -365,14 +365,30 @@ describe("D8 the day sent as text", () => {
     expect(text).toMatch(/— from the plan for the trip$/);
     expect(text.match(/\b(guide|sheet|spreadsheet|tab|tabs|cell|cells)\b|her itinerary|rail sheet/i)?.[0] ?? null).toBeNull();
   });
-  it("a Japan day is what it was", () => {
+  it("a Japan day, word for word (its first line has no dash: Batch 138)", () => {
     const text = dayText({ ...args, fromPlan: false });
-    expect(text).toBe("Thursday, December 17 — City A\n\n12:00 PM  Lunch at Place A\n2:00 PM  Cycle the old town\n\nSleeping at: Stay A Hotel\n\n— from Larisa's plan for the trip");
+    expect(text).toBe("Thursday, December 17: City A\n\n12:00 PM  Lunch at Place A\n2:00 PM  Cycle the old town\n\nSleeping at: Stay A Hotel\n\n— from Larisa's plan for the trip");
   });
   it("with no option it asks the phone about the open trip", () => {
     store.set("wander:last-trip-id", "trip-p");
     expect(dayText(args)).toMatch(/— from Larisa's plan for the trip$/);
     P.notePlanTrip("trip-p", true, []);
     expect(dayText(args)).toMatch(/— from the plan for the trip$/);
+  });
+  // (Batch 138: one hotel two families booked is named once, and a tentative booking says whose only when it can)
+  const st = (name: string, tentative: boolean, who: string | null) => ({ stay: { name, tentative }, who });
+  it("a hotel booked twice is named once", () => {
+    expect(sleepNames([st("Stay A Hotel", false, "Family A"), st("stay a  hotel ", false, "Family B")])).toEqual(["Stay A Hotel"]);
+    expect(sleepNames([st("Stay A Hotel", false, null), st("Stay B Inn", false, null)])).toEqual(["Stay A Hotel", "Stay B Inn"]);
+  });
+  it("every booking tentative: '(tentative)'; only some: whose", () => {
+    expect(sleepNames([st("Stay A Hotel", true, "Family A"), st("Stay A Hotel", true, "Family B")])).toEqual(["Stay A Hotel (tentative)"]);
+    expect(sleepNames([st("Stay A Hotel", false, "Family A"), st("Stay A Hotel", true, "P, Q, R & S")])).toEqual(["Stay A Hotel (tentative for P, Q, R & S)"]);
+    expect(sleepNames([st("Stay A Hotel", false, "A"), st("Stay A Hotel", true, "B"), st("Stay A Hotel", true, "C")])).toEqual(["Stay A Hotel (tentative for B and C)"]);
+    expect(sleepNames([st("Stay A Hotel", false, "A"), st("Stay A Hotel", true, "B"), st("Stay A Hotel", true, "C"), st("Stay A Hotel", true, "D")])).toEqual(["Stay A Hotel (tentative for B, C and D)"]);
+  });
+  it("a tentative booking with no names is never pinned on the one that has them", () => {
+    expect(sleepNames([st("Stay A Hotel", false, "A"), st("Stay A Hotel", true, null)])).toEqual(["Stay A Hotel (one booking tentative)"]);
+    expect(sleepNames([st("Stay A Hotel", false, "A"), st("Stay A Hotel", true, "B"), st("Stay A Hotel", true, null)])).toEqual(["Stay A Hotel (some bookings tentative)"]);
   });
 });

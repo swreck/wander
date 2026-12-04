@@ -232,7 +232,7 @@ describe("C11 words with the marker never leave the phone", () => {
     expect(await tellGroup("Ken", "The market", null, "City A")).toBeNull();
     expect(share).toHaveBeenCalledTimes(2);
     nav({ share: undefined, clipboard: { writeText: write } });
-    expect(await tellGroup("Ken", "The market", null, "City A")).toBe("Copied — paste it into your group text.");
+    expect(await tellGroup("Ken", "The market", null, "City A")).toBe("Copied. Paste it into your group text.");
     expect(await sendToGuideOwner("Larisa", "A plan")).toMatch(/^Copied/);
     expect(write).toHaveBeenCalledTimes(2);
   });

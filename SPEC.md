@@ -1492,7 +1492,8 @@ Home is the trip at a glance, with today first. From the top:
 - **The calendar**: every day of the trip in its city's colour with a small map (hidden when Google's maps can't be
   reached), a "B" beside the date on a Backroads day ("B · with Backroads" under it), today ringed. Every day is one
   tap. It stays after the trip, and once the trip's last day is past each square takes its city's colour strongly over
-  the small map (Nov 15: at a quarter over Google's grey streets every day read washed out).
+  the small map (Nov 15: at a quarter over Google's grey streets every day read washed out). A square whose day a
+  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026).
 - **The whole trip on one page** and **Your Guide, tab by tab**, with Find a word (§4.6).
 - **Recent activity**: what people did in Wander (maybes, shared notes, picks, plans added). One person's quick changes
   of mind on one line within half an hour merge into the latest. Something added and taken back is left out (History
@@ -1928,7 +1929,8 @@ With no signal the notes this phone has saved are shown. A note whose author tid
 her times and whose each line is, her Itinerary line, the booked trains, where they sleep, and "— from Larisa's plan for
 the trip". No confirmation numbers. A time her tabs dispute goes out marked "her tabs differ on this; check before
 relying on it". A time on another clock goes with its clock. **Send ›** on a booked meal, check-in or tour sends its
-name, day, time, address and confirmation, for a concierge.
+name, day, time, address and confirmation, for a concierge. A hotel two families booked is named once under where they
+sleep (Dec 3 2026). Where the phone copies instead of sharing, the screen says "Copied. Paste it into a message."
 
 ### 3.7 Play the day
 
@@ -2282,6 +2284,29 @@ built from a plan has its own checked notes (§25.2).
 **The Safety tips note** (Home, for Larisa, Andy and Julie; Oct 13): Ken got an alert pointing him to Safety tips, the
 free warning app from Japan's Tourism Agency; he installed it, "and you're with him". "Here's how" shows three steps and
 an App Store button; "Got it" puts it away for good on every phone. Ken: "Messages should be gentle".
+
+### 6.8 The weather in Home's calendar (Dec 3 2026)
+
+Ken, choosing among three pictures: "Weather: a (your pick). And you are correct the icons needed more contrast."
+
+- **What a square shows**: a small drawn sky (sun, part cloud, cloud, fog, rain, snow or storm) and the day's high, on a
+  white pill at the square's foot. The sky is drawn in grey, amber and blue: an emoji cloud is near white on that pill.
+  A screen reader hears it after the day's name: "Tuesday, December 15, Hanoi, drizzle, high 67°F, an early outlook".
+- **Which days**: today and the 14 days after it, as far as the day screen's forecast reaches. A day gone by has none.
+  A day past the reach has none until the reach arrives. A day lived away from its town (a flight day that starts at
+  home) has none, as its own screen has none.
+- **The same forecast as the day's screen**: the place you sleep that night (§6.2), read from Wander's server in one
+  ask for the whole trip (`GET /api/weather/trip/:tripId/days`, for the trip's own people). Each day's answer becomes
+  the phone's copy for that day (§6.5), so a day opened from the calendar draws its weather at once and the square and
+  the screen never differ.
+- **Nothing moves when it arrives**: on a trip with a day inside the reach, every square's date and town sit 8 pt
+  higher from the first drawing, decided by the dates alone.
+- **When the forecast can't be had**: Wander's answer is laid over the phone's copies, so a day Wander couldn't read
+  this time keeps the forecast its day's screen still shows. With no signal the phone's copies stay. An answer with no
+  day in it is asked again after two minutes; any other answer stands for thirty.
+- **An early outlook** (a day more than a week off) shows its high like any other square. The day's screen says
+  "Early outlook", and so does the screen reader.
+- A Guide trip whose days are all past asks for nothing.
 
 ---
 
@@ -2744,7 +2769,9 @@ original.
 The days lived, city by city, each city under its photo (Oct 15). Each day has Scout's summary of Larisa's plan, her
 stops with their photos (or her plan's lines in her words, or her Itinerary's lines with their times), the travelers'
 own words from Notes exactly, and **Play the day** / **Open the day**. It is headed "The story so far" during the trip
-and "The story of the trip" after it. No AI writing.
+and "The story of the trip" after it. No AI writing. On a trip built from a plan (§22), which has no lines of her
+plan, a day shows each of its places once in the day's order, named in the plan's own words, with the photo its day's
+screen shows (Dec 3 2026). Only places Wander has already looked at appear; the story looks nothing up.
 
 Photos: shared photos lead their day (§3.8), whole over a soft blur of themselves so a tall photo keeps its shape; your
 own private ones show to you, marked "just you". Its full-screen viewer follows the live photos, so Delete and "Keep it
@@ -2864,7 +2891,9 @@ The 日 card: Japanese phrases to say, and characters to find.
   convenient but subtle way to have phrase button always available". Since Oct 16 the word "Phrases" sits under it,
   and it's the one way in (Ken: "Why are phrases now in the upper left and bottom right?"; Next's labelled header copy
   is gone). Since Nov 25 it is an item like the bar's others, the same width and label size, its letter in a small
-  outlined tile (§1.4). It closes on Back, Close, a tap on the page, or a change of screen.
+  outlined tile (§1.4). It closes on Back, Close, a tap on the page, or a change of screen. On a phone the sheet is the
+  screen's whole width, as Scout's is (Dec 3 2026; Ken: "Phrases card: yes on your recommendation"). At 360 pt it was
+  narrower than the bar beneath it, whose ends showed at its corners. On a wider screen it stays a column of 448 pt.
 - **Each line leads with its English title**, then the Japanese in romaji and how to say it: "Hello", then "Konnichiwa
   (Koh-nee-chee-wah)". Ken (Oct 14): "all phrases titles should be English to find what is needed".
 - **Characters to find on a device.** Ken (Oct 14): "Language list should generally not use kanji. But in this case (and
@@ -3257,6 +3286,17 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   (§3.8). Until Oct 15 every photo in Wander came from Google or the city.
 - **Photos sent to Scout** are read and never kept (§7.6), unless someone asks Scout to keep one for the day (§3.8) or
   as a paper (§9.6).
+- **A photo beside each place on Home, on a trip built from a plan** (Dec 3 2026). Ken: "I expected more images, even
+  if thumbnails. I thought your goal was a thumbnail photo by each location or activity." Today's rows, Next, a
+  check-out, and your first day's rows before the trip each carry their place's checked photo, 40 pt square at the
+  row's right (Next keeps its wide photo). It is the photo the day's screen shows for that row: both ask by the same
+  words, so a place is looked at once, and two rows at one place get two different photos of it. A hotel's deadline
+  ("Free cancellation ends") carries that hotel's photo. A row about getting somewhere (a flight, a shuttle, a train)
+  names no place and has none. A place whose photos the check turned down has none: another restaurant's picture
+  beside "Dinner" would be untrue. While a place the phone knows nothing of is being asked for, its row keeps the
+  photo's room, so the row's words don't re-wrap when the photo comes; a row that turns out to have none gives the
+  room back. What the phone already keeps is drawn in the first frame; a place it doesn't know
+  yet is asked of Wander once.
 
 ---
 
@@ -3494,7 +3534,8 @@ what differs. Japan's trip reads exactly as it did.
   no booking yet: "please put tentative next to the name". The plan marks the stay `tentative`. A small amber
   "Tentative" tag follows the name on the night's card, the whole-trip page and Home's "Tonight" line (a screen
   reader hears "name, Tentative"); that stay's check-in and check-out lines end "(tentative)", and so does its name in the
-  text "Send this day" sends. The hotel's name is never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
+  text "Send this day" sends. When two families booked the hotel and only one booking is tentative, the sent text
+  says whose: "(tentative for …)" with that family's names (Dec 3 2026); when a tentative booking has no names, "(one booking tentative)" or "(some bookings tentative)". The hotel's name is never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
   plan and every one of these goes.
 - **Two families in one hotel are one place.** Their stays are kept apart, each with its own nights and people. A
   morning both leave reads "Check out · X" once, never "X or X (the plan lists both)". One family's free

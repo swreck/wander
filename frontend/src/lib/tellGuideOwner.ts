@@ -25,7 +25,7 @@ export async function sendToGuideOwner(owner: string, text: string): Promise<str
   }
   try {
     await navigator.clipboard.writeText(text);
-    return `Copied — paste it into a message to ${owner}.`;
+    return `Copied. Paste it into a message to ${owner}.`;
   } catch {
     return "This phone didn't let Wander copy the message.";
   }
@@ -35,7 +35,7 @@ const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en
 
 /** The message for a plan added in Wander: "Larisa — Ken & Andy: Musée Tomo at 3 PM, Fri, Oct 16 (added in Wander)." */
 export function planMessage(owner: string, plan: { text: string; date: string; time?: string | null; addedBy: string }, me: string | null) {
-  // Reads like a person wrote it: "Hi Larisa — today around 2:30 PM: Musée Tomo with Andy. …"
+  // Reads like a person wrote it: "Hi Larisa, today around 2:30 PM: Musée Tomo with Andy. …"
   const d = new Date();
   const todayYmd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const t = new Date(d.getTime() + 86400000);
@@ -43,7 +43,7 @@ export function planMessage(owner: string, plan: { text: string; date: string; t
   const dayWords = plan.date === todayYmd ? "today" : plan.date === tomorrowYmd ? "tomorrow" : `on ${day(plan.date)}`;
   const when = `${dayWords}${plan.time ? ` around ${clockWords(plan.time)}` : ""}`;
   const who = me && plan.addedBy === me ? "" : ` (${plan.addedBy} put it in)`;
-  return `Hi ${owner} — ${when}: ${plan.text}${who}. It's in Wander for everyone; your Guide is just as you left it.`;
+  return `Hi ${owner}, ${when}: ${plan.text}${who}. It's in Wander for everyone; your Guide is just as you left it.`;
 }
 
 function clockWords(t: string) {
