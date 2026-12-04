@@ -147,7 +147,9 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
       style={{ bottom: "calc(100% + 8px - var(--bar-top, 0px))", background: NOW_MAROON, boxShadow: "0 6px 18px rgba(58, 49, 40, 0.28), 0 1px 3px rgba(58, 49, 40, 0.18)" }}
     >
       <span className="min-w-0 line-clamp-2 text-left">{words}</span>
-      <span aria-hidden className="shrink-0">{above === "up" ? "↑" : "↓"}</span>
+      {/* (the way to the line, in its own small circle: beside a line's own "→" — "Prince Hotel East → Nagano Station ↑" —
+          two bare arrows read as one sentence; a third fresh look, Dec 4) */}
+      <span aria-hidden className="shrink-0 w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-[14px] leading-none">{above === "up" ? "↑" : "↓"}</span>
     </button>
   );
 }
