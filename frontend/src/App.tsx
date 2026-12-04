@@ -26,6 +26,7 @@ import JoinPage from "./pages/JoinPage";
 import CityBoard from "./pages/CityBoard";
 import TripStoryPage from "./pages/TripStoryPage";
 import ChatBubble from "./components/ChatBubble";
+import NormalSize from "./components/NormalSize";
 import InterestOverlay from "./components/InterestOverlay";
 import { ToastProvider } from "./contexts/ToastContext";
 import { useToast } from "./contexts/ToastContext";
@@ -354,6 +355,8 @@ export default function App() {
             <CaptureProvider>
               {/* Before the routes, so it saves the old screen's spot before the new screen replaces it */}
               <ScrollKeeper />
+              {/* A screen opens at normal size after a pinch on the one before (Ken, Dec 3 2026) */}
+              <NormalSize />
               <AppRoutes />
               {/* Nothing covers the trip uninvited. The daily greeting, next-up overlay, new-member
                   interest picker and evening check-in are no longer mounted (code kept): they covered
