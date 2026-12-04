@@ -31,7 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
-  doneThrough, todayInOrder, planTailIndex,
+  doneThrough, todayInOrder, planTailIndex, stayPhone,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -260,7 +260,7 @@ function ItemPhoto({ tripId, cityId, query, line, title, time, momentKey }: { tr
   return (
     <>
       <MomentPhoto hit={hit} title={title} onOpen={() => { if (day && momentKey && day.rowPhoto(momentKey)) day.open(momentKey); else setOpen(true); }} />
-      <AboutPlaceButton id={hit.id} title={title} />
+      <AboutPlaceButton id={hit.id} title={title} hit={hit} />
       {open && <PlaceGallery hit={hit} title={title} time={time} map={null} onClose={() => setOpen(false)} />}
     </>
   );
@@ -287,7 +287,7 @@ function StayTop({ tripId, cityId, query, line, name, thumb, children }: { tripI
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0">
           {children}
-          <AboutPlaceButton id={hit.id} title={name} />
+          <AboutPlaceButton id={hit.id} title={name} hit={hit} />
         </div>
         {showThumb && (
           <button type="button" data-night-photo aria-label={`Photos of ${name}`} onClick={() => setOpen(true)}
@@ -936,7 +936,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
                 )}
                 {/* (Ken, Oct 27: "another quick-access button… a summary description of the place" — after the line's own
                     words, who it's for and her warnings: under the photos it split them from the line; design review) */}
-                {hit ? <AboutPlaceButton id={hit.id} title={b.title} />
+                {hit ? <AboutPlaceButton id={hit.id} title={b.title} hit={hit} />
                   : aboutKeys.has(lineKey(b.title)) ? <AboutPlaceButton id={lineKey(b.title)} title={b.title} /> : null}
                 {/* Walk, Train or Taxi there, as on Next (Ken, Oct 27: "the variation is just confusing") — or the picked
                     choice's place, once the group has picked one */}
@@ -1030,6 +1030,8 @@ import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDa
 import DayForecast from "../components/DayForecast";
 import { backWord } from "../lib/cameFrom";
 import GuideText from "../components/GuideText";
+import CityGallery, { tapHasItsOwnJob } from "../components/CityGallery";
+import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
 import { markOf } from "../lib/lineMarks";
@@ -1126,7 +1128,7 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
   if (!id && !beside) return null;
   return (
     <div className="mt-3">
-      {id && <AboutPlaceButton id={id} title={block.title} dark={dark} inRow />}
+      {id && <AboutPlaceButton id={id} title={block.title} dark={dark} inRow hit={h} />}
       {beside}
     </div>
   );
@@ -1645,6 +1647,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // The city's photo behind the city band, a city in the trip's country only ("Wander in pictures", idea 1; Oct 15)
   const bandCity = trip?.cities.find((c) => c.id === (day?.cityId || night.stays[0]?.stay.cityId));
   const bandPhoto = useCityBandPhoto(bandCity?.id, !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id)));
+  // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
+  // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
+  const [bandFull, setBandFull] = useState(false);
   const route = fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
   const isToday = date === today;
   const hasPrev = !!first && date > first;
@@ -2383,7 +2388,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         const cityId = day?.cityId || night.stays[0]?.stay.cityId || "";
         const pastel = trip ? getCityPastel(trip.cities, cityId) : "#F2ECDE";
         return (
-          <div className="relative overflow-hidden pt-5 pb-4" style={{ backgroundColor: pastel, borderBottom: `3px solid ${cityAccent(pastel)}` }}>
+          <div data-day-band className={`relative overflow-hidden pt-5 pb-4${bandPhoto?.src && bandCity ? " cursor-pointer" : ""}`} style={{ backgroundColor: pastel, borderBottom: `3px solid ${cityAccent(pastel)}` }}
+            onClick={bandPhoto?.src && bandCity ? (e) => { if (!tapHasItsOwnJob(e)) setBandFull(true); } : undefined}>
+            {bandFull && bandPhoto?.src && bandCity && data && (
+              <CityGallery city={bandCity} photo={bandPhoto} places={() => cityGalleryStops(data, me, bandCity.id)} onClose={() => setBandFull(false)} />
+            )}
+            {bandPhoto?.src && bandCity && <button type="button" className="sr-only" onClick={(e) => { e.stopPropagation(); setBandFull(true); }}>See {bandCity.name} full screen</button>}
             {/* The city's photo behind the band, once it's ready — the band keeps its height, so nothing below moves
                 (Ken, Oct 15: pictures lead, the day's facts stay where they are; "the look was beautiful") */}
             {bandPhoto?.src && (
@@ -3417,6 +3427,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
                                 {s.address && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]"><KeepPostal text={s.address} /></p>}
+                                {/* (the hotel's own number, a tap to call it, on every night there: the plan has it once, on the
+                                    check-in line, which only the first day shows; Dec 3 2026) */}
+                                {(() => { const phone = dayItems.some((x) => x.sourceRef === `plan:stay:${s.planKey}:in`) ? null : stayPhone(s, items);
+                                  return phone ? <GuideText text={`Call the hotel: ${phone}`} className="text-sm text-[#514636] mt-1" /> : null; })()}
                                 <GetThere href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} name={s.name} mapOnly={!!notThere} />
                               </>}
                         </li>

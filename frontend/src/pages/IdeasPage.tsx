@@ -24,6 +24,7 @@ import { isPlanTrip } from "../lib/planTrip";
 import { planMaybeCities } from "../lib/planScreens";
 import { SampleRow } from "../components/SampleTag";
 import CityPhotoBand from "../components/CityPhotoBand";
+import { cityGalleryStops } from "../lib/cityGallery";
 
 interface Note { id: string; experienceId: string; content: string; visibility?: string; traveler: { displayName: string }; createdAt: string; _pending?: boolean }
 interface DayChoice { id: string; date: string; text: string; experienceId: string | null; addedBy: string }
@@ -420,7 +421,7 @@ export default function IdeasPage() {
       <main className="px-4 pt-3 max-w-xl mx-auto">
         {/* the chosen city as it looks, above its list; no name on it (the heading already says it) */}
         {city && guide && (
-          <CityPhotoBand key={city.id} plain photoOnly className="mb-3" height={88} noName city={city} cities={guide.trip.cities} planTrip={isPlanTrip()} />
+          <CityPhotoBand key={city.id} plain photoOnly className="mb-3" height={88} noName city={city} cities={guide.trip.cities} planTrip={isPlanTrip()} places={() => cityGalleryStops(guide, user?.displayName, city.id)} />
         )}
         {fromCopy && (
           <p className="mb-3 text-sm text-[#6b5d4a] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2" role="status">

@@ -21,6 +21,9 @@ import { useAuth } from "../contexts/AuthContext";
 import { voiceFor, clock as clock12 } from "../lib/guideDisplay";
 import { photosOf, PHOTOS_CHANGED, useShowable, type TripPhoto } from "../lib/tripPhotos";
 import { PhotoViewer } from "../components/DayPhotos";
+import PlaceGallery, { type GalleryStop } from "../components/PlaceGallery";
+import CityGallery from "../components/CityGallery";
+import { cityGalleryStops } from "../lib/cityGallery";
 import { tripCountryOf, cityInTrip } from "../lib/cityColors";
 import { isPlanTrip } from "../lib/planTrip";
 
@@ -37,11 +40,17 @@ type StoryDay = { date: string; cityId: string | null; summary: string | null; s
   itinerary: string[] };
 
 /** A city's days, under its own photo (the one behind its day band) */
-function CitySection({ name, cityId, days, children }: { name: string; cityId: string | null; days: number; children: React.ReactNode }) {
+function CitySection({ name, cityId, days, children, places }: { name: string; cityId: string | null; days: number; children: React.ReactNode;
+  /** the places planned in this city that the phone already holds: a swipe on from its photo, full screen (Dec 3 2026) */
+  places?: () => GalleryStop[] }) {
   const photo = useCityBandPhoto(cityId, !!cityId);
+  const [full, setFull] = useState(false);
+  const opens = !!photo?.src && !!cityId;
   return (
     <section className="mb-10">
-      <div className="relative overflow-hidden rounded-2xl h-[132px] mb-4 bg-[#e9e0d2]">
+      {full && opens && <CityGallery city={{ id: cityId!, name }} photo={photo!} places={places} onClose={() => setFull(false)} />}
+      <div data-story-cover className={`relative overflow-hidden rounded-2xl h-[132px] mb-4 bg-[#e9e0d2]${opens ? " cursor-pointer" : ""}`} onClick={opens ? () => setFull(true) : undefined}>
+        {opens && <button type="button" className="sr-only" onClick={(e) => { e.stopPropagation(); setFull(true); }}>See {name} full screen</button>}
         {photo?.src && <img src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
         <div className="absolute inset-0" style={{ background: photo?.src ? "linear-gradient(180deg, rgba(24,16,8,.15) 0%, rgba(24,16,8,.65) 100%)" : "none" }} />
         <div className={`absolute left-4 bottom-3 ${photo?.src ? "text-white [text-shadow:0_1px_4px_rgba(0,0,0,.5)]" : "text-[#3a3128]"}`}>
@@ -68,6 +77,8 @@ export default function TripStoryPage() {
   const [listedPhotos, setPhotos] = useState<TripPhoto[]>([]);
   const photos = useShowable(listedPhotos);
   const [viewing, setViewing] = useState<{ date: string; at: number } | null>(null);
+  // a day's strip of place photos, tapped: those places full screen, opening on the one tapped (Dec 3 2026)
+  const [strip, setStrip] = useState<{ date: string; at: number } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -173,7 +184,7 @@ export default function TripStoryPage() {
           <p className="text-center text-sm text-[#6b5d4a] py-12">{story.first ? `The story starts on ${longDay(story.first)}.` : "The story starts with the trip's first day."}</p>
         )}
         {story.sections.map((sec, si) => (
-          <CitySection key={`${sec.cityId}-${si}`} name={sec.name} cityId={sec.cityId} days={sec.days.length}>
+          <CitySection key={`${sec.cityId}-${si}`} name={sec.name} cityId={sec.cityId} days={sec.days.length} places={sec.cityId ? () => cityGalleryStops(data, myName, sec.cityId!) : undefined}>
             {sec.days.map((d) => (
               <article key={d.date} className="mb-6 pl-4 border-l-2 border-[#e0d8cc]">
                 <h3 className="text-[15px] font-medium text-[#3a3128]">{longDay(d.date)}</h3>
@@ -208,11 +219,11 @@ export default function TripStoryPage() {
                 {d.summary && <p className="text-[15px] leading-relaxed text-[#3a3128] mt-1">{v.say(d.summary)}</p>}
                 {d.stops.length > 0 && (
                   <div className="flex gap-2.5 overflow-x-auto mt-3 pb-1 -mr-4 pr-4">
-                    {d.stops.map((s) => (
-                      <figure key={s.id} className="shrink-0 w-[132px]">
+                    {d.stops.map((s, k) => (
+                      <button key={s.id} type="button" data-story-stop onClick={() => setStrip({ date: d.date, at: k })} aria-label={`Photos of ${s.title}`} className="shrink-0 w-[132px] text-left">
                         <img src={placePhotoUrl(s.hit!, 0, true)} alt="" loading="lazy" className="w-[132px] h-[96px] rounded-lg object-cover bg-[#efe8dc]" />
-                        <figcaption className="text-[12px] text-[#514636] mt-1 leading-snug line-clamp-2">{s.title}</figcaption>
-                      </figure>
+                        <span className="block text-[12px] text-[#514636] mt-1 leading-snug line-clamp-2">{s.title}</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -224,7 +235,7 @@ export default function TripStoryPage() {
                   : <p className="text-[14px] text-[#6b5d4a] mt-1">{v.plan ? "Nothing detailed in the plan for this day yet." : `A day without a detailed plan in ${v.herGuide}.`}</p>)}
                 {d.notes.map((n) => (
                   <blockquote key={n.id} className="mt-3 rounded-xl bg-white border border-[#e0d8cc] px-3.5 py-2.5">
-                    <p className="text-[15px] text-[#3a3128] whitespace-pre-line">{n.text}</p>
+                    <p className="text-[15px] text-[#3a3128] whitespace-pre-line [overflow-wrap:anywhere]">{n.text}</p>
                     {/* (your own private note says so — user-julie2, Oct 16: "Did my private note just go into everyone's
                         story?" It shows only in yours, as your private photos do) */}
                     <footer className="text-xs text-[#6b5d4a] mt-1">{n.mine || n.travelerId === me ? ((n as { visibility?: string }).visibility === "trip" ? "You" : "You · just you") : n.authorName} ·{new Date(n.createdAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Tokyo" })}</footer>
@@ -241,6 +252,10 @@ export default function TripStoryPage() {
         {story.over && <LearningPrompt tripId={data.trip.id} />}
       </main>
       {viewing && <PhotoViewer photos={photos.filter((x) => x.dayDate === viewing.date)} start={viewing.at} onClose={() => setViewing(null)} />}
+      {(() => {
+        const stops: GalleryStop[] = strip ? (story.days.find((d) => d.date === strip.date)?.stops || []).map((s) => ({ hit: s.hit!, title: s.title, time: longDay(strip.date), map: null })) : [];
+        return strip && stops.length > 0 ? <PlaceGallery stops={stops} startStop={strip.at} hit={stops[0].hit} title={stops[0].title} time={null} map={null} onClose={() => setStrip(null)} /> : null;
+      })()}
     </div>
   );
 }

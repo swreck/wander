@@ -905,6 +905,14 @@ export function isPlanningNote(i: GuideItem) {
   return i.kind === "note" && /\b(budget|placeholder|amount|cost|price|paid|deposit|lose 1 day|nites)\b/i.test(`${i.title} ${i.detail || ""}`);
 }
 
+/** The hotel's phone for a night's card, as the plan wrote it once on that stay's own check-in line ("Phone: +84…").
+ *  Null for a stay the plan did not write, or whose check-in line has none: never another stay's (Dec 3 2026). */
+export function stayPhone(stay: Stay, items: GuideItem[]): string | null {
+  if (!stay.planKey) return null;
+  const row = items.find((i) => i.sourceRef === `plan:stay:${stay.planKey}:in`);
+  return row?.detail?.match(/^Phone: (.+)$/m)?.[1].trim() || null;
+}
+
 /** Hotels whose last night was the night before this date: one for each hotel. Two parties leaving the same hotel are
  *  one place, never "both" (Dec 3 2026: a second stay at one hotel read "Check out · X or X (the plan lists both)"). */
 export function leavingOn(stays: Stay[], date: string) {

@@ -2,6 +2,37 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, at home) — The map and the city's photo open full screen, and six more pictures do something
+
+Ken: "A tap on the map should let it go full screen with an appropriate icon on that screen to go back to normal
+size", and of the city's photo: "one should be able to either swipe across it to see others, or tap on it to make it
+go full screen again with a button to go back", then "find 4 to 6 other places".
+- **Home's map**: a tap on the map, away from a marker, opens it the size of the screen with a "Done" button. It is
+  the same map in a larger box, so Google is asked for nothing more. One finger moves it; Done, Back and Escape put it
+  back at the size and view it had (components/HomeTripMap.tsx).
+- **A city's photo** on Home, a day's top, the whole trip page, Maybes and the story: a tap opens it full screen and
+  a swipe goes through the places planned in that city, each once, in trip order. Only photos the phone already holds
+  are in it, so opening costs nothing (lib/cityGallery.ts, components/CityGallery.tsx, CityPhotoBand.tsx).
+- **Home's photo beside what's next** opens that place's photos (components/TripGlance.tsx).
+- **The story**: each stop's picture opens that day's photos at that stop (pages/TripStoryPage.tsx).
+- **A receipt** in Budget opens in the pinch-zoom viewer her pictures use, on both Budget pages (pages/MoneyPage.tsx).
+- **"About this place"** has the place's photo across its top; a tap opens the rest (components/PlaceAbout.tsx).
+- The hotel's photo on the night's card was already there (Dec 2).
+Also, from the night review's list:
+- **Call the hotel**: on a plan trip the night's card gives the hotel's phone and a tap dials it (lib/guideDisplay.ts,
+  `stayPhone`; pages/DayPage.tsx). The plan now holds an address and phone for five more stays, each read from the
+  hotel's own page.
+- **Home's Today card**: a tap on a deadline or an "Open now" line opens its own line on its day.
+- Fixed, older than this batch: the story scrolled sideways when a note was one long link.
+Check: tests/stay-phone.test.ts written first (5 failed on the old code, 5 pass). Whole suite: 2528 pass, 16 fail: the
+15 known, and one place-about timing check that passes when its file runs alone (no backend code changed here). On
+the local copy as Ken and as Larisa at 393, 402 and 440: every picture above opened, swiped and closed by Done, Back
+and Escape with the page left as it was, nothing asked of Google on opening, no sideways scroll, no page error. The
+map was walked on Google's real map at the same sizes on both trips, a shared marker's chooser included. Not seen
+locally: a receipt on the December trip (the walk copy holds no payments; Japan's uses the same viewer). On a plan
+trip Home's rows and the story's days have no place photos yet, so those two taps work on a sheet trip only.
+SPEC: §2.2, §2.3, §9.8, §16, §24.6.
+
 ## 2026-12-03 (Thursday, at home) — A tentative stay says so beside the hotel's name
 
 Ken, on a family's nights that Larisa's sheet names with no booking yet: put them "in the same hotel as us for those

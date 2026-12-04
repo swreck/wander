@@ -30,6 +30,8 @@ import TodayWeather from "./TodayWeather";
 import { cityInTrip } from "../lib/cityColors";
 import { KIND_MARK, markOf } from "../lib/lineMarks";
 import CityPhotoBand from "./CityPhotoBand";
+import PlaceGallery from "./PlaceGallery";
+import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
 import { crossingFrom } from "../lib/phraseCountries";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
@@ -113,6 +115,8 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   /** The whole Guide and the trip's zone: a landing then says where its flight stands, by the schedule */
   all?: GuideItem[]; tz?: string;
 }) {
+  // Next's photo, tapped: that place's photos, full screen (Dec 3 2026). Above the early return below, as a hook must be.
+  const [gallery, setGallery] = useState(false);
   const maybe = i.title.startsWith("Maybe:");
   const v = voiceFor(me);
   const flightNow = all && tz ? landingStatus(i, all, tz) : null;
@@ -192,10 +196,11 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
   );
   const pic = photo ? (next
     // (Next: the photo fills the right of its box, fading into it — the box keeps its height, nothing below moves)
-    ? <span aria-hidden className="absolute inset-y-0 right-0 w-[36%] overflow-hidden rounded-r-lg">
-        <img src={placePhotoUrl(photo, 0, true)} alt="" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-        <span className="absolute inset-0 bg-gradient-to-r from-[#f6f1e8] via-[#f6f1e8]/30 to-transparent" />
-      </span>
+    // (a button of its own beside the row's: the row opens the day, the photo opens the place's photos; Dec 3 2026)
+    ? <button type="button" data-next-photo aria-label={`Photos of ${photo.name || itemTitle(i, stays, date)}`} onClick={() => setGallery(true)} className="absolute inset-y-0 right-0 w-[36%] overflow-hidden rounded-r-lg">
+        <img src={placePhotoUrl(photo, 0, true)} alt="" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.display = "none"; }} />
+        <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#f6f1e8] via-[#f6f1e8]/30 to-transparent" />
+      </button>
     // (40 pt, over the row's own padding — a one-line row keeps its height as the photo comes: 0.124 layout shift at
     // 44 pt with no overlap; Oct 16)
     : <span aria-hidden className={`w-10 h-10 ${marks ? "-my-2" : "-my-1"} shrink-0 self-start rounded-md overflow-hidden bg-[#efe8dc]`}>
@@ -203,7 +208,8 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
       </span>) : null;
   // Every line opens its day, at that line (tapping "Hassun" on Home did nothing)
   return onOpen
-    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 ${marks ? "py-2.5" : "py-1.5"} min-h-[44px] ${photo && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}</li>
+    ? <li><button onClick={onOpen} className={`w-full text-left flex gap-3 ${marks ? "py-2.5" : "py-1.5"} min-h-[44px] ${photo && next ? "pr-[34%]" : ""}`}>{body}{!next && pic}</button>{next && pic}
+        {gallery && photo && createPortal(<PlaceGallery hit={photo} title={itemTitle(i, stays, date)} time={i.time ? timeLabel(i, day) || null : null} map={null} onClose={() => setGallery(false)} />, document.body)}</li>
     : <li className={`flex gap-3 ${marks ? "py-2.5" : "py-1.5"}`}>{body}{!next && pic}</li>;
 }
 
@@ -294,20 +300,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // (a trip through several zones: "today" is the date where the plan has you — lib/guideDisplay travelerToday)
   // Today's lines of her plan with their places' checked photos — found as the day's screen finds them (its Maps search,
   // tonight's hotel, her Itinerary heading, the day's bookings), so each line shows the same photo on both (Oct 16)
-  const linePlaces = useMemo(() => {
-    if (!data) return { blocks: [] as GuideItem[], cityId: null as string | null, ctx: {} };
-    const tz = data.trip.timeZone || "Asia/Tokyo";
-    const dayItems = data.items.filter((i) => ymd(i.date) === today);
-    const blocks = dayItems.filter((i) => i.kind === "block").sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    const cityId = data.days.find((d) => ymd(d.date) === today)?.cityId ?? null;
-    const n = myNight(nightOf(today, data.stays, data.items, tz, true), me);
-    const cityName = (id?: string | null) => (id ? data.trip.cities.find((c) => c.id === id)?.name ?? null : null);
-    const hotel = n.stays.length === 1 ? stayMapsQuery(n.stays[0].stay, cityName(n.stays[0].stay.cityId), countryOfCity(data.trip.cities, n.stays[0].stay.cityId)) : null;
-    const dayWords = dayItems.filter((i) => !i.time && /itinerary/i.test(i.source) && (["plan", "tour", "note"].includes(i.kind) || /^(\w+\s)?day\s*\d+\s*-/i.test(i.title)) && !besideHotel(i)).map((o) => o.title).join(" ");
-    // (the day's own country, its city's — a Hanoi place is searched in Vietnam, not Japan)
-    const country = (dayIsElsewhere(data.days, today) ? countryOfDay(data.days, today) : data.trip.cities.find((c) => c.id === cityId)?.country) ?? null;
-    return { blocks, cityId, ctx: { hotel, dayWords, bookings: dayItems.filter((m) => m.kind === "meal"), country } };
-  }, [data, today, me]);
+  const linePlaces = useMemo(() => (data ? dayLinePlaces(data, me, today) : { blocks: [] as GuideItem[], cityId: null as string | null, ctx: {} }), [data, today, me]);
   const linePhoto = useLinePhotos(tripId, linePlaces.cityId, linePlaces.blocks, linePlaces.ctx);
   const photoOf = (i: GuideItem): PlaceHit | null => (i.kind === "block" ? linePhoto(i) : null);
   // Deadlines marked done in Wander by the person they're for (Oct 9) — Home stops listing them
@@ -607,7 +600,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     return (
       <section className={card}>
         {firstCity && cityInTrip(firstCity, data.trip.cities, isPlanTrip(tripId))
-          ? <CityPhotoBand city={firstCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)}>{beforeHeading}</CityPhotoBand>
+          ? <CityPhotoBand city={firstCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} places={() => cityGalleryStops(data, me, firstCity.id)}>{beforeHeading}</CityPhotoBand>
           : beforeHeading}
         {/* (to the day at your own first line — your flight — not its top, where the others' plans come first; journeys
             check, Oct 10: Julie's flight was the seventh card, below the fold) */}
@@ -921,7 +914,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     <section className={card}>
       <div>
         {todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
-          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={bandName}>{todayHeading}</CityPhotoBand>
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={bandName} places={() => cityGalleryStops(data, me, todayCity.id)}>{todayHeading}</CityPhotoBand>
           : todayHeading}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
         {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={() => openDay(today)} />, weatherSlot)}
@@ -1185,7 +1178,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               const opensAt = isOpening(i) ? openingAt(i, tz) : null;
               const openNow = !!opensAt && opensAt.getTime() <= Date.now();
               return (
-                <li key={i.id} className="flex gap-3 py-1.5">
+                <li key={i.id}><button type="button" data-today-deadline onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
+                  {/* (each opens its own line on its day, as the deadlines under the card do; Dec 3 2026) */}
                   {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
                       "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
                   <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open now" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
@@ -1200,7 +1194,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                       {!over && isFreeCancel(i) && <span className="block">{FREE_CANCEL_WORDS}</span>}
                     </span>
                   </span>
-                </li>
+                </button></li>
               );
             })}
           </ul>

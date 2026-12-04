@@ -8,7 +8,9 @@ import type { Hours } from "./placeHours";
 /** (hours: Google's, for the place her line means — lib/placeHours says when her time runs past them) */
 /** `ok` on a photo after the first: checked to show the place too — Play shows it as the moment's second photo */
 /** `id` on a photo: Wander's own address for it (Nov 16 2026) — the server finds Google's current copy of it */
-export type PlaceHit = { id: string; v?: number; name: string | null; photos: { id?: string; credit: string | null; ok?: boolean }[]; hours?: Hours | null };
+/** `src` on a photo: a picture this phone already has, shown as it is (a city's own photo leading its gallery, Dec 3 2026);
+ *  never kept, never from the server */
+export type PlaceHit = { id: string; v?: number; name: string | null; photos: { id?: string; credit: string | null; ok?: boolean; src?: string }[]; hours?: Hours | null };
 // (2: answers that carry when each was checked — the test runs' earlier copies are dropped; 3: with Google's hours;
 // 4: only checked photos, up to six — a phone's earlier copies listed six of Google's with two checked, Oct 17)
 const KEY = "wander:place-photos:4";
@@ -26,7 +28,7 @@ const write = (k: Kept) => {
 /** A stop's photo: small for the day's list, large full screen */
 // (by Wander's own id for the photo when the place has one — Nov 16 2026; a place not yet looked at under those rules, or
 // a copy this phone kept from before, by its place in the order, which the server still answers)
-export const placePhotoUrl = (hit: PlaceHit, n: number, small = false) => `/api/place-photos/${hit.id}/${hit.photos[n]?.id || n}?v=${hit.v || 0}${small ? "&size=small" : ""}`;
+export const placePhotoUrl = (hit: PlaceHit, n: number, small = false) => hit.photos[n]?.src || `/api/place-photos/${hit.id}/${hit.photos[n]?.id || n}?v=${hit.v || 0}${small ? "&size=small" : ""}`;
 
 /** A place as Wander has it now — asked after the first photo of a place not yet looked at has shown (Nov 16 2026: the
  *  place is looked at when that photo is opened, so this phone's copy had no photographer to credit). This phone's kept

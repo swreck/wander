@@ -10,6 +10,8 @@ import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
 import { aboutOf, aboutLines, keptAbout, lineKey, type About } from "../lib/placeAbout";
 import { isPlanTrip } from "../lib/planTrip";
+import PlaceGallery from "./PlaceGallery";
+import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
 
 /** The line's own piece, when Wander wrote one for a line with no Google place (Wednesday's studios): its key, or null */
 export function useLineAbout(title: string | null | undefined): string | null {
@@ -20,8 +22,13 @@ export function useLineAbout(title: string | null | undefined): string | null {
   return known.has(k) ? k : null;
 }
 
-function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose: () => void }) {
+function AboutSheet({ id, title, hit, onClose }: { id: string; title: string; hit?: PlaceHit | null; onClose: () => void }) {
   useBackToClose(true, onClose);
+  // the place's own photo across the top (the small one the day's list already drew, so nothing new is fetched); a tap
+  // opens them all, full screen (Dec 3 2026)
+  const [gallery, setGallery] = useState(false);
+  const [noPhoto, setNoPhoto] = useState(false);
+  const top = hit && hit.photos.length > 0 && !noPhoto ? hit : null;
   const [about, setAbout] = useState<About | null>(() => keptAbout(id));
   const [error, setError] = useState<string | null>(null);
   const [sources, setSources] = useState(false);
@@ -44,6 +51,15 @@ function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose
         <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[56px] text-right text-[15px] font-medium text-[#514636]">Done</button>
       </div>
       <div className="flex-1 overflow-y-auto px-5 pt-4" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 24px)" }}>
+        {top && (
+          <div className="max-w-xl mx-auto">
+            <button type="button" data-about-photo onClick={() => setGallery(true)} aria-label={`Photos of ${name}`} className="relative block -mx-5 -mt-4 mb-4 w-[calc(100%+2.5rem)] h-[200px] overflow-hidden bg-[#efe8dc]">
+              <img src={placePhotoUrl(top, 0, true)} alt="" className="absolute inset-0 w-full h-full object-cover" onError={() => setNoPhoto(true)} />
+              {top.photos[0]?.credit && <span className="absolute left-2 bottom-2 max-w-[62%] truncate text-[10px] leading-[14px] text-white bg-[rgba(24,16,8,.72)] rounded-full px-2 py-0.5">Photo: {top.photos[0].credit} · Google</span>}
+              {top.photos.length > 1 && <span className="absolute right-2 bottom-2 text-[12px] leading-[16px] text-white bg-[rgba(24,16,8,.72)] rounded-full px-2.5 py-1">{top.photos.length} photos ›</span>}
+            </button>
+          </div>
+        )}
         {!about && !error && (
           <div role="status" className="mt-10 text-center">
             <p className="text-[15px] text-[#514636]">Reading about it…</p>
@@ -85,13 +101,16 @@ function AboutSheet({ id, title, onClose }: { id: string; title: string; onClose
           </article>
         )}
       </div>
+      {gallery && top && <PlaceGallery hit={top} title={name} time={null} map={null} onClose={() => setGallery(false)} />}
     </div>,
     document.body,
   );
 }
 
 /** The button: amber, bold, beside the line's photos — "About this place" */
-export default function AboutPlaceButton({ id, title, dark = false, inRow = false }: { id: string; title: string; dark?: boolean; inRow?: boolean }) {
+export default function AboutPlaceButton({ id, title, dark = false, inRow = false, hit }: { id: string; title: string; dark?: boolean; inRow?: boolean;
+  /** the place's photos, when the line has them: its first across the top of what opens */
+  hit?: PlaceHit | null }) {
   const [open, setOpen] = useState(false);
   // (its own line, with room above and below — inline, Next's "Maps ↗" ran into it at another height (Ken, Oct 27
   // 8:54 AM), and the words under it sat 3 pt below (design review); in a row with Maps, the row gives the room)
@@ -104,7 +123,7 @@ export default function AboutPlaceButton({ id, title, dark = false, inRow = fals
         </svg>
         About this place
       </button>
-      {open && <AboutSheet id={id} title={title} onClose={() => setOpen(false)} />}
+      {open && <AboutSheet id={id} title={title} hit={hit} onClose={() => setOpen(false)} />}
     </div>
   );
 }

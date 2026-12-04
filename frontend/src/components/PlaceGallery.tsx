@@ -9,6 +9,10 @@
  * every stop's photos in the order of the day, one strip, the counter over all of them, and the caption always the
  * stop of the photo in view. It opens on `startStop`'s first photo; with `onPlay` it also offers "Play the day ›".
  * Without `stops` it is the one place's gallery, as it was.
+ *
+ * With `tour` (Dec 3 2026: a city's photo full screen, then one photo of each place planned there) the dots count every
+ * photo, since each stop has one; and only the photo in view is fetched until the first swipe, so opening it to look at
+ * the city's photo, which the phone already has, asks the server for nothing.
  */
 import { useEffect, useRef, useState } from "react";
 import useBackToClose from "../hooks/useBackToClose";
@@ -19,7 +23,10 @@ export type GalleryStop = { hit: PlaceHit; title: string; time: string | null; m
 /** A name with its accents, capitals and punctuation taken off, to tell whether two lines say the same name */
 const plainName = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || s.toLowerCase().trim(); // (a name in kana or kanji compares as written)
 
-export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, startPhoto = 0, onPlay }: {
+export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, startPhoto = 0, onPlay, tour = false }: {
+  /** with `stops`: one run of photos, a stop each (a city's gallery): the dots count them all, and the next photo is
+   *  fetched only once a swipe has begun */
+  tour?: boolean;
   hit: PlaceHit; title: string; time: string | null; map: string | null; start?: number; onClose: () => void;
   /** the day's stops in order, each with its photos: this is then the day's gallery (hit, title, time and map are unused) */
   stops?: GalleryStop[]; startStop?: number;
@@ -37,6 +44,7 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
     : start;
   const strip = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(startFrame);
+  const [swiped, setSwiped] = useState(!tour);
   const [failed, setFailed] = useState<Record<string, "gone" | "signal">>({});
   // (a photo whose first try dropped on the way is drawn once more — a fresh reviewer, Nov 16 2026: one photo of 80
   // stayed black on a connection that was up; only "needs signal" when that fails too)
@@ -75,11 +83,11 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
   const credit = frame ? stop.hit.photos[frame.n]?.credit : undefined;
   // (the photos of the stop in view still shown: one dot each, and what a screen reader hears; Dec 2 2026, Ken: "Tapping the
   // small photo enlarges it and automatically has a user interface indicating there are more photos like dots at the bottom")
-  const ofStop = shown.filter((f) => f.si === (frame?.si ?? 0));
+  const ofStop = tour ? shown : shown.filter((f) => f.si === (frame?.si ?? 0));
   const dotAt = Math.max(0, ofStop.indexOf(frame));
   if (none) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Photos of ${stop.hit.name || stop.title}`} data-day-gallery={stops ? "" : undefined} className="fixed inset-0 z-[310] bg-black flex flex-col"
+    <div role="dialog" aria-modal="true" aria-label={`Photos of ${stop.hit.name || stop.title}`} data-day-gallery={stops && !tour ? "" : undefined} data-city-gallery={tour ? "" : undefined} className="fixed inset-0 z-[310] bg-black flex flex-col"
       // (its own swipe down only: Play the day underneath doesn't hear it)
       onTouchStart={(e) => { e.stopPropagation(); downY.current = e.touches[0].clientY; }}
       onTouchEnd={(e) => { e.stopPropagation(); if (downY.current !== null && e.changedTouches[0].clientY - downY.current > 110) onClose(); downY.current = null; }}
@@ -90,12 +98,12 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
         <button type="button" onClick={onClose} className="min-h-[44px] min-w-[64px] text-[15px] font-medium text-white">Done</button>
       </div>
       <div ref={strip} className="flex-1 flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none]"
-        onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
+        onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); if (!swiped && el.scrollLeft > 2) setSwiped(true); }}>
         {shown.map((f, i) => (
           <div key={f.key} className="shrink-0 w-full h-full snap-center flex items-center justify-center">
             {failed[f.key] === "signal"
               ? <p className="text-sm text-white/70 px-8 text-center">This photo needs signal to show.</p>
-              : Math.abs(i - pos) <= 1 && <img key={again[f.key] ? 1 : 0} src={placePhotoUrl(list[f.si].hit, f.n)} alt="" onError={() => lost(f)} className="max-w-full max-h-full object-contain" />}
+              : (i === pos || (swiped && Math.abs(i - pos) <= 1)) && <img key={again[f.key] ? 1 : 0} src={placePhotoUrl(list[f.si].hit, f.n)} alt="" onError={() => lost(f)} className="max-w-full max-h-full object-contain" />}
           </div>
         ))}
       </div>

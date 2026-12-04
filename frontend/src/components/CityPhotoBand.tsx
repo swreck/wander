@@ -1,14 +1,20 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { City } from "../lib/types";
 import { getCityPastel, cityInTrip } from "../lib/cityColors";
 import { useCityBandPhoto, cityPhotoKept } from "./CityArrival";
+import CityGallery, { tapHasItsOwnJob } from "./CityGallery";
+import type { GalleryStop } from "./PlaceGallery";
 
 /** The city's kept photo across the top of a Home card, with the card's own heading and the city's name on it
  *  (Nov 30 2026). It is its own component so the card that holds it gains no hook of its own: the photo's hook lives
  *  here, and the caller renders this only when the city is in the trip's countries. The band's height never changes,
  *  so nothing below it moves while the photo arrives. */
-export default function CityPhotoBand({ city, cities, planTrip, name, children, plain, height, noName, photoOnly, className }: { city: City; cities: City[]; planTrip: boolean; name?: string; children?: ReactNode; plain?: boolean; height?: number; noName?: boolean; photoOnly?: boolean; className?: string }) {
+export default function CityPhotoBand({ city, cities, planTrip, name, children, plain, height, noName, photoOnly, className, places }: { city: City; cities: City[]; planTrip: boolean; name?: string; children?: ReactNode; plain?: boolean; height?: number; noName?: boolean; photoOnly?: boolean; className?: string;
+  /** the places planned in this city that the phone already holds: a swipe on from the photo, full screen (Dec 3 2026) */
+  places?: () => GalleryStop[] }) {
   const photo = useCityBandPhoto(city.id, cityInTrip(city, cities, planTrip));
+  // A tap on the photo opens it full screen (Ken, Dec 3 2026); a tap on a button or link inside the band is that one's own
+  const [full, setFull] = useState(false);
   // (`photoOnly`: a band with no words of its own, Maybes: without the photo it would be an empty coloured block, so it is
   // drawn only with it, and keeps its space from the first frame when this phone already holds the photo)
   if (photoOnly && !photo?.src && !cityPhotoKept(city.id)) return null;
@@ -16,8 +22,12 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
   // its own rounded corners, its own height, and `data-city-band` for the checks)
   const shape = plain ? `relative overflow-hidden rounded-xl flex items-end${className ? ` ${className}` : ""}` : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
   return (
-    <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={shape} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : {}) }}>
+    <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={`${shape}${photo?.src ? " cursor-pointer" : ""}`} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : {}) }}
+      onClick={photo?.src ? (e) => { if (!tapHasItsOwnJob(e)) setFull(true); } : undefined}>
+      {full && photo?.src && <CityGallery city={city} photo={photo} places={places} onClose={() => setFull(false)} />}
       {photo?.src && <>
+        {/* (for a keyboard or a screen reader: the same full screen, as a button of its own) */}
+        <button type="button" className="sr-only" onClick={(e) => { e.stopPropagation(); setFull(true); }}>See {city.name} full screen</button>
         <img src={photo.src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />
         {/* (dark enough behind the words on any photo: the small heading was lost on Hoi An's lantern rail and on
             Hanoi's bright columns at .64; the fresh look, Nov 30 2026. The middle stays light so the photo shows.) */}

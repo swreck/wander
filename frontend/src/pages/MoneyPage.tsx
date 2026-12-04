@@ -12,6 +12,7 @@ import { isPlanTrip } from "../lib/planTrip";
 import { loadLedger, savedLedger, addPayment, removePayment, changePayment, putBackPayment, loadHistory, keepKeyFor, letGoOfKeep, readReceiptPhoto, attachReceiptPhoto, receiptImage, sharedOf, yen, sayItsRight, MONEY_CHANGED, MONEY_KEPT_LATE, type Ledger, type LogLine, type ReceiptPhoto } from "../lib/expenses";
 import PayNextBadge, { partyColor, SHARED_BLUE, CHECK_RED } from "../components/PayNextBadge";
 import useBackToClose from "../hooks/useBackToClose";
+import PictureViewer from "../components/PictureViewer";
 import FamilyBudget, { BudgetNotSetUp } from "./FamilyBudget";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
@@ -491,6 +492,8 @@ export function ReceiptView({ tripId, id, onClose }: { tripId: string; id: strin
     receiptImage(tripId, id).then((u) => { made = u; if (live) setSrc(u || "none"); else if (u) URL.revokeObjectURL(u); });
     return () => { live = false; if (made) URL.revokeObjectURL(made); };
   }, [tripId, id]);
+  // (once it's here: full screen, pinch or double-tap to read the small print; Dec 3 2026)
+  if (src && src !== "none") return <PictureViewer src={src} alt="The receipt" title="Receipt" onClose={onClose} />;
   return (
     <div className="fixed inset-0 z-[80] bg-black/85 flex flex-col" role="dialog" aria-label="Receipt" onClick={onClose}>
       <div className="flex justify-end p-2" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
@@ -498,8 +501,7 @@ export function ReceiptView({ tripId, id, onClose }: { tripId: string; id: strin
       </div>
       <div className="flex-1 min-h-0 flex items-center justify-center p-3">
         {src === null ? <p className="text-white/80 text-sm">Getting the receipt…</p>
-          : src === "none" ? <p className="text-white/80 text-sm">The receipt didn't load. Try again when you have signal.</p>
-          : <img src={src} alt="The receipt" className="max-w-full max-h-full object-contain" onClick={(e) => e.stopPropagation()} />}
+          : <p className="text-white/80 text-sm">The receipt didn't load. Try again when you have signal.</p>}
       </div>
     </div>
   );
