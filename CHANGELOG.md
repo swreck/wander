@@ -2,6 +2,43 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday night, at home) — A photo beside each place on Home; weather in the calendar; the Phrases sheet at the screen's width
+
+Ken: "I expected more images, even if thumbnails. I thought your goal was a thumbnail photo by each location or
+activity." · "Weather: a (your pick). And you are correct the icons needed more contrast." · "Phrases card: yes on your
+recommendation".
+- **Home, on a trip built from a plan**: today's rows, Next, a check-out and your first day's rows before the trip each
+  carry their place's checked photo, 40 pt at the row's right. It is the photo the day's screen shows for that row. A
+  hotel's deadline carries that hotel's photo. A flight, a shuttle or a train names no place and has none; a place
+  whose photos the check turned down has none (lib/planRowPhotos.ts, new; components/TripGlance.tsx). SPEC §16.
+- **The story's days on such a trip** show each of the day's places once with its photo, named in the plan's words.
+  Until now those days had no photos, since a plan trip has no lines of her plan. Nothing is looked up from the story
+  (pages/TripStoryPage.tsx). SPEC §9.8.
+- **Home's calendar**: a square whose day a forecast reaches (today and the 14 days after it) carries a drawn sky and
+  the day's high at its foot. It is the forecast that day's screen shows, read in one ask for the whole trip and kept
+  as the phone's copy, so the square and the screen never differ. A past day, a day too far off and a flight day that
+  starts at home have none. The date and town sit 8 pt higher on a trip the forecast can reach, decided by the dates,
+  so nothing moves when the forecast arrives (lib/calendarWeather.ts and components/SkyIcon.tsx, new;
+  pages/TripOverview.tsx; backend/src/routes/weather.ts, `GET /api/weather/trip/:tripId/days`). SPEC §2.1, §6.8 (new).
+- **The Phrases sheet** is the screen's whole width on a phone. At 360 pt the bar's ends showed at its corners
+  (components/PhraseCard.tsx). SPEC §10.
+- **Send this day**: a hotel two families booked is named once; when only one booking is tentative the text says whose
+  (components/SendOut.tsx, pages/DayPage.tsx). SPEC §3.6, §22.1.
+- Words: "Copied. Paste it into a message." in the four places that copy, and the Tonight line reads ", check in any
+  time from" (the dashes are gone).
+- **After a fresh agent's check** (a rubric written first; it looked and changed nothing):
+  - The story no longer says "Nothing detailed in the plan for this day yet." under a day that shows its places.
+  - When Wander can't read a forecast, the calendar keeps the phone's copies, as each day's screen does. Before, an
+    answer with no days blanked every square for half an hour (lib/calendarWeather.ts; shown failing on the old
+    lines). SPEC §6.8.
+  - A Home row whose photo is still being asked for keeps the photo's room, so its words don't re-wrap when the photo
+    comes (lib/planRowPhotos.ts, components/TripGlance.tsx). SPEC §16.
+  - The dashes are out of four messages people send: the invitation ("Hi …, here's your link"), the note to the
+    plan's owner, the sent day's first line ("Monday, December 21: Hanoi") and "Couldn't open sharing here. Copy the
+    words from the list instead."
+  - Send this day: two tentative bookings with no names read "(some bookings tentative)"; names are given only when
+    every tentative booking has them (components/SendOut.tsx). SPEC §22.1.
+
 ## 2026-12-03 (Thursday evening, at home) — The city's photo swipes where it sits; the full-screen map zooms like the small one
 
 Ken: "City photo: should swipe whether small or full screen" and "Map should be interactive after it goes full

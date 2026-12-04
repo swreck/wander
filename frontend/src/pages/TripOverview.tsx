@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { useCalendarWeather, skyOf, squareWeatherWords } from "../lib/calendarWeather";
+import type { DayForecast } from "../lib/forecast";
+import SkyIcon from "../components/SkyIcon";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { api } from "../lib/api";
@@ -1244,6 +1247,8 @@ function CalendarGrid({
   accommodations?: any[];
   decisions?: Decision[];
 }) {
+  // Each day's forecast for its square (Ken, Dec 3 2026: picture A). A hook: above the early return.
+  const weather = useCalendarWeather(days[0]?.tripId ?? null, days.map((d) => d.date.slice(0, 10)));
   if (days.length === 0) return null;
 
   const sortedDays = [...days].sort(
@@ -1283,6 +1288,7 @@ function CalendarGrid({
           routeSegments={routeSegments}
           accommodations={accommodations}
           ownDays={ownDays}
+          weather={weather}
         />
       ))}
       {ownDays && <p className="text-xs text-[#6b5d4a] mt-2">The paler days are before you join and after you leave.</p>}
@@ -1309,8 +1315,11 @@ function CalendarCluster({
   routeSegments,
   accommodations,
   ownDays,
+  weather,
 }: {
   clusterDays: Day[];
+  /** each day's forecast by date, for the days one reaches: a drawn sky and the high at the square's foot */
+  weather?: Record<string, DayForecast>;
   ownDays?: { first: string; last: string } | null;
   finished?: boolean;
   allSortedDays: Day[];
@@ -1410,11 +1419,19 @@ function CalendarCluster({
               const isToday = dayKey === phoneTodayKey;
               // (before you join or after you leave: still there to open, only paler)
               const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
+              // The day's forecast at the square's foot: the one its day's screen shows. None for a day that is past, or
+              // lived away from its town (a flight day that starts at home), whose screen has none either.
+              const away = !!day.country?.trim() && !!city?.country && day.country.trim().toLowerCase() !== city.country.toLowerCase();
+              const wx = !away && dayKey >= phoneTodayKey ? weather?.[dayKey] : undefined;
+              // (while a forecast reaches any day of the trip, every square's date and town sit 8 pt higher, clear of that
+              // line. Decided by the dates, never by the forecast's arrival: nothing moves when it comes in.)
+              const reachKey = new Date(Date.parse(`${phoneTodayKey}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
+              const lift = !!weather && allSortedDays.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= phoneTodayKey && k <= reachKey; });
               return (
                 <button
                   key={day.id}
                   onClick={() => onDayClick(day.cityId, day.id)}
-                  aria-label={`${new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}`}
+                  aria-label={`${new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}${wx ? `, ${squareWeatherWords(wx)}` : ""}`}
                   aria-current={isToday ? "date" : undefined}
                   className={`aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}${outside ? " opacity-50" : ""}`}
                   style={{ backgroundColor: cityColor, borderLeft: `4px solid ${dotColor}` }}
@@ -1428,7 +1445,7 @@ function CalendarCluster({
                       <div className="absolute inset-0" style={{ backgroundColor: cityColor, opacity: finished ? FINISHED_TINT : 0.25 }} />
                     </>
                   )}
-                  <div className="relative z-10 flex flex-col items-center">
+                  <div className="relative z-10 flex flex-col items-center" style={lift ? { transform: "translateY(-8px)" } : undefined}>
                     <div className="text-xs font-bold text-[#3a3128] bg-white/80 rounded px-1 leading-tight whitespace-nowrap">
                       {dayNum}
                       {/* Beside the date, never over it (round 9: at large text the corner "B" covered the digit: "2B") */}
@@ -1444,6 +1461,13 @@ function CalendarCluster({
                       ))}
                     </div>
                   </div>
+                  {wx && (
+                    <div data-square-weather aria-hidden className="absolute left-0 right-0 bottom-[3px] z-10 flex items-center justify-center text-[10px] font-semibold">
+                      <span className="rounded px-0.5 whitespace-nowrap text-[#3a3128]" style={{ background: "rgba(255,255,255,.8)", lineHeight: "13px" }}>
+                        {wx.code != null && <><SkyIcon sky={skyOf(wx.code)} />{" "}</>}{wx.hi}°
+                      </span>
+                    </div>
+                  )}
                 </button>
               );
             })}

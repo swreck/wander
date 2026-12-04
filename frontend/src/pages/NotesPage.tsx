@@ -563,7 +563,7 @@ export default function NotesPage() {
   async function copyOut(n: TripNote) {
     const when = n.dayDate ? `${dayWords(n.dayDate)}${n.city ? `, ${n.city}` : ""}` : "";
     const r = await sendCopy(`${n.tidied || n.text}\n\n— ${n.authorName}${when ? `, ${when}` : ""}`, "A note from the trip");
-    if (r === "copied") setLine((l) => ({ ...l, [n.id]: "The words are copied — paste them into a message." }));
+    if (r === "copied") setLine((l) => ({ ...l, [n.id]: "The words are copied. Paste them into a message." }));
     if (r === "failed") setLine((l) => ({ ...l, [n.id]: "This phone wouldn't share or copy it. Press and hold the words to copy them instead." }));
   }
 

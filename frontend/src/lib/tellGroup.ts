@@ -19,9 +19,9 @@ export async function tellGroup(by: string, words: string, link: string | null, 
   try {
     if (typeof navigator.share === "function") { await navigator.share({ text: body }); return null; }
     await navigator.clipboard.writeText(body);
-    return "Copied — paste it into your group text.";
+    return "Copied. Paste it into your group text.";
   } catch (e) {
     // (closing the share sheet isn't a failure)
-    return (e as { name?: string })?.name === "AbortError" ? null : "Couldn't open sharing here — copy the words from the list instead.";
+    return (e as { name?: string })?.name === "AbortError" ? null : "Couldn't open sharing here. Copy the words from the list instead.";
   }
 }

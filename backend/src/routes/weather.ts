@@ -6,7 +6,8 @@
 import { Router } from "express";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
-import { dayWeather } from "../services/dayWeather.js";
+import { dayWeather, type DayWeather } from "../services/dayWeather.js";
+import prisma from "../services/db.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -18,6 +19,25 @@ router.get("/trip/:tripId/day/:date", async (req: AuthRequest, res) => {
   const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);   // (Japan's date)
   const weather = await dayWeather(String(req.params.tripId), req.user?.displayName || "", date, today).catch(() => null);
   res.json({ weather });
+});
+
+/**
+ * GET /api/weather/trip/:tripId/days — every day of the trip a forecast reaches (today and the 14 after it), each the
+ * very forecast its own day's screen shows, for Home's calendar squares (Ken, Dec 3 2026). Three days at a time: a day
+ * Wander looked at in the last half hour costs nothing, and Open-Meteo is never asked for sixteen days at once.
+ */
+router.get("/trip/:tripId/days", async (req: AuthRequest, res) => {
+  const tripId = String(req.params.tripId);
+  const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);   // (Japan's date, as the day's route gives)
+  // (a day either side of the reach: dayWeather settles each day by its own clock)
+  const rows = await prisma.day.findMany({ where: { tripId, date: { gte: new Date(Date.now() - 2 * 86_400_000), lte: new Date(Date.now() + 17 * 86_400_000) } }, select: { date: true }, orderBy: { date: "asc" } }).catch(() => []);
+  const dates = [...new Set(rows.map((r) => r.date.toISOString().slice(0, 10)))];
+  const days: Record<string, DayWeather> = {};
+  for (let k = 0; k < dates.length; k += 3) {
+    const got = await Promise.all(dates.slice(k, k + 3).map((d) => dayWeather(tripId, req.user?.displayName || "", d, today).catch(() => null)));
+    got.forEach((w, j) => { if (w) days[dates[k + j]] = w; });
+  }
+  res.json({ days });
 });
 
 /**

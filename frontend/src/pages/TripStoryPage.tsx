@@ -26,6 +26,7 @@ import CityBandStrip, { bandCaption } from "../components/CityBandStrip";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { tripCountryOf, cityInTrip } from "../lib/cityColors";
 import { isPlanTrip } from "../lib/planTrip";
+import { planStoryStops } from "../lib/planRowPhotos";
 
 const japanToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
 const ymd = (d: string | null | undefined) => String(d || "").slice(0, 10);
@@ -129,7 +130,8 @@ export default function TripStoryPage() {
     const days: StoryDay[] = lived.map((d) => {
       const plan = data.items.filter((i) => i.kind === "block" && ymd(i.date) === d.date).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
       const seen = new Set<string>();
-      const stops = plan.map((b) => ({ id: b.id, title: b.title.replace(/^./, (c) => c.toUpperCase()), hit: hitFor(b) }))
+      // (a plan trip has no lines of her plan: its day's places, each once, by the plan's own words; Dec 3 2026)
+      const stops: Stop[] = isPlanTrip(data.trip.id) ? planStoryStops(data, d.date, places) : plan.map((b) => ({ id: b.id, title: b.title.replace(/^./, (c) => c.toUpperCase()), hit: hitFor(b) }))
         .filter((s) => s.hit && !seen.has(s.hit.id) && seen.add(s.hit.id));
       // (a plan whose stops have no photos is still her plan: its lines, in her words — not "a day without a plan")
       const planTitles = plan.map((b) => b.title.replace(/^./, (c) => c.toUpperCase())).filter((t) => t.length > 2);
@@ -235,7 +237,7 @@ export default function TripStoryPage() {
                 )}
                 {!d.summary && !d.planTitles.length && (d.itinerary.length
                   ? <div className="mt-1"><p className="text-[12px] text-[#6b5d4a]">{v.plan ? "In the plan" : `In ${v.her} Itinerary`}</p>{d.itinerary.map((t) => <p key={t} className="text-[14px] text-[#514636]">{t}</p>)}</div>
-                  : <p className="text-[14px] text-[#6b5d4a] mt-1">{v.plan ? "Nothing detailed in the plan for this day yet." : `A day without a detailed plan in ${v.herGuide}.`}</p>)}
+                  : !d.stops.length && <p className="text-[14px] text-[#6b5d4a] mt-1">{v.plan ? "Nothing detailed in the plan for this day yet." : `A day without a detailed plan in ${v.herGuide}.`}</p>)}
                 {d.notes.map((n) => (
                   <blockquote key={n.id} className="mt-3 rounded-xl bg-white border border-[#e0d8cc] px-3.5 py-2.5">
                     <p className="text-[15px] text-[#3a3128] whitespace-pre-line [overflow-wrap:anywhere]">{n.text}</p>
