@@ -13,6 +13,7 @@ import { guideData, type TripGuideData, type Stay } from "../lib/guideData";
 import { sourcesData, isBookedTrain, colOf, twelveHour, type OtherSource } from "../lib/sources";
 import { useAuth } from "../contexts/AuthContext";
 import CityPhotoBand from "../components/CityPhotoBand";
+import { cityGalleryStops } from "../lib/cityGallery";
 import type { City } from "../lib/types";
 import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
 import { TentativeTag } from "../components/TentativeTag";
@@ -158,7 +159,7 @@ export default function WholeTripPage() {
                   <li key={d.date}>
                     {runStarts.get(d.date) && data && (
                       <div className="mb-1.5 mt-2">
-                        <CityPhotoBand plain height={80} city={runStarts.get(d.date)!.city} cities={data.trip.cities} planTrip={v.plan}>
+                        <CityPhotoBand plain height={80} city={runStarts.get(d.date)!.city} cities={data.trip.cities} planTrip={v.plan} places={() => cityGalleryStops(data, me, runStarts.get(d.date)!.city.id)}>
                           <p className="text-[13px] font-medium text-[#514636]">{runDates(runStarts.get(d.date)!)}</p>
                         </CityPhotoBand>
                       </div>

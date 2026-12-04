@@ -1551,6 +1551,7 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   it does, never a pick.
 - **Your deadlines** in the next few days, said by whose name the booking is under. Charges that have started sit under
   "Now in effect". A free-cancellation day says "Last day … Nothing to do unless plans change", never a gold deadline.
+  On a plan trip a tap on a deadline or an "Open now" line opens its own line on its day (Dec 3 2026).
 - **Earlier today: … ›** folds the morning's check-out and the lines that only got you here, once you've reached
   tonight's place (§2.4).
 
@@ -1602,6 +1603,14 @@ wrong").
 screen's height and never under 200 pt (it was 40%): 230 pt on a 393 pt phone, 236 on a 402, 258 on a 440. It still
 pans, zooms and opens a day from a marker. A view this phone kept at the older, taller height is set aside and the map
 fitted afresh, so the route sits whole in the shorter box.
+
+**Full screen** (Dec 3 2026; Ken: "A tap on the map should let it go full screen with an appropriate icon on that
+screen to go back to normal size"). A tap on the map itself, away from a marker, opens it the size of the screen with
+the whole route fitted and a white "Done" button at the top right. It is the same map in a larger box, so nothing more
+is asked of Google. One finger moves it there; on Home one finger still scrolls the page past it. A marker opens its
+day or its chooser as before. Done, the phone's Back and Escape each close it and put the map back at the size and
+view it had. "Whole trip" isn't offered in full screen, and a view reached there is never kept on the phone. A screen
+reader or keyboard has "See the map full screen" as a button of its own.
 
 Ken (Oct 3): "stop the map". No more spending on its polish. A map that is added or changed is reviewed by a fresh
 agent against a rubric, at the review sizes, on production data (rules/engineering.md).
@@ -2736,7 +2745,8 @@ and "The story of the trip" after it. No AI writing.
 
 Photos: shared photos lead their day (§3.8), whole over a soft blur of themselves so a tall photo keeps its shape; your
 own private ones show to you, marked "just you". Its full-screen viewer follows the live photos, so Delete and "Keep it
-just for me" show at once.
+just for me" show at once. A tap on a city's photo opens it full screen (§16), and a tap on a stop's picture opens
+that day's photos at that stop (Dec 3 2026). A note that is one long link wraps inside the page.
 
 Whose notes: your own; someone else's only when shared with the trip and their writer said yes to trip stories (the
 note's own choice, else their setting; a question not yet answered counts as no). Never Scout's answers kept in Notes.
@@ -3201,7 +3211,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
     it.
   - **The night's card** (§3.5; Dec 2 2026) no longer holds a large photo. It keeps every fact. On a night no check-in
     row that day names the stay, the hotel's photo is the same 56 pt square at the card's right and opens that
-    hotel's photos.
+    hotel's photos. On a plan trip that card also says "Call the hotel: …" with the phone the plan holds for the
+    stay, and a tap dials it (Dec 3 2026). A day whose check-in row already gives the phone doesn't repeat it, and a
+    night already past has none.
   - A tap on a row's photo opens the day's photos full screen at that very photo, under that row's own words and
     time. A tap on an opened row's large photo opens them at that stop. Swiping past a place's last photo goes on to
     the next stop's. Under the photo, one dot for each photo of the stop in view, the current one solid, and none for
@@ -3214,6 +3226,16 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 - **A city's photo over its days and its maybes** (Dec 1 2026). On the phone's whole trip page (§4.6) each city's run
   of days starts with the city's photo, 80 pt tall, with the run's dates and the city's name on it. Maybes (§8) shows
   the chosen city's photo, 88 pt tall, under the city tabs, with no name on it; with no photo there is no band.
+- **A city's photo opens the city's photos** (Dec 3 2026; Ken: "one should be able to either swipe across it to see
+  others, or tap on it to make it go full screen again with a button to go back"). A tap on the city's photo, on Home,
+  on a day's top, on the whole trip page, on Maybes or over a city in the story, opens it full screen. A swipe goes on
+  through the places planned in that city, each once, in the order of the trip, under its date and the plan's words.
+  Only places whose photo this phone already holds are in it, so opening asks for nothing; a place's large photo is
+  asked for when it is swiped to. Done, Back and Escape close it. A button or link on the band keeps its own job (the
+  city's name on a day still replays the arrival photo).
+- **Home's photo beside what's next** is a button of its own that opens that place's photos; the words still open the
+  day. **"About this place"** has the place's photo across its top, the one the day already drew; a tap opens the
+  rest. Both Dec 3 2026.
 - **Her pictures**, full screen from tab by tab and from Sources (§4.6). A picture holding people's own travel numbers is
   never shown (§19).
 - **Papers' photos** open full screen inside Wander, to zoom, choose who sees one, and save or send (§9.6).
@@ -3841,6 +3863,8 @@ it holds, so Save stays in one place when the keys fold away.
   total: "Scout couldn't find a total on it. If it's a receipt, type the amount; the photo is kept with it."
 - A card, slip or phone number never goes into what it was for.
 - On a kept entry: "See the receipt", and "Add the receipt's photo" or "Replace the receipt's photo".
+- A receipt opens full screen with "Pinch or double-tap to zoom", the same viewer her pictures use (Dec 3 2026; also
+  on Japan's Budget page). Done and Back close it.
 
 ### 24.7 The money pop-up
 

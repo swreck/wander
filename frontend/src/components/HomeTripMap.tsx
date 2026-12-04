@@ -27,6 +27,7 @@ import { zoneOfLastDay } from "../lib/dayZone";
 import { homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
+import { lockScroll } from "../lib/scrollLock";
 import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -222,9 +223,30 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     return () => clearTimeout(t);
   }, []);
 
+  // Full screen (Ken, Dec 3 2026: "A tap on the map should let it go full screen with an appropriate icon on that screen
+  // to go back to normal size"). It is the same map in a box the size of the screen, never a second one, so nothing more
+  // is asked of Google; the box below keeps the map's place and height on Home, so the page doesn't move.
+  // `quiet`: just after leaving, until the map is back at the view it had: nothing is fitted or kept from that moment.
+  const [full, setFull] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const pinAt = useRef(0);
+  const leave = useCallback(() => { setQuiet(true); setFull(false); }, []);
+  const back = useCallback(() => setQuiet(false), []);
+  useBackToClose(full, leave);
+  useEffect(() => {
+    if (!full) return;
+    const unlock = lockScroll();
+    // (Escape closes the chooser of a shared marker first, when one is open)
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[data-map-chooser]")) leave(); };
+    window.addEventListener("keydown", onKey);
+    return () => { unlock(); window.removeEventListener("keydown", onKey); };
+  }, [full, leave]);
+
   if (!API_KEY || stops.length === 0 || failed) return null;
   return (
-    <div ref={box} className="relative bg-[#e8e1d2]" style={{ height }}>
+    <div ref={box} data-home-map className="relative bg-[#e8e1d2]" style={{ height }}>
+      <div data-map-full={full ? "" : undefined} role={full ? "dialog" : undefined} aria-modal={full ? true : undefined} aria-label={full ? "The trip's map, full screen" : undefined}
+        className={full ? "fixed inset-0 z-[300] bg-[#e8e1d2]" : "absolute inset-0"}>
       <APIProvider apiKey={API_KEY} onError={() => fail("load-failed")}>
         <WatchKey onFail={fail} />
         {/* (the map built the first time is kept and used again — Ken, Oct 9: "every time I go to home, there is a delay
@@ -235,7 +257,15 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           defaultZoom={startView?.zoom ?? 6}
           styles={MAP_STYLE}
           isFractionalZoomEnabled
-          gestureHandling="cooperative"
+          // (full screen: one finger moves the map; on Home one finger scrolls the page past it)
+          gestureHandling={full ? "greedy" : "cooperative"}
+          onClick={(e) => {
+            if (full) return;
+            if ((e.domEvent?.target as Element | null)?.closest?.("button, a")) return;
+            // (a marker's own tap reaches the map too, before or after its button hears it: it opens its day or its
+            // chooser, never this)
+            setTimeout(() => { if (Date.now() - pinAt.current > 600) setFull(true); }, 0);
+          }}
           disableDefaultUI
           clickableIcons={false}
           keyboardShortcuts={false}
@@ -243,13 +273,67 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           style={{ width: "100%", height: "100%" }}
         >
           <Fit stops={stops} again={refit} viewKey={viewKey} />
-          <Markers stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={setFitted}
+          <FullView stops={stops} full={full} onBack={back} />
+          <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
+            stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={setFitted}
             canResize={(want) => refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300}
             again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey} />
         </GoogleMap>
       </APIProvider>
+      {full
+        ? <button type="button" data-map-done onClick={leave} style={{ top: "calc(env(safe-area-inset-top, 0px) + 8px)", fontFamily: APP_FONT }}
+            className="absolute right-3 z-10 min-h-[44px] pl-3 pr-4 rounded-full bg-white/95 border border-[#e0d8cc] shadow flex items-center gap-1.5 text-[15px] font-medium text-[#514636]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M9 3v6H3" /><path d="M9 9 3 3" /><path d="M15 21v-6h6" /><path d="m15 15 6 6" />
+            </svg>
+            Done
+          </button>
+        // (for a keyboard or a screen reader: the same full screen, as a button of its own)
+        : <button type="button" className="sr-only" onClick={() => setFull(true)}>See the map full screen</button>}
+      </div>
     </div>
   );
+}
+
+/** Full screen and back. Going in: the view is kept, and the trip's stops are fitted to the screen once the map knows its
+ *  new size. Coming out: the kept view is put back as it was, and `onBack` says so. */
+function FullView({ stops, full, onBack }: { stops: Stop[]; full: boolean; onBack: () => void }) {
+  const map = useMap();
+  const before = useRef<{ zoom: number; center: google.maps.LatLngLiteral } | null>(null);
+  const said = useRef(onBack);
+  said.current = onBack;
+  useEffect(() => {
+    if (!map) return;
+    let live = true, f1 = 0, f2 = 0, t = 0;
+    let l: google.maps.MapsEventListener | null = null;
+    const twoFramesOn = (run: () => void) => { f1 = requestAnimationFrame(() => { f2 = requestAnimationFrame(() => { if (live) run(); }); }); };
+    if (full) {
+      // (kept once: going in again before the way out has finished keeps the first view, not the moment in between)
+      const z = map.getZoom(), c = map.getCenter();
+      if (z != null && c && !before.current) before.current = { zoom: z, center: c.toJSON() };
+      twoFramesOn(() => {
+        if (stops.length === 1) { map.setCenter({ lat: stops[0].city.latitude!, lng: stops[0].city.longitude! }); map.setZoom(10); return; }
+        const b = new google.maps.LatLngBounds();
+        for (const st of stops) b.extend({ lat: st.city.latitude!, lng: st.city.longitude! });
+        // room for "Done" at the top, a name at each edge, Google's strip at the foot
+        map.fitBounds(b, { top: 96, bottom: 64, left: 48, right: 48 });
+      });
+    } else if (before.current) {
+      const was = before.current;
+      let tries = 0;
+      const put = () => { map.setZoom(was.zoom); map.setCenter(was.center); };
+      const there = () => { const z = map.getZoom(), c = map.getCenter(); return z != null && !!c && Math.abs(z - was.zoom) < 1e-3 && Math.abs(c.lat() - was.center.lat) < 1e-6 && Math.abs(c.lng() - was.center.lng) < 1e-6; };
+      const done = () => { if (!live) return; live = false; l?.remove(); clearTimeout(t); before.current = null; said.current(); };
+      twoFramesOn(() => {
+        put();
+        l = map.addListener("idle", () => { if (there() || ++tries >= 3) done(); else put(); });
+        t = window.setTimeout(done, 900);
+      });
+    }
+    return () => { live = false; cancelAnimationFrame(f1); cancelAnimationFrame(f2); l?.remove(); clearTimeout(t); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, full]);
+  return null;
 }
 
 /** The view: the trip's cities, filling the map */
@@ -335,8 +419,14 @@ function measureWidths(stops: Stop[], today: string): NameWidths {
   return { dot: width(" · ", 400), byCity };
 }
 
-function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, layoutKey }: {
+function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, layoutKey, hold = false, wide = false, onPin }: {
   stops: Stop[]; order: string[]; allCities: City[]; today: string; onOpenDay: (date: string) => void; onHeight: (h: number) => void;
+  /** full screen, or just back from it: Home's map is not fitted, resized or kept from what's on screen now */
+  hold?: boolean;
+  /** full screen: no "Whole trip" (Done is there), and a layout made at this size isn't kept on the phone */
+  wide?: boolean;
+  /** a marker was tapped (the map hears that tap too) */
+  onPin?: () => void;
   /** no city is "today's stop" for this person (still at home on this Japan date) */
   noHere?: boolean;
   /** the trip is over: every city in its own color, every leg full strength — a finished route, not a faded one */
@@ -394,7 +484,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     layoutOffPage({ stops, order, view, today, noHere, innerHeight: window.innerHeight, widths: measureWidths(stops, noHere ? "" : today) }).then((layout) => {
       if (kept.size > 80) kept.clear();
       kept.set(namesKey, layout);
-      toPhone(LAYOUTS_ON_PHONE, namesKey, layout, 6);
+      if (!wide) toPhone(LAYOUTS_ON_PHONE, namesKey, layout, 6);
       if (!cancelled) setFromWorker({ key: namesKey, layout });
     }).catch(() => { /* the map shows without its markers' names; the next view tries again */ });
     return () => { cancelled = true; };
@@ -409,6 +499,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
   const [moved, setMoved] = useState(false);
   useEffect(() => { fits.current = 0; settled.current = null; setMoved(false); }, [stops, again]);
   useEffect(() => {
+    if (hold) return;
     // (only on the layout made for this view — a drawing kept over from the last view would fit the map to the wrong place)
     if (!map || !view || !fresh?.placed.length) return;
     const { placed, drawnRoute } = fresh;
@@ -448,7 +539,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     if (resizable) onHeight(want);
     map.setCenter(place(cx, cy, view.zoom));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, view, fresh, onHeight, again, viewKey]);
+  }, [map, view, fresh, onHeight, again, viewKey, hold]);
 
   // During the trip: today's city dark, the ones already visited quieter; before it, the start ringed; after it, every
   // city in its own color (Nov 15)
@@ -472,7 +563,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
   return (
     <>
       <Route legs={legs} />
-      {moved && map && createPortal(
+      {moved && map && !wide && createPortal(
         <button type="button" onClick={onWholeTrip} style={{ fontFamily: APP_FONT }}
           className="absolute top-2 right-2 z-10 min-h-[44px] px-3 rounded-full bg-white/95 border border-[#e0d8cc] shadow text-sm text-[#514636]">
           Whole trip
@@ -486,7 +577,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
         // A city opens on today when the trip is there today, otherwise on its first day (tapping Tokyo on Oct 16 opened
         // Oct 13 — a glance showed the wrong day's plan; tester t2)
         const dayFor = (s: Stop) => (stateOf(s) === "here" ? today : s.firstDay);
-        const open = () => (group.stops.length > 1 ? setChoosing(group) : dayFor(group.stops[0]) && onOpenDay(dayFor(group.stops[0])!));
+        const open = () => { onPin?.(); if (group.stops.length > 1) setChoosing(group); else if (dayFor(group.stops[0])) onOpenDay(dayFor(group.stops[0])!); };
         const label = group.stops.map((s) => `${s.city.name}, stop ${s.visits.join(" and ")}${s.firstDay ? `, from ${shortDay(s.firstDay)}` : ""}${stateOf(s) === "here" ? " — today's stop" : ""}`).join("; ");
         return (
           <Overlay key={group.stops.map((s) => s.city.id).join("+")} lat={group.lat} lng={group.lng} z={anyHere ? 3 : 2}>
@@ -547,7 +638,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
         );
       })}
       {choosing && (
-        <MapCard title={choosing.stops.map((s) => s.city.name).join(" and ")} onClose={() => setChoosing(null)}>
+        <MapCard over={wide} title={choosing.stops.map((s) => s.city.name).join(" and ")} onClose={() => setChoosing(null)}>
           {choosing.stops.map((s) => (
             <button key={s.city.id} type="button" onClick={() => { setChoosing(null); const d = stateOf(s) === "here" ? today : s.firstDay; if (d) onOpenDay(d); }}
               className="w-full min-h-[48px] flex items-center justify-between gap-3 px-4 text-left text-[15px] text-[#3a3128] border-t border-[#e0d8cc]">
@@ -571,7 +662,9 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
 
 /** Which of a shared marker's cities: a sheet from the foot of the screen, everything behind it dimmed (a tap there
  *  closes it — only the map dimmed, the page below looked still live; map review round 3) */
-function MapCard({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+function MapCard({ title, children, onClose, over = false }: { title: string; children: ReactNode; onClose: () => void;
+  /** opened from the map full screen: above it */
+  over?: boolean }) {
   // Back (and Escape) close the sheet, not Home (tester t4)
   useBackToClose(true, onClose);
   useEffect(() => {
@@ -580,7 +673,7 @@ function MapCard({ title, children, onClose }: { title: string; children: ReactN
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-[#3a3128]/30" onClick={onClose}>
+    <div data-map-chooser className={`fixed inset-0 ${over ? "z-[320]" : "z-[80]"} flex items-end justify-center bg-[#3a3128]/30`} onClick={onClose}>
       <div className="w-full max-w-md rounded-t-2xl bg-white shadow-xl border-t border-[#e0d8cc] pb-[calc(env(safe-area-inset-bottom,0px)+8px)]" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between pl-4">
           <p className="text-[15px] font-medium text-[#3a3128]">{title}</p>
