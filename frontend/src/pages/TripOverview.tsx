@@ -722,32 +722,8 @@ export default function TripOverview() {
           const own = myDays(copy.status?.mine, String(trip.startDate).slice(0, 10), String(trip.endDate).slice(0, 10));
           return d >= own.first && d < own.last ? d : null;
         })() : null} />
-        {/* Who pays next — Larisa's idea (Oct 15 2026): one quiet line, a tap for the money page */}
-        {trip && <WhoPaysNextLine tripId={trip.id} />}
-        {/* (her to-dos and the Guide's deadlines, which the Actions tab opened — its place in the bar went to Budget;
-            Ken, Oct 15) */}
-        <button type="button" onClick={() => setShowActions(true)} className="w-full text-left mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-          <span>To-dos and deadlines</span><span aria-hidden>›</span>
-        </button>
-        {/* Maybes, its place in the bar given to Today (Ken, Oct 16) — the group's maybes and her ideas, one tap from Home */}
-        <button type="button" onClick={() => navigate("/ideas")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-          <span>Maybes</span><span aria-hidden>›</span>
-        </button>
-        {/* The story so far, during the trip (user-julie1, Oct 16: she found no way to it — Settings spoke of "trip stories"
-            and nothing led there; after the trip the welcome-home card has it) */}
-        {trip?.startDate && trip?.endDate && (() => { const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" }); return d >= String(trip.startDate).slice(0, 10) && d <= String(trip.endDate).slice(0, 10); })() && (
-          <button type="button" onClick={() => navigate("/story")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-            <span>The story so far</span><span aria-hidden>›</span>
-          </button>
-        )}
-        {/* Safety tips, Japan's warning app — a quiet note for Larisa, Andy and Julie from Ken (Oct 13 2026); after
-            the day's own news (Andy's "You leave tomorrow" and his flight came second when it sat above) */}
-        <SafetyTipsNote />
-
-        {/* Elsewhere, the Face ID offer sits right under Today — it only shows until it's set up or dismissed. Above
-            Today it arrived a moment late and shoved the day's plan half a screen down (round 6). */}
-        {!settingUpHere && <FaceIdSetup variant="card" />}
-
+        {/* The calendar sits just above the Budget line (Ken, Dec 3 2026: "the overview is very important, so I hate
+            to see it buried"): the map and photo, then today, then the whole trip at a glance */}
         {/* Calendar / At-a-Glance toggle — after the trip too: it's how anyone finds "that place on the 16th"
             (round 9: Home after the trip had no calendar, and the Guide's note still said "the days above") */}
         {(trip.datesKnown !== false ? (
@@ -785,6 +761,31 @@ export default function TripOverview() {
             onCityClick={(cityId) => navigate(`/city/${cityId}`)}
           />
         ))}
+        {/* Who pays next — Larisa's idea (Oct 15 2026): one quiet line, a tap for the money page */}
+        {trip && <WhoPaysNextLine tripId={trip.id} />}
+        {/* (her to-dos and the Guide's deadlines, which the Actions tab opened — its place in the bar went to Budget;
+            Ken, Oct 15) */}
+        <button type="button" onClick={() => setShowActions(true)} className="w-full text-left mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
+          <span>To-dos and deadlines</span><span aria-hidden>›</span>
+        </button>
+        {/* Maybes, its place in the bar given to Today (Ken, Oct 16) — the group's maybes and her ideas, one tap from Home */}
+        <button type="button" onClick={() => navigate("/ideas")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
+          <span>Maybes</span><span aria-hidden>›</span>
+        </button>
+        {/* The story so far, during the trip (user-julie1, Oct 16: she found no way to it — Settings spoke of "trip stories"
+            and nothing led there; after the trip the welcome-home card has it) */}
+        {trip?.startDate && trip?.endDate && (() => { const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" }); return d >= String(trip.startDate).slice(0, 10) && d <= String(trip.endDate).slice(0, 10); })() && (
+          <button type="button" onClick={() => navigate("/story")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
+            <span>The story so far</span><span aria-hidden>›</span>
+          </button>
+        )}
+        {/* Safety tips, Japan's warning app — a quiet note for Larisa, Andy and Julie from Ken (Oct 13 2026); after
+            the day's own news (Andy's "You leave tomorrow" and his flight came second when it sat above) */}
+        <SafetyTipsNote />
+
+        {/* Elsewhere, the Face ID offer sits right under Today — it only shows until it's set up or dismissed. Above
+            Today it arrived a moment late and shoved the day's plan half a screen down (round 6). */}
+        {!settingUpHere && <FaceIdSetup variant="card" />}
 
         {/* Larisa's original tabs — the Guide's own words, for anyone who wants the source */}
         {trip && <SheetNotesCard tripId={trip.id} />}
