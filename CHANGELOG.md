@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday, late night, at home) — Home's calendar sits just above the Budget line
+
+Ken (Dec 3 2026): "On the homepage, please move the calendar just above the line for budget. The logic of the map then
+photo at top , and then today, and then the overview is compelling, but the overview is very important, so I hate to
+see it buried."
+
+- **Home** (pages/TripOverview.tsx): the calendar, its "with Backroads" line and "The whole trip on one page" now come
+  straight after the Today card. The Budget line, "To-dos and deadlines", "Maybes" and, during a trip, "The story so
+  far" follow them. On a 402 pt iPhone the calendar's first row starts 160 pt higher on December's Home and 177 pt
+  higher on Japan's. Nothing else on Home changed, and every trip's Home has the same order.
+- Checked on the walk copy (trip-data/session-tools/december/home-order-walk.mjs; 402, 393, 440; Ken and one of the
+  eight on December, Ken on Japan): the order's checks fail on the old build and pass on the new; a day opens from its
+  square and Back returns to Home; no sideways scroll; nothing moves after the first paint.
+- SPEC §2.1.
+
 ## 2026-12-03 (Thursday night, at home) — A photo beside each place on Home; weather in the calendar; the Phrases sheet at the screen's width
 
 Ken: "I expected more images, even if thumbnails. I thought your goal was a thumbnail photo by each location or

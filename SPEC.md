@@ -1482,19 +1482,23 @@ Home is the trip at a glance, with today first. From the top:
   from noon in Japan, tonight's town leads. Rain hours aren't on Home: Ken asked for one line there (§6).
 - **The trip map** (§2.3).
 - **The Today card** (§2.2), or before the trip the countdown and your first days, or after it "Welcome home".
-- **The budget line**, just under the Today card: the next action only — "Who pays next: KL Ken & Larisa · ¥23,475 to
+- **The calendar**: every day of the trip in its city's colour with a small map (hidden when Google's maps can't be
+  reached), a "B" beside the date on a Backroads day ("B · with Backroads" under it), today ringed. Every day is one
+  tap. It stays after the trip, and once the trip's last day is past each square takes its city's colour strongly over
+  the small map (Nov 15: at a quarter over Google's grey streets every day read washed out). A square whose day a
+  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026).
+  It sits just under the Today card, above the budget line. Ken (Dec 3 2026): "please move the calendar just above the
+  line for budget. The logic of the map then photo at top , and then today, and then the overview is compelling, but
+  the overview is very important, so I hate to see it buried."
+- **The whole trip on one page**, the line under the calendar (§4.6).
+- **The budget line**, under the calendar and its whole-trip line: the next action only — "Who pays next: KL Ken & Larisa · ¥23,475 to
   be even" ("Budget: nothing kept yet" before anything is). A tap opens the budget page (§9.9). Ken (Oct 16, replacing
   his Oct 15 "a button on the homepage that actually shows the total"): "people do not want to be reminded how much
   they've paid. They simply want to understand the next action, which is who pays next and what the difference is."
 - **To-dos and deadlines ›**, one quiet line under it, opening what the Actions tab used to open (§11).
 - **Quiet notes**: the Safety tips note under the day's card (§6.7); and one ask per visit, in order, the leaving card,
   Face ID, then the welcome (§17.1).
-- **The calendar**: every day of the trip in its city's colour with a small map (hidden when Google's maps can't be
-  reached), a "B" beside the date on a Backroads day ("B · with Backroads" under it), today ringed. Every day is one
-  tap. It stays after the trip, and once the trip's last day is past each square takes its city's colour strongly over
-  the small map (Nov 15: at a quarter over Google's grey streets every day read washed out). A square whose day a
-  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026).
-- **The whole trip on one page** and **Your Guide, tab by tab**, with Find a word (§4.6).
+- **Your Guide, tab by tab**, with Find a word (§4.6).
 - **Recent activity**: what people did in Wander (maybes, shared notes, picks, plans added). One person's quick changes
   of mind on one line within half an hour merge into the latest. Something added and taken back is left out (History
   keeps both). A private note never appears.
