@@ -1030,7 +1030,8 @@ import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDa
 import DayForecast from "../components/DayForecast";
 import { backWord } from "../lib/cameFrom";
 import GuideText from "../components/GuideText";
-import CityGallery, { tapHasItsOwnJob } from "../components/CityGallery";
+import CityBandStrip, { bandCaption, OVER_STRIP } from "../components/CityBandStrip";
+import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
@@ -1649,7 +1650,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const bandPhoto = useCityBandPhoto(bandCity?.id, !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id)));
   // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
   // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
-  const [bandFull, setBandFull] = useState(false);
+  const [bandFrame, setBandFrame] = useState<GalleryStop | null>(null);
   const route = fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
   const isToday = date === today;
   const hasPrev = !!first && date > first;
@@ -2387,20 +2388,21 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       {cityName && (day || (first && date >= first && date <= last)) && (() => {
         const cityId = day?.cityId || night.stays[0]?.stay.cityId || "";
         const pastel = trip ? getCityPastel(trip.cities, cityId) : "#F2ECDE";
+        // (the caption names the photo in view: the city's own, or the place a swipe has reached)
+        const cap = bandCaption(bandPhoto ?? { src: null, place: null, credit: null }, bandFrame);
         return (
-          <div data-day-band className={`relative overflow-hidden pt-5 pb-4${bandPhoto?.src && bandCity ? " cursor-pointer" : ""}`} style={{ backgroundColor: pastel, borderBottom: `3px solid ${cityAccent(pastel)}` }}
-            onClick={bandPhoto?.src && bandCity ? (e) => { if (!tapHasItsOwnJob(e)) setBandFull(true); } : undefined}>
-            {bandFull && bandPhoto?.src && bandCity && data && (
-              <CityGallery city={bandCity} photo={bandPhoto} places={() => cityGalleryStops(data, me, bandCity.id)} onClose={() => setBandFull(false)} />
-            )}
-            {bandPhoto?.src && bandCity && <button type="button" className="sr-only" onClick={(e) => { e.stopPropagation(); setBandFull(true); }}>See {bandCity.name} full screen</button>}
+          <div data-day-band className={`relative overflow-hidden pt-5 pb-4${bandPhoto?.src && bandCity ? " cursor-pointer" : ""}`} style={{ backgroundColor: pastel, borderBottom: `3px solid ${cityAccent(pastel)}` }}>
             {/* The city's photo behind the band, once it's ready — the band keeps its height, so nothing below moves
                 (Ken, Oct 15: pictures lead, the day's facts stay where they are; "the look was beautiful") */}
             {bandPhoto?.src && (
               <>
-                <img src={bandPhoto.src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />
-                <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(24,16,8,.30) 0%, rgba(24,16,8,.48) 55%, rgba(24,16,8,.66) 100%)" }} aria-hidden />
-                {(bandPhoto.place || bandPhoto.credit) && (
+                {/* (it swipes where it sits, across the places planned in this city, and a tap opens it full screen:
+                    components/CityBandStrip, Dec 3 2026; each day opens on the city's own photo) */}
+                {bandCity
+                  ? <CityBandStrip key={`${bandCity.id}:${date}`} city={bandCity} photo={bandPhoto} places={data ? () => cityGalleryStops(data, me, bandCity.id) : undefined} onFrame={setBandFrame} dots="top" />
+                  : <img src={bandPhoto.src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
+                <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(180deg, rgba(24,16,8,.30) 0%, rgba(24,16,8,.48) 55%, rgba(24,16,8,.66) 100%)" }} aria-hidden />
+                {(cap.place || cap.credit) && (
                   // (one line; a long sight's name gives way, never the photographer's: on a phone Tokyo's read
                   // "North Observation Deck, Tokyo Metropolitan G…" with no credit at all — fresh judge, Nov 17)
                   // The photographer's span never shrinks (a shrink of a tenth of a pixel is enough to cost it its last
@@ -2408,9 +2410,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // The "·" ends the sight's name, so when a long credit leaves the name no room the dot goes with it (it began the
                   // caption, "· Photo: …", Nov 17 later list). A soft shadow keeps the small words readable over a bright photo
                   // (Hanoi's flowers at 402, fresh judge, Nov 17).
-                  <p className="absolute right-3 bottom-0.5 text-[10px] text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] flex justify-end whitespace-nowrap" data-band-caption>
-                    {bandPhoto.place && <span className="min-w-0 truncate">{bandPhoto.place}{bandPhoto.credit ? "\u00a0·" : ""}</span>}
-                    {bandPhoto.credit && <span className={`shrink-0 max-w-[160%] truncate${bandPhoto.place ? " pl-[0.3em]" : ""}`}>{bandPhoto.credit}</span>}
+                  <p className="absolute right-3 bottom-0.5 text-[10px] text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] flex justify-end whitespace-nowrap pointer-events-none" data-band-caption>
+                    {cap.place && <span className="min-w-0 truncate">{cap.place}{cap.credit ? "\u00a0·" : ""}</span>}
+                    {cap.credit && <span className={`shrink-0 max-w-[160%] truncate${cap.place ? " pl-[0.3em]" : ""}`}>{cap.credit}</span>}
                   </p>
                 )}
               </>
@@ -2421,7 +2423,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* With the day's quiet facts under the name — her weather, the Backroads day — and "Send this day" beside it: the
                 summary can then be the first thing below (day review, Oct 4: it started 435 pt down on Oct 6) */}
             {/* (over the photo, every word in the band is white with a soft shadow) */}
-            <div className={`relative max-w-xl mx-auto px-4 ${bandPhoto ? "[&_*]:!text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]" : ""}`}>
+            <div className={`relative max-w-xl mx-auto px-4 ${bandPhoto ? "[&_*]:!text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]" : ""}${bandPhoto?.src && bandCity ? " " + OVER_STRIP : ""}`}>
               <div className="flex items-end justify-between gap-2">
                 {/* The first time a day in this city opens on this phone: the city's photo, for a moment (C2); a tap on the
                     name brings it back (Ken, Oct 8) */}
@@ -2455,7 +2457,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 {(planBlocks.length > 0 || dayItems.length > 0) && (
                   <div className="shrink-0 -mb-2">
                     <SendOut label="Send this day ›" title={`${longDate(date)} — ${cityName}`}
-                      text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: night.stays.map((n) => n.stay.name), owner: owner || "Larisa", tripZone,
+                      text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: night.stays.map((n) => `${n.stay.name}${n.stay.tentative ? " (tentative)" : ""}`), owner: owner || "Larisa", tripZone,
                         trains: otherSources.flatMap((s) => { const a = railAudience(items, s.owner); return s.rail.filter((r) => r.date === date && isBookedTrain(r) && legIsFor(r, s, me, a.ownerParty, a.groupSize)); })
                           .map((r) => ({ time: colOf(r.cols, /^depart/), text: [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/), colOf(r.cols, /^arrive/) ? `arrives ${twelveHour(colOf(r.cols, /^arrive/))}` : ""].filter(Boolean).join(" · ") }))
                           .filter((t) => /^\d{1,2}:\d{2}$/.test(t.time)) })} />

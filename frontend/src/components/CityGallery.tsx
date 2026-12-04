@@ -1,29 +1,24 @@
 /**
  * A city's photo, full screen, with the places planned there one swipe on (Ken, Dec 3 2026: "tap on it to make it go
- * full screen again with a button to go back"). Opened from a city's photo band: Home, a day's top, the whole trip,
- * Maybes, the trip's story. The list is the one it opened with: a photo arriving later never moves it.
+ * full screen again with a button to go back"). Opened from a city's photo band (components/CityBandStrip): Home, a
+ * day's top, the whole trip, Maybes, the trip's story. The list is the band's own, as it was when this opened: a photo
+ * arriving later never moves it. It opens on the photo the band had in view, and says which one it is closed on.
  */
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import PlaceGallery, { type GalleryStop } from "./PlaceGallery";
-import { cityCover } from "../lib/cityGallery";
 
-export default function CityGallery({ city, photo, places, onClose }: {
-  city: { id: string; name: string }; photo: { src: string | null; place: string | null; credit: string | null };
-  /** the places planned in the city that this phone already holds (lib/cityGallery cityGalleryStops) */
-  places?: () => GalleryStop[]; onClose: () => void;
+export default function CityGallery({ list, start = 0, onStop, onClose }: {
+  /** the city's own photo first, then the places planned there that this phone already holds */
+  list: GalleryStop[];
+  /** the photo it opens on */
+  start?: number;
+  /** the photo in view, as its place in `list` */
+  onStop?: (stop: number) => void;
+  onClose: () => void;
 }) {
-  const [stops] = useState<GalleryStop[]>(() => { const cover = cityCover(city, photo); return cover ? [cover, ...(places?.() || [])] : []; });
+  const [stops] = useState<GalleryStop[]>(list);
   if (!stops.length) return null;
   // (on the page itself, never inside the band: a band clips what it holds)
-  return createPortal(<PlaceGallery tour stops={stops} hit={stops[0].hit} title={stops[0].title} time={null} map={null} onClose={onClose} />, document.body);
+  return createPortal(<PlaceGallery tour stops={stops} startStop={start} onStop={onStop} hit={stops[0].hit} title={stops[0].title} time={null} map={null} onClose={onClose} />, document.body);
 }
-
-/** Whether a tap landed on something with its own job: a button or link inside the band, a sheet or photo opened from
- *  it (the arrival photo, which a tap puts away), or anything drawn elsewhere on the page. The band then leaves it alone. */
-export const tapHasItsOwnJob = (e: { target: EventTarget | null; currentTarget: EventTarget | null }) => {
-  const at = e.target as Element | null, band = e.currentTarget as Element | null;
-  if (!at?.closest || !band?.contains(at)) return true;
-  const hit = at.closest("button, a, input, [role='button'], [role='dialog']");
-  return !!hit && hit !== band;
-};

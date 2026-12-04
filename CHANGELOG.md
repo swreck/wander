@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-03 (Thursday evening, at home) — The city's photo swipes where it sits; the full-screen map zooms like the small one
+
+Ken: "City photo: should swipe whether small or full screen" and "Map should be interactive after it goes full
+screen, so for example when I zoom in on Japan, those two cities should separate based on where they are."
+- **A city's photo band** on Home, a day's top, the whole trip page, Maybes and the story's cover: a swipe goes
+  through the places planned in that city, where the photo sits. The caption names the place in view and small dots
+  say where in the list it is. A tap opens full screen on the photo in view; closing leaves the band on the photo
+  last seen. A band nobody swipes asks for nothing; a swipe asks for the small photo in view and its neighbour
+  (components/CityBandStrip.tsx, new; CityPhotoBand.tsx, pages/DayPage.tsx, pages/TripStoryPage.tsx).
+- A swipe that starts on a button among the band's words (a day's large city name) moves one photo as the finger
+  lifts and doesn't press the button. Up and down on the band still moves the page.
+- A place the phone learns of after the band drew (a first open straight onto a day) joins the strip while it lies
+  still on the city's photo (lib/placePhotos.ts says when its kept photos change). One learned of while a finger is
+  on the strip, or while a photo is full screen, joins the next time the strip is back on the city's photo.
+- A photo that fails to load after the strip has moved past it leaves without moving the photo in view.
+- Found by a fresh agent reading Batches 135 to 137 before this went out: "Send this day" named a tentative stay
+  with no mark. The sent text now says "(tentative)" after its name (pages/DayPage.tsx).
+- **Home's map, full screen**: two fingers zoom the map alone, and its markers regroup while the zoom is going, so
+  two cities drawn as one part as soon as there is room (components/HomeTripMap.tsx). Only an iPhone can confirm
+  the pinch itself.
+- Full screen photos tell their opener which photo they closed on (components/PlaceGallery.tsx, CityGallery.tsx).
+SPEC: §2.3 "Full screen" (the map) and §16 "The city's photo swipes where it sits".
+
 ## 2026-12-03 (Thursday, at home) — The map and the city's photo open full screen, and six more pictures do something
 
 Ken: "A tap on the map should let it go full screen with an appropriate icon on that screen to go back to normal

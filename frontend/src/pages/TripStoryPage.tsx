@@ -22,7 +22,7 @@ import { voiceFor, clock as clock12 } from "../lib/guideDisplay";
 import { photosOf, PHOTOS_CHANGED, useShowable, type TripPhoto } from "../lib/tripPhotos";
 import { PhotoViewer } from "../components/DayPhotos";
 import PlaceGallery, { type GalleryStop } from "../components/PlaceGallery";
-import CityGallery from "../components/CityGallery";
+import CityBandStrip, { bandCaption } from "../components/CityBandStrip";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { tripCountryOf, cityInTrip } from "../lib/cityColors";
 import { isPlanTrip } from "../lib/planTrip";
@@ -44,20 +44,23 @@ function CitySection({ name, cityId, days, children, places }: { name: string; c
   /** the places planned in this city that the phone already holds: a swipe on from its photo, full screen (Dec 3 2026) */
   places?: () => GalleryStop[] }) {
   const photo = useCityBandPhoto(cityId, !!cityId);
-  const [full, setFull] = useState(false);
+  // (the cover swipes where it sits and opens full screen on a tap: components/CityBandStrip; its caption names the
+  // photo in view)
+  const [frame, setFrame] = useState<GalleryStop | null>(null);
   const opens = !!photo?.src && !!cityId;
+  const cap = photo ? bandCaption(photo, frame) : null;
   return (
     <section className="mb-10">
-      {full && opens && <CityGallery city={{ id: cityId!, name }} photo={photo!} places={places} onClose={() => setFull(false)} />}
-      <div data-story-cover className={`relative overflow-hidden rounded-2xl h-[132px] mb-4 bg-[#e9e0d2]${opens ? " cursor-pointer" : ""}`} onClick={opens ? () => setFull(true) : undefined}>
-        {opens && <button type="button" className="sr-only" onClick={(e) => { e.stopPropagation(); setFull(true); }}>See {name} full screen</button>}
-        {photo?.src && <img src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
-        <div className="absolute inset-0" style={{ background: photo?.src ? "linear-gradient(180deg, rgba(24,16,8,.15) 0%, rgba(24,16,8,.65) 100%)" : "none" }} />
-        <div className={`absolute left-4 bottom-3 ${photo?.src ? "text-white [text-shadow:0_1px_4px_rgba(0,0,0,.5)]" : "text-[#3a3128]"}`}>
+      <div data-story-cover className={`relative overflow-hidden rounded-2xl h-[132px] mb-4 bg-[#e9e0d2]${opens ? " cursor-pointer" : ""}`}>
+        {opens
+          ? <CityBandStrip key={cityId!} city={{ id: cityId!, name }} photo={photo!} places={places} onFrame={setFrame} dots="top" />
+          : photo?.src && <img src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
+        <div className="absolute inset-0 pointer-events-none" style={{ background: photo?.src ? "linear-gradient(180deg, rgba(24,16,8,.15) 0%, rgba(24,16,8,.65) 100%)" : "none" }} />
+        <div className={`absolute left-4 bottom-3 pointer-events-none ${photo?.src ? "text-white [text-shadow:0_1px_4px_rgba(0,0,0,.5)]" : "text-[#3a3128]"}`}>
           <h2 className="text-2xl font-light leading-tight">{name}</h2>
           <p className="text-[13px] opacity-90">{days} day{days === 1 ? "" : "s"}</p>
         </div>
-        {photo && (photo.place || photo.credit) && <p className="absolute right-3 bottom-1 text-[10px] text-white/75 max-w-[55%] truncate">{[photo.place, photo.credit].filter(Boolean).join(" · ")}</p>}
+        {cap && (cap.place || cap.credit) && <p data-band-caption className="absolute right-3 bottom-1 text-[10px] text-white/75 max-w-[55%] truncate pointer-events-none">{[cap.place, cap.credit].filter(Boolean).join(" · ")}</p>}
       </div>
       {children}
     </section>
