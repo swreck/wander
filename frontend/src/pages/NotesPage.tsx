@@ -654,6 +654,11 @@ export default function NotesPage() {
               </p>
             )}
 
+            {/* What the notes are for, first (Ken, Dec 3 2026: "I don't want a lot of new words on the notes page, but the
+                promise of the notes page should be more obvious at the top… it needs to be supported and true"). True of
+                "Export mine" below: a text file of every word. It names no photos: the export carries none yet. */}
+            <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p>
+
             {/* ── Write ── */}
             <section className="bg-white rounded-xl border border-[#e0d8cc] p-3">
               {fromEvening

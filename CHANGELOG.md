@@ -2,6 +2,34 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, after midnight, at home) — A screen opens at normal size after a pinch; Notes says what the notes are for; Budget says how to change the split
+
+Ken (Dec 3 2026, late night): "Fix the pinch to zoom as you described" · "I don't want a lot of new words on the notes
+page, but the promise of the notes page should be more obvious at the top. Eg, "At the end of the trip, export with or
+without your photos, so you can use AI to tell a story to convert your notes into a story of the trip." Something like
+that, and it needs to be supported and true." · "The top of the budget page should be true. and express what is
+possible. Currently it says "Each cost is split per person among everyone on the trip that day." but the truth is,
+every cost is split among the whole group, unless you tap "Not everyone?" and to change it."
+
+- **Every screen** (components/NormalSize.tsx, new; App.tsx): when the page is enlarged by a pinch and the screen
+  changes, the new screen opens at normal size, and a pinch works on it at once. Back counts as a screen change. A
+  sheet over a screen (Phrases, Scout) leaves the size alone. Nothing is touched at normal size. In a simulated
+  phone it holds at 402, 393, 440 and 375 pt: Home enlarged then a day from the bar or the calendar; a day enlarged
+  then Back; Home left enlarged, a day, then Back; two screen changes a tenth of a second apart. The same checks
+  fail on the old build (the day opens at 2×). Found on the way: Chrome takes up a changed size rule only when the
+  page next lays out, which left a pinch dead after the first version; each change is now followed by a layout of the
+  component's own sizeless mark. **Only an iPhone can confirm it**: Safari in a tab may ignore the held size.
+- **Notes** (pages/NotesPage.tsx): the first words on the screen, above the writing box: "After the trip, export your
+  notes, and an AI can write the story of your trip from them." Photos are not named, because Export mine is a text
+  file of words today; the line gains them when the export does. Two lines at every iPhone width; Save note stays on
+  the first screen.
+- **Budget, a trip of families** (pages/FamilyBudget.tsx): the top line adds "If it was for fewer people, tap “Not
+  everyone?” as you add it." The words "everyone on the trip that day" stay: a cost is split among the people
+  abroad that day, so a later arrival owes nothing for an earlier dinner. Japan's Budget page is untouched.
+- Checks: batch140-walk.mjs ALL PASSED at four widths; family-budget-check.mjs ALL PASS with the new line asked for
+  whole; scout-panel-check.mjs 14 passed (it now signs in through the walk harness); type errors still 93.
+- SPEC §9 (Notes), §24 (Budget for a Trip of Families), and "A screen opens at normal size" beside the bar's passage.
+
 ## 2026-12-03 (Thursday, late night, at home) — Home's calendar sits just above the Budget line
 
 Ken (Dec 3 2026): "On the homepage, please move the calendar just above the line for budget. The logic of the map then

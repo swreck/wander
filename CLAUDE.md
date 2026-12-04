@@ -1,6 +1,6 @@
 # Wander — how we work on it
 
-Where it differs from the global file it says so with [Overrides global: …]. This repo is PUBLIC: no ids,
+This repo is PUBLIC: no ids,
 links, keys, booking codes or people's personal details here. Those live in trip-data/ (git-ignored) or private memory. After a compaction or /clear, read trip-data/HANDOFF.md's CURRENT block first.
 
 @rules/engineering.md
@@ -10,7 +10,7 @@ links, keys, booking codes or people's personal details here. Those live in trip
 Ken (Apr 11 2026, reconfirmed Sep 27): "Wander is a value-add front end to Larisa's Japan Guide."
 Ken (Oct 1 2026): "be creative… friends travelling to a new location with new culture, style, foods… hand built for
 the individuals instead of mass appeal… 10 or more exciting yet safe-to-implement ideas."
-Ken's ambition (Sep 27; my close paraphrase, his exact words weren't recorded): Wander seduces people, Larisa included,
+Ken's ambition (Sep 27; my paraphrase, his words weren't recorded): Wander seduces people, Larisa included,
 into seeing it as a parallel tool that earns its place as the main window into the plan through its charm, its ease
 and its usefulness. Larisa is the final judge, comparing it with her own sheet.
 Ken (Oct 15): "You goal is to delight and surprise your users. But not by adding something you'd call a gimmick. More
@@ -29,8 +29,10 @@ is the danger of you changing something or deleting something or destroying some
   copies Ken exports into trip-data/. Changing that is Ken's call alone.
 - Her December sheet is read live. Ken (Dec 3 2026), sending its link: "It's the promised start of the Larisa
   spreadsheet. For you, it is READ ONLY. Never write or edit unless you have specific written instructions from me."
-  (Claude) Read calls only; settings.local.json refuses the write calls. Each read is saved dated in trip-data/ and
-  set against the plan. Her Japan Guide stays snapshot-only. His whole message: memory, reference_december_sheet.
+  (Claude) settings.local.json refuses the write calls. Each read is saved dated in trip-data/ and
+  set against the plan. Her Japan Guide stays snapshot-only. Both messages whole: memory, reference_december_sheet.
+- Ken (Dec 3 2026, night): "Only the spreadsheet is definitive, and one note is more a planning place, so when they differ you should
+  assume the spreadsheet is correct". (Claude) What only OneNote holds waits for her sheet.
 - Her view-only share links (Apple Maps guides, her Google map) may be read; say so first. Ken's own rail sheet is
   read live, read-only.
 - Never use the Google Drive connector for Wander. Nothing in Wander writes to any sheet.
@@ -134,7 +136,7 @@ read it before writing or auditing words people see.
   They simply want to understand the next action, which is who pays next and what the difference is".
 - Ken (Oct 3): "stop the map" (no more spending on the Home map's polish). Ask him before building Scout streaming,
   before using "Team Fun", and never bring back the travelerProfiles nudges (they invent facts).
-- Old April trips are placeholders. Ken (Sep 27): "No need to worry about keeping existing data in Wander. No one is
+- April's trips. Ken (Sep 27): "No need to worry about keeping existing data in Wander. No one is
   using the old version. That data was placeholder data to learn how to create an effective Wander."
 - The design standard. Ken (Apr): "UX for non-technical users resulting in delight without having to be trained".
   Ken (Nov 30 2026): "General guideline: always optimize between the needed content but not being busy, crowded,
@@ -144,7 +146,7 @@ read it before writing or auditing words people see.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 
-The charter is in the global file. In Wander, these are also Ken's:
+Also Ken's in Wander (the charter: global file):
 - Anything that would change Larisa's Guide being the master.
 - What Larisa, Andy and Julie are told, and when.
 - Any new kind of the travelers' personal data (location, photos, documents). Raise it in one line before building.
@@ -152,7 +154,7 @@ The charter is in the global file. In Wander, these are also Ken's:
 Ken (Oct 13): "Focus on what matters to users in Japan. Wander must be honest, no bugs, usable with no training and no
 manual. What it says about Japan to andy and Julie while in California is not important." (Claude) Edge cases at home
 don't hold a deploy.
-Ken's actions list: trip-data/KEN-ACTIONS.md.
+
 Tell Ken (Oct 23, Scout promising Andy "I'll let Ken know and try to fix it"): "make it true by sending me a message of
 the request and your recommended fix. If response is clear to you, do IT during directive and just report the result to
 me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.

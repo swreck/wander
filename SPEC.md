@@ -1459,6 +1459,18 @@ the main navigation menu, so you can replace that with budget"); to-dos and dead
 icon says who pays next (§9.9). Tapping Home while on Home closes any open panel and Scout and goes back to the top. A dot on a tab means
 something new there.
 
+**A screen opens at normal size** (Ken, Dec 3 2026: "When I enlarge the homepage and then tap on a day, that page to
+which the tap links comes in enlarged; it should not come in enlarged"). To the iPhone, Wander is one page, so a
+pinch used to stay when the screen changed. Now, when a screen changes while the page is enlarged (a tap in the bar,
+a day in the calendar, a link, Back), the new screen is at normal size, and a pinch enlarges it again at once. A
+sheet or panel opening over a screen is not a screen change: the size stays the person's. At normal size nothing is
+touched, and nothing on the first screen Wander opens on. How: a page can't ask an iPhone to zoom out, so the page's
+size rule is restated with its largest size held at 1 for 0.3 s, then put back as written; the size is watched for
+0.6 s after the change, since a browser can put a screen's old size back on Back. Limit: Safari in a tab may ignore
+the held size; the Home Screen app is expected to obey it, and only an iPhone can show that. Where:
+components/NormalSize.tsx, alone (rules/engineering.md, "iPhone"); checked by
+session-tools/december/batch140-walk.mjs with the browser's own two-finger pinch, and by scout-panel-check.mjs.
+
 Other screens: a day (tap any day on Home's calendar), the budget page, the story of the trip, the whole trip on one page, History ("What's changed in
 Wander"), People, Settings, Profile (travel documents), How Wander works, the ticket pickup page, and Ideas for Wander.
 The old Plan screen's address now opens Maybes.
@@ -2697,7 +2709,12 @@ whole note with the cursor at its end. Either keeps the words as first saved one
 another day or place (Day and Place in its editor; Scout, asked, does the same). **Send a
 copy** goes to anyone (family at home). **Export mine** is a text file, led by place; with notes kept from Scout it asks
 **Just my words** or **With Scout's notes too** (Ken: notes are source material for a journal, "so exporting should allow
-with or without Scout's notes").
+with or without Scout's notes"). **What the notes are for** comes first on the screen, above the writing box (Ken,
+Dec 3 2026: "I don't want a lot of new words on the notes page, but the promise of the notes page should be more
+obvious at the top… it needs to be supported and true"): "After the trip, export your notes, and an AI can write the
+story of your trip from them." Two lines on an iPhone, and Save note stays on the first screen. The line promises
+only what Export mine gives today, a text file of words. A person's own photos are not in the export yet, so the
+line does not name them; it gains "with or without your photos" on the day the export carries them.
 
 ### 9.4 Tidy my dictation
 
@@ -3825,7 +3842,10 @@ The same frame as Japan's: ‹ Back, the small "Budget", the heading, + Add entr
 paid so far is never shown.
 
 - **Nothing kept yet**, then "When someone pays for the group, add it here. Each cost is split per person among
-  everyone on the trip that day. Budget counts in US dollars." Under + Add entry: "Or tell Scout: “We paid 400,000
+  everyone on the trip that day. If it was for fewer people, tap “Not everyone?” as you add it. Budget counts in US
+  dollars." (Ken, Dec 3 2026: "The top of the budget page should be true. and express what is possible." The line
+  now names the way to change the split. "That day" stays because it is what happens: someone who joins later owes
+  nothing for a dinner before they came.) Under + Add entry: "Or tell Scout: “We paid 400,000
   dong for lunch.”" The example follows the day's money: dong in Vietnam and before the trip, "$20" in Cambodia, "4,000
   yen" in Japan. On a day that crosses a border it is the country left until 6 PM (§22.2).
 - **A family pays next**: "Who pays next", the family's badge and name in large type, then one line for each family

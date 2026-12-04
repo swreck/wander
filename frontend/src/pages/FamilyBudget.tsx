@@ -132,7 +132,10 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
       {nothing ? (
         <>
           <h1 className={H1}>Nothing kept yet</h1>
-          <p className={UNDER}>When someone pays for the group, add it here. Each cost is split per person among everyone on the trip that day. Budget counts in US dollars.</p>
+          {/* (Ken, Dec 3 2026: "The top of the budget page should be true. and express what is possible… every cost is split
+              among the whole group, unless you tap "Not everyone?"". The split is among the people on the trip that day, so a
+              person who joins later owes nothing for a dinner before they came; the words keep that, and name the way out) */}
+          <p className={UNDER}>When someone pays for the group, add it here. Each cost is split per person among everyone on the trip that day. If it was for fewer people, tap “Not everyone?” as you add it. Budget counts in US dollars.</p>
           {fromLine && <p data-why-no-next className={UNDER}>{fromLine}</p>}
         </>
       ) : f.next ? (
