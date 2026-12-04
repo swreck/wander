@@ -37,7 +37,8 @@ export default function SyncIndicator() {
       className="fixed left-4 right-20 z-[55] min-h-[44px] px-4 py-2 rounded-2xl text-left
                  bg-[#514636] text-white text-[13px] leading-snug shadow-lg
                  animate-[slideDown_0.3s_ease-out] hover:bg-[#3a3128] transition-colors"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--scout-dock, 0px))" }}
+      // (and above Today's Now button while it shows: --now-button, NowButton)
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--scout-dock, 0px) + var(--now-button, 0px))" }}
     >
       {latestAction || (pendingChanges === 1 ? "Someone made a change" : `${pendingChanges} new changes from the group`)}
       <span className="font-medium underline underline-offset-2 ml-1.5">Got it</span>

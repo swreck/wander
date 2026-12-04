@@ -57,10 +57,14 @@ function ShortcutHelp() {
   if (!show) return null;
 
   const shortcuts = [
-    ["1 or g h", "Trip Overview"],
-    ["2 or g p", "Plan page"],
-    ["3 or g n", "Next"],
-    ["4 or g l", "History"],
+    ["1 or g h", "Home"],
+    ["2", "Today"],
+    ["3", "Notes"],
+    ["4", "Scout"],
+    ["5", "Budget"],
+    ["g n", "What's next"],
+    ["g p", "Plan page"],
+    ["g l", "History"],
     ["c", "Toggle capture (Plan)"],
     ["i", "Toggle import (Plan)"],
     ["m", "Toggle map/list (Plan, mobile)"],

@@ -16,10 +16,15 @@ export function notePath(path: string) {
 
 const NAMES: Record<string, string> = { "/": "Home", "/now": "What's next", "/notes": "Notes", "/ideas": "Maybes", "/people": "People", "/settings": "Settings" };
 
+/** The screen the one at `here` was opened from, when known */
+export function cameFrom(here: string): string | null {
+  // (App notes the new screen after it first draws; until then, `current` is still the screen it came from)
+  return current !== here ? (isDay(here) && isDay(current) ? previous : current) : previous;
+}
+
 /** The back button's word for the screen at `here`: where Back will go, or "Back" when that isn't known */
 export function backWord(here: string, canGoBack: boolean): string {
   if (!canGoBack) return "Home"; // (opened straight from a link: Back goes Home)
-  // (App notes the new screen after it first draws; until then, `current` is still the screen it came from)
-  const from = current !== here ? (isDay(here) && isDay(current) ? previous : current) : previous;
+  const from = cameFrom(here);
   return (from && NAMES[from]) || "Back";
 }

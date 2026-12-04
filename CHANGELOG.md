@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, afternoon) — Today and Next as one button (branch today-now; ships only on Ken's yes)
+
+Ken (Dec 3 2026): "I see there is still a today button and a next button on the nav bar. I still think those probably
+can be intelligently combined, maybe with a today page that has a floating and always visible now button".
+
+- **The bar** (components/BottomNav.tsx): Next is gone; seven buttons (six on Japan). Today is lit on Today and on Next.
+- **The Now button** (new components/NowButton.tsx, hooks/useNowLine.ts): on the page Today opens, a maroon capsule
+  just above the bar saying the line Today marks ("Next · in 30 min · Cooking class ›"), or "What's next ›" with none
+  marked and before a person's first day or after their last. A tap opens Next. Inside the bar's own `<nav>`, placed
+  above its row: the bar's box and placement code are unchanged. Hidden while typing, while Scout is up, during the tour.
+- **Next** (pages/DayPage.tsx): its top left reads "‹ Today" (lib/cameFrom.ts gains cameFrom). Nothing else on it moved.
+- **Today** (pages/DayPage.tsx): the "Now · … ↓" line under the summary no longer sticks under the top bar (Batch 131);
+  the page is marked data-day-drawn / data-day-today and its foot grows by --now-button while the button shows.
+- **Notices** (SavedCopyNotice, SyncIndicator) sit above the button while it shows.
+- **Words**: Show me around loses its Next step and Today's step says where the button is; How Wander works describes
+  the button (lib/helpSections.ts); the keyboard's numbers follow the bar (1 Home, 2 Today, 3 Notes, 4 Scout, 5 Budget;
+  "g n" still opens Next). NOW_MAROON moved to lib/lineMarks.ts.
+- SPEC §1.4 (the bar, the Now button), §2.4 (Next's Back), the now-line paragraph, Show me around.
+
 ## 2026-12-04 (Friday, midday, at home) — Nights in a city with no hotel chosen yet
 
 Ken and Larisa spend three nights of December in Ho Chi Minh City (Ken, Dec 4 2026: "2 19 (but Watch for changes!)";

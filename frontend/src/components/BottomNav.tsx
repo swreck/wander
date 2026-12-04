@@ -7,6 +7,7 @@ const MAYBES_DOT = false as boolean;
 import { phoneReport } from "../lib/phoneReport";
 import { screenShift } from "../lib/screenShift";
 import PhraseCard from "./PhraseCard";
+import NowButton from "./NowButton";
 import ConvertCard from "./ConvertCard";
 import { loadLedger, savedLedger, payNextOf, MONEY_CHANGED, type Ledger } from "../lib/expenses";
 import PayNextBadge, { familyColor } from "./PayNextBadge";
@@ -86,13 +87,9 @@ const tabs = [
     icon: line(<><rect x="3" y="4.5" width="18" height="16.5" rx="2" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4" /><path d="M7.5 13.5h4M7.5 17h7" /></>),
     iconOn: line(<><rect x="2.5" y="4" width="19" height="17.5" rx="2.5" fill="currentColor" stroke="none" /><path d="M8 2.5v4M16 2.5v4" /><path d="M2.5 9.5h19M7.5 13.5h4M7.5 17h7" stroke={PILL} /></>),
   },
-  {
-    path: "/now",
-    // "Next" (Oct 2, Ken): the question this tab answers — what's next, when, and how to get there
-    label: "Next",
-    icon: line(<><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>),
-    iconOn: line(<><circle cx="12" cy="12" r="10.5" fill="currentColor" stroke="none" /><polyline points="12 6 12 12 16 14" stroke={PILL} strokeWidth="2" /></>),
-  },
+  // (Next was a button here from Oct 2 to Dec 4 2026. Ken, Dec 3: "I see there is still a today button and a next button
+  // on the nav bar. I still think those probably can be intelligently combined, maybe with a today page that has a
+  // floating and always visible now button". Next is now one tap from Today, on the Now button above the bar: NowButton)
   // Trip notes (Oct 1 2026): always one tap away, whatever the screen
   {
     path: "/notes",
@@ -338,6 +335,8 @@ export default function BottomNav({ pendingChanges }: Props) {
 
   // Hide on login and join pages; everywhere else the same four tabs, always
   if (location.pathname === "/login" || location.pathname.startsWith("/join")) return null;
+  // (the page the Today button opens: where the Now button shows)
+  const todayAt = todayPath();
 
   return (
     // The bar floats on glass, as iOS's own tab bar does (batch 116; Ken, Nov 25 2026: "Build it to the standard for
@@ -358,8 +357,12 @@ export default function BottomNav({ pendingChanges }: Props) {
       {/* The glass: a layer BESIDE the items, never around them. A blurred backdrop on a parent would make that parent
           the frame for anything fixed inside it. */}
       <div data-bar-glass aria-hidden className="wander-bar-glass" />
-      {/* Ken's order (Nov 25 2026): Home, Today, Next, Notes, Scout, Budget, Convert, Phrases. Every item an equal slot
-          (barSlot.ts), so a trip without Convert or Phrases has fewer, wider ones */}
+      {/* On Today, the Now button just above the bar (Dec 4 2026): placed absolutely above this row, so the box is
+          unchanged */}
+      <NowButton onToday={location.pathname === todayAt} path={location.pathname} scoutUp={scoutOpen || scoutDocked} />
+      {/* Ken's order (Nov 25 2026): Home, Today, Next, Notes, Scout, Budget, Convert, Phrases; Next left the bar on Dec 4
+          2026 (it opens from Today's Now button). Every item an equal slot (barSlot.ts), so a trip without Convert or
+          Phrases has fewer, wider ones */}
       <div className="wander-bar-row">
         {tabs.map((tab) => {
           const isActive = tab.path === "__scout__"
@@ -371,7 +374,8 @@ export default function BottomNav({ pendingChanges }: Props) {
             : tab.path === "/"
             ? location.pathname === "/" && !actionsOpen
             : tab.path === "__today__"
-            ? location.pathname === todayPath()
+            // (lit on the Next screen too, which the Now button on Today opens)
+            ? location.pathname === todayAt || location.pathname === "/now"
             // (the tab's own screen or one under it — "/ideas-for-wander" isn't Maybes' "/ideas"; verify62)
             : location.pathname === tab.path || location.pathname.startsWith(`${tab.path}/`);
 

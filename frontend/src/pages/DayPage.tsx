@@ -1028,14 +1028,15 @@ import PlaceGallery from "../components/PlaceGallery";
 import { DayPlacePhotos, useDayPhotos } from "../components/DayPlacePhotos";
 import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDay";
 import DayForecast from "../components/DayForecast";
-import { backWord } from "../lib/cameFrom";
+import { backWord, cameFrom } from "../lib/cameFrom";
 import GuideText from "../components/GuideText";
 import CityBandStrip, { bandCaption, OVER_STRIP } from "../components/CityBandStrip";
 import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
-import { markOf } from "../lib/lineMarks";
+import { markOf, NOW_MAROON } from "../lib/lineMarks";
+import useNowLine from "../hooks/useNowLine";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
 import { holdKeyboard } from "../lib/keyboardHold";
@@ -1050,7 +1051,7 @@ import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
  * closely related to what the 'next' button does"). The same line Next reckons; a deep maroon edge and wash, its title two
  * points larger in maroon, and above its time "Now" or "Next · in 25 min".
  */
-const NOW_MAROON = "#7a1f2b";
+// (NOW_MAROON lives in lib/lineMarks.ts since Dec 4 2026, so the Now button above the bar wears the very same maroon)
 /** An address with its postal code ("381-0497") kept on one line: the hotel's address on Jan 2 broke at the hyphen,
  *  "381-" / "0497" (fresh judge, Nov 20) */
 function KeepPostal({ text }: { text: string }) {
@@ -1135,80 +1136,27 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
   );
 }
 
-/** How far below the top of the screen a line jumped to must land to be clear of the top bar and, today, the pinned
- *  "Next · …" line under it (NowJump sets --day-pin). With no pinned line: 35 px below the bar as it measures, which
- *  is the 96 px it always was in a browser; as the Home Screen app the bar is the status bar's 59 pt higher, and a row
- *  stopped at 96 had its first lines behind it (day-pin-check, Dec 3 2026). The rows' own stop: .day-stop, index.css */
-const dayPin = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--day-pin"))
-  || Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
+/** How far below the top of the screen a line jumped to must land to be clear of the top bar: 35 px below the bar as
+ *  it measures, which is the 96 px it always was in a browser; as the Home Screen app the bar is the status bar's 59 pt
+ *  higher, and a row stopped at 96 had its first lines behind it (day-pin-check, Dec 3 2026). The rows' own stop:
+ *  .day-stop, index.css. (--day-pin was the pinned "Next · …" line's height until Dec 4 2026; nothing sets it now.) */
+const dayPin = () => Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
 
 /**
  * Under the day's summary, today: what's now (or next) and a tap down to it — the line itself is a screen or two below
  * the summary, and on opening "now" couldn't be seen (stability walk, Oct 16). It reads the line marked on the page
  * (data-now), so it can never name a different one; the page keeps the summary first (the day screen's order).
  *
- * …and it stays in view (Ken, Dec 2026: Today's own "Next · …" line, under the top bar while the day's list scrolls).
- * It is the same one line, pinned by the page itself (position: sticky) once the summary has scrolled away: nothing
- * fixed, nothing at the bottom, and all of it inside this component (rules/engineering.md, iPhone). The top bar's
- * height is measured, never assumed: it grows with the phone's status bar and on a travel day's two-line title.
+ * It no longer sticks under the top bar once the summary has scrolled away (Dec 3 2026, Batch 131, until Dec 4): the
+ * Now button above the bottom bar carries that job (BottomNav, NowButton; Ken, Dec 3: "a today page that has a floating
+ * and always visible now button"). This line stays where it rests and still takes you down to the row.
  */
 function NowJump() {
-  const [line, setLine] = useState<{ label: string; title: string } | null>(null);
-  const [pin, setPin] = useState({ top: 0, stuck: false, above: false });
-  const wrap = useRef<HTMLDivElement>(null);
-  const shown = !!line;
-  useEffect(() => {
-    if (!shown) return;
-    const bar = document.querySelector<HTMLElement>("[data-day-header]");
-    let frame = 0, lastTop = -1;
-    const soon = () => { frame ||= requestAnimationFrame(measure); };
-    function measure() {
-      frame = 0;
-      const el = wrap.current;
-      if (!el) return;
-      const top = bar ? Math.floor(bar.getBoundingClientRect().height) : 0;
-      const box = el.getBoundingClientRect();
-      const row = document.querySelector("[data-now]")?.getBoundingClientRect();
-      const stuck = box.top <= top + 1;
-      // (the line it names has scrolled up past it: the arrow points back up)
-      const above = !!row && row.top < box.bottom - 4;
-      document.documentElement.style.setProperty("--day-pin", `${Math.ceil(top + box.height + 8)}px`);
-      setPin((was) => (was.top === top && was.stuck === stuck && was.above === above ? was : { top, stuck, above }));
-      // (the line moves to its measured place on the next frame: looked at once more there)
-      if (top !== lastTop) { lastTop = top; soon(); }
-    }
-    measure();
-    window.addEventListener("scroll", soon, { passive: true });
-    window.addEventListener("resize", soon);
-    const sizes = typeof ResizeObserver === "function" ? new ResizeObserver(soon) : null;
-    if (bar) sizes?.observe(bar);
-    if (wrap.current) sizes?.observe(wrap.current);
-    return () => {
-      window.removeEventListener("scroll", soon);
-      window.removeEventListener("resize", soon);
-      sizes?.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-      document.documentElement.style.removeProperty("--day-pin");
-    };
-  }, [shown]);
-  useEffect(() => {
-    const look = () => {
-      const el = document.querySelector<HTMLElement>("[data-now]");
-      const next = el ? { label: el.dataset.now || "", title: el.dataset.nowTitle || "" } : null;
-      setLine((was) => (was?.label === next?.label && was?.title === next?.title ? was : next));
-    };
-    look();
-    // (the day fills in after it opens, and "Next · in 50 min" counts down: looked at again as the page changes)
-    const mo = new MutationObserver(look);
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-now", "data-now-title"] });
-    return () => mo.disconnect();
-  }, []);
+  const { line } = useNowLine();
   if (!line) return null;
   return (
-    // (as wide as the screen's column, with the page's own colour behind it, so the lines scrolling under it don't show
-    // through; its edge only once it's pinned, so at rest under the summary it looks as it always has)
-    <div ref={wrap} data-now-pin={pin.stuck ? "pinned" : "rest"} style={{ top: pin.top }}
-      className={`sticky z-[9] -mx-4 px-4 mb-[15px] -mt-1 bg-[#faf8f5]/95 backdrop-blur border-b ${pin.stuck ? "border-[#e0d8cc]" : "border-transparent"}`}>
+    // (its place, size and edge exactly as it was at rest under the summary; "rest" is the only state it has now)
+    <div data-now-pin="rest" className="-mx-4 px-4 mb-[15px] -mt-1 border-b border-transparent">
       {/* (clear of the sticky header — scrolled to the very top, "NOW" and the time sat behind it; stability walk 2.
           Now also clear of this line itself, which is still on screen when the jump lands) */}
       <button type="button" data-now-jump onClick={() => { const el = document.querySelector("[data-now]"); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - dayPin(), behavior: "smooth" }); }}
@@ -1217,7 +1165,7 @@ function NowJump() {
         {/* (two lines, not one: "DINNER RESERVATION: UN…" cut the restaurant's name off; fresh tester, Oct 16) */}
         {/* (lines set closer: at the usual spacing two lines filled the strip edge to edge once it had an edge) */}
         <span className="flex-1 min-w-0 line-clamp-2 leading-tight font-medium">{line.title}</span>
-        <span aria-hidden className="shrink-0">{pin.above ? "↑" : "↓"}</span>
+        <span aria-hidden className="shrink-0">↓</span>
       </button>
     </div>
   );
@@ -2342,15 +2290,26 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     {/* (the day's photos are asked for when Play would ask: once it's known whether the day is a Backroads day, whose
         moments are other places. A plan trip has no such day, so its rows have their photos in the first frame) */}
     <DayPlacePhotos tripId={tripId} cityId={bandCity?.id} places={docAsked || v.plan ? dayPlay.places : NO_DAY_PLACES} moments={docAsked || v.plan ? dayPlay.moments : NO_DAY_MOMENTS}>
-    <div className="min-h-[100dvh] bg-[#faf8f5] pb-32">
+    {/* (data-day-drawn: this day has drawn, for the Now button above the bar, which reads its line only from a page that
+        is drawn and is today. Its room at the foot grows by the button's height while the button shows: --now-button,
+        set by BottomNav's NowButton, so the last line scrolls clear of it) */}
+    <div className="min-h-[100dvh] bg-[#faf8f5]" data-day-drawn={date} data-day-today={isToday ? "" : undefined}
+      style={{ paddingBottom: "calc(8rem + var(--now-button, 0px))" }}>
       {/* Header: where you are, how to get back, and the neighbouring days */}
       <header data-day-header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] px-2 top-bar pb-2">
         <div className="flex items-center gap-1">
-          {now ? (
-            // (the phrases are the bar's 日, on every screen — Ken, Oct 16: "Why are phrases now in the upper left and bottom
-            // right?"; one way in. The room is kept so the day stays centred)
-            <div className="min-w-[44px]" aria-hidden />
-          ) : (
+          {now ? (() => {
+            // Next is opened from Today's Now button now, no longer a tab of its own (Ken, Dec 3 2026), so it has a Back:
+            // "‹ Today" back to the place on Today it was left. Opened from somewhere else (Home's Today card), Back names
+            // that screen, as every Back does; opened with nothing behind it, it opens Today.
+            const back = (window.history.state?.idx ?? 0) > 0;
+            const word = !back || cameFrom(window.location.pathname) === `/day/${date}` ? "Today" : backWord(window.location.pathname, back);
+            return (
+              <button onClick={() => (back ? navigate(-1) : navigate(`/day/${date}`, { replace: true }))} data-now-back
+                aria-label={word === "Back" ? "Back" : `Back to ${word}`}
+                className="min-h-[44px] min-w-[44px] px-2 text-[#514636] text-sm whitespace-nowrap">‹ {word}</button>
+            );
+          })() : (
             <button
               // Step back to where they came from (Home, Ideas), so Back afterwards doesn't reopen this day
               onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/", { replace: true }))}
