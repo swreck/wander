@@ -23,7 +23,11 @@ const write = (k: Kept) => {
     for (const old of keys.slice(0, Math.max(0, keys.length - 200))) delete k[old];
     localStorage.setItem(KEY, JSON.stringify(k));
   } catch { /* full or private: asked again next time */ }
+  // (said aloud, so a city's photo band can take a place this phone has just learned of: components/CityBandStrip)
+  try { window.dispatchEvent(new Event(PLACE_PHOTOS_KEPT)); } catch { /* no window */ }
 };
+/** The event the window hears each time this phone's kept place photos change */
+export const PLACE_PHOTOS_KEPT = "wander:place-photos-kept";
 
 /** A stop's photo: small for the day's list, large full screen */
 // (by Wander's own id for the photo when the place has one — Nov 16 2026; a place not yet looked at under those rules, or

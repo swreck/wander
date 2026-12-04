@@ -230,6 +230,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   const [full, setFull] = useState(false);
   const [quiet, setQuiet] = useState(false);
   const pinAt = useRef(0);
+  const fullBox = useRef<HTMLDivElement>(null);
   const leave = useCallback(() => { setQuiet(true); setFull(false); }, []);
   const back = useCallback(() => setQuiet(false), []);
   useBackToClose(full, leave);
@@ -239,13 +240,22 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     // (Escape closes the chooser of a shared marker first, when one is open)
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[data-map-chooser]")) leave(); };
     window.addEventListener("keydown", onKey);
-    return () => { unlock(); window.removeEventListener("keydown", onKey); };
+    // Full screen, a pinch is the map's alone (with `touch-action: none` on the box below). Ken, Dec 3 2026, on his
+    // iPhone: "Map should be interactive after it goes full screen… when I zoom in on Japan, those two cities should
+    // separate". In Chrome the map took the pinch and they parted; an iPhone left to itself can enlarge the whole page
+    // like a picture, markers and all, which is what he described. Not seen here: only his phone can say.
+    const el = fullBox.current;
+    const mapsOwn = (e: Event) => e.preventDefault();
+    el?.addEventListener("gesturestart", mapsOwn);
+    el?.addEventListener("gesturechange", mapsOwn);
+    return () => { unlock(); window.removeEventListener("keydown", onKey); el?.removeEventListener("gesturestart", mapsOwn); el?.removeEventListener("gesturechange", mapsOwn); };
   }, [full, leave]);
 
   if (!API_KEY || stops.length === 0 || failed) return null;
   return (
     <div ref={box} data-home-map className="relative bg-[#e8e1d2]" style={{ height }}>
       <div data-map-full={full ? "" : undefined} role={full ? "dialog" : undefined} aria-modal={full ? true : undefined} aria-label={full ? "The trip's map, full screen" : undefined}
+        ref={fullBox} style={full ? { touchAction: "none" } : undefined}
         className={full ? "fixed inset-0 z-[300] bg-[#e8e1d2]" : "absolute inset-0"}>
       <APIProvider apiKey={API_KEY} onError={() => fail("load-failed")}>
         <WatchKey onFail={fail} />
@@ -444,9 +454,11 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
   // The view: its zoom, and where its edges are (a name must stay inside — "Tokyo · Nikko" was cut off at the right)
   const [view, setView] = useState<View | null>(null);
   const [choosing, setChoosing] = useState<Group | null>(null);
+  // (layouts asked of the worker and not yet back)
+  const asking = useRef(0);
   useEffect(() => {
     if (!map) return;
-    const l = map.addListener("idle", () => {
+    const read = () => {
       const zoom = map.getZoom(), b = map.getBounds(), r = map.getDiv().getBoundingClientRect();
       if (zoom == null || !b) return;
       const tl = pixel(b.getNorthEast().lat(), b.getSouthWest().lng(), zoom);
@@ -454,9 +466,14 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
       // layout worked out anew)
       setView((v) => (v && Math.abs(v.zoom - zoom) < 1e-4 && Math.round(v.x0) === Math.round(tl.x) && Math.round(v.y0) === Math.round(tl.y)
         && Math.round(v.w) === Math.round(r.width) && Math.round(v.h) === Math.round(r.height)) ? v : { zoom, x0: tl.x, y0: tl.y, w: r.width, h: r.height });
-    });
-    return () => l.remove();
-  }, [map]);
+    };
+    const l = map.addListener("idle", read);
+    // Full screen: the markers follow a pinch while it goes on, so cities that share a marker part as the map grows and
+    // not only once the fingers lift (Ken, Dec 3 2026) — one layout at a time, the next asked when the last is back
+    let t = 0;
+    const z = wide ? map.addListener("zoom_changed", () => { if (!t) t = window.setTimeout(() => { t = 0; if (asking.current === 0) read(); }, 160); }) : null;
+    return () => { l.remove(); z?.remove(); clearTimeout(t); };
+  }, [map, wide]);
 
   // (this trip's stops at this view — a layout worked out before is used again)
   const viewSig = view ? `${view.zoom.toFixed(4)}|${Math.round(view.x0)}|${Math.round(view.y0)}|${Math.round(view.w)}|${Math.round(view.h)}` : "";
@@ -481,12 +498,14 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     let cancelled = false;
     // (the names measured here, in Wander's type — the worker can't; estimated from their letters, "Karatsu · Hakata"
     // came out 20 pt longer than drawn — fresh review, Oct 1)
+    asking.current++;
     layoutOffPage({ stops, order, view, today, noHere, innerHeight: window.innerHeight, widths: measureWidths(stops, noHere ? "" : today) }).then((layout) => {
       if (kept.size > 80) kept.clear();
       kept.set(namesKey, layout);
       if (!wide) toPhone(LAYOUTS_ON_PHONE, namesKey, layout, 6);
       if (!cancelled) setFromWorker({ key: namesKey, layout });
-    }).catch(() => { /* the map shows without its markers' names; the next view tries again */ });
+    }).catch(() => { /* the map shows without its markers' names; the next view tries again */ })
+      .finally(() => { asking.current = Math.max(0, asking.current - 1); });
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [namesKey, fresh]);

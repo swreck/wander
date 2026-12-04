@@ -23,7 +23,9 @@ export type GalleryStop = { hit: PlaceHit; title: string; time: string | null; m
 /** A name with its accents, capitals and punctuation taken off, to tell whether two lines say the same name */
 const plainName = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || s.toLowerCase().trim(); // (a name in kana or kanji compares as written)
 
-export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, startPhoto = 0, onPlay, tour = false }: {
+export default function PlaceGallery({ hit, title, time, map, start = 0, onClose, stops, startStop = 0, startPhoto = 0, onPlay, tour = false, onStop }: {
+  /** with `stops`: told the stop of the photo in view, as it changes (a city's band then rests on the same photo) */
+  onStop?: (stop: number) => void;
   /** with `stops`: one run of photos, a stop each (a city's gallery): the dots count them all, and the next photo is
    *  fetched only once a swipe has begun */
   tour?: boolean;
@@ -85,6 +87,10 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
   // small photo enlarges it and automatically has a user interface indicating there are more photos like dots at the bottom")
   const ofStop = tour ? shown : shown.filter((f) => f.si === (frame?.si ?? 0));
   const dotAt = Math.max(0, ofStop.indexOf(frame));
+  const saidStop = useRef(onStop);
+  saidStop.current = onStop;
+  const inView = frame?.si ?? 0;
+  useEffect(() => { saidStop.current?.(inView); }, [inView]);
   if (none) return null;
   return (
     <div role="dialog" aria-modal="true" aria-label={`Photos of ${stop.hit.name || stop.title}`} data-day-gallery={stops && !tour ? "" : undefined} data-city-gallery={tour ? "" : undefined} className="fixed inset-0 z-[310] bg-black flex flex-col"
@@ -98,7 +104,8 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
         <button type="button" onClick={onClose} className="min-h-[44px] min-w-[64px] text-[15px] font-medium text-white">Done</button>
       </div>
       <div ref={strip} className="flex-1 flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none]"
-        onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); if (!swiped && el.scrollLeft > 2) setSwiped(true); }}>
+        // (a swipe has begun once it has moved off the photo it opened on: opening on a later photo is not a swipe)
+        onScroll={(e) => { const el = e.currentTarget; setAt(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); if (!swiped && Math.abs(el.scrollLeft - startFrame * el.clientWidth) > 2) setSwiped(true); }}>
         {shown.map((f, i) => (
           <div key={f.key} className="shrink-0 w-full h-full snap-center flex items-center justify-center">
             {failed[f.key] === "signal"

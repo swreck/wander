@@ -1607,7 +1607,10 @@ fitted afresh, so the route sits whole in the shorter box.
 **Full screen** (Dec 3 2026; Ken: "A tap on the map should let it go full screen with an appropriate icon on that
 screen to go back to normal size"). A tap on the map itself, away from a marker, opens it the size of the screen with
 the whole route fitted and a white "Done" button at the top right. It is the same map in a larger box, so nothing more
-is asked of Google. One finger moves it there; on Home one finger still scrolls the page past it. A marker opens its
+is asked of Google. One finger moves it there; on Home one finger still scrolls the page past it. Two fingers zoom
+the map alone, never the page around it, and the markers regroup while the zoom is still going: two cities drawn as
+one marker part as soon as there is room between them, as they do on Home's small map (Ken, Dec 3: "when I zoom in on
+Japan, those two cities should separate based on where they are"). A marker opens its
 day or its chooser as before. Done, the phone's Back and Escape each close it and put the map back at the size and
 view it had. "Whole trip" isn't offered in full screen, and a view reached there is never kept on the phone. A screen
 reader or keyboard has "See the map full screen" as a button of its own.
@@ -3233,6 +3236,17 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   Only places whose photo this phone already holds are in it, so opening asks for nothing; a place's large photo is
   asked for when it is swiped to. Done, Back and Escape close it. A button or link on the band keeps its own job (the
   city's name on a day still replays the arrival photo).
+- **The city's photo swipes where it sits** (Dec 3 2026; Ken: "City photo: should swipe whether small or full screen").
+  In its band, a swipe left goes to the first planned place's photo and on through the same list full screen has; the
+  band's caption names the place in view, and small dots say where in the list it is (seven at most, the end ones
+  smaller while there is more that way). A band nobody swipes asks for nothing: a place's small photo, the size a
+  day's rows use, is asked for only once a swipe has begun, the one in view and its neighbour. A tap opens full screen
+  on the photo in view, and closing leaves the band on the photo last seen. Each day opens on the city's own photo. Up
+  and down on the band still moves the page. A swipe that starts on a button among the band's words (a day's large
+  city name) moves one photo on or back as the finger lifts, and doesn't press the button. A photo that won't load
+  leaves the strip. A place the phone learns of after the band drew joins while the strip lies still on the city's photo; one learned of
+  while a finger is on the strip, or while a photo is full screen, joins the next time the strip is back there. A photo
+  that fails after the strip has moved past it leaves without moving the photo in view.
 - **Home's photo beside what's next** is a button of its own that opens that place's photos; the words still open the
   day. **"About this place"** has the place's photo across its top, the one the day already drew; a tap opens the
   rest. Both Dec 3 2026.
@@ -3479,8 +3493,8 @@ what differs. Japan's trip reads exactly as it did.
 - **A tentative stay says so beside the hotel's name** (Dec 3 2026). Ken, on a family's nights the sheet names with
   no booking yet: "please put tentative next to the name". The plan marks the stay `tentative`. A small amber
   "Tentative" tag follows the name on the night's card, the whole-trip page and Home's "Tonight" line (a screen
-  reader hears "name, Tentative"); that stay's check-in and check-out lines end "(tentative)". The hotel's name is
-  never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
+  reader hears "name, Tentative"); that stay's check-in and check-out lines end "(tentative)", and so does its name in the
+  text "Send this day" sends. The hotel's name is never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
   plan and every one of these goes.
 - **Two families in one hotel are one place.** Their stays are kept apart, each with its own nights and people. A
   morning both leave reads "Check out · X" once, never "X or X (the plan lists both)". One family's free
