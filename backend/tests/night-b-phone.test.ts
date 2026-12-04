@@ -265,3 +265,61 @@ describe("B/C1. what is behind you, and what today still holds, on a day with no
     expect(v.lines).toEqual(["Dinner together"]);
   });
 });
+
+// (Dec 4 2026, Batch 141) A day written by hand gives its lines in order and some of them a time: "City exploration…, 4p
+// cooking class" · "1pm Tam Vi, Christmas Shopping Night". The importer writes each line with its place in that order
+// (sourceRef "plan:day:<date>:line:<n>"). A line with no time follows the timed line written before it; one written
+// before every timed line still opens the day. Rows are given in the server's order, as above.
+describe("B/141. a day whose own lines carry a time keeps the order they were written in", () => {
+  const SHEET = "Larisa's sheet";
+  const ln = (date: string, n: number) => ({ source: SHEET, forWhom: null, sourceRef: `plan:day:${date}:line:${n}` });
+  it("Dec 24: the line with no time comes after the 1:00 PM line it was written after", () => {
+    const d = mk("2026-12-24", VN);
+    const rows = [d("tour", "Tầm Vị", { time: "13:00", ...ln("2026-12-24", 1) }), d("tour", "Christmas shopping night", ln("2026-12-24", 2))];
+    expect(titles(G.sortDay(rows, VN, true))).toEqual(["Tầm Vị", "Christmas shopping night"]);
+    // at 10 AM the 1:00 PM line is next; at 3 PM it is behind you and the line after it is what the day still holds
+    expect(view(rows, VN, "Ken", at(10), true).next).toBe("Tầm Vị");
+    const v = view(rows, VN, "Ken", at(15), true);
+    expect(v.done).not.toContain("Christmas shopping night");
+    expect(v.lines).toContain("Christmas shopping night");
+  });
+  it("Dec 22: a line written before the 4:00 PM line still opens the day", () => {
+    const d = mk("2026-12-22", VN);
+    const rows = [d("tour", "Cooking class", { time: "16:00", ...ln("2026-12-22", 2) }), d("tour", "City exploration, coffee on Train Street", ln("2026-12-22", 1))];
+    expect(titles(G.sortDay(rows, VN, true))).toEqual(["City exploration, coffee on Train Street", "Cooking class"]);
+    expect(view(rows, VN, "Ken", at(15, 30), true).next).toBe("Cooking class");
+  });
+  it("Dec 23: someone else's flight that morning moves neither line", () => {
+    const d = mk("2026-12-23", VN);
+    const rows = [
+      d("flight", "Seoul Incheon (ICN) → Hanoi Noi Bai (HAN)", { time: "09:10", timeZone: "Asia/Seoul", forWhom: "Kai", source: SHEET, sourceRef: "plan:leg:in-kai" }),
+      d("tour", "Foodie tour", { time: "17:00", ...ln("2026-12-23", 2) }),
+      d("tour", "Aquarium and shopping", ln("2026-12-23", 1)),
+    ];
+    expect(titles(G.sortDay(rows, VN, true))).toEqual(["Aquarium and shopping", "Seoul Incheon (ICN) → Hanoi Noi Bai (HAN)", "Foodie tour"]);
+  });
+  it("five lines, two with a time: each line with none sits after the timed line before it, a dinner too", () => {
+    const d = mk("2026-12-21", VN), on = (n: number) => ln("2026-12-21", n);
+    const rows = [
+      d("tour", "Silk street", { time: "09:00", ...on(1) }), d("tour", "Food tour and the train street", { time: "18:00", ...on(4) }),
+      d("tour", "Market", on(2)), d("tour", "Silver street", on(3)), d("meal", "Dinner by the lake", on(5)),
+      d("checkin", "Check in · Hanoi Solis Hotel", { forWhom: "Mira", source: SHEET, sourceRef: "plan:stay:solis-mira:in" }),
+    ];
+    const sorted = titles(G.sortDay(rows, VN, true));
+    expect(sorted.filter((t: string) => !/^Check in/.test(t))).toEqual(["Silk street", "Market", "Silver street", "Food tour and the train street", "Dinner by the lake"]);
+    const v = view(rows, VN, "Ken", at(19), true);
+    expect(v.done).toEqual(expect.arrayContaining(["Silk street", "Market", "Silver street"]));
+    expect(v.done).not.toContain("Dinner by the lake");
+  });
+  it("a tour day is untouched: its lines have their numbers and none has a time", () => {
+    const withRefs = (rows: any[], date: string) => { let k = 0; return rows.map((r) => (["tour", "meal", "travel"].includes(r.kind) && !r.time ? { ...r, sourceRef: `plan:day:${date}:line:${++k}` } : r)); };
+    expect(titles(G.sortDay(withRefs(DEC25, "2026-12-25"), VN, true))).toEqual(titles(G.sortDay(DEC25, VN, true)));
+    expect(titles(G.sortDay(withRefs(DEC26, "2026-12-26"), VN, true))).toEqual(titles(DEC26));
+    expect(titles(G.sortDay(withRefs(DEC30, "2026-12-30"), VN, true))).toEqual(titles(DEC30));
+  });
+  it("a trip read from a sheet is never put in this order", () => {
+    const d = mk("2026-12-24", VN);
+    const rows = [d("tour", "Tầm Vị", { time: "13:00", ...ln("2026-12-24", 1) }), d("tour", "Christmas shopping night", ln("2026-12-24", 2))];
+    expect(titles(G.sortDay(rows, VN, false))).toEqual(["Christmas shopping night", "Tầm Vị"]);
+  });
+});

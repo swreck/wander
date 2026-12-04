@@ -94,12 +94,24 @@ function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
     if (c.time && clockOf(last) <= clockOf(c)) continue;
     after.set(last, [...(after.get(last) || []), c]);
   }
-  const moved = new Set([...after.values()].flat());
+  // (Dec 4 2026) A day written by hand gives its lines in order and some of them a time ("1pm Tam Vi, Christmas Shopping
+  // Night"). A line with no time follows the timed line written before it; one written before every timed line still
+  // opens the day. A tour's lines have no time, so none of them moves.
+  const lineOf = (i: GuideItem) => { const m = /^(plan:day:[\d-]+:line:)(\d+)$/.exec(i.sourceRef || ""); return m ? { day: m[1], n: Number(m[2]) } : null; };
+  const afterLine = new Map<GuideItem, GuideItem[]>();
+  for (const u of untimed) {
+    const mine = lineOf(u);
+    if (!mine) continue;
+    let anchor: GuideItem | null = null, at = 0;
+    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } }
+    if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
+  }
+  const moved = new Set([...after.values(), ...afterLine.values()].flat());
   const placed = (i: GuideItem) => !moved.has(i);
   const followHere = follow.filter(placed);
   const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i))];
   for (const t of timed.filter(placed)) {
-    out.push(t);
+    out.push(t, ...(afterLine.get(t) || []));
     if (t === opener) out.push(...followHere);
     // (a ride that opened the day keeps the lines that follow it directly; its check-ins come after those)
     for (const [ride, cs] of after) if (ride === t) out.push(...cs);

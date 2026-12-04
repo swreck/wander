@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday morning, at home) — A day written by hand keeps the order it was written in
+
+Larisa's sheet now gives some days as a short list with a time on some lines: "City exploration (coffee on train
+street), 4p cooking class" · "1pm Tam Vi, Christmas Shopping Night".
+
+- **A plan trip's day** (frontend/src/lib/guideDisplay.ts, sortPlanDay): a line with no time now follows the timed
+  line written before it on the same day. Before, every line with no time opened the day, so "Christmas shopping
+  night" sat above the 1:00 PM lunch. A line written before every timed line still opens the day. A tour's own lines
+  have no time, so no Backroads day moves; a trip read from a sheet (Japan) is never put in this order.
+- **The plan's reader** (trip-data, not in the repo): a line of such a day that opens with a clock time ("4p", "1pm",
+  "6PM -") becomes a row at that time; words in brackets at the line's end go under it, word for word.
+- Tests: backend/tests/night-b-phone.test.ts, "B/141" (six cases; two failed on the old order).
+- SPEC: §22.1, the day's order.
+
 ## 2026-12-04 (Friday, after midnight, at home) — A screen opens at normal size after a pinch; Notes says what the notes are for; Budget says how to change the split
 
 Ken (Dec 3 2026, late night): "Fix the pinch to zoom as you described" · "I don't want a lot of new words on the notes
