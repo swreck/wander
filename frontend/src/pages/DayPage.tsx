@@ -134,7 +134,7 @@ function DayPicture({ tripId, picture, her, tab }: { tripId: string; picture: Gu
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 17l-5-5-9 8" />
         </svg>
-        {state === "opening" ? "Opening…" : state === "failed" ? "Couldn't open it — try again?" : isMap ? `See ${her} map from this tab` : `See ${her} picture from this tab`}
+        {state === "opening" ? "Opening…" : state === "failed" ? "Couldn't open it. Try again?" : isMap ? `See ${her} map from this tab` : `See ${her} picture from this tab`}
       </button>
       {url && <PictureViewer src={url} alt={`${picture.summary || `The picture in ${her} ${tab} tab`}`} onClose={() => setUrl(null)} />}
     </>
@@ -1647,7 +1647,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       }
       setDraft(""); setDraftTime(""); setAdding(false);
     } catch {
-      setNotice("That didn't save — try again?");
+      setNotice("That didn't save. Try again?");
     } finally {
       setSaving(false);
     }
@@ -1679,7 +1679,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         window.dispatchEvent(new CustomEvent("wander:data-changed"));
       }
     } catch {
-      setNotice("That didn't save — try again?");
+      setNotice("That didn't save. Try again?");
     } finally {
       setSaving(false);
     }
@@ -1702,7 +1702,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       setNotice(null);
       window.dispatchEvent(new CustomEvent("wander:data-changed"));
     } catch {
-      setNotice(navigator.onLine === false ? "No signal — try taking it off again when you're back online." : "That didn't come off — try again?");
+      setNotice(navigator.onLine === false ? "No signal — try taking it off again when you're back online." : "That didn't come off. Try again?");
     }
     setConfirmRemove(null);
   }

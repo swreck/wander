@@ -266,7 +266,7 @@ export default function DayView({
       const decs = await api.get<Decision[]>(`/decisions/trip/${trip.id}`);
       setDayDecisions(decs.filter((d) => d.status === "open" && (d.dayId === day.id || (d.cityId === day.cityId && !d.dayId))));
     } catch {
-      showToast("Vote didn't stick — try again?", "error");
+      showToast("Vote didn't stick. Try again?", "error");
     } finally {
       setVoting(false);
     }

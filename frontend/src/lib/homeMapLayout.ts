@@ -74,8 +74,10 @@ const kmBetween = (a: City, b: City) => {
  *  point of the trip". Stops within PART_KM of another are one part; the map opens on the part with the most days (a tie:
  *  the one the trip starts in), and the route to the rest runs off its edge. `name`: that part's countries in the order
  *  visited ("Vietnam and Cambodia"), for the button that brings this view back. null: the whole trip is one part (Japan's
- *  was), or a stop has no country to name it by: the map opens on every stop, as before. */
-export function openingPart(stops: Stop[], daysIn: Record<string, number>): { ids: string[]; name: string } | null {
+ *  was), or a stop has no country to name it by: the map opens on every stop, as before.
+ *  `hereCity`: today's city, for a person still on the trip today; the part they're in comes first. Ken, Dec 4 2026: "it
+ *  would be lovely for Japan to be highlighted on the homepage once we are actually in Japan". */
+export function openingPart(stops: Stop[], daysIn: Record<string, number>, hereCity: string | null = null): { ids: string[]; name: string } | null {
   if (stops.length < 2) return null;
   const root = stops.map((_, i) => i);
   const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i])));
@@ -87,7 +89,8 @@ export function openingPart(stops: Stop[], daysIn: Record<string, number>): { id
   if (parts.size < 2) return null;
   const days = (p: Stop[]) => p.reduce((t, s) => t + (daysIn[s.city.id] || 0), 0);
   const first = (p: Stop[]) => Math.min(...p.flatMap((s) => s.visits));
-  const best = [...parts.values()].sort((a, b) => days(b) - days(a) || first(a) - first(b))[0];
+  const here = (p: Stop[]) => (hereCity && p.some((s) => s.city.id === hereCity) ? 1 : 0);
+  const best = [...parts.values()].sort((a, b) => here(b) - here(a) || days(b) - days(a) || first(a) - first(b))[0];
   if (best.some((s) => !s.city.country)) return null;
   const countries = [...best].sort((a, b) => first([a]) - first([b])).map((s) => s.city.country!)
     .filter((c, i, all) => all.indexOf(c) === i);

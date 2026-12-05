@@ -279,7 +279,7 @@ function LearningPrompt({ tripId }: { tripId: string }) {
       setSaved(true);
       showToast("Thanks — that'll help next time");
     } catch {
-      showToast("That didn't save — try again?", "error");
+      showToast("That didn't save. Try again?", "error");
     } finally {
       setSaving(false);
     }

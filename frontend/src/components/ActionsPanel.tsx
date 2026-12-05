@@ -153,7 +153,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
       showToast("Got it — saved here in Wander", "success");
       loadActions();
     } catch {
-      showToast("That didn't add — try again?", "error");
+      showToast("That didn't add. Try again?", "error");
     }
   }
 
@@ -164,7 +164,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
       setConfirmRemoveId(null);
       loadActions();
     } catch {
-      showToast("That didn't come out — try again?", "error");
+      showToast("That didn't come out. Try again?", "error");
     }
   }
 
@@ -189,7 +189,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
       loadActions();
       return true;
     } catch {
-      showToast(navigator.onLine ? "That tick didn't stick — try again?" : "No signal — that tick didn't save. Try again when you're back online.", "error");
+      showToast(navigator.onLine ? "That tick didn't stick. Try again?" : "No signal — that tick didn't save. Try again when you're back online.", "error");
       return false;
     }
   }
@@ -208,7 +208,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
       });
       return true;
     } catch {
-      showToast(navigator.onLine ? "That tick didn't stick — try again?" : "No signal — that tick didn't save. Try again when you're back online.", "error");
+      showToast(navigator.onLine ? "That tick didn't stick. Try again?" : "No signal — that tick didn't save. Try again when you're back online.", "error");
       return false;
     }
   }
@@ -226,7 +226,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
       setEditingId(null);
       loadActions();
     } catch {
-      showToast("That didn't save — try again?", "error");
+      showToast("That didn't save. Try again?", "error");
     }
   }
 

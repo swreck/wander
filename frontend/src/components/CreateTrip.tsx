@@ -191,7 +191,7 @@ export default function CreateTrip({ onCreated, existingTrips, onSwitchTrip }: P
         setMode("review");
       }
     } catch (err: any) {
-      setError(err.message || "Couldn't make sense of that — try again?");
+      setError(err.message || "Couldn't make sense of that. Try again?");
     } finally {
       setExtracting(false);
     }
@@ -204,7 +204,7 @@ export default function CreateTrip({ onCreated, existingTrips, onSwitchTrip }: P
       await api.post("/import/commit", data);
       onCreated();
     } catch (err: any) {
-      setError(err.message || "Couldn't create your trip — try again?");
+      setError(err.message || "Couldn't create your trip. Try again?");
     } finally {
       setSubmitting(false);
     }
@@ -279,7 +279,7 @@ export default function CreateTrip({ onCreated, existingTrips, onSwitchTrip }: P
         onCreated();
       }
     } catch (err: any) {
-      setError(err.message || "Couldn't create your trip — try again?");
+      setError(err.message || "Couldn't create your trip. Try again?");
     } finally {
       setSubmitting(false);
     }

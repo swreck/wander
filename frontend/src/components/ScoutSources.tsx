@@ -123,7 +123,7 @@ function Picture({ tab, anchor, sha256, tripId }: { tab: string; anchor: string;
           }}
           className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2 disabled:opacity-50"
         >
-          {state === "opening" ? "Opening…" : state === "failed" ? "Couldn't open it — try again?" : "See the picture"}
+          {state === "opening" ? "Opening…" : state === "failed" ? "Couldn't open it. Try again?" : "See the picture"}
         </button>
       )}
       {url && state !== "failed" && (

@@ -61,7 +61,7 @@ export default function CapturePanel({ trip, defaultCityId, onClose, onCaptured 
       showToast(label);
       onCaptured();
     } catch (err: any) {
-      setError(err.message || "That didn't save — try again?");
+      setError(err.message || "That didn't save. Try again?");
     } finally {
       setSubmitting(false);
     }

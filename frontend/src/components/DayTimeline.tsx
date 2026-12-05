@@ -393,7 +393,7 @@ export default function DayTimeline({
       showToast("Added your reminder");
       onRefresh();
     } catch {
-      showToast("That didn't save — try again?", "error");
+      showToast("That didn't save. Try again?", "error");
     }
   }
 
@@ -402,7 +402,7 @@ export default function DayTimeline({
       await api.delete(`/personal-items/${id}`);
       onRefresh();
     } catch {
-      showToast("Couldn't remove that — try again?", "error");
+      showToast("Couldn't remove that. Try again?", "error");
     }
   }
 

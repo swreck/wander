@@ -117,7 +117,7 @@ export const MONEY_CHANGED = "wander:money-changed";
 /** "That's right": a payment that isn't shared is as meant — off the "check these" box (Ken, Oct 23). null when kept. */
 export async function sayItsRight(tripId: string, id: string): Promise<string | null> {
   try { await api.post(`/expenses/trip/${tripId}/${id}/right`, {}); window.dispatchEvent(new Event(MONEY_CHANGED)); return null; }
-  catch { return navigator.onLine === false ? "No signal — try again when there's a bar or two." : "That didn't save — try again?"; }
+  catch { return navigator.onLine === false ? "No signal — try again when there's a bar or two." : "That didn't save. Try again?"; }
 }
 // (someone else kept or took away a payment — or Scout did — and the server said so: every money view looks again)
 if (typeof window !== "undefined") window.addEventListener("wander:data-changed", () => window.dispatchEvent(new Event(MONEY_CHANGED)));

@@ -90,7 +90,7 @@ export default function HistoryPage() {
         showToast(data.error || "Couldn't restore that one", "error");
       }
     } catch {
-      showToast("Something went wrong — try again?", "error");
+      showToast("Something went wrong. Try again?", "error");
     } finally {
       setRestoring(null);
     }

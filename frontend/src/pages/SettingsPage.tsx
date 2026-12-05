@@ -139,7 +139,7 @@ function NotesSettingsSection() {
     setBusy(key);
     setProblem(null);
     try { setS(await api.patch<{ tidy: boolean; storyUse: boolean | null }>("/trip-notes/settings", { [key]: value })); }
-    catch { setProblem(navigator.onLine === false ? "No signal — that choice waits until there's a bar or two." : "That didn't change — try again?"); }
+    catch { setProblem(navigator.onLine === false ? "No signal — that choice waits until there's a bar or two." : "That didn't change. Try again?"); }
     finally { setBusy(null); }
   }
   const row = (key: "tidy" | "storyUse", on: boolean, title: string, words: string) => (
@@ -295,7 +295,7 @@ function DedupSection() {
       setSuggestions(s => s.filter(x => x.id !== id));
       showToast(result.note || (action === "approve" ? "Got it" : "Restored"), "success");
     } catch {
-      showToast("That didn't work — try again?", "error");
+      showToast("That didn't work. Try again?", "error");
     }
   }
 

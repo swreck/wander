@@ -59,7 +59,7 @@ export default function ExperienceDetail({
       const updated = await api.get<Experience>(`/experiences/${experienceId}`);
       setExp(updated);
     } catch {
-      showToast("That didn't save — try again?", "error");
+      showToast("That didn't save. Try again?", "error");
     }
   }
 
@@ -78,7 +78,7 @@ export default function ExperienceDetail({
         showToast("Couldn't find this one on the map", "info");
       }
     } catch {
-      showToast("Couldn't look that up — try again?", "error");
+      showToast("Couldn't look that up. Try again?", "error");
     }
   }
 
@@ -90,7 +90,7 @@ export default function ExperienceDetail({
       setExp(updated);
       showToast("Updated");
     } catch {
-      showToast("Couldn't update — try again?", "error");
+      showToast("Couldn't update. Try again?", "error");
     }
   }
 
@@ -477,7 +477,7 @@ function GroupInterestSection({
       setNote("");
       onInterestChanged?.();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
     setSubmitting(false);
   }
@@ -489,7 +489,7 @@ function GroupInterestSection({
       showToast(reaction === "interested" ? "Interested!" : reaction === "maybe" ? "Maybe" : "Passed");
       onInterestChanged?.();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
   }
 
@@ -500,7 +500,7 @@ function GroupInterestSection({
       showToast("Withdrawn");
       onInterestChanged?.();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
   }
 

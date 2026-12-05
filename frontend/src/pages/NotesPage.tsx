@@ -532,7 +532,7 @@ export default function NotesPage() {
       setLine((l) => ({ ...l, [n.id]: change.visibility === "trip" ? "Shared with everyone on the trip" : change.visibility === "private" ? "Just you again"
         : change.dayDate !== undefined && !change.text ? (change.dayDate ? `Now for ${dayWords(change.dayDate)}` : "Now for no particular day") : change.city && !change.text ? `Now about ${change.city}` : "" }));
     } catch {
-      setLine((l) => ({ ...l, [n.id]: navigator.onLine === false ? "No signal — that change waits until there's a bar or two." : "That didn't change — try again?" }));
+      setLine((l) => ({ ...l, [n.id]: navigator.onLine === false ? "No signal — that change waits until there's a bar or two." : "That didn't change. Try again?" }));
     } finally {
       setBusy(null);
     }
@@ -554,7 +554,7 @@ export default function NotesPage() {
       setNotes((all) => { const next = all.filter((x) => x.id !== n.id); if (tripId) keepCopy(tripId, next); return next; });
       setConfirmRemove(null);
     } catch {
-      setLine((l) => ({ ...l, [n.id]: navigator.onLine === false ? "No signal — the note stays until there's a bar or two." : "That didn't go — try again?" }));
+      setLine((l) => ({ ...l, [n.id]: navigator.onLine === false ? "No signal — the note stays until there's a bar or two." : "That didn't go. Try again?" }));
     } finally {
       setBusy(null);
     }
@@ -582,7 +582,7 @@ export default function NotesPage() {
       setExportLine("Saved as a text file — every word of your notes.");
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setExportLine(navigator.onLine === false ? "Exporting needs signal — your notes are safe; try when there's a bar or two." : "That didn't export — try again?");
+      setExportLine(navigator.onLine === false ? "Exporting needs signal — your notes are safe; try when there's a bar or two." : "That didn't export. Try again?");
     }
   }
 
