@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-05 (Saturday, afternoon) — WanderMints: the name, the mark, their own colour, My WanderMints; Hué's 13
+
+Ken (Dec 5): "The name of these little trivia items are now "WanderMints."" · "on the lower right- hand corner of the
+panel, put a smaller finer text of WanderMint with a registered trademark symbol to the right of it, which would be a
+joke, not a legal statement" · "change the background of it so it pops without being garish … a light pastel that is
+distinctly not used elsewhere in the product … contrast with the small text" · "a place for people to get back to all
+of their WanderMints … in the settings … a button that says My WanderMints" · "keep only the more button next to each.
+Even inline".
+- The card (components/EggCard.tsx): periwinkle #e6e8fd, used nowhere else; words #262a52 (11:1), buttons and the mark
+  #4a4f86 (6:1); "WanderMint®" small in its lower right corner, over no word at 375 to 440 pt.
+- Settings: "My WanderMints ›" above the switch, now "A WanderMint each day". It opens /mints (pages/MyMintsPage.tsx;
+  GET /eggs/trip/:id/mine; services/eggs.ts mintsThrough): each mint of theirs through today, newest first, the day
+  then the words with "More?" inline; the next one's day below; never a later day's.
+- Ken's Home line and page: "Everyone's WanderMints today"; each mint there has "More?" inline too.
+- Hué's 13 (7 then, 6 now), each fact read on two pages: Dec 26 and 27 have a mint for all ten.
+- Check: december/mints-walk.mjs (52 checks, local walk copy).
+SPEC: §26 (renamed "WanderMints"), "My WanderMints".
+
 ## 2026-12-05 (Saturday, midday) — "More?" on the day's story
 
 Ken (Dec 5): "How about a third button under the Easter egg: "More?" (Which should go to a web page that is the best

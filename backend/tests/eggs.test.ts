@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { eggTable, poolOn, kindFor, poolOfCity, type EggPerson, type EggPlace } from "../src/services/eggs.js";
+import { eggTable, poolOn, kindFor, poolOfCity, mintsThrough, type EggPerson, type EggPlace } from "../src/services/eggs.js";
 import { EGGS, moreOf, type Egg } from "../src/data/eggs.js";
 
 const mk = (pool: Egg["pool"], kind: Egg["kind"], n: number): Egg[] =>
@@ -184,5 +184,49 @@ describe("\"More?\" (Ken, Dec 5 2026: \"the best continuing info on the subject\
     expect(card).toMatch(/closest\("button, a"\)/);
     const page = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/pages/EggsOthersPage.tsx"), "utf-8");
     expect(page).toMatch(/first\("more"\)\) parts\.push\("opened More"\)/);
+  });
+});
+
+describe("WanderMints (Ken, Dec 5 2026: the name, the mark, the card's own colour, My WanderMints)", () => {
+  const read = (p: string) => fs.readFileSync(path.resolve(__dirname, p), "utf-8");
+  it("My WanderMints: every day of theirs through today, newest first, and the next day; never a later day's", () => {
+    const mine = eggTable(people, place, POOL)["Andy"];
+    const r = mintsThrough(mine, "2026-12-23");
+    expect(r.days[0]).toBe("2026-12-23");
+    expect(r.days.every((d) => d <= "2026-12-23")).toBe(true);
+    expect([...r.days].sort().reverse()).toEqual(r.days);
+    expect(r.days.length).toBe(Object.keys(mine).filter((d) => d <= "2026-12-23").length);
+    expect(r.next).toBe("2026-12-24");
+    expect(mintsThrough(mine, "2026-12-01")).toEqual({ days: [], next: Object.keys(mine).sort()[0] });
+    expect(mintsThrough(mine, "2027-01-30").next).toBeNull();
+    expect(mintsThrough({}, "2026-12-23")).toEqual({ days: [], next: null });
+  });
+  it("the server's list uses it; Settings has the button; the page has its route", () => {
+    expect(read("../src/routes/eggs.ts")).toMatch(/router\.get\("\/trip\/:tripId\/mine"[\s\S]*mintsThrough\(mine, today\)/);
+    expect(read("../../frontend/src/App.tsx")).toMatch(/path="\/mints" element={<ProtectedRoute><MyMintsPage \/>/);
+    const s = read("../../frontend/src/components/EggSettings.tsx");
+    expect(s).toMatch(/navigate\("\/mints"\)/);
+    expect(s).toMatch(/>My WanderMints</);
+  });
+  it("each mint in a list: the day, then the words with More? inline, nothing else", () => {
+    const mine = read("../../frontend/src/pages/MyMintsPage.tsx");
+    expect(mine).toMatch(/\{m\.text\}\s*\{[^}]*<a href=\{m\.more\}[\s\S]*?>More\?<\/a>/);
+    expect(mine).not.toMatch(/Want these to stop|>Later</);
+    const ken = read("../../frontend/src/pages/EggsOthersPage.tsx");
+    expect(ken).toMatch(/\{t\.text\}<More d=\{t\} \/>/);
+    expect(ken).toMatch(/\{d\.text\}<More d=\{d\} \/>/);
+    expect(read("../src/routes/eggs.ts")).toMatch(/more: egg \? moreOf\(egg\) : null/);
+  });
+  it("the card: WanderMint® in its lower right corner, on its own periwinkle, text dark enough to read", () => {
+    const card = read("../../frontend/src/components/EggCard.tsx");
+    expect(card).toMatch(/absolute right-3 bottom-1[^"]*">WanderMint<sup[^>]*>®<\/sup>/);
+    expect(card).toMatch(/bg-\[#e6e8fd\]/);
+    // (the colour is the WanderMints' alone: no other screen uses it)
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : /\.(tsx?|css)$/.test(e.name) ? [path.join(d, e.name)] : []);
+    const users = walk(path.resolve(__dirname, "../../frontend/src")).filter((f) => /#e6e8fd/i.test(fs.readFileSync(f, "utf-8"))).map((f) => path.basename(f)).sort();
+    expect(users).toEqual(["EggCard.tsx", "MyMintsPage.tsx"]);
+    const L = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const ratio = (a: string, b: string) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+    for (const fg of ["#262a52", "#4a4f86", "#3d4278"]) expect(ratio(fg, "#e6e8fd"), fg).toBeGreaterThanOrEqual(4.5);
   });
 });

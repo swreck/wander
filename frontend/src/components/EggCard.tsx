@@ -12,6 +12,9 @@
  * "More?" (Ken, Dec 5 2026: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
  * continuing info on the subject)"): the better of the two pages the story was checked on, opened outside Wander (on an
  * iPhone, Safari's sheet, whose Done comes back here); the card closes.
+ * Ken named them "WanderMints" (Dec 5 2026): a small "WanderMint®" in the card's lower right corner (his joke), and a
+ * light pastel of the card's own, used nowhere else in Wander ("so it pops without being garish"): periwinkle, with
+ * every word on it at 6:1 contrast or more.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -131,19 +134,22 @@ export default function EggCard() {
         onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, a")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
         onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}
         onTouchMove={(e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}
-        className={`pointer-events-auto w-full max-w-md rounded-2xl bg-[#fffdf9] border border-[#e6dccd] shadow-[0_10px_30px_rgba(58,49,40,.22)] p-3 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
+        className={`relative pointer-events-auto w-full max-w-md rounded-2xl bg-[#e6e8fd] border border-[#c9cdf5] shadow-[0_10px_30px_rgba(38,42,82,.24)] p-3 pb-4 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
         {photo?.src
           ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />
-          : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#efe6d8]" />}
+          : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" />}
         <div className="min-w-0 flex flex-col">
-          <p className="text-[16px] leading-[1.35] text-[#3a3128]">{card.egg.text}</p>
-          <div className="mt-auto pt-1.5 flex gap-4 text-[13px] text-[#8a7d6b]">
+          <p className="text-[16px] leading-[1.35] text-[#262a52]">{card.egg.text}</p>
+          <div className="mt-auto pt-1.5 flex flex-wrap gap-x-4 text-[13px] text-[#4a4f86]">
             <button onClick={() => close("stopped")} className="min-h-[32px] underline-offset-2 hover:underline">Want these to stop?</button>
             {!card.again && <button onClick={() => close("later")} className="min-h-[32px] underline-offset-2 hover:underline">Later</button>}
             {/^https:\/\//.test(card.egg.more || "") && <a href={card.egg.more} target="_blank" rel="noopener noreferrer" onClick={() => close("more")}
-              className="min-h-[32px] inline-flex items-center text-[#514636] underline-offset-2 hover:underline">More?</a>}
+              className="min-h-[32px] inline-flex items-center font-medium text-[#3d4278] underline-offset-2 hover:underline">More?</a>}
           </div>
         </div>
+        {/* Ken's name for them, a joke and not a legal mark (Dec 5 2026: "a smaller finer text of WanderMint with a
+            registered trademark symbol to the right of it") */}
+        <span aria-hidden className="pointer-events-none absolute right-3 bottom-1 text-[10px] tracking-[0.04em] text-[#4a4f86]">WanderMint<sup className="text-[7px] ml-[1px]">®</sup></span>
       </section>
     </div>
   );
