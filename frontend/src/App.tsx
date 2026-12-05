@@ -22,6 +22,7 @@ import ProfilePage from "./pages/ProfilePage";
 import GuidePage from "./pages/GuidePage";
 import NotesPage from "./pages/NotesPage";
 import EggsOthersPage from "./pages/EggsOthersPage";
+import MyMintsPage from "./pages/MyMintsPage";
 import WholeTripPage from "./pages/WholeTripPage";
 import JoinPage from "./pages/JoinPage";
 import CityBoard from "./pages/CityBoard";
@@ -345,6 +346,7 @@ function AppRoutes() {
       <Route path="/capture-share" element={<ProtectedRoute><CaptureSharePage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
       <Route path="/stories" element={<ProtectedRoute><EggsOthersPage /></ProtectedRoute>} />
+      <Route path="/mints" element={<ProtectedRoute><MyMintsPage /></ProtectedRoute>} />
       <Route path="/ideas-for-wander" element={<ProtectedRoute><IdeasForWanderPage /></ProtectedRoute>} />
       <Route path="/money" element={<ProtectedRoute><MoneyPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

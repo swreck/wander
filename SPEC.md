@@ -4238,7 +4238,9 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
 
 ---
 
-## 26. The Day's Short Story (Dec 5 2026)
+## 26. WanderMints: the day's short story (Dec 5 2026)
+
+Ken named them (Dec 5): "The name of these little trivia items are now "WanderMints.""
 
 Ken (Dec 5): "The dream of the Easter egg constantly was a story about the location that is short, fun, interesting,
 unexpected." And: "an Easter egg pops up for a few seconds and is quick to dismiss when a person opens up the app for the
@@ -4248,12 +4250,22 @@ and recorded nothing: nobody saw one.
 
 - **The card.** On the first open of a person's day (their phone's date), on whatever screen Wander opens, one second
   after it shows, a card slides up just above the bottom bar. Home stays visible. Left, a photo of the city; right, one
-  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?", "Later" and "More?". It fades after
+  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?", "Later" and "More?". In the
+  lower right corner, smaller still, "WanderMint®" (Ken: "a smaller finer text of WanderMint with a registered trademark
+  symbol to the right of it, which would be a joke, not a legal statement"). The card is periwinkle, #e6e8fd, a light
+  pastel no other screen uses (Ken: "so it pops without being garish … make sure there's contrast with the small text"):
+  its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades after
   8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
   Scout's panel or a group message stands in its place. On the day's first open it wins over the other once-a-visit offers.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
-- **Want these to stop?** ends them for that person; Settings → "A short story each day" brings them back (§17.2).
+- **Want these to stop?** ends them for that person; Settings → "A WanderMint each day" brings them back (§17.2).
+- **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
+  button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of
+  theirs from their first day through today, newest first ("Today", then "Wed, Dec 9" and so on), each as the day, then
+  the words with "More?" inline at their end, and nothing else (Ken: "keep only the more button next to each. Even
+  inline"). Never a later day's. Below the list, "The next one comes on Fri, Dec 11."; before the first, "Your first
+  WanderMint comes on Mon, Dec 7." Kept whether or not the person asked to stop them.
 - **More?** (Ken, Dec 5: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
   continuing info on the subject)") opens the better of the story's two checked pages outside Wander (on an iPhone,
   Safari's sheet; Done comes back) and closes the card. Which one: the story's `more` (the first page unless 1); a
@@ -4262,8 +4274,8 @@ and recorded nothing: nobody saw one.
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
   love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24), Hanoi
-  (20), Ho Chi Minh City (7) and Hanoi early (9) since Dec 5; Hué, Hoi An, Siem Reap by Dec 20, Shiga Kogen and Tokyo
-  by Dec 31.
+  (20), Ho Chi Minh City (7), Hanoi early (9) and Hué (13) since Dec 5; Hoi An, Siem Reap by Dec 20, Shiga Kogen and
+  Tokyo by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
   changes nobody's stories. A day's pool is the city the plan has that person sleeping in that night (a person's own
   stay beats the group's; their last day, the night before); before their first day, the country's. The four
@@ -4281,13 +4293,13 @@ and recorded nothing: nobody saw one.
   Later, back again, stopped, and "failed" with its reason (no signal and no saved copy; the server didn't answer).
   Times are the phone's when it was seen (sent later if there was no signal), the server's if the phone's clock is
   off. No words or places are kept. Table `EggEvent`.
-- **Ken's view**: on Home, under the trip's header, "What the others see today ›" (the trip's organizer only) opens a
+- **Ken's view**: on Home, under the trip's header, "Everyone's WanderMints today ›" (the trip's organizer only) opens a
   page: each person on the list, today's story in full, and what happened ("Not in Wander yet", "Not opened", "Opened
   9:02 AM, story not shown", "Shown 9:02 AM, held to read", "back again 9:20 AM", "asked to stop them"); "Earlier days"
-  lists each past day the same way. Before the stories start it says when the next one is. Times are in Ken's phone's zone.
-- Where: routes/eggs.ts (upcoming, event, others), services/eggs.ts, data/eggs.ts; phone components/EggCard.tsx
+  lists each past day the same way, each mint with "More?" inline. Before the stories start it says when the next one is. Times are in Ken's phone's zone.
+- Where: routes/eggs.ts (upcoming, event, others, mine), services/eggs.ts, data/eggs.ts; phone components/EggCard.tsx
   (mounted in App.tsx beside the bar), lib/eggs.ts, components/EggSettings.tsx, components/EggOthersLine.tsx,
-  pages/EggsOthersPage.tsx (/stories). Tests: backend/tests/eggs.test.ts (the table, the rules each story keeps, and a
+  pages/EggsOthersPage.tsx (/stories), pages/MyMintsPage.tsx (/mints). Tests: backend/tests/eggs.test.ts (the table, the rules each story keeps, and a
   guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks).
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

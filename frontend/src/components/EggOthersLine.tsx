@@ -19,7 +19,7 @@ export default function EggOthersLine({ tripId }: { tripId: string }) {
   if (!show) return null;
   return (
     <button type="button" onClick={() => navigate("/stories")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-      <span>What the others see today</span><span aria-hidden>›</span>
+      <span>Everyone's WanderMints today</span><span aria-hidden>›</span>
     </button>
   );
 }

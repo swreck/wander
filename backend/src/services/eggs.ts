@@ -92,3 +92,10 @@ export function eggTable(people: EggPerson[], place: EggPlace, eggs: Egg[] = EGG
 }
 
 export const eggById = (id: string, eggs: Egg[] = EGGS) => eggs.find((e) => e.id === id) ?? null;
+
+/** My WanderMints (Ken, Dec 5 2026): one person's days from their table, through today, newest first; and the day of
+ *  the next one. Never a later day's story. */
+export function mintsThrough(mine: Record<string, string>, today: string): { days: string[]; next: string | null } {
+  const all = Object.keys(mine).sort();
+  return { days: all.filter((d) => d <= today).reverse(), next: all.find((d) => d > today) || null };
+}
