@@ -96,11 +96,35 @@ describe("who gets which", () => {
   });
 });
 
+describe("a person trying the stories early (lane \"preview\"; Ken, Dec 5 2026)", () => {
+  const extra = mk("hanoipre", "then", 9);
+  const pool = [...POOL, ...extra];
+  const early = { ...place, previewStart: "2026-12-05" };
+  const withPreview = people.map((p) => (p.name === "Ken" ? { ...p, lane: "preview" } : p));
+  const a = eggTable(people, early, pool), b = eggTable(withPreview, early, pool);
+  it("from the preview's first day until their own first day: the extra stories, in order, none repeated", () => {
+    const days = Object.keys(b.Ken).filter((d) => d < "2026-12-14").sort();
+    expect(days[0]).toBe("2026-12-05");
+    expect(days.map((d) => b.Ken[d])).toEqual(extra.slice(0, 9).map((e) => e.id));
+  });
+  it("from their first day on, their stories are as they would be without it", () => {
+    for (const d of Object.keys(a.Ken).filter((d) => d >= "2026-12-14")) expect(b.Ken[d]).toBe(a.Ken[d]);
+  });
+  it("everyone else's stories are exactly as without it", () => {
+    for (const p of people.filter((p) => p.name !== "Ken")) expect(b[p.name]).toEqual(a[p.name]);
+  });
+  it("the real early stories are never the Hanoi pool's", () => {
+    const early = EGGS.filter((e) => e.pool === "hanoipre"), hanoi = EGGS.filter((e) => e.pool === "hanoi");
+    expect(early.length).toBeGreaterThanOrEqual(9);
+    for (const e of early) expect(hanoi.map((h) => h.text)).not.toContain(e.text);
+  });
+});
+
 describe("the stories themselves", () => {
   it("each: an id of its own, a known pool, a kind, two pages it was checked on, a photo city", () => {
     expect(new Set(EGGS.map((e) => e.id)).size).toBe(EGGS.length);
     for (const e of EGGS) {
-      expect(["vietnam", "hanoi", "hcmc", "hue", "hoian", "siemreap", "shigakogen", "tokyo"]).toContain(e.pool);
+      expect(["vietnam", "hanoi", "hanoipre", "hcmc", "hue", "hoian", "siemreap", "shigakogen", "tokyo"]).toContain(e.pool);
       expect(["now", "then"]).toContain(e.kind);
       expect(e.sources.length).toBe(2);
       for (const s of e.sources) expect(s, e.id).toMatch(/^https:\/\/\S+$/);

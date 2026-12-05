@@ -10,7 +10,10 @@
  * `photo`: the city whose checked photos the card shows.
  * Order matters within a pool and kind: earlier stories are shown first.
  */
-export type EggPool = "vietnam" | "hanoi" | "hcmc" | "hue" | "hoian" | "siemreap" | "shigakogen" | "tokyo";
+// "hanoipre": extra Hanoi stories for a person trying the stories before they leave (lane "preview"; Ken, Dec 5 2026:
+// "give me the kind of Easter eggs that would show up in Hanoi that are not copies of what I will get"). Never the
+// same story as the Hanoi pool. Ken's guideline the same day: clear and simple, read once in the 8 seconds.
+export type EggPool = "vietnam" | "hanoi" | "hanoipre" | "hcmc" | "hue" | "hoian" | "siemreap" | "shigakogen" | "tokyo";
 export interface Egg { id: string; pool: EggPool; kind: "now" | "then"; text: string; photo: string; sources: [string, string] }
 
 export const EGGS: Egg[] = [
@@ -28,7 +31,7 @@ export const EGGS: Egg[] = [
     text: "Phở is just over a century old. It took shape in northern Vietnam under French rule, when spare beef bones went into the broth.",
     sources: ["https://en.wikipedia.org/wiki/Ph%E1%BB%9F", "https://vietnam.travel/things-to-do/history-pho"] },
   { id: "vn-halong", pool: "vietnam", kind: "then", photo: "Hanoi",
-    text: "Hạ Long means \"descending dragon.\" Legend says dragons spat jewels into the sea that became its stone islands, a wall against invading ships.",
+    text: "Hạ Long means \"descending dragon.\" In the legend, dragons spat out jewels that became the bay's islands.",
     sources: ["https://en.wikipedia.org/wiki/Ha_Long_Bay", "https://vinwonders.com/en/wonderpedia/news/meaning-of-ha-long/"] },
   { id: "vn-alphabet", pool: "vietnam", kind: "then", photo: "Hanoi",
     text: "Vietnam's alphabet, Latin letters stacked with tone marks, was worked out by Jesuit missionaries in the 1600s.",
@@ -57,7 +60,7 @@ export const EGGS: Egg[] = [
     text: "Since 2018, the Golden Bridge in the hills above Da Nang has rested on two giant hands, built to look like weathered ancient stone.",
     sources: ["https://en.wikipedia.org/wiki/Golden_Bridge_(Vietnam)", "https://www.archdaily.com/898916/vietnams-daring-golden-bridge-takes-a-hands-on-approach-to-tourism"] },
   { id: "vn-kong", pool: "vietnam", kind: "now", photo: "Hanoi",
-    text: "Kong: Skull Island was filmed in Vietnam. The giant ape first meets the explorers among Hạ Long Bay's rock towers; Ninh Bình's hills appear too.",
+    text: "Kong: Skull Island was filmed in Vietnam, among the rock islands of Hạ Long Bay and the hills of Ninh Bình.",
     sources: ["https://en.wikipedia.org/wiki/Kong:_Skull_Island", "https://vietnam.travel/things-to-do/3-kong-skull-island-locations-visit-now"] },
   { id: "vn-come-my-way", pool: "vietnam", kind: "now", photo: "Hanoi",
     text: "In May 2026 Sơn Tùng M-TP released \"Come My Way\" with Tyga, who is part Vietnamese. It reached number two on YouTube's worldwide daily chart.",
@@ -90,6 +93,35 @@ export const EGGS: Egg[] = [
     text: "Vietnam's 2026 Michelin guide gives a star to 11 restaurants: four in Hanoi, six in Ho Chi Minh City and one in Da Nang.",
     sources: ["https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026", "https://news.tuoitre.vn/4th-michelin-guide-vietnam-features-193-establishments-still-overlooks-banh-mi-103260605152002438.htm"] },
 
+  // ── Hanoi, early, for a person trying the stories before they leave (read Dec 5 2026) ──
+  { id: "hp-b52", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "Part of a B-52 bomber shot down in December 1972 still sits in Hữu Tiệp, a small lake in a Hanoi neighborhood.",
+    sources: ["https://en.wikipedia.org/wiki/Huu_Tiep_Lake", "https://vietnamnet.vn/en/untold-stories-about-wreckage-of-a-b52-bomber-in-hanois-lake-666190.html"] },
+  { id: "hp-cha-ca", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "Hanoi has a street named after one dish: Phố Chả Cá. The fish comes to the table sizzling and is finished there with dill.",
+    sources: ["https://en.wikipedia.org/wiki/Ch%E1%BA%A3_c%C3%A1_L%C3%A3_V%E1%BB%8Dng", "https://e.vnexpress.net/news/travel/places/cha-ca-fish-dish-with-a-lasting-legacy-3423267.html"] },
+  { id: "hp-name", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "Hà Nội means \"inside the rivers.\" An emperor gave the city that name in 1831.",
+    sources: ["https://en.wikipedia.org/wiki/Hanoi", "https://en.wiktionary.org/wiki/H%C3%A0_N%E1%BB%99i"] },
+  { id: "hp-mosaic", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "A ceramic mosaic almost 4 kilometers long runs along Hanoi's Red River dike. In 2010 Guinness named it the world's largest.",
+    sources: ["https://en.wikipedia.org/wiki/Hanoi_Ceramic_Mosaic_Mural", "https://www.designboom.com/project/hanoi-ceramic-mosaic-mural/"] },
+  { id: "hp-buses", pool: "hanoipre", kind: "now", photo: "Hanoi",
+    text: "Hanoi's city buses are free for trips inside Ring Road 1, around the center, until June 30, 2027.",
+    sources: ["https://thanglong.chinhphu.vn/ha-noi-begins-restricting-fossil-fuel-vehicles-in-low-emission-zones-110260702082825273.htm", "https://en.baochinhphu.vn/ha-noi-begins-restricting-fossil-fuel-vehicles-in-low-emission-zones-111260701094757196.htm"] },
+  { id: "hp-cathedral", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "St. Joseph's Cathedral, finished in 1886, was modeled on Notre-Dame in Paris. It is Hanoi's oldest church.",
+    sources: ["https://en.wikipedia.org/wiki/St._Joseph%27s_Cathedral,_Hanoi", "https://www.afar.com/places/st-josephs-cathedral-ha-noi"] },
+  { id: "hp-opera", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "Hanoi's Opera House opened in 1911. Its design borrows from the Paris opera house, the Palais Garnier.",
+    sources: ["https://en.wikipedia.org/wiki/Hanoi_Opera_House", "https://e.vnexpress.net/news/travel/places/hanoi-opera-house-4827570.html"] },
+  { id: "hp-west-lake", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "West Lake is Hanoi's biggest lake. A path runs all the way around its 17 kilometers of shore.",
+    sources: ["https://en.wikipedia.org/wiki/West_Lake_(Hanoi)", "https://www.roughguides.com/destinations/asia/vietnam/hanoi-and-around/west-lake"] },
+  { id: "hp-bat-trang", pool: "hanoipre", kind: "then", photo: "Hanoi",
+    text: "Bát Tràng, a village on the Red River outside central Hanoi, has been making pottery for more than 500 years.",
+    sources: ["https://en.wikipedia.org/wiki/B%C3%A1t_Tr%C3%A0ng", "https://vinwonders.com/en/wonderpedia/news/bat-trang-pottery-village/"] },
+
   // ── Hanoi: then ──
   { id: "hn-egg-coffee", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Egg coffee began in 1946, when Hanoi ran short of milk. A hotel bartender whisked in egg yolk instead; his family's café still serves it.",
@@ -98,7 +130,7 @@ export const EGGS: Egg[] = [
     text: "Hanoi's old name, Thăng Long, means Soaring Dragon. The king who moved his capital there in 1010 said he saw a dragon rise.",
     sources: ["https://en.wikipedia.org/wiki/Hanoi", "https://hoangthanhthanglong.vn/en/?p=647"] },
   { id: "hn-turtle", pool: "hanoi", kind: "then", photo: "Hanoi",
-    text: "Hoàn Kiếm means Lake of the Returned Sword, after a legendary turtle that took back an emperor's sword. Its last giant turtle died in 2016.",
+    text: "Hoàn Kiếm means Lake of the Returned Sword. In legend, a turtle took back an emperor's sword. The lake's last giant turtle died in 2016.",
     sources: ["https://en.wikipedia.org/wiki/Ho%C3%A0n_Ki%E1%BA%BFm_Lake", "https://thanglong.chinhphu.vn/giant-turtle-in-hoan-kiem-lake-dies-1101517.htm"] },
   { id: "hn-puppets", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Water puppetry began about a thousand years ago in rice fields flooded after the harvest. The puppeteers stand in the water for the whole show.",

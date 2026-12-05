@@ -23,6 +23,8 @@ router.param("tripId", tripMemberParam);
 
 /** The first day stories are shown (Ken: from the invitations, Dec 7–10) */
 export const EGGS_FROM = "2026-12-07";
+/** Ken tries them first, with extra Hanoi stories (Dec 5 2026; his lane "preview") */
+export const PREVIEW_FROM = "2026-12-05";
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const KINDS = new Set(["opened", "shown", "held", "closed", "faded", "later", "reshown", "stopped", "started", "failed"]);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -45,7 +47,7 @@ export async function eggInputs(tripId: string): Promise<{ people: EggPerson[]; 
   return {
     people,
     place: {
-      start: EGGS_FROM, before: before as EggPlace["before"],
+      start: EGGS_FROM, previewStart: PREVIEW_FROM, before: before as EggPlace["before"],
       stays: stays.filter((s) => s.checkInDate && s.checkOutDate && s.city?.name).map((s) => ({ city: s.city.name, forWhom: s.forWhom, from: ymd(s.checkInDate!), to: ymd(s.checkOutDate!) })),
       openNights: planOpenNightsOf(cfg?.tabMappings).map((o) => ({ city: o.city, who: o.who, from: o.from, to: o.to })),
       dayCity,
