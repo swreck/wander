@@ -122,6 +122,31 @@ export const EGGS: Egg[] = [
     text: "Bát Tràng, a village on the Red River outside central Hanoi, has been making pottery for more than 500 years.",
     sources: ["https://en.wikipedia.org/wiki/B%C3%A1t_Tr%C3%A0ng", "https://vinwonders.com/en/wonderpedia/news/bat-trang-pottery-village/"] },
 
+  // ── Ho Chi Minh City: then (read Dec 5 2026; Ken's guideline: clear and simple) ──
+  { id: "hcm-post-office", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
+    text: "Saigon's Central Post Office, finished in 1891, is often credited to Gustave Eiffel. Its real architect was Alfred Foulhoux.",
+    sources: ["https://en.wikipedia.org/wiki/Saigon_Central_Post_Office", "https://www.historicvietnam.com/foulhouxs-saigon/"] },
+  { id: "hcm-letter-writer", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
+    text: "For decades, Dương Văn Ngộ wrote and translated letters for people at Saigon's Central Post Office. He was its last public letter writer.",
+    sources: ["https://en.wikipedia.org/wiki/Saigon_Central_Post_Office", "https://news.tuoitre.vn/last-public-letter-writer-at-saigon-central-post-office-dies-at-94-10374772.htm"] },
+  { id: "hcm-ben-thanh", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
+    text: "Bến Thành Market, built from 1912, has nearly 1,500 stalls. Its clock tower is the part everyone remembers.",
+    sources: ["https://en.wikipedia.org/wiki/B%E1%BA%BFn_Th%C3%A0nh_Market", "https://vietnamnet.vn/en/ben-thanh-market-a-symbol-of-ho-chi-minh-city-E123976.html"] },
+  { id: "hcm-cu-chi", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
+    text: "During the war, the Củ Chi tunnels outside Saigon held hospitals and living quarters underground.",
+    sources: ["https://en.wikipedia.org/wiki/C%E1%BB%A7_Chi_tunnels", "https://www.history.com/articles/cu-chi-tunnels"] },
+
+  // ── Ho Chi Minh City: now ──
+  { id: "hcm-metro", pool: "hcmc", kind: "now", photo: "Ho Chi Minh City",
+    text: "Ho Chi Minh City's first metro line opened in December 2024. Its three underground stations were Vietnam's first.",
+    sources: ["https://en.wikipedia.org/wiki/Ho_Chi_Minh_City_Metro", "https://www.jica.go.jp/english/information/press/2024/20241225_21.html"] },
+  { id: "hcm-landmark81", pool: "hcmc", kind: "now", photo: "Ho Chi Minh City",
+    text: "Landmark 81 is Vietnam's tallest building, 461 meters high. Its SkyView deck fills the top three floors.",
+    sources: ["https://en.wikipedia.org/wiki/Landmark_81", "https://news.tuoitre.vn/observatory-deck-on-vietnams-tallest-building-opens-to-visitors-10349838.htm"] },
+  { id: "hcm-anan", pool: "hcmc", kind: "now", photo: "Ho Chi Minh City",
+    text: "Ănăn Saigon has held a Michelin star since Vietnam's first guide in 2023. Its chef reworks street food with modern techniques.",
+    sources: ["https://guide.michelin.com/sg/en/article/news-and-views/michelin-guide-vietnam-hanoi-hcmc-2023", "https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026"] },
+
   // ── Hanoi: then ──
   { id: "hn-egg-coffee", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Egg coffee began in 1946, when Hanoi ran short of milk. A hotel bartender whisked in egg yolk instead; his family's café still serves it.",

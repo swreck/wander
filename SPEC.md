@@ -4257,14 +4257,20 @@ and recorded nothing: nobody saw one.
 - **The stories** (backend/src/data/eggs.ts): written by Claude, no AI in the app, each fact read on two pages opened
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
-  love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24) and
-  Hanoi (20) since Dec 5; Ho Chi Minh City, Hué, Hoi An, Siem Reap, Shiga Kogen and Tokyo to follow by Dec 18–20.
+  love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24), Hanoi
+  (20), Ho Chi Minh City (7) and Hanoi early (9) since Dec 5; Hué, Hoi An, Siem Reap by Dec 20, Shiga Kogen and Tokyo
+  by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
   changes nobody's stories. A day's pool is the city the plan has that person sleeping in that night (a person's own
   stay beats the group's; their last day, the night before); before their first day, the country's. The four
   youngest mostly "now" (a "then" every third day), the rest the other way round (`TripPerson.eggLane`). Two
   people never get the same story on the same day; nobody gets one twice; a pool run dry gives none. From Dec 7 (the
-  invitations) through each person's last day. The next four days' cards are kept on the phone, so a first open
+  invitations) through each person's last day.
+- **Trying them early** (Ken, Dec 5: "please start Hanoi based Easter eggs for me now … not copies of what I will get
+  but still fun, interesting"): a person whose lane is "preview" (Ken) gets nine extra Hanoi stories, one a day from
+  Dec 5 until their own first day, never one of the Hanoi pool's. They're laid over the table after it is made, so
+  everyone else's stories are what they would be without it. Ken's guideline the same day: "Keep them clear and
+  simple", read once within the 8 seconds. The next four days' cards are kept on the phone, so a first open
   with no signal still shows today's.
 - **The record, for Ken** (Ken, Dec 5: "give me a way afterwards to check whether/when they saw eggs. They might not
   open the app or the app may fail"): per person per day, the times of: opened Wander, card shown, held, closed, faded,
