@@ -9,6 +9,9 @@
  * and one or two sentences. It fades after 8 seconds; a finger on it holds it; a tap anywhere else or a swipe down
  * closes it. "Later" brings it back once, on an open at least 15 minutes later. Never on the sign-in screens, and it
  * waits while Scout's panel is up. Every step is told to the server for Ken (lib/eggs).
+ * "More?" (Ken, Dec 5 2026: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
+ * continuing info on the subject)"): the better of the two pages the story was checked on, opened outside Wander (on an
+ * iPhone, Safari's sheet, whose Done comes back here); the card closes.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -90,7 +93,7 @@ export default function EggCard() {
     else if (!s.shown) { setEggDay(card.tripId, card.egg.day, { ...s, shown: Date.now() }); eggEvent(card.tripId, card.egg.day, "shown", card.egg.id); }
   }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const close = useCallback((kind: "closed" | "faded" | "later" | "stopped") => {
+  const close = useCallback((kind: "closed" | "faded" | "later" | "stopped" | "more") => {
     if (!card) return;
     if (fade.current) clearTimeout(fade.current);
     const s = eggDay(card.tripId, card.egg.day);
@@ -125,7 +128,7 @@ export default function EggCard() {
   return (
     <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
       <section ref={ref} data-egg-card aria-live="polite"
-        onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
+        onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, a")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
         onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}
         onTouchMove={(e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}
         className={`pointer-events-auto w-full max-w-md rounded-2xl bg-[#fffdf9] border border-[#e6dccd] shadow-[0_10px_30px_rgba(58,49,40,.22)] p-3 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
@@ -137,6 +140,8 @@ export default function EggCard() {
           <div className="mt-auto pt-1.5 flex gap-4 text-[13px] text-[#8a7d6b]">
             <button onClick={() => close("stopped")} className="min-h-[32px] underline-offset-2 hover:underline">Want these to stop?</button>
             {!card.again && <button onClick={() => close("later")} className="min-h-[32px] underline-offset-2 hover:underline">Later</button>}
+            {/^https:\/\//.test(card.egg.more || "") && <a href={card.egg.more} target="_blank" rel="noopener noreferrer" onClick={() => close("more")}
+              className="min-h-[32px] inline-flex items-center text-[#514636] underline-offset-2 hover:underline">More?</a>}
           </div>
         </div>
       </section>

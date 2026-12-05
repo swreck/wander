@@ -4248,12 +4248,16 @@ and recorded nothing: nobody saw one.
 
 - **The card.** On the first open of a person's day (their phone's date), on whatever screen Wander opens, one second
   after it shows, a card slides up just above the bottom bar. Home stays visible. Left, a photo of the city; right, one
-  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?" and "Later". It fades after
+  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?", "Later" and "More?". It fades after
   8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
   Scout's panel or a group message stands in its place. On the day's first open it wins over the other once-a-visit offers.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
 - **Want these to stop?** ends them for that person; Settings → "A short story each day" brings them back (§17.2).
+- **More?** (Ken, Dec 5: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
+  continuing info on the subject)") opens the better of the story's two checked pages outside Wander (on an iPhone,
+  Safari's sheet; Done comes back) and closes the card. Which one: the story's `more` (the first page unless 1); a
+  story about one person or one event opens the page about them. Ken's "/stories" record says "opened More".
 - **The stories** (backend/src/data/eggs.ts): written by Claude, no AI in the app, each fact read on two pages opened
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll

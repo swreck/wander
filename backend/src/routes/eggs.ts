@@ -1,6 +1,6 @@
 /**
  * The day's short story (services/eggs.ts; Ken, Dec 5 2026).
- *   GET  /trip/:tripId/upcoming?today=YYYY-MM-DD  { off, cards: [{ day, id, text, photo }] } today and the next 3 days,
+ *   GET  /trip/:tripId/upcoming?today=YYYY-MM-DD  { off, cards: [{ day, id, text, cityId, more }] } today and the next 3 days,
  *        so a phone with no signal still has today's
  *   POST /trip/:tripId/event  { day, kind, eggId?, reason? }  what happened to the card (times only); "stopped" and
  *        "started" also switch the person's stories off and on
@@ -15,7 +15,7 @@ import { rowFor } from "../services/abroad.js";
 import { planOpenNightsOf } from "../services/planTrip.js";
 import { organizerOf } from "../services/tellKen.js";
 import { eggTable, eggById, poolOfCity, type EggPerson, type EggPlace } from "../services/eggs.js";
-import { EGGS } from "../data/eggs.js";
+import { EGGS, moreOf } from "../data/eggs.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -26,7 +26,7 @@ export const EGGS_FROM = "2026-12-07";
 /** Ken tries them first, with extra Hanoi stories (Dec 5 2026; his lane "preview") */
 export const PREVIEW_FROM = "2026-12-05";
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
-const KINDS = new Set(["opened", "shown", "held", "closed", "faded", "later", "reshown", "stopped", "started", "failed"]);
+const KINDS = new Set(["opened", "shown", "held", "closed", "faded", "later", "reshown", "stopped", "started", "failed", "more"]);
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const plus = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return ymd(t); };
 
@@ -72,7 +72,7 @@ router.get("/trip/:tripId/upcoming", async (req: AuthRequest, res) => {
   const cityIdOf = (name: string) => cities.find((c) => poolOfCity(c.name) && poolOfCity(c.name) === poolOfCity(name))?.id ?? null;
   const cards = [0, 1, 2, 3].map((n) => plus(today, n)).flatMap((day) => {
     const e = mine[day] ? eggById(mine[day]) : null;
-    return e ? [{ day, id: e.id, text: e.text, cityId: cityIdOf(e.photo) }] : [];
+    return e ? [{ day, id: e.id, text: e.text, cityId: cityIdOf(e.photo), more: moreOf(e) }] : [];
   });
   res.json({ off, cards });
 });

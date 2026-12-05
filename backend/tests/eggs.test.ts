@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { eggTable, poolOn, kindFor, poolOfCity, type EggPerson, type EggPlace } from "../src/services/eggs.js";
-import { EGGS, type Egg } from "../src/data/eggs.js";
+import { EGGS, moreOf, type Egg } from "../src/data/eggs.js";
 
 const mk = (pool: Egg["pool"], kind: Egg["kind"], n: number): Egg[] =>
   Array.from({ length: n }, (_, i) => ({ id: `${pool}-${kind}-${i}`, pool, kind, text: "x", photo: "Hanoi", sources: ["https://a", "https://b"] }));
@@ -156,5 +156,33 @@ describe("the guard Japan lacked: the card is drawn by a screen", () => {
   it("Ken's page has its route", () => {
     const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");
     expect(app).toMatch(/path="\/stories" element={<ProtectedRoute><EggsOthersPage \/>/);
+  });
+});
+
+describe("\"More?\" (Ken, Dec 5 2026: \"the best continuing info on the subject\")", () => {
+  it("every story's More is one of the two pages its facts were checked on, never an unread page", () => {
+    for (const e of EGGS) {
+      expect(e.sources, e.id).toContain(moreOf(e));
+      expect([undefined, 1], e.id).toContain(e.more);
+    }
+  });
+  it("a story about one person or one event opens the page about them, not the broad one", () => {
+    const m = (id: string) => moreOf(EGGS.find((e) => e.id === id)!);
+    expect(m("hcm-letter-writer")).toMatch(/letter-writer/);
+    expect(m("hn-baez")).toMatch(/bomb-shelter/);
+    expect(m("hp-b52")).toMatch(/b52/);
+  });
+  it("the server sends it with each card; the card shows it third, opens it outside Wander, and closes", () => {
+    const route = fs.readFileSync(path.resolve(__dirname, "../src/routes/eggs.ts"), "utf-8");
+    expect(route).toMatch(/more: moreOf\(e\)/);
+    expect(route).toMatch(/"failed", "more"\]/);
+    const card = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/components/EggCard.tsx"), "utf-8");
+    const later = card.indexOf(">Later</button>"), more = card.indexOf(">More?</a>");
+    expect(later).toBeGreaterThan(0);
+    expect(more).toBeGreaterThan(later);
+    expect(card).toMatch(/target="_blank" rel="noopener noreferrer" onClick={\(\) => close\("more"\)}/);
+    expect(card).toMatch(/closest\("button, a"\)/);
+    const page = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/pages/EggsOthersPage.tsx"), "utf-8");
+    expect(page).toMatch(/first\("more"\)\) parts\.push\("opened More"\)/);
   });
 });
