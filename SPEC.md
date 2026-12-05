@@ -4264,7 +4264,12 @@ and recorded nothing: nobody saw one.
   stay beats the group's; their last day, the night before); before their first day, the country's. The four
   youngest mostly "now" (a "then" every third day), the rest the other way round (`TripPerson.eggLane`). Two
   people never get the same story on the same day; nobody gets one twice; a pool run dry gives none. From Dec 7 (the
-  invitations) through each person's last day. The next four days' cards are kept on the phone, so a first open
+  invitations) through each person's last day.
+- **Trying them early** (Ken, Dec 5: "please start Hanoi based Easter eggs for me now … not copies of what I will get
+  but still fun, interesting"): a person whose lane is "preview" (Ken) gets nine extra Hanoi stories, one a day from
+  Dec 5 until their own first day, never one of the Hanoi pool's. They're laid over the table after it is made, so
+  everyone else's stories are what they would be without it. Ken's guideline the same day: "Keep them clear and
+  simple", read once within the 8 seconds. The next four days' cards are kept on the phone, so a first open
   with no signal still shows today's.
 - **The record, for Ken** (Ken, Dec 5: "give me a way afterwards to check whether/when they saw eggs. They might not
   open the app or the app may fail"): per person per day, the times of: opened Wander, card shown, held, closed, faded,
