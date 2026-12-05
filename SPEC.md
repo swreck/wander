@@ -4289,7 +4289,8 @@ and recorded nothing: nobody saw one.
   simple", read once within the 8 seconds. The next four days' cards are kept on the phone, so a first open
   with no signal still shows today's.
 - **The record, for Ken** (Ken, Dec 5: "give me a way afterwards to check whether/when they saw eggs. They might not
-  open the app or the app may fail"): per person per day, the times of: opened Wander, card shown, held, closed, faded,
+  open the app or the app may fail"): per person per day, the times of: opened Wander (only on a day that has a mint, or
+  when the phone couldn't ask; a trip with none, like Japan, records nothing), card shown, held, closed, faded,
   Later, back again, stopped, and "failed" with its reason (no signal and no saved copy; the server didn't answer).
   Times are the phone's when it was seen (sent later if there was no signal), the server's if the phone's clock is
   off. No words or places are kept. Table `EggEvent`.

@@ -17,7 +17,10 @@ Even inline".
   then the words with "More?" inline; the next one's day below; never a later day's.
 - Ken's Home line and page: "Everyone's WanderMints today"; each mint there has "More?" inline too.
 - Hué's 13 (7 then, 6 now), each fact read on two pages: Dec 26 and 27 have a mint for all ten.
-- Check: december/mints-walk.mjs (52 checks, local walk copy).
+- The record: a first open goes in only on a day that has a mint, or when the phone couldn't ask. Opening Japan (no
+  mints) had been queuing "opened" since Dec 5 morning; production's walk caught it. Nothing was written: the walk
+  refuses every change.
+- Check: december/mints-walk.mjs (55 checks, local walk copy); egg-walk.mjs 38/38.
 SPEC: §26 (renamed "WanderMints"), "My WanderMints".
 
 ## 2026-12-05 (Saturday, midday) — "More?" on the day's story
