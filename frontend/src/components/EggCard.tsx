@@ -1,0 +1,145 @@
+/**
+ * A short, true story about where a person is, on their first open of the day (Ken, Dec 5 2026, his words: "an Easter
+ * egg pops up for a few seconds and is quick to dismiss when a person opens up the app for the first time each day. It
+ * might even have a small button that says "want these to stop"? It is never self-referential"). And: "a small button
+ * next to "want these to stop?" of "show me later today" then it opens up one more time the next time they open the app."
+ *
+ * Drawn app-wide (Japan's surprises sat on one screen that was taken out, and nobody ever saw them): on whatever screen
+ * Wander opens, one second after it shows, a card slides up just above the bottom bar. No heading. A photo of the place
+ * and one or two sentences. It fades after 8 seconds; a finger on it holds it; a tap anywhere else or a swipe down
+ * closes it. "Later" brings it back once, on an open at least 15 minutes later. Never on the sign-in screens, and it
+ * waits while Scout's panel is up. Every step is told to the server for Ken (lib/eggs).
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { useAuth } from "../contexts/AuthContext";
+import { takeVisitAsk } from "../lib/visitAsks";
+import { useCityBandPhoto } from "./CityArrival";
+import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, type EggCardData } from "../lib/eggs";
+
+const SHOW_AFTER_MS = 1000;
+const FADE_AFTER_MS = 8000;
+// (it waits while Scout's panel is up, and while a message from the group stands in the same place: logistics first)
+const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"], [data-trip-alert]');
+const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
+
+export default function EggCard() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const [card, setCard] = useState<{ tripId: string; egg: EggCardData; again: boolean } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const ref = useRef<HTMLElement | null>(null);
+  const held = useRef(false);
+  const heldSaid = useRef(false);
+  const fade = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchY = useRef<number | null>(null);
+  const blocked = !user || location.pathname === "/login" || location.pathname.startsWith("/join");
+  const photo = useCityBandPhoto(card?.egg.cityId ?? null, !!card?.egg.cityId);
+
+  // Each time Wander is on the screen: today's first open is told to the server; today's card is shown if it's due
+  const look = useCallback(async () => {
+    if (blocked || document.visibilityState !== "visible") return;
+    const tripId = tripNow();
+    if (!tripId) return;
+    const day = eggToday();
+    const s = eggDay(tripId, day);
+    if (!s.opened) { setEggDay(tripId, day, { ...s, opened: Date.now() }); eggEvent(tripId, day, "opened"); }
+    flushEggEvents();
+    // (from what the phone holds first: a slow or absent signal never costs today's card)
+    let egg = cachedCard(tripId, day);
+    if (egg && dueNow(eggDay(tripId, day))) takeVisitAsk("egg");
+    const fresh = navigator.onLine === false ? null : await fetchEggs(tripId, day);
+    if (fresh) egg = fresh.off ? null : fresh.cards.find((c) => c.day === day) || null;
+    else if (!egg && !eggDay(tripId, day).failed) {
+      // (opened, nothing held and nothing fetched: the reason goes to Ken, once a day)
+      setEggDay(tripId, day, { ...eggDay(tripId, day), failed: true });
+      eggEvent(tripId, day, "failed", null, navigator.onLine === false ? "no signal and no saved copy" : "the server didn't answer");
+    }
+    const now = eggDay(tripId, day);
+    if (!egg || !dueNow(now)) return;
+    takeVisitAsk("egg");
+    const again = !!now.shown;
+    setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      setLeaving(false);
+      setCard((c) => c || { tripId, egg: egg!, again });
+    }, SHOW_AFTER_MS);
+  }, [blocked]);
+
+  useEffect(() => {
+    look();
+    const seen = () => { if (document.visibilityState === "visible") look(); };
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("online", flushEggEvents);
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", flushEggEvents); };
+  }, [look]);
+
+  // Shown: recorded once it's drawn and Scout isn't covering it
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!card) return;
+    const t = setInterval(() => setHidden(scoutUp()), 700);
+    setHidden(scoutUp());
+    return () => clearInterval(t);
+  }, [card]);
+  const onScreen = !!card && !hidden && !blocked;
+  useEffect(() => {
+    if (!onScreen || !card) return;
+    const s = eggDay(card.tripId, card.egg.day);
+    if (card.again) { if (!s.reshown) { setEggDay(card.tripId, card.egg.day, { ...s, reshown: true }); eggEvent(card.tripId, card.egg.day, "reshown", card.egg.id); } }
+    else if (!s.shown) { setEggDay(card.tripId, card.egg.day, { ...s, shown: Date.now() }); eggEvent(card.tripId, card.egg.day, "shown", card.egg.id); }
+  }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const close = useCallback((kind: "closed" | "faded" | "later" | "stopped") => {
+    if (!card) return;
+    if (fade.current) clearTimeout(fade.current);
+    const s = eggDay(card.tripId, card.egg.day);
+    setEggDay(card.tripId, card.egg.day, kind === "later" && !card.again ? { ...s, laterAt: Date.now() } : { ...s, done: true });
+    if (kind === "stopped") setEggsOff(card.tripId, true);
+    else eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
+    setLeaving(true);
+    setTimeout(() => setCard(null), 300);
+  }, [card]);
+
+  // 8 seconds on screen, then it fades; a finger on it holds it
+  const arm = useCallback(() => {
+    if (fade.current) clearTimeout(fade.current);
+    fade.current = setTimeout(() => { if (!held.current) close("faded"); }, FADE_AFTER_MS);
+  }, [close]);
+  useEffect(() => { if (onScreen) arm(); return () => { if (fade.current) clearTimeout(fade.current); }; }, [onScreen, arm]);
+
+  // A tap anywhere else closes it (and still does what it was for)
+  useEffect(() => {
+    if (!onScreen) return;
+    const away = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close("closed"); };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [onScreen, close]);
+
+  if (!card || !onScreen) return null;
+  const hold = () => {
+    held.current = true;
+    if (!heldSaid.current) { heldSaid.current = true; eggEvent(card.tripId, card.egg.day, "held", card.egg.id); }
+  };
+  const letGo = () => { held.current = false; arm(); };
+  return (
+    <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
+      <section ref={ref} data-egg-card aria-live="polite"
+        onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
+        onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}
+        onTouchMove={(e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}
+        className={`pointer-events-auto w-full max-w-md rounded-2xl bg-[#fffdf9] border border-[#e6dccd] shadow-[0_10px_30px_rgba(58,49,40,.22)] p-3 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
+        {photo?.src
+          ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />
+          : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#efe6d8]" />}
+        <div className="min-w-0 flex flex-col">
+          <p className="text-[16px] leading-[1.35] text-[#3a3128]">{card.egg.text}</p>
+          <div className="mt-auto pt-1.5 flex gap-4 text-[13px] text-[#8a7d6b]">
+            <button onClick={() => close("stopped")} className="min-h-[32px] underline-offset-2 hover:underline">Want these to stop?</button>
+            {!card.again && <button onClick={() => close("later")} className="min-h-[32px] underline-offset-2 hover:underline">Later</button>}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

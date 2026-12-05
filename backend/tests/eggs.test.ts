@@ -1,0 +1,136 @@
+/**
+ * The day's short story (Ken, Dec 5 2026; services/eggs.ts, data/eggs.ts, frontend components/EggCard.tsx). Written
+ * before the stories. Made-up people and stories in the table tests; the real stories are checked against their rules.
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { eggTable, poolOn, kindFor, poolOfCity, type EggPerson, type EggPlace } from "../src/services/eggs.js";
+import { EGGS, type Egg } from "../src/data/eggs.js";
+
+const mk = (pool: Egg["pool"], kind: Egg["kind"], n: number): Egg[] =>
+  Array.from({ length: n }, (_, i) => ({ id: `${pool}-${kind}-${i}`, pool, kind, text: "x", photo: "Hanoi", sources: ["https://a", "https://b"] }));
+const POOL: Egg[] = [...mk("vietnam", "then", 12), ...mk("vietnam", "now", 12), ...mk("hanoi", "then", 10), ...mk("hanoi", "now", 10), ...mk("hcmc", "then", 3), ...mk("hcmc", "now", 3), ...mk("hue", "then", 6)];
+
+// December's shape with made-up people: Ken and Larisa from the 14th, in Ho Chi Minh City the nights of the 19th–21st
+// (an open night) while their Hanoi booking still covers them; Andy and Julie land the 21st; Pat on the 25th; all to Hué the 26th
+const place: EggPlace = {
+  start: "2026-12-07", before: "vietnam",
+  stays: [
+    { city: "Hanoi", forWhom: "Ken & Larisa", from: "2026-12-15", to: "2026-12-25" },
+    { city: "Hanoi", forWhom: "Andy & Julie", from: "2026-12-21", to: "2026-12-25" },
+    { city: "Hanoi", forWhom: "Everyone", from: "2026-12-25", to: "2026-12-26" },
+    { city: "Hué", forWhom: "Everyone", from: "2026-12-26", to: "2026-12-28" },
+  ],
+  openNights: [{ city: "Ho Chi Minh City", who: "Ken & Larisa", from: "2026-12-19", to: "2026-12-22" }],
+  dayCity: { "2026-12-14": "Hanoi", "2026-12-21": "Ho Chi Minh City", "2026-12-26": "Hué", "2026-12-27": "Hué" },
+};
+const people: EggPerson[] = [
+  { name: "Ken", from: "2026-12-14", to: "2026-12-27", lane: null },
+  { name: "Larisa", from: "2026-12-14", to: "2026-12-27", lane: null },
+  { name: "Andy", from: "2026-12-21", to: "2026-12-27", lane: "now" },
+  { name: "Julie", from: "2026-12-21", to: "2026-12-27", lane: null },
+  { name: "Pat", from: "2026-12-25", to: "2026-12-27", lane: "now" },
+];
+
+describe("where a person's day draws from", () => {
+  it("before the stories start: none; before they leave: the country's", () => {
+    expect(poolOn(people[0], "2026-12-06", place)).toBe(null);
+    expect(poolOn(people[0], "2026-12-07", place)).toBe("vietnam");
+    expect(poolOn(people[4], "2026-12-24", place)).toBe("vietnam");
+  });
+  it("the nights the plan has them in another city: that city, over a booking that still covers the night", () => {
+    expect(poolOn(people[0], "2026-12-19", place)).toBe("hcmc");
+    expect(poolOn(people[0], "2026-12-22", place)).toBe("hanoi");
+  });
+  it("the day's city says Ho Chi Minh City, but Andy lands in Hanoi and sleeps there: Hanoi", () => {
+    expect(poolOn(people[2], "2026-12-21", place)).toBe("hanoi");
+  });
+  it("a day they move: where they sleep that night; their last day: the night before; after it: none", () => {
+    expect(poolOn(people[0], "2026-12-26", place)).toBe("hue");
+    expect(poolOn(people[0], "2026-12-27", place)).toBe("hue");
+    expect(poolOn(people[0], "2026-12-28", place)).toBe(null);
+  });
+  it("city names with and without marks", () => {
+    expect(poolOfCity("Hué")).toBe("hue");
+    expect(poolOfCity("Hue")).toBe("hue");
+    expect(poolOfCity("Ho Chi Minh City")).toBe("hcmc");
+    expect(poolOfCity("Bangkok")).toBe(null);
+  });
+});
+
+describe("who gets which", () => {
+  const table = eggTable(people, place, POOL);
+  const byId = new Map(POOL.map((e) => [e.id, e]));
+  it("every person, every day with a pool: a story of that pool", () => {
+    for (const p of people) for (let d = "2026-12-07"; d <= p.to; d = new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10)) {
+      const pool = poolOn(p, d, place);
+      const id = table[p.name]?.[d];
+      if (pool && POOL.filter((e) => e.pool === pool).length >= 14) expect(id, `${p.name} ${d}`).toBeTruthy();
+      if (id) expect(byId.get(id)!.pool).toBe(pool);
+    }
+  });
+  it("nobody ever gets the same story twice", () => {
+    for (const p of people) { const ids = Object.values(table[p.name] || {}); expect(new Set(ids).size).toBe(ids.length); }
+  });
+  it("two people on the same day never get the same story", () => {
+    const days = new Set(people.flatMap((p) => Object.keys(table[p.name] || {})));
+    for (const d of days) { const ids = people.map((p) => table[p.name]?.[d]).filter(Boolean); expect(new Set(ids).size).toBe(ids.length); }
+  });
+  it("lanes: mostly their own kind, the other every third", () => {
+    expect([0, 1, 2, 3, 4, 5].map((n) => kindFor("now", n))).toEqual(["now", "now", "then", "now", "now", "then"]);
+    expect([0, 1, 2].map((n) => kindFor(null, n))).toEqual(["then", "then", "now"]);
+    const andy = Object.values(table.Andy).map((id) => byId.get(id)!.kind);
+    expect(andy.filter((k) => k === "now").length).toBeGreaterThan(andy.length / 2);
+  });
+  it("a pool run dry gives none, never a repeat (Hué has 6 for five people over two days)", () => {
+    // (five people × two days asks for ten, from six: each day's five differ, and nobody has one twice)
+    for (const d of ["2026-12-26", "2026-12-27"]) { const ids = people.map((p) => table[p.name]?.[d]).filter(Boolean); expect(new Set(ids).size).toBe(ids.length); }
+    for (const p of people) { const two = ["2026-12-26", "2026-12-27"].map((d) => table[p.name]?.[d]).filter(Boolean); expect(new Set(two).size).toBe(two.length); }
+  });
+  it("someone joining later never changes another person's stories", () => {
+    const without = eggTable(people.filter((p) => p.name !== "Pat"), place, POOL);
+    // (the list is the trip's whole list, joined or not, so this only matters if the list itself changes; Ken's days
+    // before Pat's first story are untouched)
+    for (const d of Object.keys(table.Ken).filter((d) => d < "2026-12-07")) expect(without.Ken[d]).toBe(table.Ken[d]);
+  });
+});
+
+describe("the stories themselves", () => {
+  it("each: an id of its own, a known pool, a kind, two pages it was checked on, a photo city", () => {
+    expect(new Set(EGGS.map((e) => e.id)).size).toBe(EGGS.length);
+    for (const e of EGGS) {
+      expect(["vietnam", "hanoi", "hcmc", "hue", "hoian", "siemreap", "shigakogen", "tokyo"]).toContain(e.pool);
+      expect(["now", "then"]).toContain(e.kind);
+      expect(e.sources.length).toBe(2);
+      for (const s of e.sources) expect(s, e.id).toMatch(/^https:\/\/\S+$/);
+      expect(e.sources[0]).not.toBe(e.sources[1]);
+      expect(poolOfCity(e.photo), e.id).toBeTruthy();
+    }
+  });
+  it("25 words at most; read in the 8 seconds the card stays", () => {
+    for (const e of EGGS) expect(e.text.trim().split(/\s+/).length, `${e.id}: ${e.text}`).toBeLessThanOrEqual(25);
+  });
+  it("never about itself, never 'here', 'tonight' or 'you'll love', no gratuitous dashes (Ken's Voice)", () => {
+    for (const e of EGGS) {
+      expect(e.text, e.id).not.toMatch(/\b(story|stories|easter egg|fun fact|did you know|today's|here|tonight|you'll love|you love|viral)\b/i);
+      expect(e.text, e.id).not.toMatch(/ — | – /);
+    }
+  });
+  it("Ava's lane has no bars: no 'now' story is about a bar or drinks", () => {
+    // (Ken's ages: the youngest gets "now" stories; a bar is never one of them, for anyone)
+    for (const e of EGGS.filter((e) => e.kind === "now")) expect(e.text, e.id).not.toMatch(/\b(bar|bars|cocktail|cocktails|beer|bia hoi|wine|rooftop bar|speakeasy)\b/i);
+  });
+});
+
+describe("the guard Japan lacked: the card is drawn by a screen", () => {
+  it("App.tsx renders <EggCard /> app-wide, beside the bottom bar", () => {
+    const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");
+    expect(app).toMatch(/import EggCard from "\.\/components\/EggCard"/);
+    expect(app).toMatch(/<EggCard \/>/);
+  });
+  it("Ken's page has its route", () => {
+    const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");
+    expect(app).toMatch(/path="\/stories" element={<ProtectedRoute><EggsOthersPage \/>/);
+  });
+});

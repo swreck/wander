@@ -5,6 +5,13 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* The day's short story (components/EggCard): slides up from just below, fades away */
+@keyframes eggIn { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes eggOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(16px); } }
+.egg-enter { animation: eggIn .32s cubic-bezier(.2,.8,.2,1) both; }
+.egg-leave { animation: eggOut .3s ease-in both; }
+@media (prefers-reduced-motion: reduce) { .egg-enter, .egg-leave { animation-duration: .01s; } }
+
 @keyframes greetingFadeIn {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }

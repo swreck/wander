@@ -21,6 +21,7 @@ import { primePlacePhotos } from "./lib/placePhotos";
 import ProfilePage from "./pages/ProfilePage";
 import GuidePage from "./pages/GuidePage";
 import NotesPage from "./pages/NotesPage";
+import EggsOthersPage from "./pages/EggsOthersPage";
 import WholeTripPage from "./pages/WholeTripPage";
 import JoinPage from "./pages/JoinPage";
 import CityBoard from "./pages/CityBoard";
@@ -41,6 +42,7 @@ import PhraseCard from "./components/PhraseCard";
 import ShowMeAround from "./components/ShowMeAround";
 import UpdatePrompt from "./components/UpdatePrompt";
 import TripAlerts from "./components/TripAlerts";
+import EggCard from "./components/EggCard";
 import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { api } from "./lib/api";
 import { notePath } from "./lib/cameFrom";
@@ -342,6 +344,7 @@ function AppRoutes() {
       <Route path="/checklist/:sourceId/:tab" element={<ProtectedRoute><ChecklistPage /></ProtectedRoute>} />
       <Route path="/capture-share" element={<ProtectedRoute><CaptureSharePage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+      <Route path="/stories" element={<ProtectedRoute><EggsOthersPage /></ProtectedRoute>} />
       <Route path="/ideas-for-wander" element={<ProtectedRoute><IdeasForWanderPage /></ProtectedRoute>} />
       <Route path="/money" element={<ProtectedRoute><MoneyPage /></ProtectedRoute>} />
       <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
@@ -382,6 +385,8 @@ export default function App() {
               <TellKenOffer />
               {/* "Let everyone know": what someone told Scout for the group, at each person's next opening */}
               <TripAlerts />
+              {/* The day's short story, on the day's first open, whatever screen opens (Ken, Dec 5 2026) */}
+              <EggCard />
               {/* The one phrase card, opened by the bar's 日 */}
               <PhraseCard mode="sheet" />
               {/* "Show me around" — only when asked for */}
