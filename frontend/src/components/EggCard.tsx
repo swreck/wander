@@ -48,13 +48,16 @@ export default function EggCard() {
     const tripId = tripNow();
     if (!tripId) return;
     const day = eggToday();
-    const s = eggDay(tripId, day);
-    if (!s.opened) { setEggDay(tripId, day, { ...s, opened: Date.now() }); eggEvent(tripId, day, "opened"); }
     flushEggEvents();
     // (from what the phone holds first: a slow or absent signal never costs today's card)
     let egg = cachedCard(tripId, day);
     if (egg && dueNow(eggDay(tripId, day))) takeVisitAsk("egg");
     const fresh = navigator.onLine === false ? null : await fetchEggs(tripId, day);
+    // The day's first open goes in Ken's record only on a day that has a mint, or when the phone couldn't ask (then it
+    // may be the reason none showed). A trip with none (Japan) or a day without one records nothing (Dec 5 2026: the
+    // production walk found Japan opens queued as "opened").
+    const s = eggDay(tripId, day);
+    if (!s.opened && (!fresh || fresh.off || fresh.cards.some((c) => c.day === day))) { setEggDay(tripId, day, { ...s, opened: Date.now() }); eggEvent(tripId, day, "opened"); }
     if (fresh) egg = fresh.off ? null : fresh.cards.find((c) => c.day === day) || null;
     else if (!egg && !eggDay(tripId, day).failed) {
       // (opened, nothing held and nothing fetched: the reason goes to Ken, once a day)

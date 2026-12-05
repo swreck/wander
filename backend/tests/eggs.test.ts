@@ -217,6 +217,11 @@ describe("WanderMints (Ken, Dec 5 2026: the name, the mark, the card's own colou
     expect(ken).toMatch(/\{d\.text\}<More d=\{d\} \/>/);
     expect(read("../src/routes/eggs.ts")).toMatch(/more: egg \? moreOf\(egg\) : null/);
   });
+  it("an open goes in the record only on a day with a mint, or when the phone couldn't ask (Japan sends nothing)", () => {
+    const card = read("../../frontend/src/components/EggCard.tsx");
+    expect(card).toMatch(/if \(!s\.opened && \(!fresh \|\| fresh\.off \|\| fresh\.cards\.some\(\(c\) => c\.day === day\)\)\)/);
+    expect(card.indexOf("await fetchEggs(tripId, day)")).toBeLessThan(card.indexOf('eggEvent(tripId, day, "opened")'));
+  });
   it("the card: WanderMint® in its lower right corner, on its own periwinkle, text dark enough to read", () => {
     const card = read("../../frontend/src/components/EggCard.tsx");
     expect(card).toMatch(/absolute right-3 bottom-1[^"]*">WanderMint<sup[^>]*>®<\/sup>/);
