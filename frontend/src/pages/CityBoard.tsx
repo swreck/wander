@@ -376,7 +376,7 @@ export default function CityBoard() {
     } catch {
       showToast(navigator.onLine === false
         ? "No signal — your note is still in the box. Tap Save when you're back online."
-        : "That note didn't save — try again?", "error");
+        : "That note didn't save. Try again?", "error");
       return false;
     }
   }
@@ -396,7 +396,7 @@ export default function CityBoard() {
       showToast("On the plan");
       loadData();
     } catch {
-      showToast("Couldn't assign that — try again?", "error");
+      showToast("Couldn't assign that. Try again?", "error");
     }
   }
 
@@ -406,7 +406,7 @@ export default function CityBoard() {
       showToast("Back in the idea pile");
       loadData();
     } catch {
-      showToast("Couldn't remove that — try again?", "error");
+      showToast("Couldn't remove that. Try again?", "error");
     }
   }
 

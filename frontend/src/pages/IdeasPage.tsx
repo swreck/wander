@@ -597,7 +597,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
       onRemoved();
     } catch (err) {
       if ((err as { status?: number }).status === 404) { onRemoved(); return; }
-      setMessage((err as { status?: number }).status === 403 ? "Only the person who put this here can take it off." : "That didn't come off — try again?");
+      setMessage((err as { status?: number }).status === 403 ? "Only the person who put this here can take it off." : "That didn't come off. Try again?");
     }
   }
   const myCode = travelerId ? `wander:${travelerId}` : null;
@@ -633,7 +633,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
       else if (res.interests) onInterests(res.interests);
     } catch {
       onInterests(before);
-      setMessage("That didn't go through — try again?");
+      setMessage("That didn't go through. Try again?");
     }
   }
 
@@ -646,7 +646,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
     } catch (err) {
       // Already gone (Scout took it back, or another phone did): just take it off the screen
       if ((err as { status?: number }).status === 404) { onRemoveNote(n.id); setMessage(null); return; }
-      setMessage(navigator.onLine === false ? "No signal — try taking it back when you're online." : "That note didn't come off — try again?");
+      setMessage(navigator.onLine === false ? "No signal — try taking it back when you're online." : "That note didn't come off. Try again?");
     }
   }
   const removedFromGuide = (exp.sheetRowRef || "").startsWith("Removed from Guide|");
@@ -687,7 +687,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
         setMessage(null);
       }
     } catch {
-      setMessage("That didn't go on the day — try again?");
+      setMessage("That didn't go on the day. Try again?");
     }
   }
 

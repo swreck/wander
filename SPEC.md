@@ -1656,6 +1656,11 @@ for that part ("Vietnam and Cambodia"); on a trip in one part (Japan 2026) it is
 every stop, Japan included, with room at its sides for a name at the edge. A stop with no country leaves the map
 opening on every stop, as before. The view a phone kept from before is set aside. Fixed with it: the button's tap had
 settled the map on the zoomed view and kept that for the next visit.
+From the day you are in Japan the map opens on Japan, and its button reads "Japan" (Ken, Dec 4 2026: "it would be lovely
+for Japan to be highlighted on the homepage once we are actually in Japan"). The rule: the part holding today's city
+comes first, for a person whose own days include today. December: Jan 2 to Jan 8 for the three who go on to Japan; the
+seven who fly home after Jan 1 keep Vietnam and Cambodia, their own trip. Before the trip, and after a person's last day,
+the part with the most days.
 
 Ken (Oct 3): "stop the map". No more spending on its polish. A map that is added or changed is reviewed by a fresh
 agent against a rubric, at the review sizes, on production data (rules/engineering.md).

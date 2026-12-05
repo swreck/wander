@@ -352,7 +352,7 @@ export default function NowPage() {
         setDayDecisions(todayDecisions);
       }
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
     setVotingId(null);
   }

@@ -99,7 +99,7 @@ function GroupInterestBadge({
       setNote("");
       onInterestChanged();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
     setSubmitting(false);
   }
@@ -112,7 +112,7 @@ function GroupInterestBadge({
       setShowReactions(false);
       onInterestChanged();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
   }
 
@@ -123,7 +123,7 @@ function GroupInterestBadge({
       showToast("Withdrawn");
       onInterestChanged();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
   }
 
@@ -288,7 +288,7 @@ function LocationResolver({ exp, onResolved }: { exp: Experience; onResolved: ()
       showToast("Found it");
       onResolved();
     } catch {
-      showToast("Couldn't place that on the map — try again?", "error");
+      showToast("Couldn't place that on the map. Try again?", "error");
     }
     setConfirming(false);
   }
@@ -780,7 +780,7 @@ function DecisionGroup({
       await api.post(`/decisions/${decision.id}/vote`, { rankings: newRankings });
       onDecisionsChanged();
     } catch {
-      showToast("That didn't stick — try again?", "error");
+      showToast("That didn't stick. Try again?", "error");
     }
     setVoting(false);
   }
@@ -793,7 +793,7 @@ function DecisionGroup({
       showToast("Got it — you're flexible");
       onDecisionsChanged();
     } catch {
-      showToast("That didn't stick — try again?", "error");
+      showToast("That didn't stick. Try again?", "error");
     }
     setVoting(false);
   }
@@ -818,7 +818,7 @@ function DecisionGroup({
       setConfirmResolve(null);
       onDecisionsChanged();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     }
     setResolving(false);
   }
@@ -833,7 +833,7 @@ function DecisionGroup({
       showToast("Added");
       onDecisionsChanged();
     } catch {
-      showToast("Couldn't add that — try again?", "error");
+      showToast("Couldn't add that. Try again?", "error");
     }
     setAdding(false);
   }
@@ -849,7 +849,7 @@ function DecisionGroup({
       showToast("Shared");
       onDecisionsChanged();
     } catch {
-      showToast("Couldn't share that — try again?", "error");
+      showToast("Couldn't share that. Try again?", "error");
     }
     setSubmittingThought(false);
   }
@@ -1246,7 +1246,7 @@ export default function ExperienceList({
       setShowNewDecision(false);
       onDecisionsChanged?.();
     } catch {
-      showToast("Couldn't start that — try again?", "error");
+      showToast("Couldn't start that. Try again?", "error");
     }
     setCreatingDecision(false);
   }
@@ -1366,7 +1366,7 @@ export default function ExperienceList({
       api.post("/experiences/reorder", { orderedIds: newOrder }).then(() => {
         showToast("Got it");
       }).catch(() => {
-        showToast("Couldn't save that order — try again?", "error");
+        showToast("Couldn't save that order. Try again?", "error");
         if (activeZone === "selected") setSelectedOrder(null);
         else setPossibleOrder(null);
       });

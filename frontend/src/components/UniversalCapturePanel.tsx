@@ -97,7 +97,7 @@ export default function UniversalCapturePanel({ trip, defaultCityId, onCommitted
       capture.reset();
       onCommitted();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     } finally {
       setCommitting(false);
     }
@@ -117,7 +117,7 @@ export default function UniversalCapturePanel({ trip, defaultCityId, onCommitted
       setShowVersionMatches(false);
       onCommitted();
     } catch {
-      showToast("That didn't go through — try again?", "error");
+      showToast("That didn't go through. Try again?", "error");
     } finally {
       setCommitting(false);
     }

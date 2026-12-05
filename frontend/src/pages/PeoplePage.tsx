@@ -119,7 +119,7 @@ export default function PeoplePage() {
   function plainError(err: unknown, noSignal: string) {
     const msg = (err as Error)?.message || "";
     if (navigator.onLine === false || err instanceof TypeError || /fetch|network|load failed/i.test(msg)) return noSignal;
-    return msg || "That didn't work — try again?";
+    return msg || "That didn't work. Try again?";
   }
 
   // Step 1 makes the link; the sheet that follows opens the share sheet straight from a tap

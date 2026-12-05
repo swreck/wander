@@ -28,6 +28,7 @@ import { homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
+import { myDays } from "../lib/planScreens";
 import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, openingPart, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -184,12 +185,23 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // The part of the trip the map opens on (Vietnam and Cambodia; Japan's line leaves the edge — Ken, Dec 4 2026): the
   // view, its height and its button are made for these stops; the route and every marker are still drawn, and full
   // screen still shows every stop. null: the whole trip.
+  // From the day you're in Japan, the map opens on Japan (Ken, Dec 4 2026), for whoever is still on the trip that day:
+  // the seven home after Jan 1 keep Vietnam and Cambodia, their own trip (their last day is the server's, as on Home's card)
+  const hereCity = useMemo(() => {
+    if (noHere) return null;
+    const all = days.map((d) => d.date.slice(0, 10)).sort();
+    if (!all.length) return null;
+    const own = myDays(savedGuideData(tripId)?.status?.mine, all[0], all[all.length - 1]);
+    if (today < own.first || today > own.last) return null;
+    return days.find((d) => d.date.slice(0, 10) === today)?.cityId ?? null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId, today, noHere, stopsKey]);
   const part = useMemo(() => {
     const daysIn: Record<string, number> = {};
     for (const d of days) if (d.cityId) daysIn[d.cityId] = (daysIn[d.cityId] || 0) + 1;
-    return openingPart(stops, daysIn);
+    return openingPart(stops, daysIn, hereCity);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stops, stopsKey]);
+  }, [stops, stopsKey, hereCity]);
   const shown = useMemo(() => (part ? stops.filter((s) => part.ids.includes(s.city.id)) : stops), [part, stops]);
 
   // The map as tall as the trip needs at the phone's width (with room for names), up to HOME_MAP_SHARE of the screen (a header; was 40%) — a fixed

@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, night) — In Japan, Home's map opens on Japan
+
+Ken (Dec 4): "it would be lovely for Japan to be highlighted on the homepage once we are actually in Japan".
+- Home's map (HomeTripMap.tsx `hereCity`, lib/homeMapLayout.ts `openingPart`): the part holding today's city comes
+  first, for a person whose own days include today; the button after a pinch reads "Japan". The seven home after Jan 1
+  keep Vietnam and Cambodia. SPEC: Home's map, "The part of the trip it opens on".
+- Error lines: the mid-sentence dash in "… — try again?" is now a full stop ("That didn't save. Try again?"), on every
+  screen (rules/tone.md, the Poetry Pass).
+
 ## 2026-12-04 (Friday, evening) — Home's map opens on Vietnam and Cambodia; older words on Today
 
 Ken (Dec 4, about 5:50 PM): "I'd rather the natural state I'd the map be more like this. The challenges our closing visit
