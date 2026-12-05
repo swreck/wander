@@ -17,6 +17,13 @@ Ken (Oct 15): "You goal is to delight and surprise your users. But not by adding
 by things that ADD VALUE: beauty, info, the feature or info or view the user would want before they realize they want
 it."
 
+Ken (Dec 4 2026), on the seven home after Jan 1 keeping Vietnam and Cambodia on Home's map: "This is not just true, and
+exactly what you should execute on, but it is a principle that I thank you for reminding me. This is small customer
+software. Everyone's experience can be different. I realize that with the apparently completely unsuccessful Easter eggs
+in Japan for Andy and Julie, I don't know why, but I don't think they ever saw anything. I wanna bring that back and
+wander for all the new people, but I also want to remember that we can make this for 10 separate individual people and
+making their experience better should be a priority." (Claude) Each screen: whose trip is it today?
+
 The people: Ken and Larisa (she owns the Guide, her Google Sheet), Andy and Julie. Accounts are named Ken, Larisa,
 Andy, Julie. Ken (Oct 10): "They see themselves as andy and Julie. The initial was yours. And the initial seems to have
 caused a problem". They carry iPhone 16 or later. Ken (Oct 3): "pretty sure all are 16 or later. And not SE."
@@ -26,18 +33,17 @@ caused a problem". They carry iPhone 16 or later. Ken (Oct 3): "pretty sure all 
 Her sheet is the master. Wander reads it and never changes it. Ken (Oct 2): "The ONLY reason for non-live connections
 is the danger of you changing something or deleting something or destroying something she created."
 - Ken: "never reach her online sheet". Read only the snapshot
-  copies Ken exports into trip-data/. Changing that is Ken's call alone.
+  copies Ken exports into trip-data/.
 - Her December sheet is read live. Ken (Dec 3 2026), sending its link: "It's the promised start of the Larisa
   spreadsheet. For you, it is READ ONLY. Never write or edit unless you have specific written instructions from me."
-  (Claude) settings.local.json refuses the write calls. Each read is saved dated in trip-data/ and
-  set against the plan. Her Japan Guide stays snapshot-only. Both messages whole: memory, reference_december_sheet.
+  (Claude) Settings refuse writes; reads saved dated. Detail: memory, reference_december_sheet.
 - Ken (Dec 3 2026, night): "Only the spreadsheet is definitive, and one note is more a planning place, so when they differ you should
   assume the spreadsheet is correct". (Claude) What only OneNote holds waits for her sheet.
 - Her view-only share links (Apple Maps guides, her Google map) may be read; say so first. Ken's own rail sheet is
   read live, read-only.
 - Never use the Google Drive connector for Wander. Nothing in Wander writes to any sheet.
-- Scout never deletes or restructures the trip. The tools in WITHDRAWN_TOOLS (backend/src/routes/chat.ts) stay
-  withdrawn. Wander's own additions (notes, maybes, spur-of-the-moment plans, lookups) are editable.
+- Scout never deletes or restructures the trip; WITHDRAWN_TOOLS (routes/chat.ts) stay withdrawn. Wander's own
+  additions are editable.
   Ken (Sep 27): "May change while on the road, but it's the right start."
 - Lightweight planning only, inside her plan's open space. Ken (Sep 27): "which of 3 restaurants", "what Andy and Ken
   do on the spur of the moment while Larisa and Julie are at a ceramics demonstration". Days, cities, hotels and tours
@@ -58,10 +64,10 @@ you need to parse accurately."
 Ken (Oct 10): "Faithfulness continues to be Key. But your judgement as head of engineering with faithfulness as a goal
 is just as important. Perhaps more because 'you are the head of engineering creating a great product that has
 faithfulness at its core.' This optimization would be clear to a human."
-- (Claude) Oct 10: her pre-trip forecast showed as the day's weather for days. Of every fact on screen: is her word
-  kept, and is it the best a traveler can have now? Show both when they differ (live first, hers labelled hers). Ken (Oct 13), when I proposed hiding a far-off rain amount: "Why hide rain if
-  a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import: a sentence she typed in the hotel
-  column became a second hotel (Oct 4). Fix the reader with a general rule tested on her real cells; never her sheet.
+- (Claude) Oct 10, her old forecast shown as the day's weather: keep her word, and show the best fact now (live first,
+  hers labelled). Ken (Oct 13), when I proposed hiding a far-off rain amount: "Why hide rain if
+  a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import (Oct 4, a sentence
+  in her hotel column became a hotel): fix the reader, tested on her real cells.
 - Ken approved (Oct 11): everything she wrote is data Wander holds and Scout can answer from; how much screen work each
   piece gets is proportionate. I work out her meaning from her cells and ask Ken only when two readings would give a
   different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
@@ -80,10 +86,9 @@ Ken (Oct 2): "if they go to the airport on the wrong day because of Wander, I wi
 Ken (Oct 2, directions): "Scout cannot lie… we could end up in the wrong place"
 Scout may honestly not know. It never states a time, place, booking or fact it can't support. It gives the Guide's
 answer with its tab; the web when the Guide is silent, labelled as found online, not the plan; plain words for what's
-unknown. (Claude) Oct 4 it described a JR West page it never opened: links and website steps are only ones it
-has seen.
+unknown. (Claude) Links and website steps only from pages it has opened (Oct 4, JR West).
 - Sources. Ken (Sep 30): "make sure we're not trying to surface the sources unless they're requested." Ken (Oct 2): "be
-  sure the source button goes to the right tab and right cells… a button to open it". Recorded at answer time.
+  sure the source button goes to the right tab and right cells… a button to open it".
 - "What's near me?". Ken (Oct 11): "the two closest places that attracted Larisa are X about 4 blocks from you and Y a
   1.5 mile walk in the direction of your hotel". Her pins first, blocks and miles, direction; straight-line only.
 - Exams are written from her text before building, never from Wander's output; a change to the reader,
@@ -152,19 +157,17 @@ Also Ken's in Wander (the charter: global file):
 - Any new kind of the travelers' personal data (location, photos, documents). Raise it in one line before building.
 
 Ken (Oct 13): "Focus on what matters to users in Japan. Wander must be honest, no bugs, usable with no training and no
-manual. What it says about Japan to andy and Julie while in California is not important." (Claude) Edge cases at home
-don't hold a deploy.
+manual. What it says about Japan to andy and Julie while in California is not important." (Claude) Home edge cases never hold a deploy.
 
 Tell Ken (Oct 23, Scout promising Andy "I'll let Ken know and try to fix it"): "make it true by sending me a message of
 the request and your recommended fix. If response is clear to you, do IT during directive and just report the result to
-me." (Claude) Each session starts with session-tools/prod-tellken-new.mts.
+me."
 
 ## 8. Docs
 
 - SPEC.md and CHANGELOG.md are brought current every batch: rules/deploy-and-tests.md, "Docs, every batch".
-- Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now only for
-  Wander's own additions. When a UI action changes Wander-owned data, Scout gets a matching
-  tool (definition, executeTool case, numbered prompt rule), and the reverse. Never for Guide-derived data.
+- Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now for Wander's
+  own data only: each UI change has a Scout tool (definition, executeTool case, prompt rule), and the reverse.
   Ken (Oct 13), on Scout arranging the phrase card in words: "Good job ensuring scout can reorder like a user. that is
   big picture thinking. Keep it." Ken (Oct 16), on receipts kept by Scout: "Good disciple ensuring scout can do any
   function".
@@ -187,4 +190,4 @@ Record this message word for word in the file where this project keeps my ruling
 
 Your next reply, in five lines or fewer: what you are doing now, whether anything is running, how far you are from a clean stopping point, and whether it is safe to clear now. Then carry on under these rules."
 
-(Claude) [Overrides global: a fresh agent's check, and many-file work for an agent, wait for his yes.]
+(Claude) [Overrides global: fresh-agent checks and agent work wait for his yes.]
