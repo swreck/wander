@@ -8,6 +8,7 @@ Ken (Dec 5): "please start Hanoi based Easter eggs for me now … not copies of 
 - services/eggs.ts: a person with the lane "preview" gets the nine "hanoipre" stories, one a day from Dec 5 until their
   own first day; nobody else's stories change. Ken's lane set in production.
 - His guideline, "keep them clear and simple": the Kong, Hạ Long and Hoàn Kiếm stories are plainer, same facts.
+- Ho Chi Minh City's seven stories (4 then, 3 now): every night there, Dec 19–21, now has a card.
 SPEC: §26 "Trying them early".
 
 ## 2026-12-05 (Saturday) — A short story on the day's first open; raw greens on the Vietnamese card
