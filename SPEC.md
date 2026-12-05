@@ -1647,6 +1647,16 @@ day or its chooser as before. Done, the phone's Back and Escape each close it an
 view it had. "Whole trip" isn't offered in full screen, and a view reached there is never kept on the phone. A screen
 reader or keyboard has "See the map full screen" as a button of its own.
 
+**The part of the trip it opens on** (Dec 4 2026; Ken, with a picture of his own pinch: "I'd rather the natural state
+I'd the map be more like this. The challenges our closing visit to Japan is shrinking, Vietnam and Cambodia to the point
+they are not legible, and they are the point of the trip"). Stops within 2,000 km of another are one part of the trip;
+Home's map opens on the part with the most days, and the route to the rest runs off its edge. December opens on Vietnam
+and Cambodia, the line to Japan leaving at the right. After a pinch or a drag the button that brings it back is named
+for that part ("Vietnam and Cambodia"); on a trip in one part (Japan 2026) it is still "Whole trip". Full screen shows
+every stop, Japan included, with room at its sides for a name at the edge. A stop with no country leaves the map
+opening on every stop, as before. The view a phone kept from before is set aside. Fixed with it: the button's tap had
+settled the map on the zoomed view and kept that for the next visit.
+
 Ken (Oct 3): "stop the map". No more spending on its polish. A map that is added or changed is reviewed by a fresh
 agent against a rubric, at the review sizes, on production data (rules/engineering.md).
 
@@ -1967,7 +1977,8 @@ With no signal the notes this phone has saved are shown. A note whose author tid
 **Send this day ›** opens the phone's share sheet (or copies) for someone outside the four: her plan in her order with
 her times and whose each line is, her Itinerary line, the booked trains, where they sleep, and "— from Larisa's plan for
 the trip". No confirmation numbers. A time her tabs dispute goes out marked "her tabs differ on this; check before
-relying on it". A time on another clock goes with its clock. **Send ›** on a booked meal, check-in or tour sends its
+relying on it". A time on another clock goes with its clock. **Share ›** (was "Send ›" until Dec 4 2026: the word every phone uses;
+rules/tone.md) on a booked meal, check-in or tour sends its
 name, day, time, address and confirmation, for a concierge. A hotel two families booked is named once under where they
 sleep (Dec 3 2026). Where the phone copies instead of sharing, the screen says "Copied. Paste it into a message."
 
@@ -3067,7 +3078,7 @@ deadline or a last day, and has none. Before it opens, Home and To-dos say when 
 Sun, Dec 6 · Book Asama 600 · Nagano → Tokyo", then "5:00 PM your time (Mon 10:00 AM Japan time)". On that date it says
 "Opens today"; from that moment, "Open now". The people it is for, or Ken, can **Mark it done**, which takes it off Home
 and To-dos. A tap opens the train's own line on the train's day. On a day's page it shows only on today's, while open and
-not done. Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
+not done, and never on the train's own day, where the train's line already says it (Dec 4 2026). Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
 Until it is marked done, the train's own line on its day says "Not booked yet" under its name; once reservations
 have opened, "Not booked yet · reservations are open", and opened, "Reservations are open now." above the plan's words.
 
@@ -3619,8 +3630,12 @@ what differs. Japan's trip reads exactly as it did.
   before it; a line written before every timed line still opens the day (Dec 4 2026). The evening starts at the first line with no time that is a
   dinner or a meal other than breakfast, brunch or lunch, and runs to the end. A to-do with a last day and no time is last of
   all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
-  when that ride is later than the check-in's own time or the check-in has none. Without a ride it stays where the plan puts
-  it. A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind
+  when that ride is later than the check-in's own time or the check-in has none; its time then reads "On arrival" ("After
+  landing" after a flight) with "Rooms are ready from 3:00 PM." under it, never "from 3:00 PM" under a 7:05 PM train (Dec 4
+  2026, Jan 7). Without a ride it stays where the plan puts it. Today after 6 PM, with nothing timed left, the day's lines
+  with no time read as past (quieter), except dinner and evening lines, check-ins and to-dos (Dec 4 2026: Backroads'
+  morning lines read as ahead at 9:30 PM). A leg by bus, boat or car leads with how it goes when its words don't say so
+  ("Bus · Prince Hotel East → Nagano Station"). A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind
   you, and what Next lists, are in §2.4 and §3.4.
 
 ### 22.2 A day's own country and clock

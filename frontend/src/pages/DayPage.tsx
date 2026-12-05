@@ -24,7 +24,7 @@ import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
   leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, openNightFrom, leavingOn, tentativeRow, stayMapsQuery,
-  checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
+  checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
@@ -1518,10 +1518,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const { dayItems, planningNotes, stopNotes, planBlocks, forecast } = useMemo(() => {
     // (another party's to-do — Larisa's Robuchon reminder on Julie's days — isn't among your lines; Oct 10 audit)
     // (E1: an OPENING is on no day's list but today's, while it is open and not done: its own day already says "Not booked…" on the
-    // train's line, and a month of days must not repeat it)
+    // train's line, and a month of days must not repeat it) (on the train's own day the train's line says "Reservations are
+    // open now." itself: the reminder above it said it twice — fresh look 3, Batch 143, Jan 7)
     const at = new Date();
     // (another family's deadline on a plan trip is not on my day: a person in another family read a hotel's free cancellation that was Ken & Larisa's)
-    const showsOn = (i: GuideItem) => (isOpening(i) ? date === today && at.getTime() >= openingAt(i, tripZone)!.getTime() && !deadlineOver(i, tripZone, at) && !doneMarks.has(deadlineKey(i)) : deadlineOnDate(i, date)) && !deadlineNotMyParty(i, items, me);
+    const showsOn = (i: GuideItem) => (isOpening(i) ? date === today && ymd(i.date) !== date && at.getTime() >= openingAt(i, tripZone)!.getTime() && !deadlineOver(i, tripZone, at) && !doneMarks.has(deadlineKey(i)) : deadlineOnDate(i, date)) && !deadlineNotMyParty(i, items, me);
     const onDay = withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? showsOn(i) && !othersPartysJob(i, items, me)  : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items);
     return {
       dayItems: sortDay(onDay.filter((i) => !isPlanningNote(i)), tripZone),
@@ -2167,8 +2168,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     if (trains[0] && (!first || depOf(trains[0])! <= lineAt(first))) return { key: `train-${railKey(trains[0])}`, at: depOf(trains[0])! };
     return first ? { key: `item-${first.id}`, at: lineAt(first) } : null;
   })();
-  const pastLine = (i: GuideItem) => isToday && !!i.time && nowLine?.key !== `item-${i.id}`
-    && (i.endTime ? toMin(i.endTime) : tripClockMinutes(i, tripZone)) < tripNow && tripClockMinutes(i, tripZone) < (nowLine?.at ?? Infinity);
+  // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
+  // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
+  const dayOver = isToday && !nowLine && tripNow >= 18 * 60;
+  const eveningLine = (i: GuideItem) => ["deadline", "checkin", "checkout"].includes(i.kind) || /\b(dinner|evening|night|tonight)\b/i.test(i.title)
+    || (i.kind === "meal" && !/\b(lunch|brunch|breakfast)\b/i.test(i.title));
+  const pastLine = (i: GuideItem) => (dayOver && !i.time && !eveningLine(i)) || (isToday && !!i.time && nowLine?.key !== `item-${i.id}`
+    && (i.endTime ? toMin(i.endTime) : tripClockMinutes(i, tripZone)) < tripNow && tripClockMinutes(i, tripZone) < (nowLine?.at ?? Infinity));
   // The compact card for a line: the day's list and Next's "Today, in order" draw it the same way (Nov 30 2026)
   // (a plan trip's list with no time on any row: the cards leave out the time column, so each mark sits at the card's edge)
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
@@ -3717,7 +3723,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {!nested && notBookedYet(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) && <span className="block text-sm mt-0.5 text-[#8a5a1a]">Not booked yet{reservationsOpenNow(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) ? " · reservations are open" : ""}</span>}
             {/* (her 12:00 last, so her screenshot's source line below sits under her own fact — user-larisa3) */}
             {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">“{itemTitle(leaveBy, stays, date)}” is at {timeLabel(leaveBy, day)}, so check out before then.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
-            {checkinAfterLanding(i, day) && <span className="block text-sm text-[#6b5d4a] mt-0.5">Rooms are ready from {clock(i.time)}.</span>}
+            {(checkinAfterLanding(i, day) || !!checkinAfterRide(i, day)) && <span className="block text-sm text-[#6b5d4a] mt-0.5">Rooms are ready from {clock(i.time)}.</span>}
             {inJapan && <span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
             {/* (where a flight stands right now is a "when" — in sight: "Should be in the air now… due to land at 2:50 PM") */}
             {flightNow && <span className="block text-sm text-[#514636] mt-0.5">{flightNow}</span>}
@@ -3841,7 +3847,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 </>
               : <p className="text-sm text-[#6b5d4a] mt-1">The hotel's check-out time is {clock(i.time)}.</p>;
           })()}
-          {checkinAfterLanding(i, day) && <p className="text-sm text-[#6b5d4a] mt-1">Rooms are ready from {clock(i.time)}.</p>}
+          {(checkinAfterLanding(i, day) || !!checkinAfterRide(i, day)) && <p className="text-sm text-[#6b5d4a] mt-1">Rooms are ready from {clock(i.time)}.</p>}
           {/* Only a booked meal (a place or a confirmation) is missing a time; "Dinner on our own" isn't */}
           {i.kind === "meal" && !i.time && (i.confirmation || i.place) && <p className="text-sm text-[#6b5d4a] mt-1">No time in the {v.plan ? "plan" : "Guide"}.</p>}
           {/* The window was just said above ("Any day through Wed, Oct 14") — not twice */}
@@ -3893,7 +3899,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 <a key={u} href={u} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">{linkLabel(u)} ↗</a>
               ))}
               {/* a booking, to a concierge or a friend: what, when, where, its confirmation (round 16) */}
-              {["meal", "checkin", "tour", "reservation"].includes(i.kind) && <SendOut label="Send ›" title={i.title} text={() => bookingText(i, date)} />}
+              {["meal", "checkin", "tour", "reservation"].includes(i.kind) && <SendOut label="Share ›" title={i.title} text={() => bookingText(i, date)} />}
             </div>
           )}
           {/* (its source line opens that spot in her sheet; where her tabs disagree, each tab's spot — round 16) */}

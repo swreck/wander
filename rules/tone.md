@@ -82,6 +82,15 @@ because it's not a dependency graph — it's meaning. Look anyway.
   "Scout reads and checks it."" (Claude) Agreed. Reading, checking, writing, finding and working something out are
   Scout's. Wander is the app itself: what it holds, shows, and can or can't reach.
 
+- The industry's word, when there is one. Ken (Dec 4 2026): "I consider this a detail: you use some casual language in
+  the Japan instance, with phrases like "keep it" that I think serve the function of "save" in at least one location —
+  I think budget. Anyway, I quite liked the colloquial terms you used, and they seem to fit the tonal description we
+  targeted, but people seemed oddly freaked out. I don't want you to overindex on this, but if you create or review a
+  user interface item where the entire industry seems to have standardized on an approach or a word, have a bias toward
+  using it unless there's a good reason not to." (Claude) That same hour a booking's "Send ›" was to become "Send these
+  details ›"; it became "Share ›", the word every phone uses for that sheet. Warm words stay for what Wander says to people,
+  not for its standard controls.
+
 ### The phrase card (moved here word for word from CLAUDE.md §6 on Dec 2 2026)
 - Phrase card: romaji, except characters to find on a Japanese device. Ken (Oct 14): "Language list should generally
   not use kanji. But in this case (and possibly future ones) the purpose is finding something on a Japanese device."

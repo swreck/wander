@@ -176,6 +176,19 @@ export function checkinAfterLanding(i: GuideItem, day?: GuideItem[]): boolean {
     && (!l.forWhom || !i.forWhom || l.forWhom === i.forWhom || /^everyone$/i.test(l.forWhom)));
 }
 
+/**
+ * On a plan trip, a check-in listed after a later ride of the same people (sortPlanDay puts it there): the kind of that
+ * ride. Dec 4 2026: Jan 7's Marunouchi check-in read "from 3:00 PM" under the 7:05 PM Kagayaki, as if out of order
+ * (fresh look 3, Batch 143). Japan's Guide days keep their own rule (checkinAfterLanding).
+ */
+export function checkinAfterRide(i: GuideItem, day?: GuideItem[]): "flight" | "train" | "travel" | null {
+  if (i.kind !== "checkin" || !i.time || !day || !isPlanTrip()) return null;
+  const own = mins(i.time) ?? 0;
+  const ride = day.filter((r) => r !== i && isRide(r) && (mins(r.time) ?? -1) > own && peopleOverlap(r.forWhom, i.forWhom))
+    .sort((a, b) => (mins(b.time) ?? 0) - (mins(a.time) ?? 0))[0];
+  return ride ? (ride.kind as "flight" | "train" | "travel") : null;
+}
+
 /** The line to lead with for a day (Home's "Tomorrow", Now's "tomorrow first"): its first
  *  appointment, rather than a check-out listed ahead of it */
 export function leadItem(sorted: GuideItem[]): GuideItem | undefined {
@@ -213,7 +226,11 @@ export function ownerlessInSplit(items: GuideItem[]): Set<string> {
 export function timeLabel(i: GuideItem, day?: GuideItem[]) {
   if (!i.time) return "";
   if (i.kind === "checkout") return checkoutBeforeFirst(i, day) ? "Morning" : `by ${clock(i.time)}`;
-  if (i.kind === "checkin") return checkinAfterLanding(i, day) ? "After landing" : `from ${clock(i.time)}`;
+  if (i.kind === "checkin") {
+    if (checkinAfterLanding(i, day)) return "After landing";
+    const ride = checkinAfterRide(i, day);
+    return ride === "flight" ? "After landing" : ride ? "On arrival" : `from ${clock(i.time)}`;
+  }
   // A line of her day plan: her own words for the time when they're short ("~12:30–1:00", "9:15–10:30") —
   // Home cut her ranges to a start time, and the Haruka's range is the very thing her tabs disagree on
   if (i.kind === "block") {

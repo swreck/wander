@@ -61,6 +61,40 @@ export function tagFor(stops: Stop[]) {
 /** Today's stop (its name is drawn semibold, in a chip) */
 export const isHere = (s: Stop, today: string) => !!s.firstDay && !!s.lastDay && s.firstDay <= today && today <= s.lastDay;
 
+/** Stops farther apart than this are in different parts of the trip (Hanoi to Siem Reap is about 1,000 km; Siem Reap to
+ *  Shiga Kogen about 4,000) */
+export const PART_KM = 2000;
+const kmBetween = (a: City, b: City) => {
+  const r = Math.PI / 180, dLat = (b.latitude! - a.latitude!) * r, dLng = (b.longitude! - a.longitude!) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude! * r) * Math.cos(b.latitude! * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+/** The part of the trip Home's map opens on. Ken, Dec 4 2026, on December's map fitted to every stop: "The challenges
+ *  our closing visit to Japan is shrinking, Vietnam and Cambodia to the point they are not legible, and they are the
+ *  point of the trip". Stops within PART_KM of another are one part; the map opens on the part with the most days (a tie:
+ *  the one the trip starts in), and the route to the rest runs off its edge. `name`: that part's countries in the order
+ *  visited ("Vietnam and Cambodia"), for the button that brings this view back. null: the whole trip is one part (Japan's
+ *  was), or a stop has no country to name it by: the map opens on every stop, as before. */
+export function openingPart(stops: Stop[], daysIn: Record<string, number>): { ids: string[]; name: string } | null {
+  if (stops.length < 2) return null;
+  const root = stops.map((_, i) => i);
+  const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i])));
+  for (let i = 0; i < stops.length; i++)
+    for (let j = i + 1; j < stops.length; j++)
+      if (kmBetween(stops[i].city, stops[j].city) <= PART_KM) root[find(i)] = find(j);
+  const parts = new Map<number, Stop[]>();
+  stops.forEach((s, i) => parts.set(find(i), [...(parts.get(find(i)) || []), s]));
+  if (parts.size < 2) return null;
+  const days = (p: Stop[]) => p.reduce((t, s) => t + (daysIn[s.city.id] || 0), 0);
+  const first = (p: Stop[]) => Math.min(...p.flatMap((s) => s.visits));
+  const best = [...parts.values()].sort((a, b) => days(b) - days(a) || first(a) - first(b))[0];
+  if (best.some((s) => !s.city.country)) return null;
+  const countries = [...best].sort((a, b) => first([a]) - first([b])).map((s) => s.city.country!)
+    .filter((c, i, all) => all.indexOf(c) === i);
+  const name = countries.length === 1 ? countries[0] : `${countries.slice(0, -1).join(", ")} and ${countries[countries.length - 1]}`;
+  return { ids: best.map((s) => s.city.id), name };
+}
+
 export function layoutMap({ stops, order, view, today, innerHeight, widths, noHere = false }: LayoutInput): Layout {
   const tagOf = tagFor(stops);
   // A name's width (as drawn: names medium, today's semibold in a chip, " · " and "start"/"end" regular; 6 px each side)
