@@ -25,6 +25,7 @@ export function eggWords(d: Day): string {
   const parts = [`Shown ${time(shown.at)}`];
   if (first("held")) parts.push("held to read");
   if (first("later")) parts.push(first("reshown") ? `back again ${time(first("reshown")!.at)}` : "put off till later");
+  if (first("more")) parts.push("opened More");
   if (first("stopped")) parts.push("asked to stop them");
   else if (first("closed") && !first("held")) {
     const secs = Math.round((new Date(first("closed")!.at).getTime() - new Date(shown.at).getTime()) / 1000);

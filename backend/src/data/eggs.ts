@@ -14,7 +14,10 @@
 // "give me the kind of Easter eggs that would show up in Hanoi that are not copies of what I will get"). Never the
 // same story as the Hanoi pool. Ken's guideline the same day: clear and simple, read once in the 8 seconds.
 export type EggPool = "vietnam" | "hanoi" | "hanoipre" | "hcmc" | "hue" | "hoian" | "siemreap" | "shigakogen" | "tokyo";
-export interface Egg { id: string; pool: EggPool; kind: "now" | "then"; text: string; photo: string; sources: [string, string] }
+// `more`: which of the two pages the card's "More?" opens (Ken, Dec 5 2026: "the best continuing info on the subject");
+// the first unless 1. Always one of the two pages already opened, never a page nobody has read.
+export interface Egg { id: string; pool: EggPool; kind: "now" | "then"; text: string; photo: string; sources: [string, string]; more?: 1 }
+export const moreOf = (e: Egg) => e.sources[e.more ?? 0];
 
 export const EGGS: Egg[] = [
   // ── Vietnam, before you go: then (read Dec 5 2026) ──
@@ -23,13 +26,13 @@ export const EGGS: Egg[] = [
     sources: ["https://en.wikipedia.org/wiki/Son_Doong_cave", "https://www.nationalgeographic.com/travel/article/son-doong-cave-vietnam"] },
   { id: "vn-tones", pool: "vietnam", kind: "then", photo: "Hanoi",
     text: "Northern Vietnamese has six tones. Said six ways, \"ma\" means ghost, mother, but, tomb, horse or rice seedling.",
-    sources: ["https://en.wikipedia.org/wiki/Vietnamese_phonology", "https://www.vietnamtourism.com/en/vietnamese-tones-explained-a-traveler-s-guide-to-the-six-tones"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Vietnamese_phonology", "https://www.vietnamtourism.com/en/vietnamese-tones-explained-a-traveler-s-guide-to-the-six-tones"] },
   { id: "vn-nguyen", pool: "vietnam", kind: "then", photo: "Hanoi",
     text: "Between a third and nearly half of Vietnamese are named Nguyễn. For centuries, families took a ruling house's name, out of loyalty or for safety.",
-    sources: ["https://en.wikipedia.org/wiki/Nguy%E1%BB%85n", "https://saigoneer.com/society/11358-how-nguyen-became-the-most-common-vietnamese-surname-in-the-world"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Nguy%E1%BB%85n", "https://saigoneer.com/society/11358-how-nguyen-became-the-most-common-vietnamese-surname-in-the-world"] },
   { id: "vn-pho-age", pool: "vietnam", kind: "then", photo: "Hanoi",
     text: "Phở is just over a century old. It took shape in northern Vietnam under French rule, when spare beef bones went into the broth.",
-    sources: ["https://en.wikipedia.org/wiki/Ph%E1%BB%9F", "https://vietnam.travel/things-to-do/history-pho"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Ph%E1%BB%9F", "https://vietnam.travel/things-to-do/history-pho"] },
   { id: "vn-halong", pool: "vietnam", kind: "then", photo: "Hanoi",
     text: "Hạ Long means \"descending dragon.\" In the legend, dragons spat out jewels that became the bay's islands.",
     sources: ["https://en.wikipedia.org/wiki/Ha_Long_Bay", "https://vinwonders.com/en/wonderpedia/news/meaning-of-ha-long/"] },
@@ -58,19 +61,19 @@ export const EGGS: Egg[] = [
   // ── Vietnam, before you go: now ──
   { id: "vn-golden-bridge", pool: "vietnam", kind: "now", photo: "Hoi An",
     text: "Since 2018, the Golden Bridge in the hills above Da Nang has rested on two giant hands, built to look like weathered ancient stone.",
-    sources: ["https://en.wikipedia.org/wiki/Golden_Bridge_(Vietnam)", "https://www.archdaily.com/898916/vietnams-daring-golden-bridge-takes-a-hands-on-approach-to-tourism"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Golden_Bridge_(Vietnam)", "https://www.archdaily.com/898916/vietnams-daring-golden-bridge-takes-a-hands-on-approach-to-tourism"] },
   { id: "vn-kong", pool: "vietnam", kind: "now", photo: "Hanoi",
     text: "Kong: Skull Island was filmed in Vietnam, among the rock islands of Hạ Long Bay and the hills of Ninh Bình.",
-    sources: ["https://en.wikipedia.org/wiki/Kong:_Skull_Island", "https://vietnam.travel/things-to-do/3-kong-skull-island-locations-visit-now"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Kong:_Skull_Island", "https://vietnam.travel/things-to-do/3-kong-skull-island-locations-visit-now"] },
   { id: "vn-come-my-way", pool: "vietnam", kind: "now", photo: "Hanoi",
     text: "In May 2026 Sơn Tùng M-TP released \"Come My Way\" with Tyga, who is part Vietnamese. It reached number two on YouTube's worldwide daily chart.",
-    sources: ["https://e.vnexpress.net/news/life/arts/pop-star-son-tung-m-tp-s-come-my-way-becomes-youtube-s-second-most-viewed-video-5079754.html", "https://news.tuoitre.vn/son-tung-m-tp-brings-vietnamese-cultural-symbols-to-new-mv-featuring-american-rapper-tyga-103260529221447121.htm"] },
+    more: 1, sources: ["https://e.vnexpress.net/news/life/arts/pop-star-son-tung-m-tp-s-come-my-way-becomes-youtube-s-second-most-viewed-video-5079754.html", "https://news.tuoitre.vn/son-tung-m-tp-brings-vietnamese-cultural-symbols-to-new-mv-featuring-american-rapper-tyga-103260529221447121.htm"] },
   { id: "vn-dragon-bridge", pool: "vietnam", kind: "now", photo: "Hoi An",
     text: "Da Nang's Dragon Bridge breathes fire, then sprays water, at 9 p.m. on weekend nights. The dragon is 666 meters long.",
     sources: ["https://en.wikipedia.org/wiki/Dragon_Bridge_(Da_Nang)", "https://www.vietnamairlines.com/en/useful-information/travel-guide/dragon-bridge-danang"] },
   { id: "vn-tasteatlas", pool: "vietnam", kind: "now", photo: "Ho Chi Minh City",
     text: "TasteAtlas voters named bánh mì the world's best sandwich in 2024. In its latest list, three kinds of bánh mì sit in the top ten.",
-    sources: ["https://e.vnexpress.net/news/food-recipes/vietnams-banh-mi-voted-worlds-most-delicious-sandwich-tasteatlas-4721802.html", "https://e.vnexpress.net/news/travel/food-recipes/vietnam-secures-3-spots-in-world-s-top-10-sandwiches-5006567.html"] },
+    more: 1, sources: ["https://e.vnexpress.net/news/food-recipes/vietnams-banh-mi-voted-worlds-most-delicious-sandwich-tasteatlas-4721802.html", "https://e.vnexpress.net/news/travel/food-recipes/vietnam-secures-3-spots-in-world-s-top-10-sandwiches-5006567.html"] },
   { id: "vn-fansipan", pool: "vietnam", kind: "now", photo: "Hanoi",
     text: "Fansipan, the Roof of Indochina, once took a day or two to climb. A Guinness-record cable car now rides up in about 20 minutes.",
     sources: ["https://en.wikipedia.org/wiki/Fansipan", "https://www.guinnessworldrecords.com/news/corporate/2016/2/longest-non-stop-three-rope-cable-car-in-the-world-opens-in-vietnam-416035"] },
@@ -82,7 +85,7 @@ export const EGGS: Egg[] = [
     sources: ["https://news.tuoitre.vn/4th-michelin-guide-vietnam-features-193-establishments-still-overlooks-banh-mi-103260605152002438.htm", "https://news.tuoitre.vn/fact-michelin-guide-recognizes-vietnamese-banh-mi-abroad-but-not-in-vietnam-103260606170324965.htm"] },
   { id: "vn-hon-thom", pool: "vietnam", kind: "now", photo: "Ho Chi Minh City",
     text: "Phú Quốc's Hòn Thơm cable car crosses the sea to an island on a line 7,899.9 meters long, a Guinness world record since 2018.",
-    sources: ["https://www.guinnessworldrecords.com/world-records/404878-longest-non-stop-three-rope-cable-car", "https://en.vietnamplus.vn/discover-three-world-records-on-asias-second-best-island-post347130.vnp"] },
+    more: 1, sources: ["https://www.guinnessworldrecords.com/world-records/404878-longest-non-stop-three-rope-cable-car", "https://en.vietnamplus.vn/discover-three-world-records-on-asias-second-best-island-post347130.vnp"] },
   { id: "vn-pho-day", pool: "vietnam", kind: "now", photo: "Ho Chi Minh City",
     text: "December 12 is Phở Day in Vietnam. A Saigon newspaper, Tuổi Trẻ, started it in 2017, and it became a national event a year later.",
     sources: ["https://saigoneer.com/saigon-food-culture/15266-day-of-pho-12-12", "https://news.tuoitre.vn/vietnam-officially-makes-december-12-day-of-pho-10348103.htm"] },
@@ -96,16 +99,16 @@ export const EGGS: Egg[] = [
   // ── Hanoi, early, for a person trying the stories before they leave (read Dec 5 2026) ──
   { id: "hp-b52", pool: "hanoipre", kind: "then", photo: "Hanoi",
     text: "Part of a B-52 bomber shot down in December 1972 still sits in Hữu Tiệp, a small lake in a Hanoi neighborhood.",
-    sources: ["https://en.wikipedia.org/wiki/Huu_Tiep_Lake", "https://vietnamnet.vn/en/untold-stories-about-wreckage-of-a-b52-bomber-in-hanois-lake-666190.html"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Huu_Tiep_Lake", "https://vietnamnet.vn/en/untold-stories-about-wreckage-of-a-b52-bomber-in-hanois-lake-666190.html"] },
   { id: "hp-cha-ca", pool: "hanoipre", kind: "then", photo: "Hanoi",
     text: "Hanoi has a street named after one dish: Phố Chả Cá. The fish comes to the table sizzling and is finished there with dill.",
-    sources: ["https://en.wikipedia.org/wiki/Ch%E1%BA%A3_c%C3%A1_L%C3%A3_V%E1%BB%8Dng", "https://e.vnexpress.net/news/travel/places/cha-ca-fish-dish-with-a-lasting-legacy-3423267.html"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Ch%E1%BA%A3_c%C3%A1_L%C3%A3_V%E1%BB%8Dng", "https://e.vnexpress.net/news/travel/places/cha-ca-fish-dish-with-a-lasting-legacy-3423267.html"] },
   { id: "hp-name", pool: "hanoipre", kind: "then", photo: "Hanoi",
     text: "Hà Nội means \"inside the rivers.\" An emperor gave the city that name in 1831.",
     sources: ["https://en.wikipedia.org/wiki/Hanoi", "https://en.wiktionary.org/wiki/H%C3%A0_N%E1%BB%99i"] },
   { id: "hp-mosaic", pool: "hanoipre", kind: "then", photo: "Hanoi",
     text: "A ceramic mosaic almost 4 kilometers long runs along Hanoi's Red River dike. In 2010 Guinness named it the world's largest.",
-    sources: ["https://en.wikipedia.org/wiki/Hanoi_Ceramic_Mosaic_Mural", "https://www.designboom.com/project/hanoi-ceramic-mosaic-mural/"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Hanoi_Ceramic_Mosaic_Mural", "https://www.designboom.com/project/hanoi-ceramic-mosaic-mural/"] },
   { id: "hp-buses", pool: "hanoipre", kind: "now", photo: "Hanoi",
     text: "Hanoi's city buses are free for trips inside Ring Road 1, around the center, until June 30, 2027.",
     sources: ["https://thanglong.chinhphu.vn/ha-noi-begins-restricting-fossil-fuel-vehicles-in-low-emission-zones-110260702082825273.htm", "https://en.baochinhphu.vn/ha-noi-begins-restricting-fossil-fuel-vehicles-in-low-emission-zones-111260701094757196.htm"] },
@@ -128,7 +131,7 @@ export const EGGS: Egg[] = [
     sources: ["https://en.wikipedia.org/wiki/Saigon_Central_Post_Office", "https://www.historicvietnam.com/foulhouxs-saigon/"] },
   { id: "hcm-letter-writer", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
     text: "For decades, Dương Văn Ngộ wrote and translated letters for people at Saigon's Central Post Office. He was its last public letter writer.",
-    sources: ["https://en.wikipedia.org/wiki/Saigon_Central_Post_Office", "https://news.tuoitre.vn/last-public-letter-writer-at-saigon-central-post-office-dies-at-94-10374772.htm"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Saigon_Central_Post_Office", "https://news.tuoitre.vn/last-public-letter-writer-at-saigon-central-post-office-dies-at-94-10374772.htm"] },
   { id: "hcm-ben-thanh", pool: "hcmc", kind: "then", photo: "Ho Chi Minh City",
     text: "Bến Thành Market, built from 1912, has nearly 1,500 stalls. Its clock tower is the part everyone remembers.",
     sources: ["https://en.wikipedia.org/wiki/B%E1%BA%BFn_Th%C3%A0nh_Market", "https://vietnamnet.vn/en/ben-thanh-market-a-symbol-of-ho-chi-minh-city-E123976.html"] },
@@ -145,7 +148,7 @@ export const EGGS: Egg[] = [
     sources: ["https://en.wikipedia.org/wiki/Landmark_81", "https://news.tuoitre.vn/observatory-deck-on-vietnams-tallest-building-opens-to-visitors-10349838.htm"] },
   { id: "hcm-anan", pool: "hcmc", kind: "now", photo: "Ho Chi Minh City",
     text: "Ănăn Saigon has held a Michelin star since Vietnam's first guide in 2023. Its chef reworks street food with modern techniques.",
-    sources: ["https://guide.michelin.com/sg/en/article/news-and-views/michelin-guide-vietnam-hanoi-hcmc-2023", "https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026"] },
+    more: 1, sources: ["https://guide.michelin.com/sg/en/article/news-and-views/michelin-guide-vietnam-hanoi-hcmc-2023", "https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026"] },
 
   // ── Hanoi: then ──
   { id: "hn-egg-coffee", pool: "hanoi", kind: "then", photo: "Hanoi",
@@ -153,7 +156,7 @@ export const EGGS: Egg[] = [
     sources: ["https://vietcetera.com/en/the-history-of-egg-coffee", "https://www.cnbc.com/2017/12/08/in-vietnam-coffee-drinking-locals-skip-the-cream-and-add-an-egg.html"] },
   { id: "hn-thang-long", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Hanoi's old name, Thăng Long, means Soaring Dragon. The king who moved his capital there in 1010 said he saw a dragon rise.",
-    sources: ["https://en.wikipedia.org/wiki/Hanoi", "https://hoangthanhthanglong.vn/en/?p=647"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Hanoi", "https://hoangthanhthanglong.vn/en/?p=647"] },
   { id: "hn-turtle", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Hoàn Kiếm means Lake of the Returned Sword. In legend, a turtle took back an emperor's sword. The lake's last giant turtle died in 2016.",
     sources: ["https://en.wikipedia.org/wiki/Ho%C3%A0n_Ki%E1%BA%BFm_Lake", "https://thanglong.chinhphu.vn/giant-turtle-in-hoan-kiem-lake-dies-1101517.htm"] },
@@ -165,7 +168,7 @@ export const EGGS: Egg[] = [
     sources: ["https://en.wikipedia.org/wiki/Old_Quarter,_Hanoi", "https://www.roughguides.com/destinations/asia/vietnam/hanoi-and-around/the-old-quarter/"] },
   { id: "hn-baez", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "In December 1972, Joan Baez sheltered from bombing in a bunker under the Metropole and recorded a song there. The bunker was forgotten until 2011.",
-    sources: ["https://en.wikipedia.org/wiki/Sofitel_Legend_Metropole_Hanoi", "https://e.vnexpress.net/news/travel-life/inside-wartime-bomb-shelter-under-famous-hanoi-hotel-3471673.html"] },
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Sofitel_Legend_Metropole_Hanoi", "https://e.vnexpress.net/news/travel-life/inside-wartime-bomb-shelter-under-famous-hanoi-hotel-3471673.html"] },
   { id: "hn-temple-literature", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Vietnam's first university opened in 1076 inside the Temple of Literature. Stone turtles there still carry tablets honoring those who passed the royal exams.",
     sources: ["https://en.wikipedia.org/wiki/Temple_of_Literature,_Hanoi", "https://e.vnexpress.net/news/travel/places/temple-of-literature-4820154.html"] },
@@ -204,7 +207,7 @@ export const EGGS: Egg[] = [
     sources: ["https://guide.michelin.com/sg/en/article/dining-out/michelin-street-food-in-hanoi", "https://guide.michelin.com/vn/en/article/dining-out/michelin-noodles-in-hanoi-on-a-budget"] },
   { id: "hn-michelin-2026-new", pool: "hanoi", kind: "now", photo: "Hanoi",
     text: "Michelin's 2026 guide added two Hanoi shops to its Bib Gourmand list: Phở Hà on Hàng Hòm and Bánh Cuốn Thanh Vân on Hàng Gà.",
-    sources: ["https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026", "https://vietnamnet.vn/en/michelin-guide-vietnam-2026-adds-23-new-dining-destinations-2522856.html"] },
+    more: 1, sources: ["https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026", "https://vietnamnet.vn/en/michelin-guide-vietnam-2026-adds-23-new-dining-destinations-2522856.html"] },
   { id: "hn-onvit", pool: "hanoi", kind: "now", photo: "Hanoi",
     text: "ONVIT, a Korean restaurant in Hanoi that cooks with Vietnamese ingredients, won a Michelin star in 2026. Its name is Korean for \"warm light.\"",
     sources: ["https://vietnamnet.vn/en/michelin-guide-vietnam-2026-adds-23-new-dining-destinations-2522856.html", "https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026"] },

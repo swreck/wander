@@ -6,10 +6,11 @@
 import { api } from "./api";
 import { phoneToday } from "./leavingSoon";
 
-export type EggCardData = { day: string; id: string; text: string; cityId: string | null };
+// more: the page the card's "More?" opens (one of the two pages the story was checked on); absent on a card kept from before it
+export type EggCardData = { day: string; id: string; text: string; cityId: string | null; more?: string };
 type Cache = { off: boolean; cards: EggCardData[] };
 export type EggDayState = { opened?: number; shown?: number; done?: boolean; laterAt?: number; reshown?: boolean; failed?: boolean };
-export type EggKind = "opened" | "shown" | "held" | "closed" | "faded" | "later" | "reshown" | "stopped" | "started" | "failed";
+export type EggKind = "opened" | "shown" | "held" | "closed" | "faded" | "later" | "reshown" | "stopped" | "started" | "failed" | "more";
 
 const cacheKey = (tripId: string) => `wander:eggs:${tripId}`;
 const dayKey = (tripId: string, day: string) => `wander:egg:${tripId}:${day}`;

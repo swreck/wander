@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-05 (Saturday, midday) — "More?" on the day's story
+
+Ken (Dec 5): "How about a third button under the Easter egg: "More?" (Which should go to a web page that is the best
+continuing info on the subject)."
+- The story card: a third choice, "More?", after "Want these to stop?" and "Later". It opens the better of the two
+  pages that story's facts were checked on (data/eggs.ts `more`, `moreOf`), outside Wander, and closes the card.
+  Never a page nobody has read. 16 of 60 stories open their second page (one person, one event, or the richer page).
+- Recorded as "more"; Ken's "/stories" page says "opened More".
+SPEC: §26 "More?".
+
 ## 2026-12-05 (Saturday, late morning) — Ken tries the stories early, with extra Hanoi ones
 
 Ken (Dec 5): "please start Hanoi based Easter eggs for me now … not copies of what I will get but still fun, interesting."
