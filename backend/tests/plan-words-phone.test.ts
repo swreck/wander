@@ -313,8 +313,9 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
     expect(plan()["getting-around"].body).toContain("The word at the top left, like **‹ Home**, goes back where you came from.");
     expect(plan()["getting-around"].body).not.toContain("**‹ Back**");
   });
+  // (Batch 143, Dec 4 2026: Next left the bar for every trip; the help says the maroon button on Today and the line it opens)
   it("travel-days: Walk and Taxi, and Train in Japan", () => {
-    expect(plan()["travel-days"].body).toContain("Under it, **Walk** and **Taxi** open Google Maps from where you're standing. In Japan there is **Train** as well.");
+    expect(plan()["travel-days"].body).toContain("**Walk** and **Taxi** under the line open Google Maps from where you're standing. In Japan there is **Train** as well.");
     expect(plan()["travel-days"].body).not.toContain("Get there");
   });
   it("the phrases section is titled Phrases and its button has no 日; the rest of it is today's", () => {
@@ -330,7 +331,7 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
     const s = sheet();
     expect(s["quick-start"].body).toContain("**日 Phrases** at the right end opens Japanese phrases.");
     expect(s["getting-around"].body).toContain("**‹ Back** goes back where you came from.");
-    expect(s["travel-days"].body).toContain("**Get there** opens Google Maps");
+    expect(s["travel-days"].body).toContain("**Get there** under the line opens Google Maps");
     expect(s["phrases"].title).toBe("Japanese Phrases");
     expect(s["phrases"].body).toContain("Tap **日 Phrases** at the right end");
   });

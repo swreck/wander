@@ -11,6 +11,7 @@ import { voiceFor, samePerson, planSourceNames } from "../lib/guideDisplay";
 import { planSourcesOf } from "../lib/planTrip";
 import { showMeAround } from "../components/ShowMeAround";
 import TellKenSettings from "../components/TellKenSettings";
+import EggSettings from "../components/EggSettings";
 import { IdeasSettingsRow } from "../components/IdeasLink";
 
 export default function SettingsPage() {
@@ -82,6 +83,7 @@ export default function SettingsPage() {
         </section>
 
         <TellKenSettings />
+        <EggSettings />
         <IdeasSettingsRow />
         <FaceIdSetup variant="settings" />
         <NotesSettingsSection />

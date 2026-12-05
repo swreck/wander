@@ -11,8 +11,7 @@ rubrics and realistic scenarios. Don't stop. Go."
 Ken (Oct 3): "'the goal' hasn't changed. The only change is Wander is in the hands of a user, so it can never be left
 unstable." Ken (Oct 4): "be double careful, ask yourself what bad thing can happen with each change since someone else
 is in the product."
-- (Claude) Changes are additive; one careful deploy per batch; no deploy while travelers are waking or mid-use;
-  cosmetic fixes ride with a needed deploy. Docs-only commits don't deploy (Railway's settings).
+- (Claude) Additive changes, one deploy per batch, none while travelers wake or use it; cosmetic fixes ride along.
 - Deploy path: rules/deploy-and-tests.md, every step. Backup first (Ken, Oct 10: "even 10 backups is more than I would
   expect"); merge only with deploy-merge.mjs; never `railway up` here [Overrides global: Railway procedure].
 - Never run delete-trip.ts, reimport.ts, clean-*, fix-* or final-cleanup scripts. Never commit trip-data/, *.xlsx,
@@ -24,10 +23,9 @@ Before any test run, walk, review or deploy read rules/deploy-and-tests.md, ever
 PRODUCTION; never two vitest runs at once; never edit backend src during a run; never `npx playwright install`.
 
 ## iPhone
-- (Claude) Oct 9, mid-trip: a page-wide tab-bar change for the iPhone keyboard broke Scout's panel. Ken: "Wander is
-  not stable." A change touching the keyboard, visualViewport, fixed or bottom elements or scrolling stays inside one
-  component; simulate the misreport (session-tools/scout-panel-check.mjs) on every fixed element; tell Ken only his
-  phone can confirm it, with the reset (swipe Wander away and reopen).
+- (Claude) Oct 9, a page-wide keyboard fix broke Scout's panel. Ken: "Wander is not stable." Keyboard, viewport,
+  fixed or bottom elements and scrolling: change one component; run session-tools/scout-panel-check.mjs; tell Ken
+  only his phone confirms it, and the reset (swipe Wander away, reopen).
 
 ## React hooks
 Before committing, read the component: every hook sits ABOVE every early return. One below crashes

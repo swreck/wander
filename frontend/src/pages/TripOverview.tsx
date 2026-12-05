@@ -32,6 +32,7 @@ import EveningNudgeOffer from "../components/EveningNudgeOffer";
 import WelcomeOnce from "../components/WelcomeOnce";
 import LeavingSoonCard from "../components/LeavingSoonCard";
 import SafetyTipsNote from "../components/SafetyTipsNote";
+import EggOthersLine from "../components/EggOthersLine";
 import MaybesLine from "../components/MaybesLine";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { voiceFor } from "../lib/guideDisplay";
@@ -524,12 +525,8 @@ export default function TripOverview() {
                   <span className="ml-2 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-base">&#9662;</span>
                 )}
               </button>
-              {trip.tagline && (
-                // Where it comes from, to the person looking — without her copy's file name, which repeated the
-                // trip's name just above it (map review, Oct 1 2026)
-                <p className="text-sm text-[#6b5d4a] italic">{/^From Larisa's Guide/.test(trip.tagline)
-                  ? (voiceFor(user?.displayName).mine ? "From your Guide" : "From Larisa's Guide") : trip.tagline}</p>
-              )}
+              {/* (no line under the name: Ken, Dec 5 2026, on "The plan Larisa and Ken are building": "get rid of the
+                  line… It's time to start looking at Wander as it will be used." The trip picker still names the source.) */}
               <p className="text-sm text-[#6b5d4a] mt-1">
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
@@ -772,6 +769,8 @@ export default function TripOverview() {
         <button type="button" onClick={() => navigate("/ideas")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
           <span>Maybes</span><span aria-hidden>›</span>
         </button>
+        {/* Ken's: each person's short story today, and whether they saw it (Dec 5 2026) */}
+        {trip && <EggOthersLine tripId={trip.id} />}
         {/* The story so far, during the trip (user-julie1, Oct 16: she found no way to it — Settings spoke of "trip stories"
             and nothing led there; after the trip the welcome-home card has it) */}
         {trip?.startDate && trip?.endDate && (() => { const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" }); return d >= String(trip.startDate).slice(0, 10) && d <= String(trip.endDate).slice(0, 10); })() && (

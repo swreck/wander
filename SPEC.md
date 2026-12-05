@@ -3030,6 +3030,14 @@ The 日 card: Japanese phrases to say, and characters to find.
     - Japan 2026's Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts).
   - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
     headline, Japan 2026's among them, looks exactly as it did.
+- **Raw greens, on everyone's Vietnamese tab (Dec 5 2026).** Ken: "I do not trust this source to give me exactly the
+  appropriate socially acceptable way to state these two things in a way that does not label us as troublesome
+  tourists. I want a tone that sounds familiar, whether we're in a small restaurant or a fine dining location." Two
+  lines, each with Show large and its English under the title: "No raw greens, when ordering" ("Could I have this
+  dish without raw vegetables, please? Herbs, scallions and bean sprouts are fine if cooked. If it can't be done, no
+  problem. Thank you.") and "If raw greens arrive" ("Excuse me, this dish has raw vegetables. Could I have a different
+  serving without them, please? …"). The polite "ạ" throughout; the easy way out only on the ordering line, where
+  there is time for it. Written by trip-data december/raw-greens-lines.mts; removable from one's own card.
 
 ---
 
@@ -3385,7 +3393,8 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 
 Where Wander's plan comes from (her Guide's copy and Ken's rail sheet, with read times); Face ID on this phone; Notes
 (Tidy my dictation, trip stories); Show me around; "Tell Ken about Wander" (or, for Ken, "About Wander, from the
-others"); Ideas for Wander (members); People; sign out. No sync controls: Wander can't write to any sheet.
+others"); Ideas for Wander (members); People; "A short story each day" (on a trip that has them: a switch, on until
+"Want these to stop?" or this switch turns it off; §26); sign out. No sync controls: Wander can't write to any sheet.
 
 ### 17.3 History and Recent activity
 
@@ -4226,5 +4235,49 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   can have one unless the plan says so for them. It no longer says the leaders set the day's times, which the tour's
   own pages don't say. The e-bike fact in the plan was reworded to match. Asked three more times, the promise did
   not come back.
+
+---
+
+## 26. The Day's Short Story (Dec 5 2026)
+
+Ken (Dec 5): "The dream of the Easter egg constantly was a story about the location that is short, fun, interesting,
+unexpected." And: "an Easter egg pops up for a few seconds and is quick to dismiss when a person opens up the app for the
+first time each day. It might even have a small button that says "want these to stop"? It is never self-referential".
+Japan's surprises sat on one screen, gave up on a slow load or an early touch, found people by a name that had changed,
+and recorded nothing: nobody saw one.
+
+- **The card.** On the first open of a person's day (their phone's date), on whatever screen Wander opens, one second
+  after it shows, a card slides up just above the bottom bar. Home stays visible. Left, a photo of the city; right, one
+  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?" and "Later". It fades after
+  8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
+  Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
+  Scout's panel or a group message stands in its place. On the day's first open it wins over the other once-a-visit offers.
+- **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
+- **Want these to stop?** ends them for that person; Settings → "A short story each day" brings them back (§17.2).
+- **The stories** (backend/src/data/eggs.ts): written by Claude, no AI in the app, each fact read on two pages opened
+  before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
+  reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
+  love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24) and
+  Hanoi (20) since Dec 5; Ho Chi Minh City, Hué, Hoi An, Siem Reap, Shiga Kogen and Tokyo to follow by Dec 18–20.
+- **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
+  changes nobody's stories. A day's pool is the city the plan has that person sleeping in that night (a person's own
+  stay beats the group's; their last day, the night before); before their first day, the country's. The four
+  youngest mostly "now" (a "then" every third day), the rest the other way round (`TripPerson.eggLane`). Two
+  people never get the same story on the same day; nobody gets one twice; a pool run dry gives none. From Dec 7 (the
+  invitations) through each person's last day. The next four days' cards are kept on the phone, so a first open
+  with no signal still shows today's.
+- **The record, for Ken** (Ken, Dec 5: "give me a way afterwards to check whether/when they saw eggs. They might not
+  open the app or the app may fail"): per person per day, the times of: opened Wander, card shown, held, closed, faded,
+  Later, back again, stopped, and "failed" with its reason (no signal and no saved copy; the server didn't answer).
+  Times are the phone's when it was seen (sent later if there was no signal), the server's if the phone's clock is
+  off. No words or places are kept. Table `EggEvent`.
+- **Ken's view**: on Home, under the trip's header, "What the others see today ›" (the trip's organizer only) opens a
+  page: each person on the list, today's story in full, and what happened ("Not in Wander yet", "Not opened", "Opened
+  9:02 AM, story not shown", "Shown 9:02 AM, held to read", "back again 9:20 AM", "asked to stop them"); "Earlier days"
+  lists each past day the same way. Before the stories start it says when the next one is. Times are in Ken's phone's zone.
+- Where: routes/eggs.ts (upcoming, event, others), services/eggs.ts, data/eggs.ts; phone components/EggCard.tsx
+  (mounted in App.tsx beside the bar), lib/eggs.ts, components/EggSettings.tsx, components/EggOthersLine.tsx,
+  pages/EggsOthersPage.tsx (/stories). Tests: backend/tests/eggs.test.ts (the table, the rules each story keeps, and a
+  guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks).
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

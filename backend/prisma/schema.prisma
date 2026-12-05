@@ -946,6 +946,23 @@ model ServiceUsage {
   @@map("service_usage")
 }
 
+/// What happened to a person's short story of the day (Ken, Dec 5 2026: "give me a way afterwards to check whether/when
+/// they saw eggs. They might not open the app or the app may fail, and both are identifiable reasons"). Times and the
+/// story's id only: no place, no words. kind: opened | shown | held | closed | later | reshown | stopped | started | failed.
+model EggEvent {
+  id         String   @id @default(cuid())
+  tripId     String   @map("trip_id")
+  travelerId String   @map("traveler_id")
+  day        String                                 // YYYY-MM-DD, the phone's own date
+  kind       String
+  eggId      String?  @map("egg_id")
+  reason     String?                                // why a card wasn't shown (failed), in a few words
+  at         DateTime @default(now())
+
+  @@index([tripId, day])
+  @@map("egg_events")
+}
+
 /// Who's in Ideas for Wander for a trip (Ken, Oct 15: "used most by andy and me"), and when each last looked — for the
 /// quiet dot beside "Ideas" on Home
 model WanderIdeaMember {
@@ -1355,6 +1372,9 @@ model TripPerson {
   abroadFrom  String   @map("abroad_from")             // YYYY-MM-DD, both ends included
   abroadTo    String   @map("abroad_to")
   sortOrder   Int      @default(0) @map("sort_order")
+  /// Which kind of short story this person mostly gets on the day's first open (Ken, Dec 5 2026): "now" (where people
+  /// go now) or null, read as "then" (history and surprises). Set by hand; never shown.
+  eggLane     String?  @map("egg_lane")
   createdAt   DateTime @default(now()) @map("created_at")
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
