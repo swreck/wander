@@ -12,7 +12,8 @@ import { EGGS, type Egg, type EggPool } from "../data/eggs.js";
 export interface EggPerson { name: string; from: string; to: string; lane: string | null }
 export interface EggStay { city: string; forWhom: string | null; from: string; to: string } // to = the morning they leave
 export interface EggOpenNight { city: string; who: string; from: string; to: string }
-export interface EggPlace { start: string; before: EggPool; stays: EggStay[]; openNights: EggOpenNight[]; dayCity: Record<string, string> }
+// previewStart: the first day a person with the lane "preview" gets the early stories (Ken, Dec 5 2026)
+export interface EggPlace { start: string; before: EggPool; stays: EggStay[]; openNights: EggOpenNight[]; dayCity: Record<string, string>; previewStart?: string }
 
 /** "Hué" → "hue", "Ho Chi Minh City" → "hochiminhcity" */
 const squash = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -77,6 +78,15 @@ export function eggTable(people: EggPerson[], place: EggPlace, eggs: Egg[] = EGG
       count.set(p.name, count.get(p.name)! + 1);
       (out[p.name] ||= {})[day] = egg.id;
     }
+  }
+  // A person trying the stories early (lane "preview"; Ken, Dec 5 2026: "give me the kind of Easter eggs that would show
+  // up in Hanoi that are not copies of what I will get"): from previewStart until their own first day, the extra Hanoi
+  // stories in order, none repeated. Laid over the table after it's made, so everyone else's stories are exactly what
+  // they would be without it (Ken had already been sent three people's samples).
+  const extra = eggs.filter((e) => e.pool === "hanoipre");
+  for (const p of people.filter((x) => x.lane === "preview")) {
+    let i = 0;
+    for (let day = place.previewStart || place.start; day < p.from && i < extra.length; day = nextDay(day)) (out[p.name] ||= {})[day] = extra[i++].id;
   }
   return out;
 }
