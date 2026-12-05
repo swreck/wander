@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-04 (Friday, evening) — Home's map opens on Vietnam and Cambodia; older words on Today
+
+Ken (Dec 4, about 5:50 PM): "I'd rather the natural state I'd the map be more like this. The challenges our closing visit
+to Japan is shrinking, Vietnam and Cambodia to the point they are not legible, and they are the point of the trip".
+- Home's map (HomeTripMap.tsx, lib/homeMapLayout.ts `openingPart`): opens on the part of the trip with the most days
+  (stops within 2,000 km of another are one part); Japan's line leaves the edge. The button after a pinch is named for
+  that part ("Vietnam and Cambodia"); Japan 2026 keeps "Whole trip". Full screen shows every stop, with room for a name
+  at its sides ("Siem Reap" was cut to "Reap"). The button's tap no longer settles on the zoomed view and keeps it.
+- Today (DayPage.tsx, lib/guideDisplay.ts `checkinAfterRide`): a plan day's check-in after a later ride reads "On
+  arrival" ("After landing" after a flight) with the room's hour under it; the opening reminder ("Book Kagayaki 514 · Open
+  now") steps aside on the train's own day; after 6 PM with nothing timed left, untimed day lines read as past; a
+  booking's "Send ›" is "Share ›" (Ken's rule on industry words, rules/tone.md).
+- The plan reader (trip-data plan-lib): a bus, boat or car leg says so ("Bus · Prince Hotel East → Nagano Station").
+SPEC: Home's map "The part of the trip it opens on"; deadlines' opening paragraph; the plan day's order; Share ›.
+
 ## 2026-12-04 (Friday, afternoon) — Today holds everything Next did; one Now button
 
 Ken (Dec 3 2026): "I see there is still a today button and a next button on the nav bar. I still think those probably

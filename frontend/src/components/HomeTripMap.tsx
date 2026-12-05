@@ -28,7 +28,7 @@ import { homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
-import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
+import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, openingPart, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -181,21 +181,32 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     return { stops: Array.from(byCity.values()), order };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [stopsKey]);
+  // The part of the trip the map opens on (Vietnam and Cambodia; Japan's line leaves the edge — Ken, Dec 4 2026): the
+  // view, its height and its button are made for these stops; the route and every marker are still drawn, and full
+  // screen still shows every stop. null: the whole trip.
+  const part = useMemo(() => {
+    const daysIn: Record<string, number> = {};
+    for (const d of days) if (d.cityId) daysIn[d.cityId] = (daysIn[d.cityId] || 0) + 1;
+    return openingPart(stops, daysIn);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stops, stopsKey]);
+  const shown = useMemo(() => (part ? stops.filter((s) => part.ids.includes(s.city.id)) : stops), [part, stops]);
 
   // The map as tall as the trip needs at the phone's width (with room for names), up to HOME_MAP_SHARE of the screen (a header; was 40%) — a fixed
   // 40% left a third of it empty sea on a phone and pushed Today below the fold on a small one (map review round 3)
   const estimate = useMemo(() => {
     const w = typeof window !== "undefined" ? window.innerWidth : 390, h = typeof window !== "undefined" ? window.innerHeight : 844;
-    const pts = stops.map((s) => pixel(s.city.latitude!, s.city.longitude!, 0));
+    const pts = shown.map((s) => pixel(s.city.latitude!, s.city.longitude!, 0));
     const dx = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x));
     const dy = Math.max(...pts.map((p) => p.y)) - Math.min(...pts.map((p) => p.y));
     const tall = dx > 0 ? dy * ((w - 64) / dx) + 120 : 280;
     return Math.max(LEAST, Math.round(Math.min(homeMapHeight(h), Math.max(220, tall))));
-  }, [stops]);
+  }, [shown]);
   // …then, once drawn, exactly as tall as the markers and names need (a stop drawn inside a shared marker left its own
   // place as empty sea — map review round 4) — remembered, so coming back to Home it's that height at once, no jump
-  const viewKey = `${tripId}:${order.join(",")}`;
-  const [fitted, setFitted] = useState<number | null>(() => settledView(`${tripId}:${order.join(",")}`)?.height ?? null);
+  // (the part opened on is in the key: a view a phone kept when the map opened on every stop is never shown again)
+  const viewKey = `${tripId}:${order.join(",")}${part ? `|${part.ids.join(",")}` : ""}`;
+  const [fitted, setFitted] = useState<number | null>(() => settledView(viewKey)?.height ?? null);
   // (opened at the view it settled on last time — passing through Google's default view first meant laying the map out
   // for a view nobody saw)
   const startView = settledView(viewKey);
@@ -282,12 +293,13 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           backgroundColor="#e8e1d2"
           style={{ width: "100%", height: "100%" }}
         >
-          <Fit stops={stops} again={refit} viewKey={viewKey} />
+          <Fit stops={shown} again={refit} viewKey={viewKey} />
           <FullView stops={stops} full={full} onBack={back} />
           <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
             stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={setFitted}
             canResize={(want) => refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300}
-            again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey} />
+            again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey}
+            part={part?.ids ?? null} backTo={part?.name ?? "Whole trip"} />
         </GoogleMap>
       </APIProvider>
       {full
@@ -325,8 +337,9 @@ function FullView({ stops, full, onBack }: { stops: Stop[]; full: boolean; onBac
         if (stops.length === 1) { map.setCenter({ lat: stops[0].city.latitude!, lng: stops[0].city.longitude! }); map.setZoom(10); return; }
         const b = new google.maps.LatLngBounds();
         for (const st of stops) b.extend({ lat: st.city.latitude!, lng: st.city.longitude! });
-        // room for "Done" at the top, a name at each edge, Google's strip at the foot
-        map.fitBounds(b, { top: 96, bottom: 64, left: 48, right: 48 });
+        // room for "Done" at the top, a name at each edge, Google's strip at the foot (48 at the sides cut "Siem Reap" to
+        // "Reap" on a phone: Dec 4 2026, when full screen became where December's Japan is seen)
+        map.fitBounds(b, { top: 96, bottom: 64, left: 96, right: 96 });
       });
     } else if (before.current) {
       const was = before.current;
@@ -429,8 +442,13 @@ function measureWidths(stops: Stop[], today: string): NameWidths {
   return { dot: width(" · ", 400), byCity };
 }
 
-function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, layoutKey, hold = false, wide = false, onPin }: {
+function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, layoutKey, hold = false, wide = false, onPin, part = null, backTo = "Whole trip" }: {
   stops: Stop[]; order: string[]; allCities: City[]; today: string; onOpenDay: (date: string) => void; onHeight: (h: number) => void;
+  /** the cities of the part of the trip the map opens on (null: all): the map is sized and centred on their markers,
+   *  names and legs alone, and the rest is left past the edge */
+  part?: string[] | null;
+  /** what the button that brings the opening view back says: "Whole trip", or the part's countries */
+  backTo?: string;
   /** full screen, or just back from it: Home's map is not fitted, resized or kept from what's on screen now */
   hold?: boolean;
   /** full screen: no "Whole trip" (Done is there), and a layout made at this size isn't kept on the phone */
@@ -516,12 +534,23 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
   const fits = useRef(0);
   const settled = useRef<{ zoom: number; cx: number; cy: number } | null>(null);
   const [moved, setMoved] = useState(false);
-  useEffect(() => { fits.current = 0; settled.current = null; setMoved(false); }, [stops, again]);
+  // (the view on screen when the button was tapped: the fit below waits for the one Google moves to — run on this one, it
+  // settled the map on the zoomed view and kept it for the next visit to Home; walk of Dec 4 2026, markers 14 pt off)
+  const before = useRef<View | null>(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { fits.current = 0; settled.current = null; setMoved(false); before.current = again > 0 ? view : null; }, [stops, again]);
   useEffect(() => {
     if (hold) return;
+    if (before.current && view === before.current) return;
+    before.current = null;
     // (only on the layout made for this view — a drawing kept over from the last view would fit the map to the wrong place)
     if (!map || !view || !fresh?.placed.length) return;
-    const { placed, drawnRoute } = fresh;
+    // (the part opened on: its markers, and the legs that arrive at one of them from another — the leg on to Japan, and
+    // Japan's own, are left past the edge)
+    const ours = part ? fresh.placed.filter((p) => p.group.stops.some((s) => part.includes(s.city.id))) : fresh.placed;
+    const fromOurs = (q: { x: number; y: number }) => ours.some(({ group: g }) => Math.hypot(q.x - g.x, q.y - g.y) <= TOUCH);
+    const placed = ours;
+    const drawnRoute = part ? fresh.drawnRoute.filter((l) => part.includes(l.arrive.city.id) && l.pts.length > 0 && fromOurs(l.pts[0])) : fresh.drawnRoute;
     const cxNow = view.x0 + view.w / 2, cyNow = view.y0 + view.h / 2;
     if (settled.current) {
       const s = settled.current, k = 2 ** (view.zoom - s.zoom);
@@ -558,7 +587,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     if (resizable) onHeight(want);
     map.setCenter(place(cx, cy, view.zoom));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, view, fresh, onHeight, again, viewKey, hold]);
+  }, [map, view, fresh, onHeight, again, viewKey, hold, part]);
 
   // During the trip: today's city dark, the ones already visited quieter; before it, the start ringed; after it, every
   // city in its own color (Nov 15)
@@ -585,7 +614,7 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
       {moved && map && !wide && createPortal(
         <button type="button" onClick={onWholeTrip} style={{ fontFamily: APP_FONT }}
           className="absolute top-2 right-2 z-10 min-h-[44px] px-3 rounded-full bg-white/95 border border-[#e0d8cc] shadow text-sm text-[#514636]">
-          Whole trip
+          {backTo}
         </button>,
         map.getDiv(),
       )}
