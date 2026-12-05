@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-05 (Saturday) — A short story on the day's first open; raw greens on the Vietnamese card
+
+Ken (Dec 5): "an Easter egg pops up for a few seconds and is quick to dismiss when a person opens up the app for the
+first time each day. It might even have a small button that says "want these to stop"? It is never self-referential".
+- The card (components/EggCard.tsx, app-wide): one second after the day's first open, on any screen, a photo and one
+  or two true sentences slide up above the bar; 8 seconds, held by a finger, closed by a tap elsewhere or a swipe
+  down; "Later" (back once, 15 minutes on) and "Want these to stop?" (Settings brings them back). From Dec 7.
+- 44 stories (backend/src/data/eggs.ts): Vietnam before you go and Hanoi, each fact read on two pages kept beside it.
+  The four youngest mostly get "now" stories (`TripPerson.eggLane`, set in production), the rest "then".
+- The record (table `EggEvent`) and Ken's "What the others see today ›" on Home (/stories): per person per day, opened,
+  shown, held, closed, Later, stopped or failed with its reason, at the phone's own time.
+- Home: the line under the trip's name is gone (Ken: "It's time to start looking at Wander as it will be used").
+- Phrase card: "No raw greens, when ordering" and "If raw greens arrive" on everyone's Vietnamese tab (data only).
+SPEC: §26 (new), §10 raw greens, §17.2 Settings.
+
 ## 2026-12-04 (Friday, night) — In Japan, Home's map opens on Japan
 
 Ken (Dec 4): "it would be lovely for Japan to be highlighted on the homepage once we are actually in Japan".

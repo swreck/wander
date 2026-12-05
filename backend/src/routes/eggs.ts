@@ -78,10 +78,14 @@ router.get("/trip/:tripId/upcoming", async (req: AuthRequest, res) => {
 router.post("/trip/:tripId/event", async (req: AuthRequest, res) => {
   const tripId = String(req.params.tripId);
   const travelerId = req.user?.travelerId;
-  const { day, kind, eggId, reason } = req.body || {};
+  const { day, kind, eggId, reason, at } = req.body || {};
   if (!travelerId || typeof day !== "string" || !YMD.test(day) || typeof kind !== "string" || !KINDS.has(kind)) { res.status(400).json({ error: "Not understood." }); return; }
   const id = typeof eggId === "string" && EGGS.some((e) => e.id === eggId) ? eggId : null;
-  await prisma.eggEvent.create({ data: { tripId, travelerId, day, kind, eggId: id, reason: typeof reason === "string" ? reason.slice(0, 120) : null } });
+  // (the phone's own time, when it's believable: in the last five days and not ahead of the server by over two
+  // minutes; a card seen with no signal arrives later but keeps the time it was seen)
+  const now = Date.now();
+  const when = typeof at === "number" && Number.isFinite(at) && at > now - 5 * 864e5 && at < now + 120_000 ? new Date(at) : new Date(now);
+  await prisma.eggEvent.create({ data: { tripId, travelerId, day, kind, eggId: id, reason: typeof reason === "string" ? reason.slice(0, 120) : null, at: when } });
   if (kind === "stopped" || kind === "started") {
     const t = await prisma.traveler.findUnique({ where: { id: travelerId }, select: { preferences: true } });
     const prefs = t?.preferences && typeof t.preferences === "object" && !Array.isArray(t.preferences) ? (t.preferences as Record<string, unknown>) : {};

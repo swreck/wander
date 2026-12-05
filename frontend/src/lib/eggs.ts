@@ -63,7 +63,8 @@ export async function flushEggEvents() {
     let q = read<any[]>(QUEUE) || [];
     while (q.length) {
       const e = q[0];
-      const ok = await api.post(`/eggs/trip/${e.tripId}/event`, { day: e.day, kind: e.kind, eggId: e.eggId, reason: e.reason }).then(() => true).catch((err: any) => (err?.status >= 400 && err?.status < 500));
+      // (`at`: when it happened on the phone, so a card seen with no signal shows Ken the right time once it's sent)
+      const ok = await api.post(`/eggs/trip/${e.tripId}/event`, { day: e.day, kind: e.kind, eggId: e.eggId, reason: e.reason, at: e.at }).then(() => true).catch((err: any) => (err?.status >= 400 && err?.status < 500));
       if (!ok) break;
       q = (read<any[]>(QUEUE) || []).slice(1);
       write(QUEUE, q);

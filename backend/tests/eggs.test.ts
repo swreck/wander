@@ -117,7 +117,7 @@ describe("the stories themselves", () => {
       expect(e.text, e.id).not.toMatch(/ — | – /);
     }
   });
-  it("Ava's lane has no bars: no 'now' story is about a bar or drinks", () => {
+  it("the youngest's lane has no bars: no 'now' story is about a bar or drinks", () => {
     // (Ken's ages: the youngest gets "now" stories; a bar is never one of them, for anyone)
     for (const e of EGGS.filter((e) => e.kind === "now")) expect(e.text, e.id).not.toMatch(/\b(bar|bars|cocktail|cocktails|beer|bia hoi|wine|rooftop bar|speakeasy)\b/i);
   });
