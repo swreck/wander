@@ -93,25 +93,33 @@ async function main() {
 
       const active = await get("/api/trips/active", token);
       const trip = active.json;
-      check("The open trip comes from Larisa's Guide", active.status === 200 && /^From Larisa's Guide/.test(trip?.tagline || ""), trip?.tagline);
+      // (Dec 4 2026: the link is Instinct's, Ken's AI reviewer, on the trip people use now: December's plan. A Guide
+      // trip keeps every Guide check; a plan trip skips the Guide's own reading and pictures, and its to-dos may fall
+      // before the trip, as a hotel's free cancellation does.)
+      const guideTrip = /^From Larisa's Guide/.test(trip?.tagline || "");
+      check("The open trip is Larisa's Guide or the plan", active.status === 200 && (guideTrip || /^The plan /.test(trip?.tagline || "")), trip?.tagline);
       check("The trip keeps its time zone", !!trip?.timeZone, trip?.timeZone);
       // Each person's own current trip (Nov 16 2026): the list carries when this person chose each trip
       const mine = await get("/api/trips", token);
       check("My trips list says when I chose each one", mine.status === 200 && Array.isArray(mine.json) && mine.json.every((t: any) => "myOpenedAt" in t), `status ${mine.status}`);
 
       if (trip?.id) {
-        const status = await get(`/api/guide/status/${trip.id}`, token);
-        const current = status.json?.current;
-        check("A current reading of the Guide exists", status.status === 200 && !!current?.sourceName, current?.sourceName);
-        check("That reading was accepted", current?.report?.accepted === true);
+        if (guideTrip) {
+          const status = await get(`/api/guide/status/${trip.id}`, token);
+          const current = status.json?.current;
+          check("A current reading of the Guide exists", status.status === 200 && !!current?.sourceName, current?.sourceName);
+          check("That reading was accepted", current?.report?.accepted === true);
+        }
 
         const items = await get(`/api/guide/items/${trip.id}`, token);
         const list: any[] = Array.isArray(items.json) ? items.json : [];
         check("The Guide's day-by-day items are there", items.status === 200 && list.length >= 20, `${list.length} items`);
         check("Every item says where in the Guide it came from", list.length > 0 && list.every((i) => i.source && i.sourceRef));
-        check("Flights carry their confirmation codes", list.some((i) => i.kind === "flight" && i.confirmation));
+        // (a Guide trip only: December's plan keeps no booking codes, by design — her reservation numbers stay out of Wander)
+        if (guideTrip) check("Flights carry their confirmation codes", list.some((i) => i.kind === "flight" && i.confirmation));
+        else check("Flights are there", list.some((i) => i.kind === "flight"));
         check("Deadlines are there", list.some((i) => i.kind === "deadline"));
-        const dates = list.filter((i) => i.date).map((i) => i.date.slice(0, 10)).sort();
+        const dates = list.filter((i) => i.date && (guideTrip || i.kind !== "deadline")).map((i) => i.date.slice(0, 10)).sort();
         check("Items span the trip's dates", dates.length > 0 && dates[0] >= (trip.startDate || "").slice(0, 10) && dates[dates.length - 1] <= (trip.endDate || "").slice(0, 10),
           `${dates[0]} → ${dates[dates.length - 1]}`);
 
@@ -119,10 +127,12 @@ async function main() {
         const hotels: any[] = Array.isArray(stays.json) ? stays.json : [];
         check("Every hotel has check-in and check-out dates", hotels.length > 0 && hotels.every((h) => h.checkInDate && h.checkOutDate), `${hotels.length} hotels`);
 
-        const pictures = await get(`/api/guide/pictures/${trip.id}`, token);
-        const first = (Array.isArray(pictures.json) ? pictures.json : []).flatMap((t: any) => t.pictures)[0];
-        check("Guide pictures are listed", !!first);
-        if (first) check("A picture opens from its signed link", (await get(first.url)).status === 200);
+        if (guideTrip) {
+          const pictures = await get(`/api/guide/pictures/${trip.id}`, token);
+          const first = (Array.isArray(pictures.json) ? pictures.json : []).flatMap((t: any) => t.pictures)[0];
+          check("Guide pictures are listed", !!first);
+          if (first) check("A picture opens from its signed link", (await get(first.url)).status === 200);
+        }
       }
 
       // Wander never writes to a Google Sheet
