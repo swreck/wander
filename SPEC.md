@@ -4274,8 +4274,8 @@ and recorded nothing: nobody saw one.
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
   love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24), Hanoi
-  (20), Ho Chi Minh City (7), Hanoi early (9), Hué (13) and Hoi An (13) since Dec 5; Siem Reap by Dec 20, Shiga Kogen
-  and Tokyo by Dec 31.
+  (20), Ho Chi Minh City (7), Hanoi early (9), Hué (13) and Hoi An (13) since Dec 5; Siem Reap (13) since Dec 6; Shiga
+  Kogen and Tokyo by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
   changes nobody's stories. A day's pool is the city the plan has that person sleeping in that night (a person's own
   stay beats the group's; their last day, the night before); before their first day, the country's. The four
