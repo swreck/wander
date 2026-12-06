@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-06 (Sunday) — Siem Reap's 13 WanderMints
+
+- backend/src/data/eggs.ts: Siem Reap's 13 (7 then, 6 now), each fact read on two pages: Dec 30, Dec 31 and Jan 1
+  have a mint for all ten. Angkor Wat, the Bayon, Ta Prohm, the Tonlé Sap, Magawa and APOPO's landmine rats, the new
+  airport. Nothing about the border tension or visas.
+- Check: eggs.test 29/29; mints-walk 55/55 (local); prod-eggs-check (read-only) ALL PASS, 30 Siem Reap person-days.
+SPEC: §26 (the pools).
+
 ## 2026-12-05 (Saturday, evening) — Hoi An's 13 WanderMints
 
 - backend/src/data/eggs.ts: Hoi An's 13 (7 then, 6 now), each fact read on two pages: Dec 28 and 29 have a mint for
