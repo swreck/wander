@@ -2,6 +2,13 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-05 (Saturday, evening) — Hoi An's 13 WanderMints
+
+- backend/src/data/eggs.ts: Hoi An's 13 (7 then, 6 now), each fact read on two pages: Dec 28 and 29 have a mint for
+  all ten. The Hải Vân Pass (Top Gear, 2008) is among them; the Golden and Dragon bridges stay in the Vietnam pool.
+- Check: eggs.test 29/29; prod-eggs-check (read-only) ALL PASS, 20 Hoi An person-days.
+SPEC: §26 (the pools).
+
 ## 2026-12-05 (Saturday, afternoon) — WanderMints: the name, the mark, their own colour, My WanderMints; Hué's 13
 
 Ken (Dec 5): "The name of these little trivia items are now "WanderMints."" · "on the lower right- hand corner of the
