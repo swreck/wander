@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-06 (Sunday, afternoon) — Shiga Kogen's 12 WanderMints
+
+- backend/src/data/eggs.ts: Shiga Kogen's 12 (6 then, 6 now), each fact read on two pages: Jan 2 to Jan 6 have a mint
+  for everyone there (15 person-days). The snow monkeys of Jigokudani (the first bath in 1963, Hell Valley, snowballs,
+  the 2018 stress study), Hermann Maier's 1998 giant slalom, Shibu Pass, the biosphere reserve, the 18 ski areas, the
+  summit bakery, Shibu Onsen's nine baths. No road, lift or bath hours.
+- Siem Reap's "the largest city of the world" now reads "the largest city in the world".
+- Check: eggs.test 29/29; mints-walk 55/55 (local); prod-eggs-check (read-only) ALL PASS, 15 Shiga Kogen person-days.
+SPEC: §26 (the pools).
+
 ## 2026-12-06 (Sunday) — Siem Reap's 13 WanderMints
 
 - backend/src/data/eggs.ts: Siem Reap's 13 (7 then, 6 now), each fact read on two pages: Dec 30, Dec 31 and Jan 1
