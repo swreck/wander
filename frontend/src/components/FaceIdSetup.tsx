@@ -122,7 +122,7 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
     // Face ID), and arriving at the top it pushed Andy's flight card down 170 pt (journeys check, Oct 10). One ask per
     // visit keeps it from ever sharing the place with the welcome.
     return (
-      <div role="dialog" aria-label="Face ID sign-in" className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
+      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="p-4 bg-white rounded-xl border border-[#e0d8cc] shadow-lg">
         {justFinished ? (

@@ -25,8 +25,12 @@ import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, f
 
 const SHOW_AFTER_MS = 1000;
 const FADE_AFTER_MS = 8000;
+const STOPPED_WORD_MS = 3500;
 // (it waits while Scout's panel is up, and while a message from the group stands in the same place: logistics first)
 const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"], [data-trip-alert]');
+// (and while a card that asks for something stands in the same place, Face ID's or the welcome's: the mint covered "Set
+// up Face ID" for four seconds. Batch 156, the first ten minutes)
+const covered = () => scoutUp() || !!document.querySelector("[data-visit-ask]");
 const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
 export default function EggCard() {
@@ -87,8 +91,8 @@ export default function EggCard() {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!card) return;
-    const t = setInterval(() => setHidden(scoutUp()), 700);
-    setHidden(scoutUp());
+    const t = setInterval(() => setHidden(covered()), 700);
+    setHidden(covered());
     return () => clearInterval(t);
   }, [card]);
   const onScreen = !!card && !hidden && !blocked;
@@ -99,16 +103,32 @@ export default function EggCard() {
     else if (!s.shown) { setEggDay(card.tripId, card.egg.day, { ...s, shown: Date.now() }); eggEvent(card.tripId, card.egg.day, "shown", card.egg.id); }
   }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // "Want these to stop?" answers before it goes: that they've stopped, and where they come back (Batch 156: the card
+  // closed without a word)
+  const [stopped, setStopped] = useState(false);
+  const stopWord = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leave = useCallback(() => {
+    if (stopWord.current) clearTimeout(stopWord.current);
+    setLeaving(true);
+    setTimeout(() => { setCard(null); setStopped(false); }, 300);
+  }, []);
+  useEffect(() => () => { if (stopWord.current) clearTimeout(stopWord.current); }, []);
   const close = useCallback((kind: "closed" | "faded" | "later" | "stopped" | "more") => {
     if (!card) return;
     if (fade.current) clearTimeout(fade.current);
+    // (the stopped word is up: a tap anywhere only puts it away, and nothing more is recorded)
+    if (stopped) { leave(); return; }
     const s = eggDay(card.tripId, card.egg.day);
     setEggDay(card.tripId, card.egg.day, kind === "later" && !card.again ? { ...s, laterAt: Date.now() } : { ...s, done: true });
-    if (kind === "stopped") setEggsOff(card.tripId, true);
-    else eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
-    setLeaving(true);
-    setTimeout(() => setCard(null), 300);
-  }, [card]);
+    if (kind === "stopped") {
+      setEggsOff(card.tripId, true);
+      setStopped(true);
+      stopWord.current = setTimeout(leave, STOPPED_WORD_MS);
+      return;
+    }
+    eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
+    leave();
+  }, [card, stopped, leave]);
 
   // 8 seconds on screen, then it fades; a finger on it holds it
   const arm = useCallback(() => {
@@ -142,8 +162,8 @@ export default function EggCard() {
           ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />
           : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" />}
         <div className="min-w-0 flex flex-col">
-          <p className="text-[16px] leading-[1.35] text-[#262a52]">{card.egg.text}</p>
-          <div className="mt-auto pt-1.5 flex flex-wrap gap-x-4 text-[13px] text-[#4a4f86]">
+          <p className="text-[16px] leading-[1.35] text-[#262a52]" data-egg-stopped={stopped || undefined}>{stopped ? "Stopped. To get them back, turn on “A WanderMint each day” in Settings." : card.egg.text}</p>
+          <div className={`mt-auto pt-1.5 flex flex-wrap gap-x-4 text-[13px] text-[#4a4f86] ${stopped ? "hidden" : ""}`}>
             <button onClick={() => close("stopped")} className="min-h-[32px] underline-offset-2 hover:underline">Want these to stop?</button>
             {!card.again && <button onClick={() => close("later")} className="min-h-[32px] underline-offset-2 hover:underline">Later</button>}
             {/^https:\/\//.test(card.egg.more || "") && <a href={card.egg.more} target="_blank" rel="noopener noreferrer" onClick={() => close("more")}

@@ -33,7 +33,8 @@ export function todayPath(): string {
       // Someone on part of the trip: Today keeps to their own days, as Home does — the first before they join, the last
       // once they're home (Nov 30 2026). Their first day is the one the day page and Home use: the date of their own
       // first flight when the plan has it (Dec 4 2026, a fresh look: Elaine's Today opened Dec 20 from the list's dates
-      // while Home and Next said her first day was Dec 21).
+      // while Home and Next said her first day was Dec 21). Batch 156: all three now say Dec 20, the day she flies; the
+      // list's day wins when it is earlier than her first line (lib/planScreens myDays).
       const lineFirst = first ? myFirstDay(g.items, me, first, zone).myTripStart : undefined;
       const own = first && g.status?.mine ? myDays(g.status.mine, first, dates[dates.length - 1], lineFirst) : null;
       if (own && mine > own.last) return `/day/${own.last}`;

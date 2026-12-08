@@ -363,7 +363,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         unowned: blocks.filter((b) => b.time && !said(b) && noOwner.has(b.id)) };
     };
     // (`last` is the person's own last day from here on; `first` stays the trip's)
-    return { first, last: own.last, joins: own.joins, tz, tripWide, myFirst, on, planOn, deadlinesAhead };
+    return { first, last: own.last, joins: own.joins, noFlight: own.noFlight, tz, tripWide, myFirst, on, planOn, deadlinesAhead };
   }, [data, me, doneMarks, today]);
   // A plan trip's rows (it has no lines of her plan): each place's checked photo, the one its day's screen shows, for
   // today's rows, your first day's before the trip, and a hotel's deadline (Ken, Dec 3 2026: "I thought your goal was a
@@ -391,7 +391,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       </section>
     );
   }
-  const { first, last, joins, tz, tripWide, myFirst, on, planOn, deadlinesAhead } = view;
+  const { first, last, joins, noFlight, tz, tripWide, myFirst, on, planOn, deadlinesAhead } = view;
 
   const card = "mb-4 rounded-xl bg-white border border-[#e0d8cc] p-4";
   // Japan's own date and time (for the others, when you're not there yet)
@@ -631,7 +631,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           {firstItems.length > 0 && <ul className="mt-1">{firstItems.slice(0, 2).map((i) => <ItemLine key={i.id} i={i} me={me} stays={data.stays} date={myFirst} all={data.items} tz={tz} marks photo={photoOf(i)} photoN={photoNOf(i)} photoSoon={photoSoonOf(i)} />)}</ul>}
           <span className="inline-flex items-center min-h-[44px] text-sm text-[#514636]">See the day ›</span>
         </button>
-        {joins && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
+        {noFlight && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
         {groupStarted && today < first && (
           <p className="text-xs text-[#6b5d4a]">The trip itself starts {dayLabel(first)}.</p>
         )}
@@ -939,6 +939,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
           ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} name={bandName} places={() => cityGalleryStops(data, me, todayCity.id)}>{todayHeading}</CityPhotoBand>
           : todayHeading}
+        {/* The day someone leaves home with no flight of theirs in Wander: Home says so, above the others' lines for the
+            day (Batch 156's walk: on that day one person's Home led with another couple's check-in and nothing of her own) */}
+        {today === myFirst && noFlight && !joins && <p className="text-sm text-[#3a3128] mt-2" data-leave-today>You leave today. Your flights aren't in Wander.</p>}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
         {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={() => openDay(today)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}

@@ -1546,7 +1546,10 @@ follows them. Before a person's first day, for someone with no flight or check-i
 reads "You join the trip in N days" (tomorrow: "You join the trip tomorrow"), shows that day's lines that name them or
 everyone, and "Your flights aren't in Wander." under "See the day ›". Wander knows the day they join and not the day they
 leave home, so it never says "You leave". Someone with a flight or check-in of their own reads "You leave in N days" as
-before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." The calendar shows the
+before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
+someone leaving before their first line (Batch 156, Dec 7 2026: four people fly the day before their first line, a hotel
+check-in), their first day is the list's: "You leave in N days" counts to it, with "Your flights aren't in Wander.", and
+on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." The calendar shows the
 days outside a person's own paler, each still one tap, with "The paler days are before you join and after you leave."
 under it. With the same days as the trip, nothing is paler and the line is absent. On a trip built from a plan, a square
 outside the person's days names its city only when that city is theirs on one of their own days (§22.7; the same set as
@@ -1683,7 +1686,11 @@ the keyboard's "g n" or a saved link) opens Today at that line. What only Next h
 nothing left today, "Tomorrow" with tomorrow's first line (a tap opens that day); Scout's evening question after 6 PM;
 before a person's first day "You leave in 5 days. This is your first day." (the trip's first day keeps "The trip starts
 in 10 days. This is its first day."); after their last "Welcome home. This is your last day. The story of the trip ›".
-A person's first day is the same on Today and Home: their own first flight's date when the plan has it. The rest of this
+A person's first day is the same on Today and Home: their own first flight's date when the plan has it, or the
+list's day when that is earlier (§22.3); with no flight of theirs in Wander the sentence stays up on that day itself and
+ends "Your flights aren't in Wander." On a plan trip a day outside a person's own says "You aren't on the trip this day.
+Your first day is Sun, Dec 20." (after their last: "Your last day is …"), and their last day, when it is before the
+trip's, says "This is your last day of the trip." (Batch 156, Dec 7 2026). The rest of this
 section describes the Next screen as it was (Oct 2 – Dec 4 2026), whose code stays but which no address opens.
 
 Next (the Now tab until Oct 2) answered what's next, when, and how to get there. Ken (Oct 10, Hakata): "given the time
@@ -2195,7 +2202,8 @@ From CLAUDE.md §2: "Her view-only share links (Apple Maps guides, her Google ma
   day it belongs to, and "Open this spot in your sheet ↗". It works with no signal after the first search. A word she
   never wrote: "Nothing in your Guide says '…' — at least in the copy Wander has."
 - **The whole trip on one page** (Home, under the calendar): day by day (where, her line for the day, where you sleep,
-  meals booked); where you sleep (dates, nights, whose, check-in and check-out, confirmation, free to cancel until);
+  meals booked; on a plan trip the day's city is the person's own, §22.7); where you sleep (titled "Where everyone
+  sleeps" on a plan trip that lists another family's hotel; dates, nights, whose, check-in and check-out, confirmation, free to cancel until);
   every meal in her dining tab with any disagreement; flights and booked trains in one list (on a plan trip, "Flights
   and trains", holding the plan's flights and trains); every date to keep in mind.
   A table on a laptop, a list on a phone. Every row opens its day. On the phone each city's run of days starts with
@@ -3383,21 +3391,24 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 ### 17.1 First-time help
 
 - **The welcome card** on Home (first open): "Hi Julie. This is Larisa's plan for the trip, day by day, on your phone.
-  There's nothing you need to do — it's here when you want it." It comes up just above the tab bar, so nothing moves.
+  Want a quick look at the buttons along the bottom? Seven short steps." The count is the tour's own: five, six or seven.
+  ("There's nothing to set up" went in Batch 156: a new person read it on the visit after the Face ID card had asked
+  them to set something up.) It comes up just above the tab bar, so nothing moves.
 - **Show me around**: five short steps, seven when Convert and the 日 are on the bar, one for each button along the
-  bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "The maroon button
+  bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "During the trip, a maroon button
   just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). The screen dims, the
   button stays lit (in its own rounded slot's shape, inside the glass capsule, since batch 116), and a sentence or
   two says what it's for, with Back, Next and Skip. Starting it puts Scout away completely, the panel and the slim bar.
-  On a plan trip, Next says its buttons open Google Maps, Budget says families and that the button shows the initials
-  of the family whose turn it is, and Phrases says the language of the country you're in. Nothing starts on its own. Ken
+  On a plan trip, Next says its buttons open Google Maps, Budget says families and that, once a payment is in, the button shows the
+  initials of the family whose turn it is, and Phrases says the language of the country you're in. Nothing starts on its own. Ken
   (Oct 4): "I'd like it offered at least 3x with Yes, Next time, No Thanks". Offered up to three times: "Show me around",
   "Next time" (back on a visit at least 12 hours later), "No thanks"; the third says it's the last and that it's always in
   Settings. The answer is kept per person on Wander. Also in Settings and at the top of How Wander works.
 - **One-time tips in Scout**, each shown once: under the first answer with Sources, and the paperclip tip.
 - **How Wander works** describes Wander as it is now, entry by entry, with "A New Phone, or Someone New" last. Ken (Oct
   13): "They are in now and can't read it unless they are in already!"
-- **One ask per visit**, in order: the leaving card, then Face ID, then the tour.
+- **One ask per visit**, in order: the leaving card, then Face ID, then the tour. A WanderMint waits while the Face ID
+  card or the welcome is up (§26).
 
 ### 17.2 Settings
 
@@ -3735,7 +3746,9 @@ are read and are never copied onto the membership at joining, so a change to the
 and no days on its members (Japan) has no days of a person's own, and the trip's days are theirs.
 
 The server gives the phone these days with the trip's status. On the phone an end counts only when it is a date inside the
-trip. A flight or check-in of the person's own still decides their first day, the day they leave home. With none, their
+trip. A flight or check-in of the person's own still decides their first day, the day they leave home, unless the
+list's day is earlier (Batch 156, Dec 7 2026): then the list's day is their first, and Wander says it holds no flight of
+theirs. With none, their
 first day is the list's, and Home and Next say "You join the trip" (§2.1). Their last day is the list's when it is not
 before their first day, else the trip's. Where a person's days are used:
 - Home's before-trip card, "Welcome home", "Tonight" and "Tomorrow" (§2.1, §2.2), Next (§2.4), and the calendar (§2.1).
@@ -3744,6 +3757,8 @@ before their first day, else the trip's. Where a person's days are used:
   last evening (§9.1).
 - Samples, which end on the person's own first day (§22.4).
 - The invitation page and People's add form (§14.2).
+- The day page's words on a day outside a person's own, and on their last day (§2.4).
+- The whole trip on one page, where each day's city is the person's own (§22.7).
 The day page's arrows and every other day stay open to everyone.
 
 ### 22.4 Samples: what only Ken sees
@@ -4286,15 +4301,19 @@ and recorded nothing: nobody saw one.
   its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades after
   8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
-  Scout's panel or a group message stands in its place. On the day's first open it wins over the other once-a-visit offers.
+  Scout's panel, a group message, the Face ID card or the welcome stands in its place (Batch 156: it had covered "Set up
+  Face ID" on a new person's first visit). On a phone that already holds the day's mint it wins over the other
+  once-a-visit offers.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
-- **Want these to stop?** ends them for that person; Settings → "A WanderMint each day" brings them back (§17.2).
+- **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
+  each day” in Settings." for 3.5 seconds, then leaves (Batch 156: it had closed without a word). Settings → "A WanderMint each day" brings them back (§17.2).
 - **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
   button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of
   theirs from their first day through today, newest first ("Today", then "Wed, Dec 9" and so on), each as the day, then
   the words with "More?" inline at their end, and nothing else (Ken: "keep only the more button next to each. Even
   inline"). Never a later day's. Below the list, "The next one comes on Fri, Dec 11."; before the first, "Your first
-  WanderMint comes on Mon, Dec 7." Kept whether or not the person asked to stop them.
+  WanderMint comes on Mon, Dec 7." After a stop the line reads "WanderMints are off. To get one each day again, turn on “A
+  WanderMint each day” in Settings." and names no next day (Batch 156). Kept whether or not the person asked to stop them.
 - **More?** (Ken, Dec 5: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
   continuing info on the subject)") opens the better of the story's two checked pages outside Wander (on an iPhone,
   Safari's sheet; Done comes back) and closes the card. Which one: the story's `more` (the first page unless 1); a

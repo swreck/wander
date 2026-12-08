@@ -20,19 +20,25 @@ export function startWords(first: string, tripFirst: string, leaveDay: string, t
 /** The first and last day that are this person's. `mine` is what the server says their days are (the membership's, else
  *  the trip's list of people); an end counts only if it is a date inside the trip. A flight or check-in of their own
  *  (`lineFirst`) still decides the first day, as it always has: it is the day they leave home. With none, the first day is
- *  the day the list says they join (`joins`). Nothing known: the trip's own days. */
+ *  the day the list says they join (`joins`). Nothing known: the trip's own days.
+ *  The list's day wins when it is EARLIER than that first line (Batch 156, Dec 7 2026): the person is away from home
+ *  before anything of theirs in Wander begins, so the line is not the day they leave. (One family flies the day before its
+ *  first line, a hotel check-in, and Home told them they leave on the check-in's day.) `noFlight`: Wander holds no flight for
+ *  the day they start, whether they join or leave. */
 export function myDays(
   mine: { from?: string | null; to?: string | null } | null | undefined,
   tripFirst: string,
   tripLast: string,
   lineFirst?: string,
-): { first: string; last: string; joins: boolean } {
+): { first: string; last: string; joins: boolean; noFlight: boolean } {
   const counted = (d: string | null | undefined) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= tripFirst && d <= tripLast ? d : null);
   const from = counted(mine?.from);
   const to = counted(mine?.to);
-  const first = lineFirst ? (lineFirst > tripFirst ? lineFirst : tripFirst) : from || tripFirst;
+  const listFirst = !!from && from > tripFirst && !!lineFirst && from < lineFirst;
+  const first = listFirst ? (from as string) : lineFirst ? (lineFirst > tripFirst ? lineFirst : tripFirst) : from || tripFirst;
   const last = to && to >= first ? to : tripLast;
-  return { first, last, joins: !lineFirst && !!from && from > tripFirst };
+  const joins = !lineFirst && !!from && from > tripFirst;
+  return { first, last, joins, noFlight: joins || listFirst };
 }
 
 export interface CityForMaybes { id: string; name: string; hidden?: boolean | null }

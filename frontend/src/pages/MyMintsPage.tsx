@@ -11,6 +11,9 @@ import { eggToday, type EggCardData } from "../lib/eggs";
 
 const date = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
+// (stopped: the page says so, where it named the next day. Batch 156)
+const OFF_WORDS = "WanderMints are off. To get one each day again, turn on “A WanderMint each day” in Settings.";
+
 // (Ken, Dec 5 2026: "keep only the more button next to each. Even inline, e.g. Dec 9 / Xxxx xx xxxxx. More? (link)")
 function Mint({ m, today }: { m: EggCardData; today: string }) {
   return (
@@ -27,14 +30,14 @@ function Mint({ m, today }: { m: EggCardData; today: string }) {
 
 export default function MyMintsPage() {
   const navigate = useNavigate();
-  const [data, setData] = useState<{ mints: EggCardData[]; next: string | null } | null>(null);
+  const [data, setData] = useState<{ mints: EggCardData[]; next: string | null; off: boolean } | null>(null);
   const [err, setErr] = useState(false);
   const today = eggToday();
   useEffect(() => {
     let tripId: string | null = null; try { tripId = localStorage.getItem("wander:last-trip-id"); } catch { /* none */ }
     if (!tripId) { setErr(true); return; }
-    api.get<{ mints: EggCardData[]; next: string | null }>(`/eggs/trip/${tripId}/mine?today=${today}`)
-      .then((r) => setData({ mints: Array.isArray(r.mints) ? r.mints : [], next: r.next ?? null })).catch(() => setErr(true));
+    api.get<{ mints: EggCardData[]; next: string | null; off?: boolean }>(`/eggs/trip/${tripId}/mine?today=${today}`)
+      .then((r) => setData({ mints: Array.isArray(r.mints) ? r.mints : [], next: r.next ?? null, off: r.off === true })).catch(() => setErr(true));
   }, [today]);
   return (
     <div className="max-w-2xl mx-auto px-4 pt-4 pb-36">
@@ -43,14 +46,16 @@ export default function MyMintsPage() {
       {err && <p className="mt-6 text-[#6b5d4a]">This needs a signal. Try again in a moment.</p>}
       {!err && !data && <p className="mt-6 text-[#6b5d4a]">Loading…</p>}
       {data && !data.mints.length && (
-        <p className="mt-4 text-[#6b5d4a]">{data.next ? `Your first WanderMint comes on ${date(data.next)}.` : "There are no WanderMints on this trip."}</p>
+        <p className="mt-4 text-[#6b5d4a]" data-mints-off={data.off || undefined}>{data.off ? OFF_WORDS : data.next ? `Your first WanderMint comes on ${date(data.next)}.` : "There are no WanderMints on this trip."}</p>
       )}
       {data && data.mints.length > 0 && (
         <>
           <ul className="mt-4 space-y-3">
             {data.mints.map((m) => <Mint key={m.day} m={m} today={today} />)}
           </ul>
-          {data.next && <p className="mt-4 text-sm text-[#6b5d4a]">The next one comes on {date(data.next)}.</p>}
+          {data.off
+            ? <p className="mt-4 text-sm text-[#6b5d4a]" data-mints-off>{OFF_WORDS}</p>
+            : data.next && <p className="mt-4 text-sm text-[#6b5d4a]">The next one comes on {date(data.next)}.</p>}
         </>
       )}
     </div>
