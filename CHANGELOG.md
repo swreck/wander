@@ -2,6 +2,39 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-07 (Monday, night) — Batch 155: a person's own city on every screen; the calendar's dates; WanderMints least-shown first
+
+- One rule for a person's city on a day (frontend lib/cityFor.ts; backend services/eggs.ts `cityFor`, read through
+  services/cityFor.ts): an open night naming them, then a stay naming them (theirs over everyone's), their last day the
+  night before, a day in the air the night before when it is theirs (they woke there; Jan 1 at Angkor Wat reads Siem
+  Reap) and only otherwise their next night's city (arriving), else the day's city; outside their days, the day's city. Batch
+  142 had made Ho Chi Minh City the city of Dec 19–21 for all ten; the eight who never go were told they did.
+- Read by: the day's title, band colour and photo, forecast and "Play tomorrow" (DayPage); Home's before-trip headline,
+  Today band and tomorrow's place (TripGlance); each calendar square's city, colour and weather (TripOverview); the
+  map's stops, numbered over the person's own, each marker's "from" date and the day its tap opens being the person's
+  own first day there (HomeTripMap: Hanoi from Dec 20 for the four who fly out that day, not the trip's Dec 14); the forecast's place when a person has no night of their
+  own (dayWeather); December's packing weather and its towns (packingWeather, planPacking); the WanderMints' pools.
+- The night card: the reader's own night first, then the others' (a plan trip; Japan keeps its order).
+- Home's calendar, outside a person's days, names a city only when it is one of theirs (lib/cityFor `ownCityIds`, the
+  same set the map's stops come from). Otherwise the square shows the date alone on the calendar's blank-cell colour,
+  with no town, picture, edge colour or forecast, and it is spoken as the date. Tapping still opens the day. Dec 19
+  no longer reads HCMC for the eight who never go, and the seven home after Jan 1 no longer see Shiga Kogen or Tokyo;
+  someone who joins late still reads Hanoi on Dec 14–18. Japan's trip is unchanged.
+- The calendar: Ho Chi Minh City reads "HCMC" there only, so the date number is whole (Dec 19–21 had lost it).
+- WanderMints: from `NEW_PICK_FROM` (Dec 9) each person gets the mint shown to the fewest people so far; three are dated
+  (Tầm Vị Dec 24, Hỏa Lò Dec 25, the Hải Vân Pass Dec 28); days before Dec 9 are unchanged. The walking street and the
+  Dragon Bridge lose their hours ("on weekend nights"). An independent place check (`placeCheck`) in eggs.test and
+  prod-eggs-check.
+- Japan: unchanged (no list of people; every new reading returns the old answer there).
+- The calendar square: the date never shrinks; a square too small for a whole line of the town (large text) shows no
+  town rather than half of one (index.css .cal-square).
+- Check (local walk copy): the whole server suite 2632 pass, 15 fail (the 3 known and the 12 that need the model key,
+  not loaded); mints-walk 55/55; open-night-walk 127/127; today-before-trip 22/22; scout-panel 14/14 (Japan) and 17/17
+  (December); day-risk identical on old and new (8/10); Dec 19–22 old beside new as Ken and as one of the four: no fact
+  lost; the calendar as four people at 375/393/402/440 and large text 146/146; Home as each person 130/130; the map
+  30/30; the phone's city and the server's agree on 260 of 260 person-days.
+SPEC: §2.1 (calendar), §2.3 (map), §22.7 (new: a person's city), §26 (who gets which, the new pick).
+
 ## 2026-12-06 (Sunday, afternoon) — Shiga Kogen's 12 WanderMints
 
 - backend/src/data/eggs.ts: Shiga Kogen's 12 (6 then, 6 now), each fact read on two pages: Jan 2 to Jan 6 have a mint

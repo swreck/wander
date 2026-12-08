@@ -18,6 +18,7 @@ import { rosterOf } from "./familyExpenses.js";
 import { plainName } from "./townSearch.js";
 import { packingWeather, type StayWeather } from "./packingWeather.js";
 import { typicalForDays, TYPICAL_ONCE, orWords } from "./planWeather.js";
+import { personCities, othersNightDays } from "./cityFor.js";
 
 export type PlanNote = { say: string; why: string; from: string; source: string; tieTo?: string; rule?: boolean };
 export type PlanSection = { where: string; days?: string; towns?: string[]; notes: PlanNote[] };
@@ -148,7 +149,13 @@ export async function planPacking(tripId: string, person: string, today: string,
   const rows = (await prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { name: true, country: true, hidden: true } } }, orderBy: { date: "asc" } }))
     .filter((d) => d.city && !d.city.hidden && countryOf(d.city.country))
     .map((d) => ({ date: d.date.toISOString().slice(0, 10), town: short(d.city!.name), country: countryOf(d.city!.country) }));
-  const mine = me ? rows.filter((d) => d.date >= me.abroadFrom && d.date <= me.abroadTo) : [];
+  // (their own city each night, services/cityFor: Ken and Larisa's three nights in Ho Chi Minh City counted as Hanoi's
+  // weather. And a day whose city is other people's open night is not one of their towns: Ho Chi Minh City was a town of
+  // the four who land in Hanoi. Batch 155)
+  const myDates = me ? rows.filter((d) => d.date >= me.abroadFrom && d.date <= me.abroadTo).map((d) => d.date) : [];
+  const cityOn = me ? await personCities(tripId, me.name, myDates).catch(() => new Map<string, string>()) : new Map<string, string>();
+  const othersNight = me ? await othersNightDays(tripId, me.name, myDates).catch(() => new Set<string>()) : new Set<string>();
+  const mine = me ? rows.filter((d) => d.date >= me.abroadFrom && d.date <= me.abroadTo).map((d) => (othersNight.has(d.date) && cityOn.get(d.date) ? { ...d, town: short(cityOn.get(d.date)!) } : d)) : [];
   // (someone on the list whose days hold none of the plan's days is answered as someone not on it: every country)
   const days = mine.length ? mine : rows;
   const own = me && mine.length ? { from: me.abroadFrom, to: me.abroadTo } : undefined;
@@ -190,7 +197,7 @@ export async function planPacking(tripId: string, person: string, today: string,
   if (opts.notesOnly) return { about: ABOUT_ONE, sections, ...(noNote.length ? { noNote } : {}) };
 
   // The weather where they sleep: the forecast for the nights in its reach, past years for the days beyond it
-  const stays = await packingWeather(tripId, first(person), today, own).catch((e: any) => { console.warn("[packing] forecast unavailable:", e?.message); return [] as StayWeather[]; });
+  const stays = await packingWeather(tripId, first(person), today, own, own && cityOn.size ? cityOn : undefined).catch((e: any) => { console.warn("[packing] forecast unavailable:", e?.message); return [] as StayWeather[]; });
   const far = [...new Set(days.map((d) => d.date))].filter((d) => awayOf(d, today) > 15);
   let past: Awaited<ReturnType<typeof typicalForDays>> | null = null;
   if (far.length) {

@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { eggTable, poolOn, kindFor, poolOfCity, mintsThrough, type EggPerson, type EggPlace } from "../src/services/eggs.js";
+import { eggTable, poolOn, kindFor, poolOfCity, mintsThrough, cityFor, placeCheck, NEW_PICK_FROM, type EggPerson, type EggPlace } from "../src/services/eggs.js";
 import { EGGS, moreOf, type Egg } from "../src/data/eggs.js";
 
 const mk = (pool: Egg["pool"], kind: Egg["kind"], n: number): Egg[] =>
@@ -233,5 +233,128 @@ describe("WanderMints (Ken, Dec 5 2026: the name, the mark, the card's own colou
     const L = (h: string) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
     const ratio = (a: string, b: string) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
     for (const fg of ["#262a52", "#4a4f86", "#3d4278"]) expect(ratio(fg, "#e6e8fd"), fg).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// ── Batch 155 (Dec 7 2026, Fable's plan A1 and A3): one rule for a person's city; the new pick from a cutover day ──
+// December's shape with made-up people (the real people are checked in trip-data, never here): Ken and Larisa all trip,
+// in Ho Chi Minh City the nights of Dec 19–21 while their Hanoi bookings still cover them; Rio from Dec 23 and on to Japan;
+// Andy, Julie, Lee and Max fly out Dec 20 and land in Hanoi Dec 21; Pat, Sam and Ana from Dec 25; the day's city says Ho
+// Chi Minh City on Dec 19–21 for everyone.
+const decPlace: EggPlace = {
+  start: "2026-12-07", previewStart: "2026-12-05", before: "vietnam",
+  stays: [
+    { city: "Hanoi", forWhom: "Ken & Larisa", from: "2026-12-15", to: "2026-12-20" },
+    { city: "Hanoi", forWhom: "Ken & Larisa", from: "2026-12-20", to: "2026-12-25" },
+    { city: "Hanoi", forWhom: "Andy, Julie, Lee & Max", from: "2026-12-21", to: "2026-12-25" },
+    { city: "Hanoi", forWhom: "Everyone", from: "2026-12-25", to: "2026-12-26" },
+    { city: "Hué", forWhom: "Everyone", from: "2026-12-26", to: "2026-12-28" },
+    { city: "Hoi An", forWhom: "Everyone", from: "2026-12-28", to: "2026-12-30" },
+    { city: "Siem Reap", forWhom: "Everyone", from: "2026-12-30", to: "2027-01-01" },
+    { city: "Shiga Kogen", forWhom: "Ken, Larisa & Rio", from: "2027-01-02", to: "2027-01-07" },
+    { city: "Tokyo", forWhom: "Ken & Larisa", from: "2027-01-07", to: "2027-01-08" },
+    { city: "Tokyo", forWhom: "Rio", from: "2027-01-07", to: "2027-01-09" },
+  ],
+  openNights: [{ city: "Ho Chi Minh City", who: "Ken & Larisa", from: "2026-12-19", to: "2026-12-22" }],
+  dayCity: Object.fromEntries([
+    ...["14", "15", "16", "17", "18"].map((d) => [`2026-12-${d}`, "Hanoi"]), ...["19", "20", "21"].map((d) => [`2026-12-${d}`, "Ho Chi Minh City"]),
+    ...["22", "23", "24", "25"].map((d) => [`2026-12-${d}`, "Hanoi"]), ["2026-12-26", "Hué"], ["2026-12-27", "Hué"], ["2026-12-28", "Hoi An"], ["2026-12-29", "Hoi An"],
+    ["2026-12-30", "Siem Reap"], ["2026-12-31", "Siem Reap"], ["2027-01-01", "Siem Reap"], ...["02", "03", "04", "05", "06"].map((d) => [`2027-01-${d}`, "Shiga Kogen"]),
+    ["2027-01-07", "Tokyo"], ["2027-01-08", "Tokyo"],
+  ]),
+};
+const decPeople: EggPerson[] = [
+  { name: "Ken", from: "2026-12-14", to: "2027-01-08", lane: "preview" },
+  { name: "Larisa", from: "2026-12-14", to: "2027-01-08", lane: null },
+  { name: "Rio", from: "2026-12-23", to: "2027-01-08", lane: "now" },
+  { name: "Pat", from: "2026-12-25", to: "2027-01-01", lane: null },
+  { name: "Sam", from: "2026-12-25", to: "2027-01-01", lane: null },
+  { name: "Ana", from: "2026-12-25", to: "2027-01-01", lane: "now" },
+  { name: "Andy", from: "2026-12-20", to: "2027-01-01", lane: null },
+  { name: "Julie", from: "2026-12-20", to: "2027-01-01", lane: null },
+  { name: "Lee", from: "2026-12-20", to: "2027-01-01", lane: "now" },
+  { name: "Max", from: "2026-12-20", to: "2027-01-01", lane: "now" },
+];
+const dec = (name: string) => decPeople.find((p) => p.name === name)!;
+const nextDate = (d: string) => new Date(Date.parse(d + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+
+describe("a person's city on a day: one rule (Batch 155)", () => {
+  it("Ken and Larisa: Ho Chi Minh City the three days of their open nights, Hanoi either side", () => {
+    expect(["2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"].map((d) => cityFor(dec("Ken"), d, decPlace))).toEqual(["Hanoi", "Ho Chi Minh City", "Ho Chi Minh City", "Ho Chi Minh City", "Hanoi"]);
+  });
+  it("the four who land in Hanoi: Hanoi on the day they fly out (their next night) and every day after, never Ho Chi Minh City", () => {
+    for (const n of ["Andy", "Julie", "Lee", "Max"]) for (const d of ["2026-12-20", "2026-12-21", "2026-12-22"]) expect(cityFor(dec(n), d, decPlace), `${n} ${d}`).toBe("Hanoi");
+    expect(poolOn(dec("Andy"), "2026-12-20", decPlace)).toBe("hanoi");
+  });
+  it("outside their dates: the day's city, as before", () => {
+    expect(cityFor(dec("Andy"), "2026-12-19", decPlace)).toBe("Ho Chi Minh City");
+    expect(cityFor(dec("Pat"), "2026-12-21", decPlace)).toBe("Ho Chi Minh City");
+  });
+  it("their last day: the night before", () => {
+    expect(cityFor(dec("Pat"), "2027-01-01", decPlace)).toBe("Siem Reap");
+  });
+  it("a day in the air inside their dates: the night before when it is theirs (4a), only otherwise the next night (4b)", () => {
+    // Jan 1: they woke in Siem Reap and spend the day at Angkor Wat, flying that night; Shiga Kogen is tomorrow night
+    for (const n of ["Ken", "Larisa", "Rio"]) expect(cityFor(dec(n), "2027-01-01", decPlace), n).toBe("Siem Reap");
+    expect(poolOn(dec("Ken"), "2027-01-01", decPlace)).toBe("siemreap");
+    expect(placeCheck(dec("Ken"), "2027-01-01", "siemreap", decPlace)).toBe(true);
+    expect(placeCheck(dec("Ken"), "2027-01-01", "shigakogen", decPlace)).toBe(false);
+    // their first day, nothing theirs the night before: arriving, so the next night (4b)
+    expect(cityFor(dec("Rio"), "2026-12-23", decPlace)).toBe("Hanoi");
+  });
+});
+
+describe("the new pick from the cutover day (Batch 155, Fable's plan A3)", () => {
+  const C = "2026-12-09";
+  const withC = { ...decPlace, cutover: C };
+  const old = eggTable(decPeople, decPlace), table = eggTable(decPeople, withC);
+  const byId = new Map(EGGS.map((e) => [e.id, e]));
+  const all = (t: typeof table) => decPeople.flatMap((p) => Object.entries(t[p.name] || {}).map(([d, id]) => ({ p, d, id })));
+  it("the cutover is one named constant, the day after the deploy, and the route uses it", () => {
+    expect(NEW_PICK_FROM).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(fs.readFileSync(path.resolve(__dirname, "../src/routes/eggs.ts"), "utf-8")).toMatch(/cutover: NEW_PICK_FROM/);
+  });
+  it("every day before the cutover is exactly the old table, preview stories included", () => {
+    for (const p of decPeople) {
+      const a = Object.entries(old[p.name] || {}).filter(([d]) => d < C), b = Object.entries(table[p.name] || {}).filter(([d]) => d < C);
+      expect(b, p.name).toEqual(a);
+    }
+  });
+  it("nobody ever has the same story twice; two people never share one on a day", () => {
+    for (const p of decPeople) { const ids = Object.values(table[p.name] || {}); expect(new Set(ids).size, p.name).toBe(ids.length); }
+    const days = new Set(all(table).map((x) => x.d));
+    for (const d of days) { const ids = all(table).filter((x) => x.d === d).map((x) => x.id); expect(new Set(ids).size, d).toBe(ids.length); }
+  });
+  it("each dated story lands on its day, and never on another", () => {
+    const dated = EGGS.filter((e) => e.on);
+    expect(dated.map((e) => [e.id, e.on]).sort()).toEqual([["ha-hai-van", "2026-12-28"], ["hn-hoa-lo", "2026-12-25"], ["hn-tam-vi", "2026-12-24"]]);
+    for (const e of dated) {
+      const got = all(table).filter((x) => x.id === e.id);
+      expect(got.length, e.id).toBe(1);
+      expect(got[0].d, e.id).toBe(e.on);
+    }
+  });
+  it("with December's ten, every Hanoi story is shown to someone (nine of twenty were shown to nobody)", () => {
+    const shown = new Set(all(table).map((x) => x.id));
+    expect(EGGS.filter((e) => e.pool === "hanoi" && !shown.has(e.id)).map((e) => e.id)).toEqual([]);
+  });
+  it("the four's Dec 20 stories are Hanoi's, Ken and Larisa's Dec 19–21 Ho Chi Minh City's", () => {
+    for (const n of ["Andy", "Julie", "Lee", "Max"]) expect(byId.get(table[n]["2026-12-20"])!.pool, n).toBe("hanoi");
+    for (const n of ["Ken", "Larisa"]) for (const d of ["2026-12-19", "2026-12-20", "2026-12-21"]) expect(byId.get(table[n][d])!.pool, `${n} ${d}`).toBe("hcmc");
+  });
+  it("an independent place check (it never calls poolOn): each story's pool is where they sleep that night, the night before or their next night", () => {
+    for (const { p, d, id } of all(table)) expect(placeCheck(p, d, byId.get(id)!.pool, withC), `${p.name} ${d} ${id}`).toBe(true);
+    // (and it can fail: a Ho Chi Minh City story on the four's Dec 22 is caught)
+    expect(placeCheck(dec("Andy"), "2026-12-22", "hcmc", withC)).toBe(false);
+  });
+});
+
+describe("R4: no mint states a timetable (Batch 155)", () => {
+  it("the walking street and the Dragon Bridge: weekend nights, no hours", () => {
+    const t = (id: string) => EGGS.find((e) => e.id === id)!.text;
+    expect(t("hn-walking-street")).not.toMatch(/\d\s*p\.?m\.?|midnight|Friday|Sunday/i);
+    expect(t("hn-walking-street")).toMatch(/weekend nights/);
+    expect(t("vn-dragon-bridge")).not.toMatch(/\d\s*p\.?m\.?/i);
+    expect(t("vn-dragon-bridge")).toMatch(/weekend nights/);
   });
 });

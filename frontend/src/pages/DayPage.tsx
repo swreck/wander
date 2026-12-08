@@ -1041,6 +1041,7 @@ import { DayPapers } from "../components/Papers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
+import { cityRowFor } from "../lib/cityFor";
 
 
 /**
@@ -1565,9 +1566,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const v = voiceFor(me, owner);
   const leaving = stays.filter((s) => ymd(s.checkOutDate) === date);
   const fromCity = leaving[0] ? trip?.cities.find((c) => c.id === leaving[0].cityId)?.name : null;
-  const cityName = day?.city?.name || trip?.cities.find((c) => c.id === night.stays[0]?.stay.cityId)?.name || "";
+  // (this person's own city for the day, one rule for every screen: lib/cityFor. Dec 19–21 were Ho Chi Minh City for all
+  // ten, though eight sleep in Hanoi; Batch 155. Japan: null, as before)
+  const ownCity = cityRowFor(data, me, date);
+  const cityName = ownCity?.name || day?.city?.name || trip?.cities.find((c) => c.id === night.stays[0]?.stay.cityId)?.name || "";
   // The city's photo behind the city band, a city in the trip's country only ("Wander in pictures", idea 1; Oct 15)
-  const bandCity = trip?.cities.find((c) => c.id === (day?.cityId || night.stays[0]?.stay.cityId));
+  const bandCity = trip?.cities.find((c) => c.id === (ownCity?.id || day?.cityId || night.stays[0]?.stay.cityId));
+  // (another day's city for this person, for "Play tomorrow")
+  const cityOnDay = (d: string) => cityRowFor(data, me, d)?.name ?? trip?.cities.find((c) => c.id === days.find((x) => ymd(x.date) === d)?.cityId)?.name;
   const bandPhoto = useCityBandPhoto(bandCity?.id, !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id)));
   // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
   // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
@@ -2323,7 +2329,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       {/* The day in its city's color, the city's name large — the calendar's color, so a day feels like its place
           (charm item C3, Oct 1 2026) */}
       {cityName && (day || (first && date >= first && date <= last)) && (() => {
-        const cityId = day?.cityId || night.stays[0]?.stay.cityId || "";
+        const cityId = ownCity?.id || day?.cityId || night.stays[0]?.stay.cityId || "";
         const pastel = trip ? getCityPastel(trip.cities, cityId) : "#F2ECDE";
         // (the caption names the photo in view: the city's own, or the place a swipe has reached)
         const cap = bandCaption(bandPhoto ?? { src: null, place: null, credit: null }, bandFrame);
@@ -3024,7 +3030,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 playTomorrow={(() => {
                   // (straight into its Play when the next day has her plan; else its page)
                   if (!hasNext) return null;
-                  const city = trip?.cities.find((c) => c.id === days.find((d) => ymd(d.date) === tomorrowDate)?.cityId)?.name;
+                  const city = cityOnDay(tomorrowDate);
                   // (every day plays now — Oct 15)
                   return { date: tomorrowDate, words: `${shortDate(tomorrowDate)}${city ? ` · ${city}` : ""}`, play: items.some((i) => ymd(i.date) === tomorrowDate) };
                 })()}
@@ -3089,7 +3095,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   sunset: forecastCity?.latitude != null && forecastCity?.longitude != null ? sunsetMinutes(forecastCity.latitude, forecastCity.longitude, date, dayOffsetMinutes) : null,
                   rain: dayRain && (dayRain.wet?.length || dayRain.showers?.length) ? { wet: dayRain.wet || [], showers: dayRain.showers || [] } : null }}
                 nowAt={isToday ? tripNow : null}
-                playTomorrow={hasNext ? { date: tomorrowDate, words: `${shortDate(tomorrowDate)}${(() => { const c = trip?.cities.find((x) => x.id === days.find((d) => ymd(d.date) === tomorrowDate)?.cityId)?.name; return c ? ` · ${c}` : ""; })()}`, play: items.some((i) => ymd(i.date) === tomorrowDate) } : null} />
+                playTomorrow={hasNext ? { date: tomorrowDate, words: `${shortDate(tomorrowDate)}${(() => { const c = cityOnDay(tomorrowDate); return c ? ` · ${c}` : ""; })()}`, play: items.some((i) => ymd(i.date) === tomorrowDate) } : null} />
             )}
             {dayItems.length === 0 && choices.length === 0 && planBlocks.length === 0 ? (
               <>
@@ -3345,13 +3351,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       <p className="text-sm text-[#8a5a1a] mb-2">The {v.plan ? "plan" : "Guide"} lists more than one place for {isToday ? "tonight" : "that night"}. It is still being worked out.</p>
                     )}
                     <ul className="space-y-2">
-                      {night.away.map((a) => (
+                      {(() => {
+                      // (the reader's own night first, then the others': the four who land in Hanoi read Ken and Larisa's two places
+                      // before their own hotel; Batch 155, Fable's plan A1e). Her Guide's trip keeps its order.
+                      const mine = (who: string | null) => !v.plan || isFor({ forWhom: who }, me);
+                      const awayLi = (a: (typeof night.away)[number]) => (
                         <li key={`away-${a.who}${a.open ? "-open" : ""}`} className="bg-white rounded-xl border border-[#e0d8cc] p-3">
                           <p className="text-[15px] text-[#3a3128]">{a.text}</p>
                           <p className="text-xs text-[#514636] mt-1">{/^everyone$/i.test(a.who) ? "Everyone" : a.who}</p>
                         </li>
-                      ))}
-                      {night.stays.map(({ stay: s, who }) => {
+                      );
+                      const stayLi = ({ stay: s, who }: (typeof night.stays)[number]) => {
                         const top = (
                           <>
                             <p className="text-[15px] text-[#3a3128]">{s.name}{s.tentative && <TentativeTag />}</p>
@@ -3387,7 +3397,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                               </>}
                         </li>
                         );
-                      })}
+                      };
+                      return [...night.away.filter((a) => mine(a.who)).map(awayLi), ...night.stays.filter((x) => mine(x.who)).map(stayLi),
+                        ...night.away.filter((a) => !mine(a.who)).map(awayLi), ...night.stays.filter((x) => !mine(x.who)).map(stayLi)];
+                      })()}
                     </ul>
                   </>
                 )}

@@ -17,6 +17,7 @@ import { pinsOf, stayPoint, modelsAgree, hotelPoint, type ModelRain } from "./pa
 import { dayZone, dayIsElsewhere } from "./dayCountry.js";
 import { dateIn } from "./zoneWords.js";
 import { planOpenNightsOf, openNightFor } from "./planTrip.js";
+import { personCities } from "./cityFor.js";
 
 /** A zone as Open-Meteo's address carries it ("Asia/Tokyo" → "Asia%2FTokyo"); Japan's, as always, when none is given */
 const JAPAN_ZONE = "Asia/Tokyo";
@@ -250,10 +251,18 @@ export async function dayPlaces(tripId: string, person: string, date: string): P
     // (a day lived outside its city's country — the flight day that starts at home — has no forecast: the city's
     // weather is not that day's, and nobody is there yet)
     if (dayIsElsewhere(day)) return null;
-    if (day?.city?.latitude == null || day.city.longitude == null) return null;
-    point = { lat: day.city.latitude, lng: day.city.longitude, atHotel: false };
-    place = day.city.name;
-    town = day.city.name;
+    // (no night of their own: their own city that day, when the trip's list of people says it differs from the day's —
+    // the four flying out on Dec 20 land in Hanoi, not Ho Chi Minh City. services/cityFor, Batch 155. Her Guide's trip has
+    // no list: the day's city, as before)
+    const own = (await personCities(tripId, person, [date])).get(date);
+    const ownCity = own && own.toLowerCase() !== (day?.city?.name || "").toLowerCase()
+      ? await prisma.city.findFirst({ where: { tripId, name: { equals: own, mode: "insensitive" } }, select: { name: true, latitude: true, longitude: true, country: true } })
+      : null;
+    const city = ownCity?.latitude != null && ownCity.longitude != null ? ownCity : day?.city;
+    if (city?.latitude == null || city.longitude == null) return null;
+    point = { lat: city.latitude, lng: city.longitude, atHotel: false };
+    place = city.name;
+    town = city.name;
   }
   place = short(place); town = short(town);
   const out: Awaited<ReturnType<typeof dayPlaces>> = { night: { ...point, place, town } };

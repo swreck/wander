@@ -13,9 +13,9 @@ import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
 import { rowFor } from "../services/abroad.js";
-import { planOpenNightsOf } from "../services/planTrip.js";
+import { tripPlaces } from "../services/cityFor.js";
 import { organizerOf } from "../services/tellKen.js";
-import { eggTable, eggById, poolOfCity, mintsThrough, type EggPerson, type EggPlace } from "../services/eggs.js";
+import { eggTable, eggById, poolOfCity, mintsThrough, NEW_PICK_FROM, type EggPerson, type EggPlace } from "../services/eggs.js";
 import { EGGS, moreOf } from "../data/eggs.js";
 
 const router = Router();
@@ -33,25 +33,15 @@ const plus = (d: string, n: number) => { const t = new Date(`${d}T00:00:00Z`); t
 
 /** The trip's people and places, as the story table needs them; null when the trip has no list of people */
 export async function eggInputs(tripId: string): Promise<{ people: EggPerson[]; place: EggPlace } | null> {
-  const [roster, days, stays, cfg] = await Promise.all([
-    prisma.tripPerson.findMany({ where: { tripId }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }], select: { name: true, abroadFrom: true, abroadTo: true, eggLane: true } }),
-    prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { name: true, country: true } } }, orderBy: { date: "asc" } }),
-    prisma.accommodation.findMany({ where: { tripId }, select: { forWhom: true, checkInDate: true, checkOutDate: true, city: { select: { name: true } } } }),
-    prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
-  ]);
-  if (!roster.length || !days.length) return null;
-  const people = roster.filter((r) => YMD.test(r.abroadFrom) && YMD.test(r.abroadTo)).map((r) => ({ name: r.name, from: r.abroadFrom, to: r.abroadTo, lane: r.eggLane }));
-  const dayCity: Record<string, string> = {};
-  for (const d of days) if (d.city?.name) dayCity[ymd(d.date)] = d.city.name;
-  const firstCountry = days.find((d) => d.city?.country)?.city?.country || "";
-  const before = poolOfCity(firstCountry) || (/viet\s*nam/i.test(firstCountry) ? "vietnam" : null);
+  // (the same facts every screen's city is worked out from: services/cityFor, Batch 155)
+  const t = await tripPlaces(tripId);
+  if (!t) return null;
+  const before = poolOfCity(t.firstCountry) || (/viet\s*nam/i.test(t.firstCountry) ? "vietnam" : null);
   return {
-    people,
+    people: t.people,
     place: {
-      start: EGGS_FROM, previewStart: PREVIEW_FROM, before: before as EggPlace["before"],
-      stays: stays.filter((s) => s.checkInDate && s.checkOutDate && s.city?.name).map((s) => ({ city: s.city.name, forWhom: s.forWhom, from: ymd(s.checkInDate!), to: ymd(s.checkOutDate!) })),
-      openNights: planOpenNightsOf(cfg?.tabMappings).map((o) => ({ city: o.city, who: o.who, from: o.from, to: o.to })),
-      dayCity,
+      start: EGGS_FROM, previewStart: PREVIEW_FROM, cutover: NEW_PICK_FROM, before: before as EggPlace["before"],
+      stays: t.stays, openNights: t.openNights, dayCity: t.dayCity,
     },
   };
 }
