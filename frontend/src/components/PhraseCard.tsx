@@ -9,6 +9,8 @@ import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../li
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
 import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
+import { guideData, savedGuideData } from "../lib/guideData";
+import { ownCitiesOf } from "../lib/cityFor";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 
 // A trip built from a plan: the tabs in the order the trip visits its countries, the card open on today's (S3 fix 8)
@@ -418,7 +420,11 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
         setTripCountries(known);
         setActiveCountry((was) => (opened && known.includes(opened) ? opened : known.includes(was) ? was : known[0]));
       }
-      api.get<any>(`/trips/${tripId}`).then((t) => {
+      api.get<any>(`/trips/${tripId}`).then(async (t) => {
+        // (a plan trip: the languages of this person's own cities, from this phone's copy of the trip, waited for only
+        // when the phone has none yet; "Japanese" was offered to people who fly home from Cambodia. Batch 157, Dec 8 2026)
+        const copy = t?.plan === true ? savedGuideData(tripId) ?? await guideData(tripId).catch(() => null) : null;
+        if (t?.plan === true) t = { ...t, cities: ownCitiesOf(copy, user?.displayName, t?.cities || []) };
         const visited = t?.plan === true ? countriesInVisitOrder(t?.cities || []) : [];
         const countries = visited.length ? visited : detectCountries(t?.name || "", t?.cities || []);
         if (t?.id || t?.name) rememberCountries(tripId, countries);

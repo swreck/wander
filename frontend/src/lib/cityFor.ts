@@ -88,6 +88,24 @@ export function ownCityIds(data: TripGuideData | null | undefined, me: string | 
   return list ? new Set(list.map((x) => x.cityId)) : null;
 }
 
+/** A list of the trip's cities narrowed to this person's own (Batch 157, Dec 8 2026: Convert offered "Japan", the phrase
+ *  card "Japanese" and Maybes a Ho Chi Minh City list to people who never go there). A city is matched by its id when the
+ *  list carries one, else by its name. The list comes back whole on her Guide's trip (Japan), when this phone holds no
+ *  copy of the trip yet, when the person's days aren't known, and when nothing would be left. */
+export function ownCitiesOf<C extends { id?: string | null; name: string }>(data: TripGuideData | null | undefined, me: string | null | undefined, cities: C[]): C[] {
+  const ids = data ? ownCityIds(data, me, data.days.map((d) => ({ date: ymd(d.date), cityId: d.cityId }))) : null;
+  if (!data || !ids) return cities;
+  const names = new Set(data.trip.cities.filter((c) => ids.has(c.id)).map((c) => c.name));
+  const kept = cities.filter((c) => (c.id ? ids.has(c.id) : names.has(c.name)));
+  return kept.length ? kept : cities;
+}
+
+/** Whether Japan is one of this person's countries; true whenever `ownCitiesOf` can't say (the help page keeps its words) */
+export function goesToJapan(data: TripGuideData | null | undefined, me: string | null | undefined): boolean {
+  if (!data) return true;
+  return ownCitiesOf(data, me, data.trip.cities).some((c) => /japan/i.test(c.country || ""));
+}
+
 /** This person's city on a date, as the trip's city row; null on her Guide's trip (Japan) or when nothing is known, and
  *  the caller keeps its old answer */
 export function cityRowFor(data: TripGuideData | null | undefined, me: string | null | undefined, date: string): TripGuideData["trip"]["cities"][number] | null {

@@ -2,6 +2,31 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-08 (Tuesday) — Batch 157: a person's own countries on the screens that still showed everyone's
+
+A trip built from a plan. Someone who flies home from Cambodia was offered yen, Japanese phrases and a Tokyo list;
+someone who never goes to Ho Chi Minh City had its list too. The rule for a person's city (Batch 155) now feeds every
+screen that lists cities, countries or languages. Her Guide's trip (Japan) is unchanged but for Maybes' Back.
+
+- Convert: the money of the reader's own countries (lib/cityFor.ts `ownCitiesOf`; ConvertCard).
+- The phrase card: the languages of their own countries (PhraseCard `loadTripCountries`).
+- Maybes: tabs for their own cities only; Home's line of news leaves out other cities (lib/maybesNews.ts). "‹ Back"
+  above the title, on every trip: Maybes opens from Home and had no way back but the bar.
+- Help: no Train sentence and no Tokyo question for someone who never reaches Japan (lib/helpSections.ts, `japan`).
+  Home's words say what Home shows before the trip. The phrase card's button is called **Edit/Reorder**, its own name.
+- The Log: rows about another family's ticked deadline are left out, and the count with them. All rows someone else's:
+  "Nothing about your part of the trip yet."
+- Budget: "Scout names who pays next from Fri, Dec 25, when you join the trip." for a reader who joins after the
+  families first meet.
+- The invitation's first page: their countries ("Vietnam and Cambodia") in place of "7 cities · 8 ideas saved so far".
+  GET /api/auth/join/:token returns `countries` (services/cityFor.ts `personCountries`).
+- Check (local walk copy, the new build): batch157-walk as three of the new people at 402, 393 and 440, as someone who
+  goes everywhere, on Japan, and three invitations signed out: 72 of 74 on the first run (the two were the walk's own
+  expectations of Japan, a trip that is over), then 40 of 40 on the rerun of the sections changed. Tests: city-for-phone,
+  plan-words-phone, invite-countries, plan-s3-fix-phone, auth-invite pass; the whole backend suite fails only where it
+  failed before. The day's screen is not touched.
+SPEC: §22.8 (new), with §8, §10, §14, §17.1, §17.3, §23, §24.
+
 ## 2026-12-07 (Monday, late night) — Batch 156: a new person's first ten minutes
 
 Found by walking Wander as four of December's new people, from the invitation on (trip-data/december-plan,

@@ -3824,6 +3824,31 @@ before-trip headline, the Today band and tomorrow's place (§2.1, §2.2); the ca
 weather and its towns (§25.2); the WanderMints' pools (§26). The night card puts the reader's own night first, then the
 others' (§3.5); her Guide's trip keeps its order.
 
+### 22.8 A person's own cities and countries (Batch 157, Dec 8 2026)
+
+A trip built from a plan, where people come and go: a screen that lists cities, countries or languages lists the
+reader's own. A person's own cities are the cities of §22.7 across their own days (lib/cityFor.ts `ownCityIds`,
+`ownCitiesOf`, `goesToJapan`; the server's services/cityFor.ts `personCountries`). When Wander can't tell (no copy of
+the trip on the phone yet, a name the list doesn't have, days unknown, or nothing would be left) the whole list shows.
+Her Guide's trip (Japan) has no list of people and keeps every city. Someone who goes everywhere sees everything.
+- **Convert** (§23): the money of their own countries. Two countries is two segments; no yen for someone who flies home
+  before Japan.
+- **The phrase card** (§10): the languages of their own countries, in the order they reach them.
+- **Maybes** (§8): a tab for each of their own cities still ahead; Home's line of news leaves out a city that isn't
+  theirs. Maybes carries "‹ Back" above its title: back to the screen they came from, or Home when opened cold.
+- **Help** (§17.1): no "In Japan there is **Train** as well." and "When do we fly to Hué?" in place of "When do we land
+  in Tokyo?" for someone who never reaches Japan. Home's words, for everyone on a plan trip: "Before the trip, that's
+  your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight,
+  and tomorrow…". The phrase card's button is named as the card names it: **Edit/Reorder**.
+- **The Log** (§17.3): a row saying another family's deadline was ticked is left out, as the day's page leaves that
+  deadline out; the count beside the heading leaves those rows out too. When every row is someone else's: "Nothing
+  about your part of the trip yet."
+- **Budget** (§24): before two families are traveling, a reader whose own first day is later reads their own day,
+  "Scout names who pays next from Fri, Dec 25, when you join the trip."; everyone else reads the day the families meet.
+- **The invitation's first page** (§14): the countries of the invited person's own days in place of "7 cities · 8 ideas
+  saved so far" ("Vietnam and Cambodia"). GET /api/auth/join/:token returns `countries`; empty for her Guide's trip or
+  a name the list doesn't have, and the page then keeps its count.
+
 ## 23. Convert
 
 Ken (Nov 22 2026): "Find an interesting small place to hide a currency calculator that looks at the country you're in

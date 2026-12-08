@@ -22,6 +22,7 @@ import { tellGroup, personOf } from "../lib/tellGroup";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
 import { isPlanTrip } from "../lib/planTrip";
 import { planMaybeCities } from "../lib/planScreens";
+import { cityRowFor, ownCitiesOf } from "../lib/cityFor";
 import { SampleRow } from "../components/SampleTag";
 import CityPhotoBand from "../components/CityPhotoBand";
 import { cityGalleryStops } from "../lib/cityGallery";
@@ -173,16 +174,18 @@ export default function IdeasPage() {
     const sampled = (c: { planKey?: string | null }) => !!c.planKey && mergeSamples<never>("maybe", [], samples, { cityKey: c.planKey }).length > 0;
     const inOrder = [...guide.trip.cities].sort((a, b) => a.sequenceOrder - b.sequenceOrder);
     // (a plan trip: every city ahead has its tab, maybes or not — Larisa had no way to add the first one; S3 fix 12)
-    if (isPlanTrip()) return planMaybeCities(inOrder, guide.days.map((d) => ({ date: ymd(d.date), cityId: d.cityId })), day0);
+    // (and only this person's own cities: no Ho Chi Minh City or Tokyo list for someone who never goes; Batch 157, Dec 8 2026)
+    if (isPlanTrip()) return ownCitiesOf(guide, user?.displayName, planMaybeCities(inOrder, guide.days.map((d) => ({ date: ymd(d.date), cityId: d.cityId })), day0));
     return inOrder.filter((c) => (((withIdeas.has(c.id) || sampled(c)) && ahead.has(c.id)) || c.id === here) && !c.hidden);
-  }, [guide, ideas, samples]);
+  }, [guide, ideas, samples, user?.displayName]);
 
   // Which city: the one asked for, else where you are today, else the first
   const today = phoneToday();
   const beforeTheTrip = isPlanTrip() && !!guide && !!ymd(guide.trip.startDate) && today < ymd(guide.trip.startDate);
   // (not "today" for you before your plane lands — verify 6: "Tokyo · today" all of Oct 13 while Julie was at home)
   const away = !!guide && notLandedYet(guide.items || [], user?.displayName, guide.trip.timeZone || "Asia/Tokyo");
-  const todayCityId = away ? null : guide?.days.find((d) => ymd(d.date) === today)?.cityId || null;
+  // (this person's own city today, lib/cityFor: Hanoi on Dec 20 for the eight who aren't in Ho Chi Minh City)
+  const todayCityId = away ? null : cityRowFor(guide, user?.displayName, today)?.id || guide?.days.find((d) => ymd(d.date) === today)?.cityId || null;
   // …else the next city on your way that has any (Sweep A: on Oct 10 Andy and Julie, still at home, opened "Maybes ·
   // Osaka" — the first city with ideas, not on their trip until the end; their first is Tokyo)
   const nextCityId = (() => {
@@ -402,6 +405,8 @@ export default function IdeasPage() {
   return (
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-32">
       <header className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur border-b border-[#e0d8cc] top-bar">
+        {/* (the one back control every screen has: Maybes opens from Home and had no way back but the bar; Batch 157) */}
+        <button onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"))} aria-label="Back" className="min-h-[44px] min-w-[44px] px-4 text-left text-[#514636] text-sm">‹ Back</button>
         <div className="px-4 pb-1">
           <h1 className="text-lg font-medium text-[#3a3128]">Maybes{city ? ` · ${city.name}` : ""}</h1>
           <p className="text-xs text-[#6b5d4a]">{voiceFor(user?.displayName).plan ? "The group's maybes" : <>The group's maybes and {voiceFor(user?.displayName).mine ? "your" : "Larisa's"} ideas</>}</p>

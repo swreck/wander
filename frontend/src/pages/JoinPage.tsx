@@ -16,6 +16,8 @@ interface TripInfo {
   dateRange?: string;
   /** This person's own days, when they differ from the trip's */
   myDateRange?: string | null;
+  /** a trip built from a plan: the countries of this person's own days, in the order they reach them */
+  countries?: string[];
   firstCityName?: string;
   /** Built from a plan, not a sheet (S2d) */
   plan?: boolean;
@@ -250,7 +252,13 @@ export default function JoinPage() {
             <div className="mb-6 px-4 py-3 bg-white rounded-lg border border-[#f0ece5] text-sm text-[#6b5d4a]">
               {tripInfo.dateRange && <p>{tripInfo.dateRange}</p>}
               {tripInfo.myDateRange && <p>Your days: {tripInfo.myDateRange}</p>}
-              {tripInfo.cityCount && tripInfo.cityCount > 0 && (
+              {/* (a trip built from a plan names this person's own countries: "7 cities · 8 ideas saved so far" counted
+                  Japan and Ho Chi Minh City for people who never go, and never said what an idea is; Batch 157, Dec 8 2026) */}
+              {tripInfo.countries && tripInfo.countries.length > 0 ? (
+                <p className="mt-0.5" data-invite-countries>
+                  {tripInfo.countries.length <= 2 ? tripInfo.countries.join(" and ") : `${tripInfo.countries.slice(0, -1).join(", ")} and ${tripInfo.countries[tripInfo.countries.length - 1]}`}
+                </p>
+              ) : tripInfo.cityCount && tripInfo.cityCount > 0 && (
                 <p className="mt-0.5">
                   {tripInfo.cityCount} {tripInfo.cityCount === 1 ? "city" : "cities"}
                   {tripInfo.experienceCount && tripInfo.experienceCount > 0

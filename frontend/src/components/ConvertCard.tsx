@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
+import { useAuth } from "../contexts/AuthContext";
+import { guideData, savedGuideData } from "../lib/guideData";
+import { ownCitiesOf } from "../lib/cityFor";
 import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { convert, loadRates, money, rateWords, savedRates, ROUND_RATES, MONEY_SIGNS, type Foreign, type Rates } from "../lib/rates";
@@ -42,7 +45,17 @@ export default function ConvertCard() {
   // first drawing and the tabs never slide sideways under a thumb
   const [firstId] = useState(openTripId);
   const idRef = useRef<string | null>(firstId);
-  const [trip, setTrip] = useState<ConvertTrip | null>(() => rememberedConvertTrip(firstId));
+  const [read, setTrip] = useState<ConvertTrip | null>(() => rememberedConvertTrip(firstId));
+  // The trip with only this person's own cities, so the money offered is the money of countries they go to (Batch 157,
+  // Dec 8 2026: a "Japan" tab for people who fly home from Cambodia). From this phone's copy of the trip; `copied` counts
+  // up when that copy arrives after the bar has drawn, and the cities are narrowed again.
+  const me = useAuth().user?.displayName;
+  const [copied, setCopied] = useState(0);
+  const trip = useMemo(
+    () => (read && idRef.current ? { ...read, cities: ownCitiesOf(savedGuideData(idRef.current), me, read.cities) } : read),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [read, me, copied],
+  );
   const loadedFor = useRef<string | null>(null);
   const request = useRef(0);
   const [rates, setRates] = useState<Rates>(() => savedRates() ?? ROUND_RATES);
@@ -66,6 +79,7 @@ export default function ConvertCard() {
       rememberConvertTrip(id, t);
       setTrip(t);
     }).catch(() => { /* no signal: what's remembered */ });
+    guideData(id).then(() => { if (alive.current && idRef.current === id) setCopied((k) => k + 1); }).catch(() => { /* no copy: every city, as before */ });
   };
   // Which trip is open: read again on every screen and when the trip menu changes it. The moment it changes, what shows
   // comes from the new trip's note, or nothing; never the old trip's button.
