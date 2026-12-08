@@ -29,6 +29,7 @@ import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { myDays } from "../lib/planScreens";
+import { cityRowFor, ownCityDays } from "../lib/cityFor";
 import { MARKER, TOUCH, SEGMENT, GOOGLE_STRIP, homeMapHeight, pixel, place, tagFor, isHere, layoutMap, openingPart, type Stop, type Group, type View, type Layout, type LayoutInput, type NameWidths } from "../lib/homeMapLayout";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -156,11 +157,21 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     return !!g && (!!homeOnJapanDate(g.items || [], me, today, g.trip.timeZone || zone) || notLandedYet(g.items || [], me, g.trip.timeZone || zone));
   }, [tripId, me, today, zone]);
 
+  // On a trip built from a plan, this person's own days, each with their own city (lib/cityFor): a stop is drawn only for
+  // those cities, numbered over the stops they have. Ho Chi Minh City was stop 2 for all ten, though eight never go (Batch
+  // 155, Fable's plan A1d). The same days give each marker its "from" date and the day its tap opens: the person's own
+  // first day in that city (Hanoi read "from Dec 14", the trip's first day there, to someone whose own is Dec 20). Null: the
+  // trip's days, as before (her Guide's trip, or days not known yet).
+  const mineDays = useMemo(() => {
+    const list = ownCityDays(savedGuideData(tripId), me, days);
+    return list ? JSON.stringify(list) : null;
+  }, [tripId, me, days]);
   // The stops in the order they're visited (each change of city is a stop; a city visited twice has two numbers) — worked
   // out again only when what they're made of changes, not each time Home hands over a fresh copy of the same lists
-  const stopsKey = `${tripId}|${JSON.stringify(cities.map((c) => [c.id, c.name, c.latitude, c.longitude]))}|${JSON.stringify(days.filter((d) => d.cityId).map((d) => [d.date.slice(0, 10), d.cityId]))}`;
+  const stopsKey = `${tripId}|${JSON.stringify(cities.map((c) => [c.id, c.name, c.latitude, c.longitude]))}|${JSON.stringify(days.filter((d) => d.cityId).map((d) => [d.date.slice(0, 10), d.cityId]))}${mineDays ? `|${mineDays}` : ""}`;
   const { stops, order } = useMemo(() => keptOr(`stops|${stopsKey}`, () => {
-    const sorted = [...days].filter((d) => d.cityId).sort((a, b) => a.date.localeCompare(b.date));
+    const sorted: { date: string; cityId: string | null }[] = mineDays ? JSON.parse(mineDays)
+      : [...days].filter((d) => d.cityId).sort((a, b) => a.date.localeCompare(b.date));
     const byCity = new Map<string, Stop>();
     const order: string[] = [];
     let last: string | null = null;
@@ -193,7 +204,8 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
     if (!all.length) return null;
     const own = myDays(savedGuideData(tripId)?.status?.mine, all[0], all[all.length - 1]);
     if (today < own.first || today > own.last) return null;
-    return days.find((d) => d.date.slice(0, 10) === today)?.cityId ?? null;
+    // (this person's own city today, lib/cityFor; Batch 155)
+    return cityRowFor(savedGuideData(tripId), me, today)?.id ?? days.find((d) => d.date.slice(0, 10) === today)?.cityId ?? null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId, today, noHere, stopsKey]);
   const part = useMemo(() => {

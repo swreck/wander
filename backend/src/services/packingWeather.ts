@@ -89,8 +89,12 @@ export interface StayWeather {
   wetDays: { day: string; chance: number; inches: number; outlook: "forecast" | "early outlook"; models: "agree" | "disagree" | "unknown" }[];
 }
 
-/** The stays this person sleeps in from today on (her Guide's "who" — empty means everyone), with their forecast */
-export async function packingWeather(tripId: string, person: string, today: string, own?: { from: string; to: string }): Promise<StayWeather[]> {
+/** The stays this person sleeps in from today on (her Guide's "who" — empty means everyone), with their forecast.
+ *  `cityOn` (a trip built from a plan only; Batch 155): this person's own city each night (services/cityFor). A night a stay
+ *  covers but the plan has them elsewhere is not counted in that stay, and a night in a city with no hotel chosen yet is
+ *  counted in that city, at the city's point: Ken and Larisa's Hanoi booking covers Dec 19–21, but they are in Ho Chi Minh
+ *  City. Her Guide's trip passes none and is read as it always was. */
+export async function packingWeather(tripId: string, person: string, today: string, own?: { from: string; to: string }, cityOn?: Map<string, string>): Promise<StayWeather[]> {
   const me = person.toLowerCase();
   // (from their own first night: her Guide's first check-in for them — Julie & Andy's Imperial, Oct 14; the nights
   // before are the others', in Japan while they're at home)
@@ -98,20 +102,54 @@ export async function packingWeather(tripId: string, person: string, today: stri
   const start = ownIn && ymd(ownIn) > today ? ymd(ownIn) : today;
   const stays = (await prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true, latitude: true, longitude: true, city: { select: { name: true, latitude: true, longitude: true, country: true, timeZone: true } } }, orderBy: { checkInDate: "asc" } }))
     .filter((s) => s.checkInDate && s.checkOutDate && ymd(s.checkOutDate) > start && (!s.forWhom || /everyone/i.test(s.forWhom) || s.forWhom.toLowerCase().includes(me)));
-  if (!stays.length) return [];
+  if (!stays.length && !cityOn?.size) return [];
   const pins = await pinsOf(tripId);
   // (each stay's forecast is read on the clock of its city, else the trip's, else Japan's: Japan's cities carry none)
   const tripZone = (await prisma.trip.findUnique({ where: { id: tripId }, select: { timeZone: true } }))?.timeZone || "Asia/Tokyo";
   const last = addDays(today, 14);   // (Open-Meteo's 16 days, counted from the UTC date: a day behind Japan's before 9 AM)
-  // (all stays at once — one after another took over 4 s cold, and Scout's offer to Julie fell back to its plain words)
-  const out = (await Promise.all(stays.map(async (s): Promise<StayWeather | null> => {
+  type Seg = { s: (typeof stays)[number]; from: string; to: string; cityOnly?: boolean };
+  const segs: Seg[] = [];
+  for (const s of stays) {
     let from = ymd(s.checkInDate!) > start ? ymd(s.checkInDate!) : start;
     let to = addDays(ymd(s.checkOutDate!), -1) < last ? addDays(ymd(s.checkOutDate!), -1) : last;
     // (a trip where people come and go: never a night outside the asker's own days abroad, though the hotel is
     // "Everyone"'s. Her Guide's trip passes none, and is read as it always was.)
     if (own) { if (own.from > from) from = own.from; if (own.to < to) to = own.to; }
-    if (from > to) return null;
-    const point = await stayPoint(s, pins);
+    if (from > to) continue;
+    if (!cityOn) { segs.push({ s, from, to }); continue; }
+    // (a plan trip: only the nights this stay's city is theirs, in runs)
+    let run: string | null = null;
+    for (let n = from; n <= to; n = addDays(n, 1)) {
+      const here = (cityOn.get(n) ?? s.city.name) === s.city.name;
+      if (here && !run) run = n;
+      if (!here && run) { segs.push({ s, from: run, to: addDays(n, -1) }); run = null; }
+    }
+    if (run) segs.push({ s, from: run, to });
+  }
+  if (cityOn) {
+    // (the nights no stay of theirs counts: a city with no hotel chosen yet, at the city's own point)
+    const counted = new Set(segs.flatMap((g) => { const xs: string[] = []; for (let n = g.from; n <= g.to; n = addDays(n, 1)) xs.push(n); return xs; }));
+    const lastNight = own && addDays(own.to, -1) < last ? addDays(own.to, -1) : last;
+    let run: { city: string; from: string; to: string } | null = null;
+    const flush = async () => {
+      const r = run;
+      run = null;
+      if (!r) return;
+      const c = await prisma.city.findFirst({ where: { tripId, name: { equals: r.city, mode: "insensitive" } }, select: { name: true, latitude: true, longitude: true, country: true, timeZone: true } });
+      if (c) segs.push({ s: { name: `${c.name}, hotel not chosen yet`, forWhom: null, checkInDate: null, checkOutDate: null, latitude: c.latitude, longitude: c.longitude, city: c }, from: r.from, to: r.to, cityOnly: true });
+    };
+    for (let n = start; n <= lastNight; n = addDays(n, 1)) {
+      const c = cityOn.get(n);
+      if (!c || counted.has(n)) { await flush(); continue; }
+      if (run && run.city === c && run.to === addDays(n, -1)) run.to = n;
+      else { await flush(); run = { city: c, from: n, to: n }; }
+    }
+    await flush();
+    segs.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  }
+  // (all stays at once — one after another took over 4 s cold, and Scout's offer to Julie fell back to its plain words)
+  const out = (await Promise.all(segs.map(async ({ s, from, to, cityOnly }): Promise<StayWeather | null> => {
+    const point = cityOnly ? (s.latitude != null && s.longitude != null ? { lat: s.latitude, lng: s.longitude, atHotel: false } : null) : await stayPoint(s, pins);
     if (!point) return null;
     const { lat, lng } = point;
     try {

@@ -16,7 +16,8 @@
 export type EggPool = "vietnam" | "hanoi" | "hanoipre" | "hcmc" | "hue" | "hoian" | "siemreap" | "shigakogen" | "tokyo";
 // `more`: which of the two pages the card's "More?" opens (Ken, Dec 5 2026: "the best continuing info on the subject");
 // the first unless 1. Always one of the two pages already opened, never a page nobody has read.
-export interface Egg { id: string; pool: EggPool; kind: "now" | "then"; text: string; photo: string; sources: [string, string]; more?: 1 }
+// `on`: the one day this story is given, the day the plan takes people there (Batch 155, Dec 7 2026); never on another day.
+export interface Egg { id: string; pool: EggPool; kind: "now" | "then"; text: string; photo: string; sources: [string, string]; more?: 1; on?: string }
 export const moreOf = (e: Egg) => e.sources[e.more ?? 0];
 
 export const EGGS: Egg[] = [
@@ -69,7 +70,7 @@ export const EGGS: Egg[] = [
     text: "In May 2026 Sơn Tùng M-TP released \"Come My Way\" with Tyga, who is part Vietnamese. It reached number two on YouTube's worldwide daily chart.",
     more: 1, sources: ["https://e.vnexpress.net/news/life/arts/pop-star-son-tung-m-tp-s-come-my-way-becomes-youtube-s-second-most-viewed-video-5079754.html", "https://news.tuoitre.vn/son-tung-m-tp-brings-vietnamese-cultural-symbols-to-new-mv-featuring-american-rapper-tyga-103260529221447121.htm"] },
   { id: "vn-dragon-bridge", pool: "vietnam", kind: "now", photo: "Hoi An",
-    text: "Da Nang's Dragon Bridge breathes fire, then sprays water, at 9 p.m. on weekend nights. The dragon is 666 meters long.",
+    text: "Da Nang's Dragon Bridge breathes fire, then sprays water, on weekend nights. The dragon is 666 meters long.",
     sources: ["https://en.wikipedia.org/wiki/Dragon_Bridge_(Da_Nang)", "https://www.vietnamairlines.com/en/useful-information/travel-guide/dragon-bridge-danang"] },
   { id: "vn-tasteatlas", pool: "vietnam", kind: "now", photo: "Ho Chi Minh City",
     text: "TasteAtlas voters named bánh mì the world's best sandwich in 2024. In its latest list, three kinds of bánh mì sit in the top ten.",
@@ -197,7 +198,7 @@ export const EGGS: Egg[] = [
   { id: "ha-covered-bridge", pool: "hoian", kind: "then", photo: "Hoi An",
     text: "Japanese merchants paid for Hội An's covered bridge, first built in 1593. It is pictured on the 20,000 đồng note.",
     sources: ["https://en.wikipedia.org/wiki/Japanese_Covered_Bridge", "https://www.nippon.com/en/japan-topics/g02445/"] },
-  { id: "ha-hai-van", pool: "hoian", kind: "then", photo: "Hoi An",
+  { id: "ha-hai-van", pool: "hoian", kind: "then", photo: "Hoi An", on: "2026-12-28",
     text: "On Top Gear in 2008, Jeremy Clarkson called the Hải Vân Pass \"a deserted ribbon of perfection.\"",
     sources: ["https://en.wikipedia.org/wiki/H%E1%BA%A3i_V%C3%A2n_Pass", "https://vietnamnet.vn/en/hai-van-pass-among-worlds-top-10-best-scenic-drives-E128811.html"] },
   { id: "ha-cao-lau", pool: "hoian", kind: "then", photo: "Hoi An",
@@ -347,7 +348,7 @@ export const EGGS: Egg[] = [
   { id: "hn-one-pillar", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "The One Pillar Pagoda, first built in 1049, stands on a single stone pillar, so the whole temple looks like a lotus rising from water.",
     sources: ["https://en.wikipedia.org/wiki/One_Pillar_Pagoda", "https://e.vnexpress.net/news/travel/places/one-pillar-pagoda-4822750.html"] },
-  { id: "hn-hoa-lo", pool: "hanoi", kind: "then", photo: "Hanoi",
+  { id: "hn-hoa-lo", pool: "hanoi", kind: "then", photo: "Hanoi", on: "2026-12-25",
     text: "The French built Hỏa Lò prison in 1896. American pilots held there in the war, John McCain among them, called it the \"Hanoi Hilton.\"",
     sources: ["https://en.wikipedia.org/wiki/H%E1%BB%8Fa_L%C3%B2_Prison", "https://e.vnexpress.net/news/travel-life/hoa-lo-where-the-most-famous-vietnam-war-prisoner-was-held-3807000.html"] },
 
@@ -356,7 +357,7 @@ export const EGGS: Egg[] = [
     text: "In 2016 Anthony Bourdain bought President Obama a $6 bún chả dinner in Hanoi. The shop, Bún Chả Hương Liên, now sells a \"Combo Obama.\"",
     sources: ["https://www.sbs.com.au/food/article/2016/05/24/barack-obama-enjoys-6-dinner-anthony-bourdain-vietnam", "https://guide.michelin.com/sg/en/article/dining-out/michelin-street-food-in-hanoi"] },
   { id: "hn-walking-street", pool: "hanoi", kind: "now", photo: "Hanoi",
-    text: "From 7 p.m. Friday to midnight Sunday, the streets around Hoàn Kiếm Lake close to traffic. Families play tug of war and jump rope.",
+    text: "On weekend nights, the streets around Hoàn Kiếm Lake close to traffic. Families play tug of war and jump rope.",
     sources: ["https://e.vnexpress.net/news/places/hoan-kiem-walking-street-where-hanoi-comes-alive-during-weekends-4641597.html", "https://www.vietnamairlines.com/en/useful-information/travel-guide/pho-di-bo-ha-noi"] },
   { id: "hn-trang-tien", pool: "hanoi", kind: "now", photo: "Hanoi",
     text: "Kem Tràng Tiền has made Hanoi's ice cream since 1958. Its first shop closed in September 2026; 44 Tràng Tiền still serves it.",
@@ -364,7 +365,7 @@ export const EGGS: Egg[] = [
   { id: "hn-au-trieu", pool: "hanoi", kind: "now", photo: "Hanoi",
     text: "Phở Bò Ấu Triệu has no sign; its name is only on the staff's uniforms. Michelin gave it a Bib Gourmand anyway.",
     sources: ["https://guide.michelin.com/sg/en/article/dining-out/michelin-street-food-in-hanoi", "https://guide.michelin.com/vn/en/article/dining-out/michelin-noodles-in-hanoi-on-a-budget"] },
-  { id: "hn-tam-vi", pool: "hanoi", kind: "now", photo: "Hanoi",
+  { id: "hn-tam-vi", pool: "hanoi", kind: "now", photo: "Hanoi", on: "2026-12-24",
     text: "Tầm Vị holds a Michelin star for northern Vietnamese cooking, served in an old-style tea house. A known dish: ham with periwinkle snails.",
     sources: ["https://guide.michelin.com/vn/en/ha-noi/ha-noi_2974158/restaurant/tam-vi", "https://guide.michelin.com/en/article/michelin-guide-ceremony/michelin-guide-vietnam-2026"] },
   { id: "hn-khoi-hoi", pool: "hanoi", kind: "now", photo: "Hanoi",

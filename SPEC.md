@@ -1513,7 +1513,10 @@ Home is the trip at a glance, with today first. From the top:
   reached), a "B" beside the date on a Backroads day ("B · with Backroads" under it), today ringed. Every day is one
   tap. It stays after the trip, and once the trip's last day is past each square takes its city's colour strongly over
   the small map (Nov 15: at a quarter over Google's grey streets every day read washed out). A square whose day a
-  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026).
+  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026). On a trip built from a
+  plan, each square inside a person's own days shows their own city, its colour and its forecast (§22.7); days outside
+  them show the day's city, as before. Ho Chi Minh City reads "HCMC" in the calendar only: the long name pushed the date
+  out of its square (Batch 155, Dec 7 2026).
   It sits just under the Today card, above the budget line. Ken (Dec 3 2026): "please move the calendar just above the
   line for budget. The logic of the map then photo at top , and then today, and then the overview is compelling, but
   the overview is very important, so I hate to see it buried."
@@ -1545,7 +1548,11 @@ everyone, and "Your flights aren't in Wander." under "See the day ›". Wander k
 leave home, so it never says "You leave". Someone with a flight or check-in of their own reads "You leave in N days" as
 before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." The calendar shows the
 days outside a person's own paler, each still one tap, with "The paler days are before you join and after you leave."
-under it. With the same days as the trip, nothing is paler and the line is absent.
+under it. With the same days as the trip, nothing is paler and the line is absent. On a trip built from a plan, a square
+outside the person's days names its city only when that city is theirs on one of their own days (§22.7; the same set as
+the map's stops). Otherwise it shows the date alone on the calendar's blank-cell colour, with no town, picture, edge
+colour or forecast, and is spoken as the date. Tapping it still opens the day (Ken, Dec 7 2026: a person not going
+somewhere should not see it as theirs).
 
 **If Google's map won't load**, Home opens at the trip's name without the map, and the phone tells Wander's server why
 (Oct 15).
@@ -1621,7 +1628,10 @@ that the trip doubles back through share a split marker ("2 | 3") that opens a c
 is dark and what's behind you goes quiet; no city is "today's stop" for someone still at home, or before their plane is
 due to land. Once the trip's last day is past (on the trip's own clock), every city is in its own colour and every leg
 at full strength: the route as a finished journey (Nov 15; Ken: "I would like the old Japan to open, looking like it
-looked on the last day"). Pinching or dragging with two fingers works wherever the fingers land; a "Whole trip" button brings the
+looked on the last day"). On a trip built from a plan, a stop is drawn for a person only when it is their own city
+(§22.7) on at least one of their days, and the numbers run 1, 2, 3 over the stops they have: Ho Chi Minh City is a stop for
+Ken and Larisa only (Batch 155, Dec 7 2026). A marker's "from" date, and the day its tap opens, is the person's own
+first day in that city: Hanoi reads "from Dec 20" for the four who land Dec 21. Pinching or dragging with two fingers works wherever the fingers land; a "Whole trip" button brings the
 view back.
 
 The map is built once per visit and kept with the view it settled on, so coming back to Home draws it at once (Oct 9).
@@ -3780,6 +3790,25 @@ Japan (Ken's to ask for).
 
 ---
 
+### 22.7 A person's city on a day (Batch 155, Dec 7 2026)
+
+One rule, on the phone (lib/cityFor.ts) and on the server (services/eggs.ts `cityFor`, read through services/cityFor.ts),
+so every screen says the same. Batch 142 made Ho Chi Minh City the city of Dec 19–21 for the whole trip and corrected only
+the night card; the eight who never go there were told they did, on the first screen they would see. In this order:
+1. the city of an open night (no hotel chosen yet) that names them and covers that night;
+2. the city of a stay that names them and covers that night (one naming them beats one for everyone);
+3. on their last day, the night before, by 1 then 2;
+4. inside their days with no night of their own (in the air): (a) the night before, by 1 then 2, when it is inside their
+   days (they woke there: Jan 1 at Angkor Wat, flying that night, reads Siem Reap); (b) only otherwise their next night's
+   city, by 1 then 2 (arriving: the four who fly out on Dec 20 read Hanoi);
+5. the day's city.
+Outside their days, the day's city, as before. Her Guide's trip (Japan) has no list of people, so nothing changes there.
+Where it is read: the day's title, its band's colour and photo, its forecast, and "Play tomorrow" (§3.1, §3.7); Home's
+before-trip headline, the Today band and tomorrow's place (§2.1, §2.2); the calendar's squares and their weather (§2.1,
+§6.8); the map's stops (§2.3); the forecast's place when a person has no night of their own (§6.2); December's packing
+weather and its towns (§25.2); the WanderMints' pools (§26). The night card puts the reader's own night first, then the
+others' (§3.5); her Guide's trip keeps its order.
+
 ## 23. Convert
 
 Ken (Nov 22 2026): "Find an interesting small place to hide a currency calculator that looks at the country you're in
@@ -4277,11 +4306,22 @@ and recorded nothing: nobody saw one.
   (20), Ho Chi Minh City (7), Hanoi early (9), Hué (13) and Hoi An (13) since Dec 5; Siem Reap (13) and Shiga
   Kogen (12) since Dec 6; Tokyo by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
-  changes nobody's stories. A day's pool is the city the plan has that person sleeping in that night (a person's own
-  stay beats the group's; their last day, the night before); before their first day, the country's. The four
+  changes nobody's stories. A day's pool is the person's own city that day (§22.7); before their first day, the
+  country's. The four
   youngest mostly "now" (a "then" every third day), the rest the other way round (`TripPerson.eggLane`). Two
   people never get the same story on the same day; nobody gets one twice; a pool run dry gives none. From Dec 7 (the
   invitations) through each person's last day.
+- **The new pick, from Dec 9** (Batch 155, Dec 7 2026; the constant `NEW_PICK_FROM`, the day after the deploy by
+  Vietnam's date): each person took the first story they hadn't had, so four or five went round one family while nine of
+  Hanoi's twenty were shown to nobody. Days before it keep the old pick exactly, so no story already shown changes. From
+  it, each day: a story dated for that day (`on`: Tầm Vị Dec 24, the day her sheet has "1pm Tam Vi"; Hỏa Lò Dec 25,
+  Backroads' optional visit; the Hải Vân Pass Dec 28, Backroads' ride over it) goes to the first person in its pool who
+  wants its kind, else the first in its pool, and is never given on another day; then each person, in the list's
+  order, takes the story of their pool and kind (the other kind if theirs is dry) shown to the fewest people so far, not
+  had by them and not taken that day, ties by the file's order. Every Hanoi story is now shown at least once.
+  A check written apart from the rule (`placeCheck`, never calling it) confirms each story's pool is a city where they
+  sleep that night, the night before or, only when the night before has none of theirs, their next night. No story states a timetable: the walking street and the Dragon
+  Bridge say "on weekend nights", with no hours.
 - **Trying them early** (Ken, Dec 5: "please start Hanoi based Easter eggs for me now … not copies of what I will get
   but still fun, interesting"): a person whose lane is "preview" (Ken) gets nine extra Hanoi stories, one a day from
   Dec 5 until their own first day, never one of the Hanoi pool's. They're laid over the table after it is made, so

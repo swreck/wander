@@ -22,6 +22,7 @@ import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData"
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { ownFirstLine } from "../lib/leavingSoon";
 import { myDays } from "../lib/planScreens";
+import { cityRowFor } from "../lib/cityFor";
 import { savedCopy } from "../lib/tripNotes";
 import { sourcesData, savedSources, railAudience, legIsFor, isBookedTrain, colOf, twelveHour, sourceWordsFor, pickupProgress, untickedTickets, herTab, withTwelveHour, railNoteFor, type OtherSource, type Checklist, type RailRow } from "../lib/sources";
 import { checklistTitle, DifferLine, TicketWarnings } from "./RailSheet";
@@ -607,7 +608,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     // (someone who joins on the list's day has no flight of their own here: the lines that name them, or everyone)
     const firstItems = groupStarted && !joins ? ownFirst : onFirst.filter((i) => isFor(i, me));
     // The city of your own first day gets its photo band, when it's in the trip's countries (Nov 30 2026)
-    const firstCity = data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === myFirst)?.cityId);
+    // (this person's own city that day, lib/cityFor: the four who land in Hanoi on Dec 21 read "Ho Chi Minh City" here; Batch 155)
+    const firstCity = cityRowFor(data, me, myFirst) || data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === myFirst)?.cityId);
     const beforeHeading = (
       <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
         {joins
@@ -919,7 +921,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const guidedDays = data.days.filter((d) => d.dayType === "guided").map((d) => ymd(d.date)).sort();
 
   // Today's city, for the photo band at the top of the card: only a city in the trip's countries gets one (Nov 30 2026)
-  const todayCity = data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === today)?.cityId);
+  // (this person's own city today: lib/cityFor, Batch 155)
+  const todayCity = cityRowFor(data, me, today) || data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === today)?.cityId);
   const todayHeading = <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Today · {dayLabel(today)}</h2>;
   // On the day you fly out, before your first night in the trip, you are not in that city yet: the band says "On the
   // way to Hanoi" (the fresh look, Nov 30 2026: Dec 14 read "Today … Hanoi" over a morning in San Francisco). Only
@@ -1258,7 +1261,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               : (() => {
                   // No line in the Guide for tomorrow: say where you'll be, plainly
                   const d = data.days.find((x) => ymd(x.date) === tomorrow);
-                  const where = d?.city?.name;
+                  const where = cityRowFor(data, me, tomorrow)?.name || d?.city?.name;
                   return [where, d?.dayType === "guided" ? "with Backroads" : null].filter(Boolean).join(", ") || `Nothing set in the ${v.plan ? "plan" : "Guide"} yet`;
                 })()}
           </span>

@@ -24,6 +24,7 @@ import ActionsPanel from "../components/ActionsPanel";
 import FaceIdSetup from "../components/FaceIdSetup";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { myDays } from "../lib/planScreens";
+import { cityRowFor, ownCityIds } from "../lib/cityFor";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
@@ -213,9 +214,11 @@ export default function TripOverview() {
       else {
         // Fetch the Guide's day-by-day items now, so tapping a day opens at once
         // (a first open has no copy on the phone yet: when the fresh one says your days differ, the calendar is drawn again)
+        // (…or when there was no copy at all: each square's own city comes from it too, lib/cityFor; Batch 155)
+        const hadCopy = !!savedGuideData(effectiveActive.id);
         const mineBefore = JSON.stringify(savedGuideData(effectiveActive.id)?.status?.mine ?? null);
         guideData(effectiveActive.id)
-          .then((g) => { if (JSON.stringify(g.status?.mine ?? null) !== mineBefore) setOwnDaysSeen((n) => n + 1); })
+          .then((g) => { if (!hadCopy || JSON.stringify(g.status?.mine ?? null) !== mineBefore) setOwnDaysSeen((n) => n + 1); })
           .catch(() => { /* the Day screen will retry and explain */ });
         const [d, e] = await Promise.all([
           api.get<Day[]>(`/days/trip/${effectiveActive.id}`),
@@ -730,12 +733,20 @@ export default function TripOverview() {
             cities={trip.cities}
             ownDays={(() => {
               // Your own days, from this phone's copy of the trip's status (the same copy the line above reads): only when
-              // they differ from the trip's
-              const mine = trip ? savedGuideData(trip.id)?.status?.mine : null;
+              // they differ from the trip's. With the cities that are theirs: a square outside their days names a city only
+              // when it is one of these (Ken, Dec 7 2026: a person not going somewhere should not see it as theirs)
+              const copy = trip ? savedGuideData(trip.id) : null;
+              const mine = copy?.status?.mine;
               const dates = days.map((d) => d.date.slice(0, 10)).sort();
               if (!mine || !dates.length) return null;
               const own = myDays(mine, dates[0], dates[dates.length - 1]);
-              return own.first === dates[0] && own.last === dates[dates.length - 1] ? null : { first: own.first, last: own.last };
+              return own.first === dates[0] && own.last === dates[dates.length - 1] ? null : { first: own.first, last: own.last, cities: ownCityIds(copy, user?.displayName, days) };
+            })()}
+            cityOfDay={(() => {
+              // (this person's own city on each day, lib/cityFor: Dec 19–21 read "Ho Chi Minh" for all ten, though eight
+              // sleep in Hanoi; Batch 155. Japan: none, and each square keeps its day's city)
+              const copy = trip ? savedGuideData(trip.id) : null;
+              return copy ? (date: string) => cityRowFor(copy, user?.displayName, date) : undefined;
             })()}
             selectedPerDay={selectedPerDay}
             backroadsDays={backroadsDays}
@@ -1030,14 +1041,22 @@ function TripSwitcherList({
 
 // ── Home View Toggle (Calendar ↔ At a Glance) ──────────────────
 
+/** The person's own days when they differ from the trip's, and the cities that are theirs (lib/cityFor `ownCityIds`):
+ *  outside their days a square names a city only when it is one of these */
+interface OwnDaysView { first: string; last: string; cities?: Set<string> | null }
+/** A square outside the person's days whose city is not theirs: the calendar's blank-cell colour, no edge colour */
+const PLAIN_SQUARE = "#f5f3f0";
+
 function HomeViewToggle({
   days, finished, cities, selectedPerDay, backroadsDays, experiences,
-  routeSegments, accommodations, decisions, ownDays,
+  routeSegments, accommodations, decisions, ownDays, cityOfDay,
   onDayClick, onCityClick,
 }: {
   days: Day[];
+  /** this person's own city on a date (lib/cityFor), when it is known */
+  cityOfDay?: (date: string) => City | null;
   /** the person's own days when they differ from the trip's: the squares outside them are paler */
-  ownDays?: { first: string; last: string } | null;
+  ownDays?: OwnDaysView | null;
   /** the trip's last day is past: each day's square in its city's color (Nov 15) */
   finished?: boolean;
   cities: City[];
@@ -1076,6 +1095,7 @@ function HomeViewToggle({
         accommodations={accommodations}
         decisions={decisions}
         ownDays={ownDays}
+        cityOfDay={cityOfDay}
       />
       {/* What the "B" means, said once (round 9: it had no legend on screen) */}
       {backroadsDays.size > 0 && (
@@ -1233,10 +1253,12 @@ function CalendarGrid({
   accommodations,
   decisions,
   ownDays,
+  cityOfDay,
 }: {
   days: Day[];
   finished?: boolean;
-  ownDays?: { first: string; last: string } | null;
+  ownDays?: OwnDaysView | null;
+  cityOfDay?: (date: string) => City | null;
   cities: City[];
   selectedPerDay: Record<string, number>;
   backroadsDays: Set<string>;
@@ -1288,6 +1310,7 @@ function CalendarGrid({
           routeSegments={routeSegments}
           accommodations={accommodations}
           ownDays={ownDays}
+          cityOfDay={cityOfDay}
           weather={weather}
         />
       ))}
@@ -1316,11 +1339,13 @@ function CalendarCluster({
   accommodations,
   ownDays,
   weather,
+  cityOfDay,
 }: {
   clusterDays: Day[];
+  cityOfDay?: (date: string) => City | null;
   /** each day's forecast by date, for the days one reaches: a drawn sky and the high at the square's foot */
   weather?: Record<string, DayForecast>;
-  ownDays?: { first: string; last: string } | null;
+  ownDays?: OwnDaysView | null;
   finished?: boolean;
   allSortedDays: Day[];
   cities: City[];
@@ -1401,28 +1426,36 @@ function CalendarCluster({
 
               const count = selectedPerDay[day.id] || 0;
               const isBackroads = backroadsDays.has(day.id);
-              const cityColor = getCityPastel(cities, day.cityId);
+              const dayKey = new Date(day.date).toISOString().slice(0, 10);
+              const isToday = dayKey === phoneTodayKey;
+              // (before you join or after you leave: still there to open, only paler)
+              const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
+              // (this person's own city that day, when known; else the day's)
+              const cityId = cityOfDay?.(dayKey)?.id || day.cityId;
+              // Outside your days, a city that is never yours isn't named: the date alone on the calendar's blank-cell
+              // colour, with no town, picture, edge colour or forecast; tapping still opens the day (Ken, Dec 7 2026: a
+              // person not going somewhere should not see it as theirs. Dec 19 read "HCMC" to the eight who never go; the seven home after
+              // Jan 1 saw Shiga Kogen and Tokyo)
+              const plain = outside && !!ownDays?.cities && !ownDays.cities.has(cityId);
+              const cityColor = plain ? PLAIN_SQUARE : getCityPastel(cities, cityId);
               const globalIdx = allSortedDays.indexOf(day);
               const prevDay = globalIdx > 0 ? allSortedDays[globalIdx - 1] : null;
               const isTravel = prevDay && prevDay.cityId !== day.cityId;
               const prevColor = isTravel ? getCityPastel(cities, prevDay.cityId) : null;
               const dayNum = new Date(day.date).getUTCDate();
-              const city = cities.find((c) => c.id === day.cityId);
+              const city = plain ? undefined : cities.find((c) => c.id === cityId);
               const mapUrl = city?.latitude && city?.longitude && API_KEY
                 ? `https://maps.googleapis.com/maps/api/staticmap?center=${city.latitude},${city.longitude}&zoom=13&size=120x120&scale=2&maptype=roadmap&style=feature:all|element:labels.text|visibility:off&style=feature:all|saturation:-50&key=${API_KEY}`
                 : null;
 
               // Darker accent for dots (the shared rule — this copy turned the rose city's dots green)
-              const dotColor = cityAccent(cityColor);
+              const dotColor = plain ? PLAIN_SQUARE : cityAccent(cityColor);
 
-              const dayKey = new Date(day.date).toISOString().slice(0, 10);
-              const isToday = dayKey === phoneTodayKey;
-              // (before you join or after you leave: still there to open, only paler)
-              const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
               // The day's forecast at the square's foot: the one its day's screen shows. None for a day that is past, or
               // lived away from its town (a flight day that starts at home), whose screen has none either.
               const away = !!day.country?.trim() && !!city?.country && day.country.trim().toLowerCase() !== city.country.toLowerCase();
-              const wx = !away && dayKey >= phoneTodayKey ? weather?.[dayKey] : undefined;
+              const wx = !plain && !away && dayKey >= phoneTodayKey ? weather?.[dayKey] : undefined;
+              const dateWords = new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
               // (while a forecast reaches any day of the trip, every square's date and town sit 8 pt higher, clear of that
               // line. Decided by the dates, never by the forecast's arrival: nothing moves when it comes in.)
               const reachKey = new Date(Date.parse(`${phoneTodayKey}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
@@ -1431,9 +1464,9 @@ function CalendarCluster({
                 <button
                   key={day.id}
                   onClick={() => onDayClick(day.cityId, day.id)}
-                  aria-label={`${new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}${wx ? `, ${squareWeatherWords(wx)}` : ""}`}
+                  aria-label={plain ? dateWords : `${dateWords}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}${wx ? `, ${squareWeatherWords(wx)}` : ""}`}
                   aria-current={isToday ? "date" : undefined}
-                  className={`aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}${outside ? " opacity-50" : ""}`}
+                  className={`cal-square aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}${outside ? " opacity-50" : ""}`}
                   style={{ backgroundColor: cityColor, borderLeft: `4px solid ${dotColor}` }}
                 >
                   {mapUrl && (
@@ -1445,8 +1478,10 @@ function CalendarCluster({
                       <div className="absolute inset-0" style={{ backgroundColor: cityColor, opacity: finished ? FINISHED_TINT : 0.25 }} />
                     </>
                   )}
-                  <div className="relative z-10 flex flex-col items-center" style={lift ? { transform: "translateY(-8px)" } : undefined}>
-                    <div className="text-xs font-bold text-[#3a3128] bg-white/80 rounded px-1 leading-tight whitespace-nowrap">
+                  {/* (the date is never pushed out of its square: when the name doesn't fit, as at large text, the name gives
+                      way, never the date. Batch 155, Fable's plan A2) */}
+                  <div className="relative z-10 flex flex-col items-center min-h-0" style={{ maxHeight: lift ? "calc(100% - 16px)" : "100%", ...(lift ? { transform: "translateY(-8px)" } : {}) }}>
+                    <div className="shrink-0 text-xs font-bold text-[#3a3128] bg-white/80 rounded px-1 leading-tight whitespace-nowrap">
                       {dayNum}
                       {/* Beside the date, never over it (round 9: at large text the corner "B" covered the digit: "2B") */}
                       {isBackroads && (
@@ -1455,11 +1490,15 @@ function CalendarCluster({
                       )}
                     </div>
                     {/* A tile fits about six letters: known short forms, else a long name breaks between syllables with a hyphen */}
-                    <div className="text-[11px] text-[#3a3128] font-medium leading-tight bg-white/80 rounded px-0.5 text-center mt-0.5 max-w-full" aria-hidden>
-                      {tileLines(city?.name || "").map((w, i) => (
-                        <span key={i} className="block max-w-full overflow-hidden whitespace-nowrap">{w}</span>
-                      ))}
-                    </div>
+                    {/* (a square too small for a whole line under the date, as at large text, shows no name rather than half
+                        of one: index.css, .cal-square) */}
+                    {!plain && (
+                      <div className="cal-name min-h-0 overflow-hidden text-[11px] text-[#3a3128] font-medium leading-tight bg-white/80 rounded px-0.5 text-center mt-0.5 max-w-full" aria-hidden>
+                        {tileLines(city?.name || "").map((w, i) => (
+                          <span key={i} className="block max-w-full overflow-hidden whitespace-nowrap">{w}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   {wx && (
                     <div data-square-weather aria-hidden className="absolute left-0 right-0 bottom-[3px] z-10 flex items-center justify-center text-[10px] font-semibold">
@@ -1483,7 +1522,8 @@ const FINISHED_TINT = 0.6;
 
 // ── Calendar tile names ──────────────────────────────────────────
 
-const TILE_SHORT: Record<string, string[]> = { "san francisco": ["SF"], "los angeles": ["LA"] };
+// (Ho Chi Minh City read "Ho / Chi / Minh / City" and pushed the date out of its square: Batch 155, Fable's plan A2)
+const TILE_SHORT: Record<string, string[]> = { "san francisco": ["SF"], "los angeles": ["LA"], "ho chi minh city": ["HCMC"], "ho chi minh": ["HCMC"] };
 const VOWEL = /[aeiou]/i;
 
 /**

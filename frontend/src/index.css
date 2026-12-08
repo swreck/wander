@@ -168,3 +168,11 @@ html.wander-dropping::after {
   font-size: 18px;
   pointer-events: none;
 }
+
+/* Home calendar squares (Batch 155, Fable's plan A2): the date is never pushed out of its square. A square too small for
+   a whole line of the town under the date, as at large text, shows no town rather than half of one; its colour and its
+   spoken label still name it. */
+.cal-square { container-type: size; }
+@container (max-height: 50px) {
+  .cal-name { display: none; }
+}
