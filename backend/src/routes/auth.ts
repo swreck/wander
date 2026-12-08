@@ -13,6 +13,7 @@ import { getUserRole } from "../middleware/role.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip } from "../services/planTrip.js";
 import { resolveDays, rowFor } from "../services/abroad.js";
+import { personCountries } from "../services/cityFor.js";
 import {
   RP_ID,
   RP_NAME,
@@ -356,6 +357,9 @@ router.get("/join/:token", async (req, res) => {
         }
       } catch { /* the trip's dates alone */ }
     }
+    // (a trip built from a plan: this person's own countries, for the one line under the dates; Batch 157, Dec 8 2026)
+    const plan = await isPlanTrip(trip.id);
+    const countries = plan ? await personCountries(trip.id, personalInvite.expectedName).catch(() => [] as string[]) : [];
     res.json({
       tripId: trip.id,
       tripName: trip.name,
@@ -370,7 +374,8 @@ router.get("/join/:token", async (req, res) => {
       myDateRange,
       firstCityName: firstCity?.name || null,
       // (a trip built from a plan: the join screen says "the plan", never "Larisa's Guide" — S2d)
-      plan: await isPlanTrip(trip.id),
+      plan,
+      countries,
     });
     return;
   }

@@ -320,8 +320,26 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
   });
   it("the phrases section is titled Phrases and its button has no 日; the rest of it is today's", () => {
     expect(plan()["phrases"].title).toBe("Phrases");
-    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end"));
+    // (Batch 157: and the card's button by its own words, "Edit/Reorder")
+    expect(sheet()["phrases"].body).toContain("**Edit** on the card");
+    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card"));
     expect(plan()["phrases"].body).toMatch(/^Tap \*\*Phrases\*\* at the right end of the bar along the bottom/);
+  });
+  // Batch 157 (Dec 8 2026): a new person read "Go to today" twelve days before the trip, and two who fly home before
+  // Japan read about Japan's trains and landing in Tokyo.
+  it("Home, before the trip and during it", () => {
+    expect(plan()["quick-start"].body).toContain("**Home** opens on what matters now. Before the trip, that's your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight, and tomorrow, and **Go to today ›** opens today's full page. Tap any day on the calendar to see that day.");
+  });
+  it("someone who flies home before Japan: no Train in Japan, no landing in Tokyo; everything else word for word", () => {
+    const with_ = sectionsFor(false, "Andy", true, SOURCES), without = sectionsFor(false, "Andy", true, SOURCES, false);
+    const body = (list: typeof with_, id: string) => list.find((s) => s.id === id)!.body;
+    expect(body(without, "travel-days")).toContain("open Google Maps from where you're standing. In the evening,");
+    expect(body(without, "chat")).toContain('"When do we fly to Hué?"');
+    for (const s of without) expect(`${s.title}\n${s.body}`, s.id).not.toMatch(/Japan|Tokyo/);
+    expect(body(with_, "chat")).toContain('"When do we land in Tokyo?"');
+    for (const s of without) if (!["travel-days", "chat"].includes(s.id)) expect(s.body, s.id).toBe(body(with_, s.id));
+    // her Guide's trip never reads it
+    expect(sectionsFor(false, "Andy", false, [], false)).toEqual(sectionsFor(false, "Andy"));
   });
   it("no train that isn't booked yet in the sentence about what is open", () => {
     for (const s of Object.values(plan())) expect(s.body).not.toMatch(/isn't booked yet/);

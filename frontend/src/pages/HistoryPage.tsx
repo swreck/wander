@@ -6,6 +6,9 @@ import { useToast } from "../contexts/ToastContext";
 import type { ChangeLogEntry, Trip } from "../lib/types";
 import { changeRest } from "../lib/changeWords";
 import { isPlanTrip } from "../lib/planTrip";
+import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
+import { deadlineNotMyParty } from "../lib/guideDisplay";
+import { deadlineKey } from "../lib/actionMarks";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -71,6 +74,25 @@ export default function HistoryPage() {
     fetchLogs();
   }, [fetchLogs]);
 
+  // Another family's deadline, ticked by them, is left out for this reader, as the day's page leaves the deadline itself
+  // out (Batch 157, Dec 8 2026: a person who flies home from Cambodia read that a Japan train's seats were marked done).
+  // From this phone's copy of the trip at once, then the trip as it is now.
+  const [othersMarks, setOthersMarks] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!trip) return;
+    let live = true;
+    const from = (g: TripGuideData | null) => {
+      if (!g || !live) return;
+      const items = g.items || [];
+      setOthersMarks(new Set(items.filter((i) => deadlineNotMyParty(i, items, user?.displayName)).map((i) => deadlineKey(i))));
+    };
+    from(savedGuideData(trip.id));
+    guideData(trip.id).then(from).catch(() => { /* the phone's copy, or every row */ });
+    return () => { live = false; };
+  }, [trip, user?.displayName]);
+  const shown = logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
+  const count = total - (logs.length - shown.length);
+
   async function handleRestore(log: ChangeLogEntry) {
     setRestoring(log.id);
     try {
@@ -132,7 +154,7 @@ export default function HistoryPage() {
 
         <h1 className="text-2xl font-light text-[#3a3128]">What's changed in Wander</h1>
         <p className="text-sm text-[#6b5d4a] mb-4">
-          Notes, plans and additions people made here{total > 0 ? ` (${total})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
+          Notes, plans and additions people made here{count > 0 ? ` (${count})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
         </p>
 
         {/* Search */}
@@ -151,7 +173,7 @@ export default function HistoryPage() {
           <div className="text-center py-8 text-sm text-[#6b5d4a]">Looking back...</div>
         ) : (
           <div className="space-y-2">
-            {logs.map((log) => {
+            {shown.map((log) => {
               const restorable = isPlanner && canRestore(log);
               return (
                 <div
@@ -187,11 +209,11 @@ export default function HistoryPage() {
               );
             })}
 
-            {logs.length === 0 && (
+            {shown.length === 0 && (
               <div className="text-center py-8 text-sm text-[#6b5d4a]">
                 {unreachable
                   ? "Wander can't reach the trip right now, so it can't show what's changed. Try again when you have signal."
-                  : search ? "Nothing matching that." : "Nobody has changed anything in Wander yet."}
+                  : search ? "Nothing matching that." : logs.length > 0 ? "Nothing about your part of the trip yet." : "Nobody has changed anything in Wander yet."}
               </div>
             )}
           </div>

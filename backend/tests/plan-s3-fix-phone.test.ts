@@ -279,7 +279,8 @@ describe("12 (sheet trip). a sheet trip's Maybes still keeps a city only when it
   it("IdeasPage chooses planMaybeCities only for a plan trip; the sheet branch is the old filter", async () => {
     const { readFileSync } = await import("fs");
     const src = readFileSync(new URL("../../frontend/src/pages/IdeasPage.tsx", import.meta.url), "utf8");
-    expect(src).toContain("if (isPlanTrip()) return planMaybeCities(");
+    // (Batch 157: and of those, only the person's own cities)
+    expect(src).toContain("if (isPlanTrip()) return ownCitiesOf(guide, user?.displayName, planMaybeCities(");
     expect(src).toContain("return inOrder.filter((c) => (((withIdeas.has(c.id) || sampled(c)) && ahead.has(c.id)) || c.id === here) && !c.hidden);");
   });
 });

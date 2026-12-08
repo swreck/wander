@@ -130,7 +130,7 @@ const joined = (names: string[]) => (names.length <= 2 ? names.join(" and ") : `
  * The help page on a trip built from a plan (S2d, Nov 17 2026). Sections and order as a sheet trip's; the paragraphs that
  * say "Guide", "sheet", "tab" or "Larisa's plan" are the plan's words, and every other paragraph is today's, word for word.
  */
-const planSections = (mine: boolean, meName: string, sources: string[]) => {
+const planSections = (mine: boolean, meName: string, sources: string[], japan: boolean) => {
   const sheet = sheetSections(mine, meName);
   const named = planSourceNames(sources, meName);
   const paragraphs = (id: string) => sheet.find((s) => s.id === id)!.body.split("\n\n");
@@ -140,7 +140,7 @@ const planSections = (mine: boolean, meName: string, sources: string[]) => {
   const bodies: Record<string, string> = {
     "quick-start": `Wander shows the trip's plan on your phone, arranged by day.
 
-**Home** opens on what matters now. **Go to today ›** opens today's full page. Below that: today, where you sleep tonight, and tomorrow. Tap any day on the calendar to see that day.
+**Home** opens on what matters now. Before the trip, that's your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight, and tomorrow, and **Go to today ›** opens today's full page. Tap any day on the calendar to see that day.
 
 Along the bottom: **Today** (all of today by the clock, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.`,
     "getting-around": `A day shows everything the plan has for that date, in time order: flights, meetings, tours, meals, check-ins and check-outs, and where you sleep that night. Each line says where it came from, and the bottom says when the plan was last updated.
@@ -148,12 +148,12 @@ Along the bottom: **Today** (all of today by the clock, and a maroon button for 
 The arrows at the top move a day at a time. The word at the top left, like **‹ Home**, goes back where you came from.
 
 **+ Add a plan for this day** puts your own plan on it, like "Ken and Larisa: the night market at 7." Everyone sees it, marked as added in Wander.`,
-    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing. In Japan there is **Train** as well. In the evening, the button takes you to tonight's hotel and tomorrow.`,
+    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing.${japan ? " In Japan there is **Train** as well." : ""} In the evening, the button takes you to tonight's hotel and tomorrow.`,
     chat: [
       "Scout has read the whole plan and knows what day and time it is where you are. It answers from the plan first and tells you so. If the plan doesn't have something, Scout says that. It can also look things up online. It never changes the plan.",
       `_"Where are we sleeping tonight?"_
 _"What time do we meet Backroads?"_
-_"When do we land in Tokyo?"_
+_"${japan ? "When do we land in Tokyo?" : "When do we fly to Hué?"}"_
 _"Anywhere for coffee near here?"_`,
       ...paragraphs("chat").slice(2),
     ].join("\n\n"),
@@ -167,9 +167,13 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
     ].join("\n\n"),
   };
   // (the phrase card is for the country you're in: its section is "Phrases", and the button has no 日)
-  const phrases = sheet.find((s) => s.id === "phrases")!.body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end");
+  const phrases = sheet.find((s) => s.id === "phrases")!.body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end")
+    // (the button's own words; Batch 157)
+    .replace("**Edit** on the card", "**Edit/Reorder** on the card");
   return sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
 };
 
 /** The help page's sections: a sheet trip's as they have always been, a trip built from a plan with the plan's words */
-export const sectionsFor = (mine: boolean, meName: string, plan = false, sources: string[] = []) => (plan ? planSections(mine, meName, sources) : sheetSections(mine, meName));
+/** `japan`: whether Japan is one of this person's own countries (lib/cityFor `goesToJapan`). A person who flies home
+ *  before Japan reads no "In Japan there is Train" and no question about landing in Tokyo (Batch 157, Dec 8 2026). */
+export const sectionsFor = (mine: boolean, meName: string, plan = false, sources: string[] = [], japan = true) => (plan ? planSections(mine, meName, sources, japan) : sheetSections(mine, meName));

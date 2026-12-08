@@ -49,6 +49,26 @@ export async function personCities(tripId: string, person: string, dates: string
   return out;
 }
 
+/** The countries of this person's own days, in the order they reach them: "Vietnam", "Cambodia" for someone who flies home
+ *  before Japan (Batch 157, Dec 8 2026: the invitation counted every city of the trip). Empty when the trip has no rule,
+ *  the person is not on its list, or no city of theirs names a country (the caller keeps its old line). */
+export async function personCountries(tripId: string, person: string): Promise<string[]> {
+  const t = await tripPlaces(tripId).catch(() => null);
+  const p = t ? rowFor(person, t.people) : null;
+  if (!t || !p) return [];
+  const place = { start: "", before: "vietnam" as const, stays: t.stays, openNights: t.openNights, dayCity: t.dayCity };
+  const cities = await prisma.city.findMany({ where: { tripId }, select: { name: true, country: true } });
+  const countryOf = new Map(cities.map((c) => [c.name, (c.country || "").trim()]));
+  const out: string[] = [];
+  const end = Date.parse(`${p.to}T00:00:00Z`);
+  for (let at = Date.parse(`${p.from}T00:00:00Z`); at <= end; at += 86400000) {
+    const city = cityFor(p, new Date(at).toISOString().slice(0, 10), place);
+    const country = city ? countryOf.get(city) : "";
+    if (country && !out.includes(country)) out.push(country);
+  }
+  return out;
+}
+
 /** The dates asked whose day's city is a city other people have an open night in that night, and this person doesn't:
  *  Dec 19–21's Ho Chi Minh City for anyone but Ken and Larisa. Empty when the trip has no rule or no such night. */
 export async function othersNightDays(tripId: string, person: string, dates: string[]): Promise<Set<string>> {

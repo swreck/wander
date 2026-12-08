@@ -121,3 +121,62 @@ describe("the screens read it (Batch 155)", () => {
     expect(read("../../frontend/src/lib/cityFor.ts")).toMatch(/if \(!data \|\| !isPlanTrip\(data\.trip\.id\)\) return null;/);
   });
 });
+
+// Batch 157 (Dec 8 2026): Convert's money, the phrase card's languages, Maybes' lists and the help page's words follow the
+// person's own cities. Three people in their first ten minutes were offered Japan and Ho Chi Minh City, where they never go.
+describe("a list of the trip's cities, narrowed to the person's own (Batch 157)", async () => {
+  const plan = await import("../../frontend/src/lib/planTrip.ts");
+  const cities = [
+    { id: "c-hcmc", name: "Ho Chi Minh City", country: "Vietnam" }, { id: "c-hanoi", name: "Hanoi", country: "Vietnam" },
+    { id: "c-hue", name: "Hué", country: "Vietnam" }, { id: "c-tokyo", name: "Tokyo", country: "Japan" },
+  ];
+  const idOf = (name: string) => cities.find((c) => c.name === name)!.id;
+  const dayCity: Record<string, string> = { ...place.dayCity, "2026-12-28": "Tokyo", "2026-12-29": "Tokyo" };
+  const copy = (tripId: string, mine: { from: string; to: string } | null) => ({
+    trip: { id: tripId, cities },
+    days: Object.entries(dayCity).map(([date, name]) => ({ date: `${date}T00:00:00.000Z`, cityId: idOf(name), city: { name } })),
+    stays: [...place.stays, { city: "Tokyo", forWhom: "Ken & Larisa", from: "2026-12-28", to: "2026-12-30" }]
+      .map((s) => ({ cityId: idOf(s.city), forWhom: s.forWhom, checkInDate: `${s.from}T00:00:00.000Z`, checkOutDate: `${s.to}T00:00:00.000Z` })),
+    items: [], status: mine ? { mine } : {},
+  }) as any;
+  plan.notePlanTrip("trip-plan", true, [], place.openNights);
+  const names = (list: { name: string }[]) => list.map((c) => c.name);
+
+  it("someone who joins on Dec 20 and flies home before Japan: no Ho Chi Minh City, no Tokyo", () => {
+    const andy = copy("trip-plan", { from: "2026-12-20", to: "2026-12-27" });
+    expect(names(phone.ownCitiesOf(andy, "Andy", cities))).toEqual(["Hanoi", "Hué"]);
+    expect(phone.goesToJapan(andy, "Andy")).toBe(false);
+  });
+  it("the two who go everywhere keep every city", () => {
+    const ken = copy("trip-plan", { from: "2026-12-14", to: "2026-12-29" });
+    expect(names(phone.ownCitiesOf(ken, "Ken", cities))).toEqual(["Ho Chi Minh City", "Hanoi", "Hué", "Tokyo"]);
+    expect(phone.goesToJapan(ken, "Ken")).toBe(true);
+  });
+  it("a list with no ids (the trip's answer for Convert) is matched by name", () => {
+    const andy = copy("trip-plan", { from: "2026-12-20", to: "2026-12-27" });
+    const bare = cities.map((c) => ({ name: c.name, country: c.country }));
+    expect(names(phone.ownCitiesOf(andy, "Andy", bare))).toEqual(["Hanoi", "Hué"]);
+  });
+  it("the whole list back: her Guide's trip, no copy on the phone, days not known, nothing left", () => {
+    expect(phone.ownCitiesOf(copy("trip-japan", { from: "2026-12-20", to: "2026-12-27" }), "Andy", cities)).toBe(cities);
+    expect(phone.ownCitiesOf(null, "Andy", cities)).toBe(cities);
+    expect(phone.ownCitiesOf(copy("trip-plan", null), "Andy", cities)).toBe(cities);
+    const elsewhere = [{ id: "c-osaka", name: "Osaka" }];
+    expect(phone.ownCitiesOf(copy("trip-plan", { from: "2026-12-20", to: "2026-12-27" }), "Andy", elsewhere)).toBe(elsewhere);
+    expect(phone.goesToJapan(null, "Andy")).toBe(true);
+    expect(phone.goesToJapan(copy("trip-japan", { from: "2026-12-20", to: "2026-12-27" }), "Andy")).toBe(true);
+  });
+  it("the screens read it: Convert, the phrase card, Maybes and its news, the help page", () => {
+    expect(read("../../frontend/src/components/ConvertCard.tsx")).toMatch(/cities: ownCitiesOf\(savedGuideData\(idRef\.current\), me, read\.cities\)/);
+    expect(read("../../frontend/src/components/PhraseCard.tsx")).toMatch(/cities: ownCitiesOf\(copy, user\?\.displayName, t\?\.cities \|\| \[\]\)/);
+    expect(read("../../frontend/src/pages/IdeasPage.tsx")).toMatch(/if \(isPlanTrip\(\)\) return ownCitiesOf\(guide, user\?\.displayName, planMaybeCities\(/);
+    expect(read("../../frontend/src/lib/maybesNews.ts")).toMatch(/\.filter\(\(i\) => !own \|\| own\.has\(i\.cityId\)\)/);
+    expect(read("../../frontend/src/pages/GuidePage.tsx")).toMatch(/sectionsFor\(voiceFor\(me\)\.mine, me \|\| "", isPlanTrip\(\), planSourcesOf\(\), goesToJapan\(copy, me\)\)/);
+  });
+  it("History leaves out another family's ticked deadline, and counts what it shows", () => {
+    const h = read("../../frontend/src/pages/HistoryPage.tsx");
+    expect(h).toMatch(/items\.filter\(\(i\) => deadlineNotMyParty\(i, items, user\?\.displayName\)\)\.map\(\(i\) => deadlineKey\(i\)\)/);
+    expect(h).toMatch(/const shown = logs\.filter\(\(l\) => !\(l\.entityType === "action_mark" && othersMarks\.has\(l\.entityId\)\)\);/);
+    expect(h).toMatch(/\{shown\.map\(\(log\) =>/);
+  });
+});

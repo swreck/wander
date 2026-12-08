@@ -1,5 +1,7 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { savedGuideData } from "../lib/guideData";
+import { goesToJapan } from "../lib/cityFor";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
 import { useAuth } from "../contexts/AuthContext";
 import { voiceFor } from "../lib/guideDisplay";
@@ -37,7 +39,12 @@ export default function GuidePage() {
   // To Larisa herself: "your Guide", "your ideas" (round 13: her own Help page said "Larisa's Guide — her trip spreadsheet")
   const me = useAuth().user?.displayName || null;
   // (a trip built from a plan has its own words: no Guide, no sheet — S2d)
-  const sections = sectionsFor(voiceFor(me).mine, me || "", isPlanTrip(), planSourcesOf());
+  // (and this person's own countries: no Tokyo or Japan's trains for someone who flies home before Japan; Batch 157)
+  const sections = useMemo(() => {
+    let copy: ReturnType<typeof savedGuideData> = null;
+    try { const id = localStorage.getItem("wander:last-trip-id"); copy = id ? savedGuideData(id) : null; } catch { /* no copy: the words as they were */ }
+    return sectionsFor(voiceFor(me).mine, me || "", isPlanTrip(), planSourcesOf(), goesToJapan(copy, me));
+  }, [me]);
 
   useEffect(() => {
     if (scrolledRef.current) return;

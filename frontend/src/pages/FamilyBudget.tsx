@@ -116,7 +116,12 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const together = f.here.length < 2
     ? [...new Set(f.people.map((p) => p.abroadFrom.slice(0, 10)))].filter((d) => d > f.today).sort().find((d) => familiesOn(d) >= 2) ?? null
     : null;
-  const fromLine = together ? `Scout names who pays next from ${shortDay(together)}, when the families are traveling together.` : null;
+  // (a reader whose own first day is later is told their own day: two people who join after Dec 20 read about Dec 20,
+  // a day they are still at home; Batch 157, Dec 8 2026)
+  const myFirst = f.people.find((p) => first(p.name) === first(me))?.abroadFrom.slice(0, 10) ?? null;
+  const fromLine = !together ? null
+    : myFirst && myFirst > together && familiesOn(myFirst) >= 2 ? `Scout names who pays next from ${shortDay(myFirst)}, when you join the trip.`
+    : `Scout names who pays next from ${shortDay(together)}, when the families are traveling together.`;
   const whyNoNext = fromLine ?? (f.here.length === 1 ? `Only ${f.here[0]}'s family is on the trip now, so no one pays next.` : null);
   // The example for Scout follows the day's money, from the same value the entry sheet's first row uses (Nov 29 2026):
   // dong (or before the trip), dollars in Cambodia where they're used most, yen in Japan
