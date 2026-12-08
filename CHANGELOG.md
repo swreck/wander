@@ -16,6 +16,9 @@ screen that lists cities, countries or languages. Her Guide's trip (Japan) is un
   Home's words say what Home shows before the trip. The phrase card's button is called **Edit/Reorder**, its own name.
 - The Log: rows about another family's ticked deadline are left out, and the count with them. All rows someone else's:
   "Nothing about your part of the trip yet."
+  The reader's own rows read right after "You": production showed 'You is in on "A cooking class"' (the row is stored
+  about a named person); now "You are in on …" (lib/changeWords.ts `yourRest`; found on the production look, shipped
+  as a second deploy the same morning; test log-your-words).
 - Budget: "Scout names who pays next from Fri, Dec 25, when you join the trip." for a reader who joins after the
   families first meet.
 - The invitation's first page: their countries ("Vietnam and Cambodia") in place of "7 cities · 8 ideas saved so far".

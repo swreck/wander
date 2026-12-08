@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import type { ChangeLogEntry, Trip } from "../lib/types";
-import { changeRest } from "../lib/changeWords";
+import { changeRest, yourRest } from "../lib/changeWords";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
 import { deadlineNotMyParty } from "../lib/guideDisplay";
@@ -175,6 +175,8 @@ export default function HistoryPage() {
           <div className="space-y-2">
             {shown.map((log) => {
               const restorable = isPlanner && canRestore(log);
+              const mine = !!user?.displayName && log.userDisplayName === user.displayName;
+              const rest = changeRest(log.userDisplayName, log.description);
               return (
                 <div
                   key={log.id}
@@ -185,9 +187,9 @@ export default function HistoryPage() {
                   <div className="flex flex-wrap items-start justify-between gap-x-2 min-w-0">
                     <div className="flex-1 min-w-[12rem] [overflow-wrap:anywhere]">
                       <span className="text-sm font-medium text-[#3a3128]">
-                        {user?.displayName && log.userDisplayName === user.displayName ? "You" : log.userDisplayName}
+                        {mine ? "You" : log.userDisplayName}
                       </span>
-                      <span className="text-sm text-[#6b5d4a] ml-1">{changeRest(log.userDisplayName, log.description)}</span>
+                      <span className="text-sm text-[#6b5d4a] ml-1" data-log-words>{mine ? yourRest(rest) : rest}</span>
                     </div>
                     <div className="flex items-center gap-2 ml-auto">
 
