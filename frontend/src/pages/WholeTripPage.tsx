@@ -18,6 +18,7 @@ import type { City } from "../lib/types";
 import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
 import { TentativeTag } from "../components/TentativeTag";
 import { openNightsOf } from "../lib/planTrip";
+import { cityRowFor } from "../lib/cityFor";
 
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -52,7 +53,9 @@ export default function WholeTripPage() {
     return () => { live = false; };
   }, []);
 
-  const days = useMemo(() => (data?.days || []).map((d) => ({ date: ymd(d.date), city: d.city?.name || "", guided: d.dayType === "guided" })).sort((a, b) => a.date.localeCompare(b.date)), [data]);
+  // (a plan trip: this person's own city that day, lib/cityFor. Batch 155 missed this page, and the four who land in
+  // Hanoi on Dec 21 read "Mon, Dec 21 · Ho Chi Minh City". Batch 156)
+  const days = useMemo(() => (data?.days || []).map((d) => ({ date: ymd(d.date), city: cityRowFor(data, me, ymd(d.date))?.name || d.city?.name || "", guided: d.dayType === "guided" })).sort((a, b) => a.date.localeCompare(b.date)), [data, me]);
   const items = data?.items || [];
   const stays = useMemo(() => (data?.stays || []).filter((s) => s.checkInDate && s.checkOutDate).sort((a, b) => ymd(a.checkInDate).localeCompare(ymd(b.checkInDate))), [data]);
   const sleepOn = (d: string) => stays.filter((s) => ymd(s.checkInDate) <= d && d < ymd(s.checkOutDate));
@@ -107,14 +110,14 @@ export default function WholeTripPage() {
     let open: { city: City; from: string; to: string } | null = null;
     for (const d of [...(data?.days || [])].sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)))) {
       const day = ymd(d.date);
-      const c = d.cityId ? data?.trip.cities.find((x) => x.id === d.cityId) : undefined;
+      const c = cityRowFor(data, me, day) || (d.cityId ? data?.trip.cities.find((x) => x.id === d.cityId) : undefined);
       if (!c) { open = null; continue; }
       if (open && open.city.id === c.id) { open.to = day; continue; }
       open = { city: c, from: day, to: day };
       starts.set(day, open);
     }
     return starts;
-  }, [data]);
+  }, [data, me]);
   const runDates = (r: { from: string; to: string }) => {
     if (r.from === r.to) return shortDate(r.from);
     const sameMonth = r.from.slice(0, 7) === r.to.slice(0, 7);
@@ -190,7 +193,8 @@ export default function WholeTripPage() {
 
             {/* ── Where you sleep ── */}
             <section className={section} aria-labelledby="wt-stays">
-              <h2 id="wt-stays" className={h2}>Where you sleep</h2>
+              {/* (a plan trip lists every family's hotels: "you" was wrong over Ken & Larisa's nights. Batch 156) */}
+              <h2 id="wt-stays" className={h2}>{v.plan && stays.some((s) => s.forWhom && !/^everyone$/i.test(s.forWhom) && !isFor({ forWhom: s.forWhom }, me)) ? "Where everyone sleeps" : "Where you sleep"}</h2>
               <ul className="grid md:grid-cols-2 gap-2">
                 {stays.map((s) => {
                   const inD = ymd(s.checkInDate), outD = ymd(s.checkOutDate);

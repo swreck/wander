@@ -1364,7 +1364,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // The day you leave home, for "You leave tomorrow" (a home date, not the Japan date you arrive on)
   // (always your own flight's day when her Guide has one — round 12: Ken & Larisa fly on the trip's first day, which
   // fell back to their first Japan day, so Now said "You leave tomorrow" on the morning they flew)
-  const leaveDay = now && myStart ? myStart : first;
+  // (only a line on or before their first day: a first line later than the list's day is not the day they leave, Batch 156)
+  const leaveDay = now && myStart && myStart <= first ? myStart : first;
   // Both ends of the trip must be known before clamping — on a fresh load straight into Now, her items can
   // arrive before the trip's dates, and "after an empty last day" made the date blank (a crash)
   // A mangled day link (/day/now, a truncated paste) opens today rather than breaking the screen
@@ -2450,14 +2451,25 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             )}
             {/* …and someone who joins later, on their own first day, as Next said it (Dec 4 2026: Today now holds what Next
                 did; a fresh look found Elaine's Today on Dec 16 with no word of when she leaves) */}
-            {!now && !!tripFirst && own.first !== tripFirst && today < own.first && date === own.first && (
-              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart || own.first, today, own.joins)}. This is your first day.{own.joins ? " Your flights aren't in Wander." : ""}</p>
+            {/* (someone who leaves on the list's day with no line of their own that day reads it on the day too: one person's
+                leaving day held nothing of hers. Batch 156, the first ten minutes) */}
+            {!now && !!tripFirst && own.first !== tripFirst && (today < own.first || (today === own.first && own.noFlight && !own.joins)) && date === own.first && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart && myStart <= own.first ? myStart : own.first, today, own.joins)}. This is your first day.{own.noFlight ? " Your flights aren't in Wander." : ""}</p>
             )}
             {/* After a person's last day, Today opens that day: say so, with the story (as Next did, Dec 4 2026) */}
             {!now && !!last && today > own.last && date === own.last && (
               <p className="text-sm text-[#6b5d4a] mb-3" data-after-trip>Welcome home. This is {own.last !== last ? "your last day" : "the last day of the trip"}.{" "}
                 <button type="button" onClick={() => navigate("/story")} className="min-h-[44px] text-[#514636] underline underline-offset-2">The story of the trip ›</button>
               </p>
+            )}
+            {/* A day of the trip outside a person's own days says so, and their last day says it is (Batch 156; the first
+                ten minutes, Dec 7 2026: a day before one person's first and a day after another's last read as theirs, and his last day never
+                said it was) */}
+            {!now && v.plan && !!tripFirst && !!last && date >= tripFirst && date <= last && (date < own.first || date > own.last) && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-not-my-day>You aren't on the trip this day. Your {date < own.first ? "first" : "last"} day is {shortDate(date < own.first ? own.first : own.last)}.</p>
+            )}
+            {!now && v.plan && !!last && own.last !== last && date === own.last && today <= own.last && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-my-last-day>This is your last day of the trip.</p>
             )}
             {/* Now tab: before the trip, after it, or what's next today */}
             {/* The morning you fly: your flight first, on your clock (round 11: Julie's Now opened on Wednesday's
@@ -2485,7 +2497,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 {first !== tripFirst && leaveDay === today && (() => {
                   const out = items.find((i) => i.kind === "flight" && !isLanding(i) && i.time && ymd(i.date) === today && isFor(i, me));
                   return !!out && nowMinutesOn(today, out.timeZone || tripZone) >= toMin(out.time!);
-                })() ? "You should be on your way" : <>{startWords(first, tripFirst, leaveDay, today, now && own.joins)}</>}. Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.{now && own.joins ? " Your flights aren't in Wander." : ""}
+                })() ? "You should be on your way" : <>{startWords(first, tripFirst, leaveDay, today, now && own.joins)}</>}. Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.{now && own.noFlight ? " Your flights aren't in Wander." : ""}
               </p>
             )}
             {/* A plan trip's first day is the day you fly: before the trip, Next shows that flight (S3d: it read "Here's

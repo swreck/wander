@@ -76,9 +76,12 @@ router.get("/trip/:tripId/mine", async (req: AuthRequest, res) => {
   const today = typeof req.query.today === "string" && YMD.test(req.query.today) ? req.query.today : null;
   const travelerId = req.user?.travelerId;
   if (!today || !travelerId) { res.json({ mints: [], next: null }); return; }
-  const [inputs, me] = await Promise.all([eggInputs(tripId), prisma.traveler.findUnique({ where: { id: travelerId }, select: { displayName: true } })]);
+  const [inputs, me] = await Promise.all([eggInputs(tripId), prisma.traveler.findUnique({ where: { id: travelerId }, select: { displayName: true, preferences: true } })]);
+  // (stopped: the page says so and names no next day. It said "The next one comes on Wed, Dec 9" a minute after "Want
+  // these to stop?"; Batch 156)
+  const off = offFor(me?.preferences);
   const row = inputs && me ? rowFor(me.displayName, inputs.people) : null;
-  if (!inputs || !row) { res.json({ mints: [], next: null }); return; }
+  if (!inputs || !row) { res.json({ mints: [], next: null, off }); return; }
   const mine = eggTable(inputs.people, inputs.place)[row.name] || {};
   const cities = await prisma.city.findMany({ where: { tripId }, select: { id: true, name: true } });
   const cityIdOf = (name: string) => cities.find((c) => poolOfCity(c.name) && poolOfCity(c.name) === poolOfCity(name))?.id ?? null;
@@ -87,7 +90,7 @@ router.get("/trip/:tripId/mine", async (req: AuthRequest, res) => {
     const e = eggById(mine[day]);
     return e ? [{ day, id: e.id, text: e.text, cityId: cityIdOf(e.photo), more: moreOf(e) }] : [];
   });
-  res.json({ mints, next });
+  res.json({ mints, next: off ? null : next, off });
 });
 
 router.post("/trip/:tripId/event", async (req: AuthRequest, res) => {

@@ -2,6 +2,39 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-07 (Monday, late night) — Batch 156: a new person's first ten minutes
+
+Found by walking Wander as four of December's new people, from the invitation on (trip-data/december-plan,
+fable-review-2026-12-07.md, Part B).
+
+- A person's first day (lib/planScreens.ts `myDays`): the list's day wins when it is earlier than their first line.
+  Four people fly the day before their first line, a hotel check-in, and Home, Today and the calendar told them they
+  leave on the check-in's day. `noFlight` says Wander holds no flight for the day they start; "Your flights aren't in
+  Wander." follows it on Home's before-trip card and the day's first-day sentence. On the day itself the day keeps that
+  sentence, and Home says under the day's heading "You leave today. Your flights aren't in Wander." (TripGlance,
+  DayPage).
+- The day screen, a plan trip: a day outside a person's own says "You aren't on the trip this day. Your first day is
+  Sun, Dec 20." (or "Your last day is …"); their last day, when it is before the trip's, says "This is your last day of
+  the trip."
+- The whole trip on one page: each day's city is the person's own (Batch 155 had missed this page), and the hotels'
+  heading reads "Where everyone sleeps" when the list holds another family's hotel.
+- WanderMints: "Want these to stop?" answers on the card for 3.5 seconds, "Stopped. To get them back, turn on “A
+  WanderMint each day” in Settings.", then the card leaves. My WanderMints says "WanderMints are off. To get one each
+  day again, turn on “A WanderMint each day” in Settings." and names no next day (routes/eggs.ts `/mine` returns `off`).
+  The card waits while the Face ID card or the welcome is up (`data-visit-ask`): it had covered "Set up Face ID".
+- The welcome: "There's nothing to set up" is gone (a new person read it the visit after the Face ID card), and the
+  count of steps is the tour's own (it said "Six" over a tour of seven).
+- Show me around: "During the trip, a maroon button just above the bar…"; Budget's "Once a payment is in, the button
+  shows the initials…"; "color".
+- Japan: its welcome loses the same sentence and counts its own steps; nothing else changes there.
+- Check (local walk copy, the new build): batch156-walk as three of the new people, Ken, and Japan, with a day when one
+  of them leaves: every check passes (the mint, Face ID and welcome sections 17/17 on a rerun, after two of the walk's
+  own checks were corrected); the old screens beside the new as one of the four: no fact lost; day-risk the same as
+  Batch 155's (8/10); night-b1-phone and eggs tests pass; production read without a write: four people's first day moves
+  from Dec 21 to Dec 20, the other six unchanged.
+SPEC: §2.1 (your own days), §2.4 (Today's first-day sentence, days outside a person's own), §4.6 (the whole trip),
+§17 (the welcome, Show me around, one ask per visit), §22.3, §26 (the stop, My WanderMints, what the card waits for).
+
 ## 2026-12-07 (Monday, night) — Batch 155: a person's own city on every screen; the calendar's dates; WanderMints least-shown first
 
 - One rule for a person's city on a day (frontend lib/cityFor.ts; backend services/eggs.ts `cityFor`, read through

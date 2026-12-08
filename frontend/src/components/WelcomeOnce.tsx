@@ -125,6 +125,9 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
   const v = voiceFor(me, owner);
   const first = tour.offers <= 1;
   const last = tour.offers >= MAX_OFFERS;
+  // (the tour's own count: one step for each button on the bar now, five and the two that come and go. It said "Six"
+  // over a tour of seven; Batch 156)
+  const stepWord = ["Five", "Six", "Seven"][["Convert", "Phrases"].filter((t) => document.querySelector(`nav [data-tour="${t}"]`)).length];
   const answer = (status?: Tour["status"]) => {
     setShowing(false);
     try { sessionStorage.removeItem("wander:tour-offer-open"); } catch { /* private window */ }
@@ -135,7 +138,7 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     // Just above the tab bar, over Home rather than in it: it's decided a moment after Home draws (what Wander has saved
     // for this person), and arriving at the top it pushed the whole page down a third of a screen (re-audit 2: Andy's first
     // visit, layout shift 0.41). Same words and buttons; nothing under the reader moves.
-    <section role="dialog" aria-label="A quick look at Wander"
+    <section role="dialog" aria-label="A quick look at Wander" data-visit-ask
       className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
@@ -147,14 +150,14 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
               ? "This is the plan, day by day, on everyone's phone."
               : v.mine
               ? "This is your Guide, day by day, on everyone's phone. Wander reads it and never changes it."
-              // (nothing to set up — not "nothing to do": Ken has six tickets to collect; delight audit). The Face ID card
-              // has its own visit now (Oct 10 re-audit), so "Face ID, just below" is never said beside it.
-              : `This is ${v.plan ? "the" : `${owner || "Larisa"}'s`} plan for the trip, day by day, on your phone. There's nothing to set up — it's here when you want it.`}
+              // ("There's nothing to set up" went in Batch 156: a new person reads it on the visit after the Face ID card
+              // asked them to set something up. The first ten minutes, Dec 7 2026)
+              : `This is ${v.plan ? "the" : `${owner || "Larisa"}'s`} plan for the trip, day by day, on your phone.`}
           </p>
-          <p className="text-sm text-[#514636] mt-1">Want a quick look at the buttons along the bottom? Six short steps.</p>
+          <p className="text-sm text-[#514636] mt-1">Want a quick look at the buttons along the bottom? {stepWord} short steps.</p>
         </>
       ) : (
-        <p className="text-sm text-[#514636]">Want a quick look at the buttons along the bottom, {me}? Six short steps.</p>
+        <p className="text-sm text-[#514636]">Want a quick look at the buttons along the bottom, {me}? {stepWord} short steps.</p>
       )}
       {last && <p className="text-xs text-[#6b5d4a] mt-1">This is the last time it's offered here. It's always in Settings, under "Show me around".</p>}
       {/* (one row on a phone — over Home, the card covers as little as it can) */}
