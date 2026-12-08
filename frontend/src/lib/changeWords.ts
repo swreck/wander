@@ -29,6 +29,15 @@ export function changeWords(name: string, description: string | null | undefined
   return text;
 }
 
+/**
+ * The words after "You", for the reader's own row. A stored sentence is written about a named person ("Pat is in on
+ * …"); the Log shows the reader as "You", and "You is in on …" read broken (Dec 8 2026, seen on production).
+ */
+export function yourRest(rest: string): string {
+  return rest.replace(/^(is|isn't|was|wasn't|has|hasn't)\b/, (v) =>
+    ({ is: "are", "isn't": "aren't", was: "were", "wasn't": "weren't", has: "have", "hasn't": "haven't" } as Record<string, string>)[v]);
+}
+
 /** The same words without the leading name, for lists that show the name in bold beside it. */
 export function changeRest(name: string, description: string | null | undefined, max = 200): string {
   return changeWords(name, description, max).slice(name.length).trim();

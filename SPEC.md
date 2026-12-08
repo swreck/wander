@@ -3842,7 +3842,8 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   and tomorrow…". The phrase card's button is named as the card names it: **Edit/Reorder**.
 - **The Log** (§17.3): a row saying another family's deadline was ticked is left out, as the day's page leaves that
   deadline out; the count beside the heading leaves those rows out too. When every row is someone else's: "Nothing
-  about your part of the trip yet."
+  about your part of the trip yet." On every trip, the reader's own rows take the verb "You" takes: "You are in on
+  …", where the stored row says "<name> is in on …" (lib/changeWords.ts `yourRest`).
 - **Budget** (§24): before two families are traveling, a reader whose own first day is later reads their own day,
   "Scout names who pays next from Fri, Dec 25, when you join the trip."; everyone else reads the day the families meet.
 - **The invitation's first page** (§14): the countries of the invited person's own days in place of "7 cities · 8 ideas
