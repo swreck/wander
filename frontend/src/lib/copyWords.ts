@@ -54,14 +54,32 @@ export function reportCopy(act: "copy" | "copy-all" | "select", result: "ok" | "
  */
 export function watchPresses(el: HTMLElement, act: "press" | "press-select-screen", o: { only?: (t: Element) => boolean; chosen: () => number; draws?: () => number; typingBox?: () => Element | null }): () => void {
   let sent = 0;
-  let p: { at: number; x: number; y: number; target: Element; top: number; kb: boolean; draws: number; vv: number; far: number } | null = null;
+  let p: { at: number; x: number; y: number; target: Element; top: number; kb: boolean; draws: number; vv: number; far: number; word: string; was: string } | null = null;
   const typing = () => { const b = o.typingBox?.(); return !!b && document.activeElement === b; };
   const onVv = () => { if (p) p.vv++; };
+  // (which words are chosen on the page, as a mark to compare: a press that leaves an older choice standing reads
+  // "selected" too. Ken, Dec 9 2026: "It seems to work on plain text but not bold text in this screen.")
+  const mark = () => {
+    try { const s = window.getSelection(); return s && s.rangeCount && !s.isCollapsed ? `${s.toString().length}:${s.anchorOffset}:${s.focusOffset}:${(s.anchorNode?.textContent || "").length}` : ""; } catch { return ""; }
+  };
+  // (the kind of word under the finger, never the word: both bold runs on Ken's screen were dates and times)
+  const kindAt = (x: number, y: number) => {
+    try {
+      const r = (document as Document & { caretRangeFromPoint?: (x: number, y: number) => Range | null }).caretRangeFromPoint?.(x, y);
+      const text = r?.startContainer.nodeType === 3 ? r.startContainer.textContent || "" : "";
+      if (!r || !text) return "?";
+      const from = text.lastIndexOf(" ", r.startOffset - 1) + 1, to = text.indexOf(" ", r.startOffset);
+      const w = text.slice(from, to < 0 ? undefined : to);
+      if (/^\W*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun)[a-z]*\W*$/i.test(w) || /\d:\d\d|^\W*[ap]m\W*$/i.test(w)) return "date";
+      return /\d/.test(w) ? "num" : "word";
+    } catch { return "?"; }
+  };
   const start = (e: TouchEvent) => {
     p = null;
     const t = e.target instanceof Element ? e.target : null;
     if (!t || e.touches.length !== 1 || (o.only && !o.only(t))) return;
-    p = { at: Date.now(), x: e.touches[0].clientX, y: e.touches[0].clientY, target: t, top: t.getBoundingClientRect().top, kb: typing(), draws: o.draws?.() ?? 0, vv: 0, far: 0 };
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    p = { at: Date.now(), x, y, target: t, top: t.getBoundingClientRect().top, kb: typing(), draws: o.draws?.() ?? 0, vv: 0, far: 0, word: kindAt(x, y), was: mark() };
   };
   const move = (e: TouchEvent) => {
     if (!p || !e.touches[0]) return;
@@ -85,7 +103,18 @@ export function watchPresses(el: HTMLElement, act: "press" | "press-select-scree
       } catch { /* left as unknown */ }
       const here = was.target.isConnected;
       const sel = o.chosen();
+      // (bold: the pressed words are bold. changed: this press chose something new. selBold: what is chosen starts in
+      // bold. rects: how many pieces the phone has to draw the choice with; none means chosen with nothing to see)
+      let selBold = false, rects = 0;
+      try {
+        const s = window.getSelection();
+        if (s && s.rangeCount && !s.isCollapsed) {
+          selBold = !!s.anchorNode?.parentElement?.closest("strong, b, th");
+          rects = Math.min(99, s.getRangeAt(0).getClientRects().length);
+        }
+      } catch { /* left as none */ }
       phoneReport("scout-copy", {
+        bold: !!was.target.closest("strong, b, th"), word: was.word, changed: mark() !== was.was, selBold, rects,
         act, result: sel > 0 ? "selected" : "nothing", sel, ms, moved: Math.round(was.far), cancel,
         us: ["auto", "text", "none", "all", "contain"].includes(us) ? us : "?", callout: ["default", "none"].includes(callout) ? callout : "?",
         kb: was.kb, kbEnd: typing(), vv: was.vv, draws: (o.draws?.() ?? 0) - was.draws, gone: !here,

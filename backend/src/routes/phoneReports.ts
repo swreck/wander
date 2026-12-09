@@ -37,6 +37,9 @@ const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
     why: oneOf("NotAllowedError", "SecurityError", "TypeError", "NotFoundError", "DataError", "no-clipboard", "other"),
     chars: NUM, sel: NUM, ms: NUM, moved: NUM, vv: NUM, draws: NUM, slid: NUM,
     cancel: BOOL, kb: BOOL, kbEnd: BOOL, gone: BOOL, home: BOOL,
+    // (Ken, Dec 9 2026: "It seems to work on plain text but not bold text in this screen." Whether the pressed words
+    // are bold, the kind of word, whether this press chose something new, and whether the phone has anything to draw)
+    bold: BOOL, changed: BOOL, selBold: BOOL, rects: NUM, word: oneOf("date", "num", "word", "?"),
     us: oneOf("auto", "text", "none", "all", "contain", "?"), callout: oneOf("default", "none", "?"), on: oneOf("words", "link", "button") },
   // (the Notes box, tapped: where the phone thinks it is, and when Wander put the page back after iOS threw it — Ken,
   // Oct 13 10:56 PM: no cursor, the page jumped to its bottom at the first letter)
