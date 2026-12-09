@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-08 (Tuesday) — Batch 158: the invitation is titled with the reader's own countries
+
+Ken (Dec 8 2026): "Invitation: only countries the person visits on there own invitation." Batch 157 put a person's
+countries on a line under the dates; the title above it still read "Vietnam, Cambodia and Japan" for people who fly
+home before Japan. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- The link's first page: "You're invited to / Vietnam and Cambodia". The line under the dates that repeated the countries
+  is gone (JoinPage, `ownTrip`).
+- The dates under that title are the person's own days alone, "December 20 – January 1, 2027". The page had shown the
+  whole trip's "December 14 – January 8, 2027" with "Your days:" beneath, which under "Vietnam and Cambodia" took in the
+  days in Japan (`ownDates`).
+- A link that is already the person's: "This opens Vietnam and Cambodia (December 20 – January 1, 2027) on this phone."
+- People → Show their invite / New phone? New link → Send as a message instead: "Hi Elaine, here's your link to Vietnam
+  and Cambodia in Wander. …". The sheet's heading, which the planner reads, keeps the trip's name (InviteSheet `ownTrip`;
+  POST /api/people/:tripId/link and /add return `countries`).
+- Someone on the whole trip reads all three countries and the trip's dates. A name the plan doesn't list keeps the
+  trip's name, its dates and the count of cities.
+- Check (local walk copy, the new build): batch158-walk, five invitations signed out at 440, 402, 393 and 375, then Ken
+  on People sending Elaine's, Brian's and his own link and each new link opened signed out: 32 of 32 and 10 of 10. Tests:
+  invite-countries (the two routes, the title, the dates), people-links, people-add-trip-scoping pass.
+SPEC: §22.8, §14.
+
 ## 2026-12-08 (Tuesday) — Batch 157: a person's own countries on the screens that still showed everyone's
 
 A trip built from a plan. Someone who flies home from Cambodia was offered yen, Japanese phrases and a Tokyo list;

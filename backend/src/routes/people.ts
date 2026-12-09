@@ -18,6 +18,13 @@ import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
 import { normalizeCredentials } from "../services/passkeys.js";
 import { isReviewer, REVIEWER_LABEL } from "../services/reviewer.js";
+import { isPlanTrip } from "../services/planTrip.js";
+import { personCountries } from "../services/cityFor.js";
+
+/** A trip built from a plan: the countries of this person's own days, for the message that carries their link (Batch 158,
+ *  Dec 8 2026; Ken: "only countries the person visits on there own invitation"). Empty on her Guide's trip or an unknown name. */
+const countriesFor = async (tripId: string, name: string): Promise<string[]> =>
+  (await isPlanTrip(tripId).catch(() => false)) ? personCountries(tripId, name).catch(() => [] as string[]) : [];
 
 const router = Router();
 router.use(requireAuth);
@@ -80,7 +87,7 @@ router.post("/:tripId/link", async (req: AuthRequest, res) => {
     },
   });
   console.log(`[people] ${req.user?.displayName} made a new link for ${traveler.displayName}`);
-  res.json({ token: inviteToken, name: traveler.displayName });
+  res.json({ token: inviteToken, name: traveler.displayName, countries: await countriesFor(tripId, traveler.displayName) });
 });
 
 /**
@@ -132,6 +139,7 @@ router.post("/:tripId/add", async (req: AuthRequest, res) => {
   res.status(201).json({
     token: inviteToken, name: displayName, tripName: trip.name,
     alreadyInWander: !!existing, alreadyOnTrip: !!member,
+    countries: await countriesFor(tripId, displayName),
   });
 });
 

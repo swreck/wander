@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
 import InviteSheet from "../components/InviteSheet";
+import { namesInWords } from "../lib/papers";
 
 interface Person {
   travelerId: string;
@@ -27,7 +28,7 @@ interface Person {
 
 type MyTrip = Trip & { myRole?: string | null };
 
-interface Invite { name: string; tripName: string; url: string; isMe?: boolean; note?: string | null }
+interface Invite { name: string; tripName: string; ownTrip?: string | null; url: string; isMe?: boolean; note?: string | null }
 
 function statusLine(p: Person) {
   // How many phones only on your own row — someone else's count is theirs, and read oddly ("on 9 phones", round 12)
@@ -129,9 +130,9 @@ export default function PeoplePage() {
     note(p.travelerId, "");
     try {
       const res = p.travelerId.startsWith("invite:")
-        ? await api.post<{ token: string; name: string }>(`/people/${tripId}/add`, { name: p.name })
-        : await api.post<{ token: string; name: string }>(`/people/${tripId}/link`, { travelerId: p.travelerId });
-      setInvite({ name: p.name, tripName, url: linkFor(res.token), isMe: p.isMe });
+        ? await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/add`, { name: p.name })
+        : await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/link`, { travelerId: p.travelerId });
+      setInvite({ name: p.name, tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), isMe: p.isMe });
     } catch (err) {
       note(p.travelerId, plainError(err, `No signal, so I can't make ${p.isMe ? "your" : `${p.name}'s`} link yet. Try again when you have a bar or two.`));
     } finally {
@@ -147,13 +148,13 @@ export default function PeoplePage() {
     setAddError(null);
     setSameName(null);
     try {
-      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}) });
+      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean; countries?: string[] }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}) });
       const noteText = res.alreadyOnTrip
         ? `${res.name} is already on ${res.tripName} — this link signs ${res.name} in on a new phone.`
         : res.alreadyInWander
           ? `${res.name} already uses Wander — this adds ${res.name} to ${res.tripName}.`
           : null;
-      setInvite({ name: res.name, tripName: res.tripName, url: linkFor(res.token), note: noteText });
+      setInvite({ name: res.name, tripName: res.tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), note: noteText });
       setAddHint(null);
       setAdding(false);
       setNewName("");

@@ -3209,8 +3209,8 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
-- **On a plan trip** (Nov 30 2026). When the trip's list of people names the invited person and their days differ from the
-  trip's, the invitation page adds "Your days: December 25 – January 1, 2027" under the trip's dates. In a planner's add
+- **On a plan trip** (Nov 30 2026; the title and dates changed in Batch 158, §22.8). The invitation is titled with the
+  invited person's own countries and shows their own days ("December 25 – January 1, 2027"). In a planner's add
   form, "On this trip's list, not added yet:" shows a button for each name on the list whose first name no member and no open
   link has. A tap puts the name in the box and sends nothing. Only a planner is offered the names.
 
@@ -3846,9 +3846,16 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   …", where the stored row says "<name> is in on …" (lib/changeWords.ts `yourRest`).
 - **Budget** (§24): before two families are traveling, a reader whose own first day is later reads their own day,
   "Scout names who pays next from Fri, Dec 25, when you join the trip."; everyone else reads the day the families meet.
-- **The invitation's first page** (§14): the countries of the invited person's own days in place of "7 cities · 8 ideas
-  saved so far" ("Vietnam and Cambodia"). GET /api/auth/join/:token returns `countries`; empty for her Guide's trip or
-  a name the list doesn't have, and the page then keeps its count.
+- **The invitation** (§14; Batch 158, Dec 8 2026). Ken: "Invitation: only countries the person visits on there own
+  invitation." The first page's title is the countries of the invited person's own days ("You're invited to / Vietnam and
+  Cambodia"), in place of the trip's whole name, and the box under it shows their own days alone ("December 20 – January
+  1, 2027"), in place of the trip's dates with "Your days:" beneath. A link that is already theirs reads "This opens
+  Vietnam and Cambodia (December 20 – January 1, 2027) on this phone." The message a planner sends from People names
+  the same trip: "Hi Elaine, here's your link to Vietnam and Cambodia in Wander. …" (the sheet's heading, read by the
+  planner, keeps the trip's name). Someone on the whole trip reads all three countries and the trip's dates. GET
+  /api/auth/join/:token, POST /api/people/:tripId/link and POST /api/people/:tripId/add return `countries`; empty for her
+  Guide's trip or a name the list doesn't have, and then the title is the trip's name, with the trip's dates, "Your
+  days:" and the count of cities as before.
 
 ## 23. Convert
 

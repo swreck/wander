@@ -83,6 +83,11 @@ describe("the link's first page", () => {
     expect(mira.status).toBe(200);
     expect(mira.body.plan).toBe(true);
     expect(mira.body.countries).toEqual(["Vietnam", "Cambodia"]);
+    // (her own days come with them: the page shows these alone under her countries)
+    expect(mira.body.myDateRange).toBe("December 20 – January 1, 2032");
+    const ken = await page("Icken", "plan");
+    expect(ken.body.myDateRange).toBeNull();
+    expect(ken.body.dateRange).toBe("December 19 – January 4, 2032");
     expect((await page("Icken", "plan")).body.countries).toEqual(["Vietnam", "Cambodia", "Japan"]);
     expect((await page("Iczed", "plan")).body.countries).toEqual(["Cambodia"]);
   });
@@ -99,10 +104,55 @@ describe("the link's first page", () => {
     expect(r.body.countries).toEqual([]);
     expect(r.body.cityCount).toBe(4);
   });
-  it("the phone shows the countries in place of the count, in words", async () => {
+  it("the phone's title is their countries in words; the trip's name only when there are none (Batch 158)", async () => {
     const { readFileSync } = await import("fs");
     const page = readFileSync(new URL("../../frontend/src/pages/JoinPage.tsx", import.meta.url), "utf8");
-    expect(page).toMatch(/tripInfo\.countries && tripInfo\.countries\.length > 0 \? \(/);
-    expect(page).toMatch(/tripInfo\.countries\.length <= 2 \? tripInfo\.countries\.join\(" and "\) : `\$\{tripInfo\.countries\.slice\(0, -1\)\.join\(", "\)\} and \$\{tripInfo\.countries\[tripInfo\.countries\.length - 1\]\}`/);
+    expect(page).toMatch(/const ownCountries = tripInfo\.countries && tripInfo\.countries\.length > 0 \? namesInWords\(tripInfo\.countries\) : "";/);
+    expect(page).toMatch(/const ownTrip = ownCountries \|\| tripInfo\.tripName;/);
+    // the title, and the line a person reads when the link is already theirs
+    expect(page).toMatch(/<h1[^>]*data-invite-title>\s*\{ownTrip\}\s*<\/h1>/);
+    expect(page).toMatch(/This opens <span data-invite-title>\{ownTrip\}<\/span>/);
+    // each fact once: with the countries in the title, no line under the dates repeats them or counts every city
+    expect(page).not.toMatch(/data-invite-countries/);
+    expect(page).toMatch(/\{!ownCountries && \(tripInfo\.cityCount \?\? 0\) > 0 && \(/);
+    // under their own countries, their own days alone; the whole trip's dates stay with the trip's name
+    expect(page).toMatch(/const ownDates = ownCountries && tripInfo\.myDateRange \? tripInfo\.myDateRange : null;/);
+    expect(page).toMatch(/\{ownDates \? <p data-invite-dates>\{ownDates\}<\/p> : \(/);
+    expect(page).toMatch(/\(\$\{ownDates \|\| tripInfo\.dateRange\}\)/);
+  });
+});
+
+describe("the message that carries a link names the same countries (Batch 158)", () => {
+  let planner = "";
+  beforeAll(async () => {
+    const { signToken } = await import("../src/middleware/auth.js");
+    const t = await prisma.traveler.create({ data: { displayName: `${TAG} planner` } });
+    for (const tripId of [plan, sheet]) await prisma.tripMember.create({ data: { tripId, travelerId: t.id, role: "planner" } });
+    planner = signToken({ code: `${TAG} planner`, displayName: `${TAG} planner`, travelerId: t.id });
+  });
+  afterAll(async () => {
+    await prisma.tripMember.deleteMany({ where: { traveler: { displayName: { startsWith: TAG } } } }).catch(() => {});
+    await prisma.traveler.deleteMany({ where: { displayName: { startsWith: TAG } } }).catch(() => {});
+    await prisma.traveler.deleteMany({ where: { displayName: { in: ["Icmira", "Iczed", "Icstranger"] } } }).catch(() => {});
+  });
+  const add = (tripId: string, name: string) => request(app).post(`/api/people/${tripId}/add`).set("Authorization", `Bearer ${planner}`).send({ name });
+  it("adding someone on a trip built from a plan: their countries come back with the link", async () => {
+    const mira = await add(plan, "Icmira");
+    expect(mira.status).toBe(201);
+    expect(mira.body.countries).toEqual(["Vietnam", "Cambodia"]);
+    expect((await add(plan, "Iczed")).body.countries).toEqual(["Cambodia"]);
+  });
+  it("a name the plan doesn't list, and her Guide's trip: none, and the message keeps the trip's name", async () => {
+    expect((await add(plan, "Icstranger")).body.countries).toEqual([]);
+    const r = await add(sheet, "Icmira");
+    expect(r.body.countries).toEqual([]);
+    const sheetWords = (await import("fs")).readFileSync(new URL("../../frontend/src/components/InviteSheet.tsx", import.meta.url), "utf8");
+    expect(sheetWords).toMatch(/here's your link to \$\{ownTrip \|\| tripName\} in Wander/);
+  });
+  it("a fresh link for someone already in Wander says their countries too", async () => {
+    const t = await prisma.traveler.create({ data: { displayName: "Icmira" } }).catch(async () => (await prisma.traveler.findFirst({ where: { displayName: "Icmira" } }))!);
+    const r = await request(app).post(`/api/people/${plan}/link`).set("Authorization", `Bearer ${planner}`).send({ travelerId: t.id });
+    expect(r.status).toBe(200);
+    expect(r.body.countries).toEqual(["Vietnam", "Cambodia"]);
   });
 });
