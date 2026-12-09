@@ -169,7 +169,9 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
   // (the phrase card is for the country you're in: its section is "Phrases", and the button has no 日)
   const phrases = sheet.find((s) => s.id === "phrases")!.body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end")
     // (the button's own words; Batch 157)
-    .replace("**Edit** on the card", "**Edit/Reorder** on the card");
+    .replace("**Edit** on the card", "**Edit/Reorder** on the card")
+    // (Batch 159: "Check, please" is on her Guide's Japanese card and on none of a plan trip's; "How much?" is on each)
+    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"');
   return sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
 };
 

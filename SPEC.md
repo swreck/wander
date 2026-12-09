@@ -3209,6 +3209,10 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
+- **People the plan names who have no account and no link yet** (a plan trip; Batch 159, Dec 8 2026). A planner sees
+  them as names to add. Everyone else reads one sentence under the list: "Darryl and Xian are on the trip too." (one
+  name: "Darryl is on the trip too."). A new person who taps "Who's on this trip" finds their own family there
+  (GET /api/people/:tripId, `alsoOnTrip`; empty for a planner and for a trip with no list of people).
 - **On a plan trip** (Nov 30 2026; the title and dates changed in Batch 158, §22.8). The invitation is titled with the
   invited person's own countries and shows their own days ("December 25 – January 1, 2027"). In a planner's add
   form, "On this trip's list, not added yet:" shows a button for each name on the list whose first name no member and no open
@@ -3394,6 +3398,11 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   Want a quick look at the buttons along the bottom? Seven short steps." The count is the tour's own: five, six or seven.
   ("There's nothing to set up" went in Batch 156: a new person read it on the visit after the Face ID card had asked
   them to set something up.) It comes up just above the tab bar, so nothing moves.
+- **Show me around, Home's step on a plan trip** (Batch 159, Dec 8 2026): "Home opens on what matters now. Before the
+  trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar
+  of the whole trip. Tap any day to see its plan." Her Guide's trip keeps "Today at a glance: what's coming up, where
+  you sleep tonight, and any deadlines. …". Help's phrases section on a plan trip names "Excuse me" and "How much?",
+  two phrases every country's card has ("Check, please" is on her Guide's Japanese card alone).
 - **Show me around**: five short steps, seven when Convert and the 日 are on the bar, one for each button along the
   bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "During the trip, a maroon button
   just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). The screen dims, the

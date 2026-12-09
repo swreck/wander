@@ -62,12 +62,15 @@ export default function PeoplePage() {
   const [invite, setInvite] = useState<Invite | null>(null);
   // Names on the trip's list of people that nobody has been added for yet (the saved copy from before may lack it)
   const [notInvited, setNotInvited] = useState<string[]>([]);
+  // For someone who can't add people: the names on the trip's list with no account and no link yet (Batch 159)
+  const [alsoOnTrip, setAlsoOnTrip] = useState<string[]>([]);
 
   async function load(id: string) {
-    const data = await api.get<{ people: Person[]; canSendLinks: boolean; notInvited?: string[] }>(`/people/${id}`);
+    const data = await api.get<{ people: Person[]; canSendLinks: boolean; notInvited?: string[]; alsoOnTrip?: string[] }>(`/people/${id}`);
     setPeople(data.people);
     setCanSend(data.canSendLinks);
     setNotInvited(data.notInvited || []);
+    setAlsoOnTrip(data.alsoOnTrip || []);
     setSavedAt(null);
     try { localStorage.setItem(`wander:people-copy:${id}`, JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* full */ }
   }
@@ -78,7 +81,7 @@ export default function PeoplePage() {
       const raw = id ? localStorage.getItem(`wander:people-copy:${id}`) : null;
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      setPeople(saved.people); setCanSend(saved.canSendLinks); setNotInvited(saved.notInvited || []); setSavedAt(saved.savedAt); setTripId(id);
+      setPeople(saved.people); setCanSend(saved.canSendLinks); setNotInvited(saved.notInvited || []); setAlsoOnTrip(saved.alsoOnTrip || []); setSavedAt(saved.savedAt); setTripId(id);
       return true;
     } catch { return false; }
   }
@@ -321,6 +324,9 @@ export default function PeoplePage() {
                 </li>
               ))}
             </ul>
+            {!canSend && alsoOnTrip.length > 0 && (
+              <p data-also-on-trip className="mt-3 px-1 text-sm text-[#514636]">{namesInWords(alsoOnTrip)} {alsoOnTrip.length === 1 ? "is" : "are"} on the trip too.</p>
+            )}
             <p className="text-xs text-[#6b5d4a] mt-5 leading-relaxed">
               An invite signs its person in on their phone. Once they set up Face ID, it stops working, so an old
               message can't be used by anyone else. {canSend ? "Make a new one any time someone gets a new phone." : "Ken or Larisa can send you a new link any time."}

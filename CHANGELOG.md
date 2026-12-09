@@ -2,6 +2,27 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-08 (Tuesday) — Batch 159: three things the second walk's new people met
+
+A fresh agent walked Wander as Elaine, Ava and Brian on the build with Batches 156 to 158
+(trip-data/december-plan/second-walk/WALK-REPORT.md). Every line of its rubric passed but two it could not check and
+two small ones. These three were mine to fix. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- **People** (Settings or Home → "Who's on this trip"): someone who can't add people now reads, under the list, the
+  people the plan names who have no account and no link yet: "Darryl and Xian are on the trip too." Elaine had opened
+  the list and her own husband and daughter were missing. A planner still sees those names as people to add, and no
+  one else is offered that (backend/src/routes/people.ts `alsoOnTrip`; PeoplePage). SPEC §14.2.
+- **Show me around**, Home's step: "Home opens on what matters now. Before the trip, that's your first day. Once you're
+  traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its
+  plan." It had promised "where you sleep tonight, and any deadlines" over a Home showing a first day 12 days off
+  (ShowMeAround `stepsFor`). SPEC §17.
+- **How Wander works**, the phrases section: "like "Excuse me" and "How much?"". It had named "Check, please", which is
+  on none of this trip's cards (lib/helpSections.ts). SPEC §17.
+- Check: tests/night-b1-days.test.ts (a traveler gets the name as `alsoOnTrip` and never as `notInvited`; a planner the
+  reverse; a trip with no list, neither), 70 of 70 with the People and invitation files. Type-checks: backend clean,
+  frontend 90 as before. On the local walk copy, joined as Elaine at 402 wide: all three read as above
+  (second-walk/b159/elaine).
+
 ## 2026-12-08 (Tuesday) — Batch 158: the invitation is titled with the reader's own countries
 
 Ken (Dec 8 2026): "Invitation: only countries the person visits on there own invitation." Batch 157 put a person's
