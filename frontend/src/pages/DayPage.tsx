@@ -1566,7 +1566,6 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // How Wander speaks of the Guide to the person looking ("your Guide" to Larisa herself)
   const v = voiceFor(me, owner);
   const leaving = stays.filter((s) => ymd(s.checkOutDate) === date);
-  const fromCity = leaving[0] ? trip?.cities.find((c) => c.id === leaving[0].cityId)?.name : null;
   // (this person's own city for the day, one rule for every screen: lib/cityFor. Dec 19–21 were Ho Chi Minh City for all
   // ten, though eight sleep in Hanoi; Batch 155. Japan: null, as before)
   const ownCity = cityRowFor(data, me, date);
@@ -1582,7 +1581,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (around a night with no hotel chosen, the day before's city decides: Dec 20 read "Hanoi → Ho Chi Minh City", a day
   // after the flight, because a Hanoi booking ends that day; and Dec 19, the day of the flight, had no arrow. Dec 4 2026)
   const dayBefore = addDays(date, -1);
-  const movedFrom = v.plan ? openNightFrom(myNight(night, me), myNight(nightOf(dayBefore, stays, items, tripWideZone), me), days.find((d) => ymd(d.date) === dayBefore)?.city?.name ?? null, cityName) : undefined;
+  const mineLastNight = myNight(nightOf(dayBefore, stays, items, tripWideZone), me);
+  const movedFrom = v.plan ? openNightFrom(myNight(night, me), mineLastNight, days.find((d) => ymd(d.date) === dayBefore)?.city?.name ?? null, cityName) : undefined;
+  // (the hotel this person leaves today. On Wander's own plan that is the one they slept in last night: Dec 9 2026, the
+  // four who land in Hanoi on Dec 20 read "Ho Chi Minh City → Hanoi", from Ken's and Larisa's check-out that morning)
+  const leftToday = v.plan ? leaving.filter((s) => mineLastNight.stays.some((x) => x.stay.id === s.id)) : leaving;
+  const fromCity = leftToday[0] ? trip?.cities.find((c) => c.id === leftToday[0].cityId)?.name : null;
   const route = movedFrom !== undefined ? (movedFrom ? `${movedFrom} → ${cityName}` : cityName) : fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
   const isToday = date === today;
   const hasPrev = !!first && date > first;

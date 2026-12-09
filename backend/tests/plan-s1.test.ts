@@ -20,7 +20,7 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { importGuideSnapshot, itemsReplacedByImport } = await import("../src/services/guide/importSnapshot.js");
 const { cellsOfItem } = await import("../src/services/guide/sources.js");
-const { guideItemRefusal } = await import("../src/routes/chat.js");
+const { guideItemRefusal, executeTool, NOT_IN_THE_PLAN } = await import("../src/routes/chat.js");
 // (these two are new modules: loaded inside the tests that use them, so a missing one fails only its own tests)
 const abroad = () => import("../src/services/abroad.js");
 const country = () => import("../src/services/dayCountry.js");
@@ -243,6 +243,78 @@ describe("Scout leaves a plan's cities and stays alone (D1, H9)", () => {
   it("a day's notes on a plan trip are refused too (the plan tool would put them back)", async () => {
     const d = await prisma.day.create({ data: { tripId: planTrip, cityId, date: at0("2026-12-20") } });
     expect(await guideItemRefusal("update_day_notes", { dayId: d.id })).toBeTruthy();
+  });
+});
+
+// A booking pasted to Scout on a plan trip (Dec 9 2026): it wrote two flights into a table no screen of that trip draws
+// and said "Both flights are in"; the tickets it kept, with the booking's reference, were shared with the whole trip.
+describe("Scout adds no flight, hotel or city to a plan trip, and says nothing was added", () => {
+  const who = () => ({ code: ken.name, displayName: ken.name, travelerId: ken.id });
+  const flight = (tripId: string) => ({ tripId, originCity: "City A", destinationCity: "City B", transportMode: "flight", departureDate: "2026-12-18", serviceNumber: "XX 1", departureTime: "10:00", arrivalTime: "12:15" });
+
+  it("add_route_segment, add_accommodation and add_city are refused on a plan trip; a trip that isn't a plan adds as before", async () => {
+    for (const tool of ["add_route_segment", "add_accommodation", "add_city"]) {
+      expect(await guideItemRefusal(tool, { tripId: planTrip }), tool).toBe(NOT_IN_THE_PLAN);
+      expect(await guideItemRefusal(tool, { tripId: guideTrip }), tool).toBeNull();
+      expect(await guideItemRefusal(tool, {}), tool).toBeNull();
+      expect(await guideItemRefusal(tool, { tripId: `${TAG}-nope` }), tool).toBeNull();
+    }
+    expect(NOT_IN_THE_PLAN).toMatch(/^Nothing was added/);
+    expect(NOT_IN_THE_PLAN).toMatch(/Never say it is in/);
+    expect(NOT_IN_THE_PLAN).not.toMatch(/Guide|sheet|spreadsheet/i);
+  });
+
+  it("through Scout's own door: the flight is not written, and the answer it is handed says so", async () => {
+    const r: any = (await executeTool("add_route_segment", flight(planTrip), who())).result;
+    expect(r.error).toBe(NOT_IN_THE_PLAN);
+    expect(await prisma.routeSegment.count({ where: { tripId: planTrip } })).toBe(0);
+    const stay: any = (await executeTool("add_accommodation", { tripId: planTrip, cityId: "any", name: "Stay Z" }, who())).result;
+    expect(stay.error).toBe(NOT_IN_THE_PLAN);
+    expect(await prisma.accommodation.count({ where: { tripId: planTrip, name: "Stay Z" } })).toBe(0);
+    const city: any = (await executeTool("add_city", { tripId: planTrip, name: "City Z" }, who())).result;
+    expect(city.error).toBe(NOT_IN_THE_PLAN);
+    expect(await prisma.city.count({ where: { tripId: planTrip, name: "City Z" } })).toBe(0);
+    // (the other trip still takes one)
+    const ok: any = (await executeTool("add_route_segment", flight(guideTrip), who())).result;
+    expect(ok.error).toBeUndefined();
+    expect(await prisma.routeSegment.count({ where: { tripId: guideTrip } })).toBe(1);
+  });
+
+  it("update_route_segment: a flight row already on a plan trip is not changed either", async () => {
+    const onPlan = await prisma.routeSegment.create({ data: { tripId: planTrip, originCity: "City A", destinationCity: "City B", sequenceOrder: 0, transportMode: "flight", departureTime: "10:00" } });
+    const r: any = (await executeTool("update_route_segment", { segmentId: onPlan.id, departureTime: "11:00" }, who())).result;
+    expect(r.error).toBe(NOT_IN_THE_PLAN);
+    expect((await prisma.routeSegment.findUniqueOrThrow({ where: { id: onPlan.id } })).departureTime).toBe("10:00");
+    const other = await prisma.routeSegment.findFirstOrThrow({ where: { tripId: guideTrip } });
+    expect(await guideItemRefusal("update_route_segment", { segmentId: other.id })).toBeNull();
+    expect(await guideItemRefusal("update_route_segment", { segmentId: `${TAG}-nope` })).toBeNull();
+    expect(await guideItemRefusal("update_route_segment", {})).toBeNull();
+    await prisma.routeSegment.delete({ where: { id: onPlan.id } });
+  });
+
+  it("a ticket kept on a plan trip is its owner's alone unless they say to share it, and Scout is told who sees it", async () => {
+    const ticket = { carrier: "Air A", referenceNumber: "ZZTEST", route: "City A to City B", date: "2026-12-18" };
+    const kept: any = (await executeTool("save_travel_document", { tripId: planTrip, type: "ticket", data: ticket }, who())).result;
+    expect(kept.saved).toBe(true);
+    expect((await prisma.travelerDocument.findUniqueOrThrow({ where: { id: kept.documentId } })).isPrivate).toBe(true);
+    expect(kept.whoSees).toMatch(/^Only /);
+    // (said to share: shared, and nothing extra said)
+    const shared: any = (await executeTool("save_travel_document", { tripId: planTrip, type: "ticket", data: ticket, isPrivate: false }, who())).result;
+    expect((await prisma.travelerDocument.findUniqueOrThrow({ where: { id: shared.documentId } })).isPrivate).toBe(false);
+    expect(shared.whoSees).toBeUndefined();
+    // (another kind of paper on the plan trip, and a ticket on the other trip: as they always were)
+    const ff: any = (await executeTool("save_travel_document", { tripId: planTrip, type: "frequent_flyer", data: { airline: "Air A", number: "1" } }, who())).result;
+    expect((await prisma.travelerDocument.findUniqueOrThrow({ where: { id: ff.documentId } })).isPrivate).toBe(false);
+    const japan: any = (await executeTool("save_travel_document", { tripId: guideTrip, type: "ticket", data: ticket }, who())).result;
+    expect((await prisma.travelerDocument.findUniqueOrThrow({ where: { id: japan.documentId } })).isPrivate).toBe(false);
+    expect(japan.whoSees).toBeUndefined();
+    // (several at once: the same rule)
+    const many: any = (await executeTool("save_travel_documents_bulk", { tripId: planTrip, documents: [{ type: "ticket", data: ticket }, { type: "ticket", data: ticket, isPrivate: false }] }, who())).result;
+    expect(many.saved).toBe(2);
+    expect(many.details[0].whoSees).toMatch(/^Only /);
+    expect(many.details[1].whoSees).toBeUndefined();
+    const rows = await prisma.travelerDocument.findMany({ where: { profile: { tripId: planTrip }, type: "ticket" }, orderBy: { createdAt: "asc" }, select: { isPrivate: true } });
+    expect(rows.map((d) => d.isPrivate)).toEqual([true, false, true, false]);
   });
 });
 

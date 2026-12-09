@@ -2493,6 +2493,14 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   silences this voice too." (Oct 15; the voice now starts a moment after any stop and holds each part until it's said,
   since Safari had dropped it on Ken's iPhone.) Tables are drawn as tables.
   Web addresses show as short tappable names.
+- **Select**, beside Copy (Oct 17 2026): the answer alone on a full screen, in a box the iPhone selects in as it does
+  everywhere, with "Copy all" and Done. Dec 9 2026 (Ken: "I still can't select and copy from scouts response."): Copy
+  tries the phone's clipboard, then the older way. When the phone refuses both, the answer opens on the Select screen.
+  A "Copy all" the phone refuses leaves every word chosen and says "This phone wouldn't let Wander copy. Every word is
+  chosen: tap the words, then Copy." Each tap on Copy, Select and "Copy all", and each long press on an answer's words,
+  sends the server's log what the phone did, in numbers and fixed words (the "scout-copy" report): never an answer's
+  words. A link inside an answer stays in place when the panel is redrawn. Open: why a long press in the panel chooses
+  nothing on Ken's iPhone. The report is there to show it.
 - **While it works** it says what it's doing: "Reading your picture", "Reading what you sent", "Going through the trip",
   then "Still working — a long answer takes a minute or two". The phone waits up to two and a half minutes.
 - **On a bad line**: when the line drops mid-answer, Scout says "The connection dropped while I was answering — I'm still
@@ -2617,6 +2625,13 @@ hotels, bookings, route legs or group choices; shifting or re-dating days; reord
 switching trips; adding people or changing who plans; re-sending invites; the old train-status check; April's
 "learnings". Scout says plainly that plan changes happen in Larisa's Guide, and offers Tell Larisa. It never offers
 "Larisa's Guide is unchanged" unless asked. It writes a message for Larisa only when asked.
+
+**On a trip built from a plan (§22), Scout adds no flight, hotel or city, and changes no flight** (Dec 9 2026). Ken
+pasted an airline's confirmation and Scout answered "Both flights are in"; they sat where no screen of that trip looks,
+and the days still read the old city. Now nothing is written, and Scout is told to say so: nothing was added, the days
+show it once the plan does. It can keep each person's own ticket in their papers and, on a yes, pass the booking to Ken
+(tell_ken). A ticket kept on such a trip is its owner's alone unless they say to share it, and Scout says who sees it.
+Japan's trip is unchanged (add_route_segment, add_accommodation, add_city, update_route_segment; `NOT_IN_THE_PLAN`).
 
 ### 7.10 "Remember that", then "bring it back"
 
@@ -3449,7 +3464,7 @@ Each person can keep travel documents in their Profile. Passport, visa and insur
 PIN, and no one else ever sees them; the group sees only that you have one. Other documents can be shared with the
 trip or kept to yourself (the "who can see this" switch). Scout never reveals passport, visa or insurance details; it
 says they're locked and that the vault in Profile opens with Face ID or PIN. A planner can reset someone's PIN, which
-clears only the PIN.
+clears only the PIN. A ticket Scout keeps on a trip built from a plan starts as its owner's alone (§7.9, Dec 9 2026).
 
 ---
 
@@ -3666,6 +3681,12 @@ what differs. Japan's trip reads exactly as it did.
   becomes a stay and all of this goes.
 - **A line of a hand-written day can be for some of the people** (Dec 4 2026): "Travel back to Hanoi" is for the two
   who went; the day's other lines stay for no one in particular.
+- **A day's summary and its arrow are each person's own** (Dec 9 2026). A summary written about some of the people
+  ("Fly from Ho Chi Minh City at 7:00 pm; land in Hanoi at 9:10 pm.", Ken's and Larisa's flight) reaches only them;
+  one with no names, or for "Everyone", reaches all. The day's small "A → B" starts from the hotel the reader slept in
+  the night before, so a morning two people check out is not the day's journey for the others. The four who land in
+  Hanoi on Dec 20 had read both as their own day. Other people's rows stay on the day under their names ("Ken &
+  Larisa · " and their flight), as everywhere (daySummaries `summaryIsFor`, DayPage `leftToday`). Japan's trip is unchanged.
 - **Two families in one hotel are one place.** Their stays are kept apart, each with its own nights and people. A
   morning both leave reads "Check out · X" once, never "X or X (the plan lists both)". One family's free
   cancellation date and confirmation are never shown under the other's stay.
