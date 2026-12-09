@@ -16,6 +16,7 @@ router.use(requireAuth);
 // (only the words the app itself says — verify10 put "dinner-at-jiro-bring-cash" in by hand)
 const oneOf = (...words: string[]) => (v: unknown) => typeof v === "string" && words.includes(v);
 const NUM = (v: unknown) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 100_000;
+const BOOL = (v: unknown) => typeof v === "boolean";
 const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // (placed-for-moved-screen: iOS left the screen moved down the page after the keyboard, and the bar followed it —
   // "short" is then how far; Ken's Home, Oct 13 11:29)
@@ -27,6 +28,16 @@ const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // (and when the keyboard goes up or down — Ken, Oct 13 10:24: Scout's panel stuck near the top, the day bright below)
   "scout-caret": { when: oneOf("focus", "settled", "resize"), sy: NUM, vvTop: NUM, vvH: NUM, page: NUM, inner: NUM, boxTop: NUM, boxBottom: NUM,
     panelTop: NUM, panelBottom: NUM, active: (v) => typeof v === "boolean", selStart: NUM, holds: NUM },
+  // (copying Scout's words — Ken, Dec 9 2026, the third time: "I still can't select and copy from scouts response."
+  // A tap on Copy, "Copy all" or Select and how it went; a long press on an answer's words and what it did: whether
+  // words ended up chosen (sel), whether the phone allows choosing there (us, callout), whether the keyboard was up
+  // and went down (kb, kbEnd), whether the screen was redrawn (draws, vv) or the words slid or left the page (slid, gone))
+  "scout-copy": { act: oneOf("copy", "copy-all", "select", "press", "press-select-screen"),
+    result: oneOf("ok", "ok-old-way", "refused", "sample", "opened", "selected", "nothing"),
+    why: oneOf("NotAllowedError", "SecurityError", "TypeError", "NotFoundError", "DataError", "no-clipboard", "other"),
+    chars: NUM, sel: NUM, ms: NUM, moved: NUM, vv: NUM, draws: NUM, slid: NUM,
+    cancel: BOOL, kb: BOOL, kbEnd: BOOL, gone: BOOL, home: BOOL,
+    us: oneOf("auto", "text", "none", "all", "contain", "?"), callout: oneOf("default", "none", "?"), on: oneOf("words", "link", "button") },
   // (the Notes box, tapped: where the phone thinks it is, and when Wander put the page back after iOS threw it — Ken,
   // Oct 13 10:56 PM: no cursor, the page jumped to its bottom at the first letter)
   "notes-caret": { when: oneOf("focus", "settled", "held"), sy: NUM, vvTop: NUM, vvH: NUM, inner: NUM, boxTop: NUM, boxBottom: NUM,

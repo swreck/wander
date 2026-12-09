@@ -12,8 +12,19 @@ import crypto from "crypto";
 import prisma from "../db.js";
 import { buildGuideContextParts } from "./scoutContext.js";
 import { withDaySwaps } from "./daySwaps.js";
+import { rowFor } from "../abroad.js";
 
-export interface DaySummary { text: string; hash: string; writtenAt: string }
+/** `for`: the people the summary is about ("Ken & Larisa"), when it isn't everyone's day (Wander's own plan only) */
+export interface DaySummary { text: string; hash: string; writtenAt: string; for?: string | null }
+
+/** Is a summary this person's to read? One with no names, or "Everyone", is. One written about some of the trip's
+ *  people ("Fly from Ho Chi Minh City at 7:00 pm; land in Hanoi at 9:10 pm.", Ken's and Larisa's flight) is theirs
+ *  only: Dec 9 2026, the four who land in Hanoi that day read it as their own day. A reader with no name sees all. */
+export function summaryIsFor(who: string | null | undefined, viewer: string | null | undefined): boolean {
+  if (!who?.trim() || /^everyone$/i.test(who.trim()) || !viewer?.trim()) return true;
+  const names = who.split(/\s*,\s*|\s+&\s+|\s+and\s+/).map((name) => ({ name: name.trim() })).filter((r) => r.name);
+  return !names.length || rowFor(viewer, names) !== null;
+}
 
 /** Each day's fingerprint: her lines that day and the words on her pictures in those tabs (not Wander's wording of
  *  them, so a change to how Scout's text is laid out doesn't hide every summary) */
@@ -127,10 +138,11 @@ export async function storedSummaries(tripId: string): Promise<Record<string, Da
  *  them equals this (a test reads every Guide trip's summaries both ways). */
 export const EMPTY_DAY_HASH = crypto.createHash("sha256").update(JSON.stringify([[], []])).digest("hex").slice(0, 16);
 
-/** The summaries that still match their day (a changed day's summary is left out until rewritten and read) */
-export async function currentSummaries(tripId: string): Promise<Record<string, string>> {
+/** The summaries that still match their day (a changed day's summary is left out until rewritten and read).
+ *  `viewer`: the account's name; given, a summary about other people is left out (summaryIsFor). */
+export async function currentSummaries(tripId: string, viewer?: string | null): Promise<Record<string, string>> {
   const [stored, hashes] = await Promise.all([storedSummaries(tripId), dayHashes(tripId)]);
   const out: Record<string, string> = {};
-  for (const [date, s] of Object.entries(stored)) if ((hashes[date]?.hash ?? EMPTY_DAY_HASH) === s.hash && s.text?.trim()) out[date] = s.text.trim();
+  for (const [date, s] of Object.entries(stored)) if ((hashes[date]?.hash ?? EMPTY_DAY_HASH) === s.hash && s.text?.trim() && summaryIsFor(s.for, viewer)) out[date] = s.text.trim();
   return out;
 }

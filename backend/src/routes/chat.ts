@@ -1641,6 +1641,11 @@ const NOT_YOURS = "That's part of Larisa's Guide, so Wander doesn't change it (t
 // A city or stay the plan tool wrote (planKey): the tool would put an edit back on its next run
 const NOT_YOURS_PLAN = "That's part of the plan Larisa and Ken are building, so Wander doesn't change it from here. Offer instead: a same-day plan (add_same_day_plan) or a note on the idea.";
 
+// A flight, hotel or city ADDED on a plan trip (Ken, Dec 9 2026: he pasted an airline's confirmation and Scout said
+// "Both flights are in" — they sat in a table no screen of that trip draws, and the days still read the old city).
+// The days, flights and hotels of a plan trip come only from the plan, so nothing is written and Scout says so.
+export const NOT_IN_THE_PLAN = "Nothing was added, and no screen changed: on this trip the days, flights and hotels come only from the plan Larisa and Ken keep, and Wander can't add to it from here. Never say it is in, added or recorded. Say plainly that the days will show it once the plan does. What you can do, and say exactly which you did: keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named, isPrivate true); and offer to pass the booking to Ken so the plan gets it (tell_ken, on their yes).";
+
 export async function guideItemRefusal(toolName: string, input: any): Promise<string | null> {
   const isGuideIdea = async (id: string) => {
     const e = await prisma.experience.findUnique({ where: { id }, select: { sheetRowRef: true } });
@@ -1664,6 +1669,12 @@ export async function guideItemRefusal(toolName: string, input: any): Promise<st
     case "update_accommodation": {
       const a = input?.accommodationId ? await prisma.accommodation.findUnique({ where: { id: String(input.accommodationId) }, select: { guideKey: true, planKey: true } }) : null;
       return a?.guideKey ? NOT_YOURS : a?.planKey ? NOT_YOURS_PLAN : null;
+    }
+    case "add_route_segment": case "add_accommodation": case "add_city":
+      return (await isPlanTrip(input?.tripId ? String(input.tripId) : null)) ? NOT_IN_THE_PLAN : null;
+    case "update_route_segment": {
+      const s = input?.segmentId ? await prisma.routeSegment.findUnique({ where: { id: String(input.segmentId) }, select: { tripId: true } }) : null;
+      return s && (await isPlanTrip(s.tripId)) ? NOT_IN_THE_PLAN : null;
     }
     default:
       return null;
@@ -2872,7 +2883,9 @@ export async function executeTool(
           type: input.type,
           label: input.label || null,
           data: input.data || {},
-          isPrivate: input.isPrivate ?? false,
+          // (a ticket on a plan trip is its owner's alone unless they say to share it: it carries a booking reference,
+          // and that trip has people from other families — Dec 9 2026. Japan's four share as they always have.)
+          isPrivate: input.isPrivate ?? (input.type === "ticket" && (await isPlanTrip(input.tripId))),
         },
       });
 
@@ -2888,14 +2901,17 @@ export async function executeTool(
       });
 
       return {
-        result: { saved: true, documentId: doc.id, type: input.type, data: maskVaultDocument({ type: input.type, data: input.data }).data, forTraveler: targetName },
+        result: { saved: true, documentId: doc.id, type: input.type, data: maskVaultDocument({ type: input.type, data: input.data }).data, forTraveler: targetName,
+          // (who can see it, said only where the default differs from the tool's own description)
+          ...(doc.isPrivate && input.isPrivate === undefined ? { whoSees: `Only ${targetName} sees it. Say so.` } : {}) },
         actionDescription: `Saved ${(input.type || "travel").replace("_", " ")} for ${targetName}`,
       };
     }
 
     case "save_travel_documents_bulk": {
       const codes = parseAccessCodes();
-      const results: { traveler: string; type: string; label?: string; saved: boolean; error?: string }[] = [];
+      const onPlan = await isPlanTrip(input.tripId);
+      const results: { traveler: string; type: string; label?: string; saved: boolean; error?: string; whoSees?: string }[] = [];
 
       for (const entry of input.documents) {
         let targetCode = user.code;
@@ -2925,7 +2941,7 @@ export async function executeTool(
               type: entry.type,
               label: entry.label || null,
               data: entry.data || {},
-              isPrivate: entry.isPrivate ?? false,
+              isPrivate: entry.isPrivate ?? (entry.type === "ticket" && onPlan),   // (as save_travel_document)
             },
           });
 
@@ -2940,7 +2956,7 @@ export async function executeTool(
             newState: doc,
           });
 
-          results.push({ traveler: targetName, type: entry.type, label: entry.label, saved: true });
+          results.push({ traveler: targetName, type: entry.type, label: entry.label, saved: true, ...(doc.isPrivate && entry.isPrivate === undefined ? { whoSees: `Only ${targetName} sees it. Say so.` } : {}) });
         } catch {
           results.push({ traveler: targetName, type: entry.type, saved: false, error: "Save failed" });
         }

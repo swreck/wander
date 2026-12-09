@@ -258,7 +258,8 @@ router.get("/sheet-link/:tripId", async (req: AuthRequest, res) => {
 router.get("/day-summaries/:tripId", async (req: AuthRequest, res) => {
   const tripId = req.params.tripId as string;
   if (!(await isMember(req, tripId))) { res.status(403).json({ error: "Not a member of this trip" }); return; }
-  res.json({ byDay: await currentSummaries(tripId) });
+  // (each person their own: a day's summary about Ken's and Larisa's flight isn't the day of the four who land that day)
+  res.json({ byDay: await currentSummaries(tripId, req.user?.displayName) });
 });
 
 // ── Her Apple Maps guides, by the day each is for — "Her Apple Maps guide for the day ↗" (appleGuides.ts) ──

@@ -17,7 +17,7 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   sections. Never rewrite old entries.
 
 ## Tests
-- Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 93 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
+- Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 90 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
   Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
   SELECT 1 warmup in tests/vitest-setup.ts stays. Vitest binds :3001, so local walks use :3004 / :5182.

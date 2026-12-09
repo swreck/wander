@@ -2,6 +2,31 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-09 (Wednesday) — Batch 161: Ho Chi Minh City as booked, and each person's own day
+
+Ken and Larisa booked Ho Chi Minh City (two nights, a flight each way), and Larisa's notebook and sheet now agree with
+the booking. The plan holds it; the plan itself lives outside this repo. The code changes came from Ken's test of
+Scout with the airline's confirmation, and from walking the new days as Ken, Larisa and two of the other eight.
+A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- **Scout adds no flight, hotel or city to a plan trip, and changes no flight.** It had answered "Both flights are in"
+  when they sat where no screen of that trip looks. Nothing is written now and Scout is told to say so; it can keep
+  each person's ticket in their papers and offer to pass the booking to Ken. A ticket kept on a plan trip is its
+  owner's alone unless they say to share it (routes/chat.ts `NOT_IN_THE_PLAN`; plan-s1.test.ts, 4 tests that failed on
+  the old code). SPEC §7.9, §17.4. Scout's own words after a refusal are not yet checked with a paid question.
+- **A day's summary and its "A → B" are each person's own.** The four who land in Hanoi on Dec 20 read Ken's and
+  Larisa's flight summary and "Ho Chi Minh City → Hanoi" as their own day. A summary about some of the people reaches
+  only them, and the arrow starts from the hotel the reader slept in (daySummaries `summaryIsFor`, routes/guide.ts,
+  DayPage `leftToday`; day-summaries.test.ts, 3 tests). SPEC §22.1.
+- **Copying Scout's words** (Ken: "I still can't select and copy from scouts response."). A measurement and two
+  changes, not yet a fix. Copy tries the clipboard and then the older way; refused, the answer opens on the Select
+  screen. A refused "Copy all" leaves every word chosen and says so. Links inside answers no longer leave the page at
+  each redraw. Each Copy, Select and long press on an answer reports what the phone did, in numbers and fixed words
+  (lib/copyWords, the "scout-copy" report in routes/phoneReports.ts). SPEC §7.5.
+- Checks: the whole backend suite, with only the known failures (15: 12 that need a model key, chaos S33 and S39, the
+  plan-s1 evening nudge); the Batch 161 walk at 393, 402 and 440 pt, every line passed; the copy walk 34 of 34; the
+  phone-report check 11 of 11; Scout's panel check 14 of 14. Frontend type-check at its baseline of 90.
+
 ## 2026-12-08 (Tuesday) — Batch 160: what two new people misread while learning Wander
 
 A fresh agent learned Wander as two new people, one adult and one 14-year-old, first at home on Dec 8 and then on a trip

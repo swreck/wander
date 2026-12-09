@@ -15,7 +15,7 @@ import { PrismaClient } from "@prisma/client";
 process.env.JWT_SECRET = "test-secret-day-summaries";
 const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
-const { dayHashes, currentSummaries, summaryPrompt } = await import("../src/services/guide/daySummaries.js");
+const { dayHashes, currentSummaries, summaryPrompt, summaryIsFor } = await import("../src/services/guide/daySummaries.js");
 const prisma = new PrismaClient();
 
 let tripId = "", member = "", outsider = "", dinnerId = "";
@@ -61,6 +61,41 @@ describe("a day's summary", () => {
   it("hides when a picture's words in that day's tab change", async () => {
     await prisma.sheetNote.create({ data: { tripId, tabName: "Town Day 1", rowIndex: 100000, text: "Picture: a map\nIts words, as Wander read them:\nClay market (Kip)" } });
     expect(Object.keys(await currentSummaries(tripId))).toEqual([]);
+  });
+});
+
+// Dec 9 2026: on Wander's own plan a day's summary can be about some of the trip's people ("Fly from Ho Chi Minh City
+// at 7:00 pm; land in Hanoi at 9:10 pm.", two people's flight). The four who land in Hanoi that day read it as theirs.
+describe("a summary about some of the trip's people", () => {
+  it("is theirs to read, however the names are joined", () => {
+    expect(summaryIsFor("Ken & Larisa", "Ken")).toBe(true);
+    expect(summaryIsFor("Ken & Larisa", "larisa")).toBe(true);
+    expect(summaryIsFor("Ken & Larisa", "Julie")).toBe(false);
+    expect(summaryIsFor("Ken, Larisa & Andy", "Andy")).toBe(true);
+    expect(summaryIsFor("Ken, Larisa and Andy", "Julie")).toBe(false);
+    expect(summaryIsFor("Ken", "Kendra")).toBe(false);
+  });
+  it("is everyone's with no names, with \"Everyone\", and for a reader with no name", () => {
+    for (const who of [undefined, null, "", "  ", "Everyone", "everyone"]) expect(summaryIsFor(who, "Julie")).toBe(true);
+    for (const viewer of [undefined, null, "", " "]) expect(summaryIsFor("Ken & Larisa", viewer)).toBe(true);
+  });
+  it("reaches only them on the day's screen, and a summary with no names reaches all", async () => {
+    const h = await dayHashes(tripId);
+    await prisma.sheetSyncConfig.update({ where: { tripId }, data: { tabMappings: { source: "snapshot", daySummaries: {
+      "2027-05-03": { text: "Fly out at 10:00 am.", hash: h["2027-05-03"].hash, writtenAt: "2027-04-01T00:00:00Z", for: "Ken & DSMember" },
+      "2027-05-04": { text: "Fly back at 7:00 pm.", hash: h["2027-05-04"].hash, writtenAt: "2027-04-01T00:00:00Z", for: "Ken & Larisa" },
+    } } } });
+    const mine = await request(app).get(`/api/guide/day-summaries/${tripId}`).set("Authorization", `Bearer ${member}`);
+    expect(mine.body.byDay).toEqual({ "2027-05-03": "Fly out at 10:00 am." });
+    expect(await currentSummaries(tripId, "Larisa")).toEqual({ "2027-05-04": "Fly back at 7:00 pm." });
+    expect(await currentSummaries(tripId, "Ken")).toEqual({ "2027-05-03": "Fly out at 10:00 am.", "2027-05-04": "Fly back at 7:00 pm." });
+    expect(await currentSummaries(tripId, "Julie")).toEqual({});
+    // (no reader named: Scout's own writing and the sample check read every summary)
+    expect(Object.keys(await currentSummaries(tripId))).toEqual(["2027-05-03", "2027-05-04"]);
+    await prisma.sheetSyncConfig.update({ where: { tripId }, data: { tabMappings: { source: "snapshot", daySummaries: {
+      "2027-05-04": { text: "A morning hike to the shrine.", hash: h["2027-05-04"].hash, writtenAt: "2027-04-01T00:00:00Z" },
+    } } } });
+    expect((await request(app).get(`/api/guide/day-summaries/${tripId}`).set("Authorization", `Bearer ${member}`)).body.byDay).toEqual({ "2027-05-04": "A morning hike to the shrine." });
   });
 });
 

@@ -16,6 +16,7 @@ import { whereAmI, hereNow, type Here } from "../lib/whereAmI";
 import { canOfferBuzz, declineBuzz, turnOnBuzz, keepBuzzCurrent } from "../lib/buzz";
 import SelectText from "./SelectText";
 import { noSampleText } from "../lib/samples";
+import { copyWords, reportCopy, watchPresses } from "../lib/copyWords";
 import { isPlanTrip } from "../lib/planTrip";
 import { keepDayForecast } from "../lib/forecast";
 
@@ -60,6 +61,9 @@ function phones(text: string): ReactNode[] {
 
 /** Inline **bold** and *italic* (a lone asterisk showed on screen as-is), with phone numbers to tap */
 function inline(content: string): ReactNode[] {
+  // (a line's links are numbered from 0 each time it is drawn: numbered on from the last drawing, every link in every
+  // answer was taken off the page and put back at each redraw, under a finger held on it; Dec 9 2026)
+  phoneKey = 0;
   const parts: ReactNode[] = [];
   let remaining = content;
   let key = 0;
@@ -932,6 +936,21 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const [copied, setCopied] = useState<number | null>(null);
   // (an answer open full screen to choose the words to copy — Ken, Oct 17: "add a select to copy parts")
   const [selecting, setSelecting] = useState<string | null>(null);
+  // What a long press on an answer's words did on this phone, to the server's log (lib/copyWords; Ken, Dec 9 2026: "I
+  // still can't select and copy from scouts response."). It changes nothing on screen. `draws` counts each time Scout's
+  // panel is drawn, so a press can say whether the panel was redrawn under the finger.
+  const draws = useRef(0);
+  draws.current++;
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!open || !box) return;
+    return watchPresses(box, "press", {
+      only: (t) => !!t.closest("[data-msg='assistant']"),
+      chosen: () => { const s = window.getSelection(); return s && !s.isCollapsed && s.anchorNode && box.contains(s.anchorNode) ? s.toString().length : 0; },
+      draws: () => draws.current,
+      typingBox: () => inputRef.current,
+    });
+  }, [open]);
   // The answer being read aloud (its first bubble), if any — one at a time; it stops when Scout closes
   const [reading, setReading] = useState<number | null>(null);
   useEffect(() => {
@@ -2061,20 +2080,26 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                     )}
                     <button
                       onClick={async () => {
-                        try {
-                          // (words that carry a sample's marker are never copied — S2c)
-                          const safe = noSampleText(msg.text.replace(/\*\*/g, "").replace(/(^|\s)\*(\S[^*\n]*\S)\*(?=\s|$)/g, "$1$2").trim());
-                          if (safe === null) return;
-                          await navigator.clipboard.writeText(safe);
+                        const words = msg.text.replace(/\*\*/g, "").replace(/(^|\s)\*(\S[^*\n]*\S)\*(?=\s|$)/g, "$1$2").trim();
+                        // (words that carry a sample's marker are never copied — S2c)
+                        const safe = noSampleText(words);
+                        if (safe === null) { reportCopy("copy", "sample", words.length); return; }
+                        const went = await copyWords(safe);
+                        reportCopy("copy", went.ok ? (went.how === "old-way" ? "ok-old-way" : "ok") : "refused", safe.length, went.why);
+                        if (went.ok) {
                           setCopied(i);
                           setTimeout(() => setCopied((c) => (c === i ? null : c)), 2500);
-                        } catch { /* no clipboard here: the words can still be selected */ }
+                        } else {
+                          // (the phone refused: the words open full screen to choose by hand — a tap that did nothing
+                          // and said nothing was all Ken saw; Dec 9 2026)
+                          setSelecting(safe);
+                        }
                       }}
                       aria-label="Copy this answer"
                       className="min-h-[44px] min-w-[44px] text-[13px] text-[#6b5d4a] underline underline-offset-2">
                       {copied === i ? "✓ Copied the answer" : "Copy"}
                     </button>
-                    <button onClick={() => setSelecting(msg.text.replace(/\*\*/g, "").replace(/(^|\s)\*(\S[^*\n]*\S)\*(?=\s|$)/g, "$1$2").trim())}
+                    <button onClick={() => { const words = msg.text.replace(/\*\*/g, "").replace(/(^|\s)\*(\S[^*\n]*\S)\*(?=\s|$)/g, "$1$2").trim(); reportCopy("select", "opened", words.length); setSelecting(words); }}
                       aria-label="Choose words from this answer to copy"
                       className="min-h-[44px] min-w-[44px] text-[13px] text-[#6b5d4a] underline underline-offset-2">
                       Select
