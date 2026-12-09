@@ -14,8 +14,7 @@ is in the product."
 - (Claude) Additive changes, one deploy per batch, none while travelers wake or use it; cosmetic fixes ride along.
 - Deploy path: rules/deploy-and-tests.md, every step. Backup first (Ken, Oct 10: "even 10 backups is more than I would
   expect"); merge only with deploy-merge.mjs; never `railway up` here [Overrides global: Railway procedure].
-- Never run delete-trip.ts, reimport.ts, clean-*, fix-* or final-cleanup scripts. Never commit trip-data/, *.xlsx,
-  *.tmp.ts, or the April leftovers in backend/scripts/reimport.ts and package.json.
+- Never run delete-trip.ts, reimport.ts, clean-*, fix-* or final-cleanup scripts. The never-commit list and the other nevers: rules/never.md, read at each start.
 - A new Guide copy during a trip: rules/guide-copy.md.
 
 ## Tests
