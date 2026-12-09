@@ -4349,6 +4349,7 @@ and recorded nothing: nobody saw one.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
 - **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
   each day” in Settings." for 3.5 seconds, then leaves (Batch 156: it had closed without a word). Settings → "A WanderMint each day" brings them back (§17.2).
+  Tapped while Settings is open, that switch turns off at once (Batch 159).
 - **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
   button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of
   theirs from their first day through today, newest first ("Today", then "Wed, Dec 9" and so on), each as the day, then

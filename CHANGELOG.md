@@ -18,6 +18,9 @@ two small ones. These three were mine to fix. A trip built from a plan; her Guid
   (ShowMeAround `stepsFor`). SPEC §17.
 - **How Wander works**, the phrases section: "like "Excuse me" and "How much?"". It had named "Check, please", which is
   on none of this trip's cards (lib/helpSections.ts). SPEC §17.
+- **Settings**, "A WanderMint each day": the switch turns off the moment a mint's "Want these to stop?" is tapped while
+  Settings is open. It had stayed on until the screen was opened again (the walker's second pass; lib/eggs.ts
+  `setEggsOff` tells EggSettings). SPEC §26.
 - Check: tests/night-b1-days.test.ts (a traveler gets the name as `alsoOnTrip` and never as `notInvited`; a planner the
   reverse; a trip with no list, neither), 70 of 70 with the People and invitation files. Type-checks: backend clean,
   frontend 90 as before. On the local walk copy, joined as Elaine at 402 wide: all three read as above

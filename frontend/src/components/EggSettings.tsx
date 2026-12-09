@@ -2,7 +2,7 @@
  * The day's short story, on or off, in Settings (Ken, Dec 5 2026: the card's "Want these to stop?" ends them; this brings
  * them back). Shown only on a trip that has them.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { eggCache, setEggsOff } from "../lib/eggs";
 
@@ -10,6 +10,12 @@ export default function EggSettings() {
   const navigate = useNavigate();
   const [tripId] = useState<string | null>(() => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } });
   const [off, setOff] = useState<boolean | null>(() => { const c = tripId ? eggCache(tripId) : null; return c && (c.off || c.cards.length) ? c.off : null; });
+  // The card's "Want these to stop?" can be tapped while this screen is open: the switch follows it (Batch 159)
+  useEffect(() => {
+    const heard = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.tripId === tripId) setOff(!!d.off); };
+    window.addEventListener("wander:eggs-off", heard);
+    return () => window.removeEventListener("wander:eggs-off", heard);
+  }, [tripId]);
   if (!tripId || off === null) return null;
   const flip = () => { setEggsOff(tripId, !off); setOff(!off); };
   return (
