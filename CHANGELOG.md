@@ -2,6 +2,27 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-08 (Tuesday) — Batch 160: what two new people misread while learning Wander
+
+A fresh agent learned Wander as two new people, one adult and one 14-year-old, first at home on Dec 8 and then on a trip
+morning, Dec 27 (trip-data/december-plan/learning-walk/LEARNING-REPORT.md). Tasks 3 to 10 and 13 to 16 were done at the
+first try. These are the misreads that were mine to fix. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- **A person's first day, the night**: when none of the places listed for that night is theirs, the section first says
+  "The plan has no hotel for you that night. Your first is Hanoi Solis Hotel, from Mon, Dec 21." One person had read two
+  other people's hotels on her first day and taken one for her own (DayPage). SPEC §2.4.
+- **A person who joins under way**: their first day ends "Your flights aren't in Wander, so the day you leave home isn't
+  here." "You join the trip" had read as the day to leave home (DayPage).
+- **Face ID's card**: "Not now" holds for 12 hours and the card returns on a later visit, three offers in all. It had
+  gone for good, and the Home Screen steps wait for Face ID, so the 14-year-old never saw them (FaceIdSetup, lib/faceIdOffer, faceid-offer-phone.test.ts). An
+  earlier "Not now" stays final. Settings' Face ID line now changes the moment Face ID is set up there. SPEC §17.1.
+- **The tour and Help**: the maroon button is promised "on a day with times" (a Backroads morning has none). Help's Quick
+  Start names Convert and says how Wander gets on the Home Screen, and a new section says what a WanderMint is and
+  where they are kept (ShowMeAround, helpSections). plan-words-phone.test.ts holds these words, and its phrases test
+  now follows Batch 159's "How much?", which 159 had left failing.
+- **My WanderMints** in Settings: "Every one so far on this trip" (the list holds every mint since they began, seen or
+  not; it had said "Every one you've had").
+
 ## 2026-12-08 (Tuesday) — Batch 159: three things the second walk's new people met
 
 A fresh agent walked Wander as Elaine, Ava and Brian on the build with Batches 156 to 158

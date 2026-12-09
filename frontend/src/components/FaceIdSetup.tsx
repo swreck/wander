@@ -23,11 +23,13 @@ import {
   isUserCancel,
 } from "../lib/passkeys";
 import { takeVisitAsk, onLeavingCardSettled, faceIdCardSettled } from "../lib/visitAsks";
+import { faceIdOfferHeld, faceIdOfferAfterNotNow } from "../lib/faceIdOffer";
 
 const DISMISS_KEY = "wander:faceid-card-dismissed";
 
-function readDismissed(): boolean {
-  try { return localStorage.getItem(DISMISS_KEY) === "1"; } catch { return false; }
+// "Not now" holds for 12 hours, three offers in all: lib/faceIdOffer.ts (Batch 160)
+function readDismissed(now = Date.now()): boolean {
+  try { return faceIdOfferHeld(localStorage.getItem(DISMISS_KEY), now); } catch { return false; }
 }
 
 type Step = "offer" | "existing" | "replace";
@@ -108,7 +110,7 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   }
 
   function handleNotNow() {
-    try { localStorage.setItem(DISMISS_KEY, "1"); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(DISMISS_KEY, faceIdOfferAfterNotNow(localStorage.getItem(DISMISS_KEY), Date.now())); } catch { /* storage unavailable */ }
     setDismissed(true);
   }
 

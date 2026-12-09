@@ -1688,7 +1688,10 @@ before a person's first day "You leave in 5 days. This is your first day." (the 
 in 10 days. This is its first day."); after their last "Welcome home. This is your last day. The story of the trip ›".
 A person's first day is the same on Today and Home: their own first flight's date when the plan has it, or the
 list's day when that is earlier (§22.3); with no flight of theirs in Wander the sentence stays up on that day itself and
-ends "Your flights aren't in Wander." On a plan trip a day outside a person's own says "You aren't on the trip this day.
+ends "Your flights aren't in Wander." (to someone who joins a trip under way: "Your flights aren't in Wander, so
+the day you leave home isn't here."; Batch 160). On that first day of a plan trip, when no place listed for the night is
+the person's own, the night's section first says "The plan has no hotel for you that night. Your first is Hanoi Solis
+Hotel, from Mon, Dec 21." (Batch 160). On a plan trip a day outside a person's own says "You aren't on the trip this day.
 Your first day is Sun, Dec 20." (after their last: "Your last day is …"), and their last day, when it is before the
 trip's, says "This is your last day of the trip." (Batch 156, Dec 7 2026). The rest of this
 section describes the Next screen as it was (Oct 2 – Dec 4 2026), whose code stays but which no address opens.
@@ -3394,6 +3397,13 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 
 ### 17.1 First-time help
 
+- **Face ID's card, and the Home Screen steps that wait for it** (Batch 160): "Not now" on Home's Face ID card holds
+  for 12 hours. The card comes back on a later visit, three offers in all; after that Settings has it. (It had gone for
+  good at the first "Not now", and the Home Screen steps with it.) A "Not now" from before Batch 160 stays final.
+  Settings' "Face ID isn't set up on this phone yet" changes to "Face ID is on for this phone" the moment it is set up
+  on that screen. On a plan trip, Help's Quick Start names Convert and says how Wander gets on the Home Screen, "What's
+  next" says the maroon button comes on a day with times, and a section "WanderMints" says what one is and where they
+  are kept. Settings' line under My WanderMints reads "Every one so far on this trip".
 - **The welcome card** on Home (first open): "Hi Julie. This is Larisa's plan for the trip, day by day, on your phone.
   Want a quick look at the buttons along the bottom? Seven short steps." The count is the tour's own: five, six or seven.
   ("There's nothing to set up" went in Batch 156: a new person read it on the visit after the Face ID card had asked
@@ -3405,7 +3415,8 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   two phrases every country's card has ("Check, please" is on her Guide's Japanese card alone).
 - **Show me around**: five short steps, seven when Convert and the 日 are on the bar, one for each button along the
   bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "During the trip, a maroon button
-  just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). The screen dims, the
+  just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). On a plan trip it reads "During the trip, on a day with
+  times, a maroon button…" (Batch 160: a Backroads morning has no times, so no button until the evening). The screen dims, the
   button stays lit (in its own rounded slot's shape, inside the glass capsule, since batch 116), and a sentence or
   two says what it's for, with Back, Next and Skip. Starting it puts Scout away completely, the panel and the slim bar.
   On a plan trip, Next says its buttons open Google Maps, Budget says families and that, once a payment is in, the button shows the

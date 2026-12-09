@@ -25,7 +25,7 @@ export default function EggSettings() {
         className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 rounded-xl bg-white border border-[#e0d8cc] text-left">
         <span>
           <span className="block text-sm font-medium text-[#3a3128]">My WanderMints</span>
-          <span className="block text-xs text-[#6b5d4a] mt-0.5">Every one you've had on this trip</span>
+          <span className="block text-xs text-[#6b5d4a] mt-0.5">Every one so far on this trip</span>
         </span>
         <span className="text-[#6b5d4a]" aria-hidden>›</span>
       </button>
