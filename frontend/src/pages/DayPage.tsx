@@ -2454,7 +2454,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* (someone who leaves on the list's day with no line of their own that day reads it on the day too: one person's
                 leaving day held nothing of hers. Batch 156, the first ten minutes) */}
             {!now && !!tripFirst && own.first !== tripFirst && (today < own.first || (today === own.first && own.noFlight && !own.joins)) && date === own.first && (
-              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart && myStart <= own.first ? myStart : own.first, today, own.joins)}. This is your first day.{own.noFlight ? " Your flights aren't in Wander." : ""}</p>
+              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart && myStart <= own.first ? myStart : own.first, today, own.joins)}. This is your first day.{own.noFlight ? (own.joins ? " Your flights aren't in Wander, so the day you leave home isn't here." : " Your flights aren't in Wander.") : ""}</p>
             )}
             {/* After a person's last day, Today opens that day: say so, with the story (as Next did, Dec 4 2026) */}
             {!now && !!last && today > own.last && date === own.last && (
@@ -3362,6 +3362,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     {moreThanOnePlace(night, me) && (
                       <p className="text-sm text-[#8a5a1a] mb-2">The {v.plan ? "plan" : "Guide"} lists more than one place for {isToday ? "tonight" : "that night"}. It is still being worked out.</p>
                     )}
+                    {/* (Batch 160, the learning walk: on her first day one of the four read two other people's hotels and none of her
+                        own, and took one of theirs for hers. Her first night in the plan is the next day's; her flights
+                        aren't in Wander, so nothing is said about where she is that night.) */}
+                    {(() => {
+                      if (!v.plan || date !== own.first) return null;
+                      if (night.stays.some((n) => isFor({ forWhom: n.who }, me)) || night.away.some((a) => isFor({ forWhom: a.who }, me))) return null;
+                      const next = stays.filter((s) => s.checkInDate && ymd(s.checkInDate) > date && isFor({ forWhom: s.forWhom }, me))
+                        .sort((a, b) => ymd(a.checkInDate!).localeCompare(ymd(b.checkInDate!)))[0];
+                      if (!next) return null;
+                      return <p className="text-sm text-[#3a3128] mb-2" data-own-first-night>The plan has no hotel for you {isToday ? "tonight" : "that night"}. Your first is {next.name}, from {shortDate(ymd(next.checkInDate!))}.</p>;
+                    })()}
                     <ul className="space-y-2">
                       {(() => {
                       // (the reader's own night first, then the others': the four who land in Hanoi read Ken and Larisa's two places

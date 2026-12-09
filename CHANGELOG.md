@@ -2,6 +2,73 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-08 (Tuesday) — Batch 160: what two new people misread while learning Wander
+
+A fresh agent learned Wander as two new people, one adult and one 14-year-old, first at home on Dec 8 and then on a trip
+morning, Dec 27 (trip-data/december-plan/learning-walk/LEARNING-REPORT.md). Tasks 3 to 10 and 13 to 16 were done at the
+first try. These are the misreads that were mine to fix. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- **A person's first day, the night**: when none of the places listed for that night is theirs, the section first says
+  "The plan has no hotel for you that night. Your first is Hanoi Solis Hotel, from Mon, Dec 21." One person had read two
+  other people's hotels on her first day and taken one for her own (DayPage). SPEC §2.4.
+- **A person who joins under way**: their first day ends "Your flights aren't in Wander, so the day you leave home isn't
+  here." "You join the trip" had read as the day to leave home (DayPage).
+- **Face ID's card**: "Not now" holds for 12 hours and the card returns on a later visit, three offers in all. It had
+  gone for good, and the Home Screen steps wait for Face ID, so the 14-year-old never saw them (FaceIdSetup, lib/faceIdOffer, faceid-offer-phone.test.ts). An
+  earlier "Not now" stays final. Settings' Face ID line now changes the moment Face ID is set up there. SPEC §17.1.
+- **The tour and Help**: the maroon button is promised "on a day with times" (a Backroads morning has none). Help's Quick
+  Start names Convert and says how Wander gets on the Home Screen, and a new section says what a WanderMint is and
+  where they are kept (ShowMeAround, helpSections). plan-words-phone.test.ts holds these words, and its phrases test
+  now follows Batch 159's "How much?", which 159 had left failing.
+- **My WanderMints** in Settings: "Every one so far on this trip" (the list holds every mint since they began, seen or
+  not; it had said "Every one you've had").
+
+## 2026-12-08 (Tuesday) — Batch 159: three things the second walk's new people met
+
+A fresh agent walked Wander as Elaine, Ava and Brian on the build with Batches 156 to 158
+(trip-data/december-plan/second-walk/WALK-REPORT.md). Every line of its rubric passed but two it could not check and
+two small ones. These three were mine to fix. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- **People** (Settings or Home → "Who's on this trip"): someone who can't add people now reads, under the list, the
+  people the plan names who have no account and no link yet: "Darryl and Xian are on the trip too." Elaine had opened
+  the list and her own husband and daughter were missing. A planner still sees those names as people to add, and no
+  one else is offered that (backend/src/routes/people.ts `alsoOnTrip`; PeoplePage). SPEC §14.2.
+- **Show me around**, Home's step: "Home opens on what matters now. Before the trip, that's your first day. Once you're
+  traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its
+  plan." It had promised "where you sleep tonight, and any deadlines" over a Home showing a first day 12 days off
+  (ShowMeAround `stepsFor`). SPEC §17.
+- **How Wander works**, the phrases section: "like "Excuse me" and "How much?"". It had named "Check, please", which is
+  on none of this trip's cards (lib/helpSections.ts). SPEC §17.
+- **Settings**, "A WanderMint each day": the switch turns off the moment a mint's "Want these to stop?" is tapped while
+  Settings is open. It had stayed on until the screen was opened again (the walker's second pass; lib/eggs.ts
+  `setEggsOff` tells EggSettings). SPEC §26.
+- Check: tests/night-b1-days.test.ts (a traveler gets the name as `alsoOnTrip` and never as `notInvited`; a planner the
+  reverse; a trip with no list, neither), 70 of 70 with the People and invitation files. Type-checks: backend clean,
+  frontend 90 as before. On the local walk copy, joined as Elaine at 402 wide: all three read as above
+  (second-walk/b159/elaine).
+
+## 2026-12-08 (Tuesday) — Batch 158: the invitation is titled with the reader's own countries
+
+Ken (Dec 8 2026): "Invitation: only countries the person visits on there own invitation." Batch 157 put a person's
+countries on a line under the dates; the title above it still read "Vietnam, Cambodia and Japan" for people who fly
+home before Japan. A trip built from a plan; her Guide's trip (Japan) is unchanged.
+
+- The link's first page: "You're invited to / Vietnam and Cambodia". The line under the dates that repeated the countries
+  is gone (JoinPage, `ownTrip`).
+- The dates under that title are the person's own days alone, "December 20 – January 1, 2027". The page had shown the
+  whole trip's "December 14 – January 8, 2027" with "Your days:" beneath, which under "Vietnam and Cambodia" took in the
+  days in Japan (`ownDates`).
+- A link that is already the person's: "This opens Vietnam and Cambodia (December 20 – January 1, 2027) on this phone."
+- People → Show their invite / New phone? New link → Send as a message instead: "Hi Elaine, here's your link to Vietnam
+  and Cambodia in Wander. …". The sheet's heading, which the planner reads, keeps the trip's name (InviteSheet `ownTrip`;
+  POST /api/people/:tripId/link and /add return `countries`).
+- Someone on the whole trip reads all three countries and the trip's dates. A name the plan doesn't list keeps the
+  trip's name, its dates and the count of cities.
+- Check (local walk copy, the new build): batch158-walk, five invitations signed out at 440, 402, 393 and 375, then Ken
+  on People sending Elaine's, Brian's and his own link and each new link opened signed out: 32 of 32 and 10 of 10. Tests:
+  invite-countries (the two routes, the title, the dates), people-links, people-add-trip-scoping pass.
+SPEC: §22.8, §14.
+
 ## 2026-12-08 (Tuesday) — Batch 157: a person's own countries on the screens that still showed everyone's
 
 A trip built from a plan. Someone who flies home from Cambodia was offered yen, Japanese phrases and a Tokyo list;

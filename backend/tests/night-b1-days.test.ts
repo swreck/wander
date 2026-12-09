@@ -166,11 +166,17 @@ describe("People, for a planner adding someone", () => {
   it("says nothing of it to someone who can't add people", async () => {
     const r = await request(app).get(`/api/people/${tripId}`).set(as("Bdmira"));
     expect(r.body.notInvited ?? []).toEqual([]);
+    // (Batch 159: the same name reaches them as a person on the trip, never as someone to add)
+    expect(r.body.alsoOnTrip).toEqual(["Bdzed"]);
+    const planner = await request(app).get(`/api/people/${tripId}`).set(as("Bdken"));
+    expect(planner.body.canSendLinks).toBe(true);
+    expect(planner.body.alsoOnTrip).toEqual([]);
   });
   it("a trip with no list: an empty list, and the people as before", async () => {
     await prisma.tripMember.update({ where: { tripId_travelerId: { tripId: bareTrip, travelerId: ids.Bdmira } }, data: { role: "planner" } });
     const r = await request(app).get(`/api/people/${bareTrip}`).set(as("Bdmira"));
     expect(r.body.notInvited).toEqual([]);
+    expect(r.body.alsoOnTrip).toEqual([]);
     expect(r.body.people.map((p: any) => p.name)).toEqual(["Bdmira"]);
   });
 });

@@ -17,10 +17,12 @@ const stepsFor = (mine: boolean, plan = false) => {
   const her = mine ? "your" : "Larisa's";
   return [
     // (plain words, no word that could mean two things — "a place for notes" in a travel app reads as a location; Ken)
-    { tab: "Home", text: "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
+    // (a plan trip, Batch 159: the second walk's new people read "where you sleep tonight, and any deadlines" over a
+    // Home that showed their first day, 17 days off, and neither of those)
+    { tab: "Home", text: plan ? "Home opens on what matters now. Before the trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan." : "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
     // (Today, Oct 16 2026, where Maybes was — Ken: "Replace 'maybes' with 'full itinerary for today'"; Maybes is on Home)
     // (Next left the bar on Dec 4 2026: its step went, and Today's says where it is now — Ken, Dec 3)
-    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. During the trip, a maroon button just above the bar says what's next and takes you to it, with the way there. Maybes, the group's "maybe we should…" list, is on Home.` },
+    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there. Maybes, the group's "maybe we should…" list, is on Home.` },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
     // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
     { tab: "Scout", text: plan ? "Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip." : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip.` },

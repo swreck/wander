@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
 import InviteSheet from "../components/InviteSheet";
+import { namesInWords } from "../lib/papers";
 
 interface Person {
   travelerId: string;
@@ -27,7 +28,7 @@ interface Person {
 
 type MyTrip = Trip & { myRole?: string | null };
 
-interface Invite { name: string; tripName: string; url: string; isMe?: boolean; note?: string | null }
+interface Invite { name: string; tripName: string; ownTrip?: string | null; url: string; isMe?: boolean; note?: string | null }
 
 function statusLine(p: Person) {
   // How many phones only on your own row — someone else's count is theirs, and read oddly ("on 9 phones", round 12)
@@ -61,12 +62,15 @@ export default function PeoplePage() {
   const [invite, setInvite] = useState<Invite | null>(null);
   // Names on the trip's list of people that nobody has been added for yet (the saved copy from before may lack it)
   const [notInvited, setNotInvited] = useState<string[]>([]);
+  // For someone who can't add people: the names on the trip's list with no account and no link yet (Batch 159)
+  const [alsoOnTrip, setAlsoOnTrip] = useState<string[]>([]);
 
   async function load(id: string) {
-    const data = await api.get<{ people: Person[]; canSendLinks: boolean; notInvited?: string[] }>(`/people/${id}`);
+    const data = await api.get<{ people: Person[]; canSendLinks: boolean; notInvited?: string[]; alsoOnTrip?: string[] }>(`/people/${id}`);
     setPeople(data.people);
     setCanSend(data.canSendLinks);
     setNotInvited(data.notInvited || []);
+    setAlsoOnTrip(data.alsoOnTrip || []);
     setSavedAt(null);
     try { localStorage.setItem(`wander:people-copy:${id}`, JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* full */ }
   }
@@ -77,7 +81,7 @@ export default function PeoplePage() {
       const raw = id ? localStorage.getItem(`wander:people-copy:${id}`) : null;
       if (!raw) return false;
       const saved = JSON.parse(raw);
-      setPeople(saved.people); setCanSend(saved.canSendLinks); setNotInvited(saved.notInvited || []); setSavedAt(saved.savedAt); setTripId(id);
+      setPeople(saved.people); setCanSend(saved.canSendLinks); setNotInvited(saved.notInvited || []); setAlsoOnTrip(saved.alsoOnTrip || []); setSavedAt(saved.savedAt); setTripId(id);
       return true;
     } catch { return false; }
   }
@@ -129,9 +133,9 @@ export default function PeoplePage() {
     note(p.travelerId, "");
     try {
       const res = p.travelerId.startsWith("invite:")
-        ? await api.post<{ token: string; name: string }>(`/people/${tripId}/add`, { name: p.name })
-        : await api.post<{ token: string; name: string }>(`/people/${tripId}/link`, { travelerId: p.travelerId });
-      setInvite({ name: p.name, tripName, url: linkFor(res.token), isMe: p.isMe });
+        ? await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/add`, { name: p.name })
+        : await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/link`, { travelerId: p.travelerId });
+      setInvite({ name: p.name, tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), isMe: p.isMe });
     } catch (err) {
       note(p.travelerId, plainError(err, `No signal, so I can't make ${p.isMe ? "your" : `${p.name}'s`} link yet. Try again when you have a bar or two.`));
     } finally {
@@ -147,13 +151,13 @@ export default function PeoplePage() {
     setAddError(null);
     setSameName(null);
     try {
-      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}) });
+      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean; countries?: string[] }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}) });
       const noteText = res.alreadyOnTrip
         ? `${res.name} is already on ${res.tripName} — this link signs ${res.name} in on a new phone.`
         : res.alreadyInWander
           ? `${res.name} already uses Wander — this adds ${res.name} to ${res.tripName}.`
           : null;
-      setInvite({ name: res.name, tripName: res.tripName, url: linkFor(res.token), note: noteText });
+      setInvite({ name: res.name, tripName: res.tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), note: noteText });
       setAddHint(null);
       setAdding(false);
       setNewName("");
@@ -320,6 +324,9 @@ export default function PeoplePage() {
                 </li>
               ))}
             </ul>
+            {!canSend && alsoOnTrip.length > 0 && (
+              <p data-also-on-trip className="mt-3 px-1 text-sm text-[#514636]">{namesInWords(alsoOnTrip)} {alsoOnTrip.length === 1 ? "is" : "are"} on the trip too.</p>
+            )}
             <p className="text-xs text-[#6b5d4a] mt-5 leading-relaxed">
               An invite signs its person in on their phone. Once they set up Face ID, it stops working, so an old
               message can't be used by anyone else. {canSend ? "Make a new one any time someone gets a new phone." : "Ken or Larisa can send you a new link any time."}

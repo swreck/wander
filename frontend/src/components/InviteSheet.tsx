@@ -11,8 +11,11 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import useBackToClose from "../hooks/useBackToClose";
 
-export default function InviteSheet({ name, tripName, url, isMe, note, onClose }: {
-  name: string; tripName: string; url: string; isMe?: boolean; note?: string | null; onClose: () => void;
+export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, onClose }: {
+  name: string; tripName: string;
+  /** the person's own countries in words, when the plan knows them: the message names their trip, the heading the whole trip's */
+  ownTrip?: string | null;
+  url: string; isMe?: boolean; note?: string | null; onClose: () => void;
 }) {
   const [svg, setSvg] = useState<string>("");
   const [status, setStatus] = useState<string | null>(null);
@@ -25,8 +28,8 @@ export default function InviteSheet({ name, tripName, url, isMe, note, onClose }
   }, [url]);
 
   const message = isMe
-    ? `My Wander link for ${tripName}. Open it on the new phone.`
-    : `Hi ${name}, here's your link to ${tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
+    ? `My Wander link for ${ownTrip || tripName}. Open it on the new phone.`
+    : `Hi ${name}, here's your link to ${ownTrip || tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
 
   async function copy() {
     try {

@@ -22,7 +22,13 @@ export default function SettingsPage() {
   const [noteWaiting, setNoteWaiting] = useState<string | null>(null);
   const confirmRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (confirmSignOut) confirmRef.current?.scrollIntoView({ block: "nearest" }); }, [confirmSignOut]);
-  const faceIdHere = signedInWithPasskeyHere();
+  // (Batch 160: just after Face ID was set up on this screen the line above still read "isn't set up on this phone yet")
+  const [faceIdHere, setFaceIdHere] = useState(signedInWithPasskeyHere);
+  useEffect(() => {
+    const on = () => setFaceIdHere(true);
+    window.addEventListener("wander:faceid-ready", on);
+    return () => window.removeEventListener("wander:faceid-ready", on);
+  }, []);
 
   function signOut() {
     logout();

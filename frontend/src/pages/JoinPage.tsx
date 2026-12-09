@@ -2,6 +2,7 @@ import { useState, useEffect, type ReactNode } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { isIPhoneSafari, isHomeScreenApp } from "../components/AddToHomeScreen";
+import { namesInWords } from "../lib/papers";
 
 interface TripInfo {
   tripId: string;
@@ -206,6 +207,14 @@ export default function JoinPage() {
 
   // Personal invite — auto-identify, one-tap join
   if (tripInfo.personalInvite && tripInfo.expectedName) {
+    // (a trip built from a plan is named by this person's own countries: someone who flies home before Japan is invited to
+    //  "Vietnam and Cambodia". Ken, Dec 8 2026: "Invitation: only countries the person visits on there own invitation."
+    //  Her Guide's trip, or a name the plan doesn't list, keeps the trip's name. Batch 158)
+    const ownCountries = tripInfo.countries && tripInfo.countries.length > 0 ? namesInWords(tripInfo.countries) : "";
+    const ownTrip = ownCountries || tripInfo.tripName;
+    // (under their own countries the dates are their own days: the whole trip's "December 14 – January 8" under "Vietnam and
+    //  Cambodia" took in the days in Japan. With the trip's name as the title, both lines stay as they were.)
+    const ownDates = ownCountries && tripInfo.myDateRange ? tripInfo.myDateRange : null;
     if (tripInfo.alreadyClaimed) {
       return (
         <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-[#faf8f5] p-6">
@@ -214,7 +223,7 @@ export default function JoinPage() {
               Hi, {tripInfo.expectedName}
             </h1>
             <p className="text-sm text-[#6b5d4a] mb-6">
-              This opens {tripInfo.tripName}{tripInfo.dateRange ? ` (${tripInfo.dateRange})` : ""} on this phone.
+              This opens <span data-invite-title>{ownTrip}</span>{ownDates || tripInfo.dateRange ? ` (${ownDates || tripInfo.dateRange})` : ""} on this phone.
             </p>
             <button
               onClick={() => handleJoin()}
@@ -240,8 +249,8 @@ export default function JoinPage() {
           )}
 
           <p className="text-sm text-[#6b5d4a] mb-2">You're invited to</p>
-          <h1 className="text-2xl font-light text-[#3a3128] mb-1">
-            {tripInfo.tripName}
+          <h1 className="text-2xl font-light text-[#3a3128] mb-1" data-invite-title>
+            {ownTrip}
           </h1>
           <p className="text-lg text-[#514636] mb-4">
             Welcome, {tripInfo.expectedName}!
@@ -250,15 +259,15 @@ export default function JoinPage() {
           {/* Trip snapshot */}
           {(tripInfo.cityCount || tripInfo.experienceCount || tripInfo.dateRange) && (
             <div className="mb-6 px-4 py-3 bg-white rounded-lg border border-[#f0ece5] text-sm text-[#6b5d4a]">
-              {tripInfo.dateRange && <p>{tripInfo.dateRange}</p>}
-              {tripInfo.myDateRange && <p>Your days: {tripInfo.myDateRange}</p>}
-              {/* (a trip built from a plan names this person's own countries: "7 cities · 8 ideas saved so far" counted
-                  Japan and Ho Chi Minh City for people who never go, and never said what an idea is; Batch 157, Dec 8 2026) */}
-              {tripInfo.countries && tripInfo.countries.length > 0 ? (
-                <p className="mt-0.5" data-invite-countries>
-                  {tripInfo.countries.length <= 2 ? tripInfo.countries.join(" and ") : `${tripInfo.countries.slice(0, -1).join(", ")} and ${tripInfo.countries[tripInfo.countries.length - 1]}`}
-                </p>
-              ) : tripInfo.cityCount && tripInfo.cityCount > 0 && (
+              {ownDates ? <p data-invite-dates>{ownDates}</p> : (
+                <>
+                  {tripInfo.dateRange && <p data-invite-dates>{tripInfo.dateRange}</p>}
+                  {tripInfo.myDateRange && <p>Your days: {tripInfo.myDateRange}</p>}
+                </>
+              )}
+              {/* (the title above names this person's own countries, so the count of every city is not shown: "7 cities ·
+                  8 ideas saved so far" counted Japan and Ho Chi Minh City for people who never go; Batches 157 and 158) */}
+              {!ownCountries && (tripInfo.cityCount ?? 0) > 0 && (
                 <p className="mt-0.5">
                   {tripInfo.cityCount} {tripInfo.cityCount === 1 ? "city" : "cities"}
                   {tripInfo.experienceCount && tripInfo.experienceCount > 0

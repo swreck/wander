@@ -142,13 +142,15 @@ const planSections = (mine: boolean, meName: string, sources: string[], japan: b
 
 **Home** opens on what matters now. Before the trip, that's your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight, and tomorrow, and **Go to today ›** opens today's full page. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today by the clock, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.`,
+Along the bottom: **Today** (all of today by the clock, and on a day with times a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Convert** says what a local price is in dollars. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.
+
+To open Wander from your Home Screen, set up Face ID first: **Settings → Set up Face ID on this phone**. Home then shows the three steps.`,
     "getting-around": `A day shows everything the plan has for that date, in time order: flights, meetings, tours, meals, check-ins and check-outs, and where you sleep that night. Each line says where it came from, and the bottom says when the plan was last updated.
 
 The arrows at the top move a day at a time. The word at the top left, like **‹ Home**, goes back where you came from.
 
 **+ Add a plan for this day** puts your own plan on it, like "Ken and Larisa: the night market at 7." Everyone sees it, marked as added in Wander.`,
-    "travel-days": `On today's page, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing.${japan ? " In Japan there is **Train** as well." : ""} In the evening, the button takes you to tonight's hotel and tomorrow.`,
+    "travel-days": `On today's page, when the day has times, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing.${japan ? " In Japan there is **Train** as well." : ""} In the evening, the button takes you to tonight's hotel and tomorrow. On a day Backroads leads, they set the times as the day goes, so the button comes in the evening.`,
     chat: [
       "Scout has read the whole plan and knows what day and time it is where you are. It answers from the plan first and tells you so. If the plan doesn't have something, Scout says that. It can also look things up online. It never changes the plan.",
       `_"Where are we sleeping tonight?"_
@@ -169,8 +171,19 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
   // (the phrase card is for the country you're in: its section is "Phrases", and the button has no 日)
   const phrases = sheet.find((s) => s.id === "phrases")!.body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end")
     // (the button's own words; Batch 157)
-    .replace("**Edit** on the card", "**Edit/Reorder** on the card");
-  return sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
+    .replace("**Edit** on the card", "**Edit/Reorder** on the card")
+    // (Batch 159: "Check, please" is on her Guide's Japanese card and on none of a plan trip's; "How much?" is on each)
+    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"');
+  const out = sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
+  // (Batch 160, the learning walk: the card is signed "WanderMint" and nothing said what one is, or where it went)
+  out.splice(out.findIndex((s) => s.id === "phrases") + 1, 0, {
+    id: "wandermints",
+    title: "WanderMints",
+    body: `A WanderMint is the small card that comes up the first time you open Wander each day, with something true about where you are. It leaves by itself after a few seconds. **More?** opens a web page about it.
+
+Every one so far is in **Settings → My WanderMints**. **A WanderMint each day**, just below it, turns them off or on.`,
+  });
+  return out;
 };
 
 /** The help page's sections: a sheet trip's as they have always been, a trip built from a plan with the plan's words */

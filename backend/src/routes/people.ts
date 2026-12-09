@@ -18,6 +18,13 @@ import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
 import { normalizeCredentials } from "../services/passkeys.js";
 import { isReviewer, REVIEWER_LABEL } from "../services/reviewer.js";
+import { isPlanTrip } from "../services/planTrip.js";
+import { personCountries } from "../services/cityFor.js";
+
+/** A trip built from a plan: the countries of this person's own days, for the message that carries their link (Batch 158,
+ *  Dec 8 2026; Ken: "only countries the person visits on there own invitation"). Empty on her Guide's trip or an unknown name. */
+const countriesFor = async (tripId: string, name: string): Promise<string[]> =>
+  (await isPlanTrip(tripId).catch(() => false)) ? personCountries(tripId, name).catch(() => [] as string[]) : [];
 
 const router = Router();
 router.use(requireAuth);
@@ -52,13 +59,16 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
   people.push(...joined.filter((p) => isReviewer(p)));
   // (for a planner adding someone: the trip's list of people whose first name no member and no open link has yet)
   let notInvited: string[] = [];
-  if (myRole === "planner") {
-    const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true } });
-    const firstWord = (s: string) => s.trim().toLowerCase().split(/\s+/)[0];
-    const taken = new Set([...members.map((m) => firstWord(m.traveler.displayName)), ...pending.map((i) => firstWord(i.expectedName))]);
-    notInvited = roster.map((r) => r.name).filter((n) => !taken.has(firstWord(n)));
-  }
-  res.json({ people, canSendLinks: myRole === "planner", notInvited });
+  // (for everyone else, Batch 159, Dec 8 2026: the same names, said as people on the trip. The second walk's Elaine
+  // tapped "Who's on this trip" and her own husband and daughter were missing: only accounts and links were listed)
+  let alsoOnTrip: string[] = [];
+  const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true } });
+  const firstWord = (s: string) => s.trim().toLowerCase().split(/\s+/)[0];
+  const taken = new Set([...members.map((m) => firstWord(m.traveler.displayName)), ...pending.map((i) => firstWord(i.expectedName))]);
+  const rest = roster.map((r) => r.name).filter((n) => !taken.has(firstWord(n)));
+  if (myRole === "planner") notInvited = rest;
+  else alsoOnTrip = rest;
+  res.json({ people, canSendLinks: myRole === "planner", notInvited, alsoOnTrip });
 });
 
 router.post("/:tripId/link", async (req: AuthRequest, res) => {
@@ -80,7 +90,7 @@ router.post("/:tripId/link", async (req: AuthRequest, res) => {
     },
   });
   console.log(`[people] ${req.user?.displayName} made a new link for ${traveler.displayName}`);
-  res.json({ token: inviteToken, name: traveler.displayName });
+  res.json({ token: inviteToken, name: traveler.displayName, countries: await countriesFor(tripId, traveler.displayName) });
 });
 
 /**
@@ -132,6 +142,7 @@ router.post("/:tripId/add", async (req: AuthRequest, res) => {
   res.status(201).json({
     token: inviteToken, name: displayName, tripName: trip.name,
     alreadyInWander: !!existing, alreadyOnTrip: !!member,
+    countries: await countriesFor(tripId, displayName),
   });
 });
 

@@ -1688,7 +1688,10 @@ before a person's first day "You leave in 5 days. This is your first day." (the 
 in 10 days. This is its first day."); after their last "Welcome home. This is your last day. The story of the trip ›".
 A person's first day is the same on Today and Home: their own first flight's date when the plan has it, or the
 list's day when that is earlier (§22.3); with no flight of theirs in Wander the sentence stays up on that day itself and
-ends "Your flights aren't in Wander." On a plan trip a day outside a person's own says "You aren't on the trip this day.
+ends "Your flights aren't in Wander." (to someone who joins a trip under way: "Your flights aren't in Wander, so
+the day you leave home isn't here."; Batch 160). On that first day of a plan trip, when no place listed for the night is
+the person's own, the night's section first says "The plan has no hotel for you that night. Your first is Hanoi Solis
+Hotel, from Mon, Dec 21." (Batch 160). On a plan trip a day outside a person's own says "You aren't on the trip this day.
 Your first day is Sun, Dec 20." (after their last: "Your last day is …"), and their last day, when it is before the
 trip's, says "This is your last day of the trip." (Batch 156, Dec 7 2026). The rest of this
 section describes the Next screen as it was (Oct 2 – Dec 4 2026), whose code stays but which no address opens.
@@ -3209,8 +3212,12 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
-- **On a plan trip** (Nov 30 2026). When the trip's list of people names the invited person and their days differ from the
-  trip's, the invitation page adds "Your days: December 25 – January 1, 2027" under the trip's dates. In a planner's add
+- **People the plan names who have no account and no link yet** (a plan trip; Batch 159, Dec 8 2026). A planner sees
+  them as names to add. Everyone else reads one sentence under the list: "Darryl and Xian are on the trip too." (one
+  name: "Darryl is on the trip too."). A new person who taps "Who's on this trip" finds their own family there
+  (GET /api/people/:tripId, `alsoOnTrip`; empty for a planner and for a trip with no list of people).
+- **On a plan trip** (Nov 30 2026; the title and dates changed in Batch 158, §22.8). The invitation is titled with the
+  invited person's own countries and shows their own days ("December 25 – January 1, 2027"). In a planner's add
   form, "On this trip's list, not added yet:" shows a button for each name on the list whose first name no member and no open
   link has. A tap puts the name in the box and sends nothing. Only a planner is offered the names.
 
@@ -3390,13 +3397,26 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 
 ### 17.1 First-time help
 
+- **Face ID's card, and the Home Screen steps that wait for it** (Batch 160): "Not now" on Home's Face ID card holds
+  for 12 hours. The card comes back on a later visit, three offers in all; after that Settings has it. (It had gone for
+  good at the first "Not now", and the Home Screen steps with it.) A "Not now" from before Batch 160 stays final.
+  Settings' "Face ID isn't set up on this phone yet" changes to "Face ID is on for this phone" the moment it is set up
+  on that screen. On a plan trip, Help's Quick Start names Convert and says how Wander gets on the Home Screen, "What's
+  next" says the maroon button comes on a day with times, and a section "WanderMints" says what one is and where they
+  are kept. Settings' line under My WanderMints reads "Every one so far on this trip".
 - **The welcome card** on Home (first open): "Hi Julie. This is Larisa's plan for the trip, day by day, on your phone.
   Want a quick look at the buttons along the bottom? Seven short steps." The count is the tour's own: five, six or seven.
   ("There's nothing to set up" went in Batch 156: a new person read it on the visit after the Face ID card had asked
   them to set something up.) It comes up just above the tab bar, so nothing moves.
+- **Show me around, Home's step on a plan trip** (Batch 159, Dec 8 2026): "Home opens on what matters now. Before the
+  trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar
+  of the whole trip. Tap any day to see its plan." Her Guide's trip keeps "Today at a glance: what's coming up, where
+  you sleep tonight, and any deadlines. …". Help's phrases section on a plan trip names "Excuse me" and "How much?",
+  two phrases every country's card has ("Check, please" is on her Guide's Japanese card alone).
 - **Show me around**: five short steps, seven when Convert and the 日 are on the bar, one for each button along the
   bottom in the bar's order (Home, Today, Notes, Scout, Budget, Convert, Phrases). Today's step adds "During the trip, a maroon button
-  just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). The screen dims, the
+  just above the bar says what's next and takes you to it, with the way there." (Dec 4 2026, when Next left the bar). On a plan trip it reads "During the trip, on a day with
+  times, a maroon button…" (Batch 160: a Backroads morning has no times, so no button until the evening). The screen dims, the
   button stays lit (in its own rounded slot's shape, inside the glass capsule, since batch 116), and a sentence or
   two says what it's for, with Back, Next and Skip. Starting it puts Scout away completely, the panel and the slim bar.
   On a plan trip, Next says its buttons open Google Maps, Budget says families and that, once a payment is in, the button shows the
@@ -3846,9 +3866,16 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   …", where the stored row says "<name> is in on …" (lib/changeWords.ts `yourRest`).
 - **Budget** (§24): before two families are traveling, a reader whose own first day is later reads their own day,
   "Scout names who pays next from Fri, Dec 25, when you join the trip."; everyone else reads the day the families meet.
-- **The invitation's first page** (§14): the countries of the invited person's own days in place of "7 cities · 8 ideas
-  saved so far" ("Vietnam and Cambodia"). GET /api/auth/join/:token returns `countries`; empty for her Guide's trip or
-  a name the list doesn't have, and the page then keeps its count.
+- **The invitation** (§14; Batch 158, Dec 8 2026). Ken: "Invitation: only countries the person visits on there own
+  invitation." The first page's title is the countries of the invited person's own days ("You're invited to / Vietnam and
+  Cambodia"), in place of the trip's whole name, and the box under it shows their own days alone ("December 20 – January
+  1, 2027"), in place of the trip's dates with "Your days:" beneath. A link that is already theirs reads "This opens
+  Vietnam and Cambodia (December 20 – January 1, 2027) on this phone." The message a planner sends from People names
+  the same trip: "Hi Elaine, here's your link to Vietnam and Cambodia in Wander. …" (the sheet's heading, read by the
+  planner, keeps the trip's name). Someone on the whole trip reads all three countries and the trip's dates. GET
+  /api/auth/join/:token, POST /api/people/:tripId/link and POST /api/people/:tripId/add return `countries`; empty for her
+  Guide's trip or a name the list doesn't have, and then the title is the trip's name, with the trip's dates, "Your
+  days:" and the count of cities as before.
 
 ## 23. Convert
 
@@ -4333,6 +4360,7 @@ and recorded nothing: nobody saw one.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
 - **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
   each day” in Settings." for 3.5 seconds, then leaves (Batch 156: it had closed without a word). Settings → "A WanderMint each day" brings them back (§17.2).
+  Tapped while Settings is open, that switch turns off at once (Batch 159).
 - **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
   button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of
   theirs from their first day through today, newest first ("Today", then "Wed, Dec 9" and so on), each as the day, then

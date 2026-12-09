@@ -78,4 +78,6 @@ export function setEggsOff(tripId: string, off: boolean) {
   const c = eggCache(tripId);
   if (c) write(cacheKey(tripId), { ...c, off });
   eggEvent(tripId, eggToday(), off ? "stopped" : "started");
+  // (Batch 159: Settings' switch hears it. A mint stopped while Settings was open left the switch reading on)
+  try { window.dispatchEvent(new CustomEvent("wander:eggs-off", { detail: { tripId, off } })); } catch { /* no window */ }
 }

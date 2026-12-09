@@ -266,8 +266,9 @@ describe("D6 the help page", () => {
   }
   it("a plan trip's help has the same sections in the same order", () => {
     const ids = (s: { id: string; title: string }[]) => s.map((x) => `${x.id}|${x.title}`);
-    // (the phrases section is retitled "Phrases" on a plan trip, S3 fix 11; every other id and title is a sheet trip's)
-    expect(ids(sectionsFor(false, "Ken", true, SOURCES))).toEqual(ids(FIXTURE.Ken).map((x: string) => (x === "phrases|Japanese Phrases" ? "phrases|Phrases" : x)));
+    // (the phrases section is retitled "Phrases" on a plan trip, S3 fix 11; Batch 160 adds "WanderMints" after it; every
+    // other id and title is a sheet trip's)
+    expect(ids(sectionsFor(false, "Ken", true, SOURCES))).toEqual(ids(FIXTURE.Ken).flatMap((x: string) => (x === "phrases|Japanese Phrases" ? ["phrases|Phrases", "wandermints|WanderMints"] : [x])));
   });
   it("a plan trip's help says what the brief says", () => {
     const by = (who: string, mine: boolean, sources = SOURCES) => Object.fromEntries(sectionsFor(mine, who, true, sources).map((s) => [s.id, s.body]));
@@ -322,8 +323,20 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
     expect(plan()["phrases"].title).toBe("Phrases");
     // (Batch 157: and the card's button by its own words, "Edit/Reorder")
     expect(sheet()["phrases"].body).toContain("**Edit** on the card");
-    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card"));
+    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card").replace('"Check, please"', '"How much?"'));
     expect(plan()["phrases"].body).toMatch(/^Tap \*\*Phrases\*\* at the right end of the bar along the bottom/);
+  });
+  // Batch 160 (Dec 8 2026, the learning walk): the maroon button was promised on a morning Backroads leads, which has no
+  // times; Convert and WanderMints were named nowhere; the Home Screen steps wait for Face ID.
+  it("the maroon button comes on a day with times; Convert, the Home Screen and WanderMints are said", () => {
+    expect(plan()["quick-start"].body).toContain("on a day with times a maroon button for what's next");
+    expect(plan()["quick-start"].body).toContain("**Convert** says what a local price is in dollars.");
+    expect(plan()["quick-start"].body).toContain("set up Face ID first: **Settings → Set up Face ID on this phone**");
+    const next = Object.values(plan()).find((s) => s.body.includes("On today's page, when the day has times, the maroon button"));
+    expect(next?.body).toContain("On a day Backroads leads, they set the times as the day goes, so the button comes in the evening.");
+    expect(plan()["wandermints"].body).toContain("**Settings → My WanderMints**");
+    expect(sheet()["wandermints"]).toBeUndefined();
+    expect(sheet()["quick-start"].body).not.toContain("on a day with times");
   });
   // Batch 157 (Dec 8 2026): a new person read "Go to today" twelve days before the trip, and two who fly home before
   // Japan read about Japan's trains and landing in Tokyo.

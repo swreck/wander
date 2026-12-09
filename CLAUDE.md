@@ -11,8 +11,7 @@ Ken (Apr 11 2026, reconfirmed Sep 27): "Wander is a value-add front end to Laris
 Ken (Oct 1 2026): "be creative… friends travelling to a new location with new culture, style, foods… hand built for
 the individuals instead of mass appeal… 10 or more exciting yet safe-to-implement ideas."
 Ken's ambition (Sep 27; my paraphrase, his words weren't recorded): Wander seduces people, Larisa included,
-into seeing it as a parallel tool that earns its place as the main window into the plan through its charm, its ease
-and its usefulness. Larisa is the final judge, comparing it with her own sheet.
+into seeing it as a parallel tool that earns its place as the main window into the plan by charm, ease and usefulness. Larisa is the final judge, comparing it with her sheet.
 Ken (Oct 15): "You goal is to delight and surprise your users. But not by adding something you'd call a gimmick. More
 by things that ADD VALUE: beauty, info, the feature or info or view the user would want before they realize they want
 it."
@@ -23,10 +22,11 @@ software. Everyone's experience can be different. I realize that with the appare
 in Japan for Andy and Julie, I don't know why, but I don't think they ever saw anything. I wanna bring that back and
 wander for all the new people, but I also want to remember that we can make this for 10 separate individual people and
 making their experience better should be a priority." (Claude) Each screen: whose trip is it today?
+Ken (Dec 8 2026): "Invitation: only countries the person visits on there own invitation. That's part of our agreed
+"personalize (for charm) when appropriate" guideline." (Claude) I had titled it with the trip's whole name.
 
-The people: Ken and Larisa (she owns the Guide, her Google Sheet), Andy and Julie. Accounts are named Ken, Larisa,
-Andy, Julie. Ken (Oct 10): "They see themselves as andy and Julie. The initial was yours. And the initial seems to have
-caused a problem". They carry iPhone 16 or later. Ken (Oct 3): "pretty sure all are 16 or later. And not SE."
+The people and their account names: Ken, Larisa (she owns the Guide, her Google Sheet), Andy, Julie. Ken (Oct 10): "They see themselves as andy and Julie. The initial was yours. And the initial seems to have
+caused a problem". iPhones. Ken (Oct 3): "pretty sure all are 16 or later. And not SE."
 
 ## 2. Downstream of Larisa's Guide (HARD RULE, Sep 27 2026)
 
@@ -68,11 +68,9 @@ faithfulness at its core.' This optimization would be clear to a human."
   hers labelled). Ken (Oct 13), when I proposed hiding a far-off rain amount: "Why hide rain if
   a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import (Oct 4, a sentence
   in her hotel column became a hotel): fix the reader, tested on her real cells.
-- Ken approved (Oct 11): everything she wrote is data Wander holds and Scout can answer from; how much screen work each
-  piece gets is proportionate. I work out her meaning from her cells and ask Ken only when two readings would give a
-  different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
+- Ken approved (Oct 11): all she wrote is data Wander holds and Scout answers from, with screen work in proportion. I work out her meaning from her cells and ask Ken only when two readings give a different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
-  which her cell ends "— DONE", on the train home from Mashiko): "You don't change her sheet. You add value to it. So
+  which her cell ends "— DONE"): "You don't change her sheet. You add value to it. So
   if it is done or out of date, you don't show it" · "Just don't show it in wander".
 - Before asking Ken about her sheet, read the cell. Ken (Oct 10): "There is no lt. why do you keep asking?" ("LT
   actions" is a heading in her Actions tab.)
@@ -154,7 +152,7 @@ read it before writing or auditing words people see.
 Also Ken's in Wander (the charter: global file):
 - Anything that would change Larisa's Guide being the master.
 - What Larisa, Andy and Julie are told, and when.
-- Any new kind of the travelers' personal data (location, photos, documents). Raise it in one line before building.
+- Any new kind of the travelers' personal data (location, photos, documents).
 
 Ken (Oct 13): "Focus on what matters to users in Japan. Wander must be honest, no bugs, usable with no training and no
 manual. What it says about Japan to andy and Julie while in California is not important." (Claude) Home edge cases never hold a deploy.
@@ -165,7 +163,7 @@ me."
 
 ## 8. Docs
 
-- SPEC.md and CHANGELOG.md are brought current every batch: rules/deploy-and-tests.md, "Docs, every batch".
+- SPEC.md and CHANGELOG.md, every batch: rules/deploy-and-tests.md, "Docs, every batch".
 - Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now for Wander's
   own data only: each UI change has a Scout tool (definition, executeTool case, prompt rule), and the reverse.
   Ken (Oct 13), on Scout arranging the phrase card in words: "Good job ensuring scout can reorder like a user. that is
