@@ -106,6 +106,37 @@ export function goesToJapan(data: TripGuideData | null | undefined, me: string |
   return ownCitiesOf(data, me, data.trip.cities).some((c) => /japan/i.test(c.country || ""));
 }
 
+/**
+ * This person's own trip, for the headings that named the whole trip (Batch 162, Dec 9 2026; Ken, Dec 8: "only countries
+ * the person visits", carried from the invitation to Home, People, the story and Budget's money choices).
+ * `countries`: theirs, in the order they reach them, only when the trip has a country they never reach; else null, and
+ * the heading keeps the trip's name (Ken and Larisa read all three).
+ * `dates`: their own first and last day, only when they differ from the trip's (the rule Home's calendar uses).
+ * Null on her Guide's trip (Japan), when this phone holds no copy of the trip, and when their days aren't known: the
+ * caller keeps the trip's name and dates.
+ */
+export function ownTrip(data: TripGuideData | null | undefined, me: string | null | undefined): { countries: string[] | null; dates: { from: string; to: string } | null } | null {
+  const own = data?.status?.mine;
+  const days = data ? data.days.map((d) => ({ date: ymd(d.date), cityId: d.cityId })).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const list = data ? ownCityDays(data, me, days) : null;
+  if (!data || !list || !own?.from || !own?.to || !days.length) return null;
+  const countryOf = new Map(data.trip.cities.map((c) => [c.id, (c.country || "").trim()] as const));
+  const inOrder = (ids: (string | null | undefined)[]) => {
+    const out: string[] = [];
+    for (const id of ids) { const c = id ? countryOf.get(id) : ""; if (c && !out.includes(c)) out.push(c); }
+    return out;
+  };
+  const mine = inOrder(list.map((x) => x.cityId));
+  const all = inOrder(days.map((d) => d.cityId));
+  const first = days[0].date, last = days[days.length - 1].date;
+  const from = own.from >= first && own.from <= last ? own.from : first;
+  const to = own.to >= from && own.to <= last ? own.to : last;
+  return {
+    countries: mine.length > 0 && all.some((c) => !mine.includes(c)) ? mine : null,
+    dates: from !== first || to !== last ? { from, to } : null,
+  };
+}
+
 /** This person's city on a date, as the trip's city row; null on her Guide's trip (Japan) or when nothing is known, and
  *  the caller keeps its old answer */
 export function cityRowFor(data: TripGuideData | null | undefined, me: string | null | undefined, date: string): TripGuideData["trip"]["cities"][number] | null {

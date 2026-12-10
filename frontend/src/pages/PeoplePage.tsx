@@ -14,6 +14,9 @@ import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
 import InviteSheet from "../components/InviteSheet";
 import { namesInWords } from "../lib/papers";
+import { useAuth } from "../contexts/AuthContext";
+import { savedGuideData } from "../lib/guideData";
+import { ownTrip } from "../lib/cityFor";
 
 interface Person {
   travelerId: string;
@@ -36,9 +39,21 @@ function statusLine(p: Person) {
   if (p.status === "link") return "Has opened Wander · Face ID not set up yet";
   return "Invited · hasn't opened their link yet";
 }
+/** Under a name, for someone who doesn't plan the trip: only what is theirs to know (the walk of Batch 162: "Has opened
+ *  Wander · Face ID not set up yet" under each name was the planners' view of invites, and told a new person nothing they could
+ *  use). Who plans the trip, who isn't in Wander yet, and their own Face ID. */
+function travelerLine(p: Person): string {
+  if (p.label) return p.label;
+  const said: string[] = [];
+  if (p.role === "planner") said.push("Plans the trip");
+  if (p.isMe) said.push(p.status === "face-id" ? (p.faceIdPhones > 1 ? `You use Face ID on ${p.faceIdPhones} phones` : "You use Face ID") : "Face ID isn't set up yet");
+  else if (p.status === "not-yet") said.push("Hasn't opened Wander yet");
+  return said.join(" · ");
+}
 
 export default function PeoplePage() {
   const navigate = useNavigate();
+  const myName = useAuth().user?.displayName ?? null;
   const [tripId, setTripId] = useState<string | null>(null);
   const [tripName, setTripName] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -203,7 +218,9 @@ export default function PeoplePage() {
                 No signal — showing what this phone saved {new Date(savedAt).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}. Letting someone in needs signal.
               </p>
             )}
-            <p className="text-sm text-[#6b5d4a] mb-3">{tripName}</p>
+            {/* (the reader's own trip, as Home's heading names it: "Vietnam and Cambodia" for someone home before Japan;
+                Batch 162. The links a planner makes still name each person's own, below) */}
+            <p className="text-sm text-[#6b5d4a] mb-3">{(() => { const own = tripId ? ownTrip(savedGuideData(tripId), myName)?.countries : null; return own ? namesInWords(own) : tripName; })()}</p>
 
             {/* Add someone — into Wander and onto a trip */}
             {canSend && (
@@ -293,9 +310,16 @@ export default function PeoplePage() {
                       <p className="text-[15px] text-[#3a3128]">
                         {p.name}{p.isMe && <span className="text-[#6b5d4a]"> (you)</span>}
                       </p>
-                      <p className="text-xs text-[#6b5d4a] mt-0.5">
-                        {p.label || `${p.role === "planner" ? "Plans the trip · " : ""}${statusLine(p)}`}
-                      </p>
+                      {canSend ? (
+                        <p className="text-xs text-[#6b5d4a] mt-0.5">
+                          {p.label || `${p.role === "planner" ? "Plans the trip · " : ""}${statusLine(p)}`}
+                        </p>
+                      ) : travelerLine(p) ? (
+                        <p className="text-xs text-[#6b5d4a] mt-0.5">{travelerLine(p)}</p>
+                      ) : null}
+                      {!canSend && p.isMe && !p.label && p.status !== "face-id" && (
+                        <button data-face-id-in-settings onClick={() => navigate("/settings")} className="min-h-[44px] text-sm text-[#514636] underline">Set it up in Settings ›</button>
+                      )}
                     </div>
                     {canSend && (
                       <button
@@ -324,12 +348,18 @@ export default function PeoplePage() {
                 </li>
               ))}
             </ul>
+            {/* (for a planner, the same names as people still to invite: Ken's list showed eight of the ten and no word
+                of the other two unless he opened "+ Add someone". The walk of Batch 162) */}
+            {canSend && notInvited.length > 0 && (
+              <p data-no-invite-yet className="mt-3 px-1 text-sm text-[#514636]">{namesInWords(notInvited)} {notInvited.length === 1 ? "is" : "are"} on the trip, with no invite yet.</p>
+            )}
             {!canSend && alsoOnTrip.length > 0 && (
               <p data-also-on-trip className="mt-3 px-1 text-sm text-[#514636]">{namesInWords(alsoOnTrip)} {alsoOnTrip.length === 1 ? "is" : "are"} on the trip too.</p>
             )}
             <p className="text-xs text-[#6b5d4a] mt-5 leading-relaxed">
-              An invite signs its person in on their phone. Once they set up Face ID, it stops working, so an old
-              message can't be used by anyone else. {canSend ? "Make a new one any time someone gets a new phone." : "Ken or Larisa can send you a new link any time."}
+              {canSend
+                ? "An invite signs its person in on their phone. Once they set up Face ID, it stops working, so an old message can't be used by anyone else. Make a new one any time someone gets a new phone."
+                : "New phone? Ken or Larisa can send you a link for it."}
             </p>
           </>
         )}

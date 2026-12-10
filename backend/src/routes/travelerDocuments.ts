@@ -180,6 +180,7 @@ router.post("/", async (req: AuthRequest, res) => {
     entityName: `${type}${label ? ` (${label})` : ""}`,
     description: `${req.user!.displayName} added a ${type.replace("_", " ")} document`,
     newState: doc,
+    quiet: doc.isPrivate,
   });
 
   res.status(201).json(doc);
@@ -218,6 +219,7 @@ router.patch("/:id", async (req: AuthRequest, res) => {
     description: `${req.user!.displayName} updated a ${updated.type.replace("_", " ")} document`,
     previousState: doc,
     newState: updated,
+    quiet: doc.isPrivate || updated.isPrivate,
   });
 
   res.json(updated);
@@ -247,6 +249,7 @@ router.delete("/:id", async (req: AuthRequest, res) => {
     entityName: `${doc.type}${doc.label ? ` (${doc.label})` : ""}`,
     description: `${req.user!.displayName} deleted a ${doc.type.replace("_", " ")} document`,
     previousState: doc,
+    quiet: doc.isPrivate,
   });
 
   res.json({ deleted: true });

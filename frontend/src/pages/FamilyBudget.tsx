@@ -15,6 +15,8 @@ import { moneyOnDay, padClear, padFold, padNewMoney, padPaid, padStart, padText 
 import PayNextBadge, { familyColor, SHARED_BLUE, CHECK_RED } from "../components/PayNextBadge";
 import MoneyPad, { Grabber, Segments, type Pad, type PadRow } from "../components/MoneyPad";
 import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
+import { savedGuideData } from "../lib/guideData";
+import { ownTrip } from "../lib/cityFor";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
@@ -26,6 +28,18 @@ const openTripId = () => { try { return localStorage.getItem("wander:last-trip-i
 const stillOpen = (tripId: string) => (openTripId() || tripId) === tripId;
 /** The name this phone keeps, as plain words ("Ken"), for before the sign-in has answered */
 const storedName = () => { try { return localStorage.getItem("wander_user") || ""; } catch { return ""; } };
+/**
+ * The moneys this person meets: those of their own days (Batch 162, Dec 9 2026; Ken, Dec 8: "only countries the person
+ * visits"). A family home before Japan is offered no "Japan" and shown no yen. `narrowed` is false, and the moneys are the
+ * trip's, when their days aren't known, are the whole trip, or hold no money at all.
+ */
+type OwnMoney = { monies: Foreign[]; narrowed: boolean };
+function ownMoney(tripId: string, me: string, f: FamilyLedger): OwnMoney {
+  const met = (days: FamilyLedger["days"]) => [...new Set(days.map((x) => x.money).filter((m): m is Foreign => !!m))];
+  const own = ownTrip(savedGuideData(tripId), me)?.dates;
+  const mine = own ? met(f.days.filter((d) => d.date >= own.from && d.date <= own.to)) : [];
+  return mine.length ? { monies: mine, narrowed: true } : { monies: met(f.days), narrowed: false };
+}
 /** All four monies, in the order the trip meets them, dollars last */
 const FOUR: Currency[] = ["VND", "KHR", "JPY", "USD"];
 /** The three that aren't dollars, and each one's country as the entry sheet's chips name it (as Convert's do) */
@@ -125,7 +139,10 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const whyNoNext = fromLine ?? (f.here.length === 1 ? `Only ${f.here[0]}'s family is on the trip now, so no one pays next.` : null);
   // The example for Scout follows the day's money, from the same value the entry sheet's first row uses (Nov 29 2026):
   // dong (or before the trip), dollars in Cambodia where they're used most, yen in Japan
-  const hintMoney: Foreign = moneyOnDay(f.days, f.today, f.today, new Date().getHours()) ?? [...f.days.map((x) => x.money).filter((m): m is Foreign => !!m), ...THREE][0];
+  // (…and only a money of this person's own days: no yen for someone home before Japan; Batch 162)
+  const own = ownMoney(tripId, me, f);
+  const dayMoney = moneyOnDay(f.days, f.today, f.today, new Date().getHours());
+  const hintMoney: Foreign = (dayMoney && own.monies.includes(dayMoney) ? dayMoney : null) ?? [...own.monies, ...THREE][0];
   const hintPaid = hintMoney === "KHR" ? "$20" : hintMoney === "JPY" ? "4,000 yen" : "400,000 dong";
   // Every entry by its day, newest day first; on one day, the last kept first
   const byDay = [...f.items].sort((a, b) => (b.dayDate || "").localeCompare(a.dayDate || "") || b.createdAt.localeCompare(a.createdAt));
@@ -253,9 +270,9 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
           <button type="button" onClick={() => setHistory(true)} className="min-h-[44px] min-w-[44px] px-1 text-[13px] text-[#6b5d4a] underline underline-offset-2">Log</button>
         </div>
       </main>
-      {sheet && <EntrySheet key={sheet.id || "new"} tripId={tripId} f={f} item={sheet.id ? f.items.find((x) => x.id === sheet.id) || null : null}
+      {sheet && <EntrySheet key={sheet.id || "new"} tripId={tripId} f={f} own={own} item={sheet.id ? f.items.find((x) => x.id === sheet.id) || null : null}
         onClose={(said, removedId) => { setSheet(null); if (said) setKept({ said, ...(removedId ? { putBack: removedId } : {}) }); }} />}
-      {popupItem && <MoneyPopup f={f} x={popupItem} onClose={() => setPopup(null)} />}
+      {popupItem && <MoneyPopup f={f} own={own} x={popupItem} onClose={() => setPopup(null)} />}
       {history && <HistorySheet tripId={tripId} zone={f.zone} zoneWords={ZONE_WORDS[f.zone]} onClose={() => setHistory(false)} />}
       {viewing && <ReceiptView tripId={tripId} id={viewing} onClose={() => setViewing(null)} />}
     </Frame>
@@ -264,14 +281,14 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
 
 /** A tap on an amount: what it is in dollars at the rate it was kept with, about what in the trip's other money, and
  *  each family's part (spec §6) */
-function MoneyPopup({ f, x, onClose }: { f: FamilyLedger; x: FamilyItem; onClose: () => void }) {
+function MoneyPopup({ f, own, x, onClose }: { f: FamilyLedger; own: OwnMoney; x: FamilyItem; onClose: () => void }) {
   const c = x.currency as Currency;
   // (the rate printed is the row's own kept rate, the way the rate line prints any rate)
   const rate = c === "USD" || !x.rate ? ""
     : x.rateDate ? ` (${rateWords(c, { ...f.rates, [c]: { rate: x.rate, asOf: x.rateDate, approx: false } })})`
     : ` (${perDollarWords(c, x.rate)}, the rate when it was kept)`;
-  // its dollars in each of the trip's other monies, never back into the one it was paid in
-  const others = [...new Set(f.days.map((d) => d.money).filter((m): m is Foreign => !!m && m !== c))];
+  // its dollars in each of the other monies this person meets (`ownMoney`), never back into the one it was paid in
+  const others = own.monies.filter((m) => m !== c);
   const about = x.usd === null ? [] : others.flatMap((m) => { const n = convert(x.usd!, "USD", m, f.rates); return n === null ? [] : [money(n, m)]; });
   const parts = Object.entries(x.shares).filter(([, v]) => v > 0);
   return (
@@ -296,7 +313,7 @@ function MoneyPopup({ f, x, onClose }: { f: FamilyLedger; x: FamilyItem; onClose
 
 /** A new entry, or one kept already: who paid, how much in which money, what for, who it's for, which day — and, for
  *  one kept already, Remove (spec §5) */
-function EntrySheet({ tripId, f, item, onClose }: { tripId: string; f: FamilyLedger; item: FamilyItem | null; onClose: (said?: string, removedId?: string) => void }) {
+function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: FamilyLedger; own: OwnMoney; item: FamilyItem | null; onClose: (said?: string, removedId?: string) => void }) {
   const [paidBy, setPaidBy] = useState<string | null>(item ? item.party : f.mine);
   const startDay = item?.dayDate || f.today;
 
@@ -305,10 +322,13 @@ function EntrySheet({ tripId, f, item, onClose }: { tripId: string; f: FamilyLed
   const moneyOn = (d: string) => moneyOnDay(f.days, d, f.today, new Date().getHours());
   const openingOn = (d: string): Currency => { const m = moneyOn(d); return m && m !== "KHR" ? m : "USD"; };
   const openingRow = (d: string): PadRow => (openingOn(d) === "USD" ? "usd" : "local");
-  // The trip's moneys that aren't dollars, in the order it meets them (any it never meets, after): the chips' order
-  const tripMonies: Foreign[] = [...new Set([...f.days.map((x) => x.money).filter((m): m is Foreign => !!m), ...THREE])];
-  // The first row's money on a day: the day's, else the trip's first
-  const firstRowOn = (d: string): Foreign => moneyOn(d) ?? tripMonies[0];
+  // The trip's moneys that aren't dollars, in the order it meets them (any it never meets, after): the chips' order.
+  // For someone whose own days are part of the trip, only the moneys of those days (`ownMoney`, Batch 162), and the
+  // money a kept entry was paid in, whatever it is
+  const keptIn: Foreign[] = item && item.currency !== "USD" ? [item.currency as Foreign] : [];
+  const tripMonies: Foreign[] = [...new Set([...own.monies, ...(own.narrowed ? keptIn : THREE)])];
+  // The first row's money on a day: the day's when it is one of those, else the first of them
+  const firstRowOn = (d: string): Foreign => { const m = moneyOn(d); return m && tripMonies.includes(m) ? m : tripMonies[0]; };
 
   // How much, on Convert's own pad (components/MoneyPad.tsx; Ken, Nov 24: "expenses should use the same input panel to
   // breed familiarity"). The first row: a money that isn't dollars (a kept entry's own, else the day's); the second,

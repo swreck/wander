@@ -3225,7 +3225,11 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A name already in Wander asks "Is this for Julie's new phone?" before any link is made. **New phone? New link** makes a
   fresh one. A person's link stops working once they've set up Face ID.
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
-- People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites.
+- People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites
+  for Ken and Larisa, with a line naming anyone on the trip who has no invite yet ("Andy and Julie are on the trip,
+  with no invite yet."). Everyone else reads only what is theirs to know (Batch 162, Dec 9 2026): "Plans the trip"
+  under Ken and Larisa, "Hasn't opened Wander yet" under anyone not in Wander, their own Face ID on their own row with
+  "Set it up in Settings" when it isn't, and "New phone? Ken or Larisa can send you a link for it." under the list.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
 - **People the plan names who have no account and no link yet** (a plan trip; Batch 159, Dec 8 2026). A planner sees
   them as names to add. Everyone else reads one sentence under the list: "Darryl and Xian are on the trip too." (one
@@ -3248,11 +3252,15 @@ A person's name comes from their account, so a renamed person is known by the ne
 setting never replaces the others.
 
 **A reviewer account** (Dec 2 2026). Ken: "Please keep instinct out of the way, but do not hide its existence." An
-account that checks Wander for Ken can be on a trip without being one of its people. People shows it last, after anyone
-still invited, with "Ken's AI reviewer" where a person's sign-in status would be. It is in no other list of who is on
+account that checks Wander for Ken can be on a trip without being one of its people. Whoever plans the trip (Ken,
+Larisa) and the account itself see it on People, last, after anyone still invited, with "Ken's AI reviewer" where a
+person's sign-in status would be. Everyone else's People leaves it out, and so do their History, Log and Home's Recent
+activity: its lines and its reactions are for the planners (Batch 162, Dec 9 2026; the plan Ken approved Dec 8: "'Instinct
+/ Ken's AI reviewer' is shown to Ken and Larisa only"; services/logLines.ts). What it does never pops a notice on
+anyone's screen. For whoever plans the trip it is in no other list of who is on
 the trip: the invitation page's "… are already here", who "Tell everyone" goes to (§7.7a), who has or hasn't tapped a
 message, a shared paper's card (§9.6), a maybe's "Seen by" (§8), a notice to a phone. A note written to it alone still
-reaches it. Scout doesn't name it among the people on the trip and says what it is when asked. It may do in Wander
+reaches it. Scout doesn't name it among the people on the trip, and is told what it is only when a planner is asking. It may do in Wander
 what a traveler may. The mark is the membership's role, "reviewer" (backend/src/services/reviewer.ts).
 
 ---
@@ -3444,6 +3452,17 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   13): "They are in now and can't read it unless they are in already!"
 - **One ask per visit**, in order: the leaving card, then Face ID, then the tour. A WanderMint waits while the Face ID
   card or the welcome is up (§26).
+- **A new person is offered the tour on the first visit** (Batch 162, Dec 9 2026). The first visit went to the Face ID
+  card and then to the day's WanderMint, so "Show me around" was met only on a second open the same day. Now the offer
+  follows the setup cards in that visit: at once after "Not now" on Face ID; after "Not now" on the Home Screen card
+  when Face ID was set up; on the Home Screen app's first open when that card was left unanswered. The day's
+  WanderMint waits until the offer has been answered once ("Show me around", "Next time" and "No thanks" each count)
+  and stays away while the tour's steps are up. The wait ends by itself 20 minutes after that phone first held a mint
+  back, so an offer that never comes loses no mint (lib/visitAsks.ts `passVisitAsk`, lib/tourOffer.ts `mintWaits`).
+  An offer Wander was closed on, no button tapped, is still open on that phone for 12 hours: it is back on the next
+  opening, counted once, and the mint waits for it inside the same 20 minutes (`offerLeftOpen`). On a day's first
+  open the mint comes first and an offer that is owed follows it in the same visit (EggCard `passVisitAsk("egg",
+  "tour")`), so someone who opens Wander once a day still meets all three offers.
 
 ### 17.2 Settings
 
@@ -3457,6 +3476,11 @@ others"); Ideas for Wander (members); People; "A short story each day" (on a tri
 History is "What's changed in Wander": what people did in Wander, said in plain words ("You added a maybe — …", "switched
 'Lunch' to …"), including shared notes, Scout's additions and to-dos, with "Bring back" where it applies. A private note
 never appears; a note taken back takes its words out of the history. Home's Recent activity is its short form (§2.1).
+
+**A line about a paper that is its owner's alone** (Batch 162, Dec 9 2026) is shown to its owner and to whoever wrote
+the line, and pops no notice on anyone's screen. Home had shown "Ken added a ticket document for Larisa" to everyone, for
+a ticket only Larisa sees. A paper shared later shows its line to all. What a paper's line saved of the paper (a booking
+reference, a passport's number) never leaves the server (services/logLines.ts `logLinesNotFor`, `withoutPaperStates`).
 
 ### 17.4 Profile: travel documents
 
@@ -3897,6 +3921,15 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   /api/auth/join/:token, POST /api/people/:tripId/link and POST /api/people/:tripId/add return `countries`; empty for her
   Guide's trip or a name the list doesn't have, and then the title is the trip's name, with the trip's dates, "Your
   days:" and the count of cities as before.
+- **Home, People and Budget** (Batch 162, Dec 9 2026). Home's title is the reader's own countries and the dates under
+  it their own days ("Vietnam and Cambodia", "Dec 25, 2026 — Jan 1, 2027"); Ken and Larisa read all three and the
+  trip's dates. People's line under its heading names the same for someone who doesn't plan the trip. Budget's add
+  screen offers the moneys and country chips of the reader's own countries, and keeps any money a payment already
+  uses. The trip menu's row for the trip says what Home's title says, the reader's own countries and days. The story
+  keeps the trip's name and the trip's days: it holds every day lived, whoever was there (lib/cityFor.ts `ownTrip`).
+- **The sign-in screen** names Japan ("Larisa's Japan Guide, on your phone") only on a phone whose last open trip was
+  her Guide's. A phone that keeps no trip yet, which is every new person's first open of the Home Screen app, reads
+  "The plan, on your phone" (lib/planTrip.ts `phoneHasOpenedATrip`).
 
 ## 23. Convert
 
@@ -4377,7 +4410,8 @@ and recorded nothing: nobody saw one.
   Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
   Scout's panel, a group message, the Face ID card or the welcome stands in its place (Batch 156: it had covered "Set up
   Face ID" on a new person's first visit). On a phone that already holds the day's mint it wins over the other
-  once-a-visit offers.
+  once-a-visit offers. A new person's first mint waits for the tour's offer (§17.1, Batch 162), and a mint is recorded
+  as shown only once it is on screen with nothing over it.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
 - **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
   each day” in Settings." for 3.5 seconds, then leaves (Batch 156: it had closed without a word). Settings → "A WanderMint each day" brings them back (§17.2).

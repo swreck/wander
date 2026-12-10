@@ -22,7 +22,7 @@ const stepsFor = (mine: boolean, plan = false) => {
     { tab: "Home", text: plan ? "Home opens on what matters now. Before the trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan." : "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
     // (Today, Oct 16 2026, where Maybes was — Ken: "Replace 'maybes' with 'full itinerary for today'"; Maybes is on Home)
     // (Next left the bar on Dec 4 2026: its step went, and Today's says where it is now — Ken, Dec 3)
-    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day. During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there. Maybes, the group's "maybe we should…" list, is on Home.` },
+    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day.${plan ? " Before the trip, it opens your first day." : ""} During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there. Maybes, the group's "maybe we should…" list, is on Home.` },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
     // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
     { tab: "Scout", text: plan ? "Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip." : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip.` },
@@ -31,7 +31,7 @@ const stepsFor = (mine: boolean, plan = false) => {
     // (Convert, between Budget and Phrases: shown only when its button is on the screen)
     { tab: "Convert", optional: true, text: "Type a price to see it in dollars, or dollars to see it in the local money. Each banknote is drawn in its own color with what it's worth." },
     // (the small 日 at the bar's end, Oct 13 — only on a trip that has phrases: shown only when it's on the screen)
-    { tab: "Phrases", optional: true, text: plan ? "Phrases for the shop counter, the restaurant and the taxi, in the language of the country you're in, with how to say each one. Scout adds any you ask it for." : "Japanese phrases for the shop counter, the restaurant and the taxi, with how to say each one. Scout adds any you ask it for." },
+    { tab: "Phrases", optional: true, text: plan ? "Everyday phrases for the shop counter and the restaurant, in the language of the country you're in, with how to say them. Scout adds any you ask it for." : "Japanese phrases for the shop counter, the restaurant and the taxi, with how to say each one. Scout adds any you ask it for." },
   ];
 };
 

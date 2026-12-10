@@ -83,7 +83,7 @@ export interface GuideContextParts {
 /** The reader's note that a picture in her tab labels a plan's day with another date (importSnapshot.ts) */
 const OLD_PICTURE = / A picture in her .*? labels Day \d+ .*? — a different date; worth checking with Larisa\./;
 
-export async function buildGuideContextParts(tripId: string, opts: { phoneZone?: string; now?: Date } = {}): Promise<GuideContextParts> {
+export async function buildGuideContextParts(tripId: string, opts: { phoneZone?: string; now?: Date; askerPlans?: boolean } = {}): Promise<GuideContextParts> {
   let swapWords: string[] = [];
   const [trip, snapshot, items, stays, days, ideas, allNotes] = await Promise.all([
     prisma.trip.findUnique({ where: { id: tripId }, select: { name: true, startDate: true, endDate: true, timeZone: true } }),
@@ -154,8 +154,9 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { displayName: true } } }, orderBy: [{ joinedAt: "asc" }, { id: "asc" }] }),
     prisma.tripInvite.findMany({ where: { tripId, claimedAt: null }, select: { expectedName: true }, orderBy: { id: "asc" } }),
   ]);
-  // (a reviewer account, Dec 2 2026, Ken: "Please keep instinct out of the way, but do not hide its existence": it is
-  // not in the list of people, and Scout is told what it is in a sentence that is there only when such an account is)
+  // (a reviewer account is not in the list of people. Batch 162, Dec 9 2026: People shows it to whoever plans the trip
+  // and to no one else, so Scout is told what it is only when the asker plans the trip, in the part written for the
+  // asker; the part kept for everyone never names it)
   const memberNames = members.filter((m) => !isReviewer(m)).map((m) => m.traveler.displayName);
   const reviewerNames = members.filter(isReviewer).map((m) => m.traveler.displayName);
   const joinedNames = members.map((m) => m.traveler.displayName);
@@ -168,9 +169,9 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       ? planListHere
         ? `The plan's own list of who is on this trip, by family, is in Wander: money_so_far gives it (its "families"). It can be longer than who has joined Wander. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, answer from the plan's list by family; who has joined Wander is said only when they ask that.`
         : `The plan is for more people than have joined Wander, and Wander does not hold the full list yet. "For" says who a thing in the plan applies to; "For Everyone" means everyone traveling that day. Asked who is on the trip, name who has joined Wander and say the plan's full list is not in Wander yet.`
-      : "The Guide's traveling group may be smaller — say so when it matters."}${reviewerNames.length
-      ? ` The People screen also lists ${reviewerNames.join(", ")}, last, as "${REVIEWER_LABEL}": an account that checks Wander for Ken, not a traveler. Never name it among the people on the trip. Asked who or what ${reviewerNames.join(" or ")} is, say that plainly.`
-      : ""}`,
+      : "The Guide's traveling group may be smaller — say so when it matters."}`,
+    worked("Who is on this trip in Wander (the People screen)", []));
+  if (opts.askerPlans && reviewerNames.length) say(live, `The People screen also lists ${reviewerNames.join(", ")}, last, as "${REVIEWER_LABEL}": an account that checks Wander for Ken, not a traveler. Only the people who plan this trip are shown it. Never name it among the people on the trip. Asked who or what ${reviewerNames.join(" or ")} is, say that plainly.`,
     worked("Who is on this trip in Wander (the People screen)", []));
 
   // A hotel's line: her hotel cell, and the check-in and check-out lines for that hotel (her rows, her

@@ -9,6 +9,7 @@ import { Router } from "express";
 import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
+import { logLinesNotFor } from "../services/logLines.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -31,8 +32,10 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
   const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
 
   // Get recent changes
+  // (the same lines History shows this person: services/logLines.ts)
+  const held = await logLinesNotFor(tripId, req.user);
   const changes = await prisma.changeLog.findMany({
-    where: { tripId },
+    where: { tripId, ...held },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {
@@ -88,7 +91,10 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
     });
   }
 
+  // (a reviewer account's reaction is for whoever is shown its lines, as above)
+  const notTheirs = new Set(held.userDisplayName?.notIn ?? []);
   for (const r of reactions) {
+    if (notTheirs.has(r.traveler.displayName)) continue;
     feed.push({
       id: r.id,
       type: "reaction",

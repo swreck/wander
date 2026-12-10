@@ -807,23 +807,35 @@ describe("F2 the people line says the plan has more people than Wander", () => {
     }
     expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).toBe(stable);
   });
-  // (Dec 2 2026, Ken: "Please keep instinct out of the way, but do not hide its existence")
-  it("a reviewer account is not in the list of people; one sentence says what it is; without it, not a byte moves", async () => {
+  // (Dec 2 2026, Ken: "Please keep instinct out of the way, but do not hide its existence". Batch 162, Dec 9 2026, the
+  // learning walk's plan, item 5: it "is shown to Ken and Larisa only", so Scout is told of it only when the asker plans
+  // the trip, in the part written for the asker. Until then one sentence in the part kept for everyone named it.)
+  it("a reviewer account is not in the list of people; the part kept for everyone never names it; the asker's part says what it is only when the asker plans the trip", async () => {
+    const SENTENCE = `The People screen also lists Rvscout, last, as "Ken's AI reviewer": an account that checks Wander for Ken, not a traveler. Only the people who plan this trip are shown it. Never name it among the people on the trip. Asked who or what Rvscout is, say that plainly.`;
     const bot = await prisma.traveler.create({ data: { displayName: "Rvscout" } });
     try {
       await prisma.tripMember.create({ data: { tripId: plan.tripId, travelerId: bot.id, role: "reviewer" } });
-      const withBot = (await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable;
-      const line = withBot.match(/^PEOPLE ON THIS TRIP IN WANDER.*$/m)![0];
-      expect(line).toContain(`: ${NAMES.a}, ${NAMES.b}. The plan is for more people`);
-      expect(line.endsWith(` The People screen also lists Rvscout, last, as "Ken's AI reviewer": an account that checks Wander for Ken, not a traveler. Never name it among the people on the trip. Asked who or what Rvscout is, say that plainly.`)).toBe(true);
-      expect(line.match(/Rvscout/g)).toHaveLength(2);
-      const cut = (s: string) => s.replace(/^PEOPLE ON THIS TRIP IN WANDER.*$/m, "");
-      expect(cut(withBot)).toBe(cut(stable));
+      const forPlanner = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW, askerPlans: true });
+      const forOther = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW });
+      // (the part kept for everyone: not a byte moves, whoever asks)
+      expect(forPlanner.stable).toBe(stable);
+      expect(forOther.stable).toBe(stable);
+      expect(stable.match(/^PEOPLE ON THIS TRIP IN WANDER.*$/m)![0]).toContain(`: ${NAMES.a}, ${NAMES.b}. The plan is for more people`);
+      // (someone who doesn't plan the trip: Scout is told nothing of it)
+      expect(forOther.live).toBe(live);
+      expect(forOther.stable + forOther.live).not.toContain("Rvscout");
+      // (someone who plans it: the one sentence, once, and nothing else moves)
+      expect(forPlanner.live).toContain(SENTENCE);
+      expect((forPlanner.stable + forPlanner.live).match(/Rvscout/g)).toHaveLength(2);
+      expect(forPlanner.live.split("\n").filter((l) => !l.includes("Rvscout")).join("\n")).toBe(live);
     } finally {
       await prisma.tripMember.deleteMany({ where: { travelerId: bot.id } });
       await prisma.traveler.delete({ where: { id: bot.id } });
     }
-    expect((await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable).toBe(stable);
+    // (no such account on the trip: a planner's asking adds nothing)
+    const after = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW, askerPlans: true });
+    expect(after.stable).toBe(stable);
+    expect(after.live).toBe(live);
   });
   // (Dec 1 2026: Scout told a traveler "no line brings you back to the hotel"; the word came from Wander's own headings)
   it("the plan trip's text never calls a thing in the plan a 'line'", () => {

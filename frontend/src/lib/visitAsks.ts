@@ -8,22 +8,41 @@
  */
 const KEY = "wander:visit-ask";
 const VISIT = 20 * 60_000;
-let taken: { name: string; at: number } | null = null;
+type Held = { name: string; at: number; then?: string };
+let taken: Held | null = null;
 let leavingSettled = false;
 const waiting = new Set<() => void>();
 
-/** Who has this visit's ask ("leaving" | "tour"), if anyone */
-export function visitAsk(now = Date.now()): string | null {
+function held(now: number): Held | null {
   let t = taken;
   try { const s = localStorage.getItem(KEY); if (s) t = JSON.parse(s); } catch { /* private window: this page's memory */ }
-  return t && now - t.at < VISIT ? t.name : null;
+  return t && now - t.at < VISIT ? t : null;
 }
-/** Take this visit's ask; false when something else already has it */
+/** Who has this visit's ask ("leaving" | "tour"), if anyone */
+export function visitAsk(now = Date.now()): string | null {
+  return held(now)?.name ?? null;
+}
+/** Take this visit's ask; false when something else already has it (and hasn't passed it on to this one) */
 export function takeVisitAsk(name: string, now = Date.now()): boolean {
-  const holder = visitAsk(now);
-  if (holder && holder !== name) return false;
+  const h = held(now);
+  if (h && h.name !== name && h.then !== name) return false;
   taken = { name, at: now };
   try { localStorage.setItem(KEY, JSON.stringify(taken)); } catch { /* private window: this page's memory */ }
+  return true;
+}
+/**
+ * A card that has finished hands the rest of this visit to one other ask (Batch 162, Dec 9 2026: a new person's first
+ * visit went to "Set up Face ID", so the tour's offer waited for a second open, and one of two walkers never met it on
+ * arrival). Only `to` may take it; every other ask still finds the visit taken. Nothing happens unless `from` holds the
+ * visit now.
+ */
+export const VISIT_ASK_PASSED = "wander:visit-ask-passed";
+export function passVisitAsk(from: string, to: string, now = Date.now()): boolean {
+  const h = held(now);
+  if (!h || h.name !== from) return false;
+  taken = { name: h.name, at: h.at, then: to };
+  try { localStorage.setItem(KEY, JSON.stringify(taken)); } catch { /* private window: this page's memory */ }
+  try { window.dispatchEvent(new Event(VISIT_ASK_PASSED)); } catch { /* no window */ }
   return true;
 }
 /** The leaving card has decided for this visit (shown or not) */

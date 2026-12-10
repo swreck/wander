@@ -2128,7 +2128,9 @@ export async function executeTool(
     }
 
     case "get_change_log": {
-      const where: any = { tripId: input.tripId };
+      // (the lines History shows the asker, no others: services/logLines.ts)
+      const { logLinesNotFor } = await import("../services/logLines.js");
+      const where: any = { tripId: input.tripId, ...(await logLinesNotFor(input.tripId, user)) };
       if (input.search) {
         where.OR = [
           { description: { contains: input.search, mode: "insensitive" } },
@@ -2898,6 +2900,7 @@ export async function executeTool(
         entityName: `${input.type}${input.label ? ` (${input.label})` : ""}`,
         description: `${user.displayName} added a ${(input.type || "travel").replace("_", " ")} document for ${targetName}`,
         newState: doc,
+        quiet: doc.isPrivate,
       });
 
       return {
@@ -2954,6 +2957,7 @@ export async function executeTool(
             entityName: `${entry.type}${entry.label ? ` (${entry.label})` : ""}`,
             description: `${user.displayName} added a ${(entry.type || "travel").replace("_", " ")} document for ${targetName}`,
             newState: doc,
+            quiet: doc.isPrivate,
           });
 
           results.push({ traveler: targetName, type: entry.type, label: entry.label, saved: true, ...(doc.isPrivate && entry.isPrivate === undefined ? { whoSees: `Only ${targetName} sees it. Say so.` } : {}) });
@@ -5548,7 +5552,10 @@ router.post("/", async (req: AuthRequest, res) => {
       try {
         const { buildGuideContextParts } = await import("../services/guide/scoutContext.js");
         const phoneNow = typeof clientTime?.iso === "string" && !isNaN(Date.parse(clientTime.iso)) ? new Date(clientTime.iso) : new Date();
-        const parts = await buildGuideContextParts(tripId, { phoneZone: typeof clientTime?.timeZone === "string" ? clientTime.timeZone : undefined, now: phoneNow });
+        // (a reviewer account is said only to whoever plans the trip: People shows it to no one else, Batch 162)
+        const { getUserRole: roleOn } = await import("../middleware/role.js");
+        const askerPlans = req.user?.travelerId ? (await roleOn(req.user.travelerId, tripId).catch(() => null)) === "planner" : false;
+        const parts = await buildGuideContextParts(tripId, { phoneZone: typeof clientTime?.timeZone === "string" ? clientTime.timeZone : undefined, now: phoneNow, askerPlans });
         guideContext = parts.stable;
         guideLines = parts.stableLines.filter((l) => l.text.trim());
         liveLines = parts.liveLines.filter((l) => l.text.trim());

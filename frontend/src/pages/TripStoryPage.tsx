@@ -171,6 +171,8 @@ export default function TripStoryPage() {
       <header className="relative bg-[#3a3128] text-white px-5 pb-8 text-center" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
         <button type="button" onClick={back} className="absolute left-3 min-h-[44px] px-2 text-white/75 text-sm" style={{ top: "calc(env(safe-area-inset-top, 0px) + 4px)" }}>‹ Back</button>
         <p className="text-[12px] uppercase tracking-[.16em] text-white/60 mt-9">{story.over ? "The story of the trip" : "The story so far"}</p>
+        {/* (the trip's own name, for everyone: the story holds every day lived, the days before the reader joined and
+            after they left too, so their own countries over it would be a wrong heading. Batch 162's walk) */}
         <h1 className="text-[28px] font-light mt-1 leading-tight">{data.trip.name}</h1>
         {story.first && story.last && <p className="text-sm text-white/65 mt-1">{shortDay(story.first)} – {shortDay(story.last)}</p>}
         {/* (tourist73: "with yours" was wrong once others' shared notes show, and read "your plan, with yours" to Larisa) */}

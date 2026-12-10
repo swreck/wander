@@ -19,7 +19,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { takeVisitAsk } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
+import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
 import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, type EggCardData } from "../lib/eggs";
 
@@ -30,7 +31,8 @@ const STOPPED_WORD_MS = 3500;
 const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"], [data-trip-alert]');
 // (and while a card that asks for something stands in the same place, Face ID's or the welcome's: the mint covered "Set
 // up Face ID" for four seconds. Batch 156, the first ten minutes)
-const covered = () => scoutUp() || !!document.querySelector("[data-visit-ask]");
+// (and while the tour itself is up: Batch 162, the mint follows the tour's offer on a first visit)
+const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"]');
 const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
 export default function EggCard() {
@@ -38,6 +40,7 @@ export default function EggCard() {
   const location = useLocation();
   const [card, setCard] = useState<{ tripId: string; egg: EggCardData; again: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
   const held = useRef(false);
   const heldSaid = useRef(false);
@@ -45,6 +48,7 @@ export default function EggCard() {
   const touchY = useRef<number | null>(null);
   const blocked = !user || location.pathname === "/login" || location.pathname.startsWith("/join");
   const photo = useCityBandPhoto(card?.egg.cityId ?? null, !!card?.egg.cityId);
+  const me = user?.travelerId ?? null;
 
   // Each time Wander is on the screen: today's first open is told to the server; today's card is shown if it's due
   const look = useCallback(async () => {
@@ -55,7 +59,10 @@ export default function EggCard() {
     flushEggEvents();
     // (from what the phone holds first: a slow or absent signal never costs today's card)
     let egg = cachedCard(tripId, day);
-    if (egg && dueNow(eggDay(tripId, day))) takeVisitAsk("egg");
+    // (a new person's first visit: the tour's offer comes first and the mint follows its answer; this runs again then.
+    // lib/tourOffer, Batch 162. The day's open is still recorded below.)
+    const waits = () => mintWaitsForTour(me);
+    if (egg && dueNow(eggDay(tripId, day)) && !waits()) takeVisitAsk("egg");
     const fresh = navigator.onLine === false ? null : await fetchEggs(tripId, day);
     // The day's first open goes in Ken's record only on a day that has a mint, or when the phone couldn't ask (then it
     // may be the reason none showed). A trip with none (Japan) or a day without one records nothing (Dec 5 2026: the
@@ -69,26 +76,29 @@ export default function EggCard() {
       eggEvent(tripId, day, "failed", null, navigator.onLine === false ? "no signal and no saved copy" : "the server didn't answer");
     }
     const now = eggDay(tripId, day);
-    if (!egg || !dueNow(now)) return;
+    if (!egg || !dueNow(now) || waits()) return;
     takeVisitAsk("egg");
     const again = !!now.shown;
     setTimeout(() => {
       if (document.visibilityState !== "visible") return;
       setLeaving(false);
+      // (set under the tour, which a new person is now on when their first mint is due: hidden from its first frame,
+      // so it isn't drawn over a step or recorded as shown before the tour ends. Batch 162)
+      setHidden(covered());
       setCard((c) => c || { tripId, egg: egg!, again });
     }, SHOW_AFTER_MS);
-  }, [blocked]);
+  }, [blocked, me]);
 
   useEffect(() => {
     look();
     const seen = () => { if (document.visibilityState === "visible") look(); };
     document.addEventListener("visibilitychange", seen);
     window.addEventListener("online", flushEggEvents);
-    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", flushEggEvents); };
+    window.addEventListener(TOUR_CHANGED, seen);
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", flushEggEvents); window.removeEventListener(TOUR_CHANGED, seen); };
   }, [look]);
 
   // Shown: recorded once it's drawn and Scout isn't covering it
-  const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!card) return;
     const t = setInterval(() => setHidden(covered()), 700);
@@ -110,7 +120,10 @@ export default function EggCard() {
   const leave = useCallback(() => {
     if (stopWord.current) clearTimeout(stopWord.current);
     setLeaving(true);
-    setTimeout(() => { setCard(null); setStopped(false); }, 300);
+    // (the mint has had its turn: a tour offer that is owed follows it in this visit. On a day's first open the mint
+    // took the visit and the offer waited for a second open that day, which a once-a-day reader never makes. The walk
+    // of Batch 162. Nothing happens unless the mint holds the visit.)
+    setTimeout(() => { setCard(null); setStopped(false); passVisitAsk("egg", "tour"); }, 300);
   }, []);
   useEffect(() => () => { if (stopWord.current) clearTimeout(stopWord.current); }, []);
   const close = useCallback((kind: "closed" | "faded" | "later" | "stopped" | "more") => {

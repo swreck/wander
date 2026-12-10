@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { isIPhoneSafari, isHomeScreenApp } from "../components/AddToHomeScreen";
 import { namesInWords } from "../lib/papers";
+import { guideData } from "../lib/guideData";
 
 interface TripInfo {
   tripId: string;
@@ -87,9 +88,11 @@ export default function JoinPage() {
   // goes straight to the trip — nothing to read or tap.
   const linkOwner = retiredFor || tripInfo?.expectedName || null;
   const ownLinkHere = !!(user && linkOwner && user.displayName.toLowerCase() === linkOwner.toLowerCase());
+  // (never while "Let's go" is at work: it ends in a full page load of its own, and now waits a moment for the trip's
+  // copy first; Batch 162. Without this, Home would draw and then load again.)
   useEffect(() => {
-    if (ownLinkHere) navigate("/", { replace: true });
-  }, [ownLinkHere, navigate]);
+    if (ownLinkHere && !joining) navigate("/", { replace: true });
+  }, [ownLinkHere, joining, navigate]);
 
   async function handleJoin(name?: string) {
     if (!token) return;
@@ -115,6 +118,13 @@ export default function JoinPage() {
 
       // Use the new loginWithToken to set auth state
       loginWithToken(data.token, data.displayName);
+
+      // A trip built from a plan: this phone takes its copy of the trip before Home draws, two seconds at most, so Home's
+      // first heading and calendar are this person's own (Batch 162: Home drew the whole trip's name and days, then changed
+      // them under a new person's eyes). A slow signal or a failure: Home fetches it, as it always has.
+      try {
+        if (tripInfo?.plan && tripInfo.tripId) await Promise.race([guideData(tripInfo.tripId), new Promise((r) => setTimeout(r, 2000))]);
+      } catch { /* Home fetches it */ }
 
       // A full page load after signing in, so every screen starts fresh as this person —
       // no name, profile or trip left over from whoever was signed in before.
