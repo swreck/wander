@@ -16,7 +16,7 @@ import { whereAmI, hereNow, type Here } from "../lib/whereAmI";
 import { canOfferBuzz, declineBuzz, turnOnBuzz, keepBuzzCurrent } from "../lib/buzz";
 import SelectText from "./SelectText";
 import { noSampleText } from "../lib/samples";
-import { copyWords, reportCopy, watchPresses } from "../lib/copyWords";
+import { copyWords, freshPress, reportCopy, watchPresses } from "../lib/copyWords";
 import { isPlanTrip } from "../lib/planTrip";
 import { keepDayForecast } from "../lib/forecast";
 
@@ -944,12 +944,16 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   useEffect(() => {
     const box = scrollRef.current;
     if (!open || !box) return;
-    return watchPresses(box, "press", {
-      only: (t) => !!t.closest("[data-msg='assistant']"),
+    const answer = (t: Element) => !!t.closest("[data-msg='assistant']");
+    const unwatch = watchPresses(box, "press", {
+      only: answer,
       chosen: () => { const s = window.getSelection(); return s && !s.isCollapsed && s.anchorNode && box.contains(s.anchorNode) ? s.toString().length : 0; },
       draws: () => draws.current,
       typingBox: () => inputRef.current,
     });
+    // (a press chooses the word under the finger with the keyboard up, or with another word already chosen: lib/copyWords)
+    const unfresh = freshPress(box, { only: answer, typingBox: () => inputRef.current });
+    return () => { unwatch(); unfresh(); };
   }, [open]);
   // The answer being read aloud (its first bubble), if any — one at a time; it stops when Scout closes
   const [reading, setReading] = useState<number | null>(null);

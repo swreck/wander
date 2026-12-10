@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 166: a long press on Scout's words chooses the word
+
+Ken (Dec 9): "I still can't select and copy from scouts response." Found on a simulated iPhone on this Mac, with Wander
+running from its Home Screen. Two causes, and bold was neither.
+
+- **With the keyboard up, an iPhone chooses nothing from a long press on words outside the typing box.** Scout opens
+  with the keyboard up, so the first press on an answer always failed. Now, when the finger lifts from a long press,
+  Wander puts the keyboard away and chooses the pressed word itself. A time or an amount is chosen whole: "6:00",
+  "1,200". A tap on the chosen word brings the iPhone's own Copy, and the two handles drag. SPEC §7.5.
+- **A chosen word stopped a press on the line above or below it.** The bold dates sat on those lines. Once a finger
+  has rested a quarter second on other words, Wander lets the older choice go and the iPhone chooses the new word. A
+  finger on the chosen words or on a handle leaves the choice alone, and so do a tap and a scroll. SPEC §7.5.
+- The "scout-copy" report gains two facts: a word Wander chose (its length, never the word), and whether a press let
+  an older choice go.
+
+Checked in the simulator and in the copy walk's new part G (13 checks). A real iPhone has not confirmed it yet.
+
 ## 2026-12-10 (Thursday) — Batch 165: what the fresh walk found
 
 A fresh agent walked Batches 161 to 164 as seven of the travelers on Dec 10. These are its findings in the app, and
