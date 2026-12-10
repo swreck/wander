@@ -3705,6 +3705,15 @@ what differs. Japan's trip reads exactly as it did.
   becomes a stay and all of this goes.
 - **A line of a hand-written day can be for some of the people** (Dec 4 2026): "Travel back to Hanoi" is for the two
   who went; the day's other lines stay for no one in particular.
+- **A line of the plan can carry its own place** (Batch 164, Dec 9 2026). Her line "Collect luggage at hotel" keeps
+  her words; opened, it names the hotel and its street, and its Maps link goes there. Without it the link searched
+  for the word "hotel". What a source says of how a tour was booked ("booked on Viator") is on the line itself,
+  never under it where it is out of sight until the line is opened. A sight named in a timed line of hers carries
+  its place the same way (Dec 10 2026), so the row has a Maps link to it; a line that names no one place ("Lunch at
+  a café or Vietnamese restaurant") has none.
+- **A booked tour with no pick-up time says so** (Dec 10 2026). When her sheet names a tour as booked and gives no
+  pick-up time or place, the day's summary says the plan has none and where to look ("Look in the Viator booking.").
+  Wander never works one out.
 - **A day's summary and its arrow are each person's own** (Dec 9 2026). A summary written about some of the people
   ("Fly from Ho Chi Minh City at 7:00 pm; land in Hanoi at 9:10 pm.", Ken's and Larisa's flight) reaches only them;
   one with no names, or for "Everyone", reaches all. The day's small "A → B" starts from the hotel the reader slept in

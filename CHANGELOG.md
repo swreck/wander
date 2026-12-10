@@ -2,6 +2,30 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-09 (Wednesday) — Batch 164: Larisa's final sheet, Dec 14 to 21 (the plan only, no app code)
+
+Ken (Dec 9): "we are done with plans and are reflected in Larisa's spreadsheet. Please digest carefully and adjust
+Wander for the new data without making any changes to the data." Her sheet was read, never written. The plan lives
+outside this repo; production serves the same build as Batch 163.
+
+- **Dec 16 to 21 carry her lines in her words and order**: a day in Hanoi, the three tours, the eight lines of the
+  morning in Ho Chi Minh City before the flight back, and Dec 21's tour, walk and food tour. Wander's own samples for
+  Dec 17 are gone now that the day is hers. The flight Dec 14's flight replaced is no longer named.
+- **"Booked on Viator" is on the tour's line**, where it had sat under it, out of sight until the line was opened.
+- **"Collect luggage at hotel" names the hotel.** Opened, the line gives the hotel they checked out of that morning and its
+  street, and its Maps link goes there (it had searched for the word "hotel"). SPEC §22.1.
+- **A fresh agent walked Batches 161 to 164 as seven of the travelers** (Dec 10), from a rubric written before it saw
+  a screen: no page errors, no sideways scroll. Two of its findings were the plan's and are fixed, below.
+- **The three sights of the Ho Chi Minh City morning each have a Maps link** (Dec 10). The palace, the museum and the
+  post office lines keep her words; each row's link now goes to that sight. They had none.
+- **A tour day says where its pick-up time is** (Dec 10). Her sheet says only that each tour is booked on Viator. Dec
+  17 and 19 now read "The plan has no pick-up time or place for the tour. Look in the Viator booking."; Dec 18 says
+  the same of the food tour's meeting place. SPEC §22.1.
+- **Found and not yet fixed (code, next batch):** a person whose first flight in the plan starts abroad is told "You
+  leave in 2 days" with that airport's time; a meal at an hour she only suggests reads "booked for"; a WanderMint
+  card fades after 8 seconds whatever its length; a tour line ending "at hotel" with no place of its own still makes
+  a Maps search of the bare word; Home's TODAY header names the night's city on a morning spent in another.
+
 ## 2026-12-09 (Wednesday) — Batch 163: each person their own WanderMint in Hanoi, and three fixes to the card
 
 Part C's first batch (Ken, Dec 7: "I don't really want overlaps between people … mine can be copies … Think of it

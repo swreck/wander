@@ -164,11 +164,7 @@ me."
 ## 8. Docs
 
 - SPEC.md and CHANGELOG.md, every batch: rules/deploy-and-tests.md, "Docs, every batch".
-- Chat parity: "anything that can be done by the visual UI should be able to be done by the agent" (Apr), now for Wander's
-  own data only: each UI change has a Scout tool (definition, executeTool case, prompt rule), and the reverse.
-  Ken (Oct 13), on Scout arranging the phrase card in words: "Good job ensuring scout can reorder like a user. that is
-  big picture thinking. Keep it." Ken (Oct 16), on receipts kept by Scout: "Good disciple ensuring scout can do any
-  function".
+- Chat parity (each UI change has a Scout tool, and the reverse): same file, "Docs, every batch".
 
 ## 9. Cost: working inside Ken's plan (Ken, Dec 2 2026, his message whole)
 
@@ -189,3 +185,5 @@ Record this message word for word in the file where this project keeps my ruling
 Your next reply, in five lines or fewer: what you are doing now, whether anything is running, how far you are from a clean stopping point, and whether it is safe to clear now. Then carry on under these rules."
 
 (Claude) [Overrides global: fresh-agent checks and agent work wait for his yes.]
+Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." (Claude) Each agent
+ask names its size with the model and count. His message whole: rules/deploy-and-tests.md, "Fresh-agent walks".
