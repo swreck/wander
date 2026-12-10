@@ -59,26 +59,62 @@ function phones(text: string): ReactNode[] {
   return out;
 }
 
-/** Inline **bold** and *italic* (a lone asterisk showed on screen as-is), with phone numbers to tap */
+/**
+ * Inline **bold** and *italic* (a lone asterisk showed on screen as-is), with phone numbers to tap.
+ *
+ * Each bold or italic word is a small box of its own (`inline-block`), together with whatever touches it (a bracket,
+ * a comma), and the spaces between the boxes are plain. Ken, Dec 10 2026, on a bold date in an answer: "you hold,
+ * fell the haptic (so something is registering), but the text does not select." The iPhone had chosen the word and
+ * drew nothing. Seen on the simulated phone: an iPhone hides its highlight when it judges the chosen words scrolled
+ * out of view, and for words inside a bare `<strong>` (or any inline wrapper) it judges a spot at the TOP of the
+ * block they sit in, not where the words are. In a long answer that top is above the list's window, so every bold
+ * word low in the answer drew nothing. A word that sits in a box is judged where it is. Never put Scout's words back
+ * inside a bare inline `<strong>`, `<em>` or `<span>`; see renderMarkdown's lines for the same fault on plain words.
+ */
+type Atom = { text?: string; el?: ReactNode; tag?: "strong" | "em"; space?: boolean };
 function inline(content: string): ReactNode[] {
   // (a line's links are numbered from 0 each time it is drawn: numbered on from the last drawing, every link in every
   // answer was taken off the page and put back at each redraw, under a finger held on it; Dec 9 2026)
   phoneKey = 0;
-  const parts: ReactNode[] = [];
+  if (!content.includes("*")) return phones(content);
+  // The line as words and spaces, each word knowing whether it is bold or italic
+  const atoms: Atom[] = [];
+  const words = (text: string, tag?: Atom["tag"]) => {
+    for (const w of text.split(/(\s+)/)) if (w) atoms.push(/^\s/.test(w) ? { text: w, space: true } : { text: w, tag });
+  };
   let remaining = content;
-  let key = 0;
   while (remaining.length > 0) {
     const m = remaining.match(/\*\*(.+?)\*\*|\*([^*\s](?:[^*]*[^*\s])?)\*/);
-    if (m && m.index !== undefined) {
-      if (m.index > 0) parts.push(...phones(remaining.slice(0, m.index)));
-      // (an address inside bold can be tapped too; verify12)
-      parts.push(m[1] !== undefined ? <strong key={key++}>{phones(m[1])}</strong> : <em key={key++}>{phones(m[2])}</em>);
-      remaining = remaining.slice(m.index + m[0].length);
-      continue;
+    if (!m || m.index === undefined) { words(remaining); break; }
+    if (m.index > 0) words(remaining.slice(0, m.index));
+    const tag = m[1] !== undefined ? "strong" : "em";
+    // (an address inside bold can be tapped too; verify12. A link or a phone number is already a box, kept whole)
+    for (const p of phones(m[1] ?? m[2])) {
+      if (typeof p === "string") words(p, tag);
+      else atoms.push({ el: p, tag });
     }
-    parts.push(...phones(remaining));
-    break;
+    remaining = remaining.slice(m.index + m[0].length);
   }
+  // Plain words go on as they always did, whole, so a phone number or a link with spaces in it is still found.
+  // A run of letters with no space in it that has any bold or italic becomes one box.
+  const parts: ReactNode[] = [];
+  let plain = "";
+  let key = 0;
+  for (let i = 0; i < atoms.length;) {
+    if (atoms[i].space) { plain += atoms[i++].text; continue; }
+    let j = i;
+    while (j < atoms.length && !atoms[j].space) j++;
+    const run = atoms.slice(i, j);
+    i = j;
+    if (!run.some((a) => a.tag)) { plain += run.map((a) => a.text).join(""); continue; }
+    if (plain) { parts.push(...phones(plain)); plain = ""; }
+    parts.push(
+      <span key={`w${key++}`} className="inline-block">
+        {run.map((a, k) => a.tag === "strong" ? <strong key={k}>{a.el ?? a.text}</strong> : a.tag === "em" ? <em key={k}>{a.el ?? a.text}</em> : a.text)}
+      </span>,
+    );
+  }
+  if (plain) parts.push(...phones(plain));
   return parts;
 }
 
@@ -127,7 +163,10 @@ function renderMarkdown(raw: string): ReactNode {
       out.push(<span key={li} className="flex gap-1.5 mt-0.5"><span className="shrink-0">–</span><span>{inline(line.trim().replace(/^[-•]\s/, ""))}</span></span>);
       continue;
     }
-    out.push(<span key={li}>{inline(line)}{li < lines.length - 1 ? "\n" : ""}</span>);
+    // (each line is a block of its own, never a bare inline span: on an iPhone a chosen word in a line shorter than
+    // the part of the answer scrolled out of view was chosen and not drawn; the reason is at inline(). Its "\n" stays,
+    // so copied words keep their line breaks and an empty line keeps its height; Dec 10 2026)
+    out.push(<span key={li} className="block">{inline(line)}{li < lines.length - 1 ? "\n" : ""}</span>);
   }
   return out;
 }

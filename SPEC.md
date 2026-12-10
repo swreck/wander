@@ -2528,6 +2528,14 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   on other words, Wander lets the older choice go and the iPhone chooses the new word. A finger on the chosen words or
   on a handle leaves the choice alone, and so do a tap and a scroll. A press on a link or a button is left to the
   iPhone. Each word Wander chooses sends the "scout-copy" report its length, never the word.
+- **Bold words show when chosen** (Dec 10 2026, Batch 167; Ken, with the two fixes above live: "The text in red does
+  not select: you hold, fell the haptic (so something is registering), but the text does not select." The red text
+  was a bold date). The iPhone had chosen the date and drew nothing. Seen on the simulated iPhone: once an answer's
+  first words are scrolled out of view, the iPhone stops drawing a choice inside bold or italic words, and in a long
+  answer they usually are. So each line of an answer is laid out as a block, and each bold or italic word sits in a
+  box of its own with the punctuation that touches it. A chosen bold word then shows with its two handles; the
+  handles drag across words and lines; Copy gives the words on one line with single spaces. The same holds in a list,
+  a table and a paragraph. A phone number or a link inside bold stays whole and tappable. An answer looks as it did.
 - **While it works** it says what it's doing: "Reading your picture", "Reading what you sent", "Going through the trip",
   then "Still working — a long answer takes a minute or two". The phone waits up to two and a half minutes.
 - **On a bad line**: when the line drops mid-answer, Scout says "The connection dropped while I was answering — I'm still
