@@ -23,7 +23,7 @@ import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData"
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
-  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, openNightFrom, leavingOn, tentativeRow, stayMapsQuery,
+  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
@@ -31,7 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
-  doneThrough, todayInOrder, planTailIndex, stayPhone,
+  doneThrough, todayInOrder, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -1366,6 +1366,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // fell back to their first Japan day, so Now said "You leave tomorrow" on the morning they flew)
   // (only a line on or before their first day: a first line later than the list's day is not the day they leave, Batch 156)
   const leaveDay = now && myStart && myStart <= first ? myStart : first;
+  // Their first flight in Wander leaves from far from where the phone is: its day is not the day they leave home, so
+  // "You leave…" isn't said and the missing flight is (Batch 165; lib/guideDisplay firstFlightFromAfar)
+  const afar = own.first !== tripFirst && !own.joins ? firstFlightFromAfar(items, me, own.first) : null;
+  const noFlightHome = flightHomeMissing(items, me, own.last);
   // Both ends of the trip must be known before clamping — on a fresh load straight into Now, her items can
   // arrive before the trip's dates, and "after an empty last day" made the date blank (a crash)
   // A mangled day link (/day/now, a truncated paste) opens today rather than breaking the screen
@@ -1582,12 +1586,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // after the flight, because a Hanoi booking ends that day; and Dec 19, the day of the flight, had no arrow. Dec 4 2026)
   const dayBefore = addDays(date, -1);
   const mineLastNight = myNight(nightOf(dayBefore, stays, items, tripWideZone), me);
-  const movedFrom = v.plan ? openNightFrom(myNight(night, me), mineLastNight, days.find((d) => ymd(d.date) === dayBefore)?.city?.name ?? null, cityName) : undefined;
   // (the hotel this person leaves today. On Wander's own plan that is the one they slept in last night: Dec 9 2026, the
   // four who land in Hanoi on Dec 20 read "Ho Chi Minh City → Hanoi", from Ken's and Larisa's check-out that morning)
-  const leftToday = v.plan ? leaving.filter((s) => mineLastNight.stays.some((x) => x.stay.id === s.id)) : leaving;
-  const fromCity = leftToday[0] ? trip?.cities.find((c) => c.id === leftToday[0].cityId)?.name : null;
-  const route = movedFrom !== undefined ? (movedFrom ? `${movedFrom} → ${cityName}` : cityName) : fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
+  // (one rule with Home's band: lib/guideDisplay routeOfDay, Batch 165)
+  const route = routeOfDay(date, me, cityName, stays, items, days, trip?.cities || [], tripWideZone, v.plan);
   const isToday = date === today;
   const hasPrev = !!first && date > first;
   const hasNext = !!last && date < last;
@@ -1912,6 +1914,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const herNextMin = nextIsChoice && upcomingChoice?.time ? toMin(upcomingChoice.time) : upcoming?.time ? toMin(upcoming.time) : null;
   const trainFirst = !!riding || !!trainImminent || !!legBeforeTrain || herNextMin === null || (nextBookedDep !== null && nextBookedDep <= herNextMin);
   const myTonight = myNight(night, me);
+  // (a plan trip, the night in the air with no stay: "On the way to Hanoi", S3 fix 4)
+  // (only before your first bed of the trip: Jan 1, waking in Siem Reap and flying to Tokyo that night, read
+  // "On the way to Siem Reap", S3d)
+  // (a night in a city with no hotel chosen yet is a night there, not a night on the way: Dec 4 2026)
+  const onTheWay = v.plan && myTonight.stays.length === 0 && myTonight.away.some((a) => !a.open) && mineLastNight.stays.length === 0;
+  // A day that leaves one town and reaches another: the band says both, and the bar above then says only the date
+  // (Batch 165: the bar's small "Ho Chi Minh City → Hanoi" sat over a large "Hanoi" on a day spent in Saigon)
+  const routeInBand = !!cityName && (!!day || (!!first && date >= first && date <= last)) && !onTheWay && route !== cityName;
   // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
   // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
   const staysTonight = sleepsSomewhere(myTonight);
@@ -2192,7 +2202,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
     autoOpen={nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
-    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow) : null}
+    // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
+    // evening tour with the morning's tour still ahead. Batch 165)
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
   // Where her Guide has a train at another time: with the train on other days (today it's said at the top)
@@ -2311,9 +2323,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* (Backroads is said once, in the day's own "With Backroads — day N of 8" note; "Today" sits here, not beside
                 the date — the bar was cramped on a small phone; map review, Oct 1 2026) */}
             {/* the way there on a travel day ("Tokyo → Nikko"); on other days the city is in the band just below */}
-            {(isToday || route !== cityName) && (
+            {(isToday || (route !== cityName && !routeInBand)) && (
               <p className="text-xs text-[#6b5d4a] leading-snug">
-                {isToday && <span className="font-semibold text-white bg-[#514636] rounded-full px-1.5 py-px mr-1">Today</span>}{route !== cityName ? route : ""}
+                {isToday && <span className="font-semibold text-white bg-[#514636] rounded-full px-1.5 py-px mr-1">Today</span>}{route !== cityName && !routeInBand ? route : ""}
               </p>
             )}
           </div>
@@ -2395,13 +2407,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // phone on Japan time, tapping Tokyo on the map opened Oct 13 and used up the photo before landing)
                   const notThereYet = isToday && cityDates[0] <= today && ((landsAt !== null && tripNow < landsAt)
                     || (cityDates[0] === today && (arriveBy !== null ? tripNow < arriveBy : leaving.length > 0 && !arrivedForTonight(dayItems, me, tripNow, null))));
-                  // (a plan trip, the night in the air with no stay: "On the way to Hanoi", S3 fix 4)
-                  // (only before your first bed of the trip: Jan 1, waking in Siem Reap and flying to Tokyo that night, read
-                  // "On the way to Siem Reap", S3d)
-                  // (a night in a city with no hotel chosen yet is a night there, not a night on the way: Dec 4 2026)
-                  const onTheWay = v.plan && myTonight.stays.length === 0 && myTonight.away.some((a) => !a.open)
-                    && myNight(nightOf(addDays(date, -1), stays, items, tripWideZone), me).stays.length === 0;
-                  return <CityTitle cityId={cityId} cityName={cityName} title={onTheWay ? `On the way to ${cityName}` : undefined} dateWords={longDate(date)} photo={away && !!cityId} onPhoto={!!bandPhoto} auto={away && date <= today && inCityNow && !notThereYet && !beforeMyLanding(items, me, tripZone) && !location.hash.startsWith("#item-")} />;
+                  return <CityTitle cityId={cityId} cityName={cityName} title={onTheWay ? `On the way to ${cityName}` : routeInBand ? route : undefined} dateWords={longDate(date)} photo={away && !!cityId} onPhoto={!!bandPhoto} auto={away && date <= today && inCityNow && !notThereYet && !beforeMyLanding(items, me, tripZone) && !location.hash.startsWith("#item-")} />;
                 })()}
                 {(planBlocks.length > 0 || dayItems.length > 0) && (
                   <div className="shrink-0 -mb-2">
@@ -2458,7 +2464,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* (someone who leaves on the list's day with no line of their own that day reads it on the day too: one person's
                 leaving day held nothing of hers. Batch 156, the first ten minutes) */}
             {!now && !!tripFirst && own.first !== tripFirst && (today < own.first || (today === own.first && own.noFlight && !own.joins)) && date === own.first && (
-              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(own.first, tripFirst, myStart && myStart <= own.first ? myStart : own.first, today, own.joins)}. This is your first day.{own.noFlight ? (own.joins ? " Your flights aren't in Wander, so the day you leave home isn't here." : " Your flights aren't in Wander.") : ""}</p>
+              <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{afar ? "" : `${startWords(own.first, tripFirst, myStart && myStart <= own.first ? myStart : own.first, today, own.joins)}. `}This is your first day.{afar ? ` ${flightBeforeWords(afar.from)}` : ""}{own.noFlight ? (own.joins ? " Your flights aren't in Wander, so the day you leave home isn't here." : " Your flights aren't in Wander.") : ""}</p>
             )}
             {/* After a person's last day, Today opens that day: say so, with the story (as Next did, Dec 4 2026) */}
             {!now && !!last && today > own.last && date === own.last && (
@@ -2472,8 +2478,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {!now && v.plan && !!tripFirst && !!last && date >= tripFirst && date <= last && (date < own.first || date > own.last) && (
               <p className="text-sm text-[#6b5d4a] mb-3" data-not-my-day>You aren't on the trip this day. Your {date < own.first ? "first" : "last"} day is {shortDate(date < own.first ? own.first : own.last)}.</p>
             )}
-            {!now && v.plan && !!last && own.last !== last && date === own.last && today <= own.last && (
-              <p className="text-sm text-[#6b5d4a] mb-3" data-my-last-day>This is your last day of the trip.</p>
+            {/* (and that their flight home isn't in Wander, when no flight of theirs leaves that day: Batch 165) */}
+            {!now && v.plan && !!last && date === own.last && today <= own.last && (own.last !== last || noFlightHome) && (
+              <p className="text-sm text-[#6b5d4a] mb-3" data-my-last-day>{[own.last !== last ? "This is your last day of the trip." : "", noFlightHome ? "Your flight home isn't in Wander." : ""].filter(Boolean).join(" ")}</p>
             )}
             {/* Now tab: before the trip, after it, or what's next today */}
             {/* The morning you fly: your flight first, on your clock (round 11: Julie's Now opened on Wednesday's
@@ -2501,7 +2508,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 {first !== tripFirst && leaveDay === today && (() => {
                   const out = items.find((i) => i.kind === "flight" && !isLanding(i) && i.time && ymd(i.date) === today && isFor(i, me));
                   return !!out && nowMinutesOn(today, out.timeZone || tripZone) >= toMin(out.time!);
-                })() ? "You should be on your way" : <>{startWords(first, tripFirst, leaveDay, today, now && own.joins)}</>}. Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.{now && own.noFlight ? " Your flights aren't in Wander." : ""}
+                })() ? "You should be on your way. " : now && afar ? "" : <>{startWords(first, tripFirst, leaveDay, today, now && own.joins)}. </>}Here's {first === tripFirst ? "the first day" : leaveDay !== first ? firstDayIn(bandCity?.country) : "your first day"}.{now && own.noFlight ? " Your flights aren't in Wander." : ""}{now && afar ? ` ${flightBeforeWords(afar.from)}` : ""}
               </p>
             )}
             {/* A plan trip's first day is the day you fly: before the trip, Next shows that flight (S3d: it read "Here's
@@ -2803,7 +2810,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               <button onClick={() => navigate(`/day/${date}#item-${(planBlocks.find((x) => x.time === mealNow.time && saidAgain(x, mealNow)) || mealNow).id}`)}
                 className="block w-full text-left min-h-[44px] text-[15px] text-[#3a3128]">
                 <span className="text-[#6b5d4a]">Now · </span>{mealNow.title}
-                <span className="text-[#6b5d4a]">, booked for {clock(mealNow.time!)}</span>
+                <span className="text-[#6b5d4a]">{mealTimeWords(mealNow)}</span>
                 {mealNow.confirmation && <span className="block text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]">Confirmation {confirmationWords(mealNow.confirmation)}</span>}
                 {tabsDiffer(mealNow).map((d) => <span key={d} className="block text-sm text-[#8a5a1a] mt-0.5">{differWordsFor(d, v, "below")}</span>)}
               </button>
@@ -3377,6 +3384,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       if (!next) return null;
                       return <p className="text-sm text-[#3a3128] mb-2" data-own-first-night>The plan has no hotel for you {isToday ? "tonight" : "that night"}. Your first is {next.name}, from {shortDate(ymd(next.checkInDate!))}.</p>;
                     })()}
+                    {/* (Batch 165's fresh walk: on her last day one of the four read the others' 10:05 PM flight under "Tonight"
+                        as her own night. Her flight home isn't in Wander, so nothing is said about where she is.) */}
+                    {v.plan && date === own.last && own.last !== last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me)) && (
+                      <p className="text-sm text-[#3a3128] mb-2" data-own-last-night>Your trip ends {isToday ? "today" : "that day"}. The night below is for the people still travelling.</p>
+                    )}
                     <ul className="space-y-2">
                       {(() => {
                       // (the reader's own night first, then the others': the four who land in Hanoi read Ken and Larisa's two places

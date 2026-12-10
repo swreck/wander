@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
 import { isFor, isLanding, homeOnJapanDate, mealUnderWay } from "../lib/guideDisplay";
-import { visitAsk, takeVisitAsk } from "../lib/visitAsks";
+import { visitAsk, takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
 import { savedCopy, keepCopy, type TripNote } from "../lib/tripNotes";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -36,7 +36,10 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
   const own = myDays(g.status?.mine, sortedDays[0] || "", sortedDays[sortedDays.length - 1] || "");
   // …nor the evening you land (Julie's first night: it stood where the way to the hotel should be; round 15)
   const mine = (g.items || []).filter((i: GuideItem) => i.date && String(i.date).slice(0, 10) === today && isFor(i, me));
-  const landedToday = mine.some(isLanding);
+  // (a plan trip's flight is one line, its landing hour on it: an evening you take off or land in is the way to the
+  // hotel's, too. Batch 165's fresh walk: Dec 20, 9:40 PM, half an hour after landing in Hanoi, it led Home)
+  const landedToday = mine.some(isLanding)
+    || mine.some((i: GuideItem) => i.kind === "flight" && [i.time, i.endTime].some((t) => !!t && Number(t.slice(0, 2)) >= 17));
   // …nor on a Japan date you're still at home for — before your flight, Japan's evening is your morning (Sweep A: at
   // 6:30 AM in California, the morning Julie flies, it asked "Anything worth remembering from today? / Not tonight"
   // right under the "You leave today" card)
@@ -52,7 +55,11 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
     || !!mealUnderWay((g.items || []).filter((i: GuideItem) => i.date && String(i.date).slice(0, 10) === today), nowMin, me);
   // …nor on a day lived away from its town (December's first day: at home, then in the air all evening)
   const elsewhere = dayIsElsewhere(g.days, today);
-  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere ? today : null;
+  // …nor on your own first day, later than the trip's, with no flight of yours in Wander: the hour you leave home isn't
+  // known, and the trip's evening can be your morning (Batch 165's walk: at 4 AM in California, the day four people
+  // fly, it asked "Anything worth remembering from today?" above "You leave today. Your flights aren't in Wander.")
+  const firstDayUnknown = today === own.first && own.first > (sortedDays[0] || "") && !mine.some((i: GuideItem) => i.kind === "flight");
+  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere && !firstDayUnknown ? today : null;
 }
 
 export default function EveningQuestion({ tripId, className = "" }: { tripId: string | null | undefined; className?: string }) {
@@ -90,7 +97,9 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
   }, [tripId, me]);
 
   if (!ask) return null;
-  const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); };
+  // ("Not tonight" hands the rest of the visit to the tour's offer, as the nightly question's "No" does: a new person whose
+  // first open is an evening met this card and no tour; Batch 165's walk)
+  const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); passVisitAsk("evening", "tour"); };
   return (
     <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
       <p className="text-xs uppercase tracking-wide text-white/70">Scout asks</p>

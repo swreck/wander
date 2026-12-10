@@ -15,6 +15,27 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   when I listed it as a choice: "yes. Always! Should not need my approval!" (Claude) Kept current every batch.
 - After any behaviour change, a dated entry at the TOP of CHANGELOG.md: what changed, where in the UI, which SPEC
   sections. Never rewrite old entries.
+- Chat parity (moved here word for word from CLAUDE.md §8 on Dec 9 2026): "anything that can be done by the visual UI
+  should be able to be done by the agent" (Apr), now for Wander's own data only: each UI change has a Scout tool
+  (definition, executeTool case, prompt rule), and the reverse. Ken (Oct 13), on Scout arranging the phrase card in
+  words: "Good job ensuring scout can reorder like a user. that is big picture thinking. Keep it." Ken (Oct 16), on
+  receipts kept by Scout: "Good disciple ensuring scout can do any function".
+
+## Fresh-agent walks
+Ken (Dec 9 2026): "You are authorized for a fresh agent to walk all your recent progress. In future, you should
+estimate whether this is a $2, $20, or $200 decision. During the test with preplanned rubrics: Focus on a material
+number of real-world scenarios for the fresh agent to walk and remember your users are not tech focused as you review
+the user experience." (Claude) The rubric is written first, as real people's scenarios in number, and each line is
+judged as a person who is not technical would meet it. The ask to Ken names the walk's size (CLAUDE.md §9).
+Ken (Dec 10 2026): "Yes on all questions, but I need to make sure you understand my reference. I think you have
+over-indexed on the numbers. My assertion is that you should always be trying to estimate the cost of a technique like
+a fresh agent. Often you do this, and the Maria project has gotten very good at it, but in the wander project I'm
+asking you to give me an approximate sense of the cost of something before I say yes.  The two, 20, was simply
+indicative that I'm not trying for 1% accuracy. I'm trying for more approximate accuracy. On those lines, the
+implication in your previous message that a single agent could cost $20 seems high". (Claude) He was right: the two
+Opus agents of Dec 9 and 10 each read about $4 at API list prices in this Mac's records, and $0 billed inside his plan.
+An estimate comes from the last like agent: `node trip-data/session-tools/agent-cost.mjs <its record>`. No tiers: every
+agent still waits for his yes.
 
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
