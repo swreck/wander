@@ -2,6 +2,51 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 165: what the fresh walk found
+
+A fresh agent walked Batches 161 to 164 as seven of the travelers on Dec 10. These are its findings in the app, and
+three more that this batch's own walk met. A second fresh agent then walked this batch itself; its three are at the end.
+
+- **A first flight that starts abroad no longer reads "You leave in 2 days".** One person's first line in the plan is a
+  flight from Seoul, and at home Home counted down to it with Korea's time. Home now says "You land Wed, Dec 23" and
+  "Your flight to Seoul Incheon isn't in Wander."; their first day says the same. In Seoul the flight is the day they
+  leave, as before. SPEC §2.1, §2.4.
+- **"Your flight home isn't in Wander."** on a person's last day, on Home and the day, when no flight of theirs is in
+  the plan. SPEC §2.1, §2.4.
+- **A meal at an hour she only suggests is no longer "booked for".** "Leisurely breakfast at Hôtel des Arts, 8:00 AM".
+  A meal with a confirmation or from a bookings tab keeps "booked for". SPEC §2.2.
+- **A WanderMint stays long enough to read once**: 3 seconds and 0.4 of a second a word, never under 8. A mint of no
+  city has no empty picture box. SPEC §26.
+- **Dec 20 reads "Ho Chi Minh City → Hanoi"** on Home's band and as the day's title, for the people who are in Ho Chi
+  Minh City that morning. It had read "Hanoi". A person who lands in Hanoi that day reads "Hanoi". SPEC §22.7.
+- **"Collect luggage at hotel"** and lines like it no longer make a Maps search for the bare word "hotel".
+- **The evening tour on Dec 21 says "Then · in 10 hr"** on the day's screen. It had said "Next" under two lines with no
+  hour that come before it. SPEC §2.4.
+- **A check-out is not "Earlier today" at breakfast.** At 8:30 AM on Dec 20 the check-out was folded away with the 8:00
+  breakfast. It folds once the day has moved on, or at its own hour, or at noon. SPEC §2.2.
+- **"The whole trip" carries each day's lines** on a plan trip (Ken, Dec 10: yes): the first three and "and 5 more" on
+  a phone, all of them on a laptop under "The plan for the day". SPEC §4.6.
+- **A new person's first open during the trip is offered the tour.** "Scout asks" took the visit, so neither the tour's
+  offer nor the day's WanderMint came. An answer to "Scout asks" now brings the tour's offer, and the mint follows.
+  The same for "Not tonight" on the evening question. SPEC §17.1.
+- **The evening question waits a night for a person whose first day is later than the trip's** (this batch's walk).
+  Four people leave home on Dec 20 with no flight of theirs in Wander; the trip's evening is their morning, and Home
+  asked "Anything worth remembering from today?" above "You leave today." The 9 PM notification follows the same rule.
+  SPEC §7.5, §9.1.
+- **No evening question on a night you fly** (the second agent's walk). On Dec 20 at 9:40 PM, half an hour after
+  landing in Hanoi, Home led with "Anything worth remembering from today?". On a plan trip it is not asked on an
+  evening a flight of yours takes off or lands at 5:00 PM or later. A night with no flight still asks. SPEC §7.5.
+- **"Christmas shopping night" is not "Earlier today" at 7:15 PM** (the second agent's walk). A line with no hour that
+  she names for the night or the evening belongs to the evening; it had been folded away at 6:00 PM with the lunch it
+  follows. SPEC §2.2.
+- **On your own last day, the night's list says whose it is** (the second agent's walk). A person home after Jan 1
+  read the others' 10:05 PM flight under "Tonight" as their own night. It now first says "Your trip ends today. The
+  night below is for the people still travelling." SPEC §2.4.
+- **The plan only:** Scout's summaries write hours as the app does, "10:00 AM"; her own lines keep her form.
+- **Ken's own samples are gone** from the plan before the trip (Ken, Dec 10: yes). The one row that stays is a flight
+  home marked not confirmed.
+- Chat parity: nothing here is something a person does in the UI, so Scout gains no tool.
+
 ## 2026-12-09 (Wednesday) — Batch 164: Larisa's final sheet, Dec 14 to 21 (the plan only, no app code)
 
 Ken (Dec 9): "we are done with plans and are reflected in Larisa's spreadsheet. Please digest carefully and adjust

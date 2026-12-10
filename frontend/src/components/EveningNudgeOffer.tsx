@@ -11,13 +11,16 @@
  */
 import { useEffect, useState } from "react";
 import { canOfferNudge, declineNudge, nudgeTomorrow, turnOnBuzz } from "../lib/buzz";
-import { takeVisitAsk, visitAsk } from "../lib/visitAsks";
+import { passVisitAsk, takeVisitAsk, visitAsk } from "../lib/visitAsks";
 
 export default function EveningNudgeOffer({ today, className = "" }: { today: string | null; className?: string }) {
   // (decided in the first drawing, so Home doesn't move under a finger; today is null outside the trip)
   const [state, setState] = useState<"offer" | "asking" | "on" | "off" | "failed" | "none">(() =>
     today && canOfferNudge(today) && (!visitAsk() || visitAsk() === "nudge") ? "offer" : "none");
   useEffect(() => { if (state === "offer") takeVisitAsk("nudge"); }, [state]);
+  // An answer hands the rest of the visit to the tour's offer (Batch 165: a new person's first open during the trip met
+  // this ask, and neither the tour's offer nor the day's WanderMint came that visit; the mint follows the tour's answer)
+  const answered = () => { passVisitAsk("nudge", "tour"); };
   if (state === "none") return null;
   const btn = "min-h-[44px] px-4 rounded-xl text-sm disabled:opacity-60";
   return (
@@ -34,10 +37,10 @@ export default function EveningNudgeOffer({ today, className = "" }: { today: st
           <p className="text-lg leading-snug mt-1">Can I ask you each night what's worth remembering from the day?</p>
           <p className="text-sm text-white/80 mt-1">A notification at 9 PM opens your notes for that day. Your phone will also buzz when one of my answers is ready.</p>
           <div className="flex flex-wrap gap-2 mt-3">
-            <button disabled={state === "asking"} onClick={async () => { setState("asking"); setState(await turnOnBuzz()); }}
+            <button disabled={state === "asking"} onClick={async () => { setState("asking"); setState(await turnOnBuzz()); answered(); }}
               className={`${btn} bg-white text-[#3a3128] font-medium`}>{state === "asking" ? "One moment…" : "Yes"}</button>
-            <button disabled={state === "asking"} onClick={() => { declineNudge(); setState("none"); }} className={`${btn} text-white/85`}>No</button>
-            <button disabled={state === "asking"} onClick={() => { nudgeTomorrow(today!); setState("none"); }} className={`${btn} text-white/85`}>Ask me again tomorrow</button>
+            <button disabled={state === "asking"} onClick={() => { declineNudge(); setState("none"); answered(); }} className={`${btn} text-white/85`}>No</button>
+            <button disabled={state === "asking"} onClick={() => { nudgeTomorrow(today!); setState("none"); answered(); }} className={`${btn} text-white/85`}>Ask me again tomorrow</button>
           </div>
         </>
       )}

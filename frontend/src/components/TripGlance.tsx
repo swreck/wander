@@ -46,7 +46,7 @@ import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor,
+  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
   doneThrough, todayInOrder, planTailIndex,
 } from "../lib/guideDisplay";
@@ -609,10 +609,15 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     const firstItems = groupStarted && !joins ? ownFirst : onFirst.filter((i) => isFor(i, me));
     // The city of your own first day gets its photo band, when it's in the trip's countries (Nov 30 2026)
     // (this person's own city that day, lib/cityFor: the four who land in Hanoi on Dec 21 read "Ho Chi Minh City" here; Batch 155)
+    // Their first flight in Wander leaves from far from where the phone is (Seoul, read in California): the day it lands,
+    // no day count, and that the flight before it isn't here (Batch 165; lib/guideDisplay firstFlightFromAfar)
+    const afar = groupStarted && !joins ? firstFlightFromAfar(data.items, me, myFirst) : null;
     const firstCity = cityRowFor(data, me, myFirst) || data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === myFirst)?.cityId);
     const beforeHeading = (
       <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
-        {joins
+        {afar?.lands
+          ? `You land ${afar.lands}`
+          : joins || afar
           ? (n === 1 ? "You join the trip tomorrow" : `You join the trip in ${n} days`)
           : groupStarted
           ? (n === 1 ? "You leave tomorrow" : `You leave in ${n} days`)
@@ -632,6 +637,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           <span className="inline-flex items-center min-h-[44px] text-sm text-[#514636]">See the day ›</span>
         </button>
         {noFlight && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
+        {afar && <p className="text-xs text-[#6b5d4a]" data-flight-before>{flightBeforeWords(afar.from)}</p>}
         {groupStarted && today < first && (
           <p className="text-xs text-[#6b5d4a]">The trip itself starts {dayLabel(first)}.</p>
         )}
@@ -931,7 +937,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const onTheWay = !!todayCity && !!firstNight && today < firstNight && todays.some((i) => i.kind === "flight" && isFor(i, me));
   // A day that crosses a border (Dec 30: Hoi An left, Siem Reap reached): the band says both towns, all day (A6)
   const crossing = crossingFrom(data.trip.cities, today);
-  const bandName = onTheWay ? `On the way to ${todayCity!.name}` : crossing ? `${crossing.from.name} → ${crossing.to.name}` : undefined;
+  // …and a day that leaves one town for another in the same country, as the day's own screen says it (Batch 165: Dec 20
+  // read "Hanoi" over a morning in Saigon)
+  const routeToday = todayCity ? routeOfDay(today, me, todayCity.name, data.stays, data.items, data.days, data.trip.cities, tripWide, isPlanTrip(tripId)) : "";
+  const bandName = onTheWay ? `On the way to ${todayCity!.name}` : crossing ? `${crossing.from.name} → ${crossing.to.name}` : todayCity && routeToday !== todayCity.name ? routeToday : undefined;
 
   return (
     <section className={card}>
@@ -942,6 +951,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {/* The day someone leaves home with no flight of theirs in Wander: Home says so, above the others' lines for the
             day (Batch 156's walk: on that day one person's Home led with another couple's check-in and nothing of her own) */}
         {today === myFirst && noFlight && !joins && <p className="text-sm text-[#3a3128] mt-2" data-leave-today>You leave today. Your flights aren't in Wander.</p>}
+        {/* Your last day, with no flight of yours on it: said, so nobody looks for one (Batch 165) */}
+        {isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last) && <p className="text-sm text-[#3a3128] mt-2" data-no-flight-home>Your flight home isn't in Wander.</p>}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
         {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={() => openDay(today)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}
@@ -1052,7 +1063,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {mealNow && !onTrain && (
           <button onClick={() => openDay(today, mealNow.id)} className="w-full text-left mt-2 min-h-[44px] text-sm text-[#3a3128]">
             <span className="text-[#6b5d4a]">Now · </span>{mealNow.title}
-            <span className="text-[#6b5d4a]">, booked for {clock(mealNow.time!)}</span>
+            <span className="text-[#6b5d4a]">{mealTimeWords(mealNow)}</span>
             {mealNow.confirmation && <span className="block text-xs text-[#6b5d4a] mt-0.5 [overflow-wrap:anywhere]">Confirmation {confirmationWords(mealNow.confirmation)}</span>}
             {tabsDiffer(mealNow).map((d) => <span key={d} className="block text-xs text-[#8a5a1a] mt-0.5">{differWordsFor(d, v, "on the day's screen")}</span>)}
           </button>

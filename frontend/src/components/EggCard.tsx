@@ -6,7 +6,7 @@
  *
  * Drawn app-wide (Japan's surprises sat on one screen that was taken out, and nobody ever saw them): on whatever screen
  * Wander opens, one second after it shows, a card slides up just above the bottom bar. No heading. A photo of the place
- * and one or two sentences. It fades after 8 seconds; a finger on it holds it; a tap anywhere else or a swipe down
+ * and one or two sentences. It fades once there has been time to read it (8 seconds or more); a finger on it holds it; a tap anywhere else or a swipe down
  * closes it. "Later" brings it back once, on an open at least 15 minutes later. Never on the sign-in screens, and it
  * waits while Scout's panel is up. Every step is told to the server for Ken (lib/eggs).
  * "More?" (Ken, Dec 5 2026: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
@@ -22,10 +22,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
-import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, type EggCardData, type EggDayState } from "../lib/eggs";
+import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, fadeAfterMs, FADE_AT_LEAST_MS, type EggCardData, type EggDayState } from "../lib/eggs";
 
 const SHOW_AFTER_MS = 1000;
-const FADE_AFTER_MS = 8000;
+// (how long it stays: lib/eggs fadeAfterMs, Batch 165)
 // (long enough to read the word and reach "Undo": it was 3.5 s with no way back but Settings. Part C, Dec 9 2026)
 const STOPPED_WORD_MS = 6000;
 // (it waits while Scout's panel is up, and while a message from the group stands in the same place: logistics first)
@@ -149,7 +149,7 @@ export default function EggCard() {
     eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
     leave();
   }, [card, stopped, leave]);
-  // "Undo" on the stopped word: they are on again, and today's mint is back as it was, with its 8 seconds (the fade
+  // "Undo" on the stopped word: they are on again, and today's mint is back as it was, with its time to read (the fade
   // below re-arms when the word goes)
   const undo = useCallback(() => {
     if (!card || !stopped) return;
@@ -159,12 +159,13 @@ export default function EggCard() {
     setStopped(false);
   }, [card, stopped]);
 
-  // 8 seconds on screen, then it fades; a finger on it holds it
+  // Its time to read on screen, then it fades; a finger on it holds it
+  const readMs = card ? fadeAfterMs(card.egg.text, card.kept) : FADE_AT_LEAST_MS;
   const arm = useCallback(() => {
     if (fade.current) clearTimeout(fade.current);
-    fade.current = setTimeout(() => { if (!held.current) close("faded"); }, FADE_AFTER_MS);
-  }, [close]);
-  // The 8 seconds are seconds on the screen: leaving Wander stops the clock and coming back starts it over, so a mint
+    fade.current = setTimeout(() => { if (!held.current) close("faded"); }, readMs);
+  }, [close, readMs]);
+  // Those seconds are seconds on the screen: leaving Wander stops the clock and coming back starts it over, so a mint
   // is never closed as "faded" behind another app. A card left up overnight goes unrecorded; the new day's follows.
   useEffect(() => {
     if (!onScreen || !card) return;
@@ -201,7 +202,7 @@ export default function EggCard() {
         className={`relative pointer-events-auto w-full max-w-md rounded-2xl bg-[#e6e8fd] border border-[#c9cdf5] shadow-[0_10px_30px_rgba(38,42,82,.24)] p-3 pb-4 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
         {photo?.src
           ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />
-          : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" />}
+          : card.egg.cityId ? <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" /> : null}
         <div className="min-w-0 flex flex-col">
           <p className="text-[16px] leading-[1.35] text-[#262a52]" data-egg-stopped={stopped || undefined}>{stopped ? "Stopped. To get them back, turn on “A WanderMint each day” in Settings." : card.egg.text}</p>
           {stopped && <div className="mt-auto pt-1.5 text-[13px] text-[#4a4f86]">

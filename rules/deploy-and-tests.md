@@ -27,6 +27,15 @@ estimate whether this is a $2, $20, or $200 decision. During the test with prepl
 number of real-world scenarios for the fresh agent to walk and remember your users are not tech focused as you review
 the user experience." (Claude) The rubric is written first, as real people's scenarios in number, and each line is
 judged as a person who is not technical would meet it. The ask to Ken names the walk's size (CLAUDE.md §9).
+Ken (Dec 10 2026): "Yes on all questions, but I need to make sure you understand my reference. I think you have
+over-indexed on the numbers. My assertion is that you should always be trying to estimate the cost of a technique like
+a fresh agent. Often you do this, and the Maria project has gotten very good at it, but in the wander project I'm
+asking you to give me an approximate sense of the cost of something before I say yes.  The two, 20, was simply
+indicative that I'm not trying for 1% accuracy. I'm trying for more approximate accuracy. On those lines, the
+implication in your previous message that a single agent could cost $20 seems high". (Claude) He was right: the two
+Opus agents of Dec 9 and 10 each read about $4 at API list prices in this Mac's records, and $0 billed inside his plan.
+An estimate comes from the last like agent: `node trip-data/session-tools/agent-cost.mjs <its record>`. No tiers: every
+agent still waits for his yes.
 
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)

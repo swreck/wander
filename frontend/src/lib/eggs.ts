@@ -95,3 +95,13 @@ export function setEggsOff(tripId: string, off: boolean) {
   // (Batch 159: Settings' switch hears it. A mint stopped while Settings was open left the switch reading on)
   try { window.dispatchEvent(new CustomEvent("wander:eggs-off", { detail: { tripId, off } })); } catch { /* no window */ }
 }
+
+// The card stays long enough to read once at an easy pace: 3 seconds to notice it, then 0.4 of a second for each word,
+// and never under 8 seconds (Batch 165: the fresh walk timed 8.3 s on about 40 words, "most people get through it once").
+// The line about where mints are kept, when the card carries it, counts as nine more words.
+export const FADE_AT_LEAST_MS = 8000;
+const KEPT_LINE_WORDS = 9;
+export function fadeAfterMs(text: string, keptLine: boolean): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length + (keptLine ? KEPT_LINE_WORDS : 0);
+  return Math.max(FADE_AT_LEAST_MS, 3000 + 400 * words);
+}

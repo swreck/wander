@@ -58,6 +58,11 @@ export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo", plan
 const isEveningLine = (i: GuideItem) => i.kind === "deadline" || /\bdinner\b/i.test(i.title)
   || (i.kind === "meal" && !/\b(lunch|brunch|breakfast)\b/i.test(i.title));
 
+/** On a plan trip, also a line she named for the night ("1pm Tam Vi, Christmas Shopping Night": with no hour of its own
+ *  it was folded under "Earlier today" at 6:00 PM with the lunch it follows; Batch 165's fresh walk). Never a hotel line. */
+const isPlanEveningLine = (i: GuideItem) => isEveningLine(i)
+  || (i.kind !== "checkin" && i.kind !== "checkout" && /\b(night|evening)\b/i.test(i.title));
+
 /** Do two lines' people overlap? Nobody named, or "Everyone", overlaps anyone; otherwise they share a first name. */
 const peopleOverlap = (a: string | null | undefined, b: string | null | undefined): boolean => {
   if (!a || !b || /^everyone$/i.test(a) || /^everyone$/i.test(b)) return true;
@@ -76,7 +81,7 @@ function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
   // (a to-do's last day with no time is no part of the day's order: it goes last, and never starts the evening)
   const untimed = rest.filter((i) => !i.time && i.kind !== "deadline");
   const lastDays = rest.filter((i) => !i.time && i.kind === "deadline");
-  const tailAt = untimed.findIndex(isEveningLine);
+  const tailAt = untimed.findIndex(isPlanEveningLine);
   const tail = tailAt < 0 ? [] : untimed.slice(tailAt);
   const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
   const clockOf = (i: GuideItem) => tripClockMinutes(i, tripZone);
@@ -122,7 +127,7 @@ function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
 
 /** Where the evening starts in a plan trip's sorted day (its first dinner with no time), or the day's length with none */
 export const planTailIndex = (sorted: GuideItem[]): number => {
-  const k = sorted.findIndex((i) => !i.time && i.kind !== "checkout" && isEveningLine(i));
+  const k = sorted.findIndex((i) => !i.time && i.kind !== "checkout" && isPlanEveningLine(i));
   return k < 0 ? sorted.length : k;
 };
 
@@ -434,6 +439,26 @@ export function openNightFrom(mineTonight: Night, mineLastNight: Night, cityBefo
   return cityBefore && cityToday && cityBefore !== cityToday ? cityBefore : null;
 }
 
+/** One person's day in towns: "Ho Chi Minh City → Hanoi" on a day they leave one and reach another, else the city's
+ *  name. One rule for Home's band and the day's (Batch 165: Dec 20 read "Hanoi" in large letters over a morning in
+ *  Saigon, on both). The town left is the one whose hotel they check out of that day (on Wander's own plan, the one they
+ *  slept in); around a night with no hotel chosen, the day before's town (openNightFrom). */
+export function routeOfDay(date: string, me: string | null | undefined, cityName: string, stays: Stay[], items: GuideItem[],
+  days: { date: string; cityId?: string | null; city?: { name: string } | null }[], cities: { id: string; name: string }[], tripZone: string, plan: boolean): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  const dayBefore = d.toISOString().slice(0, 10);
+  const mineLastNight = myNight(nightOf(dayBefore, stays, items, tripZone), me);
+  const before = days.find((x) => ymd(x.date) === dayBefore);
+  const cityBefore = before?.city?.name ?? cities.find((c) => c.id === before?.cityId)?.name ?? null;
+  const movedFrom = plan ? openNightFrom(myNight(nightOf(date, stays, items, tripZone), me), mineLastNight, cityBefore, cityName) : undefined;
+  if (movedFrom !== undefined) return movedFrom ? `${movedFrom} → ${cityName}` : cityName;
+  const leaving = stays.filter((s) => ymd(s.checkOutDate) === date);
+  const left = plan ? leaving.filter((s) => mineLastNight.stays.some((x) => x.stay.id === s.id)) : leaving;
+  const fromCity = left[0] ? cities.find((c) => c.id === left[0].cityId)?.name : null;
+  return fromCity && cityName && fromCity !== cityName ? `${fromCity} → ${cityName}` : cityName;
+}
+
 /** Do they sleep in a bed tonight (so an evening's untimed lines are behind them)? A stay, or a city with no hotel chosen
  *  yet; never a night in the air. With no open night this is the rule as it was: a stay and no one away. */
 export function sleepsSomewhere(night: Night): boolean {
@@ -725,6 +750,37 @@ export function phoneIsElsewhere(tripZone: string) {
 export function phoneOnClock(zone: string, at: Date = new Date()): boolean {
   const mine = phoneZone();
   try { return !!mine && (mine === zone || zoneOffsetMinutes(mine, at) === zoneOffsetMinutes(zone, at)); } catch { return false; }
+}
+
+/**
+ * A person's first flight in Wander leaves from somewhere far from where their phone is now (Batch 165, Dec 10 2026: one
+ * person's first line is Seoul → Hanoi, and at home in California Home read "You leave in 2 days" with Korea's time).
+ * The flight that takes them there isn't in Wander, so that flight's day is not the day they leave home. Far: the phone's
+ * clock and the flight's own clock are more than 3 hours apart at take-off. Once they are there, it is the day they leave,
+ * and this answers null. `from`: where it leaves from, as its title says before "→", the airport code dropped; `lands`:
+ * the day it lands on the clock it lands on ("Wed, Dec 23"), from its "Lands at" line. Either may be null.
+ */
+export function firstFlightFromAfar(items: GuideItem[], me: string | null | undefined, firstDay: string, phone: string | null = phoneZone()): { from: string | null; lands: string | null } | null {
+  const out = items.filter((i) => i.kind === "flight" && !isLanding(i) && !!i.time && !!i.timeZone && ymd(i.date) === firstDay && !!i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me))
+    .sort((a, b) => hm(a.time!) - hm(b.time!))[0];
+  if (!out || !phone) return null;
+  try {
+    const leaves = zonedMoment(firstDay, hm(out.time!), out.timeZone!);
+    if (Math.abs(zoneOffsetMinutes(phone, leaves) - zoneOffsetMinutes(out.timeZone!, leaves)) <= 180) return null;
+    const from = out.title.includes("→") ? out.title.split("→")[0].split(" · ").pop()!.replace(/\s*\([A-Z]{3}\)\s*$/, "").trim() || null : null;
+    const landing = scheduledLandingAt(out.detail, firstDay.slice(0, 4), firstDay);
+    const lands = landing ? new Intl.DateTimeFormat("en-US", { timeZone: landing.zone, weekday: "short", month: "short", day: "numeric" }).format(landing.at) : null;
+    return { from, lands };
+  } catch { return null; }
+}
+
+/** "Your flight to Seoul Incheon isn't in Wander." The words beside firstFlightFromAfar, one form on every screen. */
+export const flightBeforeWords = (from: string | null) => (from ? `Your flight to ${from} isn't in Wander.` : "The flight before it isn't in Wander.");
+
+/** A person's last day has no flight of theirs leaving on it or after it: Wander doesn't hold their flight home (Batch
+ *  165: one person's last day said nothing about it; the families whose flights aren't in Wander read the same, truly). */
+export function flightHomeMissing(items: GuideItem[], me: string | null | undefined, lastDay: string): boolean {
+  return !!lastDay && !items.some((i) => i.kind === "flight" && !isLanding(i) && ymd(i.date) >= lastDay && isFor(i, me));
 }
 
 /** "11:59 PM Japan time (7:59 AM Mon your time)" — the phone's time added when it's somewhere else. */
@@ -1132,7 +1188,7 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   const endOf = (i: GuideItem) => (i.endTime ? clockOf({ ...i, time: i.endTime }) : clockOf(i));
   const evening = nowMin >= 18 * 60 && !!opts.staysTonight;
   const untimed = mine.filter((i) => !i.time);
-  const tailAt = untimed.findIndex(isEveningLine);
+  const tailAt = untimed.findIndex(isPlanEveningLine);
   const dayPartLast = (tailAt < 0 ? untimed : untimed.slice(0, tailAt)).slice(-1)[0];
   const hasCheckin = mine.some((i) => i.kind === "checkin");
   let last = -1;
@@ -1147,7 +1203,14 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
     } else if (!hasCheckin && evening && i === dayPartLast) anchor = true;
     if (anchor) last = n;
   });
-  return new Set(mine.slice(0, last + 1).map((i) => i.id));
+  // A check-out sits first in the day, so breakfast's hour alone put it behind me (Batch 165: Dec 20 at 8:30 AM folded
+  // it under "Earlier today" with the 8:00 breakfast). It is behind me once the day has moved on: a line of mine that
+  // is not a meal has begun (Dec 25: the meeting across town), tonight's check-in is behind me, or its own hour has
+  // come (with no hour: noon, when hotels want the room back).
+  const behind = mine.slice(0, last + 1);
+  const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)));
+  const outBy = (i: GuideItem) => (i.time ? clockOf(i) : 12 * 60);
+  return new Set(behind.filter((i) => i.kind !== "checkout" || movedOn || nowMin >= outBy(i)).map((i) => i.id));
 }
 
 /** What "Next" lists on a day: my lines not behind me, up to the next one with a time. A hotel line alone is no list. */
@@ -1301,6 +1364,8 @@ export function mapsQueryFor(i: GuideItem): string | null {
   // A tour line only names a place with "at …"; otherwise it's the tour's name, not somewhere to go
   else if (i.kind === "tour") return null;
   text = text.replace(/^backroads\s+/i, "").trim();
+  // ("Collect luggage at hotel": the word alone names no place, and Maps would search for any hotel. Batch 165)
+  if (/^(?:the |our |your )?(?:hotel|ryokan|airport|station)$/i.test(text)) return null;
   return text.length > 3 ? text : null;
 }
 
@@ -1420,6 +1485,14 @@ export function outvoted(i: GuideItem, items: GuideItem[]): boolean {
  * "LeTable de Joel Robuchon - 1F · Confirmation DDTGKE"; at 6:05 her plan's "Gastronomy “Joël Robuchon” (Ebisu)" took
  * over with no confirmation, and at 6:30 the dinner was gone from Home).
  */
+/** The words after the meal under way's name. A line of the plan's day with no confirmation carries a time someone
+ *  suggested, so it is the time alone; any other meal is a booking (Batch 165: "Leisurely breakfast at Hôtel des Arts,
+ *  booked for 8:00 AM" on a time she only suggests). */
+export function mealTimeWords(i: GuideItem): string {
+  const suggested = /^plan:day:/.test(i.sourceRef || "") && !(i.confirmation || "").trim();
+  return suggested ? `, ${clock(i.time!)}` : `, booked for ${clock(i.time!)}`;
+}
+
 export function mealUnderWay(items: GuideItem[], nowMin: number, me: string | null | undefined): GuideItem | undefined {
   const mine = items.filter((i) => !!i.time && isFor(i, me));
   const meal = mine.filter((i) => i.kind === "meal" && hm(i.time!) <= nowMin && nowMin < hm(i.time!) + 120 && !outvoted(i, items))

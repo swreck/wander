@@ -1549,7 +1549,11 @@ leave home, so it never says "You leave". Someone with a flight or check-in of t
 before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
 someone leaving before their first line (Batch 156, Dec 7 2026: four people fly the day before their first line, a hotel
 check-in), their first day is the list's: "You leave in N days" counts to it, with "Your flights aren't in Wander.", and
-on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." The calendar shows the
+on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." A person whose first flight in the plan leaves from a clock more than three hours from their phone's (Batch 165, Dec 10
+2026: a flight from Seoul, read at home in the United States, said "You leave in 2 days" with Korea's time) reads "You
+land Wed, Dec 23" with no count of days, and "Your flight to Seoul Incheon isn't in Wander." under "See the day ›". With
+the phone on that airport's clock the flight's day is the day they leave, and neither is said. On a person's last day
+with no flight of theirs on it or after it, Home says "Your flight home isn't in Wander." The calendar shows the
 days outside a person's own paler, each still one tap, with "The paler days are before you join and after you leave."
 under it. With the same days as the trip, nothing is paler and the line is absent. On a trip built from a plan, a square
 outside the person's days names its city only when that city is theirs on one of their own days (§22.7; the same set as
@@ -1587,6 +1591,9 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
 - **Now** and **Next** by the clock (§2.4). A booked meal under way is "Now · <restaurant>, booked for 6:00 PM" with its
   confirmation, for two hours, with the restaurant's checked photos and "Maps ↗" to its address; tapping it opens Today
   at that line (Oct 16, stability walk 2: at 7:30 PM it had no photo and the only Maps on Next went to the hotel).
+  A meal that is a line of the plan's day with no confirmation carries an hour someone suggested, so it is the hour
+  alone, "Now · Leisurely breakfast at Hôtel des Arts, 8:00 AM"; "booked for" is said of a meal with a confirmation or
+  from a bookings tab (Batch 165, Home and the day).
 - **Tonight**: where you sleep, both hotels when her Guide lists two, each one tap to Maps by its name. The check-in
   row leaves once you're there.
 - **Tomorrow**: the earliest of her Itinerary, her day plan and your booked trains. "her Guide lists two places" when
@@ -1595,7 +1602,12 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   "Now in effect". A free-cancellation day says "Last day … Nothing to do unless plans change", never a gold deadline.
   On a plan trip a tap on a deadline or an "Open now" line opens its own line on its day (Dec 3 2026).
 - **Earlier today: … ›** folds the morning's check-out and the lines that only got you here, once you've reached
-  tonight's place (§2.4).
+  tonight's place (§2.4). A check-out is behind you once the day has moved on: a line of yours that is not a meal has begun,
+  tonight's check-in is behind you, or its own hour has come (with no hour, noon). Breakfast alone never folds it away
+  (Batch 165: at 8:30 AM it sat under "Earlier today" with the 8:00 breakfast). On a plan trip a line with no hour
+  that she names for the night or the evening ("Christmas shopping night") belongs to the evening: it keeps its place
+  after the day's timed lines and is never folded under "Earlier today" at 6:00 PM (Batch 165: at 7:15 PM on Dec 24
+  it was folded away with the 1:00 PM lunch). A hotel line is never read this way.
 
 Before the trip, the card says "You leave in N days", shows only your own lines and the deadlines in the next two
 weeks, and says where the others are now (§18.3).
@@ -1689,9 +1701,13 @@ in 10 days. This is its first day."); after their last "Welcome home. This is yo
 A person's first day is the same on Today and Home: their own first flight's date when the plan has it, or the
 list's day when that is earlier (§22.3); with no flight of theirs in Wander the sentence stays up on that day itself and
 ends "Your flights aren't in Wander." (to someone who joins a trip under way: "Your flights aren't in Wander, so
-the day you leave home isn't here."; Batch 160). On that first day of a plan trip, when no place listed for the night is
+the day you leave home isn't here."; Batch 160). A person whose first flight leaves from far from their phone (above) reads "This is your first day. Your flight to Seoul
+Incheon isn't in Wander." there, and on a last day with no flight of theirs "This is your last day of the trip. Your
+flight home isn't in Wander." (Batch 165). On that first day of a plan trip, when no place listed for the night is
 the person's own, the night's section first says "The plan has no hotel for you that night. Your first is Hanoi Solis
-Hotel, from Mon, Dec 21." (Batch 160). On a plan trip a day outside a person's own says "You aren't on the trip this day.
+Hotel, from Mon, Dec 21." (Batch 160). On their last day, when it is before the trip's and no place or flight listed
+for the night is theirs, the night's section first says "Your trip ends today. The night below is for the people still
+travelling." (Batch 165: a person home after Jan 1 read the others' overnight flight as their own night). On a plan trip a day outside a person's own says "You aren't on the trip this day.
 Your first day is Sun, Dec 20." (after their last: "Your last day is …"), and their last day, when it is before the
 trip's, says "This is your last day of the trip." (Batch 156, Dec 7 2026). The rest of this
 section describes the Next screen as it was (Oct 2 – Dec 4 2026), whose code stays but which no address opens.
@@ -1761,6 +1777,8 @@ of the lines.
   of them is not a check-in or check-out, Next shows "TODAY, IN ORDER" and those lines as the day page's short cards
   (their checked photos come with them), with no countdown. On a tour day "Backroads sets the times." sits under them. The
   next line with a time follows in a quieter card, "Then · in 11 hr 25 min". With no such list Next is as before.
+  On the day's own screen that line says "Then · in 10 hr" as well; it had said "Next" under lines with no hour that
+  come before it (Batch 165).
 - **What is behind you.** A line with a time is behind you once its time has passed. Tonight's check-in is behind you from
   6 PM, when its own time has come, every ride before it has ended, you have no flight before it, and no line before it
   says evening, night or late. On a day with no check-in for you and a stay tonight, from 6 PM every line with no time
@@ -2205,7 +2223,8 @@ From CLAUDE.md §2: "Her view-only share links (Apple Maps guides, her Google ma
   day it belongs to, and "Open this spot in your sheet ↗". It works with no signal after the first search. A word she
   never wrote: "Nothing in your Guide says '…' — at least in the copy Wander has."
 - **The whole trip on one page** (Home, under the calendar): day by day (where, her line for the day, where you sleep,
-  meals booked; on a plan trip the day's city is the person's own, §22.7); where you sleep (titled "Where everyone
+  meals booked; on a plan trip each day carries its own lines in her words and order, the first three and "and 5 more"
+  on a phone, every one on a laptop under "The plan for the day", Batch 165; on a plan trip the day's city is the person's own, §22.7); where you sleep (titled "Where everyone
   sleeps" on a plan trip that lists another family's hotel; dates, nights, whose, check-in and check-out, confirmation, free to cancel until);
   every meal in her dining tab with any disagreement; flights and booked trains in one list (on a plan trip, "Flights
   and trains", holding the plan's flights and trains); every date to keep in mind.
@@ -2519,6 +2538,10 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   Julie before they flew (each with Later and No thanks), the Tell Ken line (§13), the paperclip tip, the Sources tip.
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
+  On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
+  Dec 20 it led Home at 9:40 PM, half an hour after landing in Hanoi).
+  Nor on a person's own first day when it is later than the trip's and no flight of theirs is in Wander: the trip's
+  evening can be the morning they leave home (Batch 165). "Not tonight" hands the rest of the visit to the tour's offer.
 - **On the iPhone**: the box sits above the keyboard and clear of the bar iOS floats over it (˄ ˅ ✓); the page under
   Scout holds still; the panel's top stays below the clock's strip. On iPad the panel sits above the bottom bar and the
   keyboard. (Claude) Any change touching the keyboard or fixed elements stays inside one component and is unverifiable
@@ -2735,7 +2758,8 @@ Trip notes are kept word for word, the original always kept. The design for late
   trip, a phone that hasn't decided sees on Home: "Can I ask you each night what's worth remembering from the day?" —
   Yes (the iPhone's own box), No (final), Ask me again tomorrow. With a yes, at 9 PM (10 PM when the plan runs past 7:30)
   a notification, "Anything worth remembering from today?", opens Notes for that day — once a night, not on the trip's
-  last day, a day you fly or a day lived away from its town (December's first, at home), not when you've written about
+  last day, a day you fly, your own first day when it is later than the trip's (Batch 165: 9 PM in Hanoi is 6 AM in
+  California) or a day lived away from its town (December's first, at home), not when you've written about
   the evening already. The hours are on the clock of the day being lived (Dec 1 2026): on December's Japan days that is
   Japan's 9 PM, where it had been Vietnam's, the trip's clock. On a plan trip neither the notification
   nor the question reaches a day outside a person's own days or their own last evening (§22.3). Home's evening question
@@ -3451,7 +3475,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 - **How Wander works** describes Wander as it is now, entry by entry, with "A New Phone, or Someone New" last. Ken (Oct
   13): "They are in now and can't read it unless they are in already!"
 - **One ask per visit**, in order: the leaving card, then Face ID, then the tour. A WanderMint waits while the Face ID
-  card or the welcome is up (§26).
+  card or the welcome is up (§26). An answer to "Scout asks" (the nightly question's Yes, No or "Ask me again tomorrow"; the
+  evening question's "Not tonight") hands the rest of the visit to the tour's offer, and the day's WanderMint follows
+  the tour's answer (Batch 165: a new person's first open during the trip met "Scout asks" and nothing else that visit).
 - **A new person is offered the tour on the first visit** (Batch 162, Dec 9 2026). The first visit went to the Face ID
   card and then to the day's WanderMint, so "Show me around" was met only on a second open the same day. Now the offer
   follows the setup cards in that visit: at once after "Not now" on Face ID; after "Not now" on the Home Screen card
@@ -3897,6 +3923,10 @@ before-trip headline, the Today band and tomorrow's place (§2.1, §2.2); the ca
 §6.8); the map's stops (§2.3); the forecast's place when a person has no night of their own (§6.2); December's packing
 weather and its towns (§25.2); the WanderMints' pools (§26). The night card puts the reader's own night first, then the
 others' (§3.5); her Guide's trip keeps its order.
+A day that leaves one town and reaches another names both, "Ho Chi Minh City → Hanoi", on Home's band and as the day's
+title, for the people who moved (Batch 165: Dec 20 read "Hanoi" in large letters over a morning in Ho Chi Minh City). The
+town left is the one whose hotel they check out of that day. A person who lands in the second town that day reads its
+name alone. The whole trip on one page keeps the night's town.
 
 ### 22.8 A person's own cities and countries (Batch 157, Dec 8 2026)
 
@@ -4414,10 +4444,12 @@ and recorded nothing: nobody saw one.
   lower right corner, smaller still, "WanderMint®" (Ken: "a smaller finer text of WanderMint with a registered trademark
   symbol to the right of it, which would be a joke, not a legal statement"). The card is periwinkle, #e6e8fd, a light
   pastel no other screen uses (Ken: "so it pops without being garish … make sure there's contrast with the small text"):
-  its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades after
-  8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
+  its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades once there has been time
+  to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds (Batch 165: it had been 8 seconds whatever
+  its length; the line about where mints are kept counts as nine words). A mint that belongs to no city has no picture
+  box, where an empty one had stood. A finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. A mint cut short comes back: if Wander is left before the card fades or is
-  closed, the 8 seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
+  closed, its seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
   showing, recorded as shown once (Batch 163: it had been gone for the day, and could be recorded as faded behind
   another app). A card left up overnight goes, and the new day's comes. On a person's first three mints the card
   adds one small line under the words: "Each one is kept in Settings, under My WanderMints." (Batch 163: the learning
@@ -4430,7 +4462,7 @@ and recorded nothing: nobody saw one.
 - **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
   each day” in Settings." for 6 seconds, with "Undo" under it, then leaves (Batch 156: it had closed without a word;
   Batch 163: 3.5 seconds and no way back but Settings). "Undo" turns them on again and puts the day's mint back as it
-  was, with its 8 seconds. Settings → "A WanderMint each day" brings them back (§17.2).
+  was, with its time to read. Settings → "A WanderMint each day" brings them back (§17.2).
   Tapped while Settings is open, that switch turns off at once (Batch 159).
 - **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
   button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of

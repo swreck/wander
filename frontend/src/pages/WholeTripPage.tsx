@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
-import { guideData, type TripGuideData, type Stay } from "../lib/guideData";
+import { guideData, type TripGuideData, type Stay, type GuideItem } from "../lib/guideData";
 import { sourcesData, isBookedTrain, colOf, twelveHour, type OtherSource } from "../lib/sources";
 import { useAuth } from "../contexts/AuthContext";
 import CityPhotoBand from "../components/CityPhotoBand";
@@ -76,9 +76,16 @@ export default function WholeTripPage() {
       return `${name}${named.length && (wide || !mine) ? ` (${named.join("; ")})` : ""}`;
     })];
   };
+  // A plan trip: the day's own lines that are mine, by name, in the order they were written (Batch 165: the page showed
+  // none of them under Home's "Every day"; Ken, Dec 10 2026: yes). A phone's row names three and counts the rest; the
+  // laptop's table names each. The day's own screen has every one in full.
+  const lineNo = (i: GuideItem) => Number(/^plan:day:[\d-]+:line:(\d+)$/.exec(i.sourceRef || "")?.[1] ?? NaN);
+  const planLines = (d: string) => items.filter((i) => ymd(i.date) === d && Number.isFinite(lineNo(i)) && isFor(i, me)).sort((a, b) => lineNo(a) - lineNo(b)).map((i) => i.title);
+  const planLine = (d: string, wide: boolean) => { const t = planLines(d); return !wide && t.length > 3 ? `${t.slice(0, 3).join(" · ")} and ${t.length - 3} more` : t.join(" · "); };
   // Her Itinerary's own line for the day, in her words (as Home quotes it)
-  const herLine = (d: string) => items.find((i) => ymd(i.date) === d && !i.time && /^itinerary/i.test(i.source) && ["plan", "tour", "note", "stop", "meal"].includes(i.kind)
+  const sheetLine = (d: string) => items.find((i) => ymd(i.date) === d && !i.time && /^itinerary/i.test(i.source) && ["plan", "tour", "note", "stop", "meal"].includes(i.kind)
     && !besideHotel(i) && !/\binterested\?/i.test(i.title) && !/^see above\b/i.test(i.title))?.title || "";
+  const herLine = (d: string, wide = false) => (v.plan ? planLine(d, wide) : sheetLine(d));
   // Meals from her Dining Resos tab — her bookings
   const meals = items.filter((i) => i.kind === "meal" && /^Dining Resos/i.test(i.source)).sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)) || (a.time || "99").localeCompare(b.time || "99"));
   const mealsOn = (d: string) => meals.filter((m) => ymd(m.date) === d);
@@ -147,7 +154,7 @@ export default function WholeTripPage() {
               {/* a laptop: one table */}
               <table className="hidden md:table w-full text-sm border-separate border-spacing-0 bg-white rounded-xl border border-[#e0d8cc] overflow-hidden">
                 <thead><tr className="text-left text-xs text-[#6b5d4a]">
-                  <th className="px-3 py-2 font-normal">Day</th><th className="px-3 py-2 font-normal">Where</th>{lineColumn && <th className="px-3 py-2 font-normal">{v.plan ? "The plan's line for the day" : `${v.Owners} line for the day`}</th>}
+                  <th className="px-3 py-2 font-normal">Day</th><th className="px-3 py-2 font-normal">Where</th>{lineColumn && <th className="px-3 py-2 font-normal">{v.plan ? "The plan for the day" : `${v.Owners} line for the day`}</th>}
                   <th className="px-3 py-2 font-normal">Sleeping at</th>{mealsColumn && <th className="px-3 py-2 font-normal">Meals booked</th>}
                 </tr></thead>
                 <tbody>
@@ -155,7 +162,7 @@ export default function WholeTripPage() {
                     <tr key={d.date} onClick={() => navigate(`/day/${d.date}`)} className={`cursor-pointer hover:bg-[#f6f2ec] ${d.date === today ? "bg-[#fff8ec]" : ""}`}>
                       <td className="px-3 py-2 border-t border-[#f0ebe3] whitespace-nowrap text-[#3a3128]"><a href={`/day/${d.date}`} onClick={(e) => e.preventDefault()} className="underline-offset-2 hover:underline">{dayWords(d.date)}</a></td>
                       <td className="px-3 py-2 border-t border-[#f0ebe3] text-[#3a3128]">{d.city}{d.guided ? <span className="ml-1 text-[11px] text-white bg-[#b3322a] rounded px-1">Backroads</span> : null}</td>
-                      {lineColumn && <td className="px-3 py-2 border-t border-[#f0ebe3] text-[#514636]">{herLine(d.date)}</td>}
+                      {lineColumn && <td className="px-3 py-2 border-t border-[#f0ebe3] text-[#514636]">{herLine(d.date, true)}</td>}
                       <td className="px-3 py-2 border-t border-[#f0ebe3] text-[#514636]">{v.plan ? planSleep(d.date, true).join("; ") : [...new Set(sleepOn(d.date).map((s) => `${s.name}${forWords(s.forWhom) ? ` (${s.forWhom})` : ""}`))].join("; ")}</td>
                       {mealsColumn && <td className="px-3 py-2 border-t border-[#f0ebe3] text-[#514636]">{mealsOn(d.date).map((m) => `${m.time ? `${clock(m.time)} ` : ""}${m.title}`).join("; ")}</td>}
                     </tr>
@@ -177,7 +184,7 @@ export default function WholeTripPage() {
                       <span className="block text-sm text-[#3a3128]">
                         <span className="font-medium">{dayWords(d.date)}</span> · {d.city}{d.guided ? " · with Backroads" : ""}
                       </span>
-                      {herLine(d.date) && <span className="block text-[13px] text-[#514636] mt-0.5">“{herLine(d.date)}”</span>}
+                      {herLine(d.date) && <span className="block text-[13px] text-[#514636] mt-0.5">{v.plan ? herLine(d.date) : <>“{herLine(d.date)}”</>}</span>}
                       {(sleeps(d.date) || mealsOn(d.date).length > 0) && (
                         <span className="block text-xs text-[#6b5d4a] mt-0.5">
                           {sleeps(d.date) && `Sleep: ${v.plan ? planSleep(d.date, false).join(" / ") : [...new Set(sleepOn(d.date).map((s) => s.name))].join(" / ")}`}

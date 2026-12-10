@@ -352,11 +352,15 @@ describe("a person's days (D5, D9)", () => {
     const snap = await snapshot(t, "wander_plan");
     void snap;
     const whole = await person("n-whole", true), inside = await person("n-inside", true), outside = await person("n-outside", true), after = await person("n-after", true);
+    // (Batch 165's walk: four people leave home on Dec 20 with no flight of theirs in Wander, and 9 PM in Hanoi is 6 AM in
+    // California. Their own first day, later than the trip's, waits a night.)
+    const starts = await person("n-starts", true);
     await prisma.tripMember.createMany({ data: [
       { tripId: t, travelerId: whole.id },
       { tripId: t, travelerId: inside.id, abroadFrom: d("2026-12-14"), abroadTo: d("2027-01-08") },
       { tripId: t, travelerId: outside.id, abroadFrom: d("2026-12-25"), abroadTo: d("2027-01-01") },
       { tripId: t, travelerId: after.id, abroadFrom: d("2026-12-14"), abroadTo: d("2026-12-18") },
+      { tripId: t, travelerId: starts.id, abroadFrom: d("2026-12-20"), abroadTo: d("2027-01-01") },
     ] });
     pushed.length = 0;
     // 21:30 on Dec 20 in Hanoi
@@ -366,7 +370,15 @@ describe("a person's days (D5, D9)", () => {
     expect(to).toContain(inside.id);
     expect(to).not.toContain(outside.id);
     expect(to).not.toContain(after.id);
+    expect(to).not.toContain(starts.id);
     expect(sent.map((s) => s.to).sort()).toEqual([inside.name, whole.name].sort());
+    // (the next night it reaches them; and a first day that is the trip's own is nobody's "later" first day)
+    pushed.length = 0;
+    await nudgeNow(new Date("2026-12-21T14:30:00Z"));
+    expect(pushed.map((p) => p.to)).toContain(starts.id);
+    pushed.length = 0;
+    await nudgeNow(new Date("2026-12-14T14:30:00Z"));
+    expect(pushed.map((p) => p.to)).toContain(inside.id);
   });
 });
 

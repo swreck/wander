@@ -59,6 +59,9 @@ export async function nudgeNow(at = new Date()): Promise<{ to: string; date: str
       if (!onDays(days, date)) continue;
       // (not on their own last day, as on the trip's last day above)
       if (days.to && date >= days.to) continue;
+      // (nor on their own first day when it is later than the trip's: the day they leave home, at an hour Wander may not
+      // hold, and 9 PM in Hanoi is 6 AM in California; Batch 165)
+      if (days.from && date <= days.from && days.from > t.first) continue;
       const first = who.displayName.split(/\s+/)[0];
       const mine = lines.filter((l) => named(l.forWhom, first));
       // (not a day they fly — a take-off or a landing that's theirs)

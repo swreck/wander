@@ -163,8 +163,8 @@ me."
 
 ## 8. Docs
 
-- SPEC.md and CHANGELOG.md, every batch: rules/deploy-and-tests.md, "Docs, every batch".
-- Chat parity (each UI change has a Scout tool, and the reverse): same file, "Docs, every batch".
+- SPEC.md, CHANGELOG.md and chat parity (each UI change has a Scout tool, and the reverse), every batch:
+  rules/deploy-and-tests.md, "Docs, every batch".
 
 ## 9. Cost: working inside Ken's plan (Ken, Dec 2 2026, his message whole)
 
@@ -184,6 +184,8 @@ Record this message word for word in the file where this project keeps my ruling
 
 Your next reply, in five lines or fewer: what you are doing now, whether anything is running, how far you are from a clean stopping point, and whether it is safe to clear now. Then carry on under these rules."
 
-(Claude) [Overrides global: fresh-agent checks and agent work wait for his yes.]
-Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." (Claude) Each agent
-ask names its size with the model and count. His message whole: rules/deploy-and-tests.md, "Fresh-agent walks".
+(Claude) [Overrides global: every agent waits for his yes.]
+Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." Ken (Dec 10 2026):
+"I think you have over-indexed on the numbers… I'm asking you to give me an approximate sense of the cost of something
+before I say yes." (Claude) I'd called one Opus agent "$20"; its record said $4. Each ask: rough dollars from the last
+like agent's record. Whole: rules/deploy-and-tests.md, "Fresh-agent walks".

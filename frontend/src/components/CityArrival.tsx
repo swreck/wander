@@ -209,8 +209,9 @@ export function CityTitle({ cityId, cityName, title, dateWords, auto, photo, onP
   onPhoto?: boolean;
 }) {
   const [replay, setReplay] = useState(0);
-  const name = `text-[32px] leading-tight font-light tracking-wide ${onPhoto ? "text-white" : "text-[#3a3128]"}`;
   const shown = title || cityName;
+  // (two towns, "Ho Chi Minh City → Hanoi", in letters that fit the band beside "Send this day": Batch 165)
+  const name = `${shown.includes("→") ? "text-[22px] leading-snug font-normal" : "text-[32px] leading-tight font-light tracking-wide"} ${onPhoto ? "text-white" : "text-[#3a3128]"}`;
   if (!photo) return <p className={`${name} min-w-0`}>{shown}</p>;
   return (
     <>
