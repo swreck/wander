@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 167: a chosen bold word in Scout's answer shows
+
+Ken, on his iPhone with Batch 166 live: "The text in red does not select: you hold, fell the haptic (so something is
+registering), but the text does not select." The red text was a bold date.
+
+- **The iPhone had chosen the bold date and drew nothing.** Seen on the simulated iPhone with Ken's own answer: once
+  an answer's first words are scrolled out of view, the iPhone stops drawing a choice inside bold or italic words.
+  His answer was long, so its top was out of view. Now each line of an answer is a block and each bold or italic word
+  sits in a box of its own, with the punctuation touching it. In Scout's panel, every answer. SPEC §7.5.
+- Checked in the simulator at the view that failed: a bold date shows chosen with its handles, the handles drag along
+  the line and across two lines, and Copy gives "Vietnam time (Mon, Dec 14, 3:00 AM your time)" on one line. The same
+  in a list, a table and a paragraph, and with the keyboard up. A phone number and a link inside bold stay tappable.
+- The "scout-copy" report's "selBold" now also reads true when the choice holds a bold word.
+
+The copy walk gains part H (3 checks). A real iPhone has not confirmed it yet.
+
 ## 2026-12-10 (Thursday) — Batch 166: a long press on Scout's words chooses the word
 
 Ken (Dec 9): "I still can't select and copy from scouts response." Found on a simulated iPhone on this Mac, with Wander

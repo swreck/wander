@@ -104,14 +104,17 @@ export function watchPresses(el: HTMLElement, act: "press" | "press-select-scree
       const here = was.target.isConnected;
       const sel = o.chosen();
       // (bold: the pressed words are bold. changed: this press chose something new. selBold: what is chosen starts in
-      // bold. rects: how many pieces the phone has to draw the choice with; none means chosen with nothing to see.
+      // bold or holds bold; a bold word sits in a box of its own and the phone's choice may begin just outside it.
+      // rects: how many pieces the phone has to draw the choice with. It does NOT say the choice was drawn: on Ken's
+      // phone, Dec 10 2026, bold words were chosen with rects and nothing showed; see ChatBubble's inline().
       // fresh: an older choice was let go during this press, see freshPress)
       let selBold = false, rects = 0;
       try {
         const s = window.getSelection();
         if (s && s.rangeCount && !s.isCollapsed) {
-          selBold = !!s.anchorNode?.parentElement?.closest("strong, b, th");
-          rects = Math.min(99, s.getRangeAt(0).getClientRects().length);
+          const r = s.getRangeAt(0);
+          selBold = !!s.anchorNode?.parentElement?.closest("strong, b, th") || !!r.cloneContents().querySelector("strong, b");
+          rects = Math.min(99, r.getClientRects().length);
         }
       } catch { /* left as none */ }
       phoneReport("scout-copy", {
@@ -161,6 +164,10 @@ let letGoes = 0;
  *      chooses the word under the finger as on a first press. A finger on the chosen words or on one of the choice's
  *      two handles leaves the choice alone.
  * A tap or a scroll changes nothing.
+ * A third cause is not handled here: Ken, later on Dec 10, with both of these live: "The text in red does not select:
+ * you hold, fell the haptic (so something is registering), but the text does not select." The red text was a bold
+ * date. The phone had chosen it and drew nothing, because of how an answer's words were laid out; the fix and its
+ * reason are at ChatBubble's inline() and renderMarkdown().
  *   only: which touches count (the conversation: only an answer's words)
  *   typingBox: the box whose keyboard may be up
  */
