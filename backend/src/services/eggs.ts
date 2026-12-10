@@ -14,11 +14,19 @@ export interface EggStay { city: string; forWhom: string | null; from: string; t
 export interface EggOpenNight { city: string; who: string; from: string; to: string }
 // previewStart: the first day a person with the lane "preview" gets the early stories (Ken, Dec 5 2026)
 // cutover: the first day the new pick is used (below, `eggTable`); none: the old pick on every day
-export interface EggPlace { start: string; before: EggPool; stays: EggStay[]; openNights: EggOpenNight[]; dayCity: Record<string, string>; previewStart?: string; cutover?: string }
+// own: the first day each person's story is their own (below, `ownPick`); none: the pick before it on every day
+export interface EggPlace { start: string; before: EggPool; stays: EggStay[]; openNights: EggOpenNight[]; dayCity: Record<string, string>; previewStart?: string; cutover?: string; own?: string }
 
 /** The first day of the new pick (Batch 155, Dec 7 2026): the day after the deploy, by Vietnam's date. Days before it keep
  *  the old pick exactly, so nobody's WanderMints already shown change. Moved at deploy time if the deploy moves. */
 export const NEW_PICK_FROM = "2026-12-09";
+
+/** The first day each person's story is their own (Ken, Dec 7 2026: "I don't really want overlaps between people … mine
+ *  can be copies … Think of it like each person getting their own fortune cookie after the meal"). The day after the
+ *  deploy, by Vietnam's date; days before it keep their pick exactly. Moved at deploy time if the deploy moves. */
+export const OWN_FROM = "2026-12-11";
+/** The one whose stories may be copies: the person who tried them first (lane "preview") */
+export const mayCopy = (p: EggPerson) => p.lane === "preview";
 
 /** "Hué" → "hue", "Ho Chi Minh City" → "hochiminhcity" */
 const squash = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
@@ -111,6 +119,7 @@ export function eggTable(people: EggPerson[], place: EggPlace, eggs: Egg[] = EGG
   const last = people.reduce((m, p) => (p.to > m ? p.to : m), place.start);
   for (let day = place.start; day <= last; day = nextDay(day)) {
     const taken = new Set<string>();
+    if (place.own && day >= place.own) { ownPick(day); continue; }
     if (place.cutover && day >= place.cutover) { newPick(day); continue; }
     for (const p of people) {
       const pool = poolOn(p, day, place);
@@ -159,6 +168,56 @@ export function eggTable(people: EggPerson[], place: EggPlace, eggs: Egg[] = EGG
         return best;
       };
       const egg = least(want) || least(want === "now" ? "then" : "now");
+      if (egg) give(p, egg);
+    }
+  }
+  /** Each person their own (Part C, Dec 9 2026; Ken's words at OWN_FROM). The new pick handed the first person in the
+   *  list, the one who may copy, a fresh story every day, so the others ran out and shared. Here everyone else picks
+   *  first, exactly as in the new pick, and a story counts as shown only when one of them has had it. The one who may
+   *  copy picks last and uses nothing up: from the END of the file (the stories the others reach last), not had by
+   *  them, and not one handed out today while another is left. A dated story goes to the first of the others in its
+   *  pool who wants its kind, else the first of them in its pool, and to the one who may copy as well: it is about
+   *  the place the plan takes them all that day. */
+  function ownPick(day: string) {
+    const taken = new Set<string>();
+    const served = new Set<string>();
+    const pools = new Map(people.map((p) => [p.name, poolOn(p, day, place)]));
+    const give = (p: EggPerson, e: Egg) => {
+      served.add(p.name); seen.get(p.name)!.add(e.id);
+      count.set(p.name, count.get(p.name)! + 1);
+      if (!mayCopy(p)) { taken.add(e.id); shown.set(e.id, (shown.get(e.id) ?? 0) + 1); }
+      (out[p.name] ||= {})[day] = e.id;
+    };
+    const others = people.filter((p) => !mayCopy(p)), copiers = people.filter(mayCopy);
+    for (const e of eggs.filter((x) => x.on === day)) {
+      const inPool = (ps: EggPerson[]) => ps.filter((p) => pools.get(p.name) === e.pool && !served.has(p.name) && !seen.get(p.name)!.has(e.id));
+      const pool = inPool(others);
+      const who = pool.find((p) => kindFor(p.lane, count.get(p.name)!) === e.kind) || pool[0];
+      if (who) give(who, e);
+      for (const c of inPool(copiers)) give(c, e);
+    }
+    for (const p of others) {
+      const pool = pools.get(p.name);
+      if (!pool || served.has(p.name)) continue;
+      const want = kindFor(p.lane, count.get(p.name)!);
+      const least = (k: Egg["kind"]) => {
+        let best: Egg | null = null;
+        for (const e of eggs) {
+          if (e.pool !== pool || e.kind !== k || e.on || seen.get(p.name)!.has(e.id) || taken.has(e.id)) continue;
+          if (!best || (shown.get(e.id) ?? 0) < (shown.get(best.id) ?? 0)) best = e;
+        }
+        return best;
+      };
+      const egg = least(want) || least(want === "now" ? "then" : "now");
+      if (egg) give(p, egg);
+    }
+    const fromEnd = [...eggs].reverse();
+    for (const p of copiers) {
+      const pool = pools.get(p.name);
+      if (!pool || served.has(p.name)) continue;
+      const want = kindFor(p.lane, count.get(p.name)!), other: Egg["kind"] = want === "now" ? "then" : "now";
+      const last = (k: Egg["kind"], untaken: boolean) => fromEnd.find((e) => e.pool === pool && e.kind === k && !e.on && !seen.get(p.name)!.has(e.id) && (!untaken || !taken.has(e.id)));
+      const egg = last(want, true) || last(other, true) || last(want, false) || last(other, false);
       if (egg) give(p, egg);
     }
   }

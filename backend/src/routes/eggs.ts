@@ -15,7 +15,7 @@ import { tripMemberParam } from "../middleware/role.js";
 import { rowFor } from "../services/abroad.js";
 import { tripPlaces } from "../services/cityFor.js";
 import { organizerOf } from "../services/tellKen.js";
-import { eggTable, eggById, poolOfCity, mintsThrough, NEW_PICK_FROM, type EggPerson, type EggPlace } from "../services/eggs.js";
+import { eggTable, eggById, poolOfCity, mintsThrough, NEW_PICK_FROM, OWN_FROM, type EggPerson, type EggPlace } from "../services/eggs.js";
 import { EGGS, moreOf } from "../data/eggs.js";
 
 const router = Router();
@@ -40,7 +40,7 @@ export async function eggInputs(tripId: string): Promise<{ people: EggPerson[]; 
   return {
     people: t.people,
     place: {
-      start: EGGS_FROM, previewStart: PREVIEW_FROM, cutover: NEW_PICK_FROM, before: before as EggPlace["before"],
+      start: EGGS_FROM, previewStart: PREVIEW_FROM, cutover: NEW_PICK_FROM, own: OWN_FROM, before: before as EggPlace["before"],
       stays: t.stays, openNights: t.openNights, dayCity: t.dayCity,
     },
   };
