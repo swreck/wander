@@ -11,12 +11,17 @@ import { useAuth } from "../contexts/AuthContext";
 import { voiceFor } from "../lib/guideDisplay";
 import { api } from "../lib/api";
 import { showMeAround } from "./ShowMeAround";
-import { takeVisitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled } from "../lib/visitAsks";
+import { takeVisitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED } from "../lib/visitAsks";
+import { tourChanged, tourKey, TOUR_OFFER_OPEN, offerUp, offerAnswered, offerLeftOpen, type Tour } from "../lib/tourOffer";
 
-type Tour = { offers: number; lastAt?: string; status?: "taken" | "declined" };
 const MAX_OFFERS = 3;
 const AGAIN_AFTER = 12 * 60 * 60 * 1000;
-const localKey = (id: string) => `wander:tour:${id}`;
+const localKey = tourKey;
+/** This phone's copy, and a word to the day's mint, which waits on it (lib/tourOffer) */
+function keepLocal(id: string, t: Tour) {
+  try { localStorage.setItem(localKey(id), JSON.stringify(t)); } catch { /* private window */ }
+  tourChanged();
+}
 
 function readLocal(id: string): Tour {
   try {
@@ -37,7 +42,7 @@ function merged(a: Tour, b: Tour): Tour {
 }
 /** Saved on this phone and on Wander — read first and merged, so their other preferences stay as they are */
 async function save(id: string, t: Tour) {
-  try { localStorage.setItem(localKey(id), JSON.stringify(t)); } catch { /* private window */ }
+  keepLocal(id, t);
   try {
     const cur = (await api.get<{ preferences?: Record<string, unknown> | null }>(`/auth/travelers/${id}`))?.preferences || {};
     // (only the tour is sent — Wander keeps the rest as it is; a copy read a moment ago could undo a newer choice)
@@ -73,7 +78,7 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
         if ((both.status && both.status !== saved?.status) || both.offers > (saved?.offers || 0)) save(id, both);
         // (kept on this phone too, so a visit with no signal knows — Sweep C: offline, Ken was offered the first-time
         // welcome he'd seen three times)
-        else try { localStorage.setItem(localKey(id), JSON.stringify(both)); } catch { /* private window */ }
+        else keepLocal(id, both);
         if (live) setHeard(true);
       })
       .catch(() => { /* this phone's copy */ })
@@ -99,10 +104,19 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     return () => { off(); clearTimeout(giveUp); };
   }, [faceIdDone]);
 
+  // …and when a setup card finishes in this visit and hands it on, the offer tries again (lib/visitAsks `passVisitAsk`;
+  // Batch 162: a new person met the offer only on a second open)
+  const [passed, setPassed] = useState(0);
+  useEffect(() => {
+    const on = () => setPassed((n) => n + 1);
+    window.addEventListener(VISIT_ASK_PASSED, on);
+    return () => window.removeEventListener(VISIT_ASK_PASSED, on);
+  }, []);
+
   // Due now: not taken, not declined, fewer than three offers, and the last one long enough ago. Counted once, as shown.
   const due = !!tour && !tour.status && tour.offers < MAX_OFFERS && (!tour.lastAt || Date.now() - Date.parse(tour.lastAt) >= AGAIN_AFTER);
   // (an offer not yet answered stays on Home for the rest of this visit — leaving Home and coming back mustn't lose it)
-  const SESSION = "wander:tour-offer-open";
+  const SESSION = TOUR_OFFER_OPEN;
   useEffect(() => {
     if (!tour || tour.status || showing) return;
     let open = false;
@@ -110,16 +124,21 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     if (open) { counted.current = true; setShowing(true); }
   }, [tour, showing]);
   useEffect(() => {
-    if (!id || !tour || !due || !checked || !(heard || hadLocal) || !leavingDone || !faceIdDone || counted.current) return;
+    // (an offer this phone put up and Wander closed on, in the last 12 hours: the same offer, back, not counted again.
+    // lib/tourOffer `offerLeftOpen`; the walk of Batch 162, where a new person closed Safari on the offer and lost it for the day)
+    const left = !!id && !!tour && !tour.status && !due && offerLeftOpen(id);
+    if (!id || !tour || !(due || left) || !checked || !(heard || hadLocal) || !leavingDone || !faceIdDone || counted.current) return;
     // (the leaving card had this visit: not offered, not counted)
     if (!takeVisitAsk("tour")) return;
     counted.current = true;
     try { sessionStorage.setItem(SESSION, "1"); } catch { /* private window */ }
+    if (left) { setShowing(true); return; }
+    offerUp(id);
     const next = { ...tour, offers: tour.offers + 1, lastAt: new Date().toISOString() };
     setTour(next);
     setShowing(true);
     save(id, next);
-  }, [id, tour, due, checked, heard, hadLocal, leavingDone, faceIdDone]);
+  }, [id, tour, due, checked, heard, hadLocal, leavingDone, faceIdDone, passed]);
 
   if (!me || !id || !tour || !showing) return null;
   const v = voiceFor(me, owner);
@@ -130,8 +149,11 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
   const stepWord = ["Five", "Six", "Seven"][["Convert", "Phrases"].filter((t) => document.querySelector(`nav [data-tour="${t}"]`)).length];
   const answer = (status?: Tour["status"]) => {
     setShowing(false);
-    try { sessionStorage.removeItem("wander:tour-offer-open"); } catch { /* private window */ }
+    try { sessionStorage.removeItem(TOUR_OFFER_OPEN); } catch { /* private window */ }
+    offerAnswered(id);
     if (status) { const t = { ...tour, status }; setTour(t); save(id, t); }
+    // ("Next time" is an answer too: the day's mint, which waited for one, may show. lib/tourOffer)
+    else tourChanged();
     try { localStorage.setItem("wander:welcome-seen", "1"); } catch { /* private window */ }
   };
   return (

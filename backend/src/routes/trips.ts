@@ -5,6 +5,7 @@ import { logChange } from "../services/changeLog.js";
 import { syncTripDates } from "../services/syncTripDates.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
+import { isReviewer } from "../services/reviewer.js";
 import { itemMemberParam } from "../middleware/role.js";
 import { tripOf } from "../middleware/tripGuard.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
@@ -466,7 +467,8 @@ router.post("/:id/invite", async (req: AuthRequest, res) => {
 // List trip members and pending invites
 router.get("/:id/members", async (req: AuthRequest, res) => {
   // Only people on the trip see who else is on it
-  if (!req.user?.travelerId || !(await getUserRole(req.user.travelerId, req.params.id as string))) {
+  const myRole = req.user?.travelerId ? await getUserRole(req.user.travelerId, req.params.id as string) : null;
+  if (!req.user?.travelerId || !myRole) {
     res.status(403).json({ error: "Not a member of this trip" });
     return;
   }
@@ -482,7 +484,9 @@ router.get("/:id/members", async (req: AuthRequest, res) => {
     return;
   }
 
-  const members = trip.tripMembers.map((m) => ({
+  // (a reviewer account is listed for whoever plans the trip and for the account itself: services/reviewer.ts)
+  const notShown = new Set(trip.tripMembers.filter((m) => isReviewer(m) && myRole !== "planner" && m.travelerId !== req.user!.travelerId).map((m) => m.travelerId));
+  const members = trip.tripMembers.filter((m) => !notShown.has(m.travelerId)).map((m) => ({
     id: m.id,
     travelerId: m.travelerId,
     displayName: m.traveler.displayName,
@@ -491,7 +495,7 @@ router.get("/:id/members", async (req: AuthRequest, res) => {
   }));
 
   // Link codes are never listed: each one signs someone in. Links are sent from People instead.
-  const invites = trip.tripInvites.map((i) => ({
+  const invites = trip.tripInvites.filter((i) => !(i.claimedByTravelerId && notShown.has(i.claimedByTravelerId))).map((i) => ({
     id: i.id,
     expectedName: i.expectedName,
     claimed: !!i.claimedByTravelerId,

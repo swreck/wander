@@ -10,6 +10,7 @@
  */
 
 import { useState } from "react";
+import { passVisitAsk } from "../lib/visitAsks";
 
 export function isIPhoneSafari() {
   if (typeof navigator === "undefined") return false;
@@ -30,6 +31,11 @@ const ShareSymbol = () => (
 );
 
 const DISMISS = "wander:home-screen-card-dismissed";
+/** Whether the Home Screen steps follow Face ID on this phone (iPhone Safari, the steps not yet put away) */
+export function homeScreenCardDue() {
+  if (!isIPhoneSafari() || isHomeScreenApp()) return false;
+  try { return localStorage.getItem(DISMISS) !== "1"; } catch { return true; }
+}
 
 export default function AddToHomeScreen({ variant = "card" }: { variant?: "card" }) {
   const [dismissed, setDismissed] = useState(() => {
@@ -47,7 +53,12 @@ export default function AddToHomeScreen({ variant = "card" }: { variant?: "card"
         <li>Open Wander from your Home Screen and tap <span className="font-medium">Sign in with Face ID</span>.</li>
       </ol>
       <div className="flex justify-end mt-1">
-        <button onClick={() => { setDismissed(true); try { localStorage.setItem(DISMISS, "1"); } catch { /* private mode */ } }} className="min-h-[44px] px-2 text-sm text-[#514636]">Not now</button>
+        <button onClick={() => {
+          setDismissed(true);
+          try { localStorage.setItem(DISMISS, "1"); } catch { /* private mode */ }
+          // (setting up is over for this visit: the tour's offer may follow, lib/visitAsks)
+          passVisitAsk("faceid", "tour");
+        }} className="min-h-[44px] px-2 text-sm text-[#514636]">Not now</button>
       </div>
     </div>
   );

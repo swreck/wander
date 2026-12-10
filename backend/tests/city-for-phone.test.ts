@@ -166,6 +166,72 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
     expect(phone.goesToJapan(null, "Andy")).toBe(true);
     expect(phone.goesToJapan(copy("trip-japan", { from: "2026-12-20", to: "2026-12-27" }), "Andy")).toBe(true);
   });
+  // Batch 162 (Dec 9 2026), the learning walk's plan, item 4. Ken (Dec 8): "only countries the person visits". The
+  // headings that named the whole trip say the person's own countries and days. The answers were written from
+  // `ownTrip`'s sentence before running. This trip's days run Dec 18 to Dec 29: Vietnam, then Japan on Dec 28 and 29.
+  describe("the person's own trip, for the headings that named the whole trip (Batch 162)", () => {
+    it("someone who joins on Dec 20 and flies home before Japan: Vietnam, Dec 20 to 27", () => {
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-20", to: "2026-12-27" }), "Andy")).toEqual({ countries: ["Vietnam"], dates: { from: "2026-12-20", to: "2026-12-27" } });
+    });
+    it("the two who go everywhere: nothing of their own, so the heading keeps the trip's name and dates", () => {
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-14", to: "2026-12-29" }), "Ken")).toEqual({ countries: null, dates: null });
+    });
+    it("someone who reaches every country on part of the days: the trip's name, their own dates", () => {
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-26", to: "2026-12-29" }), "Ken")).toEqual({ countries: null, dates: { from: "2026-12-26", to: "2026-12-29" } });
+    });
+    it("someone there for Japan only: Japan, Dec 28 and 29", () => {
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-28", to: "2026-12-29" }), "Larisa")).toEqual({ countries: ["Japan"], dates: { from: "2026-12-28", to: "2026-12-29" } });
+    });
+    it("two countries of three, named in the order the person reaches them, whatever order the trip lists its cities in", () => {
+      const c = copy("trip-plan", { from: "2026-12-28", to: "2026-12-31" });
+      c.trip.cities = [{ id: "c-siem", name: "Siem Reap", country: "Cambodia" }, ...cities];
+      for (const date of ["2026-12-30", "2026-12-31"]) c.days.push({ date: `${date}T00:00:00.000Z`, cityId: "c-siem", city: { name: "Siem Reap" } });
+      expect(phone.ownTrip(c, "Larisa")).toEqual({ countries: ["Japan", "Cambodia"], dates: { from: "2026-12-28", to: "2026-12-31" } });
+    });
+    it("a trip in one country: no countries of their own to say, their own dates still", () => {
+      const c = copy("trip-plan", { from: "2026-12-20", to: "2026-12-27" });
+      c.days = c.days.filter((d: { date: string }) => d.date < "2026-12-28");
+      c.stays = c.stays.filter((s: { checkInDate: string }) => s.checkInDate < "2026-12-28");
+      expect(phone.ownTrip(c, "Andy")).toEqual({ countries: null, dates: { from: "2026-12-20", to: "2026-12-27" } });
+    });
+    it("their days as the plan gives them run past the trip's: the dates stop at the trip's own first and last day", () => {
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-20", to: "2027-01-05" }), "Andy")?.dates).toEqual({ from: "2026-12-20", to: "2026-12-29" });
+      expect(phone.ownTrip(copy("trip-plan", { from: "2026-12-01", to: "2026-12-27" }), "Andy")?.dates).toEqual({ from: "2026-12-18", to: "2026-12-27" });
+    });
+    it("nothing of their own, and the caller keeps the trip's name and dates: her Guide's trip, no copy on the phone, days not known", () => {
+      expect(phone.ownTrip(copy("trip-japan", { from: "2026-12-20", to: "2026-12-27" }), "Andy")).toBeNull();
+      expect(phone.ownTrip(null, "Andy")).toBeNull();
+      expect(phone.ownTrip(undefined, "Andy")).toBeNull();
+      expect(phone.ownTrip(copy("trip-plan", null), "Andy")).toBeNull();
+    });
+    it("the sign-in screen names Japan only on a phone whose last open trip was Japan's: a Home Screen app's first open keeps no trip", () => {
+      expect(read("../../frontend/src/pages/LoginPage.tsx")).toMatch(/isPlanTrip\(\) \|\| !phoneHasOpenedATrip\(\) \? "The plan, on your phone" : "Larisa's Japan Guide, on your phone"/);
+      expect(read("../../frontend/src/lib/planTrip.ts")).toMatch(/export const phoneHasOpenedATrip = \(\): boolean => !!openTrip\(\);/);
+    });
+    it("the screens read it: Home's title and dates in both layouts, People, Budget's moneys; the story keeps the trip's name", () => {
+      const home = read("../../frontend/src/pages/TripOverview.tsx");
+      expect(home).toMatch(/const ownHeading = trip \? ownTrip\(savedGuideData\(trip\.id\), user\?\.displayName\) : null;/);
+      expect(home).toMatch(/const tripTitle = ownHeading\?\.countries \? namesInWords\(ownHeading\.countries\) : trip\?\.name;/);
+      expect(home.match(/\{tripTitle\}/g)).toHaveLength(2);
+      expect(home).not.toMatch(/\{trip\.name\}/);
+      expect(home).toMatch(/formatDate\(ownHeading\?\.dates\?\.from \|\| trip\.startDate\)\} — \{formatDate\(ownHeading\?\.dates\?\.to \|\| trip\.endDate\)\}/);
+      expect(home).toMatch(/shortRange\(ownHeading\?\.dates\?\.from \|\| trip\.startDate, ownHeading\?\.dates\?\.to \|\| trip\.endDate\)/);
+      expect(read("../../frontend/src/pages/PeoplePage.tsx")).toMatch(/const own = tripId \? ownTrip\(savedGuideData\(tripId\), myName\)\?\.countries : null; return own \? namesInWords\(own\) : tripName;/);
+      // (the story holds every day lived, whoever was there: its heading is the trip's name and the trip's days)
+      const story = read("../../frontend/src/pages/TripStoryPage.tsx");
+      expect(story).toMatch(/<h1 className="[^"]+">\{data\.trip\.name\}<\/h1>/);
+      expect(story).not.toMatch(/ownTrip/);
+      const budget = read("../../frontend/src/pages/FamilyBudget.tsx");
+      expect(budget).toMatch(/const own = ownTrip\(savedGuideData\(tripId\), me\)\?\.dates;/);
+      expect(budget).toMatch(/const mine = own \? met\(f\.days\.filter\(\(d\) => d\.date >= own\.from && d\.date <= own\.to\)\) : \[\];/);
+      expect(budget).toMatch(/return mine\.length \? \{ monies: mine, narrowed: true \} : \{ monies: met\(f\.days\), narrowed: false \};/);
+    });
+    it("the invitation's \"Let's go\" waits a moment for the trip's copy, so Home's first heading is the person's own", () => {
+      const join = read("../../frontend/src/pages/JoinPage.tsx");
+      expect(join).toMatch(/if \(tripInfo\?\.plan && tripInfo\.tripId\) await Promise\.race\(\[guideData\(tripInfo\.tripId\), new Promise\(\(r\) => setTimeout\(r, 2000\)\)\]\);/);
+      expect(join).toMatch(/if \(ownLinkHere && !joining\) navigate\("\/", \{ replace: true \}\);/);
+    });
+  });
   it("the screens read it: Convert, the phrase card, Maybes and its news, the help page", () => {
     expect(read("../../frontend/src/components/ConvertCard.tsx")).toMatch(/cities: ownCitiesOf\(savedGuideData\(idRef\.current\), me, read\.cities\)/);
     expect(read("../../frontend/src/components/PhraseCard.tsx")).toMatch(/cities: ownCitiesOf\(copy, user\?\.displayName, t\?\.cities \|\| \[\]\)/);

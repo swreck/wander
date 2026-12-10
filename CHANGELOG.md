@@ -2,6 +2,41 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-09 (Wednesday) — Batch 162: the tour on the first visit, each person's own trip, the reviewer out of sight
+
+Items 3 to 5 of the plan Ken approved on Dec 8 ("Yes to full plan"), with what the walks as three new people
+found on the way.
+
+- **A new person is offered "Show me around" on the first visit.** It follows the setup cards: at once after "Not now"
+  on Face ID, after "Not now" on the Home Screen card, or on the Home Screen app's first open. The day's WanderMint
+  waits until the offer is answered once, stays away under the tour's steps, and waits 20 minutes at most. An offer
+  Wander was closed on is back on the next opening, and on a day's first open the offer follows the mint, so a
+  once-a-day reader meets it (both found by the fresh walk as a new person). Found in
+  the walk and fixed: the mint was recorded as shown while the tour was still up (lib/visitAsks.ts, NEW
+  lib/tourOffer.ts, WelcomeOnce, FaceIdSetup, AddToHomeScreen, EggCard; tour-offer-phone.test.ts and
+  visit-asks-phone.test.ts). SPEC §17.1, §26.
+- **Home, People and Budget name the reader's own trip.** Home's title and dates, People's line under its heading, and
+  Budget's moneys and country chips are the reader's own countries and days; no Japan and no yen for someone who flies
+  home before it. The trip menu's row says the same as Home's title; the story keeps the trip's name (lib/cityFor.ts
+  `ownTrip`; city-for-phone.test.ts). SPEC §22.8.
+- **People, for someone who doesn't plan the trip, says only what is theirs to know.** No "Has opened Wander · Face ID
+  not set up yet" under every name: who plans the trip, who isn't in Wander yet, their own Face ID with the way to set
+  it up. Ken and Larisa get a line naming anyone with no invite yet (PeoplePage). SPEC §14.3.
+- **Two tour steps said more than their screens hold.** Today's step now says it opens the first day before the trip;
+  the phrases' step no longer promises taxi phrases (ShowMeAround).
+- **The sign-in screen says "The plan, on your phone" on a phone that keeps no trip yet.** A new person's first open of
+  the Home Screen app read "Larisa's Japan Guide, on your phone" (LoginPage, lib/planTrip.ts). SPEC §22.8.
+- **The reviewer account is shown to Ken and Larisa only.** Everyone else's People, History, Log and Home's Recent
+  activity leave out the account, its lines and its reactions, and Scout is told of it only when a planner asks. Its
+  actions pop no notice (routes/people.ts, routes/trips.ts, NEW services/logLines.ts, services/changeLog.ts,
+  scoutContext.ts; reviewer-account.test.ts, log-lines.test.ts). SPEC §14.3. Scout's own words are not yet checked
+  with a paid question.
+- **A line about a paper that is its owner's alone** shows to its owner and whoever wrote it, and pops no notice.
+  Home had shown "Ken added a ticket document for Larisa" to everyone. What a paper's line saved of the paper no
+  longer leaves the server. SPEC §17.3.
+- **Copying Scout's words, still not fixed:** the press record of commit b7e4314 (bold or plain, the kind of word,
+  whether the press chose anything new) is walked and ships with this batch. SPEC §7.5.
+
 ## 2026-12-09 (Wednesday) — Batch 161: Ho Chi Minh City as booked, and each person's own day
 
 Ken and Larisa booked Ho Chi Minh City (two nights, a flight each way), and Larisa's notebook and sheet now agree with

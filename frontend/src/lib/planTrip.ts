@@ -81,6 +81,9 @@ export function notePlanTrip(tripId: string | null | undefined, plan: boolean | 
 const openTrip = (): string | null => { try { return localStorage.getItem(LAST); } catch { return null; } };
 
 /** Is this trip (the open one when none is named) built from a plan? */
+/** Whether this phone has opened a trip before. A Home Screen app's first open hasn't: it keeps nothing Safari kept. */
+export const phoneHasOpenedATrip = (): boolean => !!openTrip();
+
 export function isPlanTrip(tripId?: string | null): boolean {
   const id = tripId || openTrip();
   return !!id && id in load();

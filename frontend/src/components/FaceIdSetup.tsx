@@ -22,7 +22,8 @@ import {
   isAlreadyOnDevice,
   isUserCancel,
 } from "../lib/passkeys";
-import { takeVisitAsk, onLeavingCardSettled, faceIdCardSettled } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, onLeavingCardSettled, faceIdCardSettled } from "../lib/visitAsks";
+import { homeScreenCardDue } from "./AddToHomeScreen";
 import { faceIdOfferHeld, faceIdOfferAfterNotNow } from "../lib/faceIdOffer";
 
 const DISMISS_KEY = "wander:faceid-card-dismissed";
@@ -55,8 +56,14 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   const [doneShown, setDoneShown] = useState(true);
   useEffect(() => {
     if (!justFinished) return;
-    const t = setTimeout(() => setDoneShown(false), 4000);
+    const t = setTimeout(() => {
+      setDoneShown(false);
+      // (Face ID is set and no Home Screen steps follow here: the tour's offer may have the rest of this visit. With
+      // the steps showing, the offer waits: it comes on the Home Screen app's first open. lib/visitAsks, Batch 162)
+      if (variant === "card" && !homeScreenCardDue()) passVisitAsk("faceid", "tour");
+    }, 4000);
     return () => clearTimeout(t);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justFinished]);
 
   useEffect(() => {
@@ -112,6 +119,8 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   function handleNotNow() {
     try { localStorage.setItem(DISMISS_KEY, faceIdOfferAfterNotNow(localStorage.getItem(DISMISS_KEY), Date.now())); } catch { /* storage unavailable */ }
     setDismissed(true);
+    // (this card is done for the visit: the tour's offer may follow in the same one, lib/visitAsks, Batch 162)
+    if (variant === "card") passVisitAsk("faceid", "tour");
   }
 
   const text = STEP_TEXT[step];

@@ -24,7 +24,8 @@ import ActionsPanel from "../components/ActionsPanel";
 import FaceIdSetup from "../components/FaceIdSetup";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { myDays } from "../lib/planScreens";
-import { cityRowFor, ownCityIds } from "../lib/cityFor";
+import { cityRowFor, ownCityIds, ownTrip } from "../lib/cityFor";
+import { namesInWords } from "../lib/papers";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
@@ -478,6 +479,12 @@ export default function TripOverview() {
   // The cities the Home map shows: located, in the trip's country (not the city you fly from), not hidden
   const mapCities = cities.filter((c) => c.latitude && c.longitude && !c.hidden && inTripCountry(c));
   const hasMap = API_KEY && cityMarkers.length > 0;
+  // The heading is this person's own trip (Batch 162, Dec 9 2026; Ken, Dec 8: "only countries the person visits"): someone
+  // home before Japan reads "Vietnam and Cambodia" over their own days. Ken and Larisa, and everyone on her Guide's trip,
+  // read the trip's name and dates. The trip menu's row says the same (the walk of Batch 162: under a Home that read
+  // "Vietnam and Cambodia", joining in 16 days, the menu read "Vietnam, Cambodia and Japan · Showing · starts in 5 days").
+  const ownHeading = trip ? ownTrip(savedGuideData(trip.id), user?.displayName) : null;
+  const tripTitle = ownHeading?.countries ? namesInWords(ownHeading.countries) : trip?.name;
 
   return (
     <div className="min-h-screen bg-[#faf8f5] pb-20">
@@ -522,7 +529,7 @@ export default function TripOverview() {
                 className="text-left group min-h-[44px]"
               >
                 <h1 className="text-2xl font-light text-[#3a3128] inline">
-                  {trip.name}
+                  {tripTitle}
                 </h1>
                 {showSwitcherArrow && (
                   <span className="ml-2 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-base">&#9662;</span>
@@ -534,7 +541,7 @@ export default function TripOverview() {
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
                 {trip.startDate && trip.endDate ? (
-                  <>{formatDate(trip.startDate)} — {formatDate(trip.endDate)}</>
+                  <>{formatDate(ownHeading?.dates?.from || trip.startDate)} — {formatDate(ownHeading?.dates?.to || trip.endDate)}</>
                 ) : (
                   <span>{days.length} days planned · Dates TBD</span>
                 )}
@@ -567,12 +574,12 @@ export default function TripOverview() {
               onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
               className="text-left group min-h-[44px] mr-auto min-w-0"
             >
-              <h1 className="text-lg font-normal text-[#3a3128] inline">{trip.name}</h1>
+              <h1 className="text-lg font-normal text-[#3a3128] inline">{tripTitle}</h1>
               {showSwitcherArrow && (
                 <span className="ml-1 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-sm">&#9662;</span>
               )}
               <span className="block text-xs text-[#6b5d4a]">
-                {trip.startDate && trip.endDate ? shortRange(trip.startDate, trip.endDate) : `${days.length} days planned · Dates TBD`}
+                {trip.startDate && trip.endDate ? shortRange(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`}
               </span>
             </button>
           )}
@@ -975,6 +982,8 @@ function TripSwitcherList({
       <div className="px-4 pt-2 max-h-[50vh] overflow-y-auto">
         {sorted.map((t) => {
           const isCurrent = t.id === currentTripId;
+          // (this person's own countries and days, as Home's title has them; null for Ken, Larisa and her Guide's trip)
+          const own = ownTrip(savedGuideData(t.id), user?.displayName);
 
           return (
             <div
@@ -1006,7 +1015,7 @@ function TripSwitcherList({
                       onDoubleClick={(e) => { e.stopPropagation(); setEditingId(t.id); setEditName(t.name); }}
                       title="Double-click to rename"
                     >
-                      {t.name}
+                      {own?.countries ? namesInWords(own.countries) : t.name}
                       {/* (the trip on screen — "Now" read as "happening now" on Japan after it ended; Nov 16 2026) */}
                       {isCurrent && <span className="ml-2 text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">Showing</span>}
                       {opening === t.id && <span role="status" className="ml-2 text-[10px] font-normal px-1.5 py-0.5 rounded-full bg-[#f0ebe3] text-[#514636]">Opening…</span>}
@@ -1021,7 +1030,7 @@ function TripSwitcherList({
                   {/* Metadata line — smaller, muted */}
                   {/* The trip's own dates, and how fresh Wander's copy of the Guide is */}
                   <div className="text-xs text-[#6b5d4a] mt-0.5 flex items-center gap-1 flex-wrap">
-                    {t.startDate && t.endDate && <span>{tripWhen(t)}</span>}
+                    {t.startDate && t.endDate && <span>{tripWhen(own?.dates ? { ...t, startDate: own.dates.from, endDate: own.dates.to } : t)}</span>}
                     {/* (no "Guide read …" here: it was an old sync setting's time, a different moment from the copy
                         Wander reads — Home says that one; round 12 found three different dates) */}
                   </div>
