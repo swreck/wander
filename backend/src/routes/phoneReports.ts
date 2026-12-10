@@ -32,14 +32,15 @@ const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // A tap on Copy, "Copy all" or Select and how it went; a long press on an answer's words and what it did: whether
   // words ended up chosen (sel), whether the phone allows choosing there (us, callout), whether the keyboard was up
   // and went down (kb, kbEnd), whether the screen was redrawn (draws, vv) or the words slid or left the page (slid, gone))
-  "scout-copy": { act: oneOf("copy", "copy-all", "select", "press", "press-select-screen"),
+  // (press-own: the keyboard was up, the phone chose nothing, and Wander chose the pressed word itself — lib/copyWords)
+  "scout-copy": { act: oneOf("copy", "copy-all", "select", "press", "press-select-screen", "press-own"),
     result: oneOf("ok", "ok-old-way", "refused", "sample", "opened", "selected", "nothing"),
     why: oneOf("NotAllowedError", "SecurityError", "TypeError", "NotFoundError", "DataError", "no-clipboard", "other"),
     chars: NUM, sel: NUM, ms: NUM, moved: NUM, vv: NUM, draws: NUM, slid: NUM,
     cancel: BOOL, kb: BOOL, kbEnd: BOOL, gone: BOOL, home: BOOL,
     // (Ken, Dec 9 2026: "It seems to work on plain text but not bold text in this screen." Whether the pressed words
     // are bold, the kind of word, whether this press chose something new, and whether the phone has anything to draw)
-    bold: BOOL, changed: BOOL, selBold: BOOL, rects: NUM, word: oneOf("date", "num", "word", "?"),
+    bold: BOOL, changed: BOOL, selBold: BOOL, fresh: BOOL, rects: NUM, word: oneOf("date", "num", "word", "?"),
     us: oneOf("auto", "text", "none", "all", "contain", "?"), callout: oneOf("default", "none", "?"), on: oneOf("words", "link", "button") },
   // (the Notes box, tapped: where the phone thinks it is, and when Wander put the page back after iOS threw it — Ken,
   // Oct 13 10:56 PM: no cursor, the page jumped to its bottom at the first letter)

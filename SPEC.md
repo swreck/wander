@@ -2518,8 +2518,16 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   A "Copy all" the phone refuses leaves every word chosen and says "This phone wouldn't let Wander copy. Every word is
   chosen: tap the words, then Copy." Each tap on Copy, Select and "Copy all", and each long press on an answer's words,
   sends the server's log what the phone did, in numbers and fixed words (the "scout-copy" report): never an answer's
-  words. A link inside an answer stays in place when the panel is redrawn. Open: why a long press in the panel chooses
-  nothing on Ken's iPhone. The report is there to show it.
+  words. A link inside an answer stays in place when the panel is redrawn.
+- **A long press on an answer's words** (Dec 10 2026, found on a simulated iPhone running Wander from the Home Screen).
+  With the keyboard up an iPhone chooses nothing from a long press on words outside the typing box, and Scout opens
+  with the keyboard up. So when the finger lifts from a long press, Wander puts the keyboard away and chooses the
+  pressed word itself, a time or an amount whole ("6:00", "1,200"). A tap on the chosen word brings the iPhone's own
+  Copy, and its two handles drag. With the keyboard down the iPhone chooses as it does everywhere. A chosen word had
+  also stopped a press on the line above or below it from choosing anything: once a finger has rested a quarter second
+  on other words, Wander lets the older choice go and the iPhone chooses the new word. A finger on the chosen words or
+  on a handle leaves the choice alone, and so do a tap and a scroll. A press on a link or a button is left to the
+  iPhone. Each word Wander chooses sends the "scout-copy" report its length, never the word.
 - **While it works** it says what it's doing: "Reading your picture", "Reading what you sent", "Going through the trip",
   then "Still working — a long answer takes a minute or two". The phone waits up to two and a half minutes.
 - **On a bad line**: when the line drops mid-answer, Scout says "The connection dropped while I was answering — I'm still
