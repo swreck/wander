@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { eggTable, poolOn, kindFor, poolOfCity, mintsThrough, cityFor, placeCheck, NEW_PICK_FROM, type EggPerson, type EggPlace } from "../src/services/eggs.js";
+import { eggTable, poolOn, kindFor, poolOfCity, mintsThrough, cityFor, placeCheck, NEW_PICK_FROM, OWN_FROM, mayCopy, type EggPerson, type EggPlace } from "../src/services/eggs.js";
 import { EGGS, moreOf, type Egg } from "../src/data/eggs.js";
 
 const mk = (pool: Egg["pool"], kind: Egg["kind"], n: number): Egg[] =>
@@ -334,9 +334,10 @@ describe("the new pick from the cutover day (Batch 155, Fable's plan A3)", () =>
       expect(got[0].d, e.id).toBe(e.on);
     }
   });
-  it("with December's ten, every Hanoi story is shown to someone (nine of twenty were shown to nobody)", () => {
+  it("with December's ten, Hanoi's first twenty stories are each shown to someone (nine of twenty were shown to nobody)", () => {
+    // (the twenty Hanoi had when this pick was written; Part C added more, tested below)
     const shown = new Set(all(table).map((x) => x.id));
-    expect(EGGS.filter((e) => e.pool === "hanoi" && !shown.has(e.id)).map((e) => e.id)).toEqual([]);
+    expect(EGGS.filter((e) => e.pool === "hanoi").slice(0, 20).filter((e) => !shown.has(e.id)).map((e) => e.id)).toEqual([]);
   });
   it("the four's Dec 20 stories are Hanoi's, Ken and Larisa's Dec 19–21 Ho Chi Minh City's", () => {
     for (const n of ["Andy", "Julie", "Lee", "Max"]) expect(byId.get(table[n]["2026-12-20"])!.pool, n).toBe("hanoi");
@@ -356,5 +357,97 @@ describe("R4: no mint states a timetable (Batch 155)", () => {
     expect(t("hn-walking-street")).toMatch(/weekend nights/);
     expect(t("vn-dragon-bridge")).not.toMatch(/\d\s*p\.?m\.?/i);
     expect(t("vn-dragon-bridge")).toMatch(/weekend nights/);
+  });
+});
+
+// ── Part C (Dec 9 2026): each person their own. Ken, Dec 7 2026: "I don't really want overlaps between people … mine can
+// be copies … Think of it like each person getting their own fortune cookie after the meal" ──
+describe("each person their own, from the own day (Part C)", () => {
+  const C = "2026-12-09", O = "2026-12-11";
+  const before = eggTable(decPeople, { ...decPlace, cutover: C }), place = { ...decPlace, cutover: C, own: O };
+  const table = eggTable(decPeople, place);
+  const byId = new Map(EGGS.map((e) => [e.id, e]));
+  const all = decPeople.flatMap((p) => Object.entries(table[p.name] || {}).map(([d, id]) => ({ p, d, id, egg: byId.get(id)! })));
+  const others = all.filter((x) => !mayCopy(x.p)), copier = decPeople.find(mayCopy)!;
+  it("the own day is one named constant and the route uses it; the one who may copy is the person on the preview lane", () => {
+    expect(OWN_FROM).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(OWN_FROM >= NEW_PICK_FROM).toBe(true);
+    expect(fs.readFileSync(path.resolve(__dirname, "../src/routes/eggs.ts"), "utf-8")).toMatch(/own: OWN_FROM/);
+    expect(decPeople.filter(mayCopy).map((p) => p.name)).toEqual(["Ken"]);
+  });
+  it("every day before the own day is exactly the table before it, for everyone", () => {
+    for (const p of decPeople) {
+      const a = Object.entries(before[p.name] || {}).filter(([d]) => d < O), b = Object.entries(table[p.name] || {}).filter(([d]) => d < O);
+      expect(b, p.name).toEqual(a);
+      expect(Object.keys(table[p.name] || {}).sort(), p.name).toEqual(Object.keys(before[p.name] || {}).sort());
+    }
+  });
+  it("in Hanoi no two of the others ever get the same mint, on any day", () => {
+    const hanoi = others.filter((x) => x.egg.pool === "hanoi" && x.d >= O);
+    expect(hanoi.length).toBeGreaterThan(30);
+    const who = new Map<string, string[]>();
+    for (const x of hanoi) who.set(x.id, [...(who.get(x.id) || []), `${x.p.name} ${x.d}`]);
+    expect([...who.entries()].filter(([, w]) => w.length > 1)).toEqual([]);
+  });
+  it("nobody has the same mint twice; on a day two of the others never share one", () => {
+    for (const p of decPeople) { const ids = Object.values(table[p.name] || {}); expect(new Set(ids).size, p.name).toBe(ids.length); }
+    for (const d of new Set(others.map((x) => x.d))) { const ids = others.filter((x) => x.d === d).map((x) => x.id); expect(new Set(ids).size, d).toBe(ids.length); }
+  });
+  it("a dated mint goes on its day to one of the others, and to the one who may copy when they are in its city", () => {
+    for (const e of EGGS.filter((x) => x.on)) {
+      const got = all.filter((x) => x.id === e.id);
+      for (const g of got) expect(g.d, e.id).toBe(e.on);
+      expect(got.filter((g) => !mayCopy(g.p)).length, e.id).toBe(1);
+      if (poolOn(copier, e.on!, place) === e.pool) expect(table[copier.name][e.on!], e.id).toBe(e.id);
+    }
+  });
+  it("the one who may copy shares a day's mint with someone only when it is that day's dated one", () => {
+    for (const x of all.filter((y) => mayCopy(y.p) && y.d >= O)) {
+      if (others.some((o) => o.d === x.d && o.id === x.id)) expect(x.egg.on, `${x.d} ${x.id}`).toBe(x.d);
+    }
+  });
+  it("each mint is still where the person is (the independent place check)", () => {
+    for (const x of all) expect(placeCheck(x.p, x.d, x.egg.pool, place), `${x.p.name} ${x.d} ${x.id}`).toBe(true);
+  });
+});
+
+describe("the card: a mint cut short comes back; where mints are kept; Undo (Part C's three fixes)", async () => {
+  const L = await import("../../frontend/src/lib/eggs.ts");
+  const card = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/components/EggCard.tsx"), "utf-8");
+  const now = Date.parse("2026-12-20T03:00:00Z"), min = 60_000;
+  it("due: never shown; shown and cut short; \"Later\" 15 minutes on. Not due: closed or faded; \"Later\" too soon; already back once", () => {
+    expect(L.dueNow({}, now)).toBe(true);
+    expect(L.dueNow({ opened: now - 5 * min }, now)).toBe(true);
+    // (shown, and Wander was left within the 8 seconds: nothing closed it. Before Part C this was false for the day)
+    expect(L.dueNow({ opened: now - 5 * min, shown: now - 5 * min }, now)).toBe(true);
+    expect(L.dueNow({ shown: now - 5 * min, done: true }, now)).toBe(false);
+    expect(L.dueNow({ shown: now - 20 * min, laterAt: now - 16 * min }, now)).toBe(true);
+    expect(L.dueNow({ shown: now - 20 * min, laterAt: now - 14 * min }, now)).toBe(false);
+    expect(L.dueNow({ shown: now - 60 * min, laterAt: now - 50 * min, reshown: true }, now)).toBe(false);
+    expect(L.dueNow({ shown: now - 60 * min, laterAt: now - 50 * min, reshown: true, done: true }, now)).toBe(false);
+  });
+  it("a mint that comes back after being cut short is the day's first showing, not the \"Later\" return; the 8 seconds stop while Wander is away", () => {
+    expect(card).toMatch(/const again = !!now\.shown && !!now\.laterAt;/);
+    expect(card).toMatch(/visibilityState !== "visible"\) \{ if \(fade\.current\) clearTimeout\(fade\.current\); return; \}/);
+  });
+  it("where mints are kept is said on a person's first three, and again on the same day's return", () => {
+    const store = new Map<string, string>(), had = (globalThis as any).localStorage;
+    (globalThis as any).localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    try {
+      expect(L.KEPT_SAID_ON).toBe(3);
+      for (const d of ["2026-12-20", "2026-12-21", "2026-12-22"]) { expect(L.keptLineDue("t", d), d).toBe(true); L.keptLineSaid("t", d); L.keptLineSaid("t", d); }
+      expect(L.keptLineDue("t", "2026-12-23")).toBe(false);
+      expect(L.keptLineDue("t", "2026-12-22")).toBe(true);
+      // (another trip on the same phone starts its own count)
+      expect(L.keptLineDue("u", "2026-12-23")).toBe(true);
+    } finally { (globalThis as any).localStorage = had; }
+    expect(card).toMatch(/card\.kept && <p data-egg-kept[^>]*>Each one is kept in Settings, under My WanderMints\.<\/p>/);
+    expect(fs.readFileSync(path.resolve(__dirname, "../../frontend/src/components/EggSettings.tsx"), "utf-8")).toMatch(/My WanderMints/);
+  });
+  it("\"Want these to stop?\" stops in one tap, in Ken's words; the stopped word stays 6 seconds with Undo, which turns them on again", () => {
+    expect(card).toMatch(/<button onClick=\{\(\) => close\("stopped"\)\}[^>]*>Want these to stop\?<\/button>/);
+    expect(card).toMatch(/const STOPPED_WORD_MS = 6000;/);
+    expect(card).toMatch(/<button onClick=\{undo\} data-egg-undo[^>]*>Undo<\/button>/);
+    expect(card).toMatch(/setEggsOff\(card\.tripId, false\);\s+setStopped\(false\);/);
   });
 });

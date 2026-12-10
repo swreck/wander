@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-09 (Wednesday) — Batch 163: each person their own WanderMint in Hanoi, and three fixes to the card
+
+Part C's first batch (Ken, Dec 7: "I don't really want overlaps between people … mine can be copies … Think of it
+like each person getting their own fortune cookie after the meal"), with the three card fixes the learning walk asked for.
+
+- **Hanoi has 41 stories (it had 20).** 12 more "then" and 9 more "now", each fact read on two pages opened that day
+  and both kept beside it; a fact only one page held was left out (backend/src/data/eggs.ts). SPEC §26.
+- **From Dec 11 each person's mint is their own.** Everyone but Ken picks first and Ken picks last, from the stories
+  the others reach last, so his may be copies and theirs are not. In Hanoi no two of the others get the same story on
+  any day: 40 person-days, 40 stories, on production's people and places. Days before Dec 11 are unchanged for
+  everyone. The other cities still share until their stories are written (services/eggs.ts `OWN_FROM`, `mayCopy`,
+  `ownPick`; routes/eggs.ts; eggs.test.ts). SPEC §26.
+- **A mint cut short comes back.** Leaving Wander inside the card's 8 seconds stops the clock; the card has 8 seconds
+  again on the return, and a fresh open that day shows it again. It had been gone for the day, and could be recorded
+  as faded while Wander was behind another app (lib/eggs.ts `dueNow`, EggCard). SPEC §26.
+- **The card says where mints are kept**, on a person's first three: "Each one is kept in Settings, under My
+  WanderMints." (lib/eggs.ts `keptLineDue`, EggCard). SPEC §26.
+- **"Want these to stop?" can be undone.** The stopped word stays 6 seconds (it was 3.5) with "Undo" under it; Undo
+  turns them on again and puts the day's mint back as it was (EggCard). SPEC §26.
+
 ## 2026-12-09 (Wednesday) — Batch 162: the tour on the first visit, each person's own trip, the reviewer out of sight
 
 Items 3 to 5 of the plan Ken approved on Dec 8 ("Yes to full plan"), with what the walks as three new people

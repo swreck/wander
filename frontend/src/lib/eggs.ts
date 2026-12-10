@@ -32,12 +32,26 @@ export function cachedCard(tripId: string, day = eggToday()): EggCardData | null
   return c && !c.off ? c.cards.find((x) => x.day === day) || null : null;
 }
 
-/** Should today's card be shown on this open? Never shown today, or put off with "Later" at least 15 minutes ago and
- *  not shown again since. */
+/** Should today's card be shown on this open? Never shown today; or shown and cut short (Wander was left before the
+ *  card faded or was closed, so nobody finished reading it: Part C, Dec 9 2026; it used to be gone for the day); or put
+ *  off with "Later" at least 15 minutes ago and not shown again since. */
 export function dueNow(s: EggDayState, now = Date.now()): boolean {
   if (s.done) return false;
-  if (!s.shown) return true;
-  return !!s.laterAt && !s.reshown && now - s.laterAt >= LATER_MS;
+  if (!s.shown || !s.laterAt) return true;
+  return !s.reshown && now - s.laterAt >= LATER_MS;
+}
+
+// Where a mint is kept, said on the card for a person's first three (the learning walk, Dec 8 2026: the card left with
+// no word on it, and a new person looked for the mint in History). The days it was said on are kept on the phone.
+export const KEPT_SAID_ON = 3;
+const keptKey = (tripId: string) => `wander:egg-kept:${tripId}`;
+export function keptLineDue(tripId: string, day: string): boolean {
+  const days = read<string[]>(keptKey(tripId)) || [];
+  return days.includes(day) || days.length < KEPT_SAID_ON;
+}
+export function keptLineSaid(tripId: string, day: string) {
+  const days = read<string[]>(keptKey(tripId)) || [];
+  if (!days.includes(day)) write(keptKey(tripId), [...days, day]);
 }
 
 /** The next days' stories from the server, kept on the phone */

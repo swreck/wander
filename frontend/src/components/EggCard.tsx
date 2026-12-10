@@ -22,11 +22,12 @@ import { useAuth } from "../contexts/AuthContext";
 import { takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
-import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, type EggCardData } from "../lib/eggs";
+import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, type EggCardData, type EggDayState } from "../lib/eggs";
 
 const SHOW_AFTER_MS = 1000;
 const FADE_AFTER_MS = 8000;
-const STOPPED_WORD_MS = 3500;
+// (long enough to read the word and reach "Undo": it was 3.5 s with no way back but Settings. Part C, Dec 9 2026)
+const STOPPED_WORD_MS = 6000;
 // (it waits while Scout's panel is up, and while a message from the group stands in the same place: logistics first)
 const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"], [data-trip-alert]');
 // (and while a card that asks for something stands in the same place, Face ID's or the welcome's: the mint covered "Set
@@ -38,7 +39,7 @@ const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id")
 export default function EggCard() {
   const { user } = useAuth();
   const location = useLocation();
-  const [card, setCard] = useState<{ tripId: string; egg: EggCardData; again: boolean } | null>(null);
+  const [card, setCard] = useState<{ tripId: string; egg: EggCardData; again: boolean; kept: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
@@ -78,14 +79,17 @@ export default function EggCard() {
     const now = eggDay(tripId, day);
     if (!egg || !dueNow(now) || waits()) return;
     takeVisitAsk("egg");
-    const again = !!now.shown;
+    // (again: the one return "Later" asked for. A mint cut short comes back as the day's first showing, with "Later"
+    // still on it, and is not recorded as shown twice)
+    const again = !!now.shown && !!now.laterAt;
+    const kept = keptLineDue(tripId, day);
     setTimeout(() => {
       if (document.visibilityState !== "visible") return;
       setLeaving(false);
       // (set under the tour, which a new person is now on when their first mint is due: hidden from its first frame,
       // so it isn't drawn over a step or recorded as shown before the tour ends. Batch 162)
       setHidden(covered());
-      setCard((c) => c || { tripId, egg: egg!, again });
+      setCard((c) => c || { tripId, egg: egg!, again, kept });
     }, SHOW_AFTER_MS);
   }, [blocked, me]);
 
@@ -111,12 +115,14 @@ export default function EggCard() {
     const s = eggDay(card.tripId, card.egg.day);
     if (card.again) { if (!s.reshown) { setEggDay(card.tripId, card.egg.day, { ...s, reshown: true }); eggEvent(card.tripId, card.egg.day, "reshown", card.egg.id); } }
     else if (!s.shown) { setEggDay(card.tripId, card.egg.day, { ...s, shown: Date.now() }); eggEvent(card.tripId, card.egg.day, "shown", card.egg.id); }
+    if (card.kept) keptLineSaid(card.tripId, card.egg.day);
   }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // "Want these to stop?" answers before it goes: that they've stopped, and where they come back (Batch 156: the card
   // closed without a word)
   const [stopped, setStopped] = useState(false);
   const stopWord = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const beforeStop = useRef<EggDayState | null>(null);
   const leave = useCallback(() => {
     if (stopWord.current) clearTimeout(stopWord.current);
     setLeaving(true);
@@ -134,6 +140,7 @@ export default function EggCard() {
     const s = eggDay(card.tripId, card.egg.day);
     setEggDay(card.tripId, card.egg.day, kind === "later" && !card.again ? { ...s, laterAt: Date.now() } : { ...s, done: true });
     if (kind === "stopped") {
+      beforeStop.current = s;
       setEggsOff(card.tripId, true);
       setStopped(true);
       stopWord.current = setTimeout(leave, STOPPED_WORD_MS);
@@ -142,13 +149,34 @@ export default function EggCard() {
     eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
     leave();
   }, [card, stopped, leave]);
+  // "Undo" on the stopped word: they are on again, and today's mint is back as it was, with its 8 seconds (the fade
+  // below re-arms when the word goes)
+  const undo = useCallback(() => {
+    if (!card || !stopped) return;
+    if (stopWord.current) clearTimeout(stopWord.current);
+    setEggDay(card.tripId, card.egg.day, beforeStop.current || { ...eggDay(card.tripId, card.egg.day), done: false });
+    setEggsOff(card.tripId, false);
+    setStopped(false);
+  }, [card, stopped]);
 
   // 8 seconds on screen, then it fades; a finger on it holds it
   const arm = useCallback(() => {
     if (fade.current) clearTimeout(fade.current);
     fade.current = setTimeout(() => { if (!held.current) close("faded"); }, FADE_AFTER_MS);
   }, [close]);
-  useEffect(() => { if (onScreen) arm(); return () => { if (fade.current) clearTimeout(fade.current); }; }, [onScreen, arm]);
+  // The 8 seconds are seconds on the screen: leaving Wander stops the clock and coming back starts it over, so a mint
+  // is never closed as "faded" behind another app. A card left up overnight goes unrecorded; the new day's follows.
+  useEffect(() => {
+    if (!onScreen || !card) return;
+    arm();
+    const seen = () => {
+      if (document.visibilityState !== "visible") { if (fade.current) clearTimeout(fade.current); return; }
+      if (card.egg.day !== eggToday()) { setCard(null); setStopped(false); return; }
+      arm();
+    };
+    document.addEventListener("visibilitychange", seen);
+    return () => { document.removeEventListener("visibilitychange", seen); if (fade.current) clearTimeout(fade.current); };
+  }, [onScreen, arm, card]);
 
   // A tap anywhere else closes it (and still does what it was for)
   useEffect(() => {
@@ -176,6 +204,10 @@ export default function EggCard() {
           : <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" />}
         <div className="min-w-0 flex flex-col">
           <p className="text-[16px] leading-[1.35] text-[#262a52]" data-egg-stopped={stopped || undefined}>{stopped ? "Stopped. To get them back, turn on “A WanderMint each day” in Settings." : card.egg.text}</p>
+          {stopped && <div className="mt-auto pt-1.5 text-[13px] text-[#4a4f86]">
+            <button onClick={undo} data-egg-undo className="min-h-[32px] font-medium text-[#3d4278] underline-offset-2 hover:underline">Undo</button>
+          </div>}
+          {!stopped && card.kept && <p data-egg-kept className="mt-1 text-[12px] leading-[1.3] text-[#4a4f86]">Each one is kept in Settings, under My WanderMints.</p>}
           <div className={`mt-auto pt-1.5 flex flex-wrap gap-x-4 text-[13px] text-[#4a4f86] ${stopped ? "hidden" : ""}`}>
             <button onClick={() => close("stopped")} className="min-h-[32px] underline-offset-2 hover:underline">Want these to stop?</button>
             {!card.again && <button onClick={() => close("later")} className="min-h-[32px] underline-offset-2 hover:underline">Later</button>}

@@ -4407,14 +4407,21 @@ and recorded nothing: nobody saw one.
   pastel no other screen uses (Ken: "so it pops without being garish … make sure there's contrast with the small text"):
   its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades after
   8 seconds; a finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
-  Later opens that day show nothing. Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
+  Later opens that day show nothing. A mint cut short comes back: if Wander is left before the card fades or is
+  closed, the 8 seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
+  showing, recorded as shown once (Batch 163: it had been gone for the day, and could be recorded as faded behind
+  another app). A card left up overnight goes, and the new day's comes. On a person's first three mints the card
+  adds one small line under the words: "Each one is kept in Settings, under My WanderMints." (Batch 163: the learning
+  walk's new person looked for a mint in History.) Never on the sign-in or invitation screens, never on Japan 2026, and it waits while
   Scout's panel, a group message, the Face ID card or the welcome stands in its place (Batch 156: it had covered "Set up
   Face ID" on a new person's first visit). On a phone that already holds the day's mint it wins over the other
   once-a-visit offers. A new person's first mint waits for the tour's offer (§17.1, Batch 162), and a mint is recorded
   as shown only once it is on screen with nothing over it.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
 - **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
-  each day” in Settings." for 3.5 seconds, then leaves (Batch 156: it had closed without a word). Settings → "A WanderMint each day" brings them back (§17.2).
+  each day” in Settings." for 6 seconds, with "Undo" under it, then leaves (Batch 156: it had closed without a word;
+  Batch 163: 3.5 seconds and no way back but Settings). "Undo" turns them on again and puts the day's mint back as it
+  was, with its 8 seconds. Settings → "A WanderMint each day" brings them back (§17.2).
   Tapped while Settings is open, that switch turns off at once (Batch 159).
 - **My WanderMints** (Ken, Dec 5: "a place for people to get back to all of their WanderMints … in the settings … a
   button that says My WanderMints"): in Settings, just above that switch, "My WanderMints ›" opens /mints: every mint of
@@ -4431,7 +4438,7 @@ and recorded nothing: nobody saw one.
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
   love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24), Hanoi
-  (20), Ho Chi Minh City (7), Hanoi early (9), Hué (13) and Hoi An (13) since Dec 5; Siem Reap (13) and Shiga
+  (41 since Batch 163: 22 "then", 19 "now"), Ho Chi Minh City (7), Hanoi early (9), Hué (13) and Hoi An (13) since Dec 5; Siem Reap (13) and Shiga
   Kogen (12) since Dec 6; Tokyo by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
   changes nobody's stories. A day's pool is the person's own city that day (§22.7); before their first day, the
@@ -4450,6 +4457,15 @@ and recorded nothing: nobody saw one.
   A check written apart from the rule (`placeCheck`, never calling it) confirms each story's pool is a city where they
   sleep that night, the night before or, only when the night before has none of theirs, their next night. No story states a timetable: the walking street and the Dragon
   Bridge say "on weekend nights", with no hours.
+- **Each person their own, from Dec 11** (Batch 163, Part C; the constant `OWN_FROM`, the day after the deploy by
+  Vietnam's date. Ken, Dec 7: "I don't really want overlaps between people … mine can be copies … Think of it like
+  each person getting their own fortune cookie after the meal"): days before it keep the pick above exactly. From it,
+  everyone but the person on the "preview" lane (Ken) picks first, by the same rule, and a story counts as shown only
+  when one of them has had it. Ken picks last and uses nothing up: from the end of the file, not one he has had, and
+  not one handed out that day while another is left. A dated story goes to one of the others and to Ken as well. With
+  Hanoi's 41 stories no two of the others get the same Hanoi story on any day (40 person-days, 40 stories, on
+  production's people and places). The other pools still share until their stories are written: Siem Reap, Hué, Hoi
+  An, the country's, then Tokyo.
 - **Trying them early** (Ken, Dec 5: "please start Hanoi based Easter eggs for me now … not copies of what I will get
   but still fun, interesting"): a person whose lane is "preview" (Ken) gets nine extra Hanoi stories, one a day from
   Dec 5 until their own first day, never one of the Hanoi pool's. They're laid over the table after it is made, so
@@ -4469,6 +4485,7 @@ and recorded nothing: nobody saw one.
 - Where: routes/eggs.ts (upcoming, event, others, mine), services/eggs.ts, data/eggs.ts; phone components/EggCard.tsx
   (mounted in App.tsx beside the bar), lib/eggs.ts, components/EggSettings.tsx, components/EggOthersLine.tsx,
   pages/EggsOthersPage.tsx (/stories), pages/MyMintsPage.tsx (/mints). Tests: backend/tests/eggs.test.ts (the table, the rules each story keeps, and a
-  guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks).
+  guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks) and batch163-walk.mjs (the
+  kept line, Undo, a mint cut short, "Later", a card left overnight; 66 checks at 393, 402 and 440).
 
 *End of Part II, written Oct 15, 2026. Keep it current.*
