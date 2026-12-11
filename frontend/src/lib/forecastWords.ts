@@ -106,9 +106,14 @@ export function skyFor(f: { code: number | null; rain: number | null; models?: M
 
 /** That sky in words, for a screen reader: the code's words, with the chance of rain when it changed the picture
  *  ("clear, 20% chance of rain"). Null with no code. */
+const SKY_SAID: Record<Sky, string> = { sun: "clear", part: "partly cloudy", cloud: "cloudy", fog: "fog", rain: "rain likely", snow: "snow", storm: "thunderstorms" };
 export function skyWordsFor(f: { code: number | null; rain: number | null; models?: ModelRain }): string | null {
   if (f.code == null) return null;
-  return `${skyWords(f.code)}${skyFor(f) !== skyOf(f.code) && f.rain != null ? `, ${f.rain}% chance of rain` : ""}`;
+  // (when the chance of rain changed the picture, the words say the picture: Batch 171, a square drawn partly cloudy was
+  // read "clear, 20% chance of rain")
+  const sky = skyFor(f);
+  if (sky === skyOf(f.code)) return skyWords(f.code);
+  return `${SKY_SAID[sky]}${f.rain != null ? `, ${f.rain}% chance${sky === "rain" ? "" : " of rain"}` : ""}`;
 }
 
 /** "the Ritz-Carlton, Nikko", "the Imperial Hotel" — and "Shirakabeso", "Shiraume" as they are */

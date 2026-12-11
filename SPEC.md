@@ -1610,7 +1610,12 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   after the day's timed lines and is never folded under "Earlier today" at 6:00 PM (Batch 165: at 7:15 PM on Dec 24
   it was folded away with the 1:00 PM lunch). A hotel line is never read this way. On your first night, or a day before
   it, with no flight of yours in Wander, the hour you arrive isn't known: tonight's check-in is never folded (Batch 169:
-  at 11:30 PM on a family's arrival night it read as done).
+  at 11:30 PM on a family's arrival night it read as done). On a plan trip the line you are on stays out of the fold
+  for its first hour, or until its own end, or until your next timed line begins, and Home says it as **Now** (Batch
+  171: at 5:30 PM a 5:00 PM food tour was folded and Home showed nothing for the evening; a person running late looks
+  for the meeting place in that hour). The lines before it fold as before. A flight folds when it leaves. A line the
+  day's untimed lines follow before your next timed one folds at its hour, as before: those lines are lived after it
+  (Dec 25: the 10:30 meeting, then the tour's orientation and walk).
 
 Before the trip, the card says "You leave in N days", shows only your own lines and the deadlines in the next two
 weeks, and says where the others are now (§18.3).
@@ -1768,7 +1773,9 @@ in Apple Maps, stay Apple's.
   seat from a ticket you kept (§5.5).
 - **The landing card**, for the person landing: the status by the schedule (§18.4), and how to get from the airport to
   the hotel in her own words from whichever tab says it, with **Ask Scout the ways to go ›** and **Directions in
-  Maps ↗**. It leaves three hours after landing. On a plan trip a flight that lands the day it leaves counts as a
+  Maps ↗**. It leaves three hours after landing. The airport is named as an airport: its own name ("Hanoi Noi Bai",
+  "Narita"), or the city with "airport" ("Ho Chi Minh City airport"; Batch 171: "Getting from Ho Chi Minh City to Hôtel
+  des Arts Saigon" read as a trip across town). On a plan trip a flight that lands the day it leaves counts as a
   landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the
   hotel (Batch 169: Ken's Dec 18 landing in Ho Chi Minh City had no such line, and "Book Kagayaki 514", whose words say
   "The train is on Thu, Jan 7", hid it on the day).
@@ -2395,8 +2402,9 @@ Ken, choosing among three pictures: "Weather: a (your pick). And you are correct
   A screen reader hears it after the day's name: "Tuesday, December 15, Hanoi, drizzle, high 67°F, an early outlook".
   The sky is the one the day's own forecast line draws, decided once (Batch 169: Dec 16, clear with a 20% chance of
   rain, drew a plain sun on the square and a sun behind a cloud on the day): snow and thunder from the weather code,
-  then the chance of rain as the day's words read it. When the chance changed the picture the words say it: "clear,
-  20% chance of rain".
+  then the chance of rain as the day's words read it. When the chance changed the picture the words say the picture
+  and the chance: "partly cloudy, 20% chance of rain", "rain likely, 60% chance" (Batch 171: a square drawn partly
+  cloudy was read "clear, 20% chance of rain").
 - **Which days**: today and the 14 days after it, as far as the day screen's forecast reaches. A day gone by has none.
   A day past the reach shows an average until the reach arrives (below). A day lived away from its town (a flight day
   that starts at home) has none, as its own screen has none.
@@ -3436,7 +3444,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
     hotel's photos. On a plan trip that card also says "Call the hotel: …" with the phone the plan holds for the
     stay, and a tap dials it (Dec 3 2026), every night there, the first included; that night's check-in row then
     doesn't repeat it (Batch 169: on the night of arrival the number was only inside the unopened check-in row). A
-    night already past has none.
+    night already past has none. A Vietnamese number the plan holds as one run of digits is shown spaced the way it is
+    said, with its "+": "+84 983 888 556", "+84 24 6270 8888" (Batch 171: "842462708888" had no "+" and was no tap to
+    call). A number already written with spaces or dashes is shown as written.
   - A tap on a row's photo opens the day's photos full screen at that very photo, under that row's own words and
     time. A tap on an opened row's large photo opens them at that stop. Swiping past a place's last photo goes on to
     the next stop's. Under the photo, one dot for each photo of the stop in view, the current one solid, and none for
