@@ -936,8 +936,12 @@ export function deadlineWhen(i: GuideItem, today: string, now = new Date(), trip
   // (E1: an opening is told by the moment it opens, on the phone's own calendar: nobody is told a "last day" for it)
   if (isOpening(i)) {
     const openAt = openingAt(i, i.timeZone || tripZone || phoneZone() || "UTC")!;
-    if (now.getTime() >= openAt.getTime()) return "Open now";
     const mine = phoneZone() || i.timeZone || tripZone || "UTC";
+    // (once open, the day it opened: "Open now" sat under Home's new "Now" box, two meanings of now; Batch 171's walk)
+    if (now.getTime() >= openAt.getTime()) {
+      return openAt.toLocaleDateString("en-CA", { timeZone: mine }) === today ? "Opened today"
+        : `Opened ${openAt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: mine })}`;
+    }
     if (openAt.toLocaleDateString("en-CA", { timeZone: mine }) === today) return "Opens today";
     return `Opens ${openAt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: mine })}`;
   }

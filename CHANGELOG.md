@@ -12,7 +12,8 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   stay. SPEC §2.2.
 - **A day the forecast can't reach yet says its average high**, the same number its calendar square shows with a *:
   "The average high in Siem Reap in December is 88°F. A forecast takes its place about two weeks before the day." SPEC §6.8.
-- **Home's booking column says "Open"**, not "Open now", beside Home's "Now" box. SPEC (openings).
+- **A booking that has opened says when it opened**: "Opened Sun, Dec 6 · Book Kagayaki 514", not "Open now", which sat
+  under Home's "Now" box. Home's to-do column says "Open". Home, To-dos, the day. SPEC (openings).
 - Checked and left: Home already comes back where you left it after a calendar day; the walk that reported otherwise
   scrolled the page itself.
 
