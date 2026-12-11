@@ -60,7 +60,7 @@ const isEveningLine = (i: GuideItem) => i.kind === "deadline" || /\bdinner\b/i.t
 
 /** On a plan trip, also a line she named for the night ("1pm Tam Vi, Christmas Shopping Night": with no hour of its own
  *  it was folded under "Earlier today" at 6:00 PM with the lunch it follows; Batch 165's fresh walk). Never a hotel line. */
-const isPlanEveningLine = (i: GuideItem) => isEveningLine(i)
+export const isPlanEveningLine = (i: GuideItem) => isEveningLine(i)
   || (i.kind !== "checkin" && i.kind !== "checkout" && /\b(night|evening)\b/i.test(i.title));
 
 /** Do two lines' people overlap? Nobody named, or "Everyone", overlaps anyone; otherwise they share a first name. */
@@ -1370,6 +1370,14 @@ export function itemTitle(i: GuideItem, stays: Stay[], date: string) {
   const leaving = leavingOn(stays, date);
   if (leaving.length > 1) return `Check out · ${leaving.map((s) => s.name).join(" or ")} (the ${isPlanTrip() ? "plan" : "Guide"} lists both)`;
   return `${i.title}${mark}`;
+}
+
+/** What a check-out waits on, as a sentence's subject: a flight is "The flight to Ho Chi Minh City" (Batch 171's walk:
+ *  the line quoted "“VN 247 · Hanoi Noi Bai (HAN), Terminal 1 → …” is at 10:00 AM"); anything else, its title in quotes. */
+export function leaveByName(by: GuideItem, stays: Stay[], date: string): string {
+  const route = by.kind === "flight" && !isLanding(by) ? flightRoute(by) : null;
+  const to = route?.to.replace(/\s*\([A-Z]{3}\).*$/, "").replace(/,\s*Terminal\s*\w+\s*$/i, "").trim();
+  return to ? `The flight to ${to}` : `“${itemTitle(by, stays, date)}”`;
 }
 
 /**

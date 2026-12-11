@@ -43,12 +43,12 @@ import { usePlanRowPhotos } from "../lib/planRowPhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import { TentativeTag } from "./TentativeTag";
 import {
-  ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
+  ymd, clock, sortDay, timeLabel, itemTitle, leaveByName, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
-  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex,
+  doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex,
   airportWords,
 } from "../lib/guideDisplay";
 
@@ -186,7 +186,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
             is 12:00 PM", and a skimmer could think there was time till noon; user-ken1) */}
         {checkoutBeforeFirst(i, day) && (() => {
           const by = leaveBeforeCheckout(i, day);
-          return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `“${itemTitle(by, stays, date)}” is at ${clock(by.time)}, so check out before then. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
+          return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `${leaveByName(by, stays, date)} is at ${clock(by.time)}, so check out before then. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
         })()}
         {other && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>}
         {!other && splitDay && i.forWhom && !/^everyone$/i.test(i.forWhom) && <span className="block text-xs text-[#514636] mt-0.5">Yours · {i.forWhom}</span>}
@@ -826,7 +826,11 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // A plan trip with lines to do before its next timed line (Nov 30 2026): the separate Next box and the check-outs list are
   // not drawn; the check-outs and the next timed line stay in the rows, in their place
   const listNext = v.plan && T.lines.length > 0 && !trainIsNext && !planIsNext;
-  const rest = todays.filter((i) => !gotHere(i) && !(!v.plan && i.kind === "checkin" && arrived && tripNow >= 18 * 60) &&!itineraryLines.includes(i) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && (i !== next || listNext) && (i.kind !== "checkout" || listNext) && !(showLeave && i === flight) && (!i.time || toMin(i.time) >= nowFor(i) || i.kind === "checkin" || isLanding(i)));
+  // (on a plan trip, from 6:00 PM another party's untimed day lines are behind them too: Batch 171's walk: a person arriving at
+  // 11:30 PM on the night they land read Ken and Larisa's "Bat Trang…" morning as still ahead)
+  const theirDayDone = (i: GuideItem) => v.plan && tripNow >= 18 * 60 && !i.time && !!i.forWhom && !/^everyone$/i.test(i.forWhom) && !isFor(i, me)
+    && !isPlanEveningLine(i) && !['checkin', 'checkout'].includes(i.kind);
+  const rest = todays.filter((i) => !gotHere(i) && !theirDayDone(i) && !(!v.plan && i.kind === "checkin" && arrived && tripNow >= 18 * 60) &&!itineraryLines.includes(i) && !besideHotel(i) && !/\binterested\?/i.test(i.title) && (i !== next || listNext) && (i.kind !== "checkout" || listNext) && !(showLeave && i === flight) && (!i.time || toMin(i.time) >= nowFor(i) || i.kind === "checkin" || isLanding(i)));
   // Plans added in Wander sit in the day's time order with the Guide's lines
   type Row = { key: string; time: string | null; guide?: GuideItem; choice?: DayChoice; train?: { s: OtherSource; r: RailRow }; bits?: GuideItem[]; noGroup?: boolean };
   // (at the same hour, the line her other tab puts at another time goes after the one that agrees)
@@ -1227,7 +1231,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
                   {/* (each opens its own line on its day, as the deadlines under the card do; Dec 3 2026) */}
                   {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
                       "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
-                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open now" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
+                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
                   <span className={`flex-1 min-w-0 text-sm leading-snug ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
                     {i.title}
                     <span className="block text-xs text-[#6b5d4a] mt-0.5 no-underline">

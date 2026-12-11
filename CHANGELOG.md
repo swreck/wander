@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 (Friday) — Batch 172: four findings from Batch 171's walks
+
+- **A check-out names the flight by where it goes**: "The flight to Ho Chi Minh City is at 10:00 AM, so check out before
+  then." It used to quote the flight's whole code line as the sentence's subject. The day's list, its card and Home.
+  SPEC §5 (check-out on the morning they leave).
+- **Home in the evening leaves off other people's finished day lines**: from 6:00 PM, another party's untimed lines
+  ("Bat Trang bike and ceramics tour — For Ken & Larisa") no longer sit on Home as if still ahead; their evening lines
+  stay. SPEC §2.2.
+- **A day the forecast can't reach yet says its average high**, the same number its calendar square shows with a *:
+  "The average high in Siem Reap in December is 88°F. A forecast takes its place about two weeks before the day." SPEC §6.8.
+- **Home's booking column says "Open"**, not "Open now", beside Home's "Now" box. SPEC (openings).
+- Checked and left: Home already comes back where you left it after a calendar day; the walk that reported otherwise
+  scrolled the page itself.
+
 ## 2026-12-10 (Thursday) — Batch 171: what the fresh re-check of Batch 169 found
 
 - **The line you're on stays in view** (plan trips): for its first hour, or until its own end, or until your next timed
