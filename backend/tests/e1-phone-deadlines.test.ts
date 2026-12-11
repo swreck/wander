@@ -119,10 +119,12 @@ describe("P3 an opening is told by the moment it opens", () => {
   it("phone in California, Dec 6 12:00 PST: Opens today", () => {
     withPhoneIn(CA, () => expect(deadlineWhen(train, "2026-12-06", at("2026-12-06T20:00:00Z"))).toBe("Opens today"));
   });
-  it("phone in California, Dec 6 5:01 PM PST: Open now, and no clock words", () => {
+  // (Batch 172b, Dec 11 2026: a booking that has opened says when it opened, "Opened today", never "Open now"; this
+  // test was left saying "Open now" and is brought in line in Batch 174)
+  it("phone in California, Dec 6 5:01 PM PST: Opened today, and no clock words", () => {
     withPhoneIn(CA, () => {
       const now = at("2026-12-07T01:01:00Z");
-      expect(deadlineWhen(train, "2026-12-06", now)).toBe("Open now");
+      expect(deadlineWhen(train, "2026-12-06", now)).toBe("Opened today");
       expect(deadlineTimeWords(train, VN, now)).toBeNull();
     });
   });

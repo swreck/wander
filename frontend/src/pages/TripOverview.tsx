@@ -1056,6 +1056,8 @@ function TripSwitcherList({
 interface OwnDaysView { first: string; last: string; cities?: Set<string> | null }
 /** A square outside the person's days whose city is not theirs: the calendar's blank-cell colour, no edge colour */
 const PLAIN_SQUARE = "#f5f3f0";
+/** The phone's own date, as the calendar's squares count today */
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 function HomeViewToggle({
   days, finished, cities, selectedPerDay, backroadsDays, experiences,
@@ -1113,6 +1115,14 @@ function HomeViewToggle({
           <span className="font-bold text-white rounded-sm leading-none" style={{ fontSize: 10, backgroundColor: "#c0392b", padding: "1px 3px" }} aria-hidden>B</span>
           with Backroads
         </p>
+      )}
+      {/* The calendar's weather in full, a row a day (Ken, Dec 11 2026: "a single tap somewhere off of the overview that
+          gives detailed high and low temperatures"): while any of your own days is still ahead */}
+      {!finished && days.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= localToday() && (!ownDays || (k >= ownDays.first && k <= ownDays.last)); }) && (
+        <button onClick={() => navigate("/weather")} className="w-full min-h-[44px] -mt-1 mb-2 flex items-center justify-between px-3 rounded-xl bg-white border border-[#e0d8cc] text-left">
+          <span className="text-sm text-[#3a3128]">Weather, day by day<span className="block text-xs text-[#6b5d4a]">Highs, lows and rain where you sleep each night</span></span>
+          <span className="text-[#6b5d4a]" aria-hidden>›</span>
+        </button>
       )}
       {/* Every day, stay, booked meal, flight, train and date to keep in mind, on one page — what the sheet did better
           (round 16) */}

@@ -24,6 +24,7 @@ import NotesPage from "./pages/NotesPage";
 import EggsOthersPage from "./pages/EggsOthersPage";
 import MyMintsPage from "./pages/MyMintsPage";
 import WholeTripPage from "./pages/WholeTripPage";
+import WeatherDaysPage from "./pages/WeatherDaysPage";
 import JoinPage from "./pages/JoinPage";
 import CityBoard from "./pages/CityBoard";
 import TripStoryPage from "./pages/TripStoryPage";
@@ -181,6 +182,7 @@ function ChatOverlay() {
     "/ideas": "Maybes",
     "/now": "Next",
     "/history": "History",
+    "/weather": "Weather, day by day",
   }[location.pathname] || "Unknown";
 
   // What the person is looking at, so "this day" or "here" means that day or city
@@ -340,6 +342,7 @@ function AppRoutes() {
       <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
       <Route path="/notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
       <Route path="/whole-trip" element={<ProtectedRoute><WholeTripPage /></ProtectedRoute>} />
+      <Route path="/weather" element={<ProtectedRoute><WeatherDaysPage /></ProtectedRoute>} />
       <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
       {/* A step-by-step checklist from another source (the Shin-Osaka ticket pickup, Ken's rail sheet) */}
       <Route path="/checklist/:sourceId/:tab" element={<ProtectedRoute><ChecklistPage /></ProtectedRoute>} />

@@ -63,7 +63,14 @@ async function main() {
   const home = await get("/");
   const bundle = home.text.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/)?.[0];
   check("Home page loads and names its app bundle", home.status === 200 && !!bundle, bundle || `status ${home.status}`);
-  if (bundle) check("App bundle downloads", (await get(bundle)).status === 200);
+  if (bundle) {
+    const app = await get(bundle);
+    check("App bundle downloads", app.status === 200);
+    // (Batch 174, Dec 11 2026: the weather, day by day, opened from Home's row at /weather)
+    check("The app holds the weather page", app.text.includes("Weather, day by day") && app.text.includes("No forecast reaches that day yet"));
+  }
+  const weatherPage = await get("/weather");
+  check("The weather page's address loads the app", weatherPage.status === 200 && !!bundle && weatherPage.text.includes(bundle), `status ${weatherPage.status}`);
 
   // ── Sign-in is protected ──
   const methods = await get("/api/auth/login-methods");
