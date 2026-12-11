@@ -15,6 +15,16 @@
  *   Tokyo             54 / 50  Japan Meteorological Agency 1991 to 2020, 53.6 / 49.6 · archive 51.1 / 46.7
  *   Shiga Kogen       28 / 22  no official station: the archive at the trip's own point, 5,801 ft, 28.2 / 22.3
  * Only December and January: a month with no number here shows none, never a guess.
+ *
+ * The average LOWS, for the weather page's rows (Ken, Dec 11 2026: "detailed high and low temperatures"), from the same
+ * three sources, read Dec 11 2026 (station: the same tables as the highs; archive: Open-Meteo, 1991 to 2020):
+ *   Hanoi             60 / 58  Backroads · station 60.1 / 57.4 · archive 57.3 / 56.3
+ *   Hoi An, Da Nang   68 / 67  Backroads's Da Nang · station 68.0 / 66.7 · archive at Hoi An 69.5 / 67.7
+ *   Siem Reap         69 / 68  Backroads · station 69.3 / 68.7 · archive 70.8 / 71.2
+ *   Hué               66 / 64  station 65.5 / 63.5 · archive 68.0 / 66.3
+ *   Ho Chi Minh City  75 / 74  station 75.0 / 74.1 · archive 72.6 / 72.1
+ *   Tokyo             39 / 34  Japan Meteorological Agency 38.8 / 34.2 · archive 36.2 / 31.0
+ *   Shiga Kogen       15 /  9  no official station: the archive at the trip's own point, 14.9 / 9.4
  */
 import type { DayForecast } from "./forecast";
 
@@ -30,6 +40,17 @@ const DEC_JAN: Record<string, [dec: number, jan: number]> = {
 };
 const ALSO: Record<string, string> = { "ha noi": "hanoi", "ho chi minh": "ho chi minh city", "hcmc": "ho chi minh city", "saigon": "ho chi minh city" };
 
+const LOWS_DEC_JAN: Record<string, [dec: number, jan: number]> = {
+  "hanoi": [60, 58],
+  "hoi an": [68, 67],
+  "da nang": [68, 67],
+  "siem reap": [69, 68],
+  "hue": [66, 64],
+  "ho chi minh city": [75, 74],
+  "tokyo": [39, 34],
+  "shiga kogen": [15, 9],
+};
+
 /** "Hué" → "hue", "Đà Nẵng" → "da nang" */
 const plainName = (town: string) => town.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -38,6 +59,15 @@ export function usualHigh(town: string | null | undefined, date: string): number
   if (!town) return null;
   const name = plainName(town);
   const row = DEC_JAN[ALSO[name] || name];
+  const month = Number(date.slice(5, 7));
+  return !row ? null : month === 12 ? row[0] : month === 1 ? row[1] : null;
+}
+
+/** The town's average low for the date's month, or null where Wander holds none */
+export function usualLow(town: string | null | undefined, date: string): number | null {
+  if (!town) return null;
+  const name = plainName(town);
+  const row = LOWS_DEC_JAN[ALSO[name] || name];
   const month = Number(date.slice(5, 7));
   return !row ? null : month === 12 ? row[0] : month === 1 ? row[1] : null;
 }

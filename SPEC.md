@@ -1521,6 +1521,7 @@ Home is the trip at a glance, with today first. From the top:
   It sits just under the Today card, above the budget line. Ken (Dec 3 2026): "please move the calendar just above the
   line for budget. The logic of the map then photo at top , and then today, and then the overview is compelling, but
   the overview is very important, so I hate to see it buried."
+- **Weather, day by day**, the first line under the calendar (§6.9; Dec 11 2026).
 - **The whole trip on one page**, the line under the calendar (§4.6).
 - **The budget line**, under the calendar and its whole-trip line: the next action only — "Who pays next: KL Ken & Larisa · ¥23,475 to
   be even" ("Budget: nothing kept yet" before anything is). A tap opens the budget page (§9.9). Ken (Oct 16, replacing
@@ -2451,6 +2452,36 @@ Ken, choosing among three pictures: "Weather: a (your pick). And you are correct
 - **An early outlook** (a day more than a week off) shows its high like any other square. The day's screen says
   "Early outlook", and so does the screen reader.
 - A Guide trip whose days are all past asks for nothing.
+
+### 6.9 Weather, day by day (Dec 11 2026)
+
+Ken (Dec 11 2026, with a picture of a sheet of highs, lows and rain by day): "I'd like a single tap somewhere off of the
+overview that gives detailed high and low temperatures similar to what I've attached to help someone plan. The notes
+should be simply what is happening that day in brief form."
+- **Where**: a row under Home's calendar, above "The whole trip on one page": "Weather, day by day" / "Highs, lows and
+  rain where you sleep each night". Shown while any of the person's own days is today or later. The page is
+  `/weather`, titled "Weather, day by day", with "‹ Home".
+- **The rows**: one a day of the person's own days (§22), from today on, oldest first; today reads "Today". Each names
+  the day and the town Home's square names, "· Backroads" on a guided day, and carries an edge in the town's calendar
+  colour. Each row opens its day.
+- **The numbers are the calendar square's** (§6.8, through the same choice, `squareNumber`): the forecast where you
+  sleep that night, drawn as the square's sky, "68° / 59°" and "20% rain"; past the forecast's reach the town's
+  average high and low for the month with a \*: "88° / 69°\*", no sky and no rain. A day lived away from its town (in
+  the air from home) has no numbers. Under the rows, only when a \* shows: "\* No forecast reaches that day yet, so this
+  is the town's average for the month. The forecast takes its place about two weeks before the day." A screen reader
+  hears each row whole: "Fri, Dec 18, Ho Chi Minh City: showers, high 86°F, low 77°F, 20% chance of rain. …".
+- **The average lows** (`frontend/src/lib/usualHighs.ts`, `usualLow`), December and January, °F, from the same three
+  sources as the highs, read Dec 11 2026: Hanoi 60 / 58, Hoi An and Da Nang 68 / 67, Siem Reap 69 / 68 (Backroads's
+  print, each within about 1°F of the station table), Hué 66 / 64, Ho Chi Minh City 75 / 74, Tokyo 39 / 34 (station
+  tables, checked against Open-Meteo's archive for 1991 to 2020), Shiga Kogen 15 / 9 (the archive at the trip's own
+  point: no official station).
+- **The note, in brief** (`frontend/src/lib/weatherDays.ts`): where the day goes, then the first thing in the plan that
+  day. Where it goes: the person's own flight or named train, said "Fly to Hanoi" or "Train to Nagano", the day's last
+  only, with no clock time (a departure time with no zone, on a row about another town, could be read on the wrong
+  clock); her line that is itself a flight is said up to its first comma ("Flight to Hué"). Then the day's first plan
+  line that is the person's own and is not a ride, as written, with its time when it has one ("6:00 PM Michelin food
+  tour, booked on Viator"). Cut short at two lines. A day with nothing of the person's own has no note.
+- **Scout**: get_weather already answers any day of the trip (§25.1); the page adds no new thing to do.
 
 ---
 

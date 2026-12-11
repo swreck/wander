@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 (Friday) — Batch 174: the weather, day by day; the January trains booked
+
+- **Weather, day by day**: Ken asked for one tap off Home that gives each day's high and low "to help someone plan",
+  with a brief note of the day. A new row under Home's calendar opens a page with a row per day of your own trip from
+  today: the town, the sky, the high and low, the chance of rain, and a note ("Fly to Ho Chi Minh City · 6:00 PM
+  Michelin food tour, booked on Viator"). The numbers are the calendar square's own; past the forecast's reach, the
+  month's average high and low with a \*. Each row opens its day. SPEC §6.9, §4 (Home's lines).
+- **Average lows**: December and January lows for every town of the trip, from Backroads's print, the station tables and
+  Open-Meteo's archive. SPEC §6.9.
+- **The January trains are booked**: the plan now shows Larisa's bookings of Dec 11, from her sheet and her notes.
+  Jan 2 is Kagayaki 525, Tokyo 8:33 AM to Nagano 9:56 AM (it was the 9:20); Jan 7 is Kagayaki 514, 7:05 PM, as
+  before. Both say "Booked by Larisa on Dec 11", the car and seats, and that each person links their Suica or PASMO to
+  the ticket. The "Book Kagayaki 514" reminder is gone. Plan only (no SPEC change).
+
 ## 2026-12-11 (Friday) — Batch 173: no photo shows half-arrived
 
 - **Full-screen photos show whole or not at all**: Ken, on his Mac, saw a Marunouchi Hotel room photo as a thin strip
