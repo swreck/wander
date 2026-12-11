@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 168: an average high with a * in each calendar square the forecast doesn't reach
+
+Ken: "Can you please add averages with an * next to the temperatures on the homepage calendar so they all have a
+number, but there's an * next to the number that is a forecast only. and that * should go away as the accurate forecast
+moves out while we're there… Most of the time, people will not even look at it, but if they want to know if it's real,
+they can know" · "I have attached the backroads version of average temperatures… You should triangulate this on at
+least one other credible source, and then add it."
+
+- **Home's calendar: every square from today on has a number.** A day the forecast reaches shows the forecast as
+  before, a drawn sky and the day's high. A day further off shows the average daily high of the town it names, for that
+  month, with a *: "75°*". When the forecast reaches that day it takes the average's place and the * is gone. One line
+  under the calendar, only when a * shows: "* The average high there for the month. A forecast takes its place about
+  two weeks before the day." SPEC §6.8, §2.1.
+- **The averages**, December / January, °F: Hanoi 71 / 66, Hoi An 75 / 76, Siem Reap 88 / 90 from Backroads's printed
+  table (Da Nang's for Hoi An); Hué 75 / 74, Ho Chi Minh City 89 / 90, Tokyo 54 / 50, Shiga Kogen 28 / 22 from
+  published station averages and Open-Meteo's archive for 1991 to 2020. Backroads's three sit within about 2°F of both
+  other sources. Shiga Kogen has no official station: its number is the archive's at the trip's own point, 5,801 ft.
+- Each person sees their own towns' averages. A square that names no town, a day gone by, and a flight day that starts
+  at home have no number, as before. With no signal and no copy on the phone, every day ahead shows its average.
+- The day's own screen is unchanged, and so is Scout: an average is drawn on the calendar only.
+- Checked: a unit test of the table and the rule (12 pass); a walk of Home at 375, 393, 402 and 440 pt as Ken, Larisa
+  and two travelers with other days, on four dates, with no signal, and on Japan (unchanged: no number).
+
 ## 2026-12-10 (Thursday) — Batch 167: a chosen bold word in Scout's answer shows
 
 Ken, on his iPhone with Batch 166 live: "The text in red does not select: you hold, fell the haptic (so something is

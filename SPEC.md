@@ -1513,7 +1513,8 @@ Home is the trip at a glance, with today first. From the top:
   reached), a "B" beside the date on a Backroads day ("B · with Backroads" under it), today ringed. Every day is one
   tap. It stays after the trip, and once the trip's last day is past each square takes its city's colour strongly over
   the small map (Nov 15: at a quarter over Google's grey streets every day read washed out). A square whose day a
-  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026). On a trip built from a
+  forecast reaches carries a small drawn sky and the day's high at its foot (§6.8; Dec 3 2026); a day further off
+  carries its town's average high for the month with a * (§6.8; Dec 10 2026). On a trip built from a
   plan, each square inside a person's own days shows their own city, its colour and its forecast (§22.7); days outside
   them show the day's city, as before. Ho Chi Minh City reads "HCMC" in the calendar only: the long name pushed the date
   out of its square (Batch 155, Dec 7 2026).
@@ -2388,14 +2389,35 @@ Ken, choosing among three pictures: "Weather: a (your pick). And you are correct
   white pill at the square's foot. The sky is drawn in grey, amber and blue: an emoji cloud is near white on that pill.
   A screen reader hears it after the day's name: "Tuesday, December 15, Hanoi, drizzle, high 67°F, an early outlook".
 - **Which days**: today and the 14 days after it, as far as the day screen's forecast reaches. A day gone by has none.
-  A day past the reach has none until the reach arrives. A day lived away from its town (a flight day that starts at
-  home) has none, as its own screen has none.
+  A day past the reach shows an average until the reach arrives (below). A day lived away from its town (a flight day
+  that starts at home) has none, as its own screen has none.
+- **An average with a \*, for a day the forecast doesn't reach yet** (Ken, Dec 10 2026: "add averages with an * next
+  to the temperatures on the homepage calendar so they all have a number… that * should go away as the accurate
+  forecast moves out while we're there… Most of the time, people will not even look at it, but if they want to know if
+  it's real, they can know"). The square shows the average daily high of the town it names, for that day's month, and a
+  \*: "75°\*", with no sky. When the forecast reaches the day, the forecast takes its place and the \* is gone; from
+  then on the number follows the forecast as it firms. Under the calendar, only when a \* shows: "\* The average high
+  there for the month. A forecast takes its place about two weeks before the day." A screen reader hears "average high
+  75°F for December".
+  - The averages are kept on the phone (`frontend/src/lib/usualHighs.ts`), December and January, °F: Hanoi 71 / 66,
+    Hoi An and Da Nang 75 / 76, Siem Reap 88 / 90 (those three from Backroads's printed climate table, each within
+    about 2°F of a published station average and of Open-Meteo's archive for 1991 to 2020), Hué 75 / 74, Ho Chi Minh
+    City 89 / 90, Tokyo 54 / 50 (published station averages, checked against the same archive), Shiga Kogen 28 / 22
+    (the archive at the trip's own point, 5,801 ft: no official station). A town or month with no number here shows
+    none, never a guess.
+  - Each person's own town: the square's average is for the town that square names for them (§22.7). A square that
+    names no town has none.
+  - A day inside the reach that the forecast left out, or every day ahead when there is no signal and the phone holds
+    no copy, shows its average with the \*, once the forecast has answered or failed. Before that answer a near day
+    waits, so no square shows an average and then swaps to a forecast a moment later.
+  - An average is only drawn. It is never kept as a day's forecast, and the day's own screen does not show it.
 - **The same forecast as the day's screen**: the place you sleep that night (§6.2), read from Wander's server in one
   ask for the whole trip (`GET /api/weather/trip/:tripId/days`, for the trip's own people). Each day's answer becomes
   the phone's copy for that day (§6.5), so a day opened from the calendar draws its weather at once and the square and
   the screen never differ.
-- **Nothing moves when it arrives**: on a trip with a day inside the reach, every square's date and town sit 8 pt
-  higher from the first drawing, decided by the dates alone.
+- **Nothing moves when it arrives**: on a trip with a day from today on that can carry a number (inside the reach, or
+  with an average), every square's date and town sit 8 pt higher from the first drawing, decided by the dates and the
+  towns alone.
 - **When the forecast can't be had**: Wander's answer is laid over the phone's copies, so a day Wander couldn't read
   this time keeps the forecast its day's screen still shows. With no signal the phone's copies stay. An answer with no
   day in it is asked again after two minutes; any other answer stands for thirty.
