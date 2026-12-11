@@ -1915,6 +1915,10 @@ social media vision of a visual flow… It might be an option when you see a pic
   restaurant and food", and for "the rest of Wander". Google's up-to-10 photos of the place are each looked at; only
   those that show it as her line means it (a restaurant's room or food, a market's stalls, a food hall's counters) are
   kept, best first, up to six; a lesser place keeps fewer, and none means no photo. Phones are only given checked photos.
+- **A photo shows only once it has fully arrived** (Dec 11 2026; Ken on his Mac, a hotel room photo drawn as a thin
+  strip over black). Full screen, the photo's small copy shows first and the sharp one takes its place once whole; a
+  quiet spinner turns while neither has come. Play the day keeps the moment's words on the dark until its photo is whole.
+  A photo cut short on the way is never kept on the phone, and one kept that way before is asked for again.
 - **Her booking's place.** When a line's Maps search is her booking's address, the check reads her booking's name too
   ("her booking for it: LeTable de Joel Robuchon - 1F"): her Oct 17 day plan says Gastronomy, her Dining Resos tab books
   La Table in the same château, and Ken: "we're at la table". "Her tabs differ" stays on the line.
