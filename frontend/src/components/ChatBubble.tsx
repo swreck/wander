@@ -72,6 +72,9 @@ function phones(text: string): ReactNode[] {
  * inside a bare inline `<strong>`, `<em>` or `<span>`; see renderMarkdown's lines for the same fault on plain words.
  */
 type Atom = { text?: string; el?: ReactNode; tag?: "strong" | "em"; space?: boolean };
+/** A clock time's two words: "1:00" or "(10" then "PM." or "am," (a time and its AM or PM are one box) */
+const TIME_HEAD = /^[^\w\s]*\d{1,2}(:\d{2})?$/;
+const TIME_TAIL = /^(AM|PM|a\.m\.|p\.m\.)(?![A-Za-z])/i;
 function inline(content: string): ReactNode[] {
   // (a line's links are numbered from 0 each time it is drawn: numbered on from the last drawing, every link in every
   // answer was taken off the page and put back at each redraw, under a finger held on it; Dec 9 2026)
@@ -80,7 +83,18 @@ function inline(content: string): ReactNode[] {
   // The line as words and spaces, each word knowing whether it is bold or italic
   const atoms: Atom[] = [];
   const words = (text: string, tag?: Atom["tag"]) => {
-    for (const w of text.split(/(\s+)/)) if (w) atoms.push(/^\s/.test(w) ? { text: w, space: true } : { text: w, tag });
+    const ws = text.split(/(\s+)/).filter(Boolean);
+    for (let k = 0; k < ws.length; k++) {
+      // (a bold or italic time keeps its AM or PM in its own box: at 393 wide "1:00 / PM." parted at a line's end, and a
+      // long press chose half of it; Batch 169. Plain times stay as they were)
+      if (tag && k + 2 < ws.length && TIME_HEAD.test(ws[k]) && /^ +$/.test(ws[k + 1]) && TIME_TAIL.test(ws[k + 2])) {
+        atoms.push({ text: ws[k] + ws[k + 1] + ws[k + 2], tag });
+        k += 2;
+        continue;
+      }
+      const w = ws[k];
+      atoms.push(/^\s/.test(w) ? { text: w, space: true } : { text: w, tag });
+    }
   };
   let remaining = content;
   while (remaining.length > 0) {

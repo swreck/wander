@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { useCalendarWeather, skyOf, squareWeatherWords } from "../lib/calendarWeather";
+import { useCalendarWeather, skyFor, squareWeatherWords } from "../lib/calendarWeather";
 import { squareNumber, usualWords, type SquareNumber } from "../lib/usualHighs";
 import type { DayForecast } from "../lib/forecast";
 import SkyIcon from "../components/SkyIcon";
@@ -1541,7 +1541,7 @@ function CalendarCluster({
                     <div data-square-weather data-square-usual={wx ? undefined : ""} aria-hidden className="absolute left-0 right-0 bottom-[3px] z-10 flex items-center justify-center text-[10px] font-semibold">
                       <span className="rounded px-0.5 whitespace-nowrap text-[#3a3128]" style={{ background: "rgba(255,255,255,.8)", lineHeight: "13px" }}>
                         {/* (a forecast: a drawn sky and the day's high. An average: the number and a *, no sky) */}
-                        {wx ? <>{wx.code != null && <><SkyIcon sky={skyOf(wx.code)} />{" "}</>}{wx.hi}°</> : <>{foot.usual}°*</>}
+                        {wx ? <>{wx.code != null && <><SkyIcon sky={skyFor(wx)} />{" "}</>}{wx.hi}°</> : <>{foot.usual}°*</>}
                       </span>
                     </div>
                   )}

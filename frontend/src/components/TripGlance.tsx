@@ -48,7 +48,7 @@ import {
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
-  doneThrough, todayInOrder, planTailIndex,
+  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex,
 } from "../lib/guideDisplay";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
@@ -332,7 +332,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     // and the days the server says are theirs (a person who joins for part of the trip: from the list of people)
     const own = myDays(data.status?.mine, first, last, ownFirstLine(data.items, party));
     const myFirst = own.first;
-    const on = (date: string) => sortDay(withCheckoutWho(data.items.filter((i) => ymd(i.date) === date && !["deadline", "stop", "weather", "block"].includes(i.kind) && !isPlanningNote(i) && !isFragmentTitle(i)), date, data.stays, data.items), tz);
+    // (on my own first day, the lines that open it with no hour come after the flight that brings me: Batch 169)
+    const on = (date: string) => sortDay(withCheckoutWho(data.items.filter((i) => ymd(i.date) === date && !["deadline", "stop", "weather", "block"].includes(i.kind) && !isPlanningNote(i) && !isFragmentTitle(i)), date, data.stays, data.items), tz, undefined, date === own.first ? me : null);
     // Coming up — plus any that passed in the last day ("Passed"), so nobody wonders where one went
     // A passed one only when there's something it means for you (delight audit: Julie read "JUST PASSED · Free
     // cancellation ends · Yours" as "you missed something", and was handed Larisa's passed reconfirmation): a free-
@@ -692,8 +693,10 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const leftOnTrain = trainsOn(today).some((t) => depMin(t) < tripNow);
   // A plan trip's day has no clock: what is behind me is what doneThrough says from the order of the lines (Nov 30 2026)
   const staysTonight = !!night && sleepsSomewhere(night);
-  const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight }) : new Set<string>();
-  const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
+  // (the night I arrive with no flight of mine in Wander: my check-in is never behind me — Batch 169)
+  const arrivalUnknown = v.plan && arrivalHourUnknown(data.items, me, today);
+  const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown }) : new Set<string>();
+  const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
   const gotHere = (i: GuideItem) => v.plan ? done.has(i.id)
     : !i.time && ((i.kind === "checkout" && (arrived || leftOnTrain)) || (arrived && getsYouTo(i.title, cityOn(today) || "")));
   const nowFor = (i: { timeZone?: string | null }) => (i.timeZone && i.timeZone !== tz ? nowMinutesOn(today, i.timeZone) : tripNow);
@@ -740,7 +743,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const depOf = (r: RailRow) => toMin(colOf(r.cols, /^depart/).padStart(5, "0"));
   const firstBooked = myRail.filter(({ r }) => isBookedTrain(r)).sort((a, b) => depOf(a.r) - depOf(b.r))[0];
   const myParty = partyOf(data.items, me);
-  const landedToday = data.items.find((l) => isLanding(l) && l.forWhom === myParty && l.time && ymd(l.date) === today);
+  // (or, on a plan trip, a flight of mine that lands the day it leaves: Batch 169, lib/guideDisplay sameDayLanding)
+  const landedToday = data.items.find((l) => isLanding(l) && l.forWhom === myParty && l.time && ymd(l.date) === today)
+    || (v.plan ? sameDayLanding(data.items, me, today) : null) || undefined;
   // (until you're on your way: a pickup step ticked, or 90 minutes after landing — as on Now)
   const pickupStarted = firstBooked ? firstBooked.s.checklists.some((c) => c.date === today && pickupProgress(firstBooked.s.id, c).started) : false;
   const legBefore = firstBooked && landedToday && tripNow >= toMin(landedToday.time!) && tripNow < toMin(landedToday.time!) + 90 && !pickupStarted
@@ -979,7 +984,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           if (fin ? !fin.sameDay || (!!fin.lands && Date.now() > fin.lands.at.getTime() + 240 * 60_000) : nowFor(landedToday) > toMin(landedToday.time!) + 240) return null;
           const hotel = night?.stays[0]?.stay;
           if (!hotel || myRail.length) return null;
-          const saysHow = todays.some((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight"
+          const saysHow = todays.some((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight" && x.kind !== "deadline"
             && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`));
           if (saysHow) return null;
           const airport = (fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]).replace(/\s*\([A-Z]{3}\)$/, "");

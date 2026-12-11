@@ -2,6 +2,31 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 169: what Batch 167's and 168's fresh walks found
+
+- **A person's own first day** (a bug, before Dec 23): a line with no hour written first in the day, the aquarium on
+  one traveler's Dec 23, now comes after the flight that brings them. It is no longer above his 9:10 AM flight, and no
+  longer folded under "Earlier today" half an hour after landing; it folds once the 5:00 PM tour begins. Those who woke
+  in the trip see the day as before. SPEC §2.4.
+- **An arrival night with no flight in Wander**: on a family's first night (or the day before) Home no longer asks
+  "Anything worth remembering from today?", and their check-in is not folded under "Earlier today" as done. SPEC §2.4,
+  §7.
+- **One sky**: a calendar square and its day's forecast line draw the same picture, decided once from the whole
+  forecast; the day's line now draws the calendar's pictures. A screen reader hears the chance of rain when it changed
+  the picture. SPEC §6.8.
+- **The hotel's number on the first night**: the night's card says "Call the hotel: …" on the night of arrival too, and
+  that night's check-in row no longer repeats it. SPEC §3.5.
+- **The way from the airport** after a flight that lands the day it leaves (Ken's Dec 18 in Ho Chi Minh City, Dec 20 in
+  Hanoi): the same line Larisa gets on Dec 15, on Home and the day. On the day it had also been hidden by a to-do whose
+  words say "train". SPEC §5.
+- **Scout**: a bold time keeps its AM or PM in one box, so it never parts at a line's end. SPEC §7.5.
+- Plan only: the out-of-date "Was 11:05 pm that night…" is off one traveler's flight card.
+- Looked at and left: the Nagano train's booking is seen only by the three whose train it is, under the day's lines.
+  Jan 1 with no weather was the walk's clock: the forecast doesn't reach that far yet.
+- Checked: batch-169-phone.test.ts (20, failing first on the old code); the backend suite (the 14 known failures; one
+  stale check of Batch 168's calendar wording updated); a walk of the walk copy as the travelers by name at 393, 402
+  and 440 (ALL PASS); the bold-time walk (failing on the old bubble, passing on the new); the Scout panel check.
+
 ## 2026-12-10 (Thursday) — Batch 168: an average high with a * in each calendar square the forecast doesn't reach
 
 Ken: "Can you please add averages with an * next to the temperatures on the homepage calendar so they all have a

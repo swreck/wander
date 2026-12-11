@@ -31,7 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
-  doneThrough, todayInOrder, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -1531,7 +1531,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const showsOn = (i: GuideItem) => (isOpening(i) ? date === today && ymd(i.date) !== date && at.getTime() >= openingAt(i, tripZone)!.getTime() && !deadlineOver(i, tripZone, at) && !doneMarks.has(deadlineKey(i)) : deadlineOnDate(i, date)) && !deadlineNotMyParty(i, items, me);
     const onDay = withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? showsOn(i) && !othersPartysJob(i, items, me)  : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items);
     return {
-      dayItems: sortDay(onDay.filter((i) => !isPlanningNote(i)), tripZone),
+      // (on my own first day, the lines that open it with no hour come after the flight that brings me: Batch 169)
+      dayItems: sortDay(onDay.filter((i) => !isPlanningNote(i)), tripZone, undefined, date === own.first ? me : null),
       planningNotes: onDay.filter(isPlanningNote),
       // Larisa's summary in the heading of the stop this day belongs to ("tour Karatsu, day trip to Arita")
       stopNotes: items.filter((i) => i.kind === "stop" && (i.windowStart || ymd(i.date)) <= date && date <= ymd(i.date)),
@@ -1540,7 +1541,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       // Her forecast for the stay this day is in
       forecast: items.find((i) => i.kind === "weather" && (i.windowStart || ymd(i.date)) <= date && date <= ymd(i.date)) || null,
     };
-  }, [items, date, stays, tripZone, me, today, doneMarks]);
+  }, [items, date, stays, tripZone, me, today, doneMarks, own.first]);
   // On a day with her detailed plan, her Itinerary tab's own untimed line for the day ("Kyoto day 2 - Viator
   // Tour?") goes in the plan's header as hers; everything else (bookings, deadlines, flights) follows the plan
   const { itineraryLines, otherItems } = useMemo(() => {
@@ -1554,8 +1555,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Next weighs her plan's times too — but never a line nobody's name is on while the group is split
   const timeline = useMemo(() => {
     const noOwner = ownerlessInSplit(planBlocks);
-    return sortDay([...dayItems, ...planBlocks.filter((b) => b.time && !noOwner.has(b.id) && !dayItems.some((o) => saidAgain(b, o)))], tripZone);
-  }, [dayItems, planBlocks, tripZone]);
+    return sortDay([...dayItems, ...planBlocks.filter((b) => b.time && !noOwner.has(b.id) && !dayItems.some((o) => saidAgain(b, o)))], tripZone, undefined, date === own.first ? me : null);
+  }, [dayItems, planBlocks, tripZone, date, own.first, me]);
 
   // What a pick of one of her choices is saved as ("Lunch: Omen") — such a plan belongs on her line, not
   // in "Added in Wander" too (round 7: lunch showed two or three times)
@@ -1914,6 +1915,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const herNextMin = nextIsChoice && upcomingChoice?.time ? toMin(upcomingChoice.time) : upcoming?.time ? toMin(upcoming.time) : null;
   const trainFirst = !!riding || !!trainImminent || !!legBeforeTrain || herNextMin === null || (nextBookedDep !== null && nextBookedDep <= herNextMin);
   const myTonight = myNight(night, me);
+  // The check-in lines whose hotel number the night's card below already gives ("Call the hotel: …"): their rows don't
+  // say it again (Batch 169: on the night of arrival the number was only inside the check-in line, unopened)
+  const phoneOnCard = new Set(date !== last && date >= today
+    ? night.stays.filter((n) => !!n.stay.planKey && !!stayPhone(n.stay, items)).map((n) => `plan:stay:${n.stay.planKey}:in`) : []);
   // (a plan trip, the night in the air with no stay: "On the way to Hanoi", S3 fix 4)
   // (only before your first bed of the trip: Jan 1, waking in Siem Reap and flying to Tokyo that night, read
   // "On the way to Siem Reap", S3d)
@@ -1925,8 +1930,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
   // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
   const staysTonight = sleepsSomewhere(myTonight);
-  const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight }) : new Set<string>();
-  const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
+  // (the night I arrive with no flight of mine in Wander: my check-in is never behind me — Batch 169)
+  const arrivalUnknown = v.plan && isToday && arrivalHourUnknown(items, me, date);
+  const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : new Set<string>();
+  const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
   const guidedNoClock = v.plan && day?.dayType === "guided" && dayItems.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
   // The part of today I have not reached: the lines after the last ride before my check-in are in another place
   const notThere = (() => {
@@ -2199,7 +2206,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // The compact card for a line: the day's list and Next's "Today, in order" draw it the same way (Nov 30 2026)
   // (a plan trip's list with no time on any row: the cards leave out the time column, so each mark sits at the card's edge)
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
-  const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact
+  const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact phoneOnCard={phoneOnCard}
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
     autoOpen={nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
@@ -2261,7 +2268,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const tomorrowLead = (() => {
     // (Today too since Dec 4 2026, when it took over Next's job; up to the person's own last day)
     if (!(isToday && !upcomingGuide && !upcomingChoice && date < (now ? myLast : own.last))) return null;
-    const guide = leadItem(sortDay(items.filter((i) => ymd(i.date) === tomorrowDate && !["deadline", "stop", "weather", "block"].includes(i.kind) && isFor(i, me) && !isPlanningNote(i) && !isFragment(i))));
+    const guide = leadItem(sortDay(items.filter((i) => ymd(i.date) === tomorrowDate && !["deadline", "stop", "weather", "block"].includes(i.kind) && isFor(i, me) && !isPlanningNote(i) && !isFragment(i)), tripZone, undefined, tomorrowDate === own.first ? me : null));
     const at = (i: GuideItem) => tripClockMinutes(i, tripZone);
     const plan = items.filter((b) => b.kind === "block" && ymd(b.date) === tomorrowDate && !!b.time && (isFor(b, me) || !b.forWhom)).sort((a, b) => at(a) - at(b))[0];
     const train = otherSources.flatMap((s) => {
@@ -2551,8 +2558,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's
                 8:07 AM Mashiko train, and three testers asked "am I supposed to catch that?") */}
             {(() => {
-              const land = myLanding;
+              // (or, on a plan trip, a flight of mine that lands the day it leaves: Batch 169, lib/guideDisplay sameDayLanding)
+              const land = myLanding || (v.plan ? sameDayLanding(items, me, date) : null);
               if (!land) return null;
+              const landNow = nowFor(land);
               const airport = land.title.replace(/^Land at /i, "").split(" · ")[0];
               // Past its time, by the schedule only; and on a phone still on home time, that time on its clock too
               // (round 11: at 1:00 AM in California, "You land … 3:00 PM Japan time today" read as still ahead)
@@ -2576,7 +2585,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // How to get from the airport to the hotel, when her Guide says nothing about it — said plainly, with where
               // to ask (round 12: Julie landed at Narita with only a Maps link to the hotel's address)
               const hotel = myTonight.stays[0]?.stay.name;
-              const saysHow = dayItems.some((x) => x !== land && isFor(x, me) && x.kind !== "flight"
+              // (never a to-do: Batch 169, Ken's Dec 18 lost this line to "Book Kagayaki 514", whose words say "The train is on
+              // Thu, Jan 7")
+              const saysHow = dayItems.some((x) => x !== land && isFor(x, me) && x.kind !== "flight" && x.kind !== "deadline"
                 && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`))
                 // (only your own legs — Ken & Larisa's Mashiko trains hid Julie's line; round 12)
                 || otherSources.some((s) => { const a = railAudience(items, s.owner); return s.rail.some((r) => r.date === date && legIsFor(r, s, me, a.ownerParty, a.groupSize)); });
@@ -3428,9 +3439,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
                                 {s.address && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]"><KeepPostal text={s.address} /></p>}
-                                {/* (the hotel's own number, a tap to call it, on every night there: the plan has it once, on the
-                                    check-in line, which only the first day shows; Dec 3 2026) */}
-                                {(() => { const phone = dayItems.some((x) => x.sourceRef === `plan:stay:${s.planKey}:in`) ? null : stayPhone(s, items);
+                                {/* (the hotel's own number, a tap to call it, on every night there, the first included: the plan has
+                                    it once, on the check-in line, which then doesn't repeat it; Dec 3 2026, Batch 169) */}
+                                {(() => { const phone = stayPhone(s, items);
                                   return phone ? <GuideText text={`Call the hotel: ${phone}`} className="text-sm text-[#514636] mt-1" /> : null; })()}
                                 <GetThere href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} name={s.name} mapOnly={!!notThere} />
                               </>}
@@ -3565,7 +3576,7 @@ function AskedQuestion({ i, me, owner, sources, className = "" }: { i: GuideItem
   );
 }
 
-function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, photo = null, cityId = null }: {
+function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, photo = null, cityId = null }: {
   /** every deadline marked done here: the train's own row says "Not booked yet" until its booking is among them (E1) */
   doneMarks?: Map<string, Mark>;
   /** a plan trip's list where no row has a time: no time column, the mark sits at the card's edge (Nov 30 2026) */
@@ -3589,6 +3600,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   compact?: boolean;
   /** her Itinerary's heading for the day, already said atop the day — "her Itinerary line this day says “…”" isn't said again */
   quotedAbove?: string;
+  /** check-in lines (by sourceRef) whose hotel number the night's card gives: the row doesn't repeat it (Batch 169) */
+  phoneOnCard?: Set<string>;
   /** drawn under her line for it in her plan: no card of its own, no second time column (the line has the time) */
   nested?: boolean;
   /** her line just above, for the same thing at the same time, already has the way there: no second map link */
@@ -3679,7 +3692,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const saidOnTrainLine = (l: string) => i.kind === "flight" && l.startsWith("Larisa's travel note: ")
     && (day || []).some((o) => o !== i && (o.detail || "").includes(l.slice("Larisa's travel note: ".length).trim()));
   const quotedLine = (l: string) => { const m = l.match(/^For .+: her Itinerary line this day says “(.+)”\.?$/); return !!m && !!quotedAbove && quotedAbove.includes(m[1]); };
-  const shown = allLines.filter((l, n) => l && !l.startsWith("Tabs differ: ") && !(flightNow && l.startsWith("Takes off from ")) && !saidOnTrainLine(l) && !quotedLine(l) && (whyAt < 0 || n < whyAt))
+  // (the hotel's number when the night's card gives it: a fact is said once — Batch 169)
+  const phoneSaidBelow = (l: string) => i.kind === "checkin" && !!phoneOnCard?.has(i.sourceRef || "") && /^Phone: /.test(l);
+  const shown = allLines.filter((l, n) => l && !l.startsWith("Tabs differ: ") && !(flightNow && l.startsWith("Takes off from ")) && !saidOnTrainLine(l) && !quotedLine(l) && !phoneSaidBelow(l) && (whyAt < 0 || n < whyAt))
     // The name as Home says it ("Hana Sato", not the booking's "Sato, Hana")
     // (to the person it's booked under: "your name" — round 13: Larisa read her own full name there)
     // (when the card's heading already says "Larisa's to-do", just whose name it's under — not "Larisa's to do" twice)

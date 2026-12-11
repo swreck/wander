@@ -9,7 +9,8 @@
 import { useEffect, useState } from "react";
 import { forecastFor, savedForecast, dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast as F } from "../lib/forecast";
 // (the lines' words — the same file Scout's answers are made with)
-import { forecastLines, theHotel } from "../lib/forecastWords";
+import { forecastLines, theHotel, type Sky } from "../lib/forecastWords";
+import SkyIcon from "./SkyIcon";
 export { theHotel };
 
 export default function DayForecast({ tripId, lat, lon, date, zone, place, herLine, her }: {
@@ -57,27 +58,9 @@ export default function DayForecast({ tripId, lat, lon, date, zone, place, herLi
     ...(dayOf(new Date(f.at)) !== dayOf(new Date()) ? { weekday: "short" } : {}) })}${otherClock ? " your time" : ""}` : "";
 
   if (past) return null;
-  const icon = (kind: "rain" | "sun" | "part") => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 mt-px" aria-hidden>
-      {kind === "rain" ? (
-        <>
-          <path d="M7 15a4 4 0 0 1 .4-8A5 5 0 0 1 17 8a3.5 3.5 0 0 1 0 7H7z" stroke="#7a8aa0" fill="#e8eef5" />
-          <path d="M9 18l-1 2M13 18l-1 2M17 18l-1 2" stroke="#7a8aa0" />
-        </>
-      ) : kind === "sun" ? (
-        <>
-          <circle cx="12" cy="12" r="4.5" stroke="#c9a14a" fill="#f6e7bf" />
-          <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4" stroke="#c9a14a" />
-        </>
-      ) : (
-        <>
-          <circle cx="9" cy="9" r="3.5" stroke="#c9a14a" fill="#f6e7bf" />
-          <path d="M9 2.5v1.5M9 14v1.5M2.5 9H4M14 9h1.5M4.4 4.4l1 1M12.6 12.6l1 1M4.4 13.6l1-1M12.6 5.4l1-1" stroke="#c9a14a" />
-          <path d="M11 19a3.5 3.5 0 0 1 .3-7 4.5 4.5 0 0 1 8.4 1.6A3 3 0 0 1 19.5 19H11z" stroke="#9aa3ad" fill="#f4f6f8" />
-        </>
-      )}
-    </svg>
-  );
+  // (the calendar square's own picture, from the same decision — lib/forecastWords skyFor; Batch 169: Dec 16 showed a
+  // plain sun on the square and a sun behind a cloud here)
+  const icon = (sky: Sky) => <SkyIcon sky={sky} size={18} className="shrink-0 mt-px" />;
 
   if (f) {
     // (where her plan takes them that day first, when it's somewhere else, then where they sleep — lib/forecastWords)

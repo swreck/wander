@@ -12,22 +12,14 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { savedDayForecast, keepDayForecast, askAgainWhenSeen, FORECAST_KEPT, type DayForecast } from "./forecast";
 
-export type Sky = "sun" | "part" | "cloud" | "fog" | "rain" | "snow" | "storm";
+// (the sky is decided in one place, with the day's own forecast words: Batch 169, lib/forecastWords skyFor)
+import { skyOf, skyWords, skyFor, skyWordsFor, type Sky } from "./forecastWords";
+export { skyOf, skyWords, skyFor, type Sky };
 
-/** The drawn sky for Open-Meteo's weather code (WMO): the day's most severe weather */
-export function skyOf(code: number): Sky {
-  return code === 0 ? "sun" : code <= 2 ? "part" : code === 3 ? "cloud" : code <= 48 ? "fog" : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "rain" : code <= 86 ? "snow" : "storm";
-}
-
-/** The same code in words, for a screen reader */
-export function skyWords(code: number): string {
-  return code === 0 ? "clear" : code === 1 ? "mostly clear" : code === 2 ? "partly cloudy" : code === 3 ? "cloudy" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
-    : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow showers" : "thunderstorms";
-}
-
-/** A square's weather in words: "showers, high 67°F, an early outlook" */
+/** A square's weather in words, from the same sky it draws: "showers, high 67°F, an early outlook" */
 export function squareWeatherWords(f: DayForecast): string {
-  return `${f.code != null ? `${skyWords(f.code)}, ` : ""}high ${f.hi}°F${f.outlook === "early outlook" ? ", an early outlook" : ""}`;
+  const sky = skyWordsFor(f);
+  return `${sky ? `${sky}, ` : ""}high ${f.hi}°F${f.outlook === "early outlook" ? ", an early outlook" : ""}`;
 }
 
 type ByDate = Record<string, DayForecast>;

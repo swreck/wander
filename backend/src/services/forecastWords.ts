@@ -78,16 +78,50 @@ export const rainLikely = (f: { rain: number | null; code: number | null }) => (
 /** A clear sky: weather code 0–1 and little chance of rain */
 export const clearSky = (f: { rain: number | null; code: number | null }) => f.code !== null && f.code <= 1 && (f.rain ?? 0) < 20;
 
+/** The seven drawn skies (components/SkyIcon) */
+export type Sky = "sun" | "part" | "cloud" | "fog" | "rain" | "snow" | "storm";
+
+/** The sky for Open-Meteo's weather code (WMO) alone: the day's most severe weather */
+export function skyOf(code: number): Sky {
+  return code === 0 ? "sun" : code <= 2 ? "part" : code === 3 ? "cloud" : code <= 48 ? "fog" : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "rain" : code <= 86 ? "snow" : "storm";
+}
+
+/** The same code in words, for a screen reader */
+export function skyWords(code: number): string {
+  return code === 0 ? "clear" : code === 1 ? "mostly clear" : code === 2 ? "partly cloudy" : code === 3 ? "cloudy" : code <= 48 ? "fog" : code <= 57 ? "drizzle"
+    : code <= 67 ? "rain" : code <= 77 ? "snow" : code <= 82 ? "showers" : code <= 86 ? "snow showers" : "thunderstorms";
+}
+
+/** The day's sky: the one picture a calendar square and the day's own screen both draw (Batch 169: Dec 16, weather code 0
+ *  with a 20% chance of rain, drew a plain sun on the square and a sun behind a cloud on the day). Snow and thunder come
+ *  from the code; then the chance of rain decides, as the day's words do. */
+export function skyFor(f: { code: number | null; rain: number | null; models?: ModelRain }): Sky {
+  const base = f.code != null ? skyOf(f.code) : null;
+  if (base === "snow" || base === "storm") return base;
+  if (rainDisputed(f)) return "part";
+  if (rainLikely(f)) return "rain";
+  if (clearSky(f)) return "sun";
+  return base === "cloud" || base === "fog" ? base : "part";
+}
+
+/** That sky in words, for a screen reader: the code's words, with the chance of rain when it changed the picture
+ *  ("clear, 20% chance of rain"). Null with no code. */
+export function skyWordsFor(f: { code: number | null; rain: number | null; models?: ModelRain }): string | null {
+  if (f.code == null) return null;
+  return `${skyWords(f.code)}${skyFor(f) !== skyOf(f.code) && f.rain != null ? `, ${f.rain}% chance of rain` : ""}`;
+}
+
 /** "the Ritz-Carlton, Nikko", "the Imperial Hotel" — and "Shirakabeso", "Shiraume" as they are */
 export const theHotel = (s: string) => (/^the /i.test(s) || !/hotel|ritz|four seasons|six senses|marriott|hyatt|hilton|westin|peninsula|mandarin|conrad|andaz|intercontinental|\baman\b/i.test(s) ? s : `the ${s}`);
 
 /** The day page's forecast lines, in its order: where her plan takes them that day first, when that's somewhere else (a
  *  day trip, or where a travel day starts — Ken, Oct 13: "both weathers should be there"), then where they sleep. Each
  *  with the picture beside it. `place`: the town to name when the forecast doesn't say where it's measured. */
-export function forecastLines(f: ForecastWords, date: string, place: string, now = new Date(), zone = "Asia/Tokyo"): { text: string; icon: "rain" | "sun" | "part" }[] {
-  const icon = (x: { rain: number | null; code: number | null; models?: ModelRain }) => (rainDisputed(x) ? "part" : rainLikely(x) ? "rain" : clearSky(x) ? "sun" : "part");
+export function forecastLines(f: ForecastWords, date: string, place: string, now = new Date(), zone = "Asia/Tokyo"): { text: string; icon: Sky }[] {
+  // (the calendar square's sky too: skyFor)
+  const icon = skyFor;
   const how = (x: { rain: number | null; models?: ModelRain }) => (rainDisputed(x) === "drier" ? ", though other forecasts show little rain" : rainDisputed(x) === "split" ? ", but the forecasts disagree" : "");
-  const lines: { text: string; icon: "rain" | "sun" | "part" }[] = [];
+  const lines: { text: string; icon: Sky }[] = [];
   const a = f.also;
   if (a) {
     lines.push({ icon: icon(a), text: `${a.outlook === "early outlook" ? "Early outlook" : "Forecast"} for ${a.place}${a.when === "day" ? ", the day trip" : ", where the day starts"}: ${a.lo}‑${a.hi}°F${a.rain !== null ? `, ${a.rain}% chance of rain${rainInches(a.inches, a.rain)}${rainWhen(a, date, now, a.when === "morning" ? "morning" : undefined, zone)}` : ""}${how(a)}` });
