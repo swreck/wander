@@ -3,8 +3,10 @@
  * more contrast."): a drawn sky and the day's high at each square's foot, for the days a forecast reaches (today and the
  * 14 after it). One read brings every such day from Wander's server, each the very forecast its day's screen shows
  * (services/dayWeather: where you sleep that night), and keeps it as this phone's copy for that day, so a day opened
- * from the calendar draws its weather at once and the two never differ. A day the server has no forecast for (past,
- * too far off, or lived away from its town) has an empty square.
+ * from the calendar draws its weather at once and the two never differ. A day past, or lived away from its town, has
+ * an empty square. A day the forecast doesn't reach yet shows its town's average high for the month with a * (Ken,
+ * Dec 10 2026; lib/usualHighs, squareNumber), which the forecast replaces when it reaches that day. An average is only ever drawn:
+ * it is never kept as a day's forecast.
  */
 import { useEffect, useState } from "react";
 import { api } from "./api";
@@ -59,19 +61,24 @@ function read(tripId: string): Promise<ByDate | null> {
     .finally(() => { asking[tripId] = undefined; }));
 }
 
-/** Each day's forecast for the calendar, by date ("2026-12-14"). Empty for a trip with no day from today on. */
-export function useCalendarWeather(tripId: string | null, dates: string[]): ByDate {
+/**
+ * Each day's forecast for the calendar, by date ("2026-12-14"): empty for a trip with no day from today on. And
+ * `settled`: the forecast has answered since Wander opened, or couldn't be had, so a near day with none may show its average.
+ */
+export function useCalendarWeather(tripId: string | null, dates: string[]): { days: ByDate; settled: boolean } {
   const key = dates.join(",");
   const ahead = !!tripId && dates.some((d) => d >= localDay());
   const [days, setDays] = useState<ByDate>(() => (tripId && ahead ? saved(tripId, dates) : {}));
+  const [settled, setSettled] = useState<boolean>(() => !tripId || !ahead || !!asked[tripId]);
   useEffect(() => {
-    if (!tripId || !ahead) { setDays({}); return; }
+    if (!tripId || !ahead) { setDays({}); setSettled(true); return; }
     let live = true;
     // (Wander's answer laid over this phone's copies: a day Wander couldn't read this time keeps the forecast its
     // day's screen still shows, lib/forecast dayForecastFor)
     const over = (d: ByDate | undefined): ByDate => ({ ...saved(tripId, dates), ...(d || {}) });
     setDays(over(asked[tripId]?.days));
-    const get = () => { read(tripId).then((d) => { if (live && d) setDays(over(d)); }); };
+    setSettled(!!asked[tripId]);
+    const get = () => { read(tripId).then((d) => { if (!live) return; if (d) setDays(over(d)); setSettled(true); }); };
     get();
     // (a forecast Scout just read for an answer: that day's square says the same number at once)
     const onKept = (e: Event) => {
@@ -85,5 +92,5 @@ export function useCalendarWeather(tripId: string | null, dates: string[]): ByDa
     return () => { live = false; undo(); window.removeEventListener(FORECAST_KEPT, onKept); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId, key, ahead]);
-  return days;
+  return { days, settled };
 }

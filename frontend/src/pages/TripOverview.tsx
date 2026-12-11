@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useCalendarWeather, skyOf, squareWeatherWords } from "../lib/calendarWeather";
+import { squareNumber, usualWords, type SquareNumber } from "../lib/usualHighs";
 import type { DayForecast } from "../lib/forecast";
 import SkyIcon from "../components/SkyIcon";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -1249,6 +1250,26 @@ function AtAGlanceView({
 
 // ── Calendar grid (week view) ───────────────────────────────────
 
+/**
+ * A day's square as this person sees it: its date, whether it falls outside their own days, the town it shows (none
+ * when the town is never theirs), and whether the day is lived away from that town (a flight day that starts at home).
+ */
+function squareTown(day: Day, cities: City[], ownDays?: OwnDaysView | null, cityOfDay?: (date: string) => City | null) {
+  const dayKey = new Date(day.date).toISOString().slice(0, 10);
+  // (before you join or after you leave: still there to open, only paler)
+  const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
+  // (this person's own city that day, when known; else the day's)
+  const cityId = cityOfDay?.(dayKey)?.id || day.cityId;
+  // Outside your days, a city that is never yours isn't named: the date alone on the calendar's blank-cell
+  // colour, with no town, picture, edge colour or forecast; tapping still opens the day (Ken, Dec 7 2026: a
+  // person not going somewhere should not see it as theirs. Dec 19 read "HCMC" to the eight who never go; the seven home after
+  // Jan 1 saw Shiga Kogen and Tokyo)
+  const plain = outside && !!ownDays?.cities && !ownDays.cities.has(cityId);
+  const city = plain ? undefined : cities.find((c) => c.id === cityId);
+  const away = !!day.country?.trim() && !!city?.country && day.country.trim().toLowerCase() !== city.country.toLowerCase();
+  return { dayKey, outside, cityId, plain, city, away };
+}
+
 function CalendarGrid({
   days,
   finished,
@@ -1279,8 +1300,24 @@ function CalendarGrid({
   decisions?: Decision[];
 }) {
   // Each day's forecast for its square (Ken, Dec 3 2026: picture A). A hook: above the early return.
-  const weather = useCalendarWeather(days[0]?.tripId ?? null, days.map((d) => d.date.slice(0, 10)));
+  const { days: weather, settled } = useCalendarWeather(days[0]?.tripId ?? null, days.map((d) => d.date.slice(0, 10)));
   if (days.length === 0) return null;
+
+  // The number at each square's foot: the day's forecast, the one its day's screen shows, or, for a day no forecast
+  // reaches yet, its town's average high for the month with a * (Ken, Dec 10 2026). None for a day that is past, a
+  // town that is never this person's, or a day lived away from its town, whose screen has no weather either.
+  const nowDate = new Date();
+  const todayKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, "0")}-${String(nowDate.getDate()).padStart(2, "0")}`;
+  const numberWhen = (day: Day, answered: boolean, forecasts: Record<string, DayForecast>): SquareNumber | null => {
+    const t = squareTown(day, cities, ownDays, cityOfDay);
+    return t.plain || t.away ? null : squareNumber({ date: t.dayKey, today: todayKey, forecast: forecasts[t.dayKey], settled: answered, town: t.city?.name });
+  };
+  const squareNumberOf = (day: Day) => numberWhen(day, settled, weather);
+  const usualShown = days.some((d) => squareNumberOf(d)?.usual != null);
+  // (while any square from today on can carry a number, every square's date and town sit 8 pt higher, clear of that
+  // line. Decided by the dates and the towns, never by the forecast's arrival: nothing moves when it comes in.)
+  const reachKey = new Date(Date.parse(`${todayKey}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
+  const lift = days.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= todayKey && (k <= reachKey || !!numberWhen(d, true, {})); });
 
   const sortedDays = [...days].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
@@ -1320,10 +1357,12 @@ function CalendarGrid({
           accommodations={accommodations}
           ownDays={ownDays}
           cityOfDay={cityOfDay}
-          weather={weather}
+          squareNumberOf={squareNumberOf}
+          lift={lift}
         />
       ))}
       {ownDays && <p className="text-xs text-[#6b5d4a] mt-2">The paler days are before you join and after you leave.</p>}
+      {usualShown && <p data-usual-note className="text-xs text-[#6b5d4a] mt-2">* The average high there for the month. A forecast takes its place about two weeks before the day.</p>}
     </section>
   );
 }
@@ -1347,13 +1386,16 @@ function CalendarCluster({
   routeSegments,
   accommodations,
   ownDays,
-  weather,
+  squareNumberOf,
+  lift,
   cityOfDay,
 }: {
   clusterDays: Day[];
   cityOfDay?: (date: string) => City | null;
-  /** each day's forecast by date, for the days one reaches: a drawn sky and the high at the square's foot */
-  weather?: Record<string, DayForecast>;
+  /** the number at a square's foot: a drawn sky and the forecast's high, or the town's average high with a * */
+  squareNumberOf?: (day: Day) => SquareNumber | null;
+  /** every square's date and town sit 8 pt higher, clear of that number */
+  lift?: boolean;
   ownDays?: OwnDaysView | null;
   finished?: boolean;
   allSortedDays: Day[];
@@ -1435,24 +1477,15 @@ function CalendarCluster({
 
               const count = selectedPerDay[day.id] || 0;
               const isBackroads = backroadsDays.has(day.id);
-              const dayKey = new Date(day.date).toISOString().slice(0, 10);
+              // (whose town the square shows, and whether it shows one at all: squareTown)
+              const { dayKey, outside, cityId, plain, city } = squareTown(day, cities, ownDays, cityOfDay);
               const isToday = dayKey === phoneTodayKey;
-              // (before you join or after you leave: still there to open, only paler)
-              const outside = !!ownDays && (dayKey < ownDays.first || dayKey > ownDays.last);
-              // (this person's own city that day, when known; else the day's)
-              const cityId = cityOfDay?.(dayKey)?.id || day.cityId;
-              // Outside your days, a city that is never yours isn't named: the date alone on the calendar's blank-cell
-              // colour, with no town, picture, edge colour or forecast; tapping still opens the day (Ken, Dec 7 2026: a
-              // person not going somewhere should not see it as theirs. Dec 19 read "HCMC" to the eight who never go; the seven home after
-              // Jan 1 saw Shiga Kogen and Tokyo)
-              const plain = outside && !!ownDays?.cities && !ownDays.cities.has(cityId);
               const cityColor = plain ? PLAIN_SQUARE : getCityPastel(cities, cityId);
               const globalIdx = allSortedDays.indexOf(day);
               const prevDay = globalIdx > 0 ? allSortedDays[globalIdx - 1] : null;
               const isTravel = prevDay && prevDay.cityId !== day.cityId;
               const prevColor = isTravel ? getCityPastel(cities, prevDay.cityId) : null;
               const dayNum = new Date(day.date).getUTCDate();
-              const city = plain ? undefined : cities.find((c) => c.id === cityId);
               const mapUrl = city?.latitude && city?.longitude && API_KEY
                 ? `https://maps.googleapis.com/maps/api/staticmap?center=${city.latitude},${city.longitude}&zoom=13&size=120x120&scale=2&maptype=roadmap&style=feature:all|element:labels.text|visibility:off&style=feature:all|saturation:-50&key=${API_KEY}`
                 : null;
@@ -1460,20 +1493,15 @@ function CalendarCluster({
               // Darker accent for dots (the shared rule — this copy turned the rose city's dots green)
               const dotColor = plain ? PLAIN_SQUARE : cityAccent(cityColor);
 
-              // The day's forecast at the square's foot: the one its day's screen shows. None for a day that is past, or
-              // lived away from its town (a flight day that starts at home), whose screen has none either.
-              const away = !!day.country?.trim() && !!city?.country && day.country.trim().toLowerCase() !== city.country.toLowerCase();
-              const wx = !plain && !away && dayKey >= phoneTodayKey ? weather?.[dayKey] : undefined;
+              // The number at the square's foot (CalendarGrid, squareNumberOf): the day's forecast, or its town's average
+              const foot = squareNumberOf?.(day) ?? null;
+              const wx = foot?.forecast;
               const dateWords = new Date(day.date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
-              // (while a forecast reaches any day of the trip, every square's date and town sit 8 pt higher, clear of that
-              // line. Decided by the dates, never by the forecast's arrival: nothing moves when it comes in.)
-              const reachKey = new Date(Date.parse(`${phoneTodayKey}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
-              const lift = !!weather && allSortedDays.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= phoneTodayKey && k <= reachKey; });
               return (
                 <button
                   key={day.id}
                   onClick={() => onDayClick(day.cityId, day.id)}
-                  aria-label={plain ? dateWords : `${dateWords}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}${wx ? `, ${squareWeatherWords(wx)}` : ""}`}
+                  aria-label={plain ? dateWords : `${dateWords}, ${city?.name || ""}${isBackroads ? ", with Backroads" : ""}${isToday ? ", today" : ""}${outside ? ", outside your days" : ""}${wx ? `, ${squareWeatherWords(wx)}` : foot?.usual != null ? `, ${usualWords(foot.usual, dayKey)}` : ""}`}
                   aria-current={isToday ? "date" : undefined}
                   className={`cal-square aspect-[3/4] rounded-lg flex flex-col items-center justify-center relative overflow-hidden hover:shadow-md transition-shadow ${isToday ? "ring-2 ring-[#514636] ring-offset-1 ring-offset-[#faf8f5]" : ""}${outside ? " opacity-50" : ""}`}
                   style={{ backgroundColor: cityColor, borderLeft: `4px solid ${dotColor}` }}
@@ -1509,10 +1537,11 @@ function CalendarCluster({
                       </div>
                     )}
                   </div>
-                  {wx && (
-                    <div data-square-weather aria-hidden className="absolute left-0 right-0 bottom-[3px] z-10 flex items-center justify-center text-[10px] font-semibold">
+                  {foot && (
+                    <div data-square-weather data-square-usual={wx ? undefined : ""} aria-hidden className="absolute left-0 right-0 bottom-[3px] z-10 flex items-center justify-center text-[10px] font-semibold">
                       <span className="rounded px-0.5 whitespace-nowrap text-[#3a3128]" style={{ background: "rgba(255,255,255,.8)", lineHeight: "13px" }}>
-                        {wx.code != null && <><SkyIcon sky={skyOf(wx.code)} />{" "}</>}{wx.hi}°
+                        {/* (a forecast: a drawn sky and the day's high. An average: the number and a *, no sky) */}
+                        {wx ? <>{wx.code != null && <><SkyIcon sky={skyOf(wx.code)} />{" "}</>}{wx.hi}°</> : <>{foot.usual}°*</>}
                       </span>
                     </div>
                   )}
