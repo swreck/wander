@@ -173,6 +173,16 @@ export const EGGS: Egg[] = [
   { id: "hue-nha-nhac", pool: "hue", kind: "then", photo: "Hué",
     text: "Nhã nhạc, Vietnam's royal court music, means \"elegant music.\" UNESCO honored it in 2003, and it is still performed in Huế.",
     sources: ["https://en.wikipedia.org/wiki/Nh%C3%A3_nh%E1%BA%A1c", "https://ich.unesco.org/en/RL/nha-nhac-vietnamese-court-music-00074"] },
+  // (five more, read Dec 10 2026, so that in Huế no two people are handed the same story; Ken, Dec 7: "their own fortune cookie")
+  { id: "hue-tiger-arena", pool: "hue", kind: "then", photo: "Hué",
+    text: "Near Huế, an arena built in 1830 staged elephant-versus-tiger fights. The elephant stood for the dynasty. The tigers were defanged first.",
+    sources: ["https://vietnamnet.vn/en/ho-quyen-arena-relic-vietnam-s-roman-colosseum-2057014.html", "https://e.vnexpress.net/news/news/roman-style-gladiator-arena-under-restoration-in-hue-4423067.html"] },
+  { id: "hue-minh-mang", pool: "hue", kind: "then", photo: "Hué",
+    text: "From above, Minh Mạng's tomb looks like a person at rest. The head lies on a mountain. Two halves of a lake form the arms.",
+    sources: ["https://khamphahue.com.vn/en-us/Discover-Hue/Detail/tid/Tomb-of-Minh-Mang-Hieu-Mausoleum.html/pid/15167/cid/482", "https://en.vietnamplus.vn/the-traditional-yet-poetic-beauty-of-the-tomb-of-minh-mang/166964.vnp"] },
+  { id: "hue-thanh-toan", pool: "hue", kind: "then", photo: "Hué",
+    text: "In 1776 a woman, Trần Thị Đạo, had a tile-roofed bridge built at Thanh Toàn, near Huế. An altar on the bridge honors her.",
+    sources: ["https://vietnamnet.vn/en/thanh-toan-tile-roofed-bridge-in-hue-E142633.html", "https://e.vnexpress.net/news/travel/places/244-year-old-hue-bridge-to-undergo-restoration-4086391.html"] },
 
   // ── Hué: now ──
   { id: "hue-salt-coffee", pool: "hue", kind: "now", photo: "Hué",
@@ -193,6 +203,15 @@ export const EGGS: Egg[] = [
   { id: "hue-heritage-city", pool: "hue", kind: "now", photo: "Hué",
     text: "Since January 2025, Huế has been Vietnam's sixth city run directly by the national government, alongside Hanoi and Ho Chi Minh City.",
     sources: ["https://vietnamnet.vn/en/hue-becomes-vietnam-s-sixth-centrally-governed-city-2347384.html", "https://en.wikipedia.org/wiki/Hu%E1%BA%BF"] },
+  { id: "hue-bun-bo", pool: "hue", kind: "now", photo: "Hué",
+    text: "In 2025, Vietnam named bún bò Huế a national cultural heritage. Its broth gets its scent from lemongrass and its depth from shrimp paste.",
+    sources: ["https://vietcetera.com/en/from-royal-kitchens-to-cultural-heritage-bun-bo-hue-earns-national-recognition", "https://e.vnexpress.net/news/travel/food-recipes/the-spice-of-hue-origins-of-bun-bo-4914635.html"] },
+  { id: "hue-throne", pool: "hue", kind: "now", photo: "Hué",
+    text: "The emperors' throne returned to Huế's Thái Hòa Palace in June 2026, a year after a man broke its armrest into 14 pieces.",
+    sources: ["https://vietnamnet.vn/en/nguyen-dynasty-throne-returns-to-hue-imperial-citadel-after-restoration-2523393.html", "https://en.vietnamplus.vn/nguyen-dynasty-throne-returns-to-hue-imperial-citadel-after-restoration-post344052.vnp"] },
+  { id: "hue-kien-trung", pool: "hue", kind: "now", photo: "Hué",
+    text: "Kiến Trung Palace, built in the 1920s in a mix of French, Italian and Vietnamese styles, was gone by 1947. Rebuilt, it reopened in 2024.",
+    sources: ["https://www.whitemad.pl/en/like-a-phoenix-from-the-ashes-in-vietnam-the-kien-trung-imperial-palace-has-been-rebuilt/", "https://khamphahue.com.vn/en-us/Tourism/Detail/tid/Kien-Trung-Palace.html/pid/16656/cid/485"] },
 
   // ── Hội An: then (read Dec 5 2026; clear and simple; the Golden and Dragon bridges are the Vietnam pool's) ──
   { id: "ha-covered-bridge", pool: "hoian", kind: "then", photo: "Hoi An",
