@@ -98,5 +98,10 @@ because it's not a dependency graph — it's meaning. Look anyway.
   approach if I add anything else like this. That should be obvious to you!"
   A line to show a Japanese reader has "Show large", and its small English says what the Japanese says. Ken (Oct 14):
   "make sure the small type English always makes it clear to the user what they are giving to the Japanese reader".
+
+### WanderMints are WanderMints
+Ken (Dec 10 2026): "What is a story "19 stories"? Are these WanderMints? Story is not a Wander word." (Claude) My Batch
+170 report said "Huế now has 19 stories", the code's private name for them. In anything Ken or a traveler reads they
+are WanderMints, one WanderMint, never "stories" or "eggs".
   Removing a phrase asks "Just your card, or everyone's?" Ken (Oct 14): "yes, good suggestion. But ensure just your
   card is default. I don't want Larisa or Julie to accidentally remove for andy!"

@@ -1060,7 +1060,28 @@ export function isPlanningNote(i: GuideItem) {
 export function stayPhone(stay: Stay, items: GuideItem[]): string | null {
   if (!stay.planKey) return null;
   const row = items.find((i) => i.sourceRef === `plan:stay:${stay.planKey}:in`);
-  return row?.detail?.match(/^Phone: (.+)$/m)?.[1].trim() || null;
+  const raw = row?.detail?.match(/^Phone: (.+)$/m)?.[1].trim() || null;
+  return raw ? phoneShown(raw) : null;
+}
+
+/** A Vietnamese number written as one run of digits, spaced the way it is said, with its "+" (Batch 171: the Hanoi
+ *  hotels read "+84983888556", and "842462708888" had no "+", so it was not a tap to call). Anything else as written. */
+export function phoneShown(raw: string): string {
+  if (/\s|-/.test(raw.trim())) return raw;
+  const d = raw.replace(/\D/g, "");
+  if (!d.startsWith("84") || !(raw.trim().startsWith("+") || d.length === 11 || d.length === 12)) return raw;
+  const n = d.slice(2);
+  // (a landline: a two-digit area code, 24 Hanoi or 28 Ho Chi Minh City, then 4 and 4; a mobile: 3, 3, 3)
+  if (n.length === 10 && n.startsWith("2")) return `+84 ${n.slice(0, 2)} ${n.slice(2, 6)} ${n.slice(6)}`;
+  if (n.length === 9) return `+84 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+  return `+${d}`;
+}
+
+/** An airport as people say it: "Hanoi Noi Bai" and "Narita" as they are; a bare city gets "airport" (Batch 171: "Getting
+ *  from Ho Chi Minh City to Hôtel des Arts Saigon" read as going across town). The code in brackets is dropped. */
+export function airportWords(name: string): string {
+  const bare = name.replace(/\s*\([A-Z]{3}\)$/, "").trim();
+  return /airport|international|noi bai|tan son nhat|incheon|narita|haneda|kansai|itami|changi|suvarnabhumi|techo|\bsfo\b|\blax\b/i.test(bare) ? bare : `${bare} airport`;
 }
 
 /** Hotels whose last night was the night before this date: one for each hotel. Two parties leaving the same hotel are
@@ -1242,8 +1263,22 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   // it under "Earlier today" with the 8:00 breakfast). It is behind me once the day has moved on: a line of mine that
   // is not a meal has begun (Dec 25: the meeting across town), tonight's check-in is behind me, or its own hour has
   // come (with no hour: noon, when hotels want the room back).
-  const behind = mine.slice(0, last + 1);
-  const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)));
+  // The line I'm on stays current for an hour after it begins, unless it has its own end or a later line of mine has
+  // begun (Batch 171: a traveler at 5:30 PM read his 5:00 PM food tour under "Earlier today", and Home showed nothing for his
+  // evening; a person running late looks for the meeting place in that hour). The lines before it are behind me. A
+  // flight is behind me once it leaves; a check-in or a to-do is never "under way". Nor a line the day's untimed lines
+  // follow before my next timed one: those are lived after it (Dec 25: the 10:30 meeting, then the tour's orientation
+  // and walk; at 11:00 people are in those, not the meeting).
+  const lastLine = last >= 0 ? mine[last] : undefined;
+  const keepUntil = (i: GuideItem) => (i.endTime ? endOf(i) : clockOf(i) + 60);
+  const aside = (i: GuideItem) => ["checkin", "checkout", "deadline"].includes(i.kind);
+  const after = mine.slice(last + 1);
+  const nextTimedAt = after.findIndex((i) => !!i.time && !aside(i));
+  const followed = (nextTimedAt < 0 ? after : after.slice(0, nextTimedAt)).some((i) => !i.time && !aside(i));
+  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && !followed && nowMin < keepUntil(lastLine);
+  const behind = mine.slice(0, onNow ? last : last + 1);
+  const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)))
+    || (onNow && lastLine!.kind !== "meal" && lastLine!.kind !== "checkout");
   const outBy = (i: GuideItem) => (i.time ? clockOf(i) : 12 * 60);
   return new Set(behind.filter((i) => i.kind !== "checkout" || movedOn || nowMin >= outBy(i)).map((i) => i.id));
 }

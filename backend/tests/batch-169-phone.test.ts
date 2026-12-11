@@ -144,9 +144,10 @@ describe("(S1) one sky for a day's calendar square and its own screen", () => {
     expect(lines[lines.length - 1].icon).toBe(sky);
   });
   it("the screen reader's words for a square say the chance of rain when it changed the picture", () => {
-    expect(W.skyWordsFor({ rain: 20, code: 0 })).toBe("clear, 20% chance of rain");
+    // (Batch 171: the words say the picture, so a sun behind a cloud is not read "clear")
+    expect(W.skyWordsFor({ rain: 20, code: 0 })).toBe(`${W.skyFor({ rain: 20, code: 0 }) === "part" ? "partly cloudy" : "clear"}, 20% chance of rain`);
     expect(W.skyWordsFor({ rain: 5, code: 0 })).toBe("clear");
-    expect(W.skyWordsFor({ rain: 60, code: 3 })).toBe("cloudy, 60% chance of rain");
+    expect(W.skyWordsFor({ rain: 60, code: 3 })).toBe("rain likely, 60% chance");
     expect(W.skyWordsFor({ rain: 30, code: 73 })).toBe("snow");
     expect(W.skyWordsFor({ rain: 30, code: null })).toBeNull();
   });

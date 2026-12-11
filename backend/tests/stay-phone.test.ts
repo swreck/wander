@@ -21,7 +21,8 @@ const items = [
 
 describe("the hotel's phone, for the night's card", () => {
   it("is the number on that stay's own check-in line", () => {
-    expect(G.stayPhone(pats, items)).toBe("+84123456789");
+    // (Batch 171: a Vietnamese number written as one run of digits is spaced the way it is said)
+    expect(G.stayPhone(pats, items)).toBe("+84 123 456 789");
   });
   it("keeps a number as the plan wrote it", () => {
     expect(G.stayPhone(stay({ planKey: "harbor", name: "Harbor Inn" }), items)).toBe("+81-3-1234-5678");
@@ -35,6 +36,6 @@ describe("the hotel's phone, for the night's card", () => {
   });
   it("a tap dials it: the card's words split into the label and a number to call", () => {
     const parts = G.withPhoneLinks(`Phone: ${G.stayPhone(pats, items)}`);
-    expect(parts).toEqual([{ text: "Phone: " }, { text: "+84123456789", tel: "+84123456789" }]);
+    expect(parts).toEqual([{ text: "Phone: " }, { text: "+84 123 456 789", tel: "+84123456789" }]);
   });
 });

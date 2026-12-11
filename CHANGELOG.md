@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 171: what the fresh re-check of Batch 169 found
+
+- **The line you're on stays in view** (plan trips): for its first hour, or until its own end, or until your next timed
+  line begins, it is not folded under "Earlier today", and Home says it as "Now". one traveler at 5:30 PM on Dec 23 read his
+  5:00 PM food tour as over and Home showed nothing for his evening. A flight still folds when it leaves; a line the
+  day's untimed lines follow (Dec 25's meeting) folds at its hour, as before. Home and the day. SPEC §2.2.
+- **A calendar square is read aloud as the sky it draws**: "partly cloudy, 20% chance of rain", never "clear" under a
+  cloud; "rain likely, 60% chance". SPEC §6.8.
+- **An airport is named as an airport**: "Getting from Ho Chi Minh City airport to Hôtel des Arts Saigon". Home and the
+  day. SPEC §2.4.
+- **Hanoi's hotel numbers** are spaced the way they are said and are a tap to call: "+84 983 888 556", "+84 24 6270
+  8888" (it had no "+" and could not be tapped). The night's card. SPEC §16.
+
 ## 2026-12-10 (Thursday) — Batch 170: each person their own WanderMint in Huế
 
 - **Huế has 19 stories** (it had 13): three more "then" (the elephant and tiger arena of 1830, Minh Mạng's tomb seen

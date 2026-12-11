@@ -49,6 +49,7 @@ import {
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex,
+  airportWords,
 } from "../lib/guideDisplay";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
@@ -759,7 +760,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const dayWithPlanAll = [...todays, ...plan.all];
   // (never a line another tab puts at another hour while this hour's line agrees — Sweep A, Oct 28: "Next 8:00 PM Cafe
   // Ensou", the Shigaraki lunch café)
-  const next = appointments.find((i) => toMin(i.time) >= nowFor(i) && i !== current && !duringRide(i) && !sameTrainAsRail(i) && !outvoted(i, dayWithPlanAll));
+  // (a plan trip's line I'm on, kept by doneThrough for its first hour, is said as now: Batch 171)
+  const underWay = v.plan && T.nextTimed && T.nextTimed.time && tripClockMinutes(T.nextTimed, tz) <= tripNow ? T.nextTimed : null;
+  const next = appointments.find((i) => (toMin(i.time) >= nowFor(i) || i === underWay) && i !== current && !duringRide(i) && !sameTrainAsRail(i) && !outvoted(i, dayWithPlanAll));
   const currentRough = !!current && (/^~/.test(current.timeText || "") || (current.detail || "").includes("Times are Larisa's estimate."));
   // Leaving a hotel this morning comes before whatever is next ("by noon" isn't after an 8:30 meeting)
   // A check-out whose time has gone by (noon, when it's 3pm) is done — it no longer leads the card
@@ -987,7 +990,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           const saysHow = todays.some((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight" && x.kind !== "deadline"
             && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`));
           if (saysHow) return null;
-          const airport = (fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]).replace(/\s*\([A-Z]{3}\)$/, "");
+          const airport = airportWords(fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]);
           const online = typeof navigator === "undefined" || navigator.onLine !== false;
           // Her own hotel notes, quoted with their tab — never "doesn't say" when a tab does (delight audit)
           const ways = notesByTab ? airportWaysTo(notesByTab, hotel.name) : [];
@@ -1152,7 +1155,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           </div>
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Now" : "Next"}</p>
             <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (

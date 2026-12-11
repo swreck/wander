@@ -133,12 +133,19 @@ describe("(g2) a check-out with no hour, on a day whose first line has one", () 
     const t = G.todayInOrder(sorted, "Pat", now, { tripZone: VN, staysTonight: true });
     return { first: sorted[0].kind, done: sorted.filter((i: any) => done.has(i.id)).map((i: any) => i.title), lines: t.lines.map((i: any) => i.title), next: t.nextTimed?.title ?? null };
   };
-  it("at 8:30 AM breakfast is behind you and the check-out is not; Next is the walk, with no list of its own", () => {
+  // (Batch 171: a line you're on stays current for its first hour, until your next timed line begins, so at 8:30
+  // breakfast is under way, not behind you; the point here is unchanged: the check-out is not behind you for it)
+  it("at 8:30 AM breakfast is under way and the check-out is not behind you; with no list of its own", () => {
     const v = view(at(8, 30));
     expect(v.first).toBe("checkout");
-    expect(v.done).toEqual(["Leisurely breakfast at the hotel"]);
-    expect(v.next).toBe("Walk to Independence Palace");
+    expect(v.done).toEqual([]);
+    expect(v.next).toBe("Leisurely breakfast at the hotel");
     expect(v.lines).toEqual([]);
+  });
+  it("at 9:05 AM, the walk begun, breakfast and the check-out are behind you; the walk is under way", () => {
+    const v = view(at(9, 5));
+    expect(v.done).toEqual(["Check out · Saigon Hotel", "Leisurely breakfast at the hotel"]);
+    expect(v.next).toBe("Walk to Independence Palace");
   });
   it("still ahead at 8:59 AM; behind you once the walk has begun, and for the rest of the day", () => {
     expect(view(at(8, 59)).done).not.toContain("Check out · Saigon Hotel");
@@ -152,11 +159,13 @@ describe("(g2) a check-out with no hour, on a day whose first line has one", () 
   });
   it("a check-out with an hour of its own: behind you at that hour, or once the day has moved on, never for breakfast", () => {
     const late = [d20("meal", "Breakfast", { time: "08:00" }), d20("meal", "Lunch by the river", { time: "12:30" }), d20("checkout", "Check out · Saigon Hotel", { time: "13:00" })];
-    expect(doneOf(late, at(8, 30))).toEqual(["Breakfast"]);
+    expect(doneOf(late, at(8, 30))).toEqual([]);
+    expect(doneOf(late, at(9, 5))).toEqual(["Breakfast"]);
     expect(doneOf(late, at(12, 45))).not.toContain("Check out · Saigon Hotel");
     expect(doneOf(late, at(13, 5))).toContain("Check out · Saigon Hotel");
     const walk = [...DEC20.slice(0, 5), d20("checkout", "Check out · Saigon Hotel", { time: "11:00" })];
-    expect(doneOf(walk, at(8, 30))).toEqual(["Leisurely breakfast at the hotel"]);
+    expect(doneOf(walk, at(8, 30))).toEqual([]);
+    expect(doneOf(walk, at(9, 5))).not.toContain("Walk to Independence Palace");
     expect(doneOf(walk, at(9, 5))).toContain("Check out · Saigon Hotel");
   });
   it("a line she named for the night is not behind you in the evening, and keeps its place after the lunch it follows", () => {

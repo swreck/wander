@@ -32,6 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  airportWords,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -2596,7 +2597,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const chain = fin?.chain ?? [];
               const lastFlight = chain[chain.length - 1];
               const helpAirport = lastFlight ? flightRoute(lastFlight)!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : airport;
-              const helpShort = helpAirport.replace(/\s*\([A-Z]{3}\)$/, "");
+              const helpShort = airportWords(helpAirport);
               const helpHome = !!hotel && !saysHow && (!lastFlight || landsSameDay(lastFlight, items));
               // On the day's screen, only when it tells you something the landing line in the day doesn't: that the earlier
               // lines are the others', or how to get to the hotel (day review, Oct 4 — Ken: "not sure why it is there"; on
