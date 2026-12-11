@@ -3213,7 +3213,8 @@ column. The plan's words give the clock; a time with no clock named is held back
 An **opening** is the moment something can first be booked (a train's seats going on sale). It is never called a
 deadline or a last day, and has none. Before it opens, Home and To-dos say when on the phone's own clock first: "Opens
 Sun, Dec 6 · Book Asama 600 · Nagano → Tokyo", then "5:00 PM your time (Mon 10:00 AM Japan time)". On that date it says
-"Opens today"; from that moment, "Open now" (on Home's list, "Open", beside Home's "Now" box: Dec 11 2026). The people it is for, or Ken, can **Mark it done**, which takes it off Home
+"Opens today"; from that moment, "Opened today", and on later days "Opened Sun, Dec 6" (it said "Open now", under
+Home's "Now" box: Dec 11 2026). Home's to-do column says "Open". The people it is for, or Ken, can **Mark it done**, which takes it off Home
 and To-dos. A tap opens the train's own line on the train's day. On a day's page it shows only on today's, while open and
 not done, and never on the train's own day, where the train's line already says it (Dec 4 2026). Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
 Until it is marked done, the train's own line on its day says "Not booked yet" under its name; once reservations
