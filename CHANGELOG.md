@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-10 (Thursday) — Batch 170: each person their own WanderMint in Huế
+
+- **Huế has 19 stories** (it had 13): three more "then" (the elephant and tiger arena of 1830, Minh Mạng's tomb seen
+  from above, Thanh Toàn's tile-roofed bridge) and three more "now" (bún bò Huế named national heritage in 2025, the
+  emperors' throne back in Thái Hòa Palace in June 2026, Kiến Trung Palace rebuilt and reopened in 2024), each fact
+  read on two pages. On Dec 26 and 27 no two of the nine travelers other than Ken get the same story; before, five
+  stories went to two people each. No other day's story changes (the whole table compared before and after, on
+  production's people and places). SPEC §26.
+
 ## 2026-12-10 (Thursday) — Batch 169: what Batch 167's and 168's fresh walks found
 
 - **A person's own first day** (a bug, before Dec 23): a line with no hour written first in the day, the aquarium on
