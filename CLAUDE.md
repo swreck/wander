@@ -110,7 +110,7 @@ read it before writing or auditing words people see.
 
 - Day screen (Oct 4, Oct 8): first the day in a few sentences, then what you can't get wrong today, then the day by the
   clock in ONE list in the order it's lived; reference last; never category sections. Chips may filter that list in
-  place. Each fact once. Before changing it, run day-risk-check.mjs and lost-facts.mjs (trip-data/session-tools). Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
+  place. Each fact once. Before changing it, run the newest day walks (trip-data/session-tools/december/, batch171-walk and batch172-walk). Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
   experience and discuss options… you are the head of engineering, so you can sequence it"
 - Next goes by the clock. Ken (Oct 10, Hakata): "given the time of day that you know, I would think you would realize
   that when I tapped on next, you would know that I was already in Hakata at the hotel, and so when I tapped on next,

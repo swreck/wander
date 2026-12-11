@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 (Friday) — Batch 173: no photo shows half-arrived
+
+- **Full-screen photos show whole or not at all**: Ken, on his Mac, saw a Marunouchi Hotel room photo as a thin strip
+  over black. The server's copy was whole; the browser had drawn the part that had arrived. The day's gallery now shows
+  the photo's small copy first and swaps in the sharp one once it has fully arrived and been decoded; a quiet spinner
+  turns while neither has come. SPEC §3.4 ("A photo shows only once it has fully arrived").
+- **Play the day waits for each photo**: its moment's words stay on the dark until the photo is whole, and a later
+  photo of the place fades in over the one before only once it has arrived. SPEC §3.4.
+- **A photo cut short is never kept**: the phone's saved copies of place and city photos refuse one whose bytes end
+  early, which then fails as a load so the gallery's one more try fetches it whole; a copy kept broken before this is
+  set aside and asked for again. Before, it showed broken for up to a day. Shown on old code and new in WebKit with a
+  relay that holds or cuts the hotel's photos (trip-data/session-tools/december/slow-photo-look.mjs).
+
 ## 2026-12-11 (Friday) — Batch 172: four findings from Batch 171's walks
 
 - **A check-out names the flight by where it goes**: "The flight to Ho Chi Minh City is at 10:00 AM, so check out before

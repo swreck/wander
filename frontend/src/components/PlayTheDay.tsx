@@ -151,6 +151,12 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
   // a moment whose photo couldn't load (no signal) is drawn as its kind of stop
   const [noPhoto, setNoPhoto] = useState<Record<string, boolean>>({});
   const [small, setSmall] = useState<Record<string, boolean>>({});
+  // (a place's photo shows once it has fully arrived and is decoded: one half-arrived painted as a strip over the dark —
+  // Ken's Mac, Dec 11 2026. Until then the moment's words sit on the dark, and a later photo waits over the one before)
+  const [whole, setWhole] = useState<Record<string, boolean>>({});
+  const arrived = (src: string, img: HTMLImageElement) => {
+    (img.decode ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => setWhole((w) => (w[src] ? w : { ...w, [src]: true })));
+  };
   const [drag, setDrag] = useState(0);
   // It moves on by itself (Ken, Oct 16: "Play day should auto advance after a few seconds… people don't wait. Maybe even
   // first change after only 2-3 seconds to teach users about auto before they tap then slow to 5 seconds for rest"):
@@ -290,9 +296,9 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
       return p ? (
         <div key={`bg-${k}`} className={`absolute inset-0 bg-[#1d1813]${fade}`} aria-hidden>
           {/* (a small city photo — Kyoto's is soft stretched to a phone — whole, over a blur of itself) */}
-          {small.cover && <img src={p.src} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-70" />}
-          <img src={p.src} alt="" onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (w && w < 900 && !small.cover) setSmall((s2) => ({ ...s2, cover: true })); }}
-            className={`absolute inset-0 w-full h-full ${small.cover ? "object-contain" : "object-cover play-drift"}`} />
+          {small.cover && whole[p.src] && <img src={p.src} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-70" />}
+          <img src={p.src} alt="" onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (w && w < 900 && !small.cover) setSmall((s2) => ({ ...s2, cover: true })); arrived(p.src, e.currentTarget); }}
+            className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${whole[p.src] ? "opacity-100" : "opacity-0"} ${small.cover ? "object-contain" : "object-cover play-drift"}`} />
           <div className="absolute inset-0" style={{ background: s.kind === "end" ? "rgba(20,16,12,.7)" : "linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,.25) 50%, rgba(0,0,0,.85) 100%)" }} />
         </div>
       ) : <div key={`bg-${k}`} className={`absolute inset-0${fade}`} style={{ background: "radial-gradient(120% 80% at 30% 20%, #4a3c2c 0%, #1d1813 70%)" }} aria-hidden />;
@@ -313,16 +319,16 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
       const src = placePhotoUrl(x.hit, 0);
       return (
         <div key={`bg-${k}`} className={`absolute inset-0 bg-[#1d1813]${fade}`} aria-hidden>
-          {small[x.id] && <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-70" />}
+          {small[x.id] && whole[src] && <img src={src} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-70" />}
           <img src={src} alt=""
-            onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (w && w < 900 && !small[x.id]) setSmall((s2) => ({ ...s2, [x.id]: true })); }}
+            onLoad={(e) => { const w = e.currentTarget.naturalWidth; if (w && w < 900 && !small[x.id]) setSmall((s2) => ({ ...s2, [x.id]: true })); arrived(src, e.currentTarget); }}
             onError={() => setNoPhoto((s2) => ({ ...s2, [x.id]: true }))}
-            className={`absolute inset-0 w-full h-full ${small[x.id] ? "object-contain" : "object-cover play-drift"}`}
+            className={`absolute inset-0 w-full h-full transition-opacity duration-500 ${whole[src] ? "opacity-100" : "opacity-0"} ${small[x.id] ? "object-contain" : "object-cover play-drift"}`}
             style={{ transformOrigin: k % 2 ? "30% 40%" : "70% 60%" }} />
           {/* (the place's other checked photos, each fading in over the last — Ken, Oct 16: "Increase to two photos in play
               day only"; Oct 17, on Robuchon: "four to six pictures of the restaurant and food") */}
           {k === at && !small[x.id] && shotsOf(x.hit).slice(1).map((j, n) => (
-            <img key={j} src={placePhotoUrl(x.hit!, j)} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }} className={`absolute inset-0 w-full h-full object-cover play-drift transition-opacity duration-1000 ${shot >= n + 1 ? "opacity-100" : "opacity-0"}`}
+            <img key={j} src={placePhotoUrl(x.hit!, j)} alt="" onLoad={(e) => arrived(placePhotoUrl(x.hit!, j), e.currentTarget)} onError={(e) => { e.currentTarget.style.display = "none"; }} className={`absolute inset-0 w-full h-full object-cover play-drift transition-opacity duration-1000 ${shot >= n + 1 && whole[placePhotoUrl(x.hit!, j)] ? "opacity-100" : "opacity-0"}`}
               style={{ transformOrigin: (k + n) % 2 ? "30% 40%" : "70% 60%" }} />
           ))}
           <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 42%, rgba(0,0,0,.85) 100%)" }} />

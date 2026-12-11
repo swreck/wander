@@ -14,12 +14,42 @@
  * photo, since each stop has one; and only the photo in view is fetched until the first swipe, so opening it to look at
  * the city's photo, which the phone already has, asks the server for nothing.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import useBackToClose from "../hooks/useBackToClose";
 import { placePhotoUrl, whyNoPhoto, type PlaceHit } from "../lib/placePhotos";
 import { lockScroll } from "../lib/scrollLock";
 
-export type GalleryStop = { hit: PlaceHit; title: string; time: string | null; map: string | null };
+/**
+ * One photo, shown only once it has fully arrived (Dec 11 2026, Ken on his Mac: a hotel room photo showed as a thin
+ * strip over black — "something is broken on a few photos… this may be indicative of a larger theme"). The server's copy
+ * was whole, 1600 × 1200; the browser had painted the part that had come so far. On hotel wifi in Vietnam that is most
+ * large photos. So the small copy (often already on the phone from the day's rows, and a tenth the size) shows first,
+ * the large one takes its place once whole, and a quiet spinner says it's coming when neither is yet.
+ */
+function WholePhoto({ hit, n, onLost }: { hit: PlaceHit; n: number; onLost: () => void }) {
+  const large = placePhotoUrl(hit, n);
+  const small = placePhotoUrl(hit, n, true);
+  const [have, setHave] = useState<{ small?: boolean; large?: boolean }>({});
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setSlow(true), 700); return () => clearTimeout(t); }, []);
+  // (decoded before it's shown, so even a whole photo never paints top-down)
+  const arrived = (which: "small" | "large") => (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    (img.decode ? img.decode() : Promise.resolve()).catch(() => undefined).then(() => setHave((h) => ({ ...h, [which]: true })));
+  };
+  const layer = "absolute inset-0 w-full h-full object-contain transition-opacity duration-300";
+  return (
+    <div className="relative w-full h-full" data-whole-photo={have.large ? "large" : have.small ? "small" : "waiting"}>
+      {small !== large && !have.large && <img src={small} alt="" onLoad={arrived("small")} className={`${layer} ${have.small ? "opacity-100" : "opacity-0"}`} />}
+      <img src={large} alt="" onLoad={arrived("large")} onError={onLost} className={`${layer} ${have.large ? "opacity-100" : "opacity-0"}`} />
+      {slow && !have.small && !have.large && (
+        <span aria-hidden className="absolute left-1/2 top-1/2 -ml-4 -mt-4 w-8 h-8 rounded-full border-2 border-white/25 border-t-white/70 animate-spin" />
+      )}
+    </div>
+  );
+}
+
+export type GalleryStop ={ hit: PlaceHit; title: string; time: string | null; map: string | null };
 /** A name with its accents, capitals and punctuation taken off, to tell whether two lines say the same name */
 const plainName = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() || s.toLowerCase().trim(); // (a name in kana or kanji compares as written)
 
@@ -110,7 +140,7 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
           <div key={f.key} className="shrink-0 w-full h-full snap-center flex items-center justify-center">
             {failed[f.key] === "signal"
               ? <p className="text-sm text-white/70 px-8 text-center">This photo needs signal to show.</p>
-              : (i === pos || (swiped && Math.abs(i - pos) <= 1)) && <img key={again[f.key] ? 1 : 0} src={placePhotoUrl(list[f.si].hit, f.n)} alt="" onError={() => lost(f)} className="max-w-full max-h-full object-contain" />}
+              : (i === pos || (swiped && Math.abs(i - pos) <= 1)) && <WholePhoto key={again[f.key] ? 1 : 0} hit={list[f.si].hit} n={f.n} onLost={() => lost(f)} />}
           </div>
         ))}
       </div>

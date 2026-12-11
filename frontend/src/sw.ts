@@ -57,12 +57,30 @@ registerRoute(
 // audit, Oct 16. Their own store, so other images don't push them out)
 // (Nov 16 2026: a place's photo by Wander's own id for it, as well as by its place in the order; and kept one day — the
 // time Google's own answer allows for its photos, "max-age=86400" — after which the server finds Google's current copy)
+// (Dec 11 2026, Ken on his Mac: a hotel photo showed as a thin strip over black while the server's copy was whole. A
+// photo cut short on the way — its bytes fewer than the server said, or a JPEG missing its end mark — fails as a load and
+// is never kept, and one already kept that way is set aside and asked for again; kept, it showed broken for a day)
+async function wholeImage(response: Response): Promise<boolean> {
+  const bytes = new Uint8Array(await response.clone().arrayBuffer());
+  const said = Number(response.headers.get('content-length'));
+  if (said > 0 && bytes.length !== said) return false;
+  const jpeg = bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8;
+  // (its end mark within the last 32 bytes: some cameras pad after it)
+  if (!jpeg) return true;
+  for (let i = bytes.length - 2; i >= Math.max(2, bytes.length - 32); i--) if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return true;
+  return false;
+}
 registerRoute(
   ({ url }) => url.origin === self.location.origin && /^\/api\/(place-photos\/[^/]+\/[a-z0-9]+|city-photo\/[^/]+\/image)$/.test(url.pathname) && url.searchParams.has('v'),
   new CacheFirst({
     cacheName: 'wander-place-photos-v1',
     plugins: [
       new CacheableResponsePlugin({ statuses: [200] }),
+      {
+        // (a cut-short answer fails as a load, never kept: the gallery's one more try then asks again)
+        fetchDidSucceed: async ({ response }: { response: Response }) => response.status === 200 && !(await wholeImage(response)) ? new Response(null, { status: 502, statusText: 'cut short' }) : response,
+        cachedResponseWillBeUsed: async ({ cachedResponse }: { cachedResponse?: Response }) => (cachedResponse && (await wholeImage(cachedResponse)) ? cachedResponse : null),
+      },
       new ExpirationPlugin({ maxEntries: 400, maxAgeSeconds: 24 * 60 * 60 }),
     ],
   })
