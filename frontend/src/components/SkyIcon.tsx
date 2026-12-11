@@ -9,9 +9,10 @@ const Cloud = ({ fill = GREY, dy = 0 }: { fill?: string; dy?: number }) => (
   <path transform={`translate(0 ${dy})`} d="M7 15a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.1 6.3 4.4 4.4 0 0 1 17 15H7z" fill={fill} />
 );
 
-export default function SkyIcon({ sky }: { sky: Sky }) {
+// (the day's own forecast line draws it too, 18 pt, so a square and its day show one sky: Batch 169)
+export default function SkyIcon({ sky, size = 12, className }: { sky: Sky; size?: number; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" width="12" height="12" style={{ display: "inline-block", verticalAlign: "-2px" }} aria-hidden="true" data-sky={sky}>
+    <svg viewBox="0 0 24 24" width={size} height={size} className={className} style={size === 12 ? { display: "inline-block", verticalAlign: "-2px" } : undefined} aria-hidden="true" data-sky={sky}>
       {sky === "sun" && (
         <>
           <circle cx="12" cy="12" r="5.2" fill={AMBER} />

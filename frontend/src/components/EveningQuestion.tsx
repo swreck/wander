@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
-import { isFor, isLanding, homeOnJapanDate, mealUnderWay } from "../lib/guideDisplay";
+import { isFor, isLanding, homeOnJapanDate, mealUnderWay, arrivalHourUnknown } from "../lib/guideDisplay";
 import { visitAsk, takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
 import { savedCopy, keepCopy, type TripNote } from "../lib/tripNotes";
 import { api } from "../lib/api";
@@ -59,7 +59,10 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
   // known, and the trip's evening can be your morning (Batch 165's walk: at 4 AM in California, the day four people
   // fly, it asked "Anything worth remembering from today?" above "You leave today. Your flights aren't in Wander.")
   const firstDayUnknown = today === own.first && own.first > (sortedDays[0] || "") && !mine.some((i: GuideItem) => i.kind === "flight");
-  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere && !firstDayUnknown ? today : null;
+  // …nor on my first night, or a day before it, with no flight of mine that gets me there: I may not have arrived yet
+  // (Batch 169's walk: a family landing late on their first night read it at 11:30 PM)
+  const notHereYet = arrivalHourUnknown(g.items || [], me, today);
+  return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere && !firstDayUnknown && !notHereYet ? today : null;
 }
 
 export default function EveningQuestion({ tripId, className = "" }: { tripId: string | null | undefined; className?: string }) {

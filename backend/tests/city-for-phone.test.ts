@@ -113,7 +113,9 @@ describe("the screens read it (Batch 155)", () => {
     expect(o).toMatch(/const plain = outside && !!ownDays\?\.cities && !ownDays\.cities\.has\(cityId\);/);
     expect(o).toMatch(/const city = plain \? undefined : cities\.find/);
     expect(o).toMatch(/aria-label=\{plain \? dateWords :/);
-    expect(o).toMatch(/const wx = !plain &&/);
+    // (since Batch 168 the square's number, forecast or average, is worked out once per day: a plain square gets none)
+    expect(o).toMatch(/return t\.plain \|\| t\.away \? null : squareNumber\(/);
+    expect(o).toMatch(/const wx = foot\?\.forecast;/);
     expect(o).toMatch(/const PLAIN_SQUARE = "#f5f3f0";/);
     expect(o).toMatch(/<div key=\{di\} className="aspect-\[3\/4\] rounded-lg bg-\[#f5f3f0\]" \/>/);
   });

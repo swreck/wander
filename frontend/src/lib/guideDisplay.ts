@@ -31,8 +31,8 @@ export const isLanding = (i: GuideItem) => i.kind === "flight" && /^Land at/i.te
  * plans, whatever the hotel's latest time), then everything with a time, then the rest.
  * A check-in time is only when the room opens ("from 2:00 PM"): it comes after the same people land.
  */
-export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo", plan: boolean = isPlanTrip()): GuideItem[] {
-  if (plan) return sortPlanDay(list, tripZone);
+export function sortDay(list: GuideItem[], tripZone: string = "Asia/Tokyo", plan: boolean = isPlanTrip(), wayInOf: string | null = null): GuideItem[] {
+  if (plan) return sortPlanDay(list, tripZone, wayInOf);
   const checkouts = list.filter((i) => i.kind === "checkout");
   const rest = list.filter((i) => i.kind !== "checkout");
   const at = (i: GuideItem) => {
@@ -75,7 +75,7 @@ const isRide = (i: GuideItem) => !!i.time && ["flight", "train", "travel"].inclu
  * keeps its own order and follows the line that starts the day: the 10:30 meeting, or the landing. The evening (from the
  * first dinner on) is last, and a check-in comes after the last ride of the same people that day, never between two flights.
  */
-function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
+function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null = null): GuideItem[] {
   const checkouts = list.filter((i) => i.kind === "checkout");
   const rest = list.filter((i) => i.kind !== "checkout");
   // (a to-do's last day with no time is no part of the day's order: it goes last, and never starts the evening)
@@ -114,10 +114,18 @@ function sortPlanDay(list: GuideItem[], tripZone: string): GuideItem[] {
   const moved = new Set([...after.values(), ...afterLine.values()].flat());
   const placed = (i: GuideItem) => !moved.has(i);
   const followHere = follow.filter(placed);
-  const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i))];
+  // (Batch 169) On a person's OWN first day (`wayInOf`, given only then), the lines that open the day with no hour are
+  // lived after the flight that brings them. One person's Dec 23: the aquarium, written first with no hour, sat above
+  // the 9:10 AM flight from Seoul, and once the flight's hour came it was folded under "Earlier today", half an hour
+  // after landing, with the whole afternoon still ahead. Those who woke in the trip keep the day as written: on the
+  // last day the morning's lines are lived before the evening flight. Never a check-in (it follows the last ride).
+  const wayIn = wayInOf ? timed.filter((i) => i.kind === "flight" && isFor(i, wayInOf)).slice(-1)[0] : undefined;
+  const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
+  const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
   for (const t of timed.filter(placed)) {
     out.push(t, ...(afterLine.get(t) || []));
     if (t === opener) out.push(...followHere);
+    if (t === wayIn) out.push(...afterWayIn);
     // (a ride that opened the day keeps the lines that follow it directly; its check-ins come after those)
     for (const [ride, cs] of after) if (ride === t) out.push(...cs);
   }
@@ -664,6 +672,32 @@ export function finalArrival(land: GuideItem, items: GuideItem[], me: string | n
   };
 }
 
+/**
+ * My landing today from a plan trip's flight that lands the day it leaves, said as a landing line ("Land at Ho Chi Minh
+ * City (SGN) · VN 247", on the landing's own clock). The plan writes such a flight as ONE line, and a "Land at" line only
+ * for a flight that lands on a later date, so the cards that wait for a landing never saw it (Batch 169: Larisa's Dec 15
+ * landing offered the way from the airport to the hotel; Ken's Dec 18 landing in Ho Chi Minh City offered nothing). For
+ * those cards only: the day's own list keeps the one line. The earliest when there are two; null on a sheet trip, for a
+ * flight that is everyone's or names no route, or whose "Lands at …" words are missing or give another date.
+ */
+export function sameDayLanding(items: GuideItem[], me: string | null | undefined, date: string, plan: boolean = isPlanTrip()): GuideItem | null {
+  if (!plan) return null;
+  const found = items
+    .filter((f) => f.kind === "flight" && !isLanding(f) && ymd(f.date) === date && !!f.time && !!f.forWhom && !/^everyone$/i.test(f.forWhom) && isFor(f, me) && !!flightRoute(f))
+    .map((f) => {
+      const l = scheduledLandingAt(f.detail, date.slice(0, 4), date);
+      const m = l ? nowMinutesOn(date, l.zone, l.at) : -1;
+      if (!l || m < 0 || m >= 24 * 60) return null;
+      const to = flightRoute(f)!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "");
+      const item: GuideItem = { ...f, id: `${f.id}:land`, title: `Land at ${to} · ${f.title.split(" · ")[0]}`, time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`,
+        endTime: null, timeZone: l.zone, sourceRef: f.sourceRef ? `${f.sourceRef}:land` : f.sourceRef };
+      return { at: l.at.getTime(), item };
+    })
+    .filter((x): x is { at: number; item: GuideItem } => !!x)
+    .sort((a, b) => a.at - b.at);
+  return found[0]?.item ?? null;
+}
+
 /** A take-off on another clock, said in the trip's: "That's Wed 4:00 AM Japan time" (round 8: on Japan's Oct 13
  * page, "12:00 PM California time" sat among the day's Japan times as if it were noon there). */
 export function departureInTripZone(i: GuideItem, tripZone: string, plan: boolean = isPlanTrip()): string | null {
@@ -1180,7 +1214,7 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
  * a flight, an evening line) says I'm not there yet; or, with no check-in today, the last of the day's lines before dinner.
  * Nothing else is guessed from the hour. `nowMin`: minutes into this day on the trip's clock. Returns line ids.
  */
-export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean } = {}): Set<string> {
+export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean } = {}): Set<string> {
   const zone = opts.tripZone || "Asia/Tokyo";
   // (a to-do's last day is never behind you: a passed hour must not fold it away)
   const mine = sorted.filter((i) => isFor(i, me) && i.kind !== "deadline");
@@ -1195,7 +1229,8 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   mine.forEach((i, n) => {
     let anchor = false;
     if (i.time && i.kind !== "checkin" && i.kind !== "deadline") anchor = nowMin >= clockOf(i);
-    else if (i.kind === "checkin" && evening && (!i.time || nowMin >= clockOf(i))) {
+    // (not while the hour I arrive isn't known: arrivalHourUnknown)
+    else if (i.kind === "checkin" && evening && !opts.arrivalUnknown && (!i.time || nowMin >= clockOf(i))) {
       const before = mine.slice(0, n);
       anchor = before.every((b) => !isRide(b) || nowMin >= endOf(b))
         && !before.some((b) => b.kind === "flight" && !!b.time)
@@ -1213,8 +1248,16 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   return new Set(behind.filter((i) => i.kind !== "checkout" || movedOn || nowMin >= outBy(i)).map((i) => i.id));
 }
 
+/** My first night in the trip, or a day before it, and Wander holds no flight of mine that gets me there: the hour I
+ *  arrive isn't known, so nothing may assume I have (Batch 169: a family landing late read "Anything worth remembering
+ *  from today?" and saw their check-in under "Earlier today"). */
+export function arrivalHourUnknown(items: GuideItem[], me: string | null | undefined, date: string): boolean {
+  const firstNight = items.filter((i) => i.kind === "checkin" && !!i.date && isFor(i, me)).map((i) => ymd(i.date)).sort()[0];
+  return !!firstNight && date <= firstNight && !items.some((i) => i.kind === "flight" && !!i.date && ymd(i.date) <= firstNight && isFor(i, me));
+}
+
 /** What "Next" lists on a day: my lines not behind me, up to the next one with a time. A hotel line alone is no list. */
-export function todayInOrder(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean } = {}): { lines: GuideItem[]; nextTimed: GuideItem | null } {
+export function todayInOrder(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean } = {}): { lines: GuideItem[]; nextTimed: GuideItem | null } {
   const done = doneThrough(sorted, me, nowMin, opts);
   const remaining = sorted.filter((i) => isFor(i, me) && !done.has(i.id) && i.kind !== "deadline");
   const nextTimed = remaining.find((i) => !!i.time && i.kind !== "checkin" && i.kind !== "checkout") || null;

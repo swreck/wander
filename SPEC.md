@@ -1608,7 +1608,9 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   (Batch 165: at 8:30 AM it sat under "Earlier today" with the 8:00 breakfast). On a plan trip a line with no hour
   that she names for the night or the evening ("Christmas shopping night") belongs to the evening: it keeps its place
   after the day's timed lines and is never folded under "Earlier today" at 6:00 PM (Batch 165: at 7:15 PM on Dec 24
-  it was folded away with the 1:00 PM lunch). A hotel line is never read this way.
+  it was folded away with the 1:00 PM lunch). A hotel line is never read this way. On your first night, or a day before
+  it, with no flight of yours in Wander, the hour you arrive isn't known: tonight's check-in is never folded (Batch 169:
+  at 11:30 PM on a family's arrival night it read as done).
 
 Before the trip, the card says "You leave in N days", shows only your own lines and the deadlines in the next two
 weeks, and says where the others are now (§18.3).
@@ -1766,7 +1768,10 @@ in Apple Maps, stay Apple's.
   seat from a ticket you kept (§5.5).
 - **The landing card**, for the person landing: the status by the schedule (§18.4), and how to get from the airport to
   the hotel in her own words from whichever tab says it, with **Ask Scout the ways to go ›** and **Directions in
-  Maps ↗**. It leaves three hours after landing.
+  Maps ↗**. It leaves three hours after landing. On a plan trip a flight that lands the day it leaves counts as a
+  landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the
+  hotel (Batch 169: Ken's Dec 18 landing in Ho Chi Minh City had no such line, and "Book Kagayaki 514", whose words say
+  "The train is on Thu, Jan 7", hid it on the day).
 - **The last day**: her own way to the airport (her train) replaces Wander's "leave for the airport" estimate; that
   estimate shows, labelled as one, only when her Guide gives no way.
 - **Tomorrow**, naming its clock on a phone not on Japan time.
@@ -2388,6 +2393,10 @@ Ken, choosing among three pictures: "Weather: a (your pick). And you are correct
 - **What a square shows**: a small drawn sky (sun, part cloud, cloud, fog, rain, snow or storm) and the day's high, on a
   white pill at the square's foot. The sky is drawn in grey, amber and blue: an emoji cloud is near white on that pill.
   A screen reader hears it after the day's name: "Tuesday, December 15, Hanoi, drizzle, high 67°F, an early outlook".
+  The sky is the one the day's own forecast line draws, decided once (Batch 169: Dec 16, clear with a 20% chance of
+  rain, drew a plain sun on the square and a sun behind a cloud on the day): snow and thunder from the weather code,
+  then the chance of rain as the day's words read it. When the chance changed the picture the words say it: "clear,
+  20% chance of rain".
 - **Which days**: today and the 14 days after it, as far as the day screen's forecast reaches. A day gone by has none.
   A day past the reach shows an average until the reach arrives (below). A day lived away from its town (a flight day
   that starts at home) has none, as its own screen has none.
@@ -2558,6 +2567,8 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   box of its own with the punctuation that touches it. A chosen bold word then shows with its two handles; the
   handles drag across words and lines; Copy gives the words on one line with single spaces. The same holds in a list,
   a table and a paragraph. A phone number or a link inside bold stays whole and tappable. An answer looks as it did.
+  A bold or italic time and its AM or PM are one box, so it never parts at a line's end and a long press chooses it
+  whole (Batch 169: "1:00 / PM." at 393 pt). A plain time is as it was.
 - **While it works** it says what it's doing: "Reading your picture", "Reading what you sent", "Going through the trip",
   then "Still working — a long answer takes a minute or two". The phone waits up to two and a half minutes.
 - **On a bad line**: when the line drops mid-answer, Scout says "The connection dropped while I was answering — I'm still
@@ -2577,7 +2588,8 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
   On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
-  Dec 20 it led Home at 9:40 PM, half an hour after landing in Hanoi).
+  Dec 20 it led Home at 9:40 PM, half an hour after landing in Hanoi), and your first night or a day before it when no
+  flight of yours is in Wander (Batch 169).
   Nor on a person's own first day when it is later than the trip's and no flight of theirs is in Wander: the trip's
   evening can be the morning they leave home (Batch 165). "Not tonight" hands the rest of the visit to the tour's offer.
 - **On the iPhone**: the box sits above the keyboard and clear of the bar iOS floats over it (˄ ˅ ✓); the page under
@@ -3422,7 +3434,8 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   - **The night's card** (§3.5; Dec 2 2026) no longer holds a large photo. It keeps every fact. On a night no check-in
     row that day names the stay, the hotel's photo is the same 56 pt square at the card's right and opens that
     hotel's photos. On a plan trip that card also says "Call the hotel: …" with the phone the plan holds for the
-    stay, and a tap dials it (Dec 3 2026). A day whose check-in row already gives the phone doesn't repeat it, and a
+    stay, and a tap dials it (Dec 3 2026), every night there, the first included; that night's check-in row then
+    doesn't repeat it (Batch 169: on the night of arrival the number was only inside the unopened check-in row). A
     night already past has none.
   - A tap on a row's photo opens the day's photos full screen at that very photo, under that row's own words and
     time. A tap on an opened row's large photo opens them at that stop. Swiping past a place's last photo goes on to
@@ -3800,7 +3813,9 @@ what differs. Japan's trip reads exactly as it did.
 - A plan trip's day is in the order it is lived (Nov 30 2026). Check-outs come first. The day's lines with no time keep the
   plan's order and the lines with a time go by the clock. On a day written by hand, where some of its own lines have a
   time and some have none ("1pm Tầm Vị, Christmas shopping night"), a line with no time follows the timed line written
-  before it; a line written before every timed line still opens the day (Dec 4 2026). The evening starts at the first line with no time that is a
+  before it; a line written before every timed line still opens the day (Dec 4 2026), except on a person's own first
+  day, where it comes after the flight that brings them (Batch 169: one person's Dec 23 listed the aquarium above his
+  9:10 AM flight from Seoul, and folded it under "Earlier today" half an hour after he landed). The evening starts at the first line with no time that is a
   dinner or a meal other than breakfast, brunch or lunch, and runs to the end. A to-do with a last day and no time is last of
   all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
   when that ride is later than the check-in's own time or the check-in has none; its time then reads "On arrival" ("After
