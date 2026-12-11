@@ -11,6 +11,7 @@ import { forecastFor, savedForecast, dayForecastFor, savedDayForecast, FORECAST_
 // (the lines' words — the same file Scout's answers are made with)
 import { forecastLines, theHotel, type Sky } from "../lib/forecastWords";
 import SkyIcon from "./SkyIcon";
+import { usualHigh } from "../lib/usualHighs";
 export { theHotel };
 
 export default function DayForecast({ tripId, lat, lon, date, zone, place, herLine, her }: {
@@ -93,6 +94,20 @@ export default function DayForecast({ tripId, lat, lon, date, zone, place, herLi
             .replace(/\brain\s*0(\.0+)?\s*(in|mm)?\s*(?=,|$)/i, "no rain").replace(/(\d)-(\.?\d)/g, "$1‑$2")}
           {tried && <span className="text-xs text-[#6b5d4a]"> · no live forecast yet for this day</span>}
         </span>
+      </p>
+    );
+  }
+  // (a day the forecast doesn't reach yet: the month's average high, the same number its calendar square shows with a *;
+  // Batch 168's fresh walk: the square read "75°*" and the day itself said nothing about the weather)
+  const usual = tried ? usualHigh(place, date) : null;
+  if (usual != null) {
+    const month = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+    return (
+      <p className="text-sm text-[#514636] mt-1 min-h-[20px]">
+        The average high in {place} in {month} is {usual}°F.
+        {/* (a nearer day lands here only when no forecast could be had: no signal) */}
+        <span className="text-xs text-[#6b5d4a]">{Date.parse(`${date}T00:00:00Z`) - Date.now() > 15 * 86_400_000
+          ? " A forecast takes its place about two weeks before the day." : " No forecast could be had just now."}</span>
       </p>
     );
   }

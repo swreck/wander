@@ -21,7 +21,7 @@ import type { Trip } from "../lib/types";
 import { useAuth } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
-  sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
+  sortDay, timeLabel, itemTitle, leaveByName, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
   leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
@@ -2091,7 +2091,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             // (and when to be out by, first, as the day's card says it — "The hotel's own check-out time is 12:00 PM" alone
             // read to Andy as his deadline on the morning they meet Backroads at 8:30; user-andy3)
             ...(named && d.her === "checkout" && her?.time ? (() => { const by = leaveBeforeCheckout(her, dayItems);
-              return [...(by ? [`“${itemTitle(by, stays, date)}” is at ${timeLabel(by, dayItems)}, so check out before then`] : []), `The hotel's own check-out time is ${clock(her.time)}`]; })() : []),
+              return [...(by ? [`${leaveByName(by, stays, date)} is at ${timeLabel(by, dayItems)}, so check out before then`] : []), `The hotel's own check-out time is ${clock(her.time)}`]; })() : []),
           ],
           kind: KIND[d.kind || ""] }];
       });
@@ -3790,7 +3790,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {/* (E1: the train's own row, until its booking is open and done: not booked; opened, the plan's own words say it) */}
             {!nested && notBookedYet(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) && <span className="block text-sm mt-0.5 text-[#8a5a1a]">Not booked yet{reservationsOpenNow(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) ? " · reservations are open" : ""}</span>}
             {/* (her 12:00 last, so her screenshot's source line below sits under her own fact — user-larisa3) */}
-            {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">“{itemTitle(leaveBy, stays, date)}” is at {timeLabel(leaveBy, day)}, so check out before then.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
+            {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">{leaveByName(leaveBy, stays, date)} is at {timeLabel(leaveBy, day)}, so check out before then.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
             {(checkinAfterLanding(i, day) || !!checkinAfterRide(i, day)) && <span className="block text-sm text-[#6b5d4a] mt-0.5">Rooms are ready from {clock(i.time)}.</span>}
             {inJapan && <span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
             {/* (where a flight stands right now is a "when" — in sight: "Should be in the air now… due to land at 2:50 PM") */}
@@ -3910,7 +3910,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               ? <>
                   {/* (Wander's reasoning, said as reasoning — under her screenshot's source, "Check out before 8:30 AM" and then
                       "Check out in time for…" read as hers; her screenshot says 12:00; user-larisa1, user-larisa3) */}
-                  <p className="text-sm text-[#3a3128] mt-1">“{itemTitle(by, stays, date)}” is at {timeLabel(by, day)}, so check out before then.</p>
+                  <p className="text-sm text-[#3a3128] mt-1">{leaveByName(by, stays, date)} is at {timeLabel(by, day)}, so check out before then.</p>
                   <p className="text-xs text-[#6b5d4a] mt-0.5">The hotel's own check-out time is {clock(i.time)}.</p>
                 </>
               : <p className="text-sm text-[#6b5d4a] mt-1">The hotel's check-out time is {clock(i.time)}.</p>;

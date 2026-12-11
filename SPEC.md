@@ -1584,7 +1584,9 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   than your own. The tour's own "Backroads …" line wears the compass here, on Next and on the day screen. On Next the
   "Tomorrow ·" line sits under a hairline, clear of Walk and Taxi.
 - Her open question about today comes first ("Still open in her Guide: …"), unless her own line marks it done.
-- Her Itinerary line for the day leads, saying whose it is when it's someone else's ("— For Ken & Larisa"). Short
+- Her Itinerary line for the day leads, saying whose it is when it's someone else's ("— For Ken & Larisa"). From
+  6:00 PM, another party's untimed day lines are left off Home (their evening lines stay): at 11:30 PM a person
+  arriving read Ken and Larisa's morning as still ahead (Dec 11 2026). Short
   untimed bits share one line: "In her Itinerary for today: "…" · "…"".
 - Then the day in time order: her timed lines, your booked trains, flights, bookings. A train, a flight, a booking,
   a line to a station or airport, and a line still waiting for a pick ("Lunch · 2 places to choose from ›") are never
@@ -2062,7 +2064,9 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
     general itinerary for their Day 1: Shuttle to Kanuma (2 hours) · … Play the day shows each, in their words."), so
     the ride and the stops are there without opening Play; her check-out, meeting and dinner follow in the list.
   - **Check-out on the morning they leave** (day list, card, Home, Play): "Meet Backroads, Courtyard by Marriott Tokyo
-    Station is at 8:30 AM, so check out before then. The hotel's own check-out time is 12:00 PM."
+    Station is at 8:30 AM, so check out before then. The hotel's own check-out time is 12:00 PM." A flight is named by
+    where it goes, never quoted by its code line: "The flight to Ho Chi Minh City is at 10:00 AM, so check out before
+    then." (Dec 11 2026)
   - **Any other day** without her timed plan plays her lines in the day list's order.
 - **A moment**: the photo, the time, the name, a line of her note, a train's booking, her bookings and dress code, the
   stop her tab names for the line, Maps, "6 photos". "Her full note" shows all her words for the line.
@@ -2415,7 +2419,9 @@ Ken, choosing among three pictures: "Weather: a (your pick). And you are correct
   \*: "75°\*", with no sky. When the forecast reaches the day, the forecast takes its place and the \* is gone; from
   then on the number follows the forecast as it firms. Under the calendar, only when a \* shows: "\* The average high
   there for the month. A forecast takes its place about two weeks before the day." A screen reader hears "average high
-  75°F for December".
+  75°F for December". The day's own screen says the same average where its weather line goes, while the forecast
+  can't reach it: "The average high in Siem Reap in December is 88°F. A forecast takes its place about two weeks before
+  the day." On a nearer day it shows only when no forecast could be had (no signal), and says so (Dec 11 2026).
   - The averages are kept on the phone (`frontend/src/lib/usualHighs.ts`), December and January, °F: Hanoi 71 / 66,
     Hoi An and Da Nang 75 / 76, Siem Reap 88 / 90 (those three from Backroads's printed climate table, each within
     about 2°F of a published station average and of Open-Meteo's archive for 1991 to 2020), Hué 75 / 74, Ho Chi Minh
@@ -3207,7 +3213,7 @@ column. The plan's words give the clock; a time with no clock named is held back
 An **opening** is the moment something can first be booked (a train's seats going on sale). It is never called a
 deadline or a last day, and has none. Before it opens, Home and To-dos say when on the phone's own clock first: "Opens
 Sun, Dec 6 · Book Asama 600 · Nagano → Tokyo", then "5:00 PM your time (Mon 10:00 AM Japan time)". On that date it says
-"Opens today"; from that moment, "Open now". The people it is for, or Ken, can **Mark it done**, which takes it off Home
+"Opens today"; from that moment, "Open now" (on Home's list, "Open", beside Home's "Now" box: Dec 11 2026). The people it is for, or Ken, can **Mark it done**, which takes it off Home
 and To-dos. A tap opens the train's own line on the train's day. On a day's page it shows only on today's, while open and
 not done, and never on the train's own day, where the train's line already says it (Dec 4 2026). Scout is told the same: the moment on both clocks before it opens, that it is open after, and never a last day.
 Until it is marked done, the train's own line on its day says "Not booked yet" under its name; once reservations
