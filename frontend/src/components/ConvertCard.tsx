@@ -9,7 +9,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { convert, loadRates, money, rateWords, savedRates, ROUND_RATES, MONEY_SIGNS, type Foreign, type Rates } from "../lib/rates";
 import {
-  convertTripFrom, eachOfBoth, moneyCountries, NOTES, NOTE_TINT, openingMoney, padFigures, padNewMoney, padStart, rememberConvertTrip,
+  convertTripFrom, eachOfBoth, moneyCountries, NOTES, NOTE_TINT, openingMoney, padFigures, padNewMoney, padNote, padNoteCount, padStart, rememberConvertTrip,
   rememberedConvertTrip, showsConvert, SPLIT_MAX, type ConvertTrip, type Pad,
 } from "../lib/convertPad";
 import MoneyPad, { Grabber, Segments } from "./MoneyPad";
@@ -164,7 +164,8 @@ export default function ConvertCard() {
   const each = `Each: ${money(shares.local, currency)} · ${money(shares.usd, "USD")}`;
   const tip = TIPS[currency];
 
-  const tapNote = (note: number) => setPad({ typing: "local", from: "local", text: String(note), fresh: true });
+  // (each tap adds that note to the ones already tapped; Ken, Dec 11 2026)
+  const tapNote = (note: number) => setPad((p) => padNote(p, note));
   // Another country: dollars typed are kept and shown in the new money; an amount in the old money means nothing there
   const chooseMoney = (c: Foreign) => {
     if (c === currency) return;
@@ -219,7 +220,7 @@ export default function ConvertCard() {
               country's line and the split between */}
           <MoneyPad pad={pad} setPad={setPad} local={currency} rates={rates} rate={rateWords(currency, rates)} between={<>
           {/* The notes a traveler is handed, each in its note's own colour with its dollars; a tap puts that note in the
-              country's row */}
+              country's row, or adds it to the notes already there, and the note wears how many it holds */}
           <p className="mt-3.5 mb-1.5 [@media(max-height:700px)]:mt-1.5 [@media(max-height:700px)]:mb-1 mx-1 text-[13px] font-semibold text-[#6b5d4a]">Banknotes</p>
           <div className="grid gap-2 [@media(max-height:700px)]:gap-1.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
             {NOTES[currency].map((note) => {
@@ -227,14 +228,26 @@ export default function ConvertCard() {
               const tint = NOTE_TINT[currency]?.[note];
               // (a value in use in two issues: the second issue's ink is a stripe of its own at the right)
               const stripe = tint ? tint.edge : "#d9cfbf";
+              const count = padNoteCount(pad, note);
               return (
-                <button key={note} data-convert-note={note} data-note-tint={tint ? tint.edge : undefined} data-note-tint2={tint?.edge2} aria-label={`${money(note, currency)} note, ${usd}`} onClick={() => tapNote(note)}
+                <button key={note} data-convert-note={note} data-note-tint={tint ? tint.edge : undefined} data-note-tint2={tint?.edge2} data-note-count={count || undefined}
+                  aria-label={`${money(note, currency)} note, ${usd}${count ? `, ${count} in the amount` : ""}`} onClick={() => tapNote(note)}
                   style={{ background: tint ? tint.fill : "#fff", boxShadow: "inset 0 0 0 1px rgba(36,31,26,.10)" }}
-                  className="relative h-[46px] [@media(max-height:700px)]:h-11 min-w-0 rounded-xl overflow-hidden pl-[18px] pr-1 flex flex-col items-start justify-center text-left active:scale-[0.97] active:brightness-[0.92] transition-transform duration-75">
+                  // (four a row, the number starts 4 pt nearer its stripe, so a count on the corner never touches "50,000" at 375)
+                  className={`relative h-[46px] [@media(max-height:700px)]:h-11 min-w-0 rounded-xl ${columns === 4 ? "pl-[14px]" : "pl-[18px]"} pr-1 flex flex-col items-start justify-center text-left active:scale-[0.97] active:brightness-[0.92] transition-transform duration-75`}>
                   <span className="block text-[15px] leading-[18px] font-semibold text-[#241f1a] tabular-nums">{wholeFmt.format(note)}</span>
                   <span className="block text-[12px] leading-[15px] font-medium text-[#3a3128] tabular-nums">{usd}</span>
-                  <span aria-hidden data-note-stripe className="absolute left-0 inset-y-0 w-[7px]" style={{ background: stripe }} />
-                  {tint?.edge2 && <span aria-hidden data-note-stripe2 className="absolute right-0 inset-y-0 w-[7px]" style={{ background: tint.edge2 }} />}
+                  {/* (the stripes clipped to the button's corners here, so the count may sit over its corner) */}
+                  <span aria-hidden className="absolute inset-0 rounded-xl overflow-hidden pointer-events-none">
+                    <span data-note-stripe className="absolute left-0 inset-y-0 w-[7px]" style={{ background: stripe }} />
+                    {tint?.edge2 && <span data-note-stripe2 className="absolute right-0 inset-y-0 w-[7px]" style={{ background: tint.edge2 }} />}
+                  </span>
+                  {/* How many of this note are in the amount, as a phone shows a count: a dark disc on the corner, the
+                      size of the iPhone's own count on a tab */}
+                  {count > 0 && (
+                    <span aria-hidden data-note-badge className="absolute -top-[6px] -right-[5px] min-w-[18px] h-[18px] px-[5px] rounded-full bg-[#3a3128] text-white text-[11.5px] leading-[18px] font-semibold text-center tabular-nums"
+                      style={{ boxShadow: "0 0 0 2px #faf8f5" }}>{count}</span>
+                  )}
                 </button>
               );
             })}
