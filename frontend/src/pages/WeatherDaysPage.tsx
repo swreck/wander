@@ -10,7 +10,7 @@
  * colored by the temperature itself, with a dashed mark at freezing. Every rain chance is shown. A day's note opens under
  * its line, with the way into its day. Days showing the same monthly average are one line (lib/weatherDays weatherStays).
  * The numbers are the calendar square's own (lib/weatherDays rowWeather): the forecast where you sleep that night, or
- * past its reach the town's average for the month, marked "usual" and drawn pale.
+ * past its reach the town's average for the month, marked "average" and drawn pale.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -45,7 +45,7 @@ const barColors = (lo: number, hi: number) => `linear-gradient(90deg, ${STOPS.ma
 /** A line's numbers in words, for a screen reader: "showers, high 71°F, low 62°F, 40% chance of rain" */
 function weatherWords(w: RowWeather, date: string, away: boolean): string {
   if (!w) return away ? "a day of travel" : "no forecast yet";
-  if (w.kind === "usual") return `no forecast yet; the usual for ${monthOf(date)}: high ${w.hi}°F${w.lo != null ? `, low ${w.lo}°F` : ""}`;
+  if (w.kind === "usual") return `no forecast yet; the average for ${monthOf(date)}: high ${w.hi}°F${w.lo != null ? `, low ${w.lo}°F` : ""}`;
   const sky = skyWordsFor(w.forecast);
   const rainSaid = !!sky && /chance/.test(sky);
   return `${sky ? `${sky}, ` : ""}high ${w.hi}°F, low ${w.lo}°F${w.rain != null && !rainSaid ? `, ${w.rain}% chance of rain` : ""}${w.forecast.outlook === "early outlook" ? ", an early outlook" : ""}`;
@@ -171,11 +171,20 @@ export default function WeatherDaysPage() {
                                 <span aria-hidden>{dayLabel(l)}</span>
                                 {w ? (
                                   <>
-                                    <span aria-hidden className="flex items-center">{w.kind === "forecast" && w.forecast.code != null && <SkyIcon sky={skyFor(w.forecast)} size={15} />}</span>
-                                    <span aria-hidden className="text-[11px] text-right pr-1 tabular-nums" data-row-rain>
-                                      {w.kind === "usual" ? <span className="italic text-[#9a8d7a]">usual</span>
-                                        : rain != null ? <span className={rain >= 30 ? "text-[#2f7fd0] font-medium" : "text-[#8a7d6b]"}>{rain}%</span> : null}
-                                    </span>
+                                    {/* (a day no forecast reaches reads "average", across the sky and rain columns it has no use
+                                        for; Ken, Dec 11 2026, on "usual": "just a funny word choice" — then "Yes on 'average'") */}
+                                    {w.kind === "usual" ? (
+                                      <span aria-hidden className="col-span-2 text-[11px] text-right pr-1" data-row-rain>
+                                        <span className="italic text-[#9a8d7a]">average</span>
+                                      </span>
+                                    ) : (
+                                      <>
+                                        <span aria-hidden className="flex items-center">{w.kind === "forecast" && w.forecast.code != null && <SkyIcon sky={skyFor(w.forecast)} size={15} />}</span>
+                                        <span aria-hidden className="text-[11px] text-right pr-1 tabular-nums" data-row-rain>
+                                          {rain != null ? <span className={rain >= 30 ? "text-[#2f7fd0] font-medium" : "text-[#8a7d6b]"}>{rain}%</span> : null}
+                                        </span>
+                                      </>
+                                    )}
                                     <span aria-hidden className="text-[12px] text-[#6b5d4a] text-right pr-1 tabular-nums">{w.lo != null ? `${w.lo}°` : ""}</span>
                                     <span aria-hidden className="relative h-[6px] rounded-full bg-[#ece6dc]" data-row-bar>
                                       <span className="absolute -top-[4px] -bottom-[4px] border-l border-dashed border-[#9db8d8]" style={{ left: `${freezing}%` }} />
@@ -219,7 +228,7 @@ export default function WeatherDaysPage() {
                 })}
               </div>
               {anyUsual && (
-                <p className="text-xs text-[#6b5d4a] mt-3">Pale bars marked “usual”: no forecast reaches those days yet, so they show the town’s average high and low for the month. The forecast takes its place about two weeks before the day.</p>
+                <p className="text-xs text-[#6b5d4a] mt-3">Pale bars marked “average”: no forecast reaches those days yet, so they show the town’s average high and low for the month. The forecast takes its place about two weeks before the day.</p>
               )}
             </>
           )

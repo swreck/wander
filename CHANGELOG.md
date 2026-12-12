@@ -2,6 +2,11 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 — Batch 178: "average", not "usual"
+
+- Weather, day by day: a day no forecast reaches reads "average" (was "usual"), across the sky and rain columns; the
+  note under the lines and the screen reader's words say "average" too. Ken: "Yes on 'average' please". SPEC §6.9.
+
 ## 2026-12-11 — Batch 177: Home's lower half, one list
 
 - Home, under the calendar: the weather, whole-trip, to-dos, Maybes, story, People and WanderMints rows are one white card,
