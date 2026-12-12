@@ -67,7 +67,8 @@ async function main() {
     const app = await get(bundle);
     check("App bundle downloads", app.status === 200);
     // (Batch 174, Dec 11 2026: the weather, day by day, opened from Home's row at /weather)
-    check("The app holds the weather page", app.text.includes("Weather, day by day") && app.text.includes("No forecast reaches that day yet"));
+    // (Batch 175, Dec 11 2026: redrawn for planning, the whole trip on one scale, same monthly averages folded to a line)
+    check("The app holds the weather page, the whole trip on one scale", app.text.includes("Weather, day by day") && app.text.includes("all on one scale") && app.text.includes("no forecast reaches those days yet"));
   }
   const weatherPage = await get("/weather");
   check("The weather page's address loads the app", weatherPage.status === 200 && !!bundle && weatherPage.text.includes(bundle), `status ${weatherPage.status}`);

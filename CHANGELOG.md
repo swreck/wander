@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 (Friday) — Batch 175: the weather page redrawn for planning
+
+- **Weather, day by day, at a glance**: Ken: "Planning tools are helped by a gestalt, not a long scrolling list." Three
+  designs were drawn with the trip's real forecast; a fresh judge chose a line a day grouped by stay, each day's low to
+  high drawn as a bar on one scale for the whole trip, coloured by the temperature, with freezing marked. Every rain
+  chance shows. Days with the same monthly average are one line, marked "usual" and drawn pale. A tap opens the day's
+  note under its line, with the way into the day. The whole December trip fits above the tab bar at 393 to 440 pt.
+  A screen reader no longer hears the chance of rain twice. SPEC §6.9.
+
 ## 2026-12-11 (Friday) — Batch 174: the weather, day by day; the January trains booked
 
 - **Weather, day by day**: Ken asked for one tap off Home that gives each day's high and low "to help someone plan",

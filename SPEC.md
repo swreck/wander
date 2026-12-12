@@ -2461,15 +2461,25 @@ should be simply what is happening that day in brief form."
 - **Where**: a row under Home's calendar, above "The whole trip on one page": "Weather, day by day" / "Highs, lows and
   rain where you sleep each night". Shown while any of the person's own days is today or later. The page is
   `/weather`, titled "Weather, day by day", with "‹ Home".
-- **The rows**: one a day of the person's own days (§22), from today on, oldest first; today reads "Today". Each names
-  the day and the town Home's square names, "· Backroads" on a guided day, and carries an edge in the town's calendar
-  colour. Each row opens its day.
+- **The whole trip at a glance** (Batch 175). Ken, on Batch 174's card a day: "Planning tools are helped by a gestalt,
+  not a long scrolling list… an overview of detailed weather to help someone PLAN." Three designs were drawn with the
+  trip's real forecast and a fresh judge chose this one. Under "The low and high where you sleep each night, all on one
+  scale. Tap a day for what's happening.", a scale (0° to 100°, wider only if a day passes either end, 32° marked) and
+  the person's own days (§22) from today on, grouped in stays: a cell in the town's calendar colour with its name and
+  dates ("Hanoi · Dec 15–17"), beside a 30-pt line a day: the day ("Tue 15"; today "Today"), the sky, the chance of
+  rain (every one shown; 30% or more in blue), the low, a bar from low to high on the one scale coloured by the
+  temperature itself (blue at freezing to red when hot) through a dashed freezing mark, the high, and ›. A day lived
+  away from its town (in the air from home) is its own stay, "Travelling", its line reading its note in place of
+  numbers. Days in a row showing the same monthly average are one line ("2–6"): five equal lines would look like
+  forecasts that do not exist. At 393, 402 and 440 pt the whole of the December trip sits above the tab bar.
+- **A tap opens the line's note under it**, one line open at a time: the note and "Open Fri, Dec 18 ›"; a folded line
+  lists each of its days ("Sat, Jan 2 Train to Nagano ›"), each opening its day.
 - **The numbers are the calendar square's** (§6.8, through the same choice, `squareNumber`): the forecast where you
-  sleep that night, drawn as the square's sky, "68° / 59°" and "20% rain"; past the forecast's reach the town's
-  average high and low for the month with a \*: "88° / 69°\*", no sky and no rain. A day lived away from its town (in
-  the air from home) has no numbers. Under the rows, only when a \* shows: "\* No forecast reaches that day yet, so this
-  is the town's average for the month. The forecast takes its place about two weeks before the day." A screen reader
-  hears each row whole: "Fri, Dec 18, Ho Chi Minh City: showers, high 86°F, low 77°F, 20% chance of rain. …".
+  sleep that night, drawn as the square's sky; past the forecast's reach the town's average high and low for the
+  month, marked "usual" in the rain column, its bar drawn pale. Under the lines, only when "usual" shows: "Pale bars
+  marked “usual”: no forecast reaches those days yet, so they show the town’s average high and low for the month. The
+  forecast takes its place about two weeks before the day." A screen reader hears each line whole: "Fri, Dec 18, Ho
+  Chi Minh City: partly cloudy, 33% chance of rain, high 93°F, low 78°F. …", the chance of rain said once.
 - **The average lows** (`frontend/src/lib/usualHighs.ts`, `usualLow`), December and January, °F, from the same three
   sources as the highs, read Dec 11 2026: Hanoi 60 / 58, Hoi An and Da Nang 68 / 67, Siem Reap 69 / 68 (Backroads's
   print, each within about 1°F of the station table), Hué 66 / 64, Ho Chi Minh City 75 / 74, Tokyo 39 / 34 (station
@@ -2480,7 +2490,7 @@ should be simply what is happening that day in brief form."
   only, with no clock time (a departure time with no zone, on a row about another town, could be read on the wrong
   clock); her line that is itself a flight is said up to its first comma ("Flight to Hué"). Then the day's first plan
   line that is the person's own and is not a ride, as written, with its time when it has one ("6:00 PM Michelin food
-  tour, booked on Viator"). Cut short at two lines. A day with nothing of the person's own has no note.
+  tour, booked on Viator"). A day with nothing of the person's own reads "Nothing planned yet" when opened.
 - **Scout**: get_weather already answers any day of the trip (§25.1); the page adds no new thing to do.
 
 ---

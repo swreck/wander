@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-const { dayMove, dayFirstLine, dayNote, placeTown, rowWeather } = await import("../../frontend/src/lib/weatherDays.ts");
+const { dayMove, dayFirstLine, dayNote, placeTown, rowWeather, weatherStays } = await import("../../frontend/src/lib/weatherDays.ts");
 const { usualLow, usualHigh } = await import("../../frontend/src/lib/usualHighs.ts");
 
 const TOWNS = ["Hanoi", "Ho Chi Minh City", "Hué", "Hoi An", "Siem Reap", "Shiga Kogen", "Tokyo"];
@@ -130,5 +130,40 @@ describe("a row's numbers are the calendar square's", () => {
   });
   it("a day that is past has none", () => {
     expect(rowWeather({ date: "2026-12-10", today: "2026-12-11", forecast: fc, settled: true, town: "Hanoi" })).toBeNull();
+  });
+});
+
+describe("the page's stays and lines (Batch 175: the whole trip at a glance)", () => {
+  const hanoi = { id: "h" }, hcmc = { id: "s" }, shiga = { id: "k" };
+  const f = (hi: number, lo: number, rain: number) => ({ kind: "forecast", hi, lo, rain, forecast: {} }) as any;
+  const u = (hi: number, lo: number) => ({ kind: "usual", hi, lo }) as any;
+  const day = (date: string, city: any, w: any, away = false) => ({ date, city, w, note: "", guided: false, away });
+  const trip = [
+    day("2026-12-14", hanoi, null, true),
+    day("2026-12-15", hanoi, f(73, 67, 76)), day("2026-12-16", hanoi, f(71, 61, 39)),
+    day("2026-12-18", hcmc, f(93, 78, 33)), day("2026-12-19", hcmc, f(94, 78, 31)),
+    day("2026-12-20", hanoi, f(62, 55, 27)),
+    day("2027-01-02", shiga, u(22, 9)), day("2027-01-03", shiga, u(22, 9)), day("2027-01-04", shiga, u(22, 9)),
+  ];
+  const stays = weatherStays(trip);
+  it("a stay is the nights in one town in a row; a town met again is a new stay", () => {
+    expect(stays.map((s) => [s.travelling ? "travelling" : s.city?.id, s.first, s.last])).toEqual([
+      ["travelling", "2026-12-14", "2026-12-14"], ["h", "2026-12-15", "2026-12-16"], ["s", "2026-12-18", "2026-12-19"],
+      ["h", "2026-12-20", "2026-12-20"], ["k", "2027-01-02", "2027-01-04"],
+    ]);
+  });
+  it("forecast days are a line each; days showing the same monthly average are one line that keeps each day", () => {
+    expect(stays[1].lines.map((l) => l.days.length)).toEqual([1, 1]);
+    expect(stays[4].lines.length).toBe(1);
+    expect(stays[4].lines[0].days.map((d) => d.date)).toEqual(["2027-01-02", "2027-01-03", "2027-01-04"]);
+  });
+  it("averages that differ are separate lines; a forecast never joins an average", () => {
+    const s = weatherStays([day("2026-12-26", hanoi, f(78, 63, 82)), day("2026-12-27", hanoi, u(75, 66)), day("2026-12-28", hanoi, u(75, 68))]);
+    expect(s[0].lines.map((l) => l.days.length)).toEqual([1, 1, 1]);
+  });
+  it("a day whose forecast has not answered yet stays in its town, never 'Travelling'", () => {
+    const s = weatherStays([day("2026-12-15", hanoi, null), day("2026-12-16", hanoi, f(71, 61, 39))]);
+    expect(s.length).toBe(1);
+    expect(s[0].travelling).toBe(false);
   });
 });
