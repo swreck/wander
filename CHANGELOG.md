@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 — Batch 180: Hội An's WanderMints, each person their own
+
+- Five new Hội An WanderMints (13 → 18: 10 "then", 8 "now"), each fact on two pages opened Dec 11: a Vietnamese
+  princess who married a Japanese merchant in 1619 and was called Anio in Nagasaki; Kazimierz Kwiatkowski ("Kazik"),
+  who from 1981 pressed to preserve the old town; Tân Kỳ House (1741, one family for seven generations); Hội An's
+  tailors; Thanh Hà's terracotta park. On Dec 28 and 29 the nine people besides Ken now read 18 different
+  WanderMints (five had repeated on Dec 29). Only Dec 29 changed. SPEC §26 ("Pools", "Each person their own").
+
 ## 2026-12-11 — Batch 179: banknotes add up
 
 - Convert: each tap on a banknote adds one more of it to the amount (was: a tap replaced the amount with that note).

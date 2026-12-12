@@ -235,6 +235,16 @@ export const EGGS: Egg[] = [
   { id: "ha-flood-marks", pool: "hoian", kind: "then", photo: "Hoi An",
     text: "Quân Thắng House, one of Hội An's old homes, marks each great flood's height in its woodwork. October 2025's rose above the 1964 record.",
     sources: ["https://vietcetera.com/en/the-300-year-old-house-tracing-hoi-ans-flood-history", "https://e.vnexpress.net/news/travel/places/quan-thang-house-300-year-old-witness-to-hoi-an-s-floods-4961990.html"] },
+  // (Batch 180, read Dec 11 2026: Hội An's two days need 10 "then" and 8 "now", one for each of the others)
+  { id: "ha-anio", pool: "hoian", kind: "then", photo: "Hoi An",
+    text: "In 1619, a Vietnamese princess married a Japanese merchant in Hội An. Nagasaki called her Anio, after the \"anh ơi\" (\"my dear\") she called him.",
+    sources: ["https://en.vietnamplus.vn/princess-anio-musical-debuted-in-japanese-city-post344750.vnp", "https://en.baodanang.vn/print/3046582.html"] },
+  { id: "ha-kazik", pool: "hoian", kind: "then", photo: "Hoi An",
+    text: "In 1981, Polish architect Kazimierz Kwiatkowski began persuading officials to preserve Hội An's old town. A statue of \"Kazik\" stands on Trần Phú Street.",
+    sources: ["https://en.wikipedia.org/wiki/Kazimierz_Kwiatkowski_(architect)", "https://vietnamnews.vn/life-style/1777743/kazik-in-the-heart-of-vietnamese-people.html"] },
+  { id: "ha-tan-ky", pool: "hoian", kind: "then", photo: "Hoi An",
+    text: "Tân Kỳ House, built in 1741 in Hội An's old town, has stayed with one family for seven generations.",
+    sources: ["https://e.vnexpress.net/news/life/style/hoi-an-house-remains-unchanged-for-three-centuries-4257012.html", "https://vietnamnet.vn/en/photos-visit-the-old-house-of-tan-ky-in-hoi-an-E129328.html"] },
 
   // ── Hội An: now ──
   { id: "ha-banh-mi-phuong", pool: "hoian", kind: "now", photo: "Hoi An",
@@ -255,6 +265,12 @@ export const EGGS: Egg[] = [
   { id: "ha-da-nang", pool: "hoian", kind: "now", photo: "Hoi An",
     text: "Since July 2025, Hội An has been part of Đà Nẵng, after Quảng Nam province merged into the city.",
     sources: ["https://news.tuoitre.vn/vietnams-hoi-an-weighs-new-intl-name-to-preserve-unesco-status-103260116112224991.htm", "https://vietnamnews.vn/society/1720769/new-da-nang-designated-a-key-economic-power.html"] },
+  { id: "ha-tailors", pool: "hoian", kind: "now", photo: "Hoi An",
+    text: "Hội An is famous for its tailors. Many can make a jacket to your measurements in less than a day.",
+    sources: ["https://www.afar.com/travel-tips/look-sharp-tailoring-and-fashion-in-da-nang-and-hoi-an", "https://www.vietnamairlines.com/bh/en/plan-book/travel/travel-guide/hoi-an-tailoring"] },
+  { id: "ha-terracotta", pool: "hoian", kind: "now", photo: "Hoi An",
+    text: "Thanh Hà, a centuries-old pottery village in Hội An, has a terracotta park with miniature landmarks from Vietnam and around the world.",
+    sources: ["https://vietnamnet.vn/en/wonders-of-the-world-at-thanh-ha-terracotta-park-E148162.html", "https://en.wikipedia.org/wiki/Thanh_H%C3%A0_Pottery_Village"] },
 
   // ── Siem Reap: then (read Dec 6 2026; clear and simple; nothing about the 2025–26 border tension or visas) ──
   { id: "sr-never-lost", pool: "siemreap", kind: "then", photo: "Siem Reap",
