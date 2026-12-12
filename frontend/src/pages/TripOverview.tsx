@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import TripSearch from "../components/TripSearch";
 import { useCalendarWeather, skyFor, squareWeatherWords } from "../lib/calendarWeather";
 import { squareNumber, usualWords, type SquareNumber } from "../lib/usualHighs";
 import type { DayForecast } from "../lib/forecast";
@@ -119,6 +121,8 @@ export default function TripOverview() {
   const [showApprovals, setShowApprovals] = useState(false);
   const [showLearnings, setShowLearnings] = useState(false);
   const [showActions, setShowActions] = useState(false);
+  // Search the trip (components/TripSearch; Ken, Dec 12 2026)
+  const [showSearch, setShowSearch] = useState(false);
   // The phone's Back closes these panels instead of leaving Wander
   useBackToClose(showTripSwitcher, () => setShowTripSwitcher(false));
   useBackToClose(showActions, () => setShowActions(false));
@@ -591,6 +595,15 @@ export default function TripOverview() {
             </button>
           )}
           {hasMap && <span className="mr-auto" />}
+          {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
+          <button
+            onClick={() => { flushSync(() => setShowSearch(true)); document.getElementById("trip-search-input")?.focus(); }}
+            className="text-[#6b5d4a] hover:text-[#3a3128] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
+            aria-label="Search the trip"
+            data-search-open
+          >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          </button>
           <button
             onClick={() => navigate("/guide")}
             className="text-sm text-[#6b5d4a] hover:text-[#3a3128] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
@@ -668,6 +681,7 @@ export default function TripOverview() {
         <SyncAlert />
 
         {/* Actions panel (full screen overlay) — subtitle reads sync source from tagline */}
+        {showSearch && trip && <TripSearch tripId={trip.id} onClose={() => setShowSearch(false)} onTodos={() => setShowActions(true)} />}
         {showActions && <ActionsPanel tripId={trip.id} onClose={() => { setShowActions(false); window.dispatchEvent(new Event("wander:actions-changed")); }} decisions={openDecisions} userCode={user?.code || ""} onNavigate={(path) => { setShowActions(false); navigate(path); }} syncSourceName={trip.tagline?.match(/^Synced with (.+?)(?:\s*·.*)?$/)?.[1]} />}
 
         {/* Decisions moved to Actions panel — overview stays clean */}

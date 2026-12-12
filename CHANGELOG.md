@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 184: search the trip
+
+- A magnifying glass first in Home's header opens a search of the whole trip: every day's lines, deadlines still to
+  come, Maybes and the notes this person may read. The answer comes as the words are typed: "Saturday, December 19 ·
+  8:45 PM, Dinner at Upstairs", its address, "For Ken & Larisa", and "Open Sat, Dec 19 ›", which opens that day with the
+  line ringed. Everything else that holds the words follows. Accents don't matter; it works with no signal and calls no
+  model; nothing found offers "Ask Scout instead" with the words in Scout's box. Ken: "I just wanted to search for
+  upstairs and I couldn't do it." New: components/TripSearch.tsx. Notes opens with words from "?q=", and its Find box
+  reads each word, accents aside. SPEC §2.1, §2.5.
+
 ## 2026-12-12 — Batch 181: a new dinner from Larisa's sheet, with its address and photos (plan only)
 
 - Her sheet's newest line for one evening in Ho Chi Minh City names a restaurant by name only. Checked against the
