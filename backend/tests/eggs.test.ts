@@ -403,6 +403,13 @@ describe("each person their own, from the own day (Part C)", () => {
     for (const x of hoian) who.set(x.id, [...(who.get(x.id) || []), `${x.p.name} ${x.d}`]);
     expect([...who.entries()].filter(([, w]) => w.length > 1)).toEqual([]);
   });
+  it("in Siem Reap (Dec 30 to Jan 1) no two of the others get the same mint (Batch 182: 28 stories, 15 then and 13 now)", () => {
+    const sr = others.filter((x) => x.egg.pool === "siemreap");
+    expect(sr.length).toBeGreaterThanOrEqual(20);
+    const who = new Map<string, string[]>();
+    for (const x of sr) who.set(x.id, [...(who.get(x.id) || []), `${x.p.name} ${x.d}`]);
+    expect([...who.entries()].filter(([, w]) => w.length > 1)).toEqual([]);
+  });
   it("nobody has the same mint twice; on a day two of the others never share one", () => {
     for (const p of decPeople) { const ids = Object.values(table[p.name] || {}); expect(new Set(ids).size, p.name).toBe(ids.length); }
     for (const d of new Set(others.map((x) => x.d))) { const ids = others.filter((x) => x.d === d).map((x) => x.id); expect(new Set(ids).size, d).toBe(ids.length); }

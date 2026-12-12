@@ -10,6 +10,16 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   where it is. No code changed: the plan file and its exam (sheet-rows-check S9d, S9d2) only. Production read-only
   look as Ken at 402, 393 and 440 points: all pass.
 
+## 2026-12-12 — Batch 182: Siem Reap's WanderMints, each person their own
+
+- Fifteen new Siem Reap WanderMints (13 → 28: 15 "then", 13 "now"), each fact on two pages opened Dec 12. Then:
+  André Malraux's 1923 theft at Banteay Srei; Ta Prohm's founding stone (1186, 12,640 people); Zhou Daguan's 1296
+  visit; the city near Angkor mapped by laser in 2012; the West Baray; Jacqueline Kennedy's 1967 visit; the gods and
+  demons on Angkor Thom's causeways; the royal ballet (UNESCO, 2003). Now: Tripadvisor's top attraction in Asia
+  (2025); Cuisine Wat Damnak on Asia's 50 Best (2015); Artisans Angkor; Phare, the circus; fish amok; nom banh chok;
+  Kampong Phluk's stilt houses. On Dec 30, 31 and Jan 1 the nine people besides Ken read 27 different WanderMints
+  (the 13 had repeated). Only those three days changed. SPEC §26 ("Pools", "Each person their own").
+
 ## 2026-12-11 — Batch 180: Hội An's WanderMints, each person their own
 
 - Five new Hội An WanderMints (13 → 18: 10 "then", 8 "now"), each fact on two pages opened Dec 11: a Vietnamese
