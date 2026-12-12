@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 181: a new dinner from Larisa's sheet, with its address and photos (plan only)
+
+- Her sheet's newest line for one evening in Ho Chi Minh City names a restaurant by name only. Checked against the
+  Michelin Guide's own page (one star, open that evening at that hour), it is now a timed meal row in her words, with
+  Michelin's address on its Maps link, eight checked photos, and one sentence in the day's summary saying what and
+  where it is. No code changed: the plan file and its exam (sheet-rows-check S9d, S9d2) only. Production read-only
+  look as Ken at 402, 393 and 440 points: all pass.
+
 ## 2026-12-11 — Batch 180: Hội An's WanderMints, each person their own
 
 - Five new Hội An WanderMints (13 → 18: 10 "then", 8 "now"), each fact on two pages opened Dec 11: a Vietnamese
