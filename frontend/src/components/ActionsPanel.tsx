@@ -8,11 +8,12 @@ import { useState, useEffect, Fragment } from "react";
 import { api } from "../lib/api";
 import { useToast } from "../contexts/ToastContext";
 import { guideData, type TripGuideData } from "../lib/guideData";
-import { deadlineOver, deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson, rowToOpen } from "../lib/guideDisplay";
+import { deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson, rowToOpen } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import { sourcesData, railAudience, beforeTravelSteps, sourceWordsFor, type OtherSource } from "../lib/sources";
 import { checklistTitle } from "./RailSheet";
 import { loadMarks, savedMarks, setMark, todoKey, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
+import { INITIALS, whoFor, isMineTodo, asksSomething, openDeadlines, isMyDeadline as isMyDeadlineOf } from "../lib/todoSummary";
 
 interface PlanningAction {
   id: string;
@@ -254,14 +255,8 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   // Due dates arrive as "2026-04-15" (from the Guide) or "4/15" (typed here). Past-due ones aren't
   // "coming up" — they're earlier to-dos in the Guide, shown quietly below.
   const todayStart = new Date(new Date().toDateString());
-  // Whose it is. Her Actions tab's "Both" is Andy and Larisa — its two status columns (her "LF" rows mark Andy's "N/A");
-  // round 12: Larisa read "For everyone" on her and Andy's planning to-dos. "Both" on a to-do added in Wander is the
-  // form's "Group". Her initials, one or several — "AB / JD" is Andy & Julie; ones no one has ("LT") stay as written.
-  const INITIALS: Record<string, string> = { LF: "Larisa", KR: "Ken", AB: "Andy", JD: "Julie" };
-  const whoFor = (a: PlanningAction): string[] | null =>
-    a.owner === "Both" ? (a.sheetRowRef ? ["Andy", "Larisa"] : null) : a.owner.split(/\s*[/&,]\s*/).map((o) => INITIALS[o] || o);
-  // (her lists name first names — "Andy" is "Andy B": Oct 10, his own to-dos didn't count as his)
-  const isMine = (a: PlanningAction) => { const w = whoFor(a); return !w || w.some((n) => samePerson(n, me)); };
+  // Whose it is: lib/todoSummary, shared with Home's to-dos row
+  const isMine = (a: PlanningAction) => isMineTodo(a, me);
   // Which of her lists a to-do came from, in people's names and from where you stand: "In her “AB / JD Actions” list" →
   // "In her list for Andy & Julie"; to Larisa, "your" (journeys check, Oct 10: initials a first-timer can't read, and
   // Larisa's own screen called her list "her" list). Initials no one has stay as written.
@@ -320,30 +315,21 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   // Deadlines from the Guide in the next two weeks — the same list as Home, where people look for "things to do"
   const tz = guide?.trip.timeZone || "Asia/Tokyo";
   const todayYmd = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
-  const in14 = (() => { const d = new Date(`${todayYmd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 14); return d.toISOString().slice(0, 10); })();
-  // A deadline that asks something of someone (reconfirm, pay, book…) can be marked done by them or the trip's lead —
-  // not "free cancellation ends" or "charges start", which ask nothing (Oct 9)
+  // A deadline that asks something of someone (lib/todoSummary asksSomething) can be marked done by them or the trip's lead
   const deadlineMark = (i: { title: string; date: string | null }) => marks.get(deadlineKey(i));
-  const asksSomething = (i: { title: string }) => /\b(reconfirm|confirm|pay|book|send|call|submit|register|order|buy|apply|sign|email|reply|tell)\b/i.test(i.title);
   const canTickDeadline = (i: Parameters<typeof bookedByName>[0] & { forWhom?: string | null }) => {
     if (isPlanner) return true;
     const actor = bookedByName(i)?.split(/\s+/)[0];
     return actor ? samePerson(actor, me) : !!i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me);
   };
   const doneDeadlines = (guide?.items || []).filter((i) => i.kind === "deadline" && !!deadlineMark(i));
-  const deadlines = (guide?.items || [])
-    .filter((i) => i.kind === "deadline" && !deadlineMark(i) && !deadlineOver(i, tz) && (i.windowStart || (i.date || "").slice(0, 10)) <= in14)
-    .sort((a, b) => (a.windowStart || (a.date || "").slice(0, 10)).localeCompare(b.windowStart || (b.date || "").slice(0, 10)));
+  const deadlines = openDeadlines(guide?.items || [], marks, tz);
   // Yours first (Ken, Oct 8: "old actions, non actions, and actions not for me"; Oct 10 audit: Julie's Actions opened on
   // Larisa's Robuchon to-do and Ken & Larisa's free cancellation): a deadline is yours when it names you, or is booked
   // under your name, or names no one; yours that ask something come first. Others' fold into one row per person.
   const deadlineOwner = (i: (typeof deadlines)[number]) =>
     i.forWhom && !/^everyone$/i.test(i.forWhom) ? i.forWhom : bookedByName(i)?.split(/\s+/)[0] || null;
-  const isMyDeadline = (i: (typeof deadlines)[number]) => {
-    if (i.forWhom && !/^everyone$/i.test(i.forWhom)) return isFor(i, me);
-    const actor = bookedByName(i)?.split(/\s+/)[0];
-    return actor ? samePerson(actor, me) : true;
-  };
+  const isMyDeadline = (i: (typeof deadlines)[number]) => isMyDeadlineOf(i, me);
   // (one that asks nothing — free cancellation ending, charges starting — never leads: it's a quiet line below what you
   // have to do; Oct 10 re-audit: everyone's Actions opened on "Free cancellation ends · Nothing to do unless plans change")
   const myDeadlines = deadlines.filter((i) => isMyDeadline(i) && asksSomething(i));

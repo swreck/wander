@@ -1521,17 +1521,30 @@ Home is the trip at a glance, with today first. From the top:
   It sits just under the Today card, above the budget line. Ken (Dec 3 2026): "please move the calendar just above the
   line for budget. The logic of the map then photo at top , and then today, and then the overview is compelling, but
   the overview is very important, so I hate to see it buried."
-- **Weather, day by day**, the first line under the calendar (§6.9; Dec 11 2026).
-- **The whole trip on one page**, the line under the calendar (§4.6).
-- **The budget line**, under the calendar and its whole-trip line: the next action only — "Who pays next: KL Ken & Larisa · ¥23,475 to
-  be even" ("Budget: nothing kept yet" before anything is). A tap opens the budget page (§9.9). Ken (Oct 16, replacing
-  his Oct 15 "a button on the homepage that actually shows the total"): "people do not want to be reminded how much
-  they've paid. They simply want to understand the next action, which is who pays next and what the difference is."
-- **To-dos and deadlines ›**, one quiet line under it, opening what the Actions tab used to open (§11).
+- **Home's list** (Batch 177, Dec 11 2026), under the calendar: one white card, every row alike, an icon, a title and
+  a line saying what it opens. Ken (Dec 11 2026): "The lower home page attached looks like what it is: build built over
+  time without a plan. I'd forgotten there were to do items and see that's where the new items went. Reconsider, try a
+  few things, test with an agent, pick the best." Three layouts were tried (this list; the to-dos on a card of their
+  own over the rest; tiles); a fresh judge picked the list. The rows, in order:
+  - **To-dos and deadlines**, saying what is yours: "3 for you. First, Tue, Jan 5: Verify ZIPAIR meals and blanket kits"
+    in amber; one: "One for you. <day>: <title>"; none: "Nothing for you right now", quieter. Counted as the to-dos
+    screen counts (§11; frontend lib/todoSummary): your open to-dos, and your deadlines in the next two weeks that ask
+    something of you; "first" is the soonest date ahead (a deadline, a due date or a reminder). It opens the to-dos.
+  - **Weather, day by day** (§6.9), so long as one of your own days is ahead.
+  - **The whole trip on one page** (§4.6): "Every day: beds, booked meals, flights and trains".
+  - **Maybes**: "Ideas anyone on the trip can add, city by city".
+  - **The story so far**, during the trip.
+  - **People on this trip**: the organizer reads "Who's in, and letting someone in"; others "Who's using Wander on this trip".
+  - **Everyone's WanderMints today**, the organizer only.
+  Over the card, once a payment is kept, **the budget line**: the next action only — "Who pays next: KL Ken & Larisa ·
+  ¥23,475 to be even". A tap opens the budget page (§9.9). Before anything is kept there is no line (Budget is in the
+  bar). Ken (Oct 16, replacing his Oct 15 "a button on the homepage that actually shows the total"): "people do not want
+  to be reminded how much they've paid. They simply want to understand the next action, which is who pays next and
+  what the difference is."
 - **Quiet notes**: the Safety tips note under the day's card (§6.7); and one ask per visit, in order, the leaving card,
   Face ID, then the welcome (§17.1).
 - **Your Guide, tab by tab**, with Find a word (§4.6).
-- **Recent activity**: what people did in Wander (maybes, shared notes, picks, plans added). One person's quick changes
+- **Recent activity**: what people did in Wander (maybes, shared notes, picks, plans added), in a card like Home's list. One person's quick changes
   of mind on one line within half an hour merge into the latest. Something added and taken back is left out (History
   keeps both). A private note never appears.
 - **A Maybes line** when there's something new: "Andy has a maybe for Tokyo: "…" · and 1 more ›". No phone alerts.
@@ -3214,8 +3227,8 @@ The 日 card: Japanese phrases to say, and characters to find.
 
 Ken (Oct 9): "it seems to include old actions, non actions, and actions not for me".
 
-Since Oct 15 Actions has no tab of its own (Budget took its place). It opens from **To-dos and deadlines ›** on Home,
-under the budget line. Its title is "To-dos and deadlines"; on a sheet trip a line under it says "Deadlines and to-dos
+Since Oct 15 Actions has no tab of its own (Budget took its place). It opens from **To-dos and deadlines**, the first row of Home's list
+(§2, Batch 177). Its title is "To-dos and deadlines"; on a sheet trip a line under it says "Deadlines and to-dos
 from Larisa", and a plan trip has no such line.
 
 ### 11.1 The Actions screen
@@ -4350,7 +4363,7 @@ a tap outside closes it.
 
 ### 24.8 Home and the bar
 
-- **Home's line**: "Budget: nothing kept yet"; "Who pays next: <badge> <family> · $37.60 to be even", the whole of what
+- **Home's line**: none before a payment is kept (Batch 177); "Who pays next: <badge> <family> · $37.60 to be even", the whole of what
   that family would pay, to one family or two; "Budget: you're even"; otherwise "To be even: <family> would pay
   <family> $21.36", or "2 payments would make the families even". Nothing while Budget isn't set up.
 - **The bar's Budget tab**: the badge of the family that pays next, in its colour; with no one to pay next, the coin

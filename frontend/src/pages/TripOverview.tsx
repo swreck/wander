@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { useCalendarWeather, skyFor, squareWeatherWords } from "../lib/calendarWeather";
 import { squareNumber, usualWords, type SquareNumber } from "../lib/usualHighs";
 import type { DayForecast } from "../lib/forecast";
@@ -35,7 +35,7 @@ import EveningNudgeOffer from "../components/EveningNudgeOffer";
 import WelcomeOnce from "../components/WelcomeOnce";
 import LeavingSoonCard from "../components/LeavingSoonCard";
 import SafetyTipsNote from "../components/SafetyTipsNote";
-import EggOthersLine from "../components/EggOthersLine";
+import HomeLinks from "../components/HomeLinks";
 import MaybesLine from "../components/MaybesLine";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { voiceFor } from "../lib/guideDisplay";
@@ -668,7 +668,7 @@ export default function TripOverview() {
         <SyncAlert />
 
         {/* Actions panel (full screen overlay) — subtitle reads sync source from tagline */}
-        {showActions && <ActionsPanel tripId={trip.id} onClose={() => setShowActions(false)} decisions={openDecisions} userCode={user?.code || ""} onNavigate={(path) => { setShowActions(false); navigate(path); }} syncSourceName={trip.tagline?.match(/^Synced with (.+?)(?:\s*·.*)?$/)?.[1]} />}
+        {showActions && <ActionsPanel tripId={trip.id} onClose={() => { setShowActions(false); window.dispatchEvent(new Event("wander:actions-changed")); }} decisions={openDecisions} userCode={user?.code || ""} onNavigate={(path) => { setShowActions(false); navigate(path); }} syncSourceName={trip.tagline?.match(/^Synced with (.+?)(?:\s*·.*)?$/)?.[1]} />}
 
         {/* Decisions moved to Actions panel — overview stays clean */}
 
@@ -775,6 +775,11 @@ export default function TripOverview() {
               else navigate(`/plan?city=${cityId}`);
             }}
             onCityClick={(cityId) => navigate(`/plan?city=${cityId}`)}
+            links={(show) => (
+              <HomeLinks tripId={trip!.id} showWeather={show.weather} showWholeTrip={show.wholeTrip}
+                showStory={tripUnderway(trip!)} onTodos={() => setShowActions(true)}
+                budget={<WhoPaysNextLine tripId={trip!.id} />} />
+            )}
           />
         ) : (
           <DatelessTripView
@@ -783,25 +788,11 @@ export default function TripOverview() {
             onCityClick={(cityId) => navigate(`/city/${cityId}`)}
           />
         ))}
-        {/* Who pays next — Larisa's idea (Oct 15 2026): one quiet line, a tap for the money page */}
-        {trip && <WhoPaysNextLine tripId={trip.id} />}
-        {/* (her to-dos and the Guide's deadlines, which the Actions tab opened — its place in the bar went to Budget;
-            Ken, Oct 15) */}
-        <button type="button" onClick={() => setShowActions(true)} className="w-full text-left mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-          <span>To-dos and deadlines</span><span aria-hidden>›</span>
-        </button>
-        {/* Maybes, its place in the bar given to Today (Ken, Oct 16) — the group's maybes and her ideas, one tap from Home */}
-        <button type="button" onClick={() => navigate("/ideas")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-          <span>Maybes</span><span aria-hidden>›</span>
-        </button>
-        {/* Ken's: each person's short story today, and whether they saw it (Dec 5 2026) */}
-        {trip && <EggOthersLine tripId={trip.id} />}
-        {/* The story so far, during the trip (user-julie1, Oct 16: she found no way to it — Settings spoke of "trip stories"
-            and nothing led there; after the trip the welcome-home card has it) */}
-        {trip?.startDate && trip?.endDate && (() => { const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" }); return d >= String(trip.startDate).slice(0, 10) && d <= String(trip.endDate).slice(0, 10); })() && (
-          <button type="button" onClick={() => navigate("/story")} className="w-full text-left -mt-2 mb-3 min-h-[44px] px-3 rounded-lg text-sm text-[#514636] flex items-center justify-between">
-            <span>The story so far</span><span aria-hidden>›</span>
-          </button>
+        {/* (who pays next, the to-dos, Maybes, the story so far and Ken's WanderMints: rows of Home's one list under the
+            calendar, components/HomeLinks; Ken, Dec 11 2026) */}
+        {trip?.datesKnown === false && (
+          <HomeLinks tripId={trip!.id} showWeather={false} showWholeTrip={false} showStory={tripUnderway(trip!)}
+            onTodos={() => setShowActions(true)} budget={<WhoPaysNextLine tripId={trip!.id} />} />
         )}
         {/* Safety tips, Japan's warning app — a quiet note for Larisa, Andy and Julie from Ken (Oct 13 2026); after
             the day's own news (Andy's "You leave tomorrow" and his flight came second when it sat above) */}
@@ -813,18 +804,6 @@ export default function TripOverview() {
 
         {/* Larisa's original tabs — the Guide's own words, for anyone who wants the source */}
         {trip && <SheetNotesCard tripId={trip.id} />}
-
-        {/* People on this trip — who's in, and sending someone their link */}
-        <button
-          onClick={() => navigate("/people")}
-          className="w-full min-h-[52px] mb-4 flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left"
-        >
-          <span>
-            <span className="block text-sm text-[#3a3128]">People on this trip</span>
-            <span className="block text-xs text-[#6b5d4a] mt-0.5">{isPlanner ? "Who's in, and letting someone in" : "Who's on this trip"}</span>
-          </span>
-          <span className="text-[#6b5d4a]" aria-hidden>›</span>
-        </button>
 
         {/* Activity feed — recent actions from the group */}
         {trip && <ActivityFeed tripId={trip.id} />}
@@ -1063,14 +1042,22 @@ interface OwnDaysView { first: string; last: string; cities?: Set<string> | null
 /** A square outside the person's days whose city is not theirs: the calendar's blank-cell colour, no edge colour */
 const PLAIN_SQUARE = "#f5f3f0";
 /** The phone's own date, as the calendar's squares count today */
+/** The trip is under way on Japan's date (the story so far is offered then; user-julie1, Oct 16: she found no way to it) */
+const tripUnderway = (trip: { startDate?: string | Date | null; endDate?: string | Date | null }) => {
+  if (!trip.startDate || !trip.endDate) return false;
+  const d = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Tokyo" });
+  return d >= String(trip.startDate).slice(0, 10) && d <= String(trip.endDate).slice(0, 10);
+};
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 function HomeViewToggle({
   days, finished, cities, selectedPerDay, backroadsDays, experiences,
   routeSegments, accommodations, decisions, ownDays, cityOfDay,
-  onDayClick, onCityClick,
+  onDayClick, onCityClick, links,
 }: {
   days: Day[];
+  /** Home's rows under the calendar (components/HomeLinks), told whether the weather and whole-trip pages apply */
+  links?: (show: { weather: boolean; wholeTrip: boolean }) => ReactNode;
   /** this person's own city on a date (lib/cityFor), when it is known */
   cityOfDay?: (date: string) => City | null;
   /** the person's own days when they differ from the trip's: the squares outside them are paler */
@@ -1090,7 +1077,6 @@ function HomeViewToggle({
   const [view, setView] = useState<"trip" | "details">(
     () => (localStorage.getItem("wander:home-view") as any) || "trip"
   );
-  const navigate = useNavigate();
 
   function toggleView(v: "trip" | "details") {
     setView(v);
@@ -1122,22 +1108,13 @@ function HomeViewToggle({
           with Backroads
         </p>
       )}
-      {/* The calendar's weather in full, a row a day (Ken, Dec 11 2026: "a single tap somewhere off of the overview that
-          gives detailed high and low temperatures"): while any of your own days is still ahead */}
-      {!finished && days.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= localToday() && (!ownDays || (k >= ownDays.first && k <= ownDays.last)); }) && (
-        <button onClick={() => navigate("/weather")} className="w-full min-h-[44px] -mt-1 mb-2 flex items-center justify-between px-3 rounded-xl bg-white border border-[#e0d8cc] text-left">
-          <span className="text-sm text-[#3a3128]">Weather, day by day<span className="block text-xs text-[#6b5d4a]">Highs, lows and rain where you sleep each night</span></span>
-          <span className="text-[#6b5d4a]" aria-hidden>›</span>
-        </button>
-      )}
-      {/* Every day, stay, booked meal, flight, train and date to keep in mind, on one page — what the sheet did better
-          (round 16) */}
-      {days.length > 0 && (
-        <button onClick={() => navigate("/whole-trip")} className="w-full min-h-[44px] -mt-1 mb-3 flex items-center justify-between px-3 rounded-xl bg-white border border-[#e0d8cc] text-left">
-          <span className="text-sm text-[#3a3128]">The whole trip on one page<span className="block text-xs text-[#6b5d4a]">Every day, place to sleep, booked meal, flight and train</span></span>
-          <span className="text-[#6b5d4a]" aria-hidden>›</span>
-        </button>
-      )}
+      {/* The calendar's weather in full (Ken, Dec 11 2026: "a single tap somewhere off of the overview that gives detailed
+          high and low temperatures"), so long as one of your own days is still ahead; every day, stay, booked meal, flight
+          and train on one page (round 16): both now rows of Home's one list (components/HomeLinks) */}
+      {links?.({
+        weather: !finished && days.some((d) => { const k = new Date(d.date).toISOString().slice(0, 10); return k >= localToday() && (!ownDays || (k >= ownDays.first && k <= ownDays.last)); }),
+        wholeTrip: days.length > 0,
+      })}
       {false && (
         <AtAGlanceView
           days={days}
