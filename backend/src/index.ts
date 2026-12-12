@@ -246,4 +246,6 @@ app.listen(PORT, async () => {
   import("./services/stormWatch.js").then((m) => m.startWatchWarmer()).catch(() => {});
   // Scout's evening question on the lock screen at 9 PM, for the phones that allowed it (eveningNudge.ts)
   import("./services/eveningNudge.js").then((m) => m.startEveningNudge()).catch(() => {});
+  // A to-do's reminder on the lock screen at the time it names (todoReminders.ts; Ken, Dec 11 2026)
+  import("./services/todoReminders.js").then((m) => m.startTodoReminders()).catch(() => {});
 });

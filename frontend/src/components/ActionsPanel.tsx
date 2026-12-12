@@ -26,6 +26,19 @@ interface PlanningAction {
   statusNotes?: string | null;
   sheetRowRef: string | null;
   createdBy?: string | null;
+  // A reminder on the lock screen (backend services/todoReminders.ts; Ken, Dec 11 2026)
+  remindAt?: string | null;
+  remindZone?: string | null;
+  remindedAt?: string | null;
+}
+
+// A reminder's time, on the clock it was set on — the to-do says "Japan time" while the phone is still in California
+const ZONE_WORDS: Record<string, string> = { "Asia/Tokyo": "Japan time", "Asia/Ho_Chi_Minh": "Vietnam time", "Asia/Phnom_Penh": "Cambodia time", "America/Los_Angeles": "California time" };
+function reminderWhen(at: string, zone: string): string {
+  const d = new Date(at);
+  const day = d.toLocaleDateString("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric" });
+  const time = d.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" });
+  return `${day} at ${time}${ZONE_WORDS[zone] ? ` ${ZONE_WORDS[zone]}` : ""}`;
 }
 
 interface Decision {
@@ -425,6 +438,12 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                           {a.dueDate && a.dueDate !== "TBD" && a.dueDate !== "null" && (
                             <span>{isPastDue(a.dueDate, todayStart) ? "was aiming for " : "by "}{dueWords(a.dueDate)}</span>
                           )}
+                          {a.remindAt && (() => {
+                            const who = whoFor(a);
+                            const phones = !who ? "everyone's phone" : who.some((n) => samePerson(n, me)) ? "your phone" : `${who.join(" & ")}'s phone`;
+                            const when = reminderWhen(a.remindAt, a.remindZone || "Asia/Tokyo");
+                            return <span>{a.remindedAt ? `Reminded ${when}` : `Reminder on ${phones} ${when}`}</span>;
+                          })()}
                           {!inGroup && <span className="text-xs text-[#6b5d4a]">{whoAdded(a)}</span>}
                           {takeOut(a)}
                         </div>
@@ -510,7 +529,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#faf8f5] overflow-y-auto"
+    <div data-actions-panel className="fixed inset-0 z-50 bg-[#faf8f5] overflow-y-auto"
          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 80px + var(--scout-dock, 0px))" }}>
       {/* Header */}
       <div className="sticky top-0 z-10 bg-[#faf8f5]/95 backdrop-blur-sm border-b border-[#e0d8cc] px-4 py-3 flex items-center justify-between"

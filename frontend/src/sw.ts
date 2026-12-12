@@ -226,7 +226,9 @@ self.addEventListener('notificationclick', (event: NotificationEvent) => {
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const win = wins[0] as WindowClient | undefined;
-    if (win) { await win.focus(); win.postMessage({ type: 'open-scout' }); return; }
+    // (Wander already open: Scout's answer opens Scout; any other notice opens its own screen — the 9 PM question its
+    // Notes, a to-do's reminder the to-dos. Dec 11 2026: every tap opened Scout when Wander was open behind it)
+    if (win) { await win.focus(); win.postMessage(url === '/?scout=open' ? { type: 'open-scout' } : { type: 'open-url', url }); return; }
     await self.clients.openWindow(url);
   })());
 });

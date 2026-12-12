@@ -2,6 +2,18 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 (Friday) — Batch 176: a to-do can remind you
+
+- **A to-do's reminder on the lock screen**: Ken, on the flight home: "please add the following and confirm whether
+  you can remind me at the right time." A to-do may carry a reminder time; at that time Wander sends one notice to the
+  phones of the people it's for, titled with the to-do, and a tap opens the to-dos with the whole note. The to-do shows
+  "Reminder on your phone Tue, Jan 5 at 7:00 PM Japan time". Scout's to-do list says when. Ken's three reminders for the flight home
+  are his to-dos on December. SPEC §11.3.
+- **A tapped notice opens its own screen when Wander is already open**: before, the 9 PM question and every other notice
+  opened Scout instead of Notes. Scout's panel, if up, steps down so the screen the notice opens shows. SPEC §11.3.
+- **The day's WanderMint waits while the to-dos are open**, as it waits for Scout: it had covered the to-do a tapped
+  reminder opened. It shows when they close.
+
 ## 2026-12-11 (Friday) — Batch 175: the weather page redrawn for planning
 
 - **Weather, day by day, at a glance**: Ken: "Planning tools are helped by a gestalt, not a long scrolling list." Three

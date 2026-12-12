@@ -4530,7 +4530,9 @@ export async function executeTool(
       const marks = new Map((await listMarks(input.tripId).catch(() => [])).map((m) => [m.key, m]));
       return { result: { todos: todos.map((t) => {
         const mark = t.sheetRowRef ? marks.get(todoKey(t)) : undefined;
-        return { id: t.id, action: t.action, for: forWhom(t), by: t.dueDate, done: t.status === "done" || !!mark, ...(mark ? { markedDoneInWander: `by ${mark.byName} on ${mark.at.slice(0, 10)} (Wander's record; her sheet may not say so)` } : {}), andyStatus: t.andyStatus, larisaStatus: t.larisaStatus, notes: t.notes, from: t.sheetRowRef ? "Larisa's Guide" : t.createdBy ? `added in Wander by ${t.createdBy}` : "added in Wander" };
+        // (a reminder on their phones — services/todoReminders.ts — said on the clock it was set on)
+        const reminder = t.remindAt ? `${t.remindedAt ? "Wander sent a reminder to their phones" : "Wander will send a reminder to their phones"} ${t.remindAt.toLocaleString("en-US", { timeZone: t.remindZone || "Asia/Tokyo", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} (${t.remindZone || "Asia/Tokyo"} time)` : undefined;
+        return { id: t.id, action: t.action, for: forWhom(t), by: t.dueDate, ...(reminder ? { reminder } : {}), done: t.status === "done" || !!mark, ...(mark ? { markedDoneInWander: `by ${mark.byName} on ${mark.at.slice(0, 10)} (Wander's record; her sheet may not say so)` } : {}), andyStatus: t.andyStatus, larisaStatus: t.larisaStatus, notes: t.notes, from: t.sheetRowRef ? "Larisa's Guide" : t.createdBy ? `added in Wander by ${t.createdBy}` : "added in Wander" };
       }) } };
     }
     case "add_todo": {

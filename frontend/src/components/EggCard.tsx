@@ -33,7 +33,9 @@ const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scou
 // (and while a card that asks for something stands in the same place, Face ID's or the welcome's: the mint covered "Set
 // up Face ID" for four seconds. Batch 156, the first ten minutes)
 // (and while the tour itself is up: Batch 162, the mint follows the tour's offer on a first visit)
-const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"]');
+// (and while the to-dos are open: a reminder tapped on the lock screen opens them, and the mint covered the to-do it
+// was about. Batch 176)
+const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"], [data-actions-panel]');
 const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
 export default function EggCard() {
