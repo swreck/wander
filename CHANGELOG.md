@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 — Batch 177: Home's lower half, one list
+
+- Home, under the calendar: the weather, whole-trip, to-dos, Maybes, story, People and WanderMints rows are one white card,
+  every row alike (icon, title, a line saying what it opens). Ken: "build built over time without a plan… I'd forgotten
+  there were to do items". Three layouts tried; a fresh judge picked this one.
+- The to-dos row says what is yours: "3 for you. First, Tue, Jan 5: …", or "Nothing for you right now". Counted by
+  frontend lib/todoSummary, now shared with the to-dos screen (ActionsPanel), so the two never disagree.
+- "Budget: nothing kept yet" is gone; the budget line shows once a payment is kept. Recent activity sits in the same card style.
+- SPEC §2 (Home), §11 (to-dos), §9.9 (Home's budget line). Tests: backend/tests/todo-summary.test.ts.
+
 ## 2026-12-11 (Friday) — Batch 176: a to-do can remind you
 
 - **A to-do's reminder on the lock screen**: Ken, on the flight home: "please add the following and confirm whether

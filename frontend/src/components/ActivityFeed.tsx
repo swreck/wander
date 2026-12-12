@@ -41,14 +41,6 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
   // (nothing left to show — only a tick and its Undo — no heading over nothing; re-audit 2)
   if (shown.length === 0) return null;
 
-  const typeIcon = (type: string) => {
-    switch (type) {
-      case "reaction": return "❤️";
-      case "note": return "💬";
-      default: return "＋";
-    }
-  };
-
   function timeAgo(dateStr: string): string {
     const ms = Date.now() - new Date(dateStr).getTime();
     const mins = Math.floor(ms / 60000);
@@ -68,7 +60,7 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
         onClick={() => setExpanded(!expanded)}
         className="w-full text-left min-h-[44px] flex items-end"
       >
-        <h3 className="text-xs font-medium uppercase tracking-wider text-[#6b5d4a] mb-2">
+        <h3 className="text-xs font-medium uppercase tracking-wider text-[#6b5d4a] mb-2 px-1">
           Recent activity
           {!expanded && shown.length > 4 && (
             <span className="ml-1 text-[#6b5d4a] normal-case tracking-normal">
@@ -77,18 +69,17 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
           )}
         </h3>
       </button>
-      <div className="space-y-1.5">
-        {visible.map(item => (
-          <div key={item.id} className="flex items-start gap-2 text-sm">
-            <span className="shrink-0 mt-0.5" style={{ fontSize: 11 }}>
-              {typeIcon(item.type)}
-            </span>
-            <div className="flex-1 min-w-0">
+      {/* (rows in the same card as Home's list above it; Dec 11 2026, the judge: "Next to the card it now looks like a
+          different app") */}
+      <div className="rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
+        {visible.map((item, k) => (
+          <div key={item.id} className={`flex items-start gap-3 px-3.5 py-2.5 text-sm ${k === visible.length - 1 ? "" : "border-b border-[#efe9df]"}`}>
+            <div className="flex-1 min-w-0 leading-snug">
               <span className="text-[#3a3128] font-medium">{item.userDisplayName}</span>
               {" "}
               <span className="text-[#6b5d4a]">{changeRest(item.userDisplayName, item.description)}</span>
             </div>
-            <span className="text-xs text-[#6b5d4a] shrink-0 mt-0.5">
+            <span className="text-xs text-[#8a7a62] shrink-0 mt-0.5">
               {timeAgo(item.createdAt)}
             </span>
           </div>

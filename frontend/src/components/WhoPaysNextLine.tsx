@@ -27,6 +27,8 @@ export default function WhoPaysNextLine({ tripId }: { tripId: string }) {
   }, [tripId]);
   // A trip whose payers are families: its own line; one whose families aren't in yet: nothing
   if (l?.notSetUp) return null;
+  // Nothing kept yet: no next action, so no line (Budget is in the bar; Ken, Dec 11 2026, Home's lower half redrawn)
+  if (l && !(l.family ? l.family.items.length : l.items.length)) return null;
   if (l?.family) return <FamilyLine f={l.family} onOpen={() => navigate("/money")} />;
   if (!l || l.parties.length !== 2) return null;
   // Only the next action: who pays next and the difference (Ken, Oct 16: "people do not want to be reminded how much
