@@ -6,8 +6,8 @@
  *
  * Drawn app-wide (Japan's surprises sat on one screen that was taken out, and nobody ever saw them): on whatever screen
  * Wander opens, one second after it shows, a card slides up just above the bottom bar. No heading. A photo of the place
- * and one or two sentences. It fades once there has been time to read it (8 seconds or more); a finger on it holds it; a tap anywhere else or a swipe down
- * closes it. "Later" brings it back once, on an open at least 15 minutes later. Never on the sign-in screens, and it
+ * and one or two sentences. It fades once there has been time to read it (8 seconds or more); a finger on it holds it; the ✕ in its corner, a tap
+ * anywhere else or a swipe down closes it. "Later" brings it back once, on an open at least 15 minutes later. Never on the sign-in screens, and it
  * waits while Scout's panel is up. Every step is told to the server for Ken (lib/eggs).
  * "More?" (Ken, Dec 5 2026: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
  * continuing info on the subject)"): the better of the two pages the story was checked on, opened outside Wander (on an
@@ -205,7 +205,14 @@ export default function EggCard() {
         {photo?.src
           ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />
           : card.egg.cityId ? <span aria-hidden className="shrink-0 w-[76px] h-[96px] rounded-xl bg-[#d5d9f7]" /> : null}
-        <div className="min-w-0 flex flex-col">
+        {/* The ✕ (Ken, Dec 12 2026: "The wandermints need a clear way to be dismissed immediately. The classic is an X.
+            If it's there, I didn't see it." It wasn't: a tap elsewhere and a swipe down closed it, and neither shows.)
+            A 44-point target in the corner; the glyph is small so the story stays the card's subject. */}
+        <button type="button" onClick={() => close("closed")} aria-label="Close" data-egg-close
+          className="absolute top-0 right-0 w-11 h-11 flex items-center justify-center rounded-tr-2xl text-[#3d4278] active:bg-[#d5d9f7]">
+          <svg aria-hidden width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M2 2l10 10M12 2L2 12" /></svg>
+        </button>
+        <div className="min-w-0 flex flex-col pr-8">
           <p className="text-[16px] leading-[1.35] text-[#262a52]" data-egg-stopped={stopped || undefined}>{stopped ? "Stopped. To get them back, turn on “A WanderMint each day” in Settings." : card.egg.text}</p>
           {stopped && <div className="mt-auto pt-1.5 text-[13px] text-[#4a4f86]">
             <button onClick={undo} data-egg-undo className="min-h-[32px] font-medium text-[#3d4278] underline-offset-2 hover:underline">Undo</button>
