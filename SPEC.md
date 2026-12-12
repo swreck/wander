@@ -4627,7 +4627,7 @@ and recorded nothing: nobody saw one.
   before it went in, both kept beside it. "Then": history and oddities. "Now": where people go now, with proof a
   reader could check (a Michelin listing, a world record, a famous visit, a chart). Never "here", "tonight", "you'll
   love", never about itself, never a bar or drinks among the "now" stories. Pools: Vietnam before you go (24), Hanoi
-  (41 since Batch 163: 22 "then", 19 "now"), Ho Chi Minh City (7), Hanoi early (9), Hué (13 since Dec 5, 19 since Batch 170: 10 "then", 9 "now") and Hoi An (13 since Dec 5, 18 since Batch 180: 10 "then", 8 "now"); Siem Reap (13) and Shiga
+  (41 since Batch 163: 22 "then", 19 "now"), Ho Chi Minh City (7), Hanoi early (9), Hué (13 since Dec 5, 19 since Batch 170: 10 "then", 9 "now") and Hoi An (13 since Dec 5, 18 since Batch 180: 10 "then", 8 "now"); Siem Reap (13 since Dec 6, 28 since Batch 182: 15 "then", 13 "now") and Shiga
   Kogen (12) since Dec 6; Tokyo by Dec 31.
 - **Who gets which** (services/eggs.ts, pure): from the trip's whole list of people, joined or not, so a person joining
   changes nobody's stories. A day's pool is the person's own city that day (§22.7); before their first day, the
@@ -4654,9 +4654,9 @@ and recorded nothing: nobody saw one.
   not one handed out that day while another is left. A dated story goes to one of the others and to Ken as well. With
   Hanoi's 41 stories no two of the others get the same Hanoi story on any day (40 person-days, 40 stories, on
   production's people and places). With Hué's 19 (Batch 170), the same holds in Hué: its 18 person-days on Dec 26 and
-  27 get 18 different stories. With Hoi An's 18 (Batch 180), the same holds on Dec 28 and 29. A city needs as many of each kind as its people will ask for, since a person's kind is
+  27 get 18 different stories. With Hoi An's 18 (Batch 180), the same holds on Dec 28 and 29, and with Siem Reap's 28 (Batch 182) on Dec 30, 31 and Jan 1 (27 person-days, 27 different stories). A city needs as many of each kind as its people will ask for, since a person's kind is
   tried before an unshown story of the other kind (Hué's 18th was a "now" for that reason). The other pools still
-  share until their stories are written: Siem Reap, the country's, then Tokyo.
+  share until their stories are written: the country's, then Tokyo.
 - **Trying them early** (Ken, Dec 5: "please start Hanoi based Easter eggs for me now … not copies of what I will get
   but still fun, interesting"): a person whose lane is "preview" (Ken) gets nine extra Hanoi stories, one a day from
   Dec 5 until their own first day, never one of the Hanoi pool's. They're laid over the table after it is made, so
