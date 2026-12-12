@@ -4595,7 +4595,7 @@ and recorded nothing: nobody saw one.
   its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades once there has been time
   to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds (Batch 165: it had been 8 seconds whatever
   its length; the line about where mints are kept counts as nine words). A mint that belongs to no city has no picture
-  box, where an empty one had stood. A finger resting on it holds it; a tap anywhere else (which still does its job) or a swipe down closes it.
+  box, where an empty one had stood. A finger resting on it holds it; the ✕ in its top right corner (Batch 183, Dec 12 2026: Ken, "The wandermints need a clear way to be dismissed immediately. The classic is an X"), a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. A mint cut short comes back: if Wander is left before the card fades or is
   closed, its seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
   showing, recorded as shown once (Batch 163: it had been gone for the day, and could be recorded as faded behind

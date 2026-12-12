@@ -10,6 +10,13 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   where it is. No code changed: the plan file and its exam (sheet-rows-check S9d, S9d2) only. Production read-only
   look as Ken at 402, 393 and 440 points: all pass.
 
+## 2026-12-12 — Batch 183: a ✕ on the WanderMint
+
+- The WanderMint card has a ✕ in its top right corner (a 44-point target, named "Close"); one tap puts it away at once,
+  recorded "closed". Ken: "The wandermints need a clear way to be dismissed immediately. The classic is an X." A tap
+  elsewhere, a swipe down and the fade still work. On the stopped word, the ✕ puts the word away and leaves them
+  stopped. The words keep clear of it. SPEC §26.
+
 ## 2026-12-12 — Batch 182: Siem Reap's WanderMints, each person their own
 
 - Fifteen new Siem Reap WanderMints (13 → 28: 15 "then", 13 "now"), each fact on two pages opened Dec 12. Then:
