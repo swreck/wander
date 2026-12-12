@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-11 — Batch 179: banknotes add up
+
+- Convert: each tap on a banknote adds one more of it to the amount (was: a tap replaced the amount with that note).
+  Ken: "tapping on one of the bills multiple times should add additional such bills to the total". Each note in the
+  amount wears a small dark count on its corner; ⌫ puts back the last note tapped (was: took a digit off); a key, ✕ or
+  another country starts afresh. Cambodia's four-a-row notes start 4 pt nearer their stripe so the count clears
+  "50,000" on a 375 pt phone. SPEC §Convert ("Its own number pad", "Banknotes"). Scout already converts any amount
+  asked in words ("three 100,000 notes"), so no new Scout tool.
+
 ## 2026-12-11 — Batch 178: "average", not "usual"
 
 - Weather, day by day: a day no forecast reaches reads "average" (was "usual"), across the sky and rain columns; the

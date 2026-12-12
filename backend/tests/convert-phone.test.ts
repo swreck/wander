@@ -275,6 +275,46 @@ describe("banknotes and a split", () => {
     });
   });
 
+  // (Ken, Dec 11 2026: "tapping on one of the bills multiple times should add additional such bills to the total")
+  it("a note tapped again adds another; different notes add up; each note knows how many it holds", () => {
+    const tap = (p: any, notes: number[]) => notes.reduce((q, n) => C.padNote(q, n), p);
+    const three = tap(C.padStart(), [100_000, 100_000, 100_000]);
+    expect(three).toMatchObject({ typing: "local", from: "local", text: "300000", fresh: true });
+    expect(C.padNoteCount(three, 100_000)).toBe(3);
+    const mixed = tap(C.padStart(), [500_000, 20_000, 20_000]);
+    expect(mixed.text).toBe("540000");
+    expect([C.padNoteCount(mixed, 500_000), C.padNoteCount(mixed, 20_000), C.padNoteCount(mixed, 10_000)]).toEqual([1, 2, 0]);
+  });
+
+  it("a note after an amount typed on the keys, or in dollars, starts a new amount with that note", () => {
+    const keys = (p: any, list: string[]) => list.reduce((q, k) => C.padKey(q, k as any, "VND"), p);
+    expect(C.padNote(keys(C.padStart(), ["1", "2", "5", "000"]), 50_000).text).toBe("50000");
+    const dollars = keys(C.padTap(C.padStart(), "usd"), ["2", "0"]);
+    expect(C.padNote(dollars, 50_000)).toMatchObject({ typing: "local", from: "local", text: "50000" });
+  });
+
+  it("a key after notes starts afresh and the counts go; ⌫ puts the last note back; ✕ clears them", () => {
+    const pile = [500_000, 50_000].reduce((q: any, n) => C.padNote(q, n), C.padStart());
+    const typed = C.padKey(pile, "7", "VND");
+    expect(typed.text).toBe("7");
+    expect(C.padNoteCount(typed, 500_000)).toBe(0);
+    const back = C.padKey(pile, "back", "VND");
+    expect(back.text).toBe("500000");
+    expect(C.padNoteCount(back, 50_000)).toBe(0);
+    expect(C.padNoteCount(back, 500_000)).toBe(1);
+    expect(C.padKey(back, "back", "VND")).toEqual(C.padStart("local"));
+    expect(C.padNoteCount(C.padClear(pile), 500_000)).toBe(0);
+    // a look at the dollars and back keeps the pile, and the next note adds to it
+    const round = C.padTap(C.padTap(pile, "usd"), "local");
+    expect(C.padNote(round, 10_000).text).toBe("560000");
+    // ⌫ while on the dollars row clears, as it always has, and the counts go with it
+    const onUsd = C.padKey(C.padTap(pile, "usd"), "back", "VND");
+    expect(onUsd.text).toBe("");
+    expect(C.padNoteCount(onUsd, 500_000)).toBe(0);
+    // another country: the pile is gone
+    expect(C.padNewMoney(pile)).toEqual(C.padStart("local"));
+  });
+
   it("each person's share: whole dong, riel and yen; cents for dollars", () => {
     expect(C.eachShare(1_250_000, 4, "VND")).toBe(312_500);
     expect(C.eachShare(1_000_000, 3, "VND")).toBe(333_333);

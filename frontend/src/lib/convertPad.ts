@@ -84,8 +84,11 @@ export type PadRow = "local" | "usd";
 /**
  * typing: the row the pad types in. from: the row the amount was typed in (the other shows it converted; on Budget, the
  * money paid). fresh: the next key starts a new amount, after a tap on the other row, a banknote, or opening again.
+ * notes: the banknotes tapped, in the order tapped, when the amount is made of them (Convert; Ken, Dec 11 2026: "tapping
+ * on one of the bills multiple times should add additional such bills to the total"). Any key on the pad starts afresh
+ * and drops them, ⌫ aside.
  */
-export type Pad = { typing: PadRow; from: PadRow; text: string; fresh: boolean };
+export type Pad = { typing: PadRow; from: PadRow; text: string; fresh: boolean; notes?: number[] };
 
 /** Nothing typed, the pad typing in `row` */
 export const padStart = (row: PadRow = "local"): Pad => ({ typing: row, from: row, text: "", fresh: false });
@@ -94,6 +97,8 @@ const rowMoney = (row: PadRow, local: Foreign): Currency => (row === "local" ? l
 
 /** One key on the pad. The first key after a fresh start replaces the amount, never adds to it, and its row becomes the one typed in. */
 export function padKey(p: Pad, key: PadKey, local: Foreign): Pad {
+  // (⌫ on an amount made of banknotes, in their row, puts the last one tapped back: 500,000 and 50,000, ⌫, is 500,000)
+  if (key === "back" && p.notes?.length && p.from === "local" && p.typing === "local") return padNotes(p.notes.slice(0, -1));
   const cur = rowMoney(p.typing, local);
   // (⌫ on an amount standing in its own row takes back one digit, even when a digit would start afresh: a kept entry,
   // a banknote, the keys opened again. On the other row the amount is only the converted one, so ⌫ there clears.)
@@ -116,6 +121,26 @@ export function padTap(p: Pad, row: PadRow): Pad {
  *  90,000, went to "What for", came back and typed 120,000: it read 90,000,120,000). ⌫ still takes back one digit. */
 export function padFold(p: Pad): Pad {
   return p.text === "" ? p : { ...p, typing: p.from, fresh: true };
+}
+
+/** The pad holding just these banknotes, in the country's row; none at all is nothing typed */
+function padNotes(notes: number[]): Pad {
+  if (notes.length === 0) return padStart("local");
+  return { typing: "local", from: "local", text: String(notes.reduce((a, b) => a + b, 0)), fresh: true, notes };
+}
+
+/**
+ * A banknote tapped (Convert): it joins the notes already making the amount, so three taps on the 100,000 is 300,000 and
+ * a 500,000 with two 20,000s is 540,000. An amount typed on the keys, or in dollars, is replaced by the note: a pile
+ * starts with its first note. A tap on the dollars row and back keeps the pile.
+ */
+export function padNote(p: Pad, note: number): Pad {
+  return padNotes(p.notes?.length && p.from === "local" ? [...p.notes, note] : [note]);
+}
+
+/** How many of this note make the amount (the count on the note's button) */
+export function padNoteCount(p: Pad, note: number): number {
+  return p.from === "local" ? (p.notes ?? []).filter((n) => n === note).length : 0;
 }
 
 /** The ✕: nothing typed, in the row being typed in */

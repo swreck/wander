@@ -4147,9 +4147,14 @@ most innovative design for doing conversion and expenses should use the same inp
   in, and the row not typed in reads zero ("$0.00" when it is the dollars row).
 - **Its own number pad**, so the phone's keyboard never opens: soft keys with no outlines, as an iPhone's own keypad.
   Beside 0 sits the key that money needs: 000 for dong and riel, 00 for yen, a decimal point for dollars. ⌫ takes back
-  a digit; ✕ on the amount clears it. After a banknote's tap, ⌫ takes one digit off the note; after a tap on the other
+  a digit; ✕ on the amount clears it. After banknotes, ⌫ puts back the last note tapped; after a tap on the other
   row, where the amount is only the converted one, ⌫ empties it.
-- **Banknotes**: the country's notes, each with its dollars under it. A tap puts that note in. Vietnam's six, Japan's
+- **Banknotes**: the country's notes, each with its dollars under it. A tap puts that note in, and each further tap adds
+  one more to the notes already there: three taps on the 100,000 is 300,000, a 500,000 and two 20,000s is 540,000. Ken
+  (Dec 11 2026): "tapping on one of the bills multiple times should add additional such bills to the total". A note
+  in the amount wears how many as a small dark disc on its top right corner, the size of the iPhone's own count on a
+  tab. An amount typed on the keys or in dollars is replaced by the first note tapped; a key after notes starts a new
+  amount and the counts go; ✕ empties it, and so does changing country. Vietnam's six, Japan's
   three, and Cambodia's seven from 500 to 50,000 riel (the 500 and 2,000 are what change comes back in).
   Every note's button wears the note's own colour: a soft fill of it, with a stripe down the left edge in the note's
   ink. Ken (Nov 24 2026): "color where appropriate to match the currency of the country"; (Nov 25): "recheck monetary
