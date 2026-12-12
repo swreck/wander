@@ -1257,10 +1257,17 @@ model PlanningAction {
   sheetRowRef  String?  @map("sheet_row_ref")
   // Who added it in Wander (display name); only they can take it out. Null for her Guide's and older ones.
   createdBy    String?  @map("created_by")
+  // A reminder on the lock screen of each phone that allowed Wander's notices, for the people it's for (Ken, Dec 11 2026:
+  // a flight home's check-in and bag drop, "remind me at the right time"). The zone is the clock it was set on ("Asia/Tokyo"),
+  // so the to-do says "7:00 PM Japan time" wherever the phone is. remindedAt: when Wander sent it (once).
+  remindAt     DateTime? @map("remind_at")
+  remindZone   String?   @map("remind_zone")
+  remindedAt   DateTime? @map("reminded_at")
   createdAt    DateTime @default(now()) @map("created_at")
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
+  @@index([remindAt])
   @@map("planning_actions")
 }
 

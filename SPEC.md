@@ -3242,6 +3242,20 @@ done in her Guide can't be un-done here. Scout is told which are done and never 
 Anyone can add one ("+ Add"). Each says who added it; only they can take it out ("Take out", then "Take this out?").
 History records to-dos added, ticked, marked not done and taken out. Scout uses the same rules.
 
+**A reminder (Dec 11 2026).** Ken, on the flight home: "please add the following and confirm whether you can remind
+me at the right time." A to-do may carry a reminder time and the clock it was set on. At that time Wander sends one notice
+to each phone that allowed Wander's notices, for the people the to-do is for (everyone's: each member, never the reviewer
+account). The notice's title is the to-do; its line is the note's first sentence, unless that holds a seat or a booking
+code ("Open Wander for the details."). Tapping it opens the to-dos, with the whole note. The to-do says "Reminder on your
+phone Tue, Jan 5 at 7:00 PM Japan time", then "Reminded …" once sent. Sent once, never again; a to-do ticked off first is
+never sent; one more than six hours late (Wander down) is dropped. The person asked for it, so the at-home rule for the
+trip's other notices doesn't hold it back. Scout's to-do list says when each reminder is and whether it went. Reminders
+are set by Wander's team for now (Ken's three for the flight home); neither the screen nor Scout sets one yet.
+
+**A notice tapped while Wander is open behind it (Dec 11 2026)** opens its own screen: Scout's answer opens Scout, the
+9 PM question its Notes, a reminder the to-dos; Scout's panel, if up, steps down first. Before, every one opened Scout.
+The day's WanderMint waits while the to-dos are open, as it waits for Scout.
+
 ### 11.4 How deadlines are said
 
 In the trip's time zone, with "your time" on a phone elsewhere: "Today is the last day", "Any day through Wed, Oct 14, by

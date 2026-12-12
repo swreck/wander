@@ -286,6 +286,23 @@ function SessionExpiredHandler() {
   return null;
 }
 
+/** A notice tapped while Wander is open behind it: go where the notice says (sw.ts notificationclick) */
+function NoticeTapHandler() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const handler = (e: MessageEvent) => {
+      const url = e.data?.type === "open-url" ? String(e.data.url || "") : "";
+      // (Scout's panel, if up, steps down first: the screen the notice opens is what the person came for — Batch 176's
+      // walk found the to-dos opened under Scout)
+      if (url.startsWith("/")) { window.dispatchEvent(new Event("wander-close-chat")); navigate(url); }
+    };
+    navigator.serviceWorker.addEventListener("message", handler);
+    return () => navigator.serviceWorker.removeEventListener("message", handler);
+  }, [navigate]);
+  return null;
+}
+
 function SyncNotifier() {
   const { showToast } = useToast();
 
@@ -382,6 +399,7 @@ export default function App() {
               <CaptureFAB />
               <ShortcutHelp />
               <SessionExpiredHandler />
+              <NoticeTapHandler />
               <SyncNotifier />
               <SyncIndicator />
               <SavedCopyNotice />

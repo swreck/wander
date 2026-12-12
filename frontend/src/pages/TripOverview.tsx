@@ -140,6 +140,12 @@ export default function TripOverview() {
     }
     return () => { window.removeEventListener("wander-open-actions", handler); window.removeEventListener("wander-close-actions", close); };
   }, []);
+  // A to-do's reminder, tapped on the lock screen, opens the to-dos (backend services/todoReminders.ts)
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("actions") !== "open") return;
+    setShowActions(true);
+    navigate(".", { replace: true, state: null });
+  }, [location.search]);
 
   // Tell the tab bar when Actions is open, so Actions (not Home) is highlighted
   useEffect(() => {
