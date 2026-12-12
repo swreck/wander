@@ -2489,8 +2489,9 @@ should be simply what is happening that day in brief form."
   lists each of its days ("Sat, Jan 2 Train to Nagano ›"), each opening its day.
 - **The numbers are the calendar square's** (§6.8, through the same choice, `squareNumber`): the forecast where you
   sleep that night, drawn as the square's sky; past the forecast's reach the town's average high and low for the
-  month, marked "usual" in the rain column, its bar drawn pale. Under the lines, only when "usual" shows: "Pale bars
-  marked “usual”: no forecast reaches those days yet, so they show the town’s average high and low for the month. The
+  month, marked "average" across the sky and rain columns, its bar drawn pale (Batch 178; Ken, Dec 11 2026, on
+  "usual": "just a funny word choice", then "Yes on 'average' please"). Under the lines, only when "average" shows: "Pale bars
+  marked “average”: no forecast reaches those days yet, so they show the town’s average high and low for the month. The
   forecast takes its place about two weeks before the day." A screen reader hears each line whole: "Fri, Dec 18, Ho
   Chi Minh City: partly cloudy, 33% chance of rain, high 93°F, low 78°F. …", the chance of rain said once.
 - **The average lows** (`frontend/src/lib/usualHighs.ts`, `usualLow`), December and January, °F, from the same three
