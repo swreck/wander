@@ -65,6 +65,35 @@ export type RowWeather =
   | { kind: "usual"; hi: number; lo: number | null }
   | null;
 
+/**
+ * The page as a planner reads it (Ken, Dec 11 2026, on the first version, a card a day: "Planning tools are helped by a
+ * gestalt, not a long scrolling list"). Days run in stays, a stay being the nights in one town in a row; a day with no
+ * weather of its own (in the air from home: `away`) is a stay of its own, "Travelling". Inside a stay, days in a row that show
+ * the very same monthly average are one line ("Jan 2–6"): five equal lines would look like five forecasts that do not
+ * exist (the judge of Batch 175's three designs). Each line keeps its days, so a tap still opens each day.
+ */
+/** `away`: a day lived away from its town (in the air from home), which has no weather of its own. A day whose
+ *  forecast has not answered yet also has no numbers for a moment, and stays in its town. */
+export type WeatherDay<C> = { date: string; city: C | null; w: RowWeather; note: string; guided: boolean; away: boolean };
+export type WeatherLine<C> = { days: WeatherDay<C>[]; w: RowWeather };
+export type WeatherStay<C> = { key: string; city: C | null; travelling: boolean; lines: WeatherLine<C>[]; first: string; last: string };
+
+export function weatherStays<C extends { id: string }>(days: WeatherDay<C>[]): WeatherStay<C>[] {
+  const stays: WeatherStay<C>[] = [];
+  for (const d of days) {
+    const travelling = d.away || !d.city;
+    const key = travelling ? "travelling" : d.city?.id || "?";
+    let s = stays[stays.length - 1];
+    if (!s || s.key !== key) { s = { key, city: travelling ? null : d.city, travelling, lines: [], first: d.date, last: d.date }; stays.push(s); }
+    s.last = d.date;
+    const line = s.lines[s.lines.length - 1];
+    const same = line && line.w?.kind === "usual" && d.w?.kind === "usual" && line.w.hi === d.w.hi && line.w.lo === d.w.lo;
+    if (same) line.days.push(d);
+    else s.lines.push({ days: [d], w: d.w });
+  }
+  return stays;
+}
+
 /** The calendar square's own choice (lib/usualHighs squareNumber), with the low beside its high */
 export function rowWeather(a: { date: string; today: string; forecast?: DayForecast; settled: boolean; town?: string | null }): RowWeather {
   const n = squareNumber(a);
