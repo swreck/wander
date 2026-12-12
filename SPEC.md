@@ -1498,7 +1498,8 @@ The old Plan screen's address now opens Maybes.
 
 Home is the trip at a glance, with today first. From the top:
 
-- **The header** is one row: the trip's name with ▾ and its dates, then "? History ⚙ <your name>" (Sep 30). The ▾
+- **The header** is one row: the trip's name with ▾ and its dates, then "🔍 ? History ⚙ <your name>" (Sep 30; the
+  magnifying glass, search the trip, Dec 12 2026, §2.5). The ▾
   lists only trips you're on that were read from her Guide, each with its dates and when the Guide was read.
 - **Wander ideas** (Ken and Andy only): a small amber chip with a sparkle that opens Ideas for Wander, with a dot when
   something there is new (§12).
@@ -1821,6 +1822,39 @@ of the lines.
 - **After your own last day** Next reads "Welcome home. Here's your last day." and shows that day (§22.3).
 
 A screen opened from Next says "‹ What's next".
+
+### 2.5 Search the trip (Batch 184, Dec 12 2026)
+
+Ken (Dec 12 2026): "How hard would it be to add a universal search? … I realized I just wanted to search for upstairs
+and I couldn't do it". Then, on the plan: "analogous to what a modern Google search does, or it attempts to provide a
+response or context or even an answer instantly with a link to more. that seems a nice value added approach. Please
+continue".
+
+- **Where.** A magnifying glass first in Home's header row ("Search the trip", 44 points). One tap opens a full screen
+  with the box ready to type in; the iPhone's keyboard comes up in the same tap. "Done", the phone's Back, or a tapped
+  result closes it. Back on Home, the glass shows the last words again, chosen, so typing replaces them (this visit only).
+- **What it reads.** What the phone already holds: every day's lines (bookings, hotels, flights, trains, tours, her day
+  plans), deadlines still to come, Maybes not taken off, and the notes this person may read. It searches on the phone,
+  so it answers at once, with no signal, and calls no model. Before anything is typed one line says what it searches.
+- **How words match.** Every typed word must appear; case and accents don't matter ("hoan kiem" finds "Hoàn Kiếm").
+  A line's name counts most, then its place, who it's for, its time words, its details and its day's words. A word's
+  start counts more than its middle. Equals come in trip order, days still to come first.
+- **The answer.** When one line stands clear of the rest, it comes first as a card: its day in full and its time ("SATURDAY,
+  DECEMBER 19 · 8:45 PM"), the line, its place, "For Ken & Larisa" when it isn't everyone's, and "Open Sat, Dec 19 ›".
+  A time on another clock than its day's says so ("9:10 AM Korea time"), as the day screen does. A deadline answers as
+  "Deadline · <day> · <time>" with "Open the to-dos ›".
+- **The rest.** Below, "Also on the trip": each hit with its day and time (or "Deadline", "Maybe" and its city, "Note"
+  and its writer) and the words marked. A long detail or note shows only the stretch around the words.
+- **Where a tap goes.** A line: its day, scrolled to it and ringed (§3, "#item-"), shown even when it is someone else's.
+  A deadline: the to-do list. A Maybe: Maybes for its city. A note: Notes, every writer's, with the same words in its
+  Find box.
+- **Nothing found.** "Nothing on the trip says “<words>”." and "Ask Scout instead", which opens Scout with the words in
+  its box, not sent.
+- **Not shown.** A deadline already passed (Ken, Oct 14: "if it is done or out of date, you don't show it"); a line on a
+  date that isn't one of the trip's days; Maybes taken off.
+- Notes' own Find box reads words the same way now: each word, accents aside, each one marked (§9).
+- Chat parity: Scout already answers the same questions from the same lines ("When is Upstairs?"); search adds no new
+  action, so no new Scout tool.
 
 ---
 

@@ -9,6 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { scoreOf, Marked as MarkedWords } from "../components/TripSearch";
 import { api } from "../lib/api";
 import { takeHeldWords } from "../lib/keyboardHold";
 import type { Trip } from "../lib/types";
@@ -93,7 +94,8 @@ export default function NotesPage() {
   const voiceLiveRef = useRef(false);
 
   // The list
-  const [query, setQuery] = useState("");
+  // (opened from Home's search: the notes holding the same words, from everyone — "?q=", components/TripSearch)
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get("q") || "");
   const [busy, setBusy] = useState<string | null>(null);
   // (start: the words the change began from — the tidied ones when the note shows those; Oct 10 audit: "Change" opened
   // the untidied, lower-case words instead of the ones being read)
@@ -110,7 +112,7 @@ export default function NotesPage() {
   // (with notes kept from Scout: "Export mine" first asks whether to include them — Ken, Oct 13, a journal's source)
   const [exportChoice, setExportChoice] = useState(false);
   // whose notes, and in what order — Ken, Oct 2: "only me, all, only others; by entry date, by trip date"
-  const [view, setView] = useState<NotesView>(() => readView());
+  const [view, setView] = useState<NotesView>(() => (new URLSearchParams(location.search).get("q") ? { ...readView(), whose: "all" } : readView()));
   const changeView = (v: Partial<NotesView>) => setView((old) => { const next = { ...old, ...v }; keepView(next); return next; });
   // Ken's samples (S2c): held in memory by lib/samples, drawn after the real notes
   const [samples, setSamples] = useState<Sample[]>([]);
@@ -587,12 +589,13 @@ export default function NotesPage() {
   }
 
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     // (Mine and Others' are people's own words; Scout is what Scout kept at someone's asking)
     const fromScout = (n: TripNote) => n.source === "scout-answer";
     const whose = notes.filter((n) => view.whose === "all" || (view.whose === "scout" ? fromScout(n) : !fromScout(n) && (view.whose === "mine" ? n.mine : !n.mine)));
     // (and who wrote it — "Julie" found none of Julie's notes; fresh re-check, Oct 17)
-    return q ? whose.filter((n) => [n.text, n.original, n.tidied || "", n.mine ? "" : n.authorName || ""].some((t) => t.toLowerCase().includes(q))) : whose;
+    // (each word, accents aside, as Home's search reads them: "hoan kiem" finds "Hoàn Kiếm"; Batch 184)
+    return q ? whose.filter((n) => scoreOf(q, [n.text, n.original, n.tidied || "", n.mine ? "" : n.authorName || ""].map((text) => ({ text, weight: 1 }))) > 0) : whose;
   }, [notes, query, view.whose]);
   // Newest first: one list, the newest note on top. Trip order: Japan overall first, then each place in the order the
   // trip reaches it, and within a place the notes in the order they were written — the trip read as it happened.
@@ -1038,8 +1041,7 @@ export default function NotesPage() {
 }
 
 /** The words, with what was searched for marked */
+// (each typed word marked, accents aside — the same as Home's search; Batch 184)
 function Marked({ text, q }: { text: string; q: string }) {
-  if (!q) return <>{text}</>;
-  const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
-  return <>{parts.map((p, i) => (i % 2 ? <mark key={i} className="bg-[#f6e7bf] text-inherit rounded px-0.5">{p}</mark> : p))}</>;
+  return <MarkedWords text={text} q={q} />;
 }
