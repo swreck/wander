@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, phoneOnClock, flightRoute, flightService, landsSameDay,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords,
+  airportWords, connectingFlight,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -3684,6 +3684,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const differ = tabsDiffer(i);
   // A landing says where its flight stands by the clock; that line replaces the booking's "Takes off from …"
   const flightNow = all ? landingStatus(i, all, tripZone) : null;
+  // The same people's next flight out of where this one lands (Ken, Dec 12 2026: the arrival form asks for it)
+  const connection = all ? connectingFlight(i, all) : null;
   // (a tentative stay's row says the word in its title, so the plan's own "Tentative" line under it is not said twice)
   const tentRow = tentativeRow(i, stays);
   const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
@@ -3795,6 +3797,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {inJapan && <span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
             {/* (where a flight stands right now is a "when" — in sight: "Should be in the air now… due to land at 2:50 PM") */}
             {flightNow && <span className="block text-sm text-[#514636] mt-0.5">{flightNow}</span>}
+            {connection && <span className="block text-sm text-[#514636] mt-0.5">{connection.words}</span>}
             {/* (a flight's confirmation is what the counter asks for — in sight, like a train's car and seats) */}
             {i.kind === "flight" && i.confirmation && <span className="block text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]">Confirmation {confirmationWords(i.confirmation)}</span>}
             {/* (a day the tour leads says "With Backroads" once, atop the day: not again under each of its lines; the opened card keeps it) */}
@@ -3940,6 +3943,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 {theirs && shown.length > 2 && <button onClick={() => setShowTheirs(false)} className="min-h-[44px] text-sm text-[#514636]">Hide their notes ‹</button>}
               </>)}
           {flightNow && <p className="text-sm text-[#514636] mt-1">{flightNow}</p>}
+          {connection && <Link to={`/day/${ymd(connection.item.date)}#item-${connection.item.id}`} className="flex items-center min-h-[44px] text-sm text-[#514636]">{connection.words}{" "}›</Link>}
           {(() => { const inJapan = departureInTripZone(i, tripZone); return inJapan ? <p className="text-sm text-[#514636] mt-1">{inJapan}</p> : null; })()}
           {why && (showWhy
             ? <GuideText text={why} className="text-sm text-[#6b5d4a] mt-1" />

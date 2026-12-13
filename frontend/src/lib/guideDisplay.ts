@@ -1874,3 +1874,34 @@ export function openQuestionsOn(items: GuideItem[], date: string, me: string | n
   const mine = distinctWords(items.filter((x) => ymd(x.date) === date && x.kind !== "stop" && isFor(x, me)).map((x) => `${x.title} ${x.detail || ""}`).join(" "));
   return [...new Set(stops.flatMap((s) => openQuestionsIn(`${s.title}\n${s.detail || ""}`)).filter((q) => distinctWords(q).some((w) => mine.includes(w))))];
 }
+
+/** A flight's two ends from a plan title, "DL 7861 · San Francisco (SFO) → Seoul Incheon (ICN)": the airport code
+ *  when the name carries one, else the name */
+function flightEnds(title: string): { from: string; to: string } | null {
+  const m = title.match(/·\s*(.+?)\s*→\s*(.+)$/);
+  if (!m) return null;
+  const end = (s: string) => (s.match(/\(([A-Z]{3})\)/)?.[1] ?? s.trim().toLowerCase());
+  return { from: end(m[1]), to: end(m[2]) };
+}
+
+/** The same people's next flight out of the airport this one lands at, leaving within a day of the landing (Ken, Dec 12
+ *  2026, on Dec 14's SFO → Seoul card: "this does not show me the flight number of the continuing flight? Ironically, I
+ *  need that for my pre-arrival submission to Vietnam." It was on Dec 15's page only). Null when there is none. */
+export function connectingFlight(i: GuideItem, all: GuideItem[]): { item: GuideItem; words: string } | null {
+  if (i.kind !== "flight" || isLanding(i) || !i.date) return null;
+  const ends = flightEnds(i.title);
+  const landed = ends && scheduledLandingAt(i.detail, i.date.slice(0, 4), ymd(i.date));
+  if (!ends || !landed) return null;
+  const DAY = 24 * 3600 * 1000;
+  const next = all
+    .filter((o) => o !== i && o.kind === "flight" && !isLanding(o) && o.date && o.time && o.timeZone && (o.forWhom || "") === (i.forWhom || ""))
+    .map((o) => ({ o, ends: flightEnds(o.title), at: zonedMoment(ymd(o.date), Number(o.time!.slice(0, 2)) * 60 + Number(o.time!.slice(3, 5)), o.timeZone!) }))
+    .filter((x) => x.ends && x.ends.from === ends.to && x.at > landed.at && x.at.getTime() - landed.at.getTime() <= DAY)
+    .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  if (!next) return null;
+  const head = next.o.title.split("·")[0].trim();
+  const to = next.o.title.match(/→\s*(.+)$/)?.[1].trim() || "";
+  const sameDay = ymd(next.o.date) === dateIn(landed.zone, landed.at);
+  const when = `${sameDay ? "" : `${next.at.toLocaleString("en-US", { timeZone: next.o.timeZone!, weekday: "short" })} `}${clock(next.o.time)}${ZONE_WORDS[next.o.timeZone!] ? ` ${ZONE_WORDS[next.o.timeZone!]}` : ""}`;
+  return { item: next.o, words: `Then ${head} to ${to}, ${when}` };
+}

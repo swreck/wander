@@ -2024,6 +2024,14 @@ less ‹" closes it. What you can't be without stays in sight: a train's essenti
 disagreement; a question for you; check-out timing; a flight's status and confirmation; a meal's name, whether it's
 booked, and its Map; a to-do's window and phone numbers. Class, sources, addresses and her notes open on a tap.
 
+**A connecting flight** (Batch 188, Dec 12 2026; Ken, on Dec 14's SFO → Seoul card: "this does not show me the flight
+number of the continuing flight? Ironically, I need that for my pre-arrival submission to Vietnam."): a flight's row
+and card name the same people's next flight out of the airport it lands at, when it leaves within a day of the
+landing: "Then DL 7807 to Hanoi Noi Bai (HAN), 6:45 PM Korea time", with the weekday when it leaves on another day.
+Opened, the line is a link to that flight on its own day. Its two ends are read from the plan's title ("<flight> ·
+<from> → <to>", by airport code when the name has one). lib/guideDisplay.ts `connectingFlight`; test
+backend/tests/connecting-flight.test.ts.
+
 **Today**: the line that's now opens by itself. Earlier timed lines turn a quieter colour, never hidden. On a day
 ahead its first timed line opens; a day looked back on stays short.
 

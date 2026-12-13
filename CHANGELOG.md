@@ -2,6 +2,13 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 188: a flight's card names the connecting flight
+
+- Dec 14's SFO → Seoul row and card now say "Then DL 7807 to Hanoi Noi Bai (HAN), 6:45 PM Korea time"; opened, it
+  links to that flight on Dec 15. Jan 1's Siem Reap → Bangkok names JL034 to Haneda the same way. The rule: the same
+  people's next flight out of the airport a flight lands at, leaving within a day. Day page (short row and opened
+  card). SPEC "A connecting flight", beside "Each line is short until tapped".
+
 ## 2026-12-12 — Batch 187: Tokyo's WanderMints, each person their own
 
 - Six Tokyo stories (3 "then", 3 "now"), each fact read on the two pages beside it: Tokyo Station's domes, Hachikō,
