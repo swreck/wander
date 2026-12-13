@@ -1853,6 +1853,15 @@ continue".
 - **Not shown.** A deadline already passed (Ken, Oct 14: "if it is done or out of date, you don't show it"); a line on a
   date that isn't one of the trip's days; Maybes taken off.
 - Notes' own Find box reads words the same way now: each word, accents aside, each one marked (§9).
+- **Batch 186 (Dec 12 2026), after a fresh agent walked it as Larisa and Elaine.** A day typed as a day ("dec 19", "19
+  dec", "December 19", "12/19", "Sat, Dec 19") answers with that day, its town and "Open Sat, Dec 19 ›", then "That
+  day, by the clock": its lines with no time first (an all-day tour), then by the clock. Before, "dec 14" answered with
+  Jan 7's Kagayaki 514. A number matches only as a whole number. "deadline", "flight", "train", "hotel" and "maybe"
+  find what the screens call by those words. Another family's line is found by its name, place, time and whom it's
+  for, never by the notes under it, which their day screen folds away (Elaine searching "seats" had been shown Ken &
+  Larisa's seats). A line found only by its notes shows that stretch, words marked, so it's clear why. Whose line it is
+  reads as the day screen says it: "Yours · Ken & Larisa" to them, "For Ken & Larisa" to others. The box's hint is "A
+  place, a day, a name", whole at 375 points; the ✕ and every row are 44 points.
 - Chat parity: Scout already answers the same questions from the same lines ("When is Upstairs?"); search adds no new
   action, so no new Scout tool.
 
