@@ -35,7 +35,9 @@ const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scou
 // (and while the tour itself is up: Batch 162, the mint follows the tour's offer on a first visit)
 // (and while the to-dos are open: a reminder tapped on the lock screen opens them, and the mint covered the to-do it
 // was about. Batch 176)
-const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"], [data-actions-panel]');
+// (and while the papers for immigration lead the screen, from two hours before landing to three after: at 9:30 PM over
+// Hanoi the mint covered "Add or change them", and a fourth paper would have sat under it. Batch 193, the fresh walk)
+const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"], [data-actions-panel], [data-border-papers="landing"]');
 const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
 export default function EggCard() {
