@@ -1737,6 +1737,10 @@ export function withoutUnaskedDraft(reply: string, message: string, history: unk
   return reply;
 }
 
+/** What Scout says after a to-do's reminder is set (Ken, Dec 12 2026, when Scout had told him it couldn't reach Larisa's
+ *  phone or wait until a day: "I want the answers to be yes!") */
+const REMINDER_SAY = "One or two short lines: the to-do and when the reminder comes, as `reminder` gives it. Then, for the people in `phones`: phone true → it comes up on their phone then, even locked; phone false → their phone hasn't allowed Wander's notices, so it waits for them as a card the first time they open Wander after that time. Nothing shows before then, and it comes once (a card's Remind me brings it back the next day). Never say Wander can't reach a phone or can't wait until a day.";
+
 export async function executeTool(
   toolName: string,
   input: any,
@@ -4110,17 +4114,30 @@ export async function executeTool(
       if (untilRaw && (!until || isNaN(until.getTime()))) return { result: { error: "until must be the time on that day's own clock as YYYY-MM-DDTHH:MM, or left out." } };
       if (until && until.getTime() <= Date.now()) return { result: { error: "That moment has already passed — say so to them; nothing was sent." } };
       const whenGone = until ? `, until ${until.toLocaleString("en-US", { timeZone: untilClock, weekday: "short", hour: "numeric", minute: "2-digit" })}${untilClock === "Asia/Tokyo" ? "" : ` ${wordsOfClock(untilClock)}`}` : "";
+      // (shown from a set time, not before — Ken, Dec 12 2026: "If you cannot start it on the 23rd, then I will change the
+      // software so you can")
+      let from: Date | null = null, whenFrom = "";
+      if (typeof input.from === "string" && input.from.trim()) {
+        const { reminderMoment, reminderWords } = await import("../services/todoReminders.js");
+        const f = await reminderMoment(String(input.tripId || ""), input.from);
+        if ("error" in f) return { result: { error: `from: ${f.error} Nothing was sent.` } };
+        if ("at" in f) {
+          if (until && until.getTime() <= f.at.getTime()) return { result: { error: "It would be gone before it starts: until must come after from. Nothing was sent." } };
+          from = f.at; whenFrom = reminderWords(f.at, f.zone);
+        }
+      }
+      const reaches = from ? `the first time each opens Wander from ${whenFrom} on (not before)` : "the next time each opens Wander";
       // (Ken, Oct 18: "Confirm: 'got it. Here's what I'll send: ….'" — never sent before their yes to these exact words)
       if (input.confirmed !== true) {
         return { result: { notSentYet: true, words, to: names,
-          say: `Nothing is sent yet. Reply with: Got it. Here's what I'll send: “${words}” — then one line: it goes to ${list} the next time each opens Wander${whenGone}; send it? Then wait for their yes. On yes, call tell_everyone again with these exact words and confirmed: true; if they change it, show the new words the same way.` } };
+          say: `Nothing is sent yet. Reply with: Got it. Here's what I'll send: “${words}” — then one line: it goes to ${list} ${reaches}${whenGone}; send it? Then wait for their yes. On yes, call tell_everyone again with these exact words${from ? ", the same from" : ""} and confirmed: true; if they change it, show the new words the same way.` } };
       }
-      const a = await tellEveryone(input.tripId, me, user.displayName || "Someone", words, until);
+      const a = await tellEveryone(input.tripId, me, user.displayName || "Someone", words, until, from);
       if (!a) return { result: { error: "Nothing to send." } };
       return {
-        result: { sent: true, id: a.id, words: a.text, to: names,
-          say: `One short line: sent — ${list} will see it the next time each opens Wander${whenGone}. Don't quote it again. They can ask you whether everyone has seen it, or to take it back.` },
-        actionDescription: `Everyone will see this when they next open Wander: “${a.text.length > 80 ? a.text.slice(0, 80) + "…" : a.text}”`,
+        result: { sent: true, id: a.id, words: a.text, to: names, ...(from ? { startsShowing: whenFrom } : {}),
+          say: `One short line: ${from ? "kept" : "sent"} — ${list} will see it ${reaches}${whenGone}. Don't quote it again. They can ask you whether everyone has seen it, or to take it back.` },
+        actionDescription: from ? `Everyone will see this from ${whenFrom}: “${a.text.length > 80 ? a.text.slice(0, 80) + "…" : a.text}”` : `Everyone will see this when they next open Wander: “${a.text.length > 80 ? a.text.slice(0, 80) + "…" : a.text}”`,
       };
     }
     // Who sees a paper (Ken, Oct 25: "change the distribution between self and group") — the same as the paper screen's
@@ -4519,6 +4536,7 @@ export async function executeTool(
     }
 
     case "get_todos": {
+      const { reminderWords } = await import("../services/todoReminders.js");
       const todos = await prisma.planningAction.findMany({ where: { tripId: input.tripId }, orderBy: { createdAt: "asc" } });
       // Her Actions tab's "Both" is Andy and Larisa (its two status columns); "Both" added in Wander is everyone
       // (her initials, one or several — "AB / JD" is Andy & Julie; initials no one has, like "LT", stay as she wrote them)
@@ -4531,17 +4549,41 @@ export async function executeTool(
       return { result: { todos: todos.map((t) => {
         const mark = t.sheetRowRef ? marks.get(todoKey(t)) : undefined;
         // (a reminder on their phones — services/todoReminders.ts — said on the clock it was set on)
-        const reminder = t.remindAt ? `${t.remindedAt ? "Wander sent a reminder to their phones" : "Wander will send a reminder to their phones"} ${t.remindAt.toLocaleString("en-US", { timeZone: t.remindZone || "Asia/Tokyo", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} (${t.remindZone || "Asia/Tokyo"} time)` : undefined;
+        const reminder = t.remindAt ? `${t.remindedAt ? "Wander sent its reminder" : "Wander will remind them"} ${reminderWords(t.remindAt, t.remindZone || "Asia/Tokyo")} (on their phone where it allows Wander's notices; otherwise a card when they next open Wander)` : undefined;
         return { id: t.id, action: t.action, for: forWhom(t), by: t.dueDate, ...(reminder ? { reminder } : {}), done: t.status === "done" || !!mark, ...(mark ? { markedDoneInWander: `by ${mark.byName} on ${mark.at.slice(0, 10)} (Wander's record; her sheet may not say so)` } : {}), andyStatus: t.andyStatus, larisaStatus: t.larisaStatus, notes: t.notes, from: t.sheetRowRef ? "Larisa's Guide" : t.createdBy ? `added in Wander by ${t.createdBy}` : "added in Wander" };
       }) } };
     }
     case "add_todo": {
       if (!String(input.action || "").trim()) return { result: { error: "What needs doing?" } };
+      // (a reminder on their phones at a set time — Ken, Dec 12 2026: "I want the answers to be yes!")
+      const { reminderMoment, reminderWords, phonesFor } = await import("../services/todoReminders.js");
+      const r = typeof input.remindAt === "string" && input.remindAt.trim() ? await reminderMoment(String(input.tripId || ""), input.remindAt) : null;
+      if (r && "error" in r) return { result: { error: `${r.error} Nothing was added.` } };
       const created = await prisma.planningAction.create({
-        data: { tripId: input.tripId, action: String(input.action).trim(), owner: String(input.owner || "Both").trim(), dueDate: input.dueDate?.trim() || null, notes: input.notes?.trim() || null, status: "open", createdBy: user.displayName },
+        data: { tripId: input.tripId, action: String(input.action).trim(), owner: String(input.owner || "Both").trim(), dueDate: input.dueDate?.trim() || null, notes: input.notes?.trim() || null, status: "open", createdBy: user.displayName,
+          ...(r && "at" in r ? { remindAt: r.at, remindZone: r.zone } : {}) },
       });
       logChange({ tripId: input.tripId, user: user as any, actionType: "action_added", entityType: "planning_action", entityId: created.id, entityName: created.action, description: `added a to-do: "${created.action}"` }).catch(() => {});
-      return { result: { added: true, todo: created }, actionDescription: `To-do added: ${created.action}` };
+      if (!(r && "at" in r)) return { result: { added: true, todo: created }, actionDescription: `To-do added: ${created.action}` };
+      const phones = await phonesFor(created.tripId, created.owner, false);
+      const when = reminderWords(r.at, r.zone);
+      return { result: { added: true, todo: created, reminder: when, phones, say: REMINDER_SAY }, actionDescription: `To-do added: ${created.action} · reminder ${when}` };
+    }
+    case "set_todo_reminder": {
+      const t = await prisma.planningAction.findFirst({ where: { id: String(input.todoId || ""), tripId: String(input.tripId || "") } });
+      if (!t) return { result: { error: "That to-do isn't on this trip: find it with get_todos." } };
+      if (t.status === "done") return { result: { error: "That to-do is ticked off already: say so; nothing was set." } };
+      const { reminderMoment, reminderWords, phonesFor } = await import("../services/todoReminders.js");
+      const r = await reminderMoment(t.tripId, typeof input.remindAt === "string" ? input.remindAt : "");
+      if ("error" in r) return { result: { error: `${r.error} Nothing was changed.` } };
+      if ("clear" in r) {
+        await prisma.planningAction.update({ where: { id: t.id }, data: { remindAt: null, remindZone: null, remindedAt: null } });
+        return { result: { reminderOff: true, say: "One line: the reminder is off; the to-do stays on the list." }, actionDescription: `Reminder off: ${t.action}` };
+      }
+      await prisma.planningAction.update({ where: { id: t.id }, data: { remindAt: r.at, remindZone: r.zone, remindedAt: null } });
+      logChange({ tripId: t.tripId, user: user as any, actionType: "action_reminder", entityType: "planning_action", entityId: t.id, entityName: t.action, description: `set a reminder on "${t.action}" for ${reminderWords(r.at, r.zone)}` }).catch(() => {});
+      const when = reminderWords(r.at, r.zone);
+      return { result: { reminder: when, todo: t.action, phones: await phonesFor(t.tripId, t.owner, !!t.sheetRowRef), say: REMINDER_SAY }, actionDescription: `Reminder: ${t.action} · ${when}` };
     }
     case "set_todo_done": {
       const t = await prisma.planningAction.findFirst({ where: { id: input.todoId, tripId: input.tripId } });

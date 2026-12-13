@@ -41,6 +41,39 @@ function reminderWhen(at: string, zone: string): string {
   const time = d.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit" });
   return `${day} at ${time}${ZONE_WORDS[zone] ? ` ${ZONE_WORDS[zone]}` : ""}`;
 }
+/** A reminder in the time box's own form ("2026-12-24T08:00"), on the clock it was set on */
+function reminderBox(at: string | null | undefined, zone: string | null | undefined): string {
+  if (!at) return "";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: zone || "Asia/Tokyo", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+/** After a reminder is set: anyone it's for whose phone takes no notice gets a card instead — said once, plainly
+ *  (Ken, Dec 12 2026: Larisa's phone had never allowed Wander's notices) */
+function cardWords(phones: { name: string; phone: boolean }[] | undefined, me: string | null): string | null {
+  const none = (phones || []).filter((p) => !p.phone).map((p) => p.name);
+  if (!none.length) return null;
+  const mine = (n: string) => !!me && n.toLowerCase() === me.trim().split(/\s+/)[0].toLowerCase();
+  if (none.length === 1 && mine(none[0])) return "Your phone doesn't allow Wander's notices, so the reminder will show in Wander the first time you open it after that time.";
+  if (none.length === 1) return `${none[0]}'s phone doesn't allow Wander's notices, so the reminder will show in Wander the first time they open it after that time.`;
+  return `${none.slice(0, -1).join(", ")} and ${none[none.length - 1]}'s phones don't allow Wander's notices, so the reminder will show in Wander the first time each of them opens it after that time.`;
+}
+
+/** "Remind on their phone": the day and time, on the clock where the trip is that day (the server reads it so). The
+ *  iPhone's own date and time wheel. Empty: no reminder. */
+function RemindBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="block mt-2">
+      <span className="text-sm text-[#514636]">Remind on their phone (optional)</span>
+      <span className="flex gap-2 mt-1 items-center">
+        <input type="datetime-local" value={value} onChange={(e) => onChange(e.target.value)} data-remind-box
+          className="flex-1 min-w-0 text-base min-h-[44px] px-2 py-1.5 rounded-lg border border-[#e0d8cc] bg-white text-[#3a3128] focus:outline-none" />
+        {value && <button type="button" onClick={() => onChange("")} className="min-h-[44px] px-2 text-sm text-[#6b5d4a]">No reminder</button>}
+      </span>
+      <span className="block text-xs text-[#6b5d4a] mt-1">The time where the trip is that day. It comes once, at that time.</span>
+    </label>
+  );
+}
 
 interface Decision {
   id: string;
@@ -99,6 +132,10 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   const [newOwner, setNewOwner] = useState("Both");
   const [newDue, setNewDue] = useState("");
   const [newNotes, setNewNotes] = useState("");
+  // (a reminder at a set time, on that day's own clock — "2026-12-24T08:00"; Ken, Dec 12 2026)
+  const [newRemind, setNewRemind] = useState("");
+  const [editRemind, setEditRemind] = useState("");
+  const [editRemindWas, setEditRemindWas] = useState("");
 
   // Edit form
   const [editNotes, setEditNotes] = useState("");
@@ -155,19 +192,21 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   async function handleAdd() {
     if (!newAction.trim()) return;
     try {
-      await api.post("/sheets-sync/actions", {
+      const made = await api.post<{ phones?: { name: string; phone: boolean }[] }>("/sheets-sync/actions", {
         tripId,
         action: newAction.trim(),
         owner: newOwner,
         dueDate: newDue || null,
         notes: newNotes || null,
+        ...(newRemind ? { remindAt: newRemind } : {}),
       });
-      setNewAction(""); setNewOwner("Both"); setNewDue(""); setNewNotes("");
+      setNewAction(""); setNewOwner("Both"); setNewDue(""); setNewNotes(""); setNewRemind("");
       setAdding(false);
-      showToast("Got it — saved here in Wander", "success");
+      showToast(cardWords(made?.phones, me) || "Got it — saved here in Wander", "success");
       loadActions();
-    } catch {
-      showToast("That didn't add. Try again?", "error");
+    } catch (e: any) {
+      // (a reminder time already past is said as the server says it)
+      showToast(e?.status === 400 && e?.body?.error ? e.body.error : "That didn't add. Try again?", "error");
     }
   }
 
@@ -236,13 +275,21 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
 
   async function handleSaveNotes(actionId: string) {
     try {
-      await api.patch(`/sheets-sync/actions/${actionId}`, { notes: editNotes });
+      // (the reminder only when it was changed: one already sent stays as it was)
+      const changed = editRemind !== editRemindWas;
+      const saved = await api.patch<{ phones?: { name: string; phone: boolean }[] }>(`/sheets-sync/actions/${actionId}`, { notes: editNotes, ...(changed ? { remindAt: editRemind } : {}) });
       setEditingId(null);
+      const said = changed && editRemind ? cardWords(saved?.phones, me) : null;
+      if (said) showToast(said, "success");
       loadActions();
-    } catch {
-      showToast("That didn't save. Try again?", "error");
+    } catch (e: any) {
+      showToast(e?.status === 400 && e?.body?.error ? e.body.error : "That didn't save. Try again?", "error");
     }
   }
+  const startEdit = (a: PlanningAction) => {
+    setEditingId(a.id); setEditNotes(a.notes || "");
+    const box = reminderBox(a.remindAt, a.remindZone); setEditRemind(box); setEditRemindWas(box);
+  };
 
   if (loading) {
     return (
@@ -428,7 +475,11 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                             const who = whoFor(a);
                             const phones = !who ? "everyone's phone" : who.some((n) => samePerson(n, me)) ? "your phone" : `${who.join(" & ")}'s phone`;
                             const when = reminderWhen(a.remindAt, a.remindZone || "Asia/Tokyo");
-                            return <span>{a.remindedAt ? `Reminded ${when}` : `Reminder on ${phones} ${when}`}</span>;
+                            const words = a.remindedAt ? `Reminded ${when}` : `Reminder on ${phones} ${when}`;
+                            // (one added in Wander, not yet sent: a tap changes it — the same box as its note's)
+                            return !a.sheetRowRef && !a.remindedAt && editingId !== a.id
+                              ? <button onClick={() => startEdit(a)} className="text-left underline decoration-dotted underline-offset-2 min-h-[32px]">{words}</button>
+                              : <span>{words}</span>;
                           })()}
                           {!inGroup && <span className="text-xs text-[#6b5d4a]">{whoAdded(a)}</span>}
                           {takeOut(a)}
@@ -487,6 +538,8 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                               autoFocus
                               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSaveNotes(a.id); } if (e.key === "Escape") setEditingId(null); }}
                             />
+                            {/* (a reminder at a set time; empty takes it off — Ken, Dec 12 2026) */}
+                            <RemindBox value={editRemind} onChange={setEditRemind} />
                             <div className="flex justify-end gap-2 mt-1.5">
                               <button onClick={() => setEditingId(null)} className="min-h-[44px] px-3 text-sm text-[#6b5d4a]">Cancel</button>
                               <button onClick={() => handleSaveNotes(a.id)} className="min-h-[44px] px-4 text-sm text-white bg-[#514636] rounded-lg font-medium">Save</button>
@@ -495,16 +548,16 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                         ) : a.notes && !(inGroup && /^In her “[^”]+” list$/.test(a.notes)) ? (
                           <p
                             className={`text-sm text-[#6b5d4a] mt-2 leading-relaxed bg-[#faf8f5] rounded-lg px-3 py-2 ${a.sheetRowRef ? "" : "cursor-text"}`}
-                            onClick={() => { if (!a.sheetRowRef) { setEditingId(a.id); setEditNotes(a.notes || ""); } }}
+                            onClick={() => { if (!a.sheetRowRef) startEdit(a); }}
                           >
                             {listWords(a.notes)}
                           </p>
                         ) : a.sheetRowRef ? null : (
                           <button
                             className="text-sm text-[#514636] mt-1 min-h-[44px] transition-colors"
-                            onClick={() => { setEditingId(a.id); setEditNotes(""); }}
+                            onClick={() => startEdit(a)}
                           >
-                            Add a note
+                            {a.remindAt ? "Add a note or change the reminder" : "Add a note or a reminder"}
                           </button>
                         )}
                       </div>
@@ -534,7 +587,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
         </div>
         <button
           // Cancel clears what was typed, as on every other form (a tester's draft came back after Cancel)
-          onClick={() => { if (adding) { setNewAction(""); setNewOwner("Both"); setNewDue(""); setNewNotes(""); } setAdding(!adding); }}
+          onClick={() => { if (adding) { setNewAction(""); setNewOwner("Both"); setNewDue(""); setNewNotes(""); setNewRemind(""); } setAdding(!adding); }}
           className="text-sm text-[#514636] font-medium hover:text-[#3a3128] min-h-[44px] min-w-[44px] justify-end flex items-center"
         >
           {adding ? "Cancel" : "+ Add"}
@@ -717,6 +770,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
               placeholder="Notes (optional)"
               className="w-full text-base min-h-[44px] px-3 py-1.5 rounded-lg border border-[#e0d8cc] focus:outline-none"
             />
+            <RemindBox value={newRemind} onChange={setNewRemind} />
             <button
               onClick={handleAdd}
               disabled={!newAction.trim()}

@@ -10,7 +10,7 @@ import { cleanFixtures, makePlan, makeJapan, NAMES_OF } from "./fixtures/scout-f
 
 process.env.JWT_SECRET = "test-secret-scout-plan-weather";
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { planTools, planSystemPrompt } = await import("../src/services/planTrip.js");
+const { planTools, planSystemPrompt, REMINDER_RULE_WAS, SHOW_FROM_RULE_WAS } = await import("../src/services/planTrip.js");
 const { forgetTowns } = await import("../src/services/townSearch.js");
 const { forgetTypical } = await import("../src/services/typicalWeather.js");
 const prisma = new PrismaClient();
@@ -344,6 +344,9 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     "Food and allergies (Zed can't have a made-up food): point it out, and confirm with the staff.",
     "(\"one guest has an allium allergy\", not \"your allergy\")",
     "That card opens from 日 at the right end of the bottom bar, on any screen.",
+    // (rule 46c's to-dos and rule 63's messages, Dec 12 2026: reminders at a set time — todo-reminder-set.test.ts)
+    `46c. ${REMINDER_RULE_WAS}`,
+    `63b. ${SHOW_FROM_RULE_WAS}`,
     "46f. Packing: Japan's own list, the one Scout offered Julie.",
     "46h. The rule after it.",
     "55. Use get_travel_advisories for visas and shots: the April list.",

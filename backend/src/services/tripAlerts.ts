@@ -15,25 +15,41 @@ const MAX_CHARS = 600;
 /** Japan's date of a moment, "2026-10-18" */
 const japanDay = (t: number) => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
 
-/** A new one, from this person, to everyone else on the trip; `until`: when its moment has passed */
-export async function tellEveryone(tripId: string, fromId: string, fromName: string, text: string, until?: Date | null) {
+/** A new one, from this person, to everyone else on the trip; `until`: when its moment has passed; `from`: shown from
+ *  then, not before (Ken, Dec 12 2026: "If you cannot start it on the 23rd, then I will change the software so you can") */
+export async function tellEveryone(tripId: string, fromId: string, fromName: string, text: string, until?: Date | null, from?: Date | null) {
   const words = text.trim().slice(0, MAX_CHARS);
   if (!words) return null;
   // (the same words from the same person in the last ten minutes are the same alert: a resend never makes two)
   const recent = await prisma.tripAlert.findFirst({ where: { tripId, fromId, text: words, withdrawnAt: null, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } } });
   if (recent) return recent;
-  return prisma.tripAlert.create({ data: { tripId, fromId, fromName, text: words, ...(until ? { until } : {}) } });
+  return prisma.tripAlert.create({ data: { tripId, fromId, fromName, text: words, ...(until ? { until } : {}), ...(from ? { showFrom: from } : {}) } });
 }
 
-/** Still showing to anyone: not taken back, under 3 days old, and its moment not passed */
-export const live = (a: { withdrawnAt: Date | null; createdAt: Date; until: Date | null }, now = Date.now()) =>
-  !a.withdrawnAt && now - a.createdAt.getTime() < KEEP_MS && (!a.until || a.until.getTime() > now);
+/** When it starts showing: its start, else when it was sent */
+const startOf = (a: { createdAt: Date; showFrom?: Date | null }) => (a.showFrom || a.createdAt).getTime();
+/** Still showing to anyone: not taken back, started, under 3 days since it started, and its moment not passed */
+export const live = (a: { withdrawnAt: Date | null; createdAt: Date; until: Date | null; showFrom?: Date | null }, now = Date.now()) =>
+  !a.withdrawnAt && startOf(a) <= now && now - startOf(a) < KEEP_MS && (!a.until || a.until.getTime() > now);
+/** Started in the last 3 days, or set to start later: the rows worth reading (live() decides) */
+const recentOrComing = (now: number) => ({ OR: [{ createdAt: { gt: new Date(now - KEEP_MS) } }, { showFrom: { gt: new Date(now - KEEP_MS) } }] });
 
 /** The trip's messages still showing, for Scout's own answers to agree with them (oldest first; never a note to one person) */
 export async function liveOn(tripId: string, now = Date.now()) {
-  const alerts = await prisma.tripAlert.findMany({ where: { tripId, withdrawnAt: null, toId: null, createdAt: { gt: new Date(now - KEEP_MS) } }, orderBy: { createdAt: "asc" } });
+  const alerts = await prisma.tripAlert.findMany({ where: { tripId, withdrawnAt: null, toId: null, ...recentOrComing(now) }, orderBy: { createdAt: "asc" } });
   return alerts.filter((a) => live(a, now));
 }
+
+/** A to-do's reminder, as a card for one person whose phone took no notice (services/todoReminders.ts): shown the next
+ *  time they open Wander, from the moment the reminder was due, with Got it and Remind me. Made once per reminder time. */
+export async function reminderCard(tripId: string, todo: { id: string; action: string; notes: string | null; createdBy: string | null; remindAt: Date }, to: { id: string; displayName: string }) {
+  const key = `todo:${todo.id}:${to.id}:${todo.remindAt.toISOString()}`;
+  if (await prisma.tripAlert.findFirst({ where: { key } })) return null;
+  const words = [todo.action.trim(), (todo.notes || "").trim()].filter(Boolean).join("\n").slice(0, MAX_CHARS);
+  return prisma.tripAlert.create({ data: { tripId, fromId: to.id, fromName: (todo.createdBy || "").trim() || to.displayName, toId: to.id, key, text: words, showFrom: todo.remindAt } });
+}
+/** The to-do a reminder card is for ("todo:<id>:…"), else null */
+const todoOfKey = (key: string | null) => (key && key.startsWith("todo:") ? key.split(":")[1] : null);
 
 /** A note from Scout to one person, made once ever (its `key`), shown like a message to everyone but only to them —
  *  Ken, Oct 23: "When andy adds his next item to the budget, after it is done, send this message in a panel" */
@@ -105,10 +121,14 @@ export async function pendingFor(travelerId: string, now = Date.now()) {
   const reviewing = mine.filter(isReviewer).map((m) => m.tripId);
   const alerts = await prisma.tripAlert.findMany({
     // (everyone's but their own, or a note to them alone)
-    where: { tripId: { in: trips }, withdrawnAt: null, createdAt: { gt: new Date(now - KEEP_MS) }, OR: [{ toId: null, fromId: { not: travelerId }, tripId: { notIn: reviewing } }, { toId: travelerId }] },
+    where: { tripId: { in: trips }, withdrawnAt: null, AND: [recentOrComing(now), { OR: [{ toId: null, fromId: { not: travelerId }, tripId: { notIn: reviewing } }, { toId: travelerId }] }] },
     include: { seen: { where: { travelerId } } }, orderBy: { createdAt: "asc" },
   });
+  // (a to-do's reminder card goes once the to-do is ticked off or taken out)
+  const todoIds = alerts.map((a) => todoOfKey(a.key)).filter((x): x is string => !!x);
+  const openTodos = new Set(todoIds.length ? (await prisma.planningAction.findMany({ where: { id: { in: todoIds }, status: "open" }, select: { id: true } })).map((t) => t.id) : []);
   const waiting = alerts.filter((a) => live(a, now))
+    .filter((a) => { const t = todoOfKey(a.key); return !t || openTodos.has(t); })
     .filter((a) => { const s = a.seen[0]; return !s || (s.state === "later" && japanDay(now) > japanDay(s.at.getTime())); });
   // (a paper shared with everyone: the card carries a small picture of it that opens full screen — Ken, Oct 25: "alert
   // each person on next login that the doc is available with a small picture that can expand"; one kept back or removed
@@ -118,7 +138,8 @@ export async function pendingFor(travelerId: string, now = Date.now()) {
     select: { id: true, title: true, summary: true, dayDate: true, authorName: true, mimeType: true, thumb: true } }) : [];
   const { paperLink } = await import("./papers.js");
   return waiting.flatMap((a) => {
-    const base = { id: a.id, tripId: a.tripId, from: a.fromName, text: a.text, at: a.createdAt.toISOString(), ...(a.toId ? { toYou: true } : {}) };
+    const base = { id: a.id, tripId: a.tripId, from: a.fromName, text: a.text, at: (a.showFrom || a.createdAt).toISOString(), ...(a.toId ? { toYou: true } : {}),
+      ...(todoOfKey(a.key) ? { reminder: true } : {}) };
     if (!a.paperId) return [base];
     const p = papers.find((x) => x.id === a.paperId);
     if (!p) return [];
@@ -157,6 +178,7 @@ export async function sentOn(tripId: string, travelerId: string) {
   return alerts.map((a) => ({
     id: a.id, from: a.fromName, text: a.text, sent: a.createdAt.toISOString(), ...(a.withdrawnAt ? { takenBack: a.withdrawnAt.toISOString() } : {}),
     ...(a.until ? { until: a.until.toISOString() } : {}), stillShowing: live(a),
+    ...(a.showFrom && a.showFrom.getTime() > Date.now() ? { startsShowing: a.showFrom.toISOString() } : {}),
     gotIt: a.seen.filter((s) => s.state === "got" && !reviewers.has(s.travelerId)).map((s) => name(s.travelerId)),
     remindLater: a.seen.filter((s) => s.state === "later" && !reviewers.has(s.travelerId)).map((s) => name(s.travelerId)),
     // (Wander knows only who tapped: someone who saw it and tapped nothing is here too)

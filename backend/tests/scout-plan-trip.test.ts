@@ -39,7 +39,8 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine } = await import("../src/services/planTrip.js");
+const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine,
+  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -258,6 +259,9 @@ describe("S7 the plan trip's prompt", () => {
     // japanFood, below)
     ["(\"one guest has an allium allergy\", not \"your allergy\")", "(\"one traveler has a food allergy\", not \"your allergy\")"],
     ["That card opens from 日 at the right end of the bottom bar, on any screen.", "That card opens from Phrases at the right end of the bottom bar, on any screen."],
+    // (reminders at a set time, and a message that starts later, Dec 12 2026: todo-reminder-set.test.ts has the reasons)
+    [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
+    [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;
   const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.`;
@@ -285,7 +289,9 @@ describe("S7 the plan trip's prompt", () => {
   it("F5 rules 61 and 63 say the currency only if said, and the day's own clock; the weather rules say every country of the trip", () => {
     for (const [was, now] of SWAPS) {
       expect(system).toContain(now);
-      expect(system).not.toContain(was);
+      // (a swap that adds to Japan's sentence keeps it: the reminders' two, Dec 12 2026)
+      if (now.includes(was)) expect(system.split(was).length - 1).toBe(1);
+      else expect(system).not.toContain(was);
     }
   });
   // (Japan's packing rule, read from where it is written: one line of Scout's prompt, with no escapes in it)

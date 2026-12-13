@@ -69,6 +69,8 @@ async function main() {
     // (Batch 174, Dec 11 2026: the weather, day by day, opened from Home's row at /weather)
     // (Batch 175, Dec 11 2026: redrawn for planning, the whole trip on one scale, same monthly averages folded to a line)
     check("The app holds the weather page, the whole trip on one scale", app.text.includes("Weather, day by day") && app.text.includes("all on one scale") && app.text.includes("no forecast reaches those days yet"));
+    // (Batch 185, Dec 12 2026: the to-do form's reminder)
+    check("The to-do form offers a reminder on their phone", app.text.includes("Remind on their phone (optional)"));
   }
   const weatherPage = await get("/weather");
   check("The weather page's address loads the app", weatherPage.status === 200 && !!bundle && weatherPage.text.includes(bundle), `status ${weatherPage.status}`);
@@ -147,6 +149,12 @@ async function main() {
       for (const path of ["/api/sheets-sync/push", "/api/sheets-sync/pull", "/api/sheets-sync/import"]) {
         const r = await post(path, {}, token);
         check(`No sheet-writing route: ${path}`, r.status === 404, `status ${r.status}`);
+      }
+      // (Batch 185, Dec 12 2026: a to-do's reminder at a set time — one already past is refused, and nothing is added)
+      if (trip?.id) {
+        const past = await post("/api/sheets-sync/actions", { tripId: trip.id, action: "Functional check: never added", remindAt: "2020-01-01T08:00" }, token);
+        check("A reminder time already past is refused, nothing added", past.status === 400 && past.json?.error === "That time has already passed.", `status ${past.status}`);
+        check("Cards waiting for me can be read", (await get("/api/alerts/pending", token)).status === 200);
       }
     }
   }

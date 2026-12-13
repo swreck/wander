@@ -21,7 +21,9 @@ import { PaperViewer } from "./Papers";
 // (a paper shared with everyone — Ken, Oct 25: "alert each person on next login that the doc is available with a small
 // picture that can expand")
 type SharedPaper = { id: string; title: string; summary: string; dayDate: string | null; authorName: string; pdf: boolean; url: string; smallUrl: string | null };
-type Alert = { id: string; tripId: string; from: string; text: string; at: string; toYou?: boolean; paper?: SharedPaper };
+// (reminder: a to-do's reminder for a phone that takes no notice — backend services/todoReminders.ts; Dec 12 2026)
+type Alert = { id: string; tripId: string; from: string; text: string; at: string; toYou?: boolean; reminder?: boolean; paper?: SharedPaper };
+const samePerson = (a: string, b: string | null | undefined) => !!b && a.trim().split(/\s+/)[0].toLowerCase() === b.trim().split(/\s+/)[0].toLowerCase();
 const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"]');
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -78,7 +80,7 @@ export default function TripAlerts() {
   const openMs = useRef<Record<string, number>>({});
   const since = useRef<{ id: string; at: number } | null>(null);
   const shownSaid = useRef(new Set<string>());
-  const onScreen = !!a?.toYou && !hidden && front && !!user;
+  const onScreen = !!a?.toYou && !a?.reminder && !hidden && front && !!user;
   useEffect(() => {
     if (!onScreen || !a) return;
     since.current = { id: a.id, at: Date.now() };
@@ -99,10 +101,10 @@ export default function TripAlerts() {
   const btn = "min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60";
   return (
     <div className="fixed inset-x-0 z-[56] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
-      <section role="alertdialog" aria-label={`From ${a.from}`} data-trip-alert
+      <section role="alertdialog" aria-label={a.reminder ? "Reminder" : `From ${a.from}`} data-trip-alert
         className="pointer-events-auto w-full max-w-md rounded-2xl bg-[#3a3128] text-white shadow-xl p-4">
         <p className="text-xs uppercase tracking-wide text-white/70">
-          {a.toYou ? `From ${a.from}` : `From ${a.from}, for everyone`} · {when(a.at)}{alerts.length > 1 ? ` · 1 of ${alerts.length}` : ""}
+          {a.reminder ? (samePerson(a.from, user?.displayName) ? "Your reminder" : `Reminder from ${a.from}`) : a.toYou ? `From ${a.from}` : `From ${a.from}, for everyone`} · {when(a.at)}{alerts.length > 1 ? ` · 1 of ${alerts.length}` : ""}
         </p>
         {a.paper ? (
           <button onClick={() => setViewing(a.paper!)} className="mt-2 w-full flex gap-3 text-left" aria-label={`See ${a.paper.title} full size`}>
@@ -124,7 +126,7 @@ export default function TripAlerts() {
         <div className="flex gap-2 mt-3">
           <button disabled={busy} onClick={() => answer(a, "got")} className={`${btn} bg-white text-[#3a3128] font-medium`}>Got it</button>
           {/* (a note from Scout to them: its other answer is to tell Scout — the note's own offer) */}
-          {a.toYou
+          {a.toYou && !a.reminder
             ? <button disabled={busy} onClick={() => { answer(a, "got", "tell"); window.dispatchEvent(new CustomEvent("wander-open-chat")); }} className={`${btn} text-white/85`}>Tell Scout</button>
             : <button disabled={busy} onClick={() => answer(a, "later")} className={`${btn} text-white/85`}>Remind me</button>}
         </div>
