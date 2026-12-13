@@ -401,6 +401,27 @@ export const EGGS: Egg[] = [
     text: "In 2018, Kyoto University scientists found that female snow monkeys who soak in hot springs in winter have lower stress hormones.",
     sources: ["https://www.kyoto-u.ac.jp/en/research/research_results/2018/180404_1.html", "https://en.wikipedia.org/wiki/Japanese_macaque"] },
 
+  // ── Tokyo: then (read Dec 12 2026; clear and simple; no opening hours or prices of the day) ──
+  { id: "tk-station-domes", pool: "tokyo", kind: "then", photo: "Tokyo",
+    text: "Tokyo Station's red brick building lost its domes after a 1945 air raid. They came back in 2012, rebuilt as they looked in 1914.",
+    sources: ["https://en.wikipedia.org/wiki/Tokyo_Station", "https://www.tobunken.go.jp/materials/nenshi-en/1018111.html"] },
+  { id: "tk-hachiko", pool: "tokyo", kind: "then", photo: "Tokyo",
+    text: "After his owner died in 1925, the dog Hachikō waited at Shibuya Station for almost ten years. His statue there went up before he died.",
+    more: 1, sources: ["https://en.wikipedia.org/wiki/Hachik%C5%8D", "https://www.nippon.com/en/japan-glances/jg00137/"] },
+  { id: "tk-edo-million", pool: "tokyo", kind: "then", photo: "Tokyo",
+    text: "By the 1700s, Edo, as Tokyo was then called, had about a million people, one of the largest cities in the world.",
+    sources: ["https://en.wikipedia.org/wiki/Edo", "https://en.wikipedia.org/wiki/Tokyo"] },
+  // ── Tokyo: now ──
+  { id: "tk-tuna", pool: "tokyo", kind: "now", photo: "Tokyo",
+    text: "In January 2026, a 243-kilogram bluefin tuna sold for ¥510 million, about $3.2 million, at Toyosu Market's first auction of the year.",
+    sources: ["https://en.wikipedia.org/wiki/Toyosu_Market", "https://en.wikipedia.org/wiki/Kiyoshi_Kimura"] },
+  { id: "tk-michelin", pool: "tokyo", kind: "now", photo: "Tokyo",
+    text: "Tokyo has more Michelin-starred restaurants than any other city in the world: 160 in the 2026 guide.",
+    more: 1, sources: ["https://www.michelin.com/en/publications/products-and-services/the-michelin-guide-tokyo-2026", "https://www.finedininglovers.com/explore/articles/which-city-has-most-michelin-starred-restaurants-world"] },
+  { id: "tk-skytree", pool: "tokyo", kind: "now", photo: "Tokyo",
+    text: "Tokyo Skytree is the world's tallest tower, 634 meters. Read in Japanese, 6-3-4 sounds like Musashi, the old province Tokyo was part of.",
+    sources: ["https://en.wikipedia.org/wiki/Tokyo_Skytree", "https://global.yamaha-motor.com/showroom/mt/stage/022.html"] },
+
   // ── Hanoi: then ──
   { id: "hn-egg-coffee", pool: "hanoi", kind: "then", photo: "Hanoi",
     text: "Egg coffee began in 1946, when Hanoi ran short of milk. A hotel bartender whisked in egg yolk instead; his family's café still serves it.",

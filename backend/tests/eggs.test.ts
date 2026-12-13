@@ -410,6 +410,14 @@ describe("each person their own, from the own day (Part C)", () => {
     for (const x of sr) who.set(x.id, [...(who.get(x.id) || []), `${x.p.name} ${x.d}`]);
     expect([...who.entries()].filter(([, w]) => w.length > 1)).toEqual([]);
   });
+  it("in Tokyo (Jan 7 and 8) the others get a mint, no two the same (Batch 187: 6 stories, 3 then and 3 now)", () => {
+    expect(EGGS.filter((e) => e.pool === "tokyo").length).toBe(6);
+    const tk = others.filter((x) => x.egg.pool === "tokyo");
+    expect(tk.length).toBeGreaterThanOrEqual(2);
+    const who = new Map<string, string[]>();
+    for (const x of tk) who.set(x.id, [...(who.get(x.id) || []), `${x.p.name} ${x.d}`]);
+    expect([...who.entries()].filter(([, w]) => w.length > 1)).toEqual([]);
+  });
   it("nobody has the same mint twice; on a day two of the others never share one", () => {
     for (const p of decPeople) { const ids = Object.values(table[p.name] || {}); expect(new Set(ids).size, p.name).toBe(ids.length); }
     for (const d of new Set(others.map((x) => x.d))) { const ids = others.filter((x) => x.d === d).map((x) => x.id); expect(new Set(ids).size, d).toBe(ids.length); }
