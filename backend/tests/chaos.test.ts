@@ -6264,7 +6264,8 @@ The Golden Pavilion (Kinkaku-ji) is a must-see temple.`;
         .post("/api/vault/unlock")
         .set("Authorization", `Bearer ${aliceVaultToken}`)
         .send({ pin: "0000" });
-      expect(wrongPin.status).toBe(401);
+      // (403, Dec 13 2026: a 401 made the phone sign the person out over a mistyped PIN — routes/vault.ts)
+      expect(wrongPin.status).toBe(403);
     });
 
     it("S248: Can't overwrite existing PIN (must reset first)", async () => {

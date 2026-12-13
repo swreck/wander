@@ -19,6 +19,7 @@ import { noSampleText } from "../lib/samples";
 import { copyWords, freshPress, reportCopy, watchPresses } from "../lib/copyWords";
 import { isPlanTrip } from "../lib/planTrip";
 import { keepDayForecast } from "../lib/forecast";
+import VaultPaper, { type VaultPaperRef } from "./VaultPaper";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -219,6 +220,8 @@ interface ChatMessage {
   routes?: { label: string; apple: string; google: string; search?: string }[];
   /** Scout needed where they are and couldn't see it: a "Use my location" button under the answer (Oct 12) */
   askHere?: boolean;
+  /** The asker's own locked papers Scout read: "Show my passport" under the answer, behind Face ID (Dec 13 2026) */
+  vault?: VaultPaperRef[];
   /** A question sent again with where the phone is, after "Use my location" — said under it, on this phone */
   withHere?: boolean;
   /** A line standing in for an answer Wander may still have (the phone lost the line): the question and when it went —
@@ -1348,6 +1351,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
         { role: "assistant", text: data.reply, actions: data.actions, places: data.places, shows, headline, at: new Date().toISOString(),
           ...(Array.isArray(data.routes) && data.routes.length ? { routes: data.routes } : {}),
           ...(data.askHere === true ? { askHere: true } : {}),
+          ...(Array.isArray(data.vault) && data.vault.length ? { vault: data.vault } : {}),
           ...(hasSources(data.sources) ? { sources: data.sources } : {}) },
       ]);
       // "Show me…": Scout moves the screen there (its answer stays in the conversation)
@@ -2101,6 +2105,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                         {w.search && <p className="text-[13px] text-[#8a5a1a] mt-0.5">Maps will search for “{w.search}”. Check it's the right place before you go.</p>}
                       </div>
                     ))}
+                  </div>
+                )}
+                {/* their own passport, visa or insurance: opened here behind Face ID, never through Scout (VaultPaper.tsx) */}
+                {msg.vault && msg.vault.length > 0 && context?.tripId && (
+                  <div className="mt-2 flex flex-col items-start gap-1.5">
+                    {msg.vault.map((p) => <VaultPaper key={p.id} tripId={context.tripId!} paper={p} all={msg.vault!} />)}
                   </div>
                 )}
                 {msg.withHere && <p className="mt-1 text-[13px] opacity-80">📍 with my location</p>}

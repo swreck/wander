@@ -1617,10 +1617,18 @@ export const scoutTools = offeredTools;
 // document details never pass through it — same types the vault protects on screen
 // (routes/travelerDocuments.ts SENSITIVE_TYPES).
 const VAULT_PROTECTED_TYPES = ["passport", "visa", "insurance"];
-function maskVaultDocument<T extends { type: string; data: unknown }>(doc: T): T {
+function maskVaultDocument<T extends { type: string; data: unknown }>(doc: T, howToSee = "Open your vault in Profile to see these details."): T {
   if (!VAULT_PROTECTED_TYPES.includes(doc.type)) return doc;
-  return { ...doc, data: { locked: true, howToSee: "Open your vault in Profile to see these details." } };
+  return { ...doc, data: { locked: true, howToSee } };
 }
+/** A trip built from a plan: the asker's own locked paper is shown under the answer, after Face ID or the vault's PIN, by the
+ *  phone itself (VaultPaper.tsx) — its details never pass through Scout (Ken, Dec 13 2026: "Yes, on your suggestion about
+ *  Face ID"). Someone else's stays theirs. */
+// (the button's own words, so Scout's answer and the button agree — the first real answer, Dec 13, sent Ken to "the
+// passport entry in your documents" with the button right under it)
+const VAULT_BUTTON_WORDS: Record<string, string> = { passport: "Show my passport", visa: "Show my visa", insurance: "Show my travel insurance" };
+const vaultButtonSays = (type: string) => `A button reading "${VAULT_BUTTON_WORDS[type] || "Show my paper"}" is right under your answer: tell them to tap it, and that Face ID or their vault PIN opens it there. Not Profile, not their documents. Never guess any of its details.`;
+const vaultPaper = (d: { id: string; type: string; label: string | null }) => ({ id: d.id, type: d.type, ...(d.label ? { label: d.label } : {}) });
 
 /** A plan trip's clock for the tools: the clock of today's day (Vietnam's at 11 PM in Hanoi, not Tokyo's tomorrow). null for any
  *  other trip, whose tools keep Japan's expressions as they were. */
@@ -1751,7 +1759,7 @@ export async function executeTool(
   scoutSaid?: string[],
   // where they are and what they sent with this message (tell_ken keeps the screen and one picture)
   asked?: { screen?: string | null; image?: { mediaType: string; data: string } | null },
-): Promise<{ result: any; actionDescription?: string; placeCards?: any[]; navigate?: { path: string; label: string; go: boolean; headline?: string }; route?: { label: string; apple: string; google: string; search?: string }; forecasts?: { date: string; weather: unknown }[] }> {
+): Promise<{ result: any; actionDescription?: string; placeCards?: any[]; navigate?: { path: string; label: string; go: boolean; headline?: string }; route?: { label: string; apple: string; google: string; search?: string }; forecasts?: { date: string; weather: unknown }[]; vault?: { id: string; type: string; label?: string }[] }> {
   // Larisa's own items (her ideas, stops, hotels, days) come from her Guide; the next read of it
   // would silently undo any change Scout made to them, losing what the person meant. So Scout
   // doesn't change them — it adds a note or a same-day plan, which always survive.
@@ -3021,7 +3029,10 @@ export async function executeTool(
         where: { tripId_userCode: { tripId: input.tripId, userCode: user.code } },
         include: { documents: { orderBy: { createdAt: "asc" } } },
       });
-      return { result: (myProfile?.documents || []).map(maskVaultDocument) };
+      const mine = myProfile?.documents || [];
+      if (!(await isPlanTrip(input.tripId))) return { result: mine.map((d) => maskVaultDocument(d)) };
+      return { result: mine.map((d) => maskVaultDocument(d, vaultButtonSays(d.type))),
+        vault: mine.filter((d) => VAULT_PROTECTED_TYPES.includes(d.type)).map(vaultPaper) };
     }
 
     case "get_shared_documents": {
@@ -3030,12 +3041,16 @@ export async function executeTool(
         include: { documents: { orderBy: { createdAt: "asc" } } },
       });
       // Filter: show all own docs, only non-private from others
+      const onPlan = await isPlanTrip(input.tripId);
       const shared = allProfiles.map((p) => ({
         traveler: p.displayName,
         documents: p.documents.filter(
           (d) => p.userCode === user.code || !d.isPrivate,
-        ).map((d) => maskVaultDocument({ id: d.id, type: d.type, label: d.label, data: d.data, isPrivate: d.isPrivate })),
+        ).map((d) => maskVaultDocument({ id: d.id, type: d.type, label: d.label, data: d.data, isPrivate: d.isPrivate },
+          !onPlan ? undefined : p.userCode === user.code ? "Their own: get_my_documents puts the button to open it under the answer." : `Only ${p.displayName} can open it.`)),
       }));
+      // (no button from here: a question about someone else's papers shouldn't end in "Show my passport" — rule 18 sends
+      // their own to get_my_documents)
       return { result: shared };
     }
 
@@ -5379,10 +5394,11 @@ function walkRouteTo(p: { name: string; lat: number; lng: number }, way?: unknow
 }
 /** A saved answer as a phone shows it: words, sources, place cards, screens, directions, "Use my location" */
 function asAnswer(m: { content: string; createdAt: Date; sources: unknown; toolUse: unknown }) {
-  const t = (m.toolUse || {}) as { places?: unknown[]; shows?: unknown[]; routes?: unknown[]; askHere?: unknown };
+  const t = (m.toolUse || {}) as { places?: unknown[]; shows?: unknown[]; routes?: unknown[]; askHere?: unknown; vault?: unknown[] };
   return { role: "assistant", text: m.content, at: m.createdAt.toISOString(), ...(m.sources ? { sources: m.sources } : {}),
     ...(Array.isArray(t.places) && t.places.length ? { places: t.places } : {}), ...(Array.isArray(t.shows) && t.shows.length ? { shows: t.shows } : {}),
-    ...(Array.isArray(t.routes) && t.routes.length ? { routes: t.routes } : {}), ...(t.askHere === true ? { askHere: true } : {}) };
+    ...(Array.isArray(t.routes) && t.routes.length ? { routes: t.routes } : {}), ...(t.askHere === true ? { askHere: true } : {}),
+    ...(Array.isArray(t.vault) && t.vault.length ? { vault: t.vault } : {}) };
 }
 /** The saved answer to one question, by the tag the phone gave it (verify10, Oct 11: matching by words and time took
  *  menu page 1's answer for page 2's — every wordless photo is "What does this say?"). { answer } or { answer: null }. */
@@ -5978,6 +5994,8 @@ RULES:
     const routes: { label: string; apple: string; google: string; search?: string }[] = [];
     // The forecasts Scout read (get_weather), for the phone to keep as the day page's copy
     const forecastsRead: { date: string; weather: unknown }[] = [];
+    // The asker's own locked papers Scout read (a plan trip): a "Show my passport" button under the answer
+    const vaultPapers: { id: string; type: string; label?: string }[] = [];
     // (Wander's own records Scout read this turn, so Sources can say where its figures came from — answerSources)
     const wanderFacts: { from: string; text: string }[] = [];
     if (photoLinesNow.length) wanderFacts.push({ from: "the trip's photos in Wander", text: photoLinesNow.join("\n") });
@@ -6331,9 +6349,10 @@ RULES:
         try {
           // (where they are, and the first picture they sent — for tell_ken)
           const firstPicture = photo || sent.find((a) => /^image\/(jpeg|png|webp|gif)$/.test(a.mediaType)) || null;
-          const { result, actionDescription, placeCards: cards, navigate, route, forecasts } = await executeTool(toolBlock.name, toolBlock.input, user, theirWords, scoutWords,
+          const { result, actionDescription, placeCards: cards, navigate, route, forecasts, vault } = await executeTool(toolBlock.name, toolBlock.input, user, theirWords, scoutWords,
             toolBlock.name === "tell_ken" || toolBlock.name === "add_wander_idea" ? { screen: tellKenScreen(context), image: firstPicture } : undefined);
           if (forecasts) for (const f of forecasts) if (!forecastsRead.some((x) => x.date === f.date)) forecastsRead.push(f);
+          if (vault) for (const v of vault) if (!vaultPapers.some((x) => x.id === v.id) && vaultPapers.length < 4) vaultPapers.push(v);
           if (route && !routes.some((w) => w.apple === route.apple) && routes.length < 3) routes.push(route);
           // A payment kept from a photo of its receipt: the photo sent with this message, kept with it (the Budget page's
           // "Photo of the receipt", by Scout — Ken, Oct 16: "take pictures of receipts and add them")
@@ -6420,7 +6439,8 @@ RULES:
             ...(askId ? { toolUse: { askId } as any } : {}) },
           // (its place cards, screens and directions too, so the answer looks the same on every device — Oct 4)
           { tripId, travelerId: req.user.travelerId, role: "assistant", createdAt: new Date(askedAt.getTime() + 1), content: finalReply, ...(hasSources ? { sources: sources as any } : {}),
-            ...(placeCards.length || shows.length || routes.length || askHere || askId ? { toolUse: { places: placeCards, shows, routes, ...(askHere ? { askHere } : {}), ...(askId ? { askId } : {}) } as any } : {}) },
+            ...(placeCards.length || shows.length || routes.length || askHere || askId || vaultPapers.length ? { toolUse: { places: placeCards, shows, routes, ...(askHere ? { askHere } : {}), ...(askId ? { askId } : {}),
+              ...(vaultPapers.length ? { vault: vaultPapers } : {}) } as any } : {}) },
         ],
       }).catch(() => { /* non-critical — don't fail the response */ });
     }
@@ -6439,6 +6459,7 @@ RULES:
       ...(shows.length > 0 && { shows }),
       ...(routes.length > 0 && { routes }),
       ...(askHere && { askHere }),
+      ...(vaultPapers.length > 0 && { vault: vaultPapers }),
       ...(hasSources && { sources }),
       // (the forecasts Scout read, so the phone's day page and Home show the same numbers — lib/forecast keepDayForecast)
       ...(forecastsRead.length > 0 && { forecasts: forecastsRead }),

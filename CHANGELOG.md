@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 194: "Show my passport" under Scout's answer, behind Face ID
+
+- Scout's panel, a trip built from a plan: an answer that read the asker's own passport, visa or insurance carries
+  "🔐 Show my passport". The sheet "Your passport" opens above Scout; Face ID or the PIN shows Number, Country and
+  Expiry date there (VaultPaper.tsx, from GET /traveler-documents/trip/:id with the vault's key). Scout still sees the
+  paper only as locked; its rule 18 now names the button. Japan's trip is unchanged (hash test holds).
+- Fixed: a wrong vault PIN answered 401, which the phone treats as a sign-in turned away: a mistyped PIN signed the
+  person out of Wander (Profile too). It is now 403 "Wrong PIN".
+- Fixed: the offline helper kept the vault's opened read under the same address as the locked one, so with no signal
+  Profile could show a passport without Face ID. A read sent with the vault's key is never kept (sw.ts).
+- Profile's field names moved to lib/docFields.ts, shared with the sheet.
+- Scout is told the button's own words ("A button reading "Show my passport" is right under your answer"): its first
+  real answer sent Ken to "the passport entry in your documents"; the second, "Tap Show my passport just below this
+  answer and Face ID or your vault PIN will open it" (exam194-scout.mjs, walk copy, 2 paid questions).
+- SPEC §17.4. Checks: scout-vault-button.test.ts (8 PASS; the first 6, run on the old code, had 3 FAIL); backend suite
+  0 failed, 12 skipped; batch194-walk.mjs 39 SEEN at 375/402/440; scout-panel-check 14 PASS.
+
 ## 2026-12-13 — Batch 193: papers for immigration, from the fresh walk of Batch 189
 
 - Home's papers box at the landing: the day's WanderMint waits while it leads (EggCard `covered`). At 9:30 PM over

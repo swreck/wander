@@ -105,7 +105,9 @@ router.post("/unlock", async (req: AuthRequest, res) => {
 
   const match = await bcrypt.compare(pin, traveler.pinHash);
   if (!match) {
-    res.status(401).json({ error: "Wrong PIN" });
+    // (403, never 401: the phone takes a 401 as a sign-in turned away and signs the person out — a mistyped PIN at an
+    // immigration desk left them at the sign-in screen. Dec 13 2026)
+    res.status(403).json({ error: "Wrong PIN" });
     return;
   }
 
