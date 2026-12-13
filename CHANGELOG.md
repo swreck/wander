@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 190: the bar lights Home under the to-dos
+
+- With the to-dos up (from Home, the bell, or a reminder's tap), the bottom bar lit no tab, so Scout's ink capsule,
+  there on every screen, read as the chosen one (Ken's screenshot, Dec 12). Home now stays lit under them
+  (BottomNav.tsx). SPEC §1.4, the bottom bar. Check: trip-data walk bar-todos-walk.mjs, 8 of 8 on the new build; the
+  old build fails the two to-dos checks.
+- No real traveler's first name is left in a committed file: tests use made-up names, docs say "a person from
+  another family" (Scout's Japan tool wording keeps its one example name: Japan's tools are held by a hash).
+
 ## 2026-12-12 — Batch 189: papers for immigration, with no signal and the QR code large
 
 - Home, from three days before each border (Hanoi Dec 15, Cambodia Dec 30, Tokyo Haneda Jan 2): "Papers for immigration

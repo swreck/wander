@@ -336,8 +336,10 @@ export default function BottomNav({ pendingChanges }: Props) {
             ? false
             : tab.path === "__actions__"
             ? actionsOpen
+            // (Home stays lit under its to-dos: the bar has no to-dos tab to light instead, and with none lit, Scout's
+            // ink capsule read as the chosen tab — Ken's screenshot of a reminder's to-dos, Dec 12 2026)
             : tab.path === "/"
-            ? location.pathname === "/" && !actionsOpen
+            ? location.pathname === "/"
             : tab.path === "__today__"
             ? location.pathname === todayAt
             // (the tab's own screen or one under it — "/ideas-for-wander" isn't Maybes' "/ideas"; verify62)

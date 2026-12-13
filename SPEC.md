@@ -1437,7 +1437,9 @@ Scout, budget, convert, phrases)"; then Dec 3: "I see there is still a today but
 I still think those probably can be intelligently combined, maybe with a today page that has a floating and always
 visible now button"; Dec 4: "today is supposed to completely include the functionality of next"). Next left the bar on
 Dec 4 2026 and is part of Today (§2.4). Convert shows only on a trip whose money Wander converts and that isn't over
-(§23), so Japan's October bar has six.
+(§23), so Japan's October bar has six. The tab whose screen is up wears the selection pill; Scout's while its panel
+is up. The to-dos open over Home, so Home stays lit under them (Dec 13 2026: with nothing lit, Scout's ink capsule,
+there on every screen, read as the chosen tab on Ken's screenshot of a reminder's to-dos).
 
 **The Now button** (Dec 4 2026). On today's page, one maroon capsule (the now-line's maroon) sits 8 pt above the bar,
 16 pt from the right, at least 44 pt tall, always in view while the day scrolls. It says the very line Today lights:
