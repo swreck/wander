@@ -36,7 +36,7 @@ is the danger of you changing something or deleting something or destroying some
   copies Ken exports into trip-data/.
 - Her December sheet is read live. Ken (Dec 3 2026), sending its link: "It's the promised start of the Larisa
   spreadsheet. For you, it is READ ONLY. Never write or edit unless you have specific written instructions from me."
-  (Claude) Settings refuse writes; reads saved dated. Detail: memory, reference_december_sheet.
+  Detail: memory, reference_december_sheet.
 - Ken (Dec 3 2026, night): "Only the spreadsheet is definitive, and one note is more a planning place, so when they differ you should
   assume the spreadsheet is correct". (Claude) What only OneNote holds waits for her sheet.
 - Her view-only share links (Apple Maps guides, her Google map) may be read; say so first. Ken's own rail sheet is
@@ -72,8 +72,7 @@ faithfulness at its core.' This optimization would be clear to a human."
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
   which her cell ends "— DONE"): "You don't change her sheet. You add value to it. So
   if it is done or out of date, you don't show it" · "Just don't show it in wander".
-- Before asking Ken about her sheet, read the cell. Ken (Oct 10): "There is no lt. why do you keep asking?" ("LT
-  actions" is a heading in her Actions tab.)
+- Before asking Ken about her sheet, read the cell. Ken (Oct 10): "There is no lt. why do you keep asking?"
 - Personal information. Ken (Oct 4): "unless the info passes through the vault in a safe way, Wander should not surprise
   people by surfacing their personal info."
 
@@ -110,7 +109,7 @@ read it before writing or auditing words people see.
 
 - Day screen (Oct 4, Oct 8): first the day in a few sentences, then what you can't get wrong today, then the day by the
   clock in ONE list in the order it's lived; reference last; never category sections. Chips may filter that list in
-  place. Each fact once. Before changing it, run the newest day walks (trip-data/session-tools/december/, batch171-walk and batch172-walk). Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
+  place. Each fact once. Before changing it: memory, project_day_screen_rule. Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
   experience and discuss options… you are the head of engineering, so you can sequence it"
 - Next goes by the clock. Ken (Oct 10, Hakata): "given the time of day that you know, I would think you would realize
   that when I tapped on next, you would know that I was already in Hakata at the hotel, and so when I tapped on next,
@@ -146,6 +145,9 @@ read it before writing or auditing words people see.
   overwhelming in UI. The home page is a good place to build that visual vocabulary. What do people need? When? How
   often? In what order? These are questions you should be asking as you design.  In parallel, Images help and inspire
   and bring joy to most people." (Claude) Each screen answers those four before it's built.
+  Ken (Dec 12 2026), on the weather page: "It is the first Ux Larisa has loved. So learn from it, characterize it, and
+  record that in the project files to influence future work." (Claude) One screen, one shared scale, her plan as the
+  frame, detail in place: memory, project_weather_page_pattern.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 
@@ -163,8 +165,7 @@ me."
 
 ## 8. Docs
 
-- SPEC.md, CHANGELOG.md and chat parity (each UI change has a Scout tool, and the reverse), every batch:
-  rules/deploy-and-tests.md, "Docs, every batch".
+- SPEC.md, CHANGELOG.md and chat parity, every batch: rules/deploy-and-tests.md.
 
 ## 9. Cost: working inside Ken's plan (Ken, Dec 2 2026, his message whole)
 
@@ -187,5 +188,4 @@ Your next reply, in five lines or fewer: what you are doing now, whether anythin
 (Claude) [Overrides global: every agent waits for his yes.]
 Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." Ken (Dec 10 2026):
 "I think you have over-indexed on the numbers… I'm asking you to give me an approximate sense of the cost of something
-before I say yes." (Claude) I'd called one Opus agent "$20"; its record said $4. Each ask: rough dollars from the last
-like agent's record. Whole: rules/deploy-and-tests.md, "Fresh-agent walks".
+before I say yes." (Claude) Each ask: rough dollars from the last like agent's record (rules/deploy-and-tests.md).
