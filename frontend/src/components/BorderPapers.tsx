@@ -18,7 +18,10 @@ import useBackToClose from "../hooks/useBackToClose";
 import { bordersFor, borderNow, landingWindow, borderDay, type Border, type BorderPhase } from "../lib/borders";
 import { savedBorderCopies, saveBorderCopies, copyAddress, type BorderCopy } from "../lib/borderCopy";
 import { borderPapersOf, keepPaperFile, setPaperBorder } from "../lib/papers";
-import type { TripGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
+import { api } from "../lib/api";
+import { useAuth } from "../contexts/AuthContext";
+import { VaultPaperDialog, type VaultPaperRef } from "./VaultPaper";
 
 const CHANGED = "wander:papers-changed";
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
@@ -55,6 +58,58 @@ function useBorderCopies(tripId: string, country: string | null) {
   }, [refresh]);
   const mine = useMemo(() => (all && country ? all.filter((c) => same(c.border, country)) : null), [all, country]);
   return { copies: mine, saving, offline };
+}
+
+/**
+ * The person's own passport and visas from the vault, beside the papers kept for a border (Ken, Dec 13 2026: "the Visa,
+ * pre-immigration documents, and passport and any other appropriate document… should all be easy to get to from each
+ * other"). Only what each is (its kind, its label) is read here and kept on the phone, so the line shows with no signal;
+ * the details open behind Face ID or the vault's PIN (VaultPaperDialog), which needs signal.
+ */
+const VAULT_AT_BORDER = ["passport", "visa"];
+const vaultKey = (tripId: string) => `wander:vault-kinds:${tripId}`;
+function useMyVaultPapers(tripId: string, on: boolean): VaultPaperRef[] {
+  const [refs, setRefs] = useState<VaultPaperRef[]>(() => {
+    try { return JSON.parse(localStorage.getItem(vaultKey(tripId)) || "[]"); } catch { return []; }
+  });
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    api.get<{ documents?: { id: string; type: string; label?: string | null }[] }>(`/traveler-documents/trip/${tripId}`)
+      .then((p) => {
+        if (!live) return;
+        const mine = (p?.documents || []).filter((d) => VAULT_AT_BORDER.includes(d.type))
+          .map((d) => ({ id: d.id, type: d.type, ...(d.label ? { label: d.label } : {}) }))
+          .sort((a, b) => VAULT_AT_BORDER.indexOf(a.type) - VAULT_AT_BORDER.indexOf(b.type));
+        setRefs(mine);
+        try { localStorage.setItem(vaultKey(tripId), JSON.stringify(mine)); } catch { /* the line waits for signal */ }
+      })
+      .catch(() => { /* no signal: what the phone knew stays */ });
+    return () => { live = false; };
+  }, [tripId, on]);
+  return refs;
+}
+
+/** "Your passport": its line in the list, opened above it behind Face ID */
+function VaultLine({ tripId, paper, all, offline, big }: { tripId: string; paper: VaultPaperRef; all: VaultPaperRef[]; offline: boolean; big?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const twin = all.filter((q) => q.type === paper.type).length > 1;
+  const title = `Your ${paper.type === "visa" ? "visa" : "passport"}${(twin || paper.type === "visa") && paper.label ? ` · ${paper.label}` : ""}`;
+  return (
+    <li className={`flex gap-3 ${big ? "py-2" : "py-1.5"}`} data-border-vault={paper.type}>
+      <button onClick={() => setOpen(true)} aria-label={`Show ${title.toLowerCase()}`}
+        className={`shrink-0 ${big ? "w-16 h-[84px]" : "w-12 h-16"} rounded-lg border border-[#e0d8cc] bg-[#f0ebe3] flex items-center justify-center text-xl`}>
+        🔐
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium text-[#3a3128] [overflow-wrap:anywhere]">{title}</p>
+        <p className="text-xs text-[#6b5d4a]">{offline ? "Face ID opens it once there's signal." : "Face ID opens it. It needs signal."}</p>
+        <button onClick={() => setOpen(true)} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">Show it</button>
+      </div>
+      {/* (above the list, which is z-90) */}
+      {open && <VaultPaperDialog tripId={tripId} paper={paper} onClose={() => setOpen(false)} z={92} />}
+    </li>
+  );
 }
 
 /** Small copies to show in a list: addresses on the phone, let go when the list goes */
@@ -193,10 +248,10 @@ function KeepForBorder({ tripId, country, onKept, quiet }: { tripId: string; cou
 }
 
 /** All of them, full screen: each to show, one more to keep, one to take off the list */
-function BorderSheet({ tripId, border, copies, thumbs, offline, onClose }: { tripId: string; border: Border; copies: BorderCopy[]; thumbs: Record<string, string>; offline: boolean; onClose: () => void }) {
+function BorderSheet({ tripId, border, copies, thumbs, offline, vault, onClose }: { tripId: string; border: Border; copies: BorderCopy[]; thumbs: Record<string, string>; offline: boolean; vault: VaultPaperRef[]; onClose: () => void }) {
   useBackToClose(true, onClose);
   const { showing, show, close, missing } = useShowing(tripId);
-  const allMine = copies.length > 0 && copies.every((c) => c.mine && c.share === "me");
+  const allMine = copies.every((c) => c.mine && c.share === "me") && (copies.length > 0 || vault.length > 0);
   return createPortal(
     <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label={`Papers for immigration in ${border.country}`}>
       <div className="flex items-center justify-between gap-2 px-4 border-b border-[#e0d8cc]" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
@@ -205,13 +260,17 @@ function BorderSheet({ tripId, border, copies, thumbs, offline, onClose }: { tri
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-8" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 32px)" }}>
         <p className="text-sm text-[#514636] mt-3">{arrivalWords(border)}</p>
-        {copies.length > 0 && (
+        {(copies.length > 0 || vault.length > 0) && (
           <ul className="mt-2 divide-y divide-[#e0d8cc]">
             {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} big missing={missing === c.id} canTakeOff={!offline} />)}
+            {vault.map((p) => <VaultLine key={p.id} tripId={tripId} paper={p} all={vault} offline={offline} big />)}
           </ul>
         )}
         <p className="text-[13px] text-[#6b5d4a] mt-3">
-          {allMine ? "Only you see these. " : ""}This phone keeps its own copy, so they open with no signal.
+          {allMine ? "Only you see these. " : ""}
+          {copies.length === 0 ? "" : vault.length > 0
+            ? `This phone keeps its own copy of ${copies.length === 1 ? "the paper you kept, so it opens" : "the papers you kept, so they open"} with no signal.`
+            : "This phone keeps its own copy, so they open with no signal."}
         </p>
         {offline
           ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>
@@ -249,32 +308,36 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
   }, [borders, date, tick]);
   const { copies, saving, offline } = useBorderCopies(tripId, near?.border.country ?? null);
   const thumbs = useThumbs(tripId, copies);
+  const vault = useMyVaultPapers(tripId, !!near);
   const [open, setOpen] = useState(false);
   const { showing, show, close, missing } = useShowing(tripId);
   if (!near || copies === null) return null;
   const { border, phase } = near;
   const n = copies.length;
+  // (the list opens once there's anything in it: a kept paper, or the passport in the vault)
+  const canOpen = n > 0 || vault.length > 0;
   if (phase === "landing" && n > 0) {
     return (
       <section data-border-papers="landing" className={`rounded-xl bg-white border-2 border-[#3a3128] px-3 py-2 ${className}`} aria-label={`Papers for immigration in ${border.country}`}>
         <h3 className="text-[16px] font-semibold text-[#3a3128]">Papers for immigration in {border.country}</h3>
         <ul className="divide-y divide-[#e0d8cc]">
           {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} missing={missing === c.id} />)}
+          {vault.map((p) => <VaultLine key={p.id} tripId={tripId} paper={p} all={vault} offline={offline} />)}
         </ul>
         <button onClick={() => setOpen(true)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Add or change them</button>
-        {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} onClose={() => setOpen(false)} />}
+        {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
         {showing && <ShowFull s={showing} onClose={close} />}
       </section>
     );
   }
   return (
     <section data-border-papers={phase} className={`rounded-lg bg-white/70 border border-[#e0d8cc] px-3 py-2 ${className}`} aria-label={`Papers for immigration in ${border.country}`}>
-      <button onClick={() => (n > 0 ? setOpen(true) : undefined)} disabled={n === 0} className="block w-full text-left disabled:cursor-default">
-        <span className="block text-[15px] font-medium text-[#3a3128]">Papers for immigration in {border.country}{n > 0 ? " ›" : ""}</span>
+      <button onClick={() => (canOpen ? setOpen(true) : undefined)} disabled={!canOpen} className="block w-full text-left disabled:cursor-default">
+        <span className="block text-[15px] font-medium text-[#3a3128]">Papers for immigration in {border.country}{canOpen ? " ›" : ""}</span>
         <span className="block text-sm text-[#514636] mt-0.5">
           {arrivalWords(border)}{" "}
           {n === 0
-            ? "Keep here what you'll show at immigration, like a visa or an arrival QR code, and it opens with no signal."
+            ? `Keep here what you'll show at immigration, like a visa or an arrival QR code, and it opens with no signal.${vault.some((p) => p.type === "passport") ? " Your passport is on the list too, behind Face ID." : ""}`
             : saving ? `${n === 1 ? "One paper is" : `${n} papers are`} ready.` : `${n === 1 ? "One paper is ready and opens" : `${n} papers are ready and open`} with no signal.`}
         </span>
       </button>
@@ -290,7 +353,40 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       {n === 0 && (offline
         ? <p className="text-[13px] text-[#6b5d4a] mt-1">No signal now: papers can be added once there's signal.</p>
         : <KeepForBorder tripId={tripId} country={border.country} />)}
-      {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} onClose={() => setOpen(false)} />}
+      {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
     </section>
+  );
+}
+
+/**
+ * Under the passport Scout's button opened: the papers for immigration, when a border is near (from three days before
+ * the landing until three hours after). Its list opens above the passport; the passport is in that list too.
+ */
+export function NearBorderPapers({ tripId, className = "px-4 pb-4" }: { tripId: string; className?: string }) {
+  const { user } = useAuth();
+  const me = user?.displayName || null;
+  const [data, setData] = useState<TripGuideData | null>(() => savedGuideData(tripId));
+  useEffect(() => {
+    let live = true;
+    guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
+    return () => { live = false; };
+  }, [tripId]);
+  const near = useMemo(() => (data ? borderNow(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : null), [data, me]);
+  const { copies, offline } = useBorderCopies(tripId, near?.border.country ?? null);
+  const thumbs = useThumbs(tripId, copies);
+  const vault = useMyVaultPapers(tripId, !!near);
+  const [open, setOpen] = useState(false);
+  if (!near || copies === null) return null;
+  const n = copies.length;
+  return (
+    <div className={className} data-near-border>
+      <button onClick={() => setOpen(true)} className="block w-full text-left rounded-lg bg-white border border-[#e0d8cc] px-3 py-2 min-h-[44px]">
+        <span className="block text-[15px] font-medium text-[#3a3128]">Papers for immigration in {near.border.country} ›</span>
+        <span className="block text-sm text-[#514636]">
+          {n === 0 ? "None kept yet. A visa or an arrival QR code can be kept there." : `${n === 1 ? "One paper is kept there, and it opens" : `${n} papers are kept there, and they open`} with no signal.`}
+        </span>
+      </button>
+      {open && <BorderSheet tripId={tripId} border={near.border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
+    </div>
   );
 }

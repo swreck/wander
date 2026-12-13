@@ -3260,6 +3260,32 @@ describe("Chaos Simulations", () => {
       expect(aliceDocs[0].type).toBe("frequent_flyer");
     });
 
+    it("S99b: a shared passport reaches others without its details; readiness skips others' private papers", async () => {
+      const tripId = await createTrip(aliceToken, "S99b Trip", "2026-11-01", "2026-11-05");
+      await request(app).post("/api/traveler-documents").set("Authorization", `Bearer ${aliceToken}`)
+        .send({ tripId, type: "passport", data: { number: "SHAREDPP1", expiry: "2030-01-01" } });
+      await request(app).post("/api/traveler-documents").set("Authorization", `Bearer ${aliceToken}`)
+        .send({ tripId, type: "visa", data: { country: "Vietnam", number: "VISA77" }, isPrivate: true });
+
+      const shared = await request(app).get(`/api/traveler-documents/trip/${tripId}/shared`).set("Authorization", `Bearer ${bobToken}`);
+      const aliceDocs = shared.body.find((p: any) => p.userCode === "CHAOS1")?.documents || [];
+      expect(aliceDocs.map((d: any) => d.type)).toEqual(["passport"]);
+      expect(aliceDocs[0].data).toEqual({ locked: true });
+      expect(JSON.stringify(shared.body)).not.toContain("SHAREDPP1");
+
+      // her own read, vault closed: locked too
+      const own = await request(app).get(`/api/traveler-documents/trip/${tripId}/shared`).set("Authorization", `Bearer ${aliceToken}`);
+      expect(JSON.stringify(own.body)).not.toContain("SHAREDPP1");
+      expect(JSON.stringify(own.body)).not.toContain("VISA77");
+
+      const ready = await request(app).get(`/api/traveler-documents/trip/${tripId}/readiness`).set("Authorization", `Bearer ${bobToken}`);
+      const alice = ready.body.travelers.find((t: any) => t.userCode === "CHAOS1");
+      expect(alice.hasPassport).toBe(true);
+      expect(alice.passportExpiry).toBeNull();
+      expect(alice.visaCountries).toEqual([]);
+      expect(alice.documentCount).toBe(1);
+    });
+
     it("S100: Owner-only mutation — Bob cannot edit Alice's document", async () => {
       const tripId = await createTrip(aliceToken, "S100 Trip", "2026-11-01", "2026-11-05");
 
@@ -3368,8 +3394,12 @@ describe("Chaos Simulations", () => {
       // Each traveler has their own passport
       const aliceProfile = shared.body.find((p: any) => p.displayName === "Alice");
       const bobProfile = shared.body.find((p: any) => p.displayName === "Bob");
-      expect(aliceProfile.documents[0].data.number).toBe("ALICE_PP");
-      expect(bobProfile.documents[0].data.number).toBe("BOB_PP");
+      // (each one's passport is there, its details never: Alice's own is locked until her vault opens, Bob's is redacted
+      // for her — Dec 13 2026; until then this read handed Bob's number to anyone on the trip)
+      expect(aliceProfile.documents[0].type).toBe("passport");
+      expect(aliceProfile.documents[0].data).toEqual({ locked: true });
+      expect(bobProfile.documents[0].data).toEqual({ locked: true });
+      expect(JSON.stringify(shared.body)).not.toMatch(/ALICE_PP|BOB_PP/);
     });
 
     it("S106: Document with empty data is accepted (partial save)", async () => {
@@ -3409,7 +3439,9 @@ describe("Chaos Simulations", () => {
         .set("Authorization", `Bearer ${bobToken}`);
       aliceDocs = shared.body.find((p: any) => p.userCode === "CHAOS1")?.documents || [];
       expect(aliceDocs).toHaveLength(1);
-      expect(aliceDocs[0].data.provider).toBe("Allianz");
+      // (insurance is a vault paper: Bob sees that she has it, never its details — Dec 13 2026)
+      expect(aliceDocs[0].type).toBe("insurance");
+      expect(aliceDocs[0].data).toEqual({ locked: true });
     });
 
     it("S108: Double-delete document — second attempt is 404", async () => {

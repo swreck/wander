@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import VaultGate from "../components/VaultGate";
+import { NearBorderPapers } from "../components/BorderPapers";
 import type { TravelerProfile, TravelerDocument, Trip } from "../lib/types";
 
 // ── Constants ──────────────────────────────────────────────────
@@ -389,6 +390,8 @@ export default function ProfilePage() {
             Passport, insurance, frequent flyer &mdash; anything useful during the trip.
             Passport, visa and insurance details stay locked until you open them with your documents PIN or Face ID, and no one else ever sees them &mdash; your group sees only that you have one. Your travel group can see anything else here, unless you switch it to &ldquo;Only me&rdquo; when you add or edit it.
           </p>
+          {/* (a border near: the papers kept for it, one tap away — Ken, Dec 13 2026, components/BorderPapers.tsx) */}
+          {tripId && <NearBorderPapers tripId={tripId} className="mb-4" />}
 
           <div className="space-y-4">
             {docsByType.map((section) => (

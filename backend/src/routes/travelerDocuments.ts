@@ -72,12 +72,16 @@ router.get("/trip/:tripId/shared", async (req: AuthRequest, res) => {
     },
   });
 
-  // Filter: show all own docs, only non-private from others
+  // Filter: show all own docs, only non-private from others. A passport, visa or insurance never leaves here with its
+  // details: someone else's is redacted, one's own is locked unless the vault is open (Dec 13 2026: it had returned
+  // another traveler's shared passport whole; redactDocuments was written for this and never called).
+  const vaultOpen = isVaultUnlocked(req);
   const result = profiles.map((p) => ({
     ...p,
-    documents: p.documents.filter(
-      (d) => p.userCode === req.user!.code || !d.isPrivate,
-    ),
+    documents: redactDocuments(
+      p.documents.filter((d) => p.userCode === req.user!.code || !d.isPrivate).map((d) => ({ ...d, profile: { userCode: p.userCode } })),
+      req.user!.code, vaultOpen,
+    ).map(({ profile: _p, ...d }) => d),
   }));
 
   res.json(result);
@@ -100,10 +104,12 @@ router.get("/trip/:tripId/readiness", async (req: AuthRequest, res) => {
 
   const countries = [...new Set(trip.cities.map((c) => c.country).filter(Boolean))];
   const travelers = trip.travelerProfiles.map((p) => {
-    const docs = p.documents;
+    // (someone else's private papers aren't counted, and only one's own passport says when it ends — Dec 13 2026)
+    const own = p.userCode === req.user!.code;
+    const docs = own ? p.documents : p.documents.filter((d) => !d.isPrivate);
     const hasPassport = docs.some((d) => d.type === "passport");
     const passportDoc = docs.find((d) => d.type === "passport");
-    const passportExpiry = passportDoc ? (passportDoc.data as any)?.expiry : null;
+    const passportExpiry = own && passportDoc ? (passportDoc.data as any)?.expiry ?? null : null;
     const hasInsurance = docs.some((d) => d.type === "insurance");
     const visaCountries = docs
       .filter((d) => d.type === "visa")

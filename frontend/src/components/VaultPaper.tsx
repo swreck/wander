@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../lib/api";
+import useBackToClose from "../hooks/useBackToClose";
 import VaultGate from "./VaultGate";
 import { DOC_TYPES, FIELD_LABELS } from "../lib/docFields";
 
@@ -70,7 +72,33 @@ function Details({ tripId, paper, token }: { tripId: string; paper: VaultPaperRe
   );
 }
 
-export default function VaultPaper({ tripId, paper, all }: { tripId: string; paper: VaultPaperRef; all: VaultPaperRef[] }) {
+/**
+ * The paper itself, above whatever opened it: Scout's panel (z-55), or the papers for immigration (z-90). `after` sits
+ * under it: from Scout, the papers for immigration when a border is near (Ken, Dec 13 2026: "the Visa, pre-immigration
+ * documents, and passport and any other appropriate document… should all be easy to get to from each other").
+ */
+export function VaultPaperDialog({ tripId, paper, onClose, z = 70, after }: { tripId: string; paper: VaultPaperRef; onClose: () => void; z?: number; after?: ReactNode }) {
+  useBackToClose(true, onClose);
+  return createPortal(
+    // (near the top, so the PIN box stays clear of the keyboard)
+    <div className="fixed inset-0 bg-black/40 flex items-start justify-center px-3"
+      style={{ zIndex: z, paddingTop: "calc(env(safe-area-inset-top, 0px) + 12vh)" }}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-label={`Your ${NAMES[paper.type] || "paper"}`} data-vault-sheet
+        className="bg-[#faf8f5] rounded-2xl w-full max-w-md max-h-[76vh] overflow-y-auto shadow-xl">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-[#e0d8cc]">
+          <h2 className="text-lg font-medium text-[#3a3128]">Your {NAMES[paper.type] || "paper"}</h2>
+          <button onClick={onClose} className="min-h-[44px] px-2 text-[#514636] text-sm font-medium">Done</button>
+        </div>
+        <VaultGate>{(token) => <Details tripId={tripId} paper={paper} token={token} />}</VaultGate>
+        {after}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export default function VaultPaper({ tripId, paper, all, after }: { tripId: string; paper: VaultPaperRef; all: VaultPaperRef[]; after?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const words = vaultButtonWords(paper, all);
   return (
@@ -79,21 +107,7 @@ export default function VaultPaper({ tripId, paper, all }: { tripId: string; pap
         className="min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">
         🔐 {words}
       </button>
-      {open && (
-        // (above Scout's panel, which is z-[55]; near the top, so the PIN box stays clear of the keyboard)
-        <div className="fixed inset-0 z-[70] bg-black/40 flex items-start justify-center px-3"
-          style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 12vh)" }}
-          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div role="dialog" aria-label={`Your ${NAMES[paper.type] || "paper"}`} data-vault-sheet
-            className="bg-[#faf8f5] rounded-2xl w-full max-w-md max-h-[76vh] overflow-y-auto shadow-xl">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-[#e0d8cc]">
-              <h2 className="text-lg font-medium text-[#3a3128]">Your {NAMES[paper.type] || "paper"}</h2>
-              <button onClick={() => setOpen(false)} className="min-h-[44px] px-2 text-[#514636] text-sm font-medium">Done</button>
-            </div>
-            <VaultGate>{(token) => <Details tripId={tripId} paper={paper} token={token} />}</VaultGate>
-          </div>
-        </div>
-      )}
+      {open && <VaultPaperDialog tripId={tripId} paper={paper} onClose={() => setOpen(false)} after={after} />}
     </>
   );
 }
