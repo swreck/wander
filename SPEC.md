@@ -3757,8 +3757,13 @@ reference, a passport's number) never leaves the server (services/logLines.ts `l
 Each person can keep travel documents in their Profile. Passport, visa and insurance details open with Face ID or a
 PIN, and no one else ever sees them; the group sees only that you have one. Other documents can be shared with the
 trip or kept to yourself (the "who can see this" switch). Scout never reveals passport, visa or insurance details; it
-says they're locked and that the vault in Profile opens with Face ID or PIN. A planner can reset someone's PIN, which
-clears only the PIN. A ticket Scout keeps on a trip built from a plan starts as its owner's alone (§7.9, Dec 9 2026).
+says they're locked and that the vault in Profile opens with Face ID or PIN. On a trip built from a plan (Dec 13 2026),
+when Scout reads someone's own locked paper, its answer carries "🔐 Show my passport" (or visa, or travel insurance):
+a tap opens "Your passport" above Scout, Face ID or the PIN opens it there, from the vault's own read, and Done closes
+it. The details never pass through Scout, a second tap asks again, and the button is there again on a reopened
+conversation. Someone else's locked paper is "only that person can open it", with no button. A wrong PIN says "Wrong
+PIN" and never signs the person out. A read the vault opened is never kept by the phone's offline copy. A planner can
+reset someone's PIN, which clears only the PIN. A ticket Scout keeps on a trip built from a plan starts as its owner's alone (§7.9, Dec 9 2026).
 
 ---
 

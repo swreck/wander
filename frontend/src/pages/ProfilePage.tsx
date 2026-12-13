@@ -8,34 +8,7 @@ import type { TravelerProfile, TravelerDocument, Trip } from "../lib/types";
 
 // ── Constants ──────────────────────────────────────────────────
 
-const DOC_TYPES = [
-  { value: "passport", label: "Passport", icon: "\u{1F6C2}", fields: ["number", "country", "expiry", "nameAsOnPassport"] },
-  { value: "visa", label: "Visa", icon: "\u{1F4CB}", fields: ["country", "visaType", "number", "expiry", "status"] },
-  { value: "frequent_flyer", label: "Frequent Flyer", icon: "\u2708\uFE0F", fields: ["airline", "program", "number"] },
-  { value: "insurance", label: "Travel Insurance", icon: "\u{1F6E1}\uFE0F", fields: ["provider", "policyNumber", "emergencyPhone"] },
-  { value: "ticket", label: "Ticket / Booking", icon: "\u{1F3AB}", fields: ["carrier", "referenceNumber", "route", "date"] },
-  { value: "custom", label: "Other", icon: "\u{1F4CE}", fields: ["label", "value"] },
-] as const;
-
-const FIELD_LABELS: Record<string, string> = {
-  number: "Number",
-  country: "Country",
-  expiry: "Expiry date",
-  nameAsOnPassport: "Name (as printed)",
-  visaType: "Visa type",
-  status: "Status",
-  airline: "Airline",
-  program: "Program",
-  provider: "Provider",
-  policyNumber: "Policy number",
-  emergencyPhone: "Emergency phone",
-  carrier: "Carrier",
-  referenceNumber: "Reference number",
-  route: "Route",
-  date: "Date",
-  label: "Label",
-  value: "Value",
-};
+import { DOC_TYPES, FIELD_LABELS } from "../lib/docFields";
 
 const INTEREST_TAGS = [
   { key: "food", label: "Food", emoji: "\u{1F35C}" },

@@ -246,7 +246,9 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
 /** Rule 46c's to-dos and rule 63's messages: what a plan trip adds (exported for scout-plan-trip.test.ts) */
 export const REMINDER_RULE_WAS = `"add a to-do…" → add_todo (added in Wander; her Guide unchanged — say so in a few words).`;
 export const REMINDER_RULE_ADDED = `A reminder at a set time or on a day ("remind Larisa on Dec 24 to…", "push it to her phone", "can it wait until the 23rd?") → add_todo with remindAt, or set_todo_reminder for one already on the list. It comes once, at that time and never before: on the lock screen of each phone of theirs that allowed Wander's notices, and as a card the first time they open Wander after then when their phone hasn't. Say which, as the tool's phones give it. Never say Wander can't reach a phone or can't wait until a day. A to-do's by-when alone reminds no one. On screen: "+ Add" has "Remind on their phone"; on a to-do added in Wander, a tap on its reminder, its note or "Add a note or a reminder" changes it.`;
-export const SHOW_FROM_RULE_WAS = `"Has everyone seen it?", "did Julie get it?", "take it back" → my_alerts.`;
+export const VAULT_RULE_WAS = "say plainly that they can see them by opening their vault in Profile (Face ID or PIN).";
+export const VAULT_RULE_NOW = "say in a few words that the button under the answer shows them after Face ID or their vault PIN (someone else's: only that person can open it).";
+export const SHOW_FROM_RULE_WAS =`"Has everyone seen it?", "did Julie get it?", "take it back" → my_alerts.`;
 export const SHOW_FROM_RULE_ADDED = `A message to show from a later day ("tell everyone on the 23rd…", "can it start on the 23rd?") gets from: then, and nobody sees it before. A reminder for one person is a to-do with a reminder time (rule 46c), not a message.`;
 
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
@@ -260,6 +262,9 @@ const SWAPS: [string, string][] = [
   ["For a town in Japan that isn't where their plan has them that day, get_weather with town, and say in a short clause that their plan has them elsewhere.",
     "For a town in any of the trip's countries that isn't where the plan has them that day, get_weather with town, and say in a short clause that the plan has them elsewhere. It takes a town's own name: for a sight (a temple, a bay, a park), give the town people stay in to see it, only if you are sure which town that is, and say that the forecast is that town's. When it can't place a town, say so; never give a forecast of your own for it."],
   ["(the service they named first; else Japan's weather agency or tenki.jp)", "(the service they named first; else, for a town in Japan, Japan's weather agency or tenki.jp)"],
+  // (rule 18, Dec 13 2026: their own passport, visa or insurance opens under the answer behind Face ID — chat.ts
+  // VAULT_BUTTON_SAYS; Ken: "Yes, on your suggestion about Face ID")
+  [VAULT_RULE_WAS, VAULT_RULE_NOW],
   ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
   ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
     "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],

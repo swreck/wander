@@ -40,7 +40,7 @@ const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine,
-  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED } = await import("../src/services/planTrip.js");
+  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -262,6 +262,8 @@ describe("S7 the plan trip's prompt", () => {
     // (reminders at a set time, and a message that starts later, Dec 12 2026: todo-reminder-set.test.ts has the reasons)
     [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
     [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
+    // (rule 18's locked papers, Dec 13 2026: the button under the answer — scout-vault-button.test.ts)
+    [VAULT_RULE_WAS, VAULT_RULE_NOW],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;
   const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.`;
