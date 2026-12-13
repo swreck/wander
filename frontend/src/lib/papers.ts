@@ -14,6 +14,10 @@ export interface Paper {
   mine: boolean; pdf: boolean; createdAt: string; url: string; smallUrl: string | null; share: PaperShare;
   /** its photo was fitted or made crisper after it was kept (the original is kept too) */
   edited?: boolean;
+  /** shown at this country's immigration or customs on arriving ("Vietnam"): lib/borderCopy.ts keeps it on the phone */
+  border?: string | null;
+  /** which copy of its file this is (changes when it's edited) */
+  version?: string;
 }
 
 /** A kept paper's photo, fitted (PaperEdit): the original is kept the first time; Wander reads its words again */
@@ -24,6 +28,11 @@ export interface Papers { papers: Paper[]; sharedWith: string | null }
 
 export const papersOf = (tripId: string, date?: string) =>
   api.get<Papers>(`/papers/trip/${tripId}${date ? `?date=${date}` : ""}`);
+/** The papers for the border this person may see — from Wander itself, never a saved answer (the phone's own copy of
+ *  them is lib/borderCopy.ts; a saved list from before a paper was kept would drop its copy) */
+export const borderPapersOf = (tripId: string) => api.get<Papers>(`/papers/trip/${tripId}?border=1`);
+/** The keeper says a paper is for a country's immigration, or not (null) */
+export const setPaperBorder = (id: string, border: string | null) => api.post<{ ok: boolean; border: string | null }>(`/papers/${id}/border`, { border });
 
 export const removePaper = (id: string) => api.post<{ ok: boolean }>(`/papers/${id}/remove`, {});
 
@@ -65,7 +74,7 @@ const asBase64 = (file: File) => new Promise<string | null>((ok) => {
 });
 
 /** Keep one paper: Wander reads it and files it under its day. The kept paper, or why it couldn't be kept. */
-export async function keepPaperFile(tripId: string, file: File, fitted?: { data: string; thumb: string }): Promise<{ paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean }; alsoKept?: { by: string; title: string } | null } | { error: string }> {
+export async function keepPaperFile(tripId: string, file: File, fitted?: { data: string; thumb: string }, border?: string): Promise<{ paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean; border?: string | null }; alsoKept?: { by: string; title: string } | null } | { error: string }> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { error: "No signal right now. Save it again when there's signal. The paper stays on your phone meanwhile." };
   let body: { mediaType: string; data: string; name: string; thumb?: string };
   if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
@@ -86,12 +95,12 @@ export async function keepPaperFile(tripId: string, file: File, fitted?: { data:
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return Promise.race([
-    send(tripId, { file: body, today }, Math.round(((body.data.length + (body.thumb?.length || 0)) * 0.75) / 1024)),
+    send(tripId, { file: body, today, ...(border ? { border } : {}) }, Math.round(((body.data.length + (body.thumb?.length || 0)) * 0.75) / 1024)),
     new Promise<{ error: string }>((ok) => setTimeout(() => ok({ error: "That took too long — the signal may be weak. If it was kept, it shows below in a moment; if not, try again." }), 90_000)),
   ]);
 }
 
-type Kept = { paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean }; alsoKept?: { by: string; title: string } | null };
+type Kept = { paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean; border?: string | null }; alsoKept?: { by: string; title: string } | null };
 /** Send it — again, by itself, when the connection breaks partway (Ken, Oct 13 10:01 JST, full bars: "Wander couldn't
  *  keep it just now — the signal may have dropped"; the server saw the send cut off mid-photo, and his second try
  *  worked). A send cut off partway keeps nothing, so sending again can't make two. Up to three tries; while Wander is in

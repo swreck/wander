@@ -4569,6 +4569,20 @@ export async function executeTool(
       const when = reminderWords(r.at, r.zone);
       return { result: { added: true, todo: created, reminder: when, phones, say: REMINDER_SAY }, actionDescription: `To-do added: ${created.action} · reminder ${when}` };
     }
+    // A paper on (or off) Home's papers for a country's immigration — plan trips only (services/planTrip PAPER_FOR_BORDER)
+    case "paper_for_border": {
+      const p = await prisma.tripPaper.findUnique({ where: { id: String(input.paperId || "") }, select: { id: true, tripId: true, travelerId: true, title: true, hidden: true } });
+      if (!p || p.hidden || p.tripId !== String(input.tripId || "")) return { result: { error: "No such paper in THEIR PAPERS." } };
+      if (p.travelerId !== user.travelerId) return { result: { error: "Only the person who kept it can do that: say so." } };
+      const { borderName } = await import("../services/papers.js");
+      const want = typeof input.border === "string" && input.border.trim() ? borderName(input.border) : null;
+      if (typeof input.border === "string" && input.border.trim() && !want) return { result: { error: "Give the country's name in English." } };
+      // (its printed words go when it becomes one: they carry a passport's details; Just me)
+      await prisma.tripPaper.update({ where: { id: p.id }, data: want ? { border: want, text: null, share: "me" } : { border: null } });
+      return want
+        ? { result: { forImmigrationIn: want, seenBy: "only them", say: "One line: it's on Home's papers for immigration in that country, in the days before they land and at the landing, and it opens with no signal." }, actionDescription: `For immigration in ${want}: ${p.title}` }
+        : { result: { takenOff: true, say: "One line: it's off the papers for immigration; it stays with their papers in Notes." }, actionDescription: `Not for immigration: ${p.title}` };
+    }
     case "set_todo_reminder": {
       const t = await prisma.planningAction.findFirst({ where: { id: String(input.todoId || ""), tripId: String(input.tripId || "") } });
       if (!t) return { result: { error: "That to-do isn't on this trip: find it with get_todos." } };
@@ -6259,17 +6273,20 @@ RULES:
             if (!all.length) out = { error: "Nothing they sent with this message can be kept (a photo, a picture or a PDF). Ask them to attach it here and say keep it." };
             else if (!files.length) out = { error: `${all.length} files came with this message. Call keep_paper once per paper, with files: the numbers (1 to ${all.length}, in the order sent) that are this paper.` };
             else {
-              const share = input.share === true;
+              // (a plan trip's paper for a border: Just me, never shared with everyone — services/planTrip KEEP_FOR_BORDER)
+              const border = planTripNow ? P.borderName(input.border) : null;
+              const share = input.share === true && !border;
               let told: string[] = [];
               for (const [i, file] of files.entries()) {
                 const k = await P.keepPaper({ tripId, travelerId: req.user.travelerId, authorName: req.user.displayName || "", file, dayDate: date,
                   title: files.length > 1 ? `${title} (${i + 1} of ${files.length})` : title, summary: String(input.summary || "").trim().slice(0, 600),
-                  text: typeof input.text === "string" ? input.text.trim() : null });
+                  text: typeof input.text === "string" ? input.text.trim() : null, border });
                 if (share) { const r = await P.setPaperShare(k.id, req.user.travelerId, "group"); if ("told" in r) told = r.told; }
               }
               const town = days.find((d) => d.date === date)?.town;
               actions.push(`Kept "${title}"${date ? ` under ${new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}${town ? ` · ${town}` : ""}` : ""}${share ? " — shared with everyone" : ""}`);
               out = { ok: true, kept: files.length, day: date, town: town || null, ...(share ? { sharedWith: "everyone", cardTo: told } : {}),
+                ...(border ? { forImmigrationIn: border, seenBy: "only them", opens: "on Home in the days before they land there and at the landing, with no signal" } : {}),
                 say: `Tell them in a sentence what you kept and the day it's under, and that it's in Notes and on that day's page.${share ? " Say everyone on the trip can see it, and that the others get a card about it the next time they open Wander." : ""}` };
             }
           }

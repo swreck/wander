@@ -2810,7 +2810,9 @@ Scout's tools for Wander's own additions match the screens (§1.3 rule 11):
 - **Maybes**: add_maybe, im_in, take_back_maybe, remove_from_maybes, put_back_on_maybes; notes on ideas (add, take back).
 - **Plans for a day**: add, list, remove.
 - **Notes**: keep_in_my_notes (what you told Scout, or Scout's own answer kept "from Scout"), get_my_notes.
-- **Papers**: keep_paper (share: true to share it with everyone), remove_paper, share_paper (who sees it).
+- **Papers**: keep_paper (share: true to share it with everyone; on a plan trip, border: the country, for Home's papers for
+  immigration, §9.6.1), remove_paper, share_paper (who sees it), paper_for_border (a plan trip: one already kept, on or
+  off those papers).
 - **The phrase card**: add_phrase, arrange_my_phrases (on a trip with a tab for each country, any tab's line: §10).
 - **Actions**: get_todos, add_todo, set_todo_done, remove_todo, set_deadline_done. Marking one of her to-dos done marks
   it in Wander, never in her list.
@@ -3054,6 +3056,37 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   show. keep_paper share: true keeps and shares at once.
 - **A send that breaks partway** is sent again by itself, up to three tries; a send cut off keeps nothing, so it can't
   make two.
+
+#### 9.6.1 Papers for immigration (Batch 189, Dec 12 2026)
+Ken: "can we somehow link to the immigration documents in a way that can actually be used at immigration?"; on his yes:
+"think through the actual experience and use case of the person arriving and the timing of needing certain documents…
+including showing the QR code in case they scan that at immigration".
+- **Which borders**: a person's own flights, by each one's "Lands at …" words; a landing in another country than the last
+  is a border, a change of planes (another of their flights leaving that airport within 12 hours) is none, home is none.
+  Where Wander holds no flight (Backroads' evening flight to Siem Reap), the first day the trip's days are in another
+  country. December: Hanoi Noi Bai Tue Dec 15, Cambodia Wed Dec 30, Tokyo Haneda Sat Jan 2. lib/borders.ts.
+- **When**: from three days before, a line in Home's card ("Papers for immigration in Vietnam · You land at Hanoi Noi Bai
+  (HAN) on Tue, Dec 15. Keep here what you'll show at immigration, like a visa or an arrival QR code, and it opens with no
+  signal." and **Keep a paper for Vietnam**); before the trip, in the "trip starts" card. From two hours before the landing
+  to three hours after (no time known: noon that day to 3 AM the next, on that country's clock), the papers lead Home's
+  card in a dark-edged box, each with **Show it** and, when Wander found a code on it, **QR code**. The landing day's page
+  shows the same until three hours after.
+- **The list** (tap the line, or "Add or change them"): full screen, each paper with Show it, QR code and "Not for
+  immigration" (the keeper's; it stays in Notes), one more to keep, "Only you see these. This phone keeps its own copy, so
+  they open with no signal."
+- **QR code**: the paper's own code, found on it (lib/qrFind.ts: the three corner squares; it never reads the code) and
+  cut out with its light margin, shown alone on white, the screen kept awake, "If the scanner can't read it, turn the
+  screen's brightness up." A PDF's first page is drawn by the iPhone itself to find it.
+- **No signal**: each time Wander opens with signal, the phone keeps its own copy of the person's papers for the border
+  (the file, a PDF's first page as a picture, the cut-out code, a small copy) in its database, per person and trip; a
+  paper removed, kept back or taken off leaves the phone too (lib/borderCopy.ts). The list of them is never a saved
+  answer (sw.ts).
+- **Who sees one**: kept for a border, it is the keeper's alone (Just me), whoever they share papers with; the keeper can
+  still change it in Notes. Wander keeps none of its printed words, and Scout reads only what it is ("for immigration in
+  Vietnam"). trip_papers.border.
+- **How one is marked**: kept from the line or the list; or Wander's reading of any paper kept from Notes takes a visa,
+  an entry permit, an arrival card, a pre-arrival or customs declaration, or its QR code, for its country; or Scout's
+  keep_paper with border (a plan trip only; Japan's tools are unchanged). POST /api/papers/:id/border sets or clears it.
 
 ### 9.7 With no signal
 

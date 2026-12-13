@@ -176,6 +176,8 @@ function PaperRow({ p, showDay = true, partner, onOpen }: { p: Paper; showDay?: 
           {(!p.mine || p.share === "group" || (p.share === "me" && partner)) && <>{showDay ? " · " : ""}{whoSees(p, partner)}</>}
         </p>
         {p.summary && <p className="text-sm text-[#514636] mt-1 line-clamp-3 [overflow-wrap:anywhere]">{p.summary}</p>}
+        {/* (one for a border: Home shows it on the way there, from the phone's own copy — BorderPapers.tsx) */}
+        {p.border && <p className="text-xs text-[#3f5a2a] mt-1">For immigration in {p.border}. Home shows it on the way there, and it opens with no signal.</p>}
         {p.mine && (asking ? (
           <div className="mt-1">
             <p className="text-sm text-[#3a3128]">Remove this paper from Wander?</p>

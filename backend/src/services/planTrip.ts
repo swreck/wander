@@ -366,6 +366,8 @@ const NOTES_ONLY = { type: "boolean", description: "true for a question about on
 /** Reminders at a set time, a plan trip's only (Ken, Dec 12 2026, when Scout told him it couldn't remind Larisa on her
  *  phone or hold a message until the 23rd: "I want the answers to be yes!"). Japan's tools stay as they were. */
 const REMIND_AT = { type: "string", description: "A reminder on their phones at a set time: the date and time on that day's own clock, YYYY-MM-DDTHH:MM ('remind Larisa on Dec 24' → 2026-12-24T08:00; a day with no hour is 8:00 AM). Only when they ask to be reminded at a time or on a day. Rule 46c." };
+const KEEP_FOR_BORDER = { type: "string", description: "When the paper is shown at a country's immigration or customs on arriving there (a visa or e-visa, an entry permit, an arrival card, a pre-arrival or customs declaration, or the QR code for one): that country's name in English, \"Vietnam\", \"Cambodia\", \"Japan\". Leave out for anything else." };
+const KEEP_FOR_BORDER_WORDS = "A paper for a border (border: the country) is kept for them alone, whoever they share papers with, its printed words aren't kept (leave text empty), and never a visa, application or document number in its title or summary. Home shows it in the days before they land there and at the landing, and it opens with no signal; say so.";
 const SHOW_FROM = { type: "string", description: "Shown from this time on, not before: the date and time on that day's own clock, YYYY-MM-DDTHH:MM ('tell everyone on the 23rd…' → 2026-12-23T08:00; a day with no hour is 8:00 AM). Only when they ask for it to wait; otherwise leave out (it shows from now). Its 3 days count from then. Rule 63." };
 export const SET_TODO_REMINDER = {
   name: "set_todo_reminder",
@@ -376,6 +378,17 @@ export const SET_TODO_REMINDER = {
   }, required: ["tripId", "todoId", "remindAt"] },
 };
 
+/** A paper already kept, put on (or taken off) Home's "Papers for immigration in …" — the screen's "Not for immigration",
+ *  and the other way (Batch 189, Dec 12 2026) */
+export const PAPER_FOR_BORDER = {
+  name: "paper_for_border",
+  description: "Put one of their own papers already kept (THEIR PAPERS) on Home's papers for a country's immigration, or take it off ('the QR I kept is for Japan's immigration', 'that's not a visa'). Only papers they kept. Put on: it becomes theirs alone, and its printed words aren't kept; Home shows it in the days before they land there and at the landing, and it opens with no signal. Taken off: it stays with their papers in Notes.",
+  input_schema: { type: "object" as const, properties: {
+    tripId: { type: "string" }, paperId: { type: "string" },
+    border: { type: "string", description: "The country's name in English (\"Vietnam\", \"Cambodia\", \"Japan\"); empty to take it off." },
+  }, required: ["tripId", "paperId", "border"] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
@@ -383,11 +396,16 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   // (reminders: add_todo's time, tell_everyone's start, and the tool for a to-do already there, after add_todo)
   const at = out.findIndex((t) => t.name === "add_todo");
   if (at >= 0 && !out.some((t) => t.name === SET_TODO_REMINDER.name)) out.splice(at + 1, 0, SET_TODO_REMINDER as unknown as T);
+  const kp = out.findIndex((t) => t.name === "keep_paper");
+  if (kp >= 0 && !out.some((t) => t.name === PAPER_FOR_BORDER.name)) out.splice(kp + 1, 0, PAPER_FOR_BORDER as unknown as T);
   return out.map((t) => {
-    if (t.name !== "add_todo" && t.name !== "tell_everyone") return t;
+    if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper") return t;
     const copy: any = JSON.parse(JSON.stringify(t));
     if (!copy.input_schema?.properties) throw new Error(`Scout's tool ${t.name} no longer takes anything`);
-    if (t.name === "add_todo") copy.input_schema.properties.remindAt = REMIND_AT;
+    // (a paper for a border: Home shows it on the way there, from the phone's own copy; Ken, Dec 12 2026. Kept by Scout
+    // too: his first two, the Vietnam pre-arrival QR codes, were)
+    if (t.name === "keep_paper") { copy.input_schema.properties.border = KEEP_FOR_BORDER; copy.description = `${copy.description} ${KEEP_FOR_BORDER_WORDS}`; }
+    else if (t.name === "add_todo") copy.input_schema.properties.remindAt = REMIND_AT;
     else {
       copy.input_schema.properties.from = SHOW_FROM;
       if (!String(copy.description).includes("the next time they open Wander,")) throw new Error("Scout's tool tell_everyone no longer says \"the next time they open Wander,\"");

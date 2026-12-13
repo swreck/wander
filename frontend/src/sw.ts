@@ -183,11 +183,14 @@ registerRoute(
 // (and the photo lists, for the same reason: the Day screen keeps its own copy, per person — Oct 15 2026)
 // (/api/alerts: a kept copy would show a message already marked Got it again, offline)
 // (/api/samples: what only Ken sees is held in memory on the phone, never kept — S2c, Nov 17 2026)
-const NEVER_CACHED = ['/api/sse', '/api/auth/', '/api/chat', '/api/trip-notes', '/api/trip-photos', '/api/alerts', '/api/samples'];
+// (a paper's file, and the list of papers for the border: the phone keeps its own copy of those, per person, in lib/
+// borderCopy.ts; a saved list from before a paper was kept would make it drop that paper's copy. Dec 12 2026)
+const NEVER_CACHED = ['/api/sse', '/api/auth/', '/api/chat', '/api/trip-notes', '/api/trip-photos', '/api/alerts', '/api/samples', '/api/papers/file/'];
 registerRoute(
   ({ url, request }) =>
     url.pathname.startsWith('/api/') && request.method === 'GET' &&
     !NEVER_CACHED.some((p) => url.pathname.startsWith(p)) &&
+    !(url.pathname.startsWith('/api/papers/trip/') && url.searchParams.get('border') === '1') &&
     !(request.headers.get('accept') || '').includes('text/event-stream'),
   freshOrSaved(API_CACHE, apiExpiry)
 );

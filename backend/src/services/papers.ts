@@ -109,8 +109,9 @@ export const townName = (s: string) => s.split(/\s+-\s+|\s*\(|,/)[0].trim();
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "date", "summary", "text"],
+  required: ["title", "date", "summary", "text", "border"],
   properties: {
+    border: { type: "string", description: "When it is something a traveller shows at a country's immigration or customs on arriving there (a visa or e-visa, an entry permit or approval letter, an arrival card, a pre-arrival or customs declaration, or the QR code for one of these): that country's name in English, \"Vietnam\", \"Cambodia\", \"Japan\". An empty string for anything else, a flight ticket or boarding pass included." },
     text: { type: "string", description: "The words printed on it that a traveller might ask about, as printed, a line per item: times, places and their names, what was bought and each price, Wi-Fi network names and passwords, the place's own phone number and address, rules and notices. In the language printed, with an English line beside any Japanese. Leave out card, confirmation, reservation and passport numbers, guests' names and room numbers. Empty when nothing can be read." },
     title: { type: "string", description: "A few words a traveller would use: \"Yōyōkaku bill\", \"Shinkansen tickets Nagoya → Tokyo\", \"Pharmacy receipt\"" },
     date: { type: "string", description: "The trip day it belongs to, YYYY-MM-DD, from the list given — or an empty string when nothing on it says" },
@@ -122,11 +123,19 @@ Be faithful: say only what the paper shows. Amounts with their currency as print
 In the title and summary, write dates the way a traveller says them ("Oct 8–10", "Oct 9"), never as 2026-10-08.
 "date" is the trip day the paper belongs to, so it sits with where they were: the day it was issued or paid; for a stay (a hotel or ryokan bill), the last night of the stay — the day before check-out. It must be one of the trip's days given, or empty.
 Say what the charges are for. A hotel or ryokan bill often lists only meals, drinks and service, the room paid when it was booked: then say plainly the room isn't on it — never let a total read as the price of the stay (Ken, Oct 12: "what did we pay at the Ryokan per night?").
-Never put a card number, a confirmation or reservation number, a passport number, a guest's name or a room number in the title, summary or text.`;
+Never put a card number, a confirmation or reservation number, a passport number, a guest's name or a room number in the title, summary or text.
+For a visa, an entry permit or an arrival or customs form, never a visa, application, registration or document number either, nor a date of birth: say what it is, for which country, and the dates it covers.`;
+
+/** A country's name as Wander keeps it for a border paper ("Vietnam"), or null: letters, spaces and hyphens, short */
+export function borderName(x: unknown): string | null {
+  const s = typeof x === "string" ? x.trim().replace(/\s+/g, " ") : "";
+  return s && s.length <= 40 && /^[\p{L}][\p{L} .'-]*$/u.test(s) ? s : null;
+}
 
 let client: Anthropic | null = null;
 /** What a paper is and which trip day it belongs to — read once, when it's kept from the Notes tab */
-export async function readPaper(file: PaperFile, days: { date: string; town: string }[]): Promise<{ title: string; date: string | null; summary: string; text: string } | null> {
+export async function readPaper(file: PaperFile, days: { date: string; town: string }[]): Promise<{ title: string; date: string | null; summary: string; text: string; border: string | null } | null> {
+  if (process.env.VITEST && !process.env.WANDER_TEST_READ) return null;   // (the suite never pays for a read: kept unread)
   client ??= new Anthropic();
   const block = file.mediaType === "application/pdf"
     ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: file.data } }
@@ -144,7 +153,7 @@ export async function readPaper(file: PaperFile, days: { date: string; town: str
     const r = text ? JSON.parse(text) : null;
     if (!r || typeof r.title !== "string" || !r.title.trim()) return null;
     const date = typeof r.date === "string" && days.some((d) => d.date === r.date) ? r.date : null;
-    return { title: r.title.trim().slice(0, 120), date, summary: String(r.summary || "").trim().slice(0, 600), text: String(r.text || "").trim().slice(0, TEXT_MAX) };
+    return { title: r.title.trim().slice(0, 120), date, summary: String(r.summary || "").trim().slice(0, 600), text: String(r.text || "").trim().slice(0, TEXT_MAX), border: borderName(r.border) };
   } catch (e: any) {
     console.warn(`[papers] couldn't read a paper: ${e?.status ?? e?.message ?? "unknown"}`);
     return null;
@@ -155,13 +164,16 @@ export async function readPaper(file: PaperFile, days: { date: string; town: str
 export const TEXT_MAX = 4000;
 
 /** Keep one paper */
-export async function keepPaper(o: { tripId: string; travelerId: string; authorName: string; file: PaperFile; title: string; dayDate: string | null; summary: string; text?: string | null }) {
+export async function keepPaper(o: { tripId: string; travelerId: string; authorName: string; file: PaperFile; title: string; dayDate: string | null; summary: string; text?: string | null; border?: string | null }) {
   const thumb = o.file.thumb ? Buffer.from(o.file.thumb.split(",")[1], "base64") : null;
   return prisma.tripPaper.create({
+    // (a paper for the border is the keeper's alone, and its printed words aren't kept for Scout: Ken's yes, Dec 12 2026,
+    // to "each person's own visa and entry papers, Just me")
     data: { tripId: o.tripId, travelerId: o.travelerId, authorName: o.authorName, dayDate: o.dayDate, title: o.title, summary: o.summary,
-      ...(o.text ? { text: o.text.slice(0, TEXT_MAX) } : {}),
+      ...(o.text && !o.border ? { text: o.text.slice(0, TEXT_MAX) } : {}),
+      ...(o.border ? { border: o.border, share: "me" } : {}),
       fileName: o.file.name || null, mimeType: o.file.mediaType, bytes: Buffer.from(o.file.data, "base64"), ...(thumb ? { thumb } : {}) },
-    select: { id: true, title: true, dayDate: true, summary: true },
+    select: { id: true, title: true, dayDate: true, summary: true, border: true },
   });
 }
 
@@ -169,7 +181,7 @@ export async function keepPaper(o: { tripId: string; travelerId: string; authorN
 export async function paperLines(tripId: string, travelerId: string): Promise<string[]> {
   const owners = await paperOwnersFor(travelerId);
   const papers = await prisma.tripPaper.findMany({ where: await visibleWhere(tripId, travelerId), orderBy: [{ dayDate: "asc" }, { createdAt: "asc" }],
-    select: { id: true, title: true, dayDate: true, summary: true, text: true, authorName: true, travelerId: true, share: true } });
+    select: { id: true, title: true, dayDate: true, summary: true, text: true, authorName: true, travelerId: true, share: true, border: true } });
   // (the day said in words, weekday and all — Scout called Fri, Oct 9 "Thu" working it out itself)
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   // (and who sees it, so "who can see the ryokan sheet?" has its answer)
@@ -180,5 +192,6 @@ export async function paperLines(tripId: string, travelerId: string): Promise<st
   };
   // (and the words printed on it, so "what's the Wi-Fi password?" is answered from the sheet itself)
   const words = (t: string | null) => (t ? `\n    Printed on it: ${t.replace(/\s*\n\s*/g, " / ")}` : "");
-  return papers.map((p) => `- [paper ${p.id}] ${p.dayDate ? `${day(p.dayDate)} (${p.dayDate})` : "no day"} · ${p.title} — ${p.summary}${who(p)}${words(p.text)}`);
+  // (a paper for the border: what it is, never its printed words, which carry a passport's details)
+  return papers.map((p) => `- [paper ${p.id}] ${p.dayDate ? `${day(p.dayDate)} (${p.dayDate})` : "no day"} · ${p.title} — ${p.summary}${who(p)}${p.border ? ` (for immigration in ${p.border}: Home shows it on the way there, and it opens with no signal)` : words(p.text)}`);
 }
