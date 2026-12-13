@@ -14,6 +14,8 @@ import { findQr, grayOf } from "./qrFind";
 
 const DB_NAME = "wander-border-papers";
 const STORE = "parts";
+/** How copies are made: a copy made an older way is made again (2: the forgiving looks for a small code on a photo) */
+const MADE = 2;
 
 export interface BorderCopy {
   id: string; title: string; summary: string; border: string; pdf: boolean; version: string; mine: boolean;
@@ -24,6 +26,8 @@ export interface BorderCopy {
   qr: boolean;
   /** the small copy for the list */
   thumb: boolean;
+  /** how it was made (MADE) */
+  made?: number;
 }
 type Part = "file" | "page" | "qr" | "thumb";
 
@@ -130,14 +134,25 @@ function draw(img: HTMLImageElement, max: number, grow: number): HTMLCanvasEleme
 }
 
 /** The QR code cut out of a picture, made at least 720 px across with its squares kept sharp; null when there's none */
+/** The looks tried in turn, strict first: the picture's longest side, how much play the corner squares' widths get, and
+ *  how much darker than around it counts as dark. (Ken's own Vietnam paper, a 1176 × 1568 photo with an 88-pixel code:
+ *  the strict look missed it at every size; the forgiving one found it at 1600, 2400 and 3200, and its cut-out reads.) */
+const LOOKS = [
+  { max: 2400, tol: 0.5, offset: 12 }, { max: 1600, tol: 0.7, offset: 12 }, { max: 2400, tol: 0.7, offset: 12 },
+  { max: 3200, tol: 0.7, offset: 12 }, { max: 1600, tol: 0.7, offset: 5 },
+];
 export async function qrCutOut(full: HTMLCanvasElement): Promise<Blob | null> {
-  // (found on a smaller copy — quicker, and enough: a code's squares stay several pixels wide)
-  const k = Math.min(1, 1200 / Math.max(full.width, full.height));
-  const small = document.createElement("canvas");
-  small.width = Math.round(full.width * k); small.height = Math.round(full.height * k);
-  const sg = small.getContext("2d", { willReadFrequently: true })!;
-  sg.drawImage(full, 0, 0, small.width, small.height);
-  const box = findQr(grayOf(sg.getImageData(0, 0, small.width, small.height).data), small.width, small.height);
+  let box: { x: number; y: number; w: number; h: number } | null = null, k = 1;
+  for (const look of LOOKS) {
+    k = Math.min(3, look.max / Math.max(full.width, full.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(full.width * k); c.height = Math.round(full.height * k);
+    const g = c.getContext("2d", { willReadFrequently: true })!;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(full, 0, 0, c.width, c.height);
+    box = findQr(grayOf(g.getImageData(0, 0, c.width, c.height).data), c.width, c.height, look);
+    if (box) break;
+  }
   if (!box) return null;
   const sx = Math.max(0, Math.floor(box.x / k)), sy = Math.max(0, Math.floor(box.y / k));
   const sw = Math.min(full.width - sx, Math.ceil(box.w / k)), sh = Math.min(full.height - sy, Math.ceil(box.h / k));
@@ -145,7 +160,9 @@ export async function qrCutOut(full: HTMLCanvasElement): Promise<Blob | null> {
   const out = document.createElement("canvas");
   out.width = sw * grow; out.height = sh * grow;
   const og = out.getContext("2d")!;
-  og.imageSmoothingEnabled = false;
+  // (a small code, as on a photo of a page, is enlarged smoothly; a screenshot's or a PDF's keeps its squares sharp)
+  og.imageSmoothingEnabled = grow >= 4;
+  og.imageSmoothingQuality = "high";
   og.drawImage(full, sx, sy, sw, sh, 0, 0, out.width, out.height);
   return toBlob(out, "image/png");
 }
@@ -171,7 +188,7 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
   for (const p of want) {
     const old = had.find((h) => h.id === p.id);
     const fresh = { id: p.id, title: p.title, summary: p.summary, border: p.border!, pdf: p.pdf, version: p.version || p.createdAt, mine: p.mine, share: p.share, authorName: p.authorName };
-    if (old && old.version === fresh.version && (await get(partKey(tripId, p.id, "file")))) { now.push({ ...old, ...fresh }); continue; }
+    if (old && old.version === fresh.version && old.made === MADE && (await get(partKey(tripId, p.id, "file")))) { now.push({ ...old, ...fresh }); continue; }
     try {
       const r = await fetch(p.url);
       if (!r.ok) { if (old) now.push(old); continue; }
@@ -186,7 +203,7 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
         if (!qr) await put(partKey(tripId, p.id, "qr"), null);
         thumb = await keepPart(tripId, p.id, "thumb", await toBlob(draw(img, 240, 1), "image/jpeg", 0.75));
       }
-      now.push({ ...fresh, page, qr, thumb });
+      now.push({ ...fresh, page, qr, thumb, made: MADE });
     } catch {
       if (old) now.push(old);
     }
