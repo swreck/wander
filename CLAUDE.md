@@ -69,6 +69,7 @@ faithfulness at its core.' This optimization would be clear to a human."
   a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import (Oct 4, a sentence
   in her hotel column became a hotel): fix the reader, tested on her real cells.
 - Ken approved (Oct 11): all she wrote is data Wander holds and Scout answers from, with screen work in proportion. I work out her meaning from her cells and ask Ken only when two readings give a different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
+- Airline emails: rules/airline-emails.md.
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
   which her cell ends "— DONE"): "You don't change her sheet. You add value to it. So
   if it is done or out of date, you don't show it" · "Just don't show it in wander".
@@ -151,7 +152,7 @@ read it before writing or auditing words people see.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 
-Also Ken's in Wander (the charter: global file):
+Also Ken's in Wander:
 - Anything that would change Larisa's Guide being the master.
 - What Larisa, Andy and Julie are told, and when.
 - Any new kind of the travelers' personal data (location, photos, documents).
