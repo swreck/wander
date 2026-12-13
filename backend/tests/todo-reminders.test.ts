@@ -94,9 +94,9 @@ describe("a to-do's reminder", () => {
     await todo({ action: "TR Check-in", owner: "TRKen", remindAt: new Date("2032-01-07T12:30:00Z"), remindZone: "Asia/Tokyo" });
     const r: any = await executeTool("get_todos", { tripId }, { displayName: "TRKen Rivers", travelerId: ken, code: "TRKen" } as any);
     const t = r.result.todos.find((x: any) => x.action === "TR Check-in");
-    expect(t.reminder).toBe("Wander will send a reminder to their phones Wed, Jan 7, 9:30 PM (Asia/Tokyo time)");
+    expect(t.reminder).toBe("Wander will remind them Wed, Jan 7, 9:30 PM Japan time (on their phone where it allows Wander's notices; otherwise a card when they next open Wander)");
     const done = r.result.todos.find((x: any) => x.action === "TR Verify meals");
-    expect(done.reminder).toMatch(/^Wander sent a reminder to their phones Mon, Jan 5, 7:00 PM/);
+    expect(done.reminder).toMatch(/^Wander sent its reminder Mon, Jan 5, 7:00 PM Japan time/);
     expect(r.result.todos.find((x: any) => x.action === "TR Twice").reminder).toBeTruthy();
   });
 });

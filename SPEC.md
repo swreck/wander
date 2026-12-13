@@ -2761,6 +2761,10 @@ our guides?" after a message that the spellings may be off, the names come with 
 declines in a line, offering a shared note or a text. Asked "has everyone seen it?", Scout says who tapped Got it, who
 asked to be reminded and who hasn't tapped either (Wander knows only taps). The sender, or Ken, can have Scout take one
 back: hidden from everyone, never deleted. No notification is sent.
+**Starting later (Dec 12 2026).** On the December trip a message can wait ("tell everyone on the 23rd…"): Scout's
+tell_everyone takes `from`, on that day's own clock; nobody sees it before then, its 3 days count from then, and Scout's
+confirmation says when it starts. Ken: "If you cannot start it on the 23rd, then I will change the software so you can."
+A reminder for one person is a to-do with a reminder time (§ to-dos, "Setting a reminder").
 
 ### 7.8 Weather answers
 
@@ -3297,8 +3301,19 @@ account). The notice's title is the to-do; its line is the note's first sentence
 code ("Open Wander for the details."). Tapping it opens the to-dos, with the whole note. The to-do says "Reminder on your
 phone Tue, Jan 5 at 7:00 PM Japan time", then "Reminded …" once sent. Sent once, never again; a to-do ticked off first is
 never sent; one more than six hours late (Wander down) is dropped. The person asked for it, so the at-home rule for the
-trip's other notices doesn't hold it back. Scout's to-do list says when each reminder is and whether it went. Reminders
-are set by Wander's team for now (Ken's three for the flight home); neither the screen nor Scout sets one yet.
+trip's other notices doesn't hold it back. Scout's to-do list says when each reminder is and whether it went.
+
+**Setting a reminder (Dec 12 2026).** Scout had told Ken it couldn't remind Larisa on her phone or hold a message until a
+later day. Ken: "I want the answers to be yes!" On the December trip, Scout sets one ("remind Larisa on Dec 24 to pick up
+the train tickets", "push it to her phone", "make it the 23rd") with add_todo's remindAt or set_todo_reminder (set,
+change or take off); a day with no hour is 8:00 AM. On screen, "+ Add" has "Remind on their phone (optional)", the
+iPhone's own date and time wheel; on a to-do added in Wander, a tap on its reminder, its note or "Add a note or a
+reminder" opens the same box, with "No reminder" to take it off. The time is read on the clock where the trip is that
+day ("Fri, Dec 25 at 8:00 AM Vietnam time"); one already past is refused in plain words. A changed time is sent again at
+the new time. **A phone that takes no notice** (Wander's notices never allowed, or the phone gone): at that time the
+person gets a card instead, the first time they open Wander after then and never before: "Reminder from Ken · 8:00 AM",
+the to-do and its note, **Got it** and **Remind me** (the next day). It goes once the to-do is ticked off. When a
+reminder is set, Scout and the screen both say whose phone doesn't take notices. Japan's Scout is unchanged.
 
 **A notice tapped while Wander is open behind it (Dec 11 2026)** opens its own screen: Scout's answer opens Scout, the
 9 PM question its Notes, a reminder the to-dos; Scout's panel, if up, steps down first. Before, every one opened Scout.

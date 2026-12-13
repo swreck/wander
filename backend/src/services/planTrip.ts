@@ -243,6 +243,12 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
   WHERE EVERYONE SLEEPS: never work one out.`;
 
+/** Rule 46c's to-dos and rule 63's messages: what a plan trip adds (exported for scout-plan-trip.test.ts) */
+export const REMINDER_RULE_WAS = `"add a to-do…" → add_todo (added in Wander; her Guide unchanged — say so in a few words).`;
+export const REMINDER_RULE_ADDED = `A reminder at a set time or on a day ("remind Larisa on Dec 24 to…", "push it to her phone", "can it wait until the 23rd?") → add_todo with remindAt, or set_todo_reminder for one already on the list. It comes once, at that time and never before: on the lock screen of each phone of theirs that allowed Wander's notices, and as a card the first time they open Wander after then when their phone hasn't. Say which, as the tool's phones give it. Never say Wander can't reach a phone or can't wait until a day. A to-do's by-when alone reminds no one. On screen: "+ Add" has "Remind on their phone"; on a to-do added in Wander, a tap on its reminder, its note or "Add a note or a reminder" changes it.`;
+export const SHOW_FROM_RULE_WAS = `"Has everyone seen it?", "did Julie get it?", "take it back" → my_alerts.`;
+export const SHOW_FROM_RULE_ADDED = `A message to show from a later day ("tell everyone on the 23rd…", "can it start on the 23rd?") gets from: then, and nobody sees it before. A reminder for one person is a to-do with a reminder time (rule 46c), not a message.`;
+
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
 const SWAPS: [string, string][] = [
   ["the amount as said, yen unless they said dollars, and what it was for", "the amount as said, the currency only if they said one (on a day in Japan, yen unless they said dollars), and what it was for"],
@@ -263,6 +269,10 @@ const SWAPS: [string, string][] = [
   // below: FOOD_SENTENCE_START)
   ["(\"one guest has an allium allergy\", not \"your allergy\")", "(\"one traveler has a food allergy\", not \"your allergy\")"],
   ["That card opens from 日 at the right end of the bottom bar, on any screen.", "That card opens from Phrases at the right end of the bottom bar, on any screen."],
+  // (reminders at a set time, Dec 12 2026: Scout had told Ken "Wander can't ring her phone or schedule one for a future
+  // day" and "The alert has an end time only, no start date". Ken: "I want the answers to be yes!")
+  [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
+  [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
 ];
 
 /** The photos block's food sentence is Japan 2026's own: it names one of that trip's people. A plan trip has
@@ -353,9 +363,40 @@ const CARD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], d
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
 
+/** Reminders at a set time, a plan trip's only (Ken, Dec 12 2026, when Scout told him it couldn't remind Larisa on her
+ *  phone or hold a message until the 23rd: "I want the answers to be yes!"). Japan's tools stay as they were. */
+const REMIND_AT = { type: "string", description: "A reminder on their phones at a set time: the date and time on that day's own clock, YYYY-MM-DDTHH:MM ('remind Larisa on Dec 24' → 2026-12-24T08:00; a day with no hour is 8:00 AM). Only when they ask to be reminded at a time or on a day. Rule 46c." };
+const SHOW_FROM = { type: "string", description: "Shown from this time on, not before: the date and time on that day's own clock, YYYY-MM-DDTHH:MM ('tell everyone on the 23rd…' → 2026-12-23T08:00; a day with no hour is 8:00 AM). Only when they ask for it to wait; otherwise leave out (it shows from now). Its 3 days count from then. Rule 63." };
+export const SET_TODO_REMINDER = {
+  name: "set_todo_reminder",
+  description: "Set, change or take off the reminder on a to-do already on the Actions screen ('remind her on the 24th', 'push it to her phone', 'make it the 23rd instead'). Find it with get_todos. Rule 46c.",
+  input_schema: { type: "object" as const, properties: {
+    tripId: { type: "string" }, todoId: { type: "string" },
+    remindAt: { type: "string", description: "The date and time on that day's own clock, YYYY-MM-DDTHH:MM (a day with no hour is 8:00 AM); empty to take the reminder off." },
+  }, required: ["tripId", "todoId", "remindAt"] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
+  const out = planToolsChanged(offered);
+  // (reminders: add_todo's time, tell_everyone's start, and the tool for a to-do already there, after add_todo)
+  const at = out.findIndex((t) => t.name === "add_todo");
+  if (at >= 0 && !out.some((t) => t.name === SET_TODO_REMINDER.name)) out.splice(at + 1, 0, SET_TODO_REMINDER as unknown as T);
+  return out.map((t) => {
+    if (t.name !== "add_todo" && t.name !== "tell_everyone") return t;
+    const copy: any = JSON.parse(JSON.stringify(t));
+    if (!copy.input_schema?.properties) throw new Error(`Scout's tool ${t.name} no longer takes anything`);
+    if (t.name === "add_todo") copy.input_schema.properties.remindAt = REMIND_AT;
+    else {
+      copy.input_schema.properties.from = SHOW_FROM;
+      if (!String(copy.description).includes("the next time they open Wander,")) throw new Error("Scout's tool tell_everyone no longer says \"the next time they open Wander,\"");
+      copy.description = String(copy.description).replace("the next time they open Wander,", () => "the next time they open Wander (with from: the first time after then, never before),");
+    }
+    return copy as T;
+  });
+}
+function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
   return offered.filter((t) => t.name !== ADVISORY_TOOL).map((t) => {
     const mine = TOOL_WORDS.filter((x) => x.tool === t.name);
     const own = TOOL_OWN_WORDS.find((x) => x.tool === t.name);

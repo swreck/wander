@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 185: reminders at a set time, and messages that start later
+
+- Scout (December trip) puts a reminder on a to-do at a set time: add_todo's remindAt, and the new set_todo_reminder
+  to set, change or take one off. The to-do form's "+ Add" has "Remind on their phone (optional)"; a to-do added in
+  Wander changes it from a tap on its reminder, its note or "Add a note or a reminder". Read on the clock where the
+  trip is that day; a time already past is refused in plain words.
+- A person whose phone takes no notice gets the reminder as a card at that time, the first time they open Wander after
+  then: "Reminder from Ken", Got it and Remind me; gone once the to-do is ticked off. Scout and the form say whose
+  phone doesn't take notices.
+- "Let everyone know" can wait for a start time (tell_everyone's from; schema: trip_alerts.show_from): nobody sees it
+  before then, and its 3 days count from then.
+- Why: Scout told Ken "Wander can't ring her phone or schedule one for a future day", though to-do reminders already
+  rang phones. Ken: "I want the answers to be yes!" Japan's Scout prompt and tools are unchanged (hash tests).
+  SPEC §7.7a and the to-dos section, "Setting a reminder".
+
 ## 2026-12-12 — Batch 184: search the trip
 
 - A magnifying glass first in Home's header opens a search of the whole trip: every day's lines, deadlines still to
