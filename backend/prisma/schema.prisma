@@ -798,6 +798,10 @@ model TripPaper {
   original      Bytes?
   originalThumb Bytes?    @map("original_thumb")
   editedAt      DateTime? @map("edited_at")
+  // shown at a country's immigration or customs on arriving ("Vietnam"): a visa, an arrival QR code (Ken, Dec 12 2026:
+  // "can we somehow link to the immigration documents in a way that can actually be used at immigration?"); the phone
+  // keeps a copy of these so they open with no signal. Null for every other paper.
+  border     String?
   createdAt  DateTime @default(now()) @map("created_at")
 
   trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)

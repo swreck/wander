@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 189: papers for immigration, with no signal and the QR code large
+
+- Home, from three days before each border (Hanoi Dec 15, Cambodia Dec 30, Tokyo Haneda Jan 2): "Papers for immigration
+  in Vietnam", when and where you land, and **Keep a paper for Vietnam**; before the trip, in the "trip starts" card.
+  From two hours before the landing to three after, the papers lead Home's card, each with **Show it** and **QR code**;
+  the landing day's page has them too. The list (tap the line): show, keep another, "Not for immigration".
+- **QR code**: the paper's own code found on it and shown alone, large, on white, the screen kept awake. A PDF's first
+  page is drawn by the iPhone to find it.
+- **No signal**: the phone keeps its own copy of these papers (file, PDF page, code, small copy) each time Wander opens
+  with signal; Home's line and the list open from it with none.
+- Kept for a border: Just me, no printed words kept, Scout reads only what it is. Wander's reading marks a visa or an
+  arrival or customs form kept from Notes; Scout's keep_paper takes border on a plan trip, and paper_for_border puts one
+  already kept on or off. Notes' papers say "For immigration in Vietnam".
+- Server: trip_papers.border; GET /api/papers/trip/:id?border=1; POST /api/papers/:id/border. SPEC §9.6.1, Scout's tools.
+
 ## 2026-12-12 — Batch 188: a flight's card names the connecting flight
 
 - Dec 14's SFO → Seoul row and card now say "Then DL 7807 to Hanoi Noi Bai (HAN), 6:45 PM Korea time"; opened, it

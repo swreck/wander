@@ -1039,6 +1039,7 @@ import { isPlanTrip } from "../lib/planTrip";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
+import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
@@ -2556,6 +2557,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 </p>
               );
             })()}
+            {/* The day you land in another country: its papers for immigration, until three hours after the landing (Ken, Dec
+                12 2026; components/BorderPapers.tsx) */}
+            {tripId && data && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's
                 8:07 AM Mashiko train, and three testers asked "am I supposed to catch that?") */}
             {(() => {
