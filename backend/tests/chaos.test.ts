@@ -1172,12 +1172,12 @@ describe("Chaos Simulations", () => {
         .set("Authorization", `Bearer ${aliceToken}`)
         .send({
           tripName: name,
-          startDate: "2026-11-01",
-          endDate: "2026-11-10",
+          startDate: "2027-11-01",
+          endDate: "2027-11-10",
           cities: [
-            { name: "Bogota", arrivalDate: "2026-11-01", departureDate: "2026-11-03" },
+            { name: "Bogota", arrivalDate: "2027-11-01", departureDate: "2027-11-03" },
             // Gap: Nov 4-7
-            { name: "Cartagena", arrivalDate: "2026-11-08", departureDate: "2026-11-10" },
+            { name: "Cartagena", arrivalDate: "2027-11-08", departureDate: "2027-11-10" },
           ],
         });
       expect(res.status).toBe(201);
@@ -1191,7 +1191,7 @@ describe("Chaos Simulations", () => {
 
       // Now add a city for the gap — should reassign placeholders
       const tripId = res.body.id;
-      await addCity(aliceToken, tripId, "Medellin", "2026-11-04", "2026-11-07");
+      await addCity(aliceToken, tripId, "Medellin", "2027-11-04", "2027-11-07");
 
       const days = await getDays(aliceToken, tripId);
       const medellinDays = days.filter((d: any) => d.city.name === "Medellin");
@@ -1406,10 +1406,10 @@ describe("Chaos Simulations", () => {
         .set("Authorization", `Bearer ${aliceToken}`)
         .send({
           tripName: name,
-          startDate: "2026-11-15",
-          endDate: "2026-11-25",
+          startDate: "2027-11-15",
+          endDate: "2027-11-25",
           cities: [
-            { name: "Buenos Aires", arrivalDate: "2026-11-15", departureDate: "2026-11-20" },
+            { name: "Buenos Aires", arrivalDate: "2027-11-15", departureDate: "2027-11-20" },
           ],
         });
       const tripId = importRes.body.id;
@@ -1418,7 +1418,7 @@ describe("Chaos Simulations", () => {
       expect(importRes.body.days.length).toBe(11);
 
       // Add Mendoza for Nov 21-25 — should reassign placeholders
-      await addCity(aliceToken, tripId, "Mendoza", "2026-11-21", "2026-11-25");
+      await addCity(aliceToken, tripId, "Mendoza", "2027-11-21", "2027-11-25");
 
       const days = await getDays(aliceToken, tripId);
       expect(days.length).toBe(11); // No duplicates
@@ -5495,7 +5495,7 @@ The Golden Pavilion (Kinkaku-ji) is a must-see temple.`;
       expect(res.status).toBe(201);
     });
 
-    it("S209: universal-extract with very short text (under threshold)", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("S209: universal-extract with very short text (under threshold)", async () => {
       const res = await request(app)
         .post("/api/import/universal-extract")
         .set("Authorization", `Bearer ${aliceToken}`)
@@ -5505,7 +5505,7 @@ The Golden Pavilion (Kinkaku-ji) is a must-see temple.`;
       expect(res.status).toBeLessThan(500);
     });
 
-    it("S210: universal-extract with non-travel content doesn't crash", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("S210: universal-extract with non-travel content doesn't crash", async () => {
       const res = await request(app)
         .post("/api/import/universal-extract")
         .set("Authorization", `Bearer ${aliceToken}`)

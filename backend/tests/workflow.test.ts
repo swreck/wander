@@ -636,7 +636,7 @@ describe("Real-World Workflow: 22-Day Japan Trip", () => {
   // PHASE 8: AI observations
   // ═══════════════════════════════════════════════════════════════════
   describe("Phase 8: AI observations for planning insights", () => {
-    it("requests observations for Osaka (city-level spatial analysis)", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("requests observations for Osaka (city-level spatial analysis)", async () => {
       const res = await request(app)
         .post(`/api/observations/city/${cityMap["Osaka"]}`)
         .set("Authorization", `Bearer ${kenToken}`);
