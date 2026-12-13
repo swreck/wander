@@ -14,7 +14,7 @@ export interface QrBox { x: number; y: number; w: number; h: number }
 interface Centre { x: number; y: number; m: number; n: number }
 
 /** Dark or light, by each pixel against the light around it (a photo's shadow doesn't turn a whole corner dark) */
-function binarize(gray: Uint8ClampedArray | Uint8Array, w: number, h: number): Uint8Array {
+function binarize(gray: Uint8ClampedArray | Uint8Array, w: number, h: number, offset: number): Uint8Array {
   const sum = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) {
     let row = 0;
@@ -33,22 +33,22 @@ function binarize(gray: Uint8ClampedArray | Uint8Array, w: number, h: number): U
       const mean = (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) / area;
       const v = gray[y * w + x];
       // (dark: clearly below what's around it, or plain dark; a page's flat white stays light)
-      out[y * w + x] = v < 70 || v < mean - 12 ? 1 : 0;
+      out[y * w + x] = v < 70 || v < mean - offset ? 1 : 0;
     }
   }
   return out;
 }
 
 /** Five widths in the 1 : 1 : 3 : 1 : 1 of a corner square */
-function looksLikeCorner(c: number[]): boolean {
+function looksLikeCorner(c: number[], tol = 0.5): boolean {
   const total = c[0] + c[1] + c[2] + c[3] + c[4];
   if (total < 7) return false;
-  const m = total / 7, v = m / 2;
+  const m = total / 7, v = m * tol;
   return Math.abs(m - c[0]) < v && Math.abs(m - c[1]) < v && Math.abs(3 * m - c[2]) < 3 * v && Math.abs(m - c[3]) < v && Math.abs(m - c[4]) < v;
 }
 
 /** The five widths along a line through (x, y), stepping (dx, dy); its centre along the line, or null */
-function crossCheck(b: Uint8Array, w: number, h: number, x: number, y: number, dx: number, dy: number, limit: number): { c: number; total: number } | null {
+function crossCheck(b: Uint8Array, w: number, h: number, x: number, y: number, dx: number, dy: number, limit: number, tol: number): { c: number; total: number } | null {
   const at = (k: number) => { const px = x + dx * k, py = y + dy * k; return px < 0 || py < 0 || px >= w || py >= h ? -1 : b[py * w + px]; };
   if (at(0) !== 1) return null;
   const c = [0, 0, 0, 0, 0];
@@ -64,17 +64,21 @@ function crossCheck(b: Uint8Array, w: number, h: number, x: number, y: number, d
   while (at(k) === 0 && c[3] <= limit) { c[3]++; k++; }
   if (at(k) !== 1) return null;
   while (at(k) === 1 && c[4] <= limit) { c[4]++; k++; }
-  if (!looksLikeCorner(c)) return null;
+  if (!looksLikeCorner(c, tol)) return null;
   const total = c[0] + c[1] + c[2] + c[3] + c[4];
   // (where the centre is on the picture: along the column for a check down it, along the row for one across)
   return { c: (dy ? y : x) + start + c[0] + c[1] + c[2] / 2, total };
 }
 
+/** How forgiving a look is: the widths' play around 1 : 1 : 3 : 1 : 1, and how much darker than around it is dark */
+export interface QrLook { tol?: number; offset?: number }
+
 /** The QR code on a picture (grey values, one per pixel), or null when there's none to find */
-export function findQr(gray: Uint8ClampedArray | Uint8Array, w: number, h: number): QrBox | null {
-  const b = binarize(gray, w, h);
+export function findQr(gray: Uint8ClampedArray | Uint8Array, w: number, h: number, look: QrLook = {}): QrBox | null {
+  const tol = look.tol ?? 0.5;
+  const b = binarize(gray, w, h, look.offset ?? 12);
   const found: Centre[] = [];
-  const step = Math.max(1, Math.floor(Math.min(w, h) / 600));
+  const step = Math.max(1, Math.floor(Math.min(w, h) / 1200));
   for (let y = 0; y < h; y += step) {
     // runs along the row: widths and where each starts
     const widths: number[] = [], starts: number[] = [], dark: number[] = [];
@@ -87,13 +91,13 @@ export function findQr(gray: Uint8ClampedArray | Uint8Array, w: number, h: numbe
     for (let i = 0; i + 4 < widths.length; i++) {
       if (dark[i] !== 1) continue;
       const c = widths.slice(i, i + 5);
-      if (!looksLikeCorner(c)) continue;
+      if (!looksLikeCorner(c, tol)) continue;
       const total = c[0] + c[1] + c[2] + c[3] + c[4];
       const cx = Math.round(starts[i + 2] + c[2] / 2);
-      const v = crossCheck(b, w, h, cx, y, 0, 1, total);
+      const v = crossCheck(b, w, h, cx, y, 0, 1, total, tol);
       if (!v || Math.abs(v.total - total) > total * 0.4) continue;
       const cy = Math.round(v.c);
-      const again = crossCheck(b, w, h, cx, cy, 1, 0, total);
+      const again = crossCheck(b, w, h, cx, cy, 1, 0, total, tol);
       if (!again) continue;
       const m = (total + v.total + again.total) / 21;
       const px = again.c, py = cy;

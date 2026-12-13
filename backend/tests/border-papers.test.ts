@@ -144,9 +144,23 @@ describe("the QR finder", () => {
     // (tilted: the box holds the code's square turned, so allow its corners a little)
     expect(holds(findQr(g, 1000, 1400), box, box.size * 0.08)).toBe(true);
   });
+  it("a small, soft code on a photo of a page (Ken's own Vietnam paper: about 3 pixels a square), with the forgiving look", () => {
+    const { g, box } = page(1176, 1568, "VN-PRE-ARRIVAL-TEST-0003-A-LONGER-LINE-OF-WORDS", 790, 310, 3, 0, 30);
+    // (softened, as a camera does: each pixel the mean of its 3 × 3)
+    const soft = new Uint8Array(g.length);
+    for (let y = 1; y < 1567; y++) for (let x = 1; x < 1175; x++) {
+      let s = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += g[(y + dy) * 1176 + x + dx];
+      soft[y * 1176 + x] = s / 9;
+    }
+    expect(holds(findQr(soft, 1176, 1568, { tol: 0.7, offset: 12 }), box, 2)).toBe(true);
+  });
   it("nothing on a page with no code", () => {
     const { g } = page(1000, 1400, "X", -5000, -5000, 9);
     expect(findQr(g, 1000, 1400)).toBe(null);
+    // (nor with the forgiving looks)
+    expect(findQr(g, 1000, 1400, { tol: 0.7, offset: 12 })).toBe(null);
+    expect(findQr(g, 1000, 1400, { tol: 0.7, offset: 5 })).toBe(null);
   });
 });
 
