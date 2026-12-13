@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 193: papers for immigration, from the fresh walk of Batch 189
+
+- Home's papers box at the landing: the day's WanderMint waits while it leads (EggCard `covered`). At 9:30 PM over
+  Hanoi the mint had covered "Add or change them".
+- The list: "Not for immigration" is now "Take off the list", underlined like Show it and QR code. In grey beside a
+  paper with no code, it read as Wander's verdict on the paper.
+- The list: a photo with no code found says "No QR code found on this photo. If the paper has one, a screenshot of it
+  from the website shows it sharper." A photo of a whole printed page carries its code too small to find (the walk's:
+  about 88 px in 3024, then 44 px as kept). Keeping photos larger was tried and found nothing more; taken back.
+- SPEC §9.6.1. Check: check193.mjs (walk copy, WebKit) 15 PASS; the fresh walk's screens on the old build are its FAILs.
+
 ## 2026-12-13 — Batch 191: three tests that failed now and then
 
 - Nothing a person sees changes. A notice counts as started 5 ms early (services/tripAlerts.ts `live`): the database

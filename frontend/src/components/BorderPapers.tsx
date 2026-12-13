@@ -143,9 +143,14 @@ function PaperLine({ c, thumb, onShow, big, missing, canTakeOff }: { c: BorderCo
         <div className="flex flex-wrap gap-x-5">
           <button onClick={() => onShow(c, "paper")} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">Show it</button>
           {c.qr && <button onClick={() => onShow(c, "qr")} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">QR code</button>}
-          {canTakeOff && c.mine && !asking && <button onClick={() => setAsking(true)} className="min-h-[44px] text-sm text-[#6b5d4a]">Not for immigration</button>}
+          {canTakeOff && c.mine && !asking && <button onClick={() => setAsking(true)} className="min-h-[44px] text-sm text-[#6b5d4a] underline underline-offset-2">Take off the list</button>}
+          {/* ("Not for immigration" read as Wander's verdict on the paper, in grey beside a paper with no code: the fresh
+              walk of Dec 13. It is an action, worded as one and drawn like its neighbors) */}
         </div>
         {missing && <p role="status" className="text-sm text-[#8a3a1a]">This one isn't saved on this phone yet. Open Wander once with signal.</p>}
+        {/* (a photo of a printed page whose code is small: Wander finds none, and a person who expected one would learn it
+            only at the desk. The fresh walk of Dec 13. In the list only, never in the box that leads at the landing) */}
+        {big && !missing && !c.pdf && !c.qr && <p className="text-sm text-[#6b5d4a]">No QR code found on this photo. If the paper has one, a screenshot of it from the website shows it sharper.</p>}
         {asking && (
           <div>
             <p className="text-sm text-[#3a3128]">Take it off this list? It stays in Notes, with your papers.</p>

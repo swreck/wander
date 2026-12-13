@@ -3073,9 +3073,11 @@ including showing the QR code in case they scan that at immigration".
   to three hours after (no time known: noon that day to 3 AM the next, on that country's clock), the papers lead Home's
   card in a dark-edged box, each with **Show it** and, when Wander found a code on it, **QR code**. The landing day's page
   shows the same until three hours after.
-- **The list** (tap the line, or "Add or change them"): full screen, each paper with Show it, QR code and "Not for
-  immigration" (the keeper's; it stays in Notes), one more to keep, "Only you see these. This phone keeps its own copy, so
-  they open with no signal."
+- **The list** (tap the line, or "Add or change them"): full screen, each paper with Show it, QR code and "Take off
+  the list" (the keeper's; it stays in Notes), one more to keep, "Only you see these. This phone keeps its own copy, so
+  they open with no signal." A photo where Wander found no code says so under it: "No QR code found on this photo. If
+  the paper has one, a screenshot of it from the website shows it sharper." (Batch 193)
+- **Nothing covers them**: while the papers lead Home, the day's WanderMint waits (Batch 193).
 - **QR code**: the paper's own code, found on it (lib/qrFind.ts: the three corner squares; it never reads the code) and
   cut out with its light margin, shown alone on white, the screen kept awake, "If the scanner can't read it, turn the
   screen's brightness up." A PDF's first page is drawn by the iPhone itself to find it.
