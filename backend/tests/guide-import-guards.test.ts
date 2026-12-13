@@ -112,7 +112,7 @@ describe("a copy for other dates belongs to another trip", () => {
 
 describe("the import keeps stored settings it doesn't own", () => {
   it("keeps every key, replaces only its own two", () => {
-    const prior = { sheetLink: { id: "s" }, appleGuides: [1], daySummaries: { "2026-10-05": "x" }, placeNotes: [2], documents: [3], legs: [{ who: "Kyler" }], readiness: { a: 1 }, source: "old", sourceName: "old.xlsx" };
+    const prior = { sheetLink: { id: "s" }, appleGuides: [1], daySummaries: { "2026-10-05": "x" }, placeNotes: [2], documents: [3], legs: [{ who: "Toby" }], readiness: { a: 1 }, source: "old", sourceName: "old.xlsx" };
     expect(mappingsAfterImport(prior, "Japan Oct 2026-8.xlsx")).toEqual({ ...prior, source: "snapshot", sourceName: "Japan Oct 2026-8.xlsx" });
   });
   it("starts clean from nothing, or from something that isn't a set of keys", () => {
@@ -126,12 +126,12 @@ describe("the import keeps stored settings it doesn't own", () => {
     forgetTripsOver();
     try {
       const during = await trip("under way", new Date("2026-10-05T00:00:00Z"), new Date("2026-10-29T00:00:00Z"));
-      await prisma.sheetSyncConfig.create({ data: { tripId: during, spreadsheetId: "", tabMappings: { sourceName: "before.xlsx", daySummaries: { "2026-10-05": { text: "kept" } }, legs: [{ who: "Kyler", from: "2026-12-22" }] } } });
+      await prisma.sheetSyncConfig.create({ data: { tripId: during, spreadsheetId: "", tabMappings: { sourceName: "before.xlsx", daySummaries: { "2026-10-05": { text: "kept" } }, legs: [{ who: "Toby", from: "2026-12-22" }] } } });
       const r = await importGuideSnapshot({ buffer: fs.readFileSync(REAL), sourceName: "Japan Oct 2026,oct 27 b.xlsx", importedBy: "Ken", tripId: during, readPictures: false, readText: false, readDayPlans: false });
       expect(r.reasons).toEqual([]);
       expect(r.accepted).toBe(true);
       const tm = (await prisma.sheetSyncConfig.findUnique({ where: { tripId: during } }))!.tabMappings as any;
-      expect(tm.legs).toEqual([{ who: "Kyler", from: "2026-12-22" }]);
+      expect(tm.legs).toEqual([{ who: "Toby", from: "2026-12-22" }]);
       expect(tm.daySummaries).toEqual({ "2026-10-05": { text: "kept" } });
       expect(tm.sourceName).toBe("Japan Oct 2026,oct 27 b.xlsx");
       expect(tm.source).toBe("snapshot");

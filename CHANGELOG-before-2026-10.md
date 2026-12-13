@@ -1354,7 +1354,7 @@ SPEC UPDATE NEEDED: Phrase system (TripPhrase table, shared pool, chat tool) and
 - **14 chaos tests (S161–S174)**: Traveler list, login via DB and ACCESS_CODES, invite creation, join flow (expected/unexpected/duplicate), fuzzy matching, member listing.
 
 ### Changed
-- Login page now fetches traveler list from `GET /api/auth/travelers` instead of using a hard-coded array. All users in the Traveler table appear automatically — no code changes needed to add Kyler or anyone else.
+- Login page now fetches traveler list from `GET /api/auth/travelers` instead of using a hard-coded array. All users in the Traveler table appear automatically — no code changes needed to add anyone else.
 - Login accepts display names directly (e.g., "Ken") in addition to ACCESS_CODES (e.g., "CHAOS1") for backward compatibility.
 - `POST /api/trips` now generates an `inviteToken` and creates a TripMember record for the trip creator.
 
@@ -1367,7 +1367,7 @@ SPEC UPDATE NEEDED: Identity system (Traveler table, invite links, TripMember, T
 
 ### Added
 - **`save_travel_documents_bulk` chat tool**: Save multiple documents in one call (e.g., 20 frequent flyer numbers across 3 travelers). Eliminates the need for 20+ sequential tool calls that would time out.
-- **`forTraveler` parameter on save_travel_document**: Ken can now save Larisa's and Kyler's documents on their behalf. Resolves traveler names against the access code system. Works on both single and bulk save tools.
+- **`forTraveler` parameter on save_travel_document**: Ken can now save other travelers' documents on their behalf. Resolves traveler names against the access code system. Works on both single and bulk save tools.
 - **5 chaos tests (S156–S160)**: Frequent flyer save, multiple FF per traveler, privacy on shared endpoint, fast-path pattern detection, document carry-over to new trips.
 
 ### Changed

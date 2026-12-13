@@ -61,7 +61,7 @@ afterAll(async () => {
   }
   // Clean up test travelers created via invite
   const testTravelers = await prisma.traveler.findMany({
-    where: { displayName: { in: ["Ava", "Brian", "Cintya", "NewPerson", "InvitePlanner"] } },
+    where: { displayName: { in: ["Nell", "Theo", "Wren", "NewPerson", "InvitePlanner"] } },
   });
   for (const t of testTravelers) {
     await prisma.traveler.delete({ where: { id: t.id } });
@@ -114,7 +114,7 @@ describe("Trip Creation with Invite Tokens", () => {
           { name: "Hanoi", country: "Vietnam", arrivalDate: "2026-12-25", departureDate: "2026-12-28" },
           { name: "Ho Chi Minh City", country: "Vietnam", arrivalDate: "2026-12-29", departureDate: "2027-01-01" },
         ],
-        members: ["Ava", "Brian", "Cintya"],
+        members: ["Nell", "Theo", "Wren"],
         skipDocumentCarryOver: true,
       });
 
@@ -131,9 +131,9 @@ describe("Trip Creation with Invite Tokens", () => {
       personalTokens[inv.expectedName] = inv.inviteToken;
     }
 
-    expect(personalTokens["Ava"]).toBeDefined();
-    expect(personalTokens["Brian"]).toBeDefined();
-    expect(personalTokens["Cintya"]).toBeDefined();
+    expect(personalTokens["Nell"]).toBeDefined();
+    expect(personalTokens["Theo"]).toBeDefined();
+    expect(personalTokens["Wren"]).toBeDefined();
   });
 
   it("trip has an open invite token", async () => {
@@ -148,57 +148,57 @@ describe("Trip Creation with Invite Tokens", () => {
 
 describe("Personal Invite Link", () => {
   it("GET /join/:token shows trip info for personal token", async () => {
-    const token = personalTokens["Ava"];
+    const token = personalTokens["Nell"];
     const res = await request(app).get(`/api/auth/join/${token}`);
     expect(res.status).toBe(200);
     expect(res.body.tripName).toBe("Invite Test Trip");
     expect(res.body.personalInvite).toBe(true);
-    expect(res.body.expectedName).toBe("Ava");
+    expect(res.body.expectedName).toBe("Nell");
   });
 
   it("POST /join/:token claims personal invite and returns JWT", async () => {
-    const token = personalTokens["Ava"];
+    const token = personalTokens["Nell"];
     const res = await request(app)
       .post(`/api/auth/join/${token}`)
       .send({});
 
     expect(res.status).toBe(200);
     expect(res.body.token).toBeDefined();
-    expect(res.body.displayName).toBe("Ava");
+    expect(res.body.displayName).toBe("Nell");
     expect(res.body.tripId).toBe(tripId);
     avaToken = res.body.token;
 
     // She's on the trip as a traveler, not a planner
     const member = await prisma.tripMember.findFirst({
-      where: { tripId, traveler: { displayName: "Ava" } },
+      where: { tripId, traveler: { displayName: "Nell" } },
     });
     expect(member?.role).toBe("traveler");
   });
 
   it("GET /join/:token shows already claimed after claim", async () => {
-    const token = personalTokens["Ava"];
+    const token = personalTokens["Nell"];
     const res = await request(app).get(`/api/auth/join/${token}`);
     expect(res.status).toBe(200);
     expect(res.body.alreadyClaimed).toBe(true);
   });
 
   it("POST /join/:token for already-claimed returns existing traveler token", async () => {
-    const token = personalTokens["Ava"];
+    const token = personalTokens["Nell"];
     const res = await request(app)
       .post(`/api/auth/join/${token}`)
       .send({});
     expect(res.status).toBe(200);
     expect(res.body.token).toBeDefined();
-    expect(res.body.displayName).toBe("Ava");
+    expect(res.body.displayName).toBe("Nell");
   });
 
-  it("claims second personal invite (Brian)", async () => {
-    const token = personalTokens["Brian"];
+  it("claims second personal invite (Theo)", async () => {
+    const token = personalTokens["Theo"];
     const res = await request(app)
       .post(`/api/auth/join/${token}`)
       .send({});
     expect(res.status).toBe(200);
-    expect(res.body.displayName).toBe("Brian");
+    expect(res.body.displayName).toBe("Theo");
     expect(res.body.tripId).toBe(tripId);
   });
 });
@@ -220,15 +220,15 @@ describe("Trip-Level Open Invite", () => {
   it("POST /join/:tripToken with an invited person's name does not sign them in", async () => {
     const res = await request(app)
       .post(`/api/auth/join/${tripInviteToken}`)
-      .send({ name: "Cintya" });
+      .send({ name: "Wren" });
     expect(res.status).toBe(410);
     expect(res.body.error).toBe(OPEN_LINK_OFF);
     expect(res.body.token).toBeUndefined();
 
-    // Cintya's own invite is untouched, and she is not on the trip
-    const invite = await prisma.tripInvite.findFirst({ where: { tripId, expectedName: "Cintya" } });
+    // Wren's own invite is untouched, and she is not on the trip
+    const invite = await prisma.tripInvite.findFirst({ where: { tripId, expectedName: "Wren" } });
     expect(invite?.claimedByTravelerId).toBeNull();
-    const member = await prisma.tripMember.findFirst({ where: { tripId, traveler: { displayName: "Cintya" } } });
+    const member = await prisma.tripMember.findFirst({ where: { tripId, traveler: { displayName: "Wren" } } });
     expect(member).toBeNull();
   });
 
@@ -242,12 +242,12 @@ describe("Trip-Level Open Invite", () => {
     expect(stranger).toBeNull();
   });
 
-  it("Cintya's own personal link still signs her in", async () => {
+  it("Wren's own personal link still signs her in", async () => {
     const res = await request(app)
-      .post(`/api/auth/join/${personalTokens["Cintya"]}`)
+      .post(`/api/auth/join/${personalTokens["Wren"]}`)
       .send({});
     expect(res.status).toBe(200);
-    expect(res.body.displayName).toBe("Cintya");
+    expect(res.body.displayName).toBe("Wren");
     expect(res.body.tripId).toBe(tripId);
   });
 });
@@ -278,9 +278,9 @@ describe("Trip Members", () => {
     expect(res.status).toBe(200);
     expect(res.body.members).toBeDefined();
     expect(res.body.invites).toBeDefined();
-    // Planner + Ava + Brian + Cintya (each through a personal link)
+    // Planner + Nell + Theo + Wren (each through a personal link)
     const names = res.body.members.map((m: any) => m.displayName);
-    expect(names).toEqual(expect.arrayContaining(["InvitePlanner", "Ava", "Brian", "Cintya"]));
+    expect(names).toEqual(expect.arrayContaining(["InvitePlanner", "Nell", "Theo", "Wren"]));
     expect(res.body.members.find((m: any) => m.displayName === "InvitePlanner").role).toBe("planner");
     expect(names).not.toContain("NewPerson");
 
@@ -290,41 +290,41 @@ describe("Trip Members", () => {
     for (const inv of res.body.invites) {
       expect(Object.keys(inv).sort()).toEqual(["claimed", "claimedAt", "expectedName", "id"]);
     }
-    expect(JSON.stringify(res.body)).not.toContain(personalTokens["Brian"]);
-    expect(res.body.invites.find((i: any) => i.expectedName === "Ava").claimed).toBe(true);
+    expect(JSON.stringify(res.body)).not.toContain(personalTokens["Theo"]);
+    expect(res.body.invites.find((i: any) => i.expectedName === "Nell").claimed).toBe(true);
   });
 
   it("a traveler can't resend someone's invite", async () => {
     const membersRes = await request(app)
       .get(`/api/trips/${tripId}/members`)
       .set("Authorization", `Bearer ${plannerToken}`);
-    const brianInvite = membersRes.body.invites.find((i: any) => i.expectedName === "Brian");
+    const theoInvite = membersRes.body.invites.find((i: any) => i.expectedName === "Theo");
 
     const res = await request(app)
       .post(`/api/trips/${tripId}/resend-invite`)
       .set("Authorization", `Bearer ${avaToken}`)
-      .send({ inviteId: brianInvite.id });
+      .send({ inviteId: theoInvite.id });
     expect(res.status).toBe(403);
     expect(res.body.error).toMatch(/^Only Ken or Larisa can invite people/);
     expect(res.body.personalLink).toBeUndefined();
 
-    // Brian's link is unchanged
-    const peek = await request(app).get(`/api/auth/join/${personalTokens["Brian"]}`);
+    // Theo's link is unchanged
+    const peek = await request(app).get(`/api/auth/join/${personalTokens["Theo"]}`);
     expect(peek.status).toBe(200);
   });
 
-  it("resending gives Ava a new working personal link and retires the old one", async () => {
+  it("resending gives Nell a new working personal link and retires the old one", async () => {
     const membersRes = await request(app)
       .get(`/api/trips/${tripId}/members`)
       .set("Authorization", `Bearer ${plannerToken}`);
-    const avaInvite = membersRes.body.invites.find((i: any) => i.expectedName === "Ava");
-    expect(avaInvite).toBeDefined();
-    const oldToken = personalTokens["Ava"];
+    const nellInvite = membersRes.body.invites.find((i: any) => i.expectedName === "Nell");
+    expect(nellInvite).toBeDefined();
+    const oldToken = personalTokens["Nell"];
 
     const res = await request(app)
       .post(`/api/trips/${tripId}/resend-invite`)
       .set("Authorization", `Bearer ${plannerToken}`)
-      .send({ inviteId: avaInvite.id });
+      .send({ inviteId: nellInvite.id });
 
     expect(res.status).toBe(200);
     const newToken = res.body.invite.inviteToken;
@@ -332,13 +332,13 @@ describe("Trip Members", () => {
     expect(newToken).not.toBe(oldToken);
     expect(res.body.personalLink).toContain(`/join/${newToken}`);
 
-    // The new link shows Ava's trip and signs her in as herself
+    // The new link shows Nell's trip and signs her in as herself
     const peek = await request(app).get(`/api/auth/join/${newToken}`);
     expect(peek.status).toBe(200);
-    expect(peek.body.expectedName).toBe("Ava");
+    expect(peek.body.expectedName).toBe("Nell");
     const join = await request(app).post(`/api/auth/join/${newToken}`).send({});
     expect(join.status).toBe(200);
-    expect(join.body.displayName).toBe("Ava");
+    expect(join.body.displayName).toBe("Nell");
     expect(join.body.tripId).toBe(tripId);
 
     // The old link no longer opens anything
@@ -354,7 +354,7 @@ describe("Add Members Post-Creation", () => {
     const res = await request(app)
       .post(`/api/trips/${tripId}/add-members`)
       .set("Authorization", `Bearer ${plannerToken}`)
-      .send({ names: ["Darryl", "Elaine"] });
+      .send({ names: ["Omar", "Vera"] });
 
     expect(res.status).toBe(200);
     expect(res.body.created).toBeDefined();
@@ -363,12 +363,12 @@ describe("Add Members Post-Creation", () => {
     expect(res.body.created[0].token).toBeDefined();
     expect(res.body.created[0].link).toContain(`/join/${res.body.created[0].token}`);
 
-    // Darryl's new personal link opens the trip for him
-    const darryl = res.body.created.find((c: any) => c.name === "Darryl");
-    const peek = await request(app).get(`/api/auth/join/${darryl.token}`);
+    // Omar's new personal link opens the trip for him
+    const omar = res.body.created.find((c: any) => c.name === "Omar");
+    const peek = await request(app).get(`/api/auth/join/${omar.token}`);
     expect(peek.status).toBe(200);
     expect(peek.body.personalInvite).toBe(true);
-    expect(peek.body.expectedName).toBe("Darryl");
+    expect(peek.body.expectedName).toBe("Omar");
   });
 
   it("a traveler can't add people to the trip", async () => {
@@ -386,7 +386,7 @@ describe("Add Members Post-Creation", () => {
     const res = await request(app)
       .post(`/api/trips/${tripId}/add-members`)
       .set("Authorization", `Bearer ${plannerToken}`)
-      .send({ names: ["Ava", "Elaine"] }); // both already exist
+      .send({ names: ["Nell", "Vera"] }); // both already exist
 
     expect(res.status).toBe(200);
     // Should create 0 new invites (both already invited)

@@ -25,7 +25,7 @@ describe("the next flight from where this one lands", () => {
   });
   it("is nothing for the last leg, for other people's flight, or from another airport", () => {
     expect(connectingFlight(on, [out, on])).toBeNull();
-    const theirs = { ...on, id: "x1", forWhom: "Kyler" };
+    const theirs = { ...on, id: "x1", forWhom: "Toby" };
     expect(connectingFlight(out, [out, theirs])).toBeNull();
     const elsewhere = flight("2026-12-15", "18:45", "Asia/Seoul", "KE 1 · Seoul Gimpo (GMP) → Hanoi (HAN)", null);
     expect(connectingFlight(out, [out, elsewhere])).toBeNull();

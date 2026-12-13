@@ -16,6 +16,14 @@ const BRANCH_URL_FILE = join(import.meta.dirname, ".neon-branch-url");
 // empty keys, which dotenv won't fill in; Oct 23)
 process.env.VAPID_PUBLIC_KEY = "";
 process.env.VAPID_PRIVATE_KEY = "";
+// (the free run, by default: no model or Maps key reaches a test, so a run never charges Ken's bills — Dec 13 2026,
+// the suite started in backend/, as rules/deploy-and-tests.md says, had loaded the production model key and called
+// Sonnet about 12 times. The tests that need a real answer skip with their reason; WANDER_PAID_TESTS=1 runs them,
+// only on Ken's yes, CLAUDE.md §9)
+if (process.env.WANDER_PAID_TESTS !== "1") {
+  process.env.ANTHROPIC_API_KEY = "";
+  process.env.GOOGLE_MAPS_API_KEY = "";
+}
 
 if (existsSync(BRANCH_URL_FILE)) {
   const branchUrl = readFileSync(BRANCH_URL_FILE, "utf-8").trim();

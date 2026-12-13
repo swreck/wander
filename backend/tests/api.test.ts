@@ -1037,7 +1037,7 @@ describe("Wander API — Comprehensive Test Suite", () => {
       expect(res.status).toBe(404);
     });
 
-    it("generates observations for day with selected experiences", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("generates observations for day with selected experiences", async () => {
       // dayIds[0] should have selected experiences from earlier tests
       const res = await request(app)
         .post(`/api/observations/day/${dayIds[0]}`)
@@ -1048,7 +1048,7 @@ describe("Wander API — Comprehensive Test Suite", () => {
       // May be empty if Anthropic key not set, but shape should be correct
     });
 
-    it("generates observations for city", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("generates observations for city", async () => {
       const res = await request(app)
         .post(`/api/observations/city/${tokyoCityId}`)
         .set("Authorization", `Bearer ${token}`);

@@ -221,7 +221,7 @@ describe("Add Members", () => {
     const res = await request(app)
       .post(`/api/trips/${tripId}/add-members`)
       .set("Authorization", `Bearer ${plannerToken}`)
-      .send({ names: ["Xian", "Ethan"] });
+      .send({ names: ["Iris", "Felix"] });
 
     expect(res.status).toBe(200);
     expect(res.body.created.length).toBe(2);
@@ -236,7 +236,7 @@ describe("Add Members", () => {
     const res = await request(app)
       .post(`/api/trips/${tripId}/add-members`)
       .set("Authorization", `Bearer ${plannerToken}`)
-      .send({ names: ["Xian"] });
+      .send({ names: ["Iris"] });
 
     expect(res.status).toBe(200);
     expect(res.body.created.length).toBe(0); // already exists

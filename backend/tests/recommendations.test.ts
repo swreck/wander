@@ -422,7 +422,7 @@ describe("Recommendation Import — Full Test Suite", () => {
   // ═══════════════════════════════════════════════════════════════
 
   describe("10. AI extraction — friend's casual email with mixed formatting", () => {
-    it("extracts places from messy email-style text", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("extracts places from messy email-style text", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -482,7 +482,7 @@ one more thing - in osaka try kushikatsu (deep fried skewers) at Daruma near shi
   });
 
   describe("11. AI extraction — bullet chaos with emoji and typos", () => {
-    it("extracts places from emoji-heavy poorly formatted text", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("extracts places from emoji-heavy poorly formatted text", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -538,7 +538,7 @@ one more thing - in osaka try kushikatsu (deep fried skewers) at Daruma near shi
   });
 
   describe("12. AI extraction — copy-pasted blog with noise", () => {
-    it("extracts places from blog-style text ignoring navigation and ads", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("extracts places from blog-style text ignoring navigation and ads", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -589,7 +589,7 @@ Cookie Policy | Privacy | Terms of Service`,
   });
 
   describe("13. AI extraction — terse shorthand notes", () => {
-    it("extracts places from ultra-brief notes with minimal context", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("extracts places from ultra-brief notes with minimal context", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -623,7 +623,7 @@ Skip: Sapporo (too far), Nikko (overrated imo)`,
   });
 
   describe("14. AI extraction — non-Japan, different language patterns", () => {
-    it("handles recommendations for Italy with different patterns", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("handles recommendations for Italy with different patterns", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -695,7 +695,7 @@ General: get the Trenitalia app, first class is barely more expensive. Aperitivo
       expect(res.status).toBe(400);
     });
 
-    it("handles text with almost no useful content", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("handles text with almost no useful content", async () => {
       const res = await request(app)
         .post("/api/import/extract-recommendations")
         .set("Authorization", `Bearer ${token}`)
@@ -716,7 +716,7 @@ General: get the Trenitalia app, first class is barely more expensive. Aperitivo
   // ═══════════════════════════════════════════════════════════════
 
   describe("16. Full pipeline — extract then commit with chaotic input", () => {
-    it("extracts and commits a messy recommendation list end-to-end", async () => {
+    it.skipIf(process.env.WANDER_PAID_TESTS !== "1")("extracts and commits a messy recommendation list end-to-end", async () => {
       // Step 1: Extract
       const extract = await request(app)
         .post("/api/import/extract-recommendations")

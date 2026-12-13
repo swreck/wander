@@ -106,7 +106,7 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
   const rest = answer ? hits.slice(1) : hits;
   const typed = fold(q).replace(/[^a-z0-9]/g, "").length >= 2;
 
-  // (in the day screen's own words: "Yours · Ken & Larisa" to Larisa, "For Ken & Larisa" to Elaine)
+  // (in the day screen's own words: "Yours · Ken & Larisa" to Larisa, "For Ken & Larisa" to another family)
   const whoWords = (i: GuideItem) => (everyone(i.forWhom) ? null : isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`);
   // (found only in the notes under a line: that stretch is shown, so it's clear why — the walk's "passport")
   const byDetail = (i: GuideItem) => !!i.detail && isFor(i, me) && !scoreOf(q, [{ text: `${i.title} ${i.place || ""} ${i.forWhom || ""}`, weight: 1 }]) && !!scoreOf(q, [{ text: i.detail, weight: 1 }]);

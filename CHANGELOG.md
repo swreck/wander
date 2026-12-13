@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 190: the bar lights Home under the to-dos
+
+- With the to-dos up (from Home, the bell, or a reminder's tap), the bottom bar lit no tab, so Scout's ink capsule,
+  there on every screen, read as the chosen one (Ken's screenshot, Dec 12). Home now stays lit under them
+  (BottomNav.tsx). SPEC §1.4, the bottom bar. Check: trip-data walk bar-todos-walk.mjs, 8 of 8 on the new build; the
+  old build fails the two to-dos checks.
+- No real traveler's first name is left in a committed file: tests use made-up names, docs say "a person from
+  another family" (Scout's Japan tool wording keeps its one example name: Japan's tools are held by a hash).
+
 ## 2026-12-12 — Batch 189: papers for immigration, with no signal and the QR code large
 
 - Home, from three days before each border (Hanoi Dec 15, Cambodia Dec 30, Tokyo Haneda Jan 2): "Papers for immigration
@@ -32,11 +41,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   (checked against production's people before and after). Test: backend/tests/eggs.test.ts, "in Tokyo (Jan 7 and 8)".
   SPEC §26.
 
-## 2026-12-12 — Batch 186: search, fixed after a fresh walk as Larisa and Elaine
+## 2026-12-12 — Batch 186: search, fixed after a fresh walk as Larisa and a person from another family
 
 - A day typed as a day ("dec 19", "12/19", "Sat, Dec 19") answers with that day, then its lines as they're lived.
   Numbers match whole ("14" no longer finds "514"). "deadline", "flight", "train", "hotel" find those lines.
-- Another family's notes under a line are no longer searched (Elaine's "seats" had shown Ken & Larisa's seats). A line
+- Another family's notes under a line are no longer searched (the other family's "seats" had shown Ken & Larisa's seats). A line
   found only by its notes shows that stretch. "Yours · Ken & Larisa" as the day screen says it. A shorter, whole hint;
   a 44-point ✕ and rows. Logic moved to lib/tripSearch.ts (tests: backend/tests/trip-search-phone.test.ts). SPEC §2.5.
 
@@ -460,13 +469,13 @@ first try. These are the misreads that were mine to fix. A trip built from a pla
 
 ## 2026-12-08 (Tuesday) — Batch 159: three things the second walk's new people met
 
-A fresh agent walked Wander as Elaine, Ava and Brian on the build with Batches 156 to 158
+A fresh agent walked Wander as three people from the other two families on the build with Batches 156 to 158
 (trip-data/december-plan/second-walk/WALK-REPORT.md). Every line of its rubric passed but two it could not check and
 two small ones. These three were mine to fix. A trip built from a plan; her Guide's trip (Japan) is unchanged.
 
 - **People** (Settings or Home → "Who's on this trip"): someone who can't add people now reads, under the list, the
-  people the plan names who have no account and no link yet: "Darryl and Xian are on the trip too." Elaine had opened
-  the list and her own husband and daughter were missing. A planner still sees those names as people to add, and no
+  people the plan names who have no account and no link yet: "Omar and Iris are on the trip too." A person from another
+  family had opened the list and found their own family missing. A planner still sees those names as people to add, and no
   one else is offered that (backend/src/routes/people.ts `alsoOnTrip`; PeoplePage). SPEC §14.2.
 - **Show me around**, Home's step: "Home opens on what matters now. Before the trip, that's your first day. Once you're
   traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its
@@ -479,8 +488,8 @@ two small ones. These three were mine to fix. A trip built from a plan; her Guid
   `setEggsOff` tells EggSettings). SPEC §26.
 - Check: tests/night-b1-days.test.ts (a traveler gets the name as `alsoOnTrip` and never as `notInvited`; a planner the
   reverse; a trip with no list, neither), 70 of 70 with the People and invitation files. Type-checks: backend clean,
-  frontend 90 as before. On the local walk copy, joined as Elaine at 402 wide: all three read as above
-  (second-walk/b159/elaine).
+  frontend 90 as before. On the local walk copy, joined as a person from another family at 402 wide: all three read as above
+  (second-walk/b159).
 
 ## 2026-12-08 (Tuesday) — Batch 158: the invitation is titled with the reader's own countries
 
@@ -494,13 +503,13 @@ home before Japan. A trip built from a plan; her Guide's trip (Japan) is unchang
   whole trip's "December 14 – January 8, 2027" with "Your days:" beneath, which under "Vietnam and Cambodia" took in the
   days in Japan (`ownDates`).
 - A link that is already the person's: "This opens Vietnam and Cambodia (December 20 – January 1, 2027) on this phone."
-- People → Show their invite / New phone? New link → Send as a message instead: "Hi Elaine, here's your link to Vietnam
+- People → Show their invite / New phone? New link → Send as a message instead: "Hi Vera, here's your link to Vietnam
   and Cambodia in Wander. …". The sheet's heading, which the planner reads, keeps the trip's name (InviteSheet `ownTrip`;
   POST /api/people/:tripId/link and /add return `countries`).
 - Someone on the whole trip reads all three countries and the trip's dates. A name the plan doesn't list keeps the
   trip's name, its dates and the count of cities.
 - Check (local walk copy, the new build): batch158-walk, five invitations signed out at 440, 402, 393 and 375, then Ken
-  on People sending Elaine's, Brian's and his own link and each new link opened signed out: 32 of 32 and 10 of 10. Tests:
+  on People sending two travelers' links and his own and each new link opened signed out: 32 of 32 and 10 of 10. Tests:
   invite-countries (the two routes, the title, the dates), people-links, people-add-trip-scoping pass.
 SPEC: §22.8, §14.
 
@@ -709,7 +718,7 @@ can be intelligently combined, maybe with a today page that has a floating and a
 after a first version whose button opened the old Next screen): "today is supposed to completely include the
 functionality of next… prove to yourself you've done it with a fresh agent with fresh eyes, with a clear rubric". The
 first fresh look failed that version (a thinner copy of Today; "THEN"; tomorrow and the evening question only behind
-the button; three first days for Elaine); this is the version that answered it.
+the button; three first days for one traveler); this is the version that answered it.
 
 - **The bar** (components/BottomNav.tsx): Next is gone; seven buttons (six on Japan).
 - **The Now button** (new components/NowButton.tsx, hooks/useNowLine.ts): on today's page, a maroon capsule just above
@@ -723,7 +732,7 @@ the button; three first days for Elaine); this is the version that answered it.
 - **The old Next address** (App.tsx): /now opens Today at the lit line (#now). lib/cameFrom.ts never names /now as a
   Back. The Next screen's code stays in DayPage but nothing opens it.
 - **Today's day** (new lib/todayPath.ts, from BottomNav): a person's first day is their first flight's date when the plan
-  has it, as on Home (Elaine's Today opened Dec 20 while Home said Dec 21).
+  has it, as on Home (another family's Today opened Dec 20 while Home said Dec 21).
 - **Home** (components/TripGlance.tsx): "After that" where it said "Then".
 - **Notices** (SavedCopyNotice, SyncIndicator) sit above the button while it shows.
 - **Words**: Show me around loses its Next step and Today's step names the button; How Wander works describes it; the

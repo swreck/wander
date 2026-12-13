@@ -42,6 +42,9 @@ agent still waits for his yes.
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
   Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
   SELECT 1 warmup in tests/vitest-setup.ts stays. Vitest binds :3001, so local walks use :3004 / :5182.
+  (Claude) Dec 13 2026: started in backend/ it had loaded the production model key and called Sonnet about 12
+  times a run. vitest-setup.ts now withholds the model and Maps keys; those 12 tests skip. Green is 0 failed,
+  12 skipped. `WANDER_PAID_TESTS=1` runs them, only on Ken's yes (CLAUDE.md §9).
 - Browser: Playwright on its own headless shell (trip-data/session-tools/playwright.prod.config.ts). Never
   `npx playwright install`. Every suite reads BASE; stop old preview servers first. Production walks skip Google's map
   (MAPS=1 to include).
