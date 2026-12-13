@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 186: search, fixed after a fresh walk as Larisa and Elaine
+
+- A day typed as a day ("dec 19", "12/19", "Sat, Dec 19") answers with that day, then its lines as they're lived.
+  Numbers match whole ("14" no longer finds "514"). "deadline", "flight", "train", "hotel" find those lines.
+- Another family's notes under a line are no longer searched (Elaine's "seats" had shown Ken & Larisa's seats). A line
+  found only by its notes shows that stretch. "Yours · Ken & Larisa" as the day screen says it. A shorter, whole hint;
+  a 44-point ✕ and rows. Logic moved to lib/tripSearch.ts (tests: backend/tests/trip-search-phone.test.ts). SPEC §2.5.
+
 ## 2026-12-12 — Batch 185: reminders at a set time, and messages that start later
 
 - Scout (December trip) puts a reminder on a to-do at a set time: add_todo's remindAt, and the new set_todo_reminder
