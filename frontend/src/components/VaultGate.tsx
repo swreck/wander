@@ -160,8 +160,11 @@ export default function VaultGate({ children, onSetupComplete }: VaultGateProps)
 
   if (state === "error") {
     return (
-      <div className="text-center py-12 text-[#6b5d4a] text-sm">
-        Couldn't check vault status. Try refreshing.
+      <div className="text-center py-12 px-4 text-[#6b5d4a] text-sm">
+        {/* (the plane, or a landing before the phone finds a network: the papers for immigration still open, this waits) */}
+        {typeof navigator !== "undefined" && navigator.onLine === false
+          ? "No signal right now. Face ID can open this once there's signal."
+          : "It didn't open just now. Try again in a moment."}
       </div>
     );
   }

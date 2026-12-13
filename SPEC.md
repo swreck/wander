@@ -3088,6 +3088,16 @@ including showing the QR code in case they scan that at immigration".
 - **Who sees one**: kept for a border, it is the keeper's alone (Just me), whoever they share papers with; the keeper can
   still change it in Notes. Wander keeps none of its printed words, and Scout reads only what it is ("for immigration in
   Vietnam"). trip_papers.border.
+- **The passport beside them** (Batch 195, Dec 13 2026; Ken: "the Visa, pre-immigration documents, and passport and any
+  other appropriate document… should all be easy to get to from each other"): the person's own passport and visas from
+  the vault are rows in the list and in the box that leads at the landing: "Your passport", "Face ID opens it. It needs
+  signal." (no signal: "Face ID opens it once there's signal."), **Show it** opens it above the list behind Face ID or the
+  vault's PIN, and Done or Back closes only it. Home's line opens the list once the person holds a passport, even before
+  a paper is kept ("Your passport is on the list too, behind Face ID."). The note under the list promises no signal only
+  for the papers kept. Only each paper's kind and label are kept on the phone; the details never are. The other way:
+  under a passport or visa opened from Scout's "Show my passport", and in Profile's documents, "Papers for immigration in
+  <country> ›" while a border is near (the line's three days to three hours after the landing) opens the list above it.
+  With no signal, the vault says "No signal right now. Face ID can open this once there's signal."
 - **How one is marked**: kept from the line or the list; or Wander's reading of any paper kept from Notes takes a visa,
   an entry permit, an arrival card, a pre-arrival or customs declaration, or its QR code, for its country; or Scout's
   keep_paper with border (a plan trip only; Japan's tools are unchanged). POST /api/papers/:id/border sets or clears it.

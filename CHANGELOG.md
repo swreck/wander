@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 195: the passport and the papers for immigration, each a tap from the other
+
+- Papers for immigration (Home's line, its list, the box that leads at the landing, the landing day's page): the
+  person's own passport and visas from the vault are rows beside the kept papers, "Show it" opening them above the list
+  behind Face ID or the PIN (BorderPapers.tsx VaultLine, VaultPaper.tsx VaultPaperDialog, now on document.body). Home's
+  line opens the list once a passport is held. The note promises no signal only for kept papers.
+- The other way: under a passport or visa opened from Scout, and in Profile's documents, "Papers for immigration in
+  <country> ›" while a border is near (NearBorderPapers).
+- The vault with no signal says "No signal right now. Face ID can open this once there's signal." (was "Couldn't check
+  vault status. Try refreshing."). The vault sheet closes with Back.
+- Fixed (privacy): GET /traveler-documents/trip/:id/shared returned another traveler's shared passport, visa or
+  insurance whole; redactDocuments was written for it and never called. Now locked (or redacted with the reader's vault
+  open). /readiness no longer counts others' private papers or gives another's passport expiry. No screen used either;
+  any signed-in trip member could call them. chaos S105 and S107 had asserted the leak; S99b added.
+- Ken's passport copied from the Japan vault to December's, private (one run, backup first).
+- SPEC §9.6.1. Checks: backend suite 0 failed, 12 skipped; batch195-walk.mjs 17 SEEN; batch194-walk.mjs 39 SEEN at
+  393/402/440; scout-panel-check 14 PASS.
+
 ## 2026-12-13 — Batch 194: "Show my passport" under Scout's answer, behind Face ID
 
 - Scout's panel, a trip built from a plan: an answer that read the asker's own passport, visa or insurance carries

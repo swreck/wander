@@ -20,6 +20,7 @@ import { copyWords, freshPress, reportCopy, watchPresses } from "../lib/copyWord
 import { isPlanTrip } from "../lib/planTrip";
 import { keepDayForecast } from "../lib/forecast";
 import VaultPaper, { type VaultPaperRef } from "./VaultPaper";
+import { NearBorderPapers } from "./BorderPapers";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -2110,7 +2111,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 {/* their own passport, visa or insurance: opened here behind Face ID, never through Scout (VaultPaper.tsx) */}
                 {msg.vault && msg.vault.length > 0 && context?.tripId && (
                   <div className="mt-2 flex flex-col items-start gap-1.5">
-                    {msg.vault.map((p) => <VaultPaper key={p.id} tripId={context.tripId!} paper={p} all={msg.vault!} />)}
+                    {msg.vault.map((p) => <VaultPaper key={p.id} tripId={context.tripId!} paper={p} all={msg.vault!}
+                      after={p.type === "insurance" ? undefined : <NearBorderPapers tripId={context.tripId!} />} />)}
                   </div>
                 )}
                 {msg.withHere && <p className="mt-1 text-[13px] opacity-80">📍 with my location</p>}
