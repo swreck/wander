@@ -40,16 +40,16 @@ const sentFor = (title: string) => sent.filter((s) => s.note.title === title);
 describe("a to-do's reminder", () => {
   it("waits for its time, then goes once to the person it's for, and opens the to-dos", async () => {
     await todo({ action: "TR Verify meals", owner: "TRKen", notes: "Open Manage Booking for ZG999 on January 8. Seats 4C and 4A.", remindAt: AT, remindZone: "Asia/Tokyo" });
-    expect(mine(await remindNow(new Date(AT.getTime() - 60_000)))).toEqual([]);
+    expect(mine(await remindNow(new Date(AT.getTime() - 60_000), tripId))).toEqual([]);
     expect(sentFor("TR Verify meals")).toHaveLength(0);
-    expect(mine(await remindNow(AT))).toEqual([{ todo: "TR Verify meals", to: ["TRKen Rivers"] }]);
+    expect(mine(await remindNow(AT, tripId))).toEqual([{ todo: "TR Verify meals", to: ["TRKen Rivers"] }]);
     const s = sentFor("TR Verify meals");
     expect(s).toHaveLength(1);
     expect(s[0].travelerId).toBe(ken);
     expect(s[0].note).toMatchObject({ body: "Open Manage Booking for ZG999 on January 8.", url: "/?actions=open" });
     expect(s[0].note.tag).toMatch(/^todo-/);
     // (a second tick, a restart: never again)
-    expect(mine(await remindNow(new Date(AT.getTime() + 60_000)))).toEqual([]);
+    expect(mine(await remindNow(new Date(AT.getTime() + 60_000), tripId))).toEqual([]);
     expect(sentFor("TR Verify meals")).toHaveLength(1);
     const row = await prisma.planningAction.findFirst({ where: { tripId, action: "TR Verify meals" } });
     expect(row?.remindedAt?.toISOString()).toBe(AT.toISOString());
@@ -57,20 +57,20 @@ describe("a to-do's reminder", () => {
 
   it("two ticks at once send it once", async () => {
     await todo({ action: "TR Twice", owner: "TRKen", remindAt: AT });
-    await Promise.all([remindNow(AT), remindNow(AT), remindNow(AT)]);
+    await Promise.all([remindNow(AT, tripId), remindNow(AT, tripId), remindNow(AT, tripId)]);
     expect(sentFor("TR Twice")).toHaveLength(1);
   });
 
   it("a to-do already ticked off is never sent", async () => {
     await todo({ action: "TR Done early", owner: "TRKen", remindAt: AT, status: "done" });
-    await remindNow(AT);
+    await remindNow(AT, tripId);
     expect(sentFor("TR Done early")).toHaveLength(0);
   });
 
   it("more than six hours late it is dropped, not sent; within six hours it goes late", async () => {
     await todo({ action: "TR Stale", owner: "TRKen", remindAt: new Date(AT.getTime() - 7 * 3600_000) });
     await todo({ action: "TR Late", owner: "TRKen", remindAt: new Date(AT.getTime() - 5 * 3600_000) });
-    const out = mine(await remindNow(AT));
+    const out = mine(await remindNow(AT, tripId));
     expect(out).toContainEqual({ todo: "TR Stale", to: [], late: true });
     expect(out).toContainEqual({ todo: "TR Late", to: ["TRKen Rivers"] });
     expect(sentFor("TR Stale")).toHaveLength(0);
@@ -80,7 +80,7 @@ describe("a to-do's reminder", () => {
   it("everyone's: each member, never the reviewer account; two named: both", async () => {
     await todo({ action: "TR Everyone", owner: "Both", remindAt: AT });
     await todo({ action: "TR Two", owner: "TRKen & TRLarisa", remindAt: AT });
-    await remindNow(AT);
+    await remindNow(AT, tripId);
     expect(sentFor("TR Everyone").map((s) => s.travelerId).sort()).toEqual([ken, lar].sort());
     expect(sentFor("TR Two").map((s) => s.travelerId).sort()).toEqual([ken, lar].sort());
     expect(sent.some((s) => s.travelerId === bot)).toBe(false);

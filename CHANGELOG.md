@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 191: three tests that failed now and then
+
+- Nothing a person sees changes. A notice counts as started 5 ms early (services/tripAlerts.ts `live`): the database
+  keeps its time rounded, sometimes 1 ms ahead, so a note read back the instant it was written was missed 56 times in
+  300. `remindNow` takes a trip, used by tests only, so one test file's sweep never claims another's reminder as late.
+  The place test's places count as already re-checked, so another file's background re-check leaves them alone.
+  vitest 4 ignores the old `singleFork`, so test files run side by side; the setting is gone. Check: the full free
+  suite 6 times in a row, 0 failed (before: 2 of 3 runs failed).
+
 ## 2026-12-13 — Batch 190: the bar lights Home under the to-dos
 
 - With the to-dos up (from Home, the bell, or a reminder's tap), the bottom bar lit no tab, so Scout's ink capsule,

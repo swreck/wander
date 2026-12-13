@@ -18,6 +18,10 @@ const { kindOf, countryOf, withoutStayLabel } = await import("../src/services/pl
 const prisma = new PrismaClient();
 let tok = "", yesId = "", noId = "", newId = "";
 const PLACE = `test-place-about-${Date.now()}`;
+// (checked under the current rules, as services/placePhotos.ts `current` reads "[2] ": test files run side by side, and
+// another file's GET /known starts the background re-check of every place not yet current, which re-judged the hotel
+// below mid-test and made it "a place Scout doesn't know" — the intermittent failure of Dec 13 2026)
+const KEPT_CHECKED = "[2] test row, already checked";
 // Google and Claude are stood in for in this whole file: nothing is ever asked of either. One stand-in for the file
 // (the writer keeps the fetch it is first given), and each test sets what it answers.
 const realFetch = globalThis.fetch;
@@ -34,9 +38,9 @@ const JAPAN_SYSTEM_SHA256 = "96be8b3969e85afbe1c919c175db41a9537719ec9c744d48cb2
 beforeAll(async () => {
   const t = (await prisma.traveler.findFirst({ where: { displayName: "PAReader" } })) || await prisma.traveler.create({ data: { displayName: "PAReader" } });
   tok = signToken({ code: "PAReader", displayName: "PAReader", travelerId: t.id });
-  yesId = (await prisma.placePhoto.create({ data: { query: `${PLACE} yes`, line: "Raku Museum", placeId: PLACE, name: "Raku Museum", verdict: "yes" } })).id;
+  yesId = (await prisma.placePhoto.create({ data: { query: `${PLACE} yes`, line: "Raku Museum", placeId: PLACE, name: "Raku Museum", verdict: "yes", why: KEPT_CHECKED } })).id;
   noId = (await prisma.placePhoto.create({ data: { query: `${PLACE} no`, line: "Taxi to Raku Museum", placeId: `${PLACE}-no`, name: "Somewhere else", verdict: "no" } })).id;
-  newId = (await prisma.placePhoto.create({ data: { query: `${PLACE} new`, line: "Hotel nobody has opened", placeId: `${PLACE}-new`, name: "Hotel nobody has opened", verdict: "yes" } })).id;
+  newId = (await prisma.placePhoto.create({ data: { query: `${PLACE} new`, line: "Hotel nobody has opened", placeId: `${PLACE}-new`, name: "Hotel nobody has opened", verdict: "yes", why: KEPT_CHECKED } })).id;
   await prisma.placeAbout.create({ data: { placeId: PLACE, name: "Raku Museum", kind: "background", gist: "A small museum beside the family's kiln.",
     text: "First paragraph.\n\nSecond paragraph.\n\nThird paragraph.", rating: 4.3, ratingCount: 516, sources: [{ title: "Google's listing and reviews", url: "https://www.google.com/maps" }] } });
 });
@@ -144,7 +148,7 @@ describe("About this place", () => {
     };
     const ids: Record<string, string> = {};
     // (the hotel's line arrives as the day sends it, under Wander's own label for the stay)
-    for (const [placeId, p] of Object.entries(places)) ids[placeId] = (await prisma.placePhoto.create({ data: { query: `${PLACE} ${placeId}`, line: placeId.endsWith("-vn") ? `Tonight's hotel: ${p.name}` : p.name, placeId, name: p.name, verdict: "yes" } })).id;
+    for (const [placeId, p] of Object.entries(places)) ids[placeId] = (await prisma.placePhoto.create({ data: { query: `${PLACE} ${placeId}`, line: placeId.endsWith("-vn") ? `Tonight's hotel: ${p.name}` : p.name, placeId, name: p.name, verdict: "yes", why: KEPT_CHECKED } })).id;
     const asked: Record<string, any[]> = {};
     standIn = async (url, init) => {
       if (/googleapis/.test(url)) {

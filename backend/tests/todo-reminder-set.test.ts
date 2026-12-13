@@ -147,9 +147,9 @@ describe("when the time comes", () => {
   it("no phone took it: a card for that person only, from that moment; a phone that took it gets none", async () => {
     await prisma.planningAction.create({ data: { tripId, action: "TS Ken's own", owner: "TSKen", status: "open", createdBy: "TSKen", remindAt: DEC24_8AM, remindZone: "Asia/Ho_Chi_Minh" } });
     // (before its time: nothing anywhere)
-    expect((await remindNow(new Date(DEC24_8AM.getTime() - 60_000))).filter((o) => o.todo.startsWith("TS "))).toEqual([]);
+    expect((await remindNow(new Date(DEC24_8AM.getTime() - 60_000), tripId)).filter((o) => o.todo.startsWith("TS "))).toEqual([]);
     expect((await pendingFor(ids.TSLarisa, DEC24_8AM.getTime() - 60_000)).filter((a: any) => a.reminder)).toEqual([]);
-    const out = (await remindNow(DEC24_8AM)).filter((o) => o.todo.startsWith("TS "));
+    const out = (await remindNow(DEC24_8AM, tripId)).filter((o) => o.todo.startsWith("TS "));
     expect(out).toContainEqual({ todo: "TS Pick up the train tickets", to: [], cards: ["TSLarisa"] });
     expect(out).toContainEqual({ todo: "TS Ken's own", to: ["TSKen"] });
     expect(sent.map((s) => s.note.title)).toContain("TS Ken's own");
@@ -161,7 +161,7 @@ describe("when the time comes", () => {
     expect((await pendingFor(ids.TSKen, DEC24_8AM.getTime() + 60_000)).filter((a: any) => a.reminder)).toEqual([]);
     expect((await pendingFor(ids.TSReviewer, DEC24_8AM.getTime() + 60_000)).filter((a: any) => a.reminder)).toEqual([]);
     // (a second tick never makes a second card)
-    await remindNow(new Date(DEC24_8AM.getTime() + 60_000));
+    await remindNow(new Date(DEC24_8AM.getTime() + 60_000), tripId);
     expect(await prisma.tripAlert.count({ where: { tripId, key: { startsWith: "todo:" } } })).toBe(1);
     // (Ken's sent list is for messages to everyone: a reminder card isn't one)
     expect((await sentOn(tripId, ids.TSKen)).some((a: any) => a.text.includes("train tickets"))).toBe(false);

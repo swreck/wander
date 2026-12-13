@@ -38,9 +38,11 @@ export function reminderBody(notes: string | null): string {
 }
 
 /** Send what is due now. Exported for the checks; returns who was sent what. */
-export async function remindNow(at = new Date()): Promise<{ todo: string; to: string[]; cards?: string[]; late?: boolean }[]> {
+/** `onlyTrip`: tests only. Each test file sweeps its own trip, so one file's sweep never claims another's reminder as
+ *  late while both run at once (Dec 13 2026: todo-reminders' Jan 5 sweep took todo-reminder-set's Dec 24 to-do). */
+export async function remindNow(at = new Date(), onlyTrip?: string): Promise<{ todo: string; to: string[]; cards?: string[]; late?: boolean }[]> {
   const due = await prisma.planningAction.findMany({
-    where: { remindAt: { lte: at }, remindedAt: null, status: "open" },
+    where: { remindAt: { lte: at }, remindedAt: null, status: "open", ...(onlyTrip ? { tripId: onlyTrip } : {}) },
     select: { id: true, tripId: true, action: true, owner: true, notes: true, sheetRowRef: true, remindAt: true, createdBy: true },
   });
   const out: { todo: string; to: string[]; cards?: string[]; late?: boolean }[] = [];

@@ -28,9 +28,12 @@ export async function tellEveryone(tripId: string, fromId: string, fromName: str
 
 /** When it starts showing: its start, else when it was sent */
 const startOf = (a: { createdAt: Date; showFrom?: Date | null }) => (a.showFrom || a.createdAt).getTime();
+/** The database keeps a row's time rounded to the millisecond, sometimes up: a note read back the instant it was written
+ *  read as starting 1 ms from now, in 56 of 300 tries (Dec 13 2026; the reviewer test's intermittent failure). */
+const CLOCK_SLACK_MS = 5;
 /** Still showing to anyone: not taken back, started, under 3 days since it started, and its moment not passed */
 export const live = (a: { withdrawnAt: Date | null; createdAt: Date; until: Date | null; showFrom?: Date | null }, now = Date.now()) =>
-  !a.withdrawnAt && startOf(a) <= now && now - startOf(a) < KEEP_MS && (!a.until || a.until.getTime() > now);
+  !a.withdrawnAt && startOf(a) <= now + CLOCK_SLACK_MS && now - startOf(a) < KEEP_MS && (!a.until || a.until.getTime() > now);
 /** Started in the last 3 days, or set to start later: the rows worth reading (live() decides) */
 const recentOrComing = (now: number) => ({ OR: [{ createdAt: { gt: new Date(now - KEEP_MS) } }, { showFrom: { gt: new Date(now - KEEP_MS) } }] });
 
