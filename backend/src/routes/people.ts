@@ -60,7 +60,7 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
   people.push(...joined.filter((p) => isReviewer(p) && (myRole === "planner" || p.isMe)));
   // (for a planner adding someone: the trip's list of people whose first name no member and no open link has yet)
   let notInvited: string[] = [];
-  // (for everyone else, Batch 159, Dec 8 2026: the same names, said as people on the trip. The second walk's Elaine
+  // (for everyone else, Batch 159, Dec 8 2026: the same names, said as people on the trip. The second walk's person from another family
   // tapped "Who's on this trip" and her own husband and daughter were missing: only accounts and links were listed)
   let alsoOnTrip: string[] = [];
   const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true } });

@@ -1,9 +1,9 @@
 /**
- * Search the trip (Batch 184), what a fresh agent's walk as Larisa and Elaine found wrong (Batch 186, Dec 12 2026),
+ * Search the trip (Batch 184), what a fresh agent's walk as Larisa and a person from another family found wrong (Batch 186, Dec 12 2026),
  * read straight from the phone's own file. Invented lines in the plan's own shapes.
  * - "dec 14" answered with Jan 7's Kagayaki 514; "dec 19" put Dec 27's "19 miles" ride before Dec 19's dinner
  * - "deadline" found nothing, though four lines on screen say "Deadline"
- * - Elaine searching "seats" was shown Ken & Larisa's seat numbers, which their day screen folds away
+ * - Vera searching "seats" was shown Ken & Larisa's seat numbers, which their day screen folds away
  */
 import { describe, it, expect } from "vitest";
 
@@ -57,12 +57,12 @@ describe("the words the screens use", () => {
 });
 
 describe("another family's notes", () => {
-  it("Elaine's search never reaches the notes under Ken & Larisa's lines; Larisa's does", () => {
-    expect(titles("seats", "Elaine")).toEqual([]);
+  it("Vera's search never reaches the notes under Ken & Larisa's lines; Larisa's does", () => {
+    expect(titles("seats", "Vera")).toEqual([]);
     expect(titles("seats", "Larisa")).toEqual(["Fly to Ho Chi Minh City"]);
     // (their line itself is still found by its name, place or whom it's for)
-    expect(titles("upstairs", "Elaine")).toEqual(["Dinner at Upstairs"]);
+    expect(titles("upstairs", "Vera")).toEqual(["Dinner at Upstairs"]);
     // (a line for everyone: its notes are everyone's)
-    expect(titles("passport", "Elaine")).toEqual(["Meet the Backroads leaders"]);
+    expect(titles("passport", "Vera")).toEqual(["Meet the Backroads leaders"]);
   });
 });

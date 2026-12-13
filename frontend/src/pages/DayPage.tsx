@@ -2469,7 +2469,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               <p className="text-sm text-[#6b5d4a] mb-3" data-before-trip>{startWords(tripFirst, tripFirst, tripFirst, today)}. This is its first day.</p>
             )}
             {/* …and someone who joins later, on their own first day, as Next said it (Dec 4 2026: Today now holds what Next
-                did; a fresh look found Elaine's Today on Dec 16 with no word of when she leaves) */}
+                did; a fresh look found another family's Today on Dec 16 with no word of when they leave) */}
             {/* (someone who leaves on the list's day with no line of their own that day reads it on the day too: one person's
                 leaving day held nothing of hers. Batch 156, the first ten minutes) */}
             {!now && !!tripFirst && own.first !== tripFirst && (today < own.first || (today === own.first && own.noFlight && !own.joins)) && date === own.first && (

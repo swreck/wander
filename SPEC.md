@@ -135,7 +135,7 @@ Claude Code must implement Wander using exactly the following stack. No substitu
 - CLOUDINARY_API_KEY
 - CLOUDINARY_API_SECRET
 - JWT_SECRET (for session management)
-- ACCESS_CODES (structured format: CODE:DisplayName pairs, comma-separated — e.g., ABC123:Ken,DEF456:Larisa,GHI789:Kyler)
+- ACCESS_CODES (structured format: CODE:DisplayName pairs, comma-separated — e.g., ABC123:Ken,DEF456:Larisa,GHI789:Andy)
 
 ---
 
@@ -149,7 +149,7 @@ Wander uses a pre-generated access code system. There are no usernames, no passw
 - The administrator (primary user) generates a set of access codes before the trip
 - Each traveler receives one unique access code
 - The login screen presents a single input field: "Enter your access code"
-- Access codes and their associated display names are stored in the ACCESS_CODES environment variable using the format: CODE:DisplayName pairs, comma-separated. Example: `ACCESS_CODES=ABC123:Ken,DEF456:Larisa,GHI789:Kyler`
+- Access codes and their associated display names are stored in the ACCESS_CODES environment variable using the format: CODE:DisplayName pairs, comma-separated. Example: `ACCESS_CODES=ABC123:Ken,DEF456:Larisa,GHI789:Andy`
 - If the entered code matches any valid code, the user is authenticated and their display name is loaded from the paired value
 - The display name is used throughout the application and in the change log to identify who made each action
 
@@ -1853,12 +1853,12 @@ continue".
 - **Not shown.** A deadline already passed (Ken, Oct 14: "if it is done or out of date, you don't show it"); a line on a
   date that isn't one of the trip's days; Maybes taken off.
 - Notes' own Find box reads words the same way now: each word, accents aside, each one marked (§9).
-- **Batch 186 (Dec 12 2026), after a fresh agent walked it as Larisa and Elaine.** A day typed as a day ("dec 19", "19
+- **Batch 186 (Dec 12 2026), after a fresh agent walked it as Larisa and a person from another family.** A day typed as a day ("dec 19", "19
   dec", "December 19", "12/19", "Sat, Dec 19") answers with that day, its town and "Open Sat, Dec 19 ›", then "That
   day, by the clock": its lines with no time first (an all-day tour), then by the clock. Before, "dec 14" answered with
   Jan 7's Kagayaki 514. A number matches only as a whole number. "deadline", "flight", "train", "hotel" and "maybe"
   find what the screens call by those words. Another family's line is found by its name, place, time and whom it's
-  for, never by the notes under it, which their day screen folds away (Elaine searching "seats" had been shown Ken &
+  for, never by the notes under it, which their day screen folds away (the other family searching "seats" had been shown Ken &
   Larisa's seats). A line found only by its notes shows that stretch, words marked, so it's clear why. Whose line it is
   reads as the day screen says it: "Yours · Ken & Larisa" to them, "For Ken & Larisa" to others. The box's hint is "A
   place, a day, a name", whole at 375 points; the ✕ and every row are 44 points.
@@ -3493,8 +3493,8 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
   "Set it up in Settings" when it isn't, and "New phone? Ken or Larisa can send you a link for it." under the list.
   Ken and Larisa, the trip's planners, send links. Scout can't add people, change who plans, or send links.
 - **People the plan names who have no account and no link yet** (a plan trip; Batch 159, Dec 8 2026). A planner sees
-  them as names to add. Everyone else reads one sentence under the list: "Darryl and Xian are on the trip too." (one
-  name: "Darryl is on the trip too."). A new person who taps "Who's on this trip" finds their own family there
+  them as names to add. Everyone else reads one sentence under the list: "Omar and Iris are on the trip too." (one
+  name: "Omar is on the trip too."). A new person who taps "Who's on this trip" finds their own family there
   (GET /api/people/:tripId, `alsoOnTrip`; empty for a planner and for a trip with no list of people).
 - **On a plan trip** (Nov 30 2026; the title and dates changed in Batch 158, §22.8). The invitation is titled with the
   invited person's own countries and shows their own days ("December 25 – January 1, 2027"). In a planner's add
@@ -4197,7 +4197,7 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   Cambodia"), in place of the trip's whole name, and the box under it shows their own days alone ("December 20 – January
   1, 2027"), in place of the trip's dates with "Your days:" beneath. A link that is already theirs reads "This opens
   Vietnam and Cambodia (December 20 – January 1, 2027) on this phone." The message a planner sends from People names
-  the same trip: "Hi Elaine, here's your link to Vietnam and Cambodia in Wander. …" (the sheet's heading, read by the
+  the same trip: "Hi Vera, here's your link to Vietnam and Cambodia in Wander. …" (the sheet's heading, read by the
   planner, keeps the trip's name). Someone on the whole trip reads all three countries and the trip's dates. GET
   /api/auth/join/:token, POST /api/people/:tripId/link and POST /api/people/:tripId/add return `countries`; empty for her
   Guide's trip or a name the list doesn't have, and then the title is the trip's name, with the trip's dates, "Your

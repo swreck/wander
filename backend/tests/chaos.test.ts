@@ -10099,13 +10099,13 @@ The Golden Pavilion (Kinkaku-ji) is a must-see temple.`;
       const tripId = await createTrip(planner, "S436 Dup Invite", "2026-12-01", "2026-12-03");
       const res1 = await request(app).post(`/api/trips/${tripId}/invite`)
         .set("Authorization", `Bearer ${planner}`)
-        .send({ names: ["Kyler"] });
+        .send({ names: ["Toby"] });
       expect(res1.status).toBe(200);
-      expect(res1.body.created).toEqual(["Kyler"]);
+      expect(res1.body.created).toEqual(["Toby"]);
 
       const res2 = await request(app).post(`/api/trips/${tripId}/invite`)
         .set("Authorization", `Bearer ${planner}`)
-        .send({ names: ["Kyler"] });
+        .send({ names: ["Toby"] });
       expect(res2.status).toBe(200);
       expect(res2.body.created.length).toBe(0); // Already invited
       expect(await prisma.tripInvite.count({ where: { tripId } })).toBe(1);
@@ -10634,7 +10634,7 @@ The Golden Pavilion (Kinkaku-ji) is a must-see temple.`;
       const tripId = await createTrip(planner, "S464 Add Members", "2026-12-01", "2026-12-03");
       const res = await request(app).post(`/api/trips/${tripId}/add-members`)
         .set("Authorization", `Bearer ${planner}`)
-        .send({ names: ["Julie", "Kyler"] });
+        .send({ names: ["Julie", "Toby"] });
       expect(res.status).toBe(200);
       expect(res.body.created.length).toBe(2);
       // Each new link works

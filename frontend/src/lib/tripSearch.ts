@@ -1,13 +1,13 @@
 /**
  * Search the trip: what it finds (Batch 184, Dec 12 2026; the screen is components/TripSearch.tsx).
  *
- * Batch 186 (Dec 12 2026), after a fresh agent walked it as Larisa and Elaine:
+ * Batch 186 (Dec 12 2026), after a fresh agent walked it as Larisa and a person from another family:
  * - a day typed as a day ("dec 19", "19 dec", "December 19", "12/19", "Sat Dec 19") answers with that day and its lines
  *   in the order they're lived; before, "dec 14" answered Jan 7's Kagayaki 514 ("14" inside "514")
  * - a number is a whole number: "14" never matches "514", "1400" or "14th"
  * - what the day screen calls a line also finds it: "deadline", "flight", "train", "hotel", "dinner"
  * - another family's line is found by its name, place, time and whom it's for, never by the notes under it (the day
- *   screen folds those away: Elaine searching "seats" was shown Ken & Larisa's seat numbers)
+ *   screen folds those away: the other family searching "seats" was shown Ken & Larisa's seat numbers)
  */
 import type { GuideItem } from "./guideData";
 import type { Experience } from "./types";
