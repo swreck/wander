@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-12 — Batch 187: Tokyo's WanderMints, each person their own
+
+- Six Tokyo stories (3 "then", 3 "now"), each fact read on the two pages beside it: Tokyo Station's domes, Hachikō,
+  Edo's million, the New Year tuna auction, Tokyo's Michelin stars, Skytree's 634 meters. Jan 7 and 8, the two Tokyo
+  mornings, now each bring a story; before, the Tokyo pool was empty and those mornings had none. No other day changes
+  (checked against production's people before and after). Test: backend/tests/eggs.test.ts, "in Tokyo (Jan 7 and 8)".
+  SPEC §26.
+
 ## 2026-12-12 — Batch 186: search, fixed after a fresh walk as Larisa and Elaine
 
 - A day typed as a day ("dec 19", "12/19", "Sat, Dec 19") answers with that day, then its lines as they're lived.
