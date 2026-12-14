@@ -9,4 +9,10 @@ messy and wordy in my version. I want you to always focus on the use case of whe
 that what is visible is clear and convenient (ie , obvious UI and few keystrokes) when needed" (Claude) Two buttons
 had both shown the QR code and none the letter. Each document: what the desk asks for in one tap, the rest behind More.
 
+Ken (Dec 13 2026), sending a new declaration: "Make sure it updates all older versions." Then, when I asked him to say
+"keep it" for its letter: "I don't understand. Of course I want you to keep this. It is the latest information. Is
+there a conflict? Why did you ask?" (Claude) The newest copy of a paper he sends is kept, every page, in order, and the
+copy it replaces comes off the list (hidden, never deleted), without asking. A real conflict between two papers goes
+to him.
+
 How it is built today: SPEC.md §9.6.1 (papers for immigration) and §17.4 (Profile's documents).
