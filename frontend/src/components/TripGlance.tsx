@@ -31,7 +31,7 @@ import TodayWeather from "./TodayWeather";
 import { cityInTrip } from "../lib/cityColors";
 import { KIND_MARK, markOf } from "../lib/lineMarks";
 import CityPhotoBand from "./CityPhotoBand";
-import BorderPapers from "./BorderPapers";
+import BorderPapers, { PapersGuideOffer } from "./BorderPapers";
 import PlaceGallery from "./PlaceGallery";
 import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
@@ -646,6 +646,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {afar && <p className="text-xs text-[#6b5d4a]" data-flight-before>{flightBeforeWords(afar.from)}</p>}
         {/* Papers for immigration, from three days before the first border: kept while there's still signal at home */}
         <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200) */}
+        <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
         {groupStarted && today < first && (
           <p className="text-xs text-[#6b5d4a]">The trip itself starts {dayLabel(first)}.</p>
         )}
@@ -980,6 +982,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {/* Papers for immigration: from three days before a border, and at the top from two hours before its landing
             (Ken, Dec 12 2026; components/BorderPapers.tsx) */}
         <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200) */}
+        <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
         {/* Her open question about today, before "Next" (round 12: Oct 7's Home led with "8:30 AM Okayama → Bizen" and
             said nothing of "WHERE IS BIZEN TOUR STARTING") */}
         {openQuestionsOn(data.items, today, me).map((q) => (

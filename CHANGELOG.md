@@ -2,6 +2,33 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-14 — Batch 200: a walk-through for keeping travel papers
+
+Ken (Dec 14 2026): "What do you think of a button on [a traveler]'s page saying: "If you want a BACKUP copy of your travel
+documents in Wander taken with your phone camera, I can walk you through that." And then brief clear step by step wizard
+like process allowing photos, extraction of data, ability to skip items, etc based on best practices."
+
+- Home, for anyone with a border still ahead and no paper kept: a box, **A backup of your travel papers**, naming that
+  person's own countries, with **Walk me through it** and **Not now**. Within three days of a landing, when that
+  border's own box is already asking, it is one line under it: "Walk me through all my travel papers". Not now takes it
+  off Home. Someone with a paper kept sees neither.
+- Profile, Your Documents: "Walk me through my travel papers ›" for anyone with a border ahead.
+- The walk-through, full screen, one step at a time: what it is, with each country's landing day; the passport's photo
+  page; each border ahead, in order (for one traveler: Vietnam, then Cambodia, then Japan); "See them with no signal",
+  each kept paper with Full page, and what is still to add. Each step's bottom button reads "Skip for now" until
+  something is kept there, then "Next". "Later" closes it and it opens again on the same step.
+- A border's step asks for "a visa or e-visa, and an arrival form or QR code if you filled one in". It names no paper a
+  person must have: Wander can't know what a passport needs in each country.
+- A passport's picture added there is listed on the passport's step and never under a country, before Scout has read it
+  too; the phone remembers which pictures those were.
+- It keeps nothing new: the passport's picture, each border's papers, Scout's reading of their numbers and the phone's
+  copy are the ones from Batches 189 to 197.
+- Today's flight to Seoul now says "operated by Korean Air as KE 24" on Home's card and Dec 14's row (the plan's line;
+  found on FlightStats' page for that flight, since no paper of Ken's gives the number).
+- No backend change. Scout needs no new tool: it keeps a paper for a border already (keep_paper, paper_for_border), and
+  the walk-through is a screen's way through the same keeps.
+- SPEC: 9.6.1, 17.4.
+
 ## 2026-12-14 — Batch 199: the flight number on the boarding pass
 
 From a walk of the travel day on production, written as a rubric first (San Francisco, the change in Seoul, the desk at
