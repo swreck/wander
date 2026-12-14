@@ -9,6 +9,11 @@ import { phoneReport } from "./phoneReport";
 /** Who sees a paper (Ken, Oct 25: "change the distribution between self and group"): only its keeper; the keeper and
  *  their partner (Ken and Larisa — how theirs are kept); everyone on the trip */
 export type PaperShare = "me" | "pair" | "group";
+/** A paper for the border as Scout read it for the desk (Ken, Dec 13 2026: "the visa numbers isolated for copy and
+ *  paste"; "there's no button that shows me the full text"): its facts to copy, and every word on it. The keeper's alone. */
+export interface Desk { kind: "visa" | "arrival" | "passport" | "other"; fields: { label: string; value: string }[]; text: string; country?: string | null; pages?: number;
+  /** each traveler it names, as printed (Ken, Dec 13 2026: "a single pre-arrival document covers Larisa and me") */
+  people?: string[] }
 export interface Paper {
   id: string; title: string; summary: string; dayDate: string | null; town: string | null; authorName: string;
   mine: boolean; pdf: boolean; createdAt: string; url: string; smallUrl: string | null; share: PaperShare;
@@ -18,6 +23,8 @@ export interface Paper {
   border?: string | null;
   /** which copy of its file this is (changes when it's edited) */
   version?: string;
+  /** a paper for the border, read for the desk (sent only to its keeper, only with the border's list) */
+  desk?: Desk;
 }
 
 /** A kept paper's photo, fitted (PaperEdit): the original is kept the first time; Wander reads its words again */
@@ -74,7 +81,9 @@ const asBase64 = (file: File) => new Promise<string | null>((ok) => {
 });
 
 /** Keep one paper: Wander reads it and files it under its day. The kept paper, or why it couldn't be kept. */
-export async function keepPaperFile(tripId: string, file: File, fitted?: { data: string; thumb: string }, border?: string): Promise<{ paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean; border?: string | null }; alsoKept?: { by: string; title: string } | null } | { error: string }> {
+/** `border`: for that country's immigration ("Vietnam"); or a visa kept from Profile, whose country Scout reads off it,
+ *  one of the countries this person is entering (`borders`) */
+export async function keepPaperFile(tripId: string, file: File, fitted?: { data: string; thumb: string }, border?: string | { borders: string[] }): Promise<{ paper: { id: string; title: string; dayDate: string | null; town: string | null; read: boolean; border?: string | null }; alsoKept?: { by: string; title: string } | null } | { error: string }> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) return { error: "No signal right now. Save it again when there's signal. The paper stays on your phone meanwhile." };
   let body: { mediaType: string; data: string; name: string; thumb?: string };
   if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
@@ -95,7 +104,7 @@ export async function keepPaperFile(tripId: string, file: File, fitted?: { data:
   const d = new Date();
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return Promise.race([
-    send(tripId, { file: body, today, ...(border ? { border } : {}) }, Math.round(((body.data.length + (body.thumb?.length || 0)) * 0.75) / 1024)),
+    send(tripId, { file: body, today, ...(typeof border === "string" ? { border } : border ? { desk: true, borders: border.borders } : {}) }, Math.round(((body.data.length + (body.thumb?.length || 0)) * 0.75) / 1024)),
     new Promise<{ error: string }>((ok) => setTimeout(() => ok({ error: "That took too long — the signal may be weak. If it was kept, it shows below in a moment; if not, try again." }), 90_000)),
   ]);
 }

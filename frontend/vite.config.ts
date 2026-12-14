@@ -29,7 +29,8 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: (id) => (id.includes('/node_modules/') ? 'vendor' : undefined),
+        // (pdf.js stays out of vendor: fetched only when a PDF is kept for the border, lib/borderCopy.ts)
+        manualChunks: (id) => (id.includes('/node_modules/') && !id.includes('/node_modules/pdfjs-dist/') ? 'vendor' : undefined),
       },
     },
   },

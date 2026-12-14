@@ -1,35 +1,47 @@
 /**
  * The phone's own copy of a person's papers for the border, so they open at the immigration desk with no signal (Ken,
  * Dec 12 2026: "including showing the QR code in case they scan that at immigration"). Made whenever Wander opens with
- * signal: each paper's file, a picture of a PDF's first page (drawn by the phone itself), and its QR code cut out to show
- * large. Kept per person and per trip; a paper removed or kept back leaves the phone too.
+ * signal: each paper's file, a picture of each page of a PDF (Ken, Dec 13 2026: "I need the entire letter"), and its QR
+ * code cut out to show large. Kept per person and per trip; a paper removed or kept back leaves the phone too.
  *
  * Kept in the phone's database (IndexedDB) as text, each part a data address. Not the browser's cache store: with the
  * network off, WebKit failed to read a 400 KB page back out of it ("The I/O read operation failed"; Batch 189's walk),
  * while the same page kept as text opens with nothing but the phone.
  */
-import type { Paper } from "./papers";
+import type { Paper, Desk } from "./papers";
 import { phonePerson } from "./offlineStore";
 import { findQr, grayOf } from "./qrFind";
 
 const DB_NAME = "wander-border-papers";
 const STORE = "parts";
-/** How copies are made: a copy made an older way is made again (2: the forgiving looks for a small code on a photo) */
-const MADE = 2;
+/** How copies are made: a copy made an older way is made again (2: the forgiving looks for a small code on a photo;
+ *  3: every page of a PDF, where 2 kept its first — a photo made the second way stays as it is) */
+const MADE = 3;
+/** The most pages of one PDF kept as pictures */
+const MAX_PAGES = 12;
 
 export interface BorderCopy {
   id: string; title: string; summary: string; border: string; pdf: boolean; version: string; mine: boolean;
   share: Paper["share"]; authorName: string;
-  /** a picture of a PDF's first page was made (an iPhone draws one; a computer's Chrome doesn't) */
+  /** a picture of a PDF's first page was made */
   page: boolean;
+  /** how many of a PDF's pages are kept as pictures (parts "page", "page2", "page3"…), and how many it has */
+  pages?: number;
+  pagesOf?: number;
   /** a QR code was found and cut out */
   qr: boolean;
   /** the small copy for the list */
   thumb: boolean;
   /** how it was made (MADE) */
   made?: number;
+  /** its facts and words as Scout read them for the desk (the keeper's own papers; none until it's read) */
+  desk?: Desk;
+  /** its photo was fitted after it was kept (the first photo can be put back) */
+  edited?: boolean;
 }
-type Part = "file" | "page" | "qr" | "thumb";
+type Part = "file" | "page" | "qr" | "thumb" | `page${number}`;
+/** The part that holds a PDF's nth page */
+export const pagePart = (n: number): Part => (n <= 1 ? "page" : `page${n}`);
 
 const base = (tripId: string) => `${phonePerson()}/${tripId}`;
 const partKey = (tripId: string, id: string, part: Part) => `${base(tripId)}/${id}/${part}`;
@@ -120,6 +132,48 @@ function pictureOf(blob: Blob): Promise<HTMLImageElement | null> {
 
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) => new Promise<Blob | null>((ok) => c.toBlob((b) => ok(b), type, q));
 
+/**
+ * Each page of a PDF drawn in turn (pdf.js, fetched only when a PDF is kept), handed to `each` one at a time so the phone
+ * never holds more than one large picture. Answers how many pages were drawn and how many the PDF has; 0 drawn when the
+ * phone can't (the first page is then drawn the phone's own way).
+ */
+async function eachPdfPage(blob: Blob, each: (page: HTMLCanvasElement, n: number) => Promise<boolean>): Promise<{ drawn: number; of: number }> {
+  let drawn = 0, of = 0;
+  try {
+    const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")).default;
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    of = doc.numPages;
+    for (let n = 1; n <= Math.min(of, MAX_PAGES); n++) {
+      const page = await doc.getPage(n);
+      const one = page.getViewport({ scale: 1 });
+      // (the longest side 2400 px, never more than three times its points: words stay sharp when zoomed)
+      const view = page.getViewport({ scale: Math.min(3, 2400 / Math.max(one.width, one.height)) });
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(view.width)); c.height = Math.max(1, Math.round(view.height));
+      const g = c.getContext("2d")!;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: view }).promise;
+      const kept = await each(c, n);
+      c.width = 0; c.height = 0;
+      if (!kept) break;
+      drawn = n;
+    }
+    void doc.destroy();
+  } catch { /* the phone's own drawing of the first page stands in */ }
+  return { drawn, of };
+}
+
+/** A drawn page made small, for the list */
+function small(from: HTMLCanvasElement, max: number): HTMLCanvasElement {
+  const k = Math.min(1, max / Math.max(from.width, from.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(from.width * k)); c.height = Math.max(1, Math.round(from.height * k));
+  c.getContext("2d")!.drawImage(from, 0, 0, c.width, c.height);
+  return c;
+}
+
 /** The picture drawn at a size (the longest side `max`, a PDF drawn larger than its points so its words stay sharp) */
 function draw(img: HTMLImageElement, max: number, grow: number): HTMLCanvasElement {
   const k = Math.min(grow, max / Math.max(img.naturalWidth, img.naturalHeight));
@@ -187,15 +241,28 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
   try { void navigator.storage?.persist?.(); } catch { /* asked; the phone decides */ }
   for (const p of want) {
     const old = had.find((h) => h.id === p.id);
-    const fresh = { id: p.id, title: p.title, summary: p.summary, border: p.border!, pdf: p.pdf, version: p.version || p.createdAt, mine: p.mine, share: p.share, authorName: p.authorName };
-    if (old && old.version === fresh.version && old.made === MADE && (await get(partKey(tripId, p.id, "file")))) { now.push({ ...old, ...fresh }); continue; }
+    const fresh = { id: p.id, title: p.title, summary: p.summary, border: p.border!, pdf: p.pdf, version: p.version || p.createdAt, mine: p.mine, share: p.share, authorName: p.authorName, edited: !!p.edited,
+      ...(p.desk ? { desk: p.desk } : {}) };
+    if (old && old.version === fresh.version && (old.made === MADE || (!p.pdf && old.made === 2)) && (await get(partKey(tripId, p.id, "file")))) { now.push({ ...old, ...fresh }); continue; }
     try {
       const r = await fetch(p.url);
       if (!r.ok) { if (old) now.push(old); continue; }
       const blob = await r.blob();
       if (!(await keepPart(tripId, p.id, "file", blob.type ? blob : new Blob([blob], { type: p.pdf ? "application/pdf" : "image/jpeg" })))) { if (old) now.push(old); continue; }
-      let page = false, qr = false, thumb = false;
-      const img = await pictureOf(blob);
+      let page = false, qr = false, thumb = false, pages = 0, pagesOf = 0;
+      if (p.pdf) {
+        const r = await eachPdfPage(blob, async (c, n) => {
+          if (!(await keepPart(tripId, p.id, pagePart(n), await toBlob(c, "image/jpeg", 0.9)))) return false;
+          // (the code may be on any page: the first one found is the one shown large)
+          if (!qr) qr = await keepPart(tripId, p.id, "qr", await qrCutOut(c));
+          if (n === 1) thumb = await keepPart(tripId, p.id, "thumb", await toBlob(small(c, 240), "image/jpeg", 0.75));
+          return true;
+        });
+        pages = r.drawn; pagesOf = r.of;
+        page = pages > 0;
+        if (page && !qr) await put(partKey(tripId, p.id, "qr"), null);
+      }
+      const img = page ? null : await pictureOf(blob);
       if (img) {
         const full = draw(img, 2400, p.pdf ? 3 : 1);
         if (p.pdf) page = await keepPart(tripId, p.id, "page", await toBlob(full, "image/jpeg", 0.9));
@@ -203,7 +270,10 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
         if (!qr) await put(partKey(tripId, p.id, "qr"), null);
         thumb = await keepPart(tripId, p.id, "thumb", await toBlob(draw(img, 240, 1), "image/jpeg", 0.75));
       }
-      now.push({ ...fresh, page, qr, thumb, made: MADE });
+      if (p.pdf && !pages && page) pages = 1;
+      // (a PDF that had more pages before: the ones past its last go)
+      for (let n = Math.max(2, pages + 1); n <= (old?.pages || 0); n++) await put(partKey(tripId, p.id, pagePart(n)), null);
+      now.push({ ...fresh, page, qr, thumb, made: MADE, ...(p.pdf ? { pages, pagesOf: pagesOf || pages } : {}) });
     } catch {
       if (old) now.push(old);
     }
@@ -212,6 +282,7 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
   for (const h of had) {
     if (now.some((n) => n.id === h.id)) continue;
     await Promise.all((["file", "page", "qr", "thumb"] as const).map((part) => put(partKey(tripId, h.id, part), null)));
+    for (let n = 2; n <= (h.pages || 0); n++) await put(partKey(tripId, h.id, pagePart(n)), null);
   }
   await put(`${base(tripId)}/index`, JSON.stringify(now));
   return now;

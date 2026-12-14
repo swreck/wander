@@ -2,6 +2,27 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 196: papers for immigration, ready for the desk
+
+- Papers for immigration, each row: **Full page** (every page of a PDF, up to 12, kept on the phone), **QR code**
+  (found on any page), **Numbers and words** (each fact as printed with Copy, then every word; read by Scout when the
+  paper is kept, trip_papers.desk, sent only with the border's list to those who may see the paper). The rest is behind
+  **More**: Read its numbers, Put it in <partner>'s Wander too / Keep it to yourself, Fit or turn it, Take off the list.
+- **If the officer asks**, under the papers: where you're staying (name, address, phone), the flight you came on, when
+  you leave, from the plan (lib/borders.ts deskAnswers).
+- One letter that covers two people is kept once and put in the partner's Wander from More; a visa or passport page is
+  never offered to share.
+- Profile, Your Documents: "Add a picture of its main page" under Passport (opens without the PIN, with no signal,
+  shows at every border); "Add a visa from a picture" under Visa (Scout reads which border it is for); "Type the
+  details instead". A typed passport also holds date and place of birth, issue date and who issued it; each vault
+  detail has Copy. The words above the list are three short lines; "Nothing here yet" is gone.
+- "Paste a picture" beside every add, and "Paste" beside Notes' "Keep a paper".
+- Fixed: Back from a zoomed page closed the list underneath (hooks/useBackToClose.ts now knows which screen is on top).
+- Schema: trip_papers.desk (JSON, nullable), pushed to production before the deploy. New: pdfjs-dist, fetched only
+  when a PDF is kept for a border.
+- SPEC §9.6.1, §17.4. Checks: backend suite 2920 passed, 12 skipped, 0 failed; batch196-walk.mjs 50 seen, 0 not seen;
+  scout-panel-check 14 PASS; one paid reading of two made-up papers (desk-read-check.mts), all 13 lines passed.
+
 ## 2026-12-13 — Batch 195: the passport and the papers for immigration, each a tap from the other
 
 - Papers for immigration (Home's line, its list, the box that leads at the landing, the landing day's page): the

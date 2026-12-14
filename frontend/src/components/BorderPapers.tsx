@@ -7,17 +7,26 @@
  *  - Days before, at home or at the hotel, with signal: Home says which border is next and asks for its papers ("Keep a
  *    paper for Vietnam"). Each is kept Just me, and the phone keeps its own copy (lib/borderCopy.ts).
  *  - On the plane, phone in airplane mode: the same line opens them, from the phone's copy.
- *  - From two hours before landing to three hours after: they lead Home, each with "Show it" and, when Wander found one on
- *    it, "QR code": the code alone, large, on white, the screen kept awake while it shows.
+ *  - From two hours before landing to three hours after: they lead Home, each with "Full page" and, when Wander found one
+ *    on it, "QR code": the code alone, large, on white, the screen kept awake while it shows.
+ *  - At the desk, in front of an officer (Ken, Dec 13 2026: "Please actually think about the use case about the arrival at
+ *    a desk in front of a person who's going to ask certain questions… make sure that all of the information is available
+ *    at a tap"): "Full page" is the whole paper, every page of a PDF ("I need the entire letter"); "Numbers and words" is
+ *    each number set apart with Copy, and every word on it; "If the officer asks" answers from the plan.
+ *  - One letter can cover two people ("a single pre-arrival document covers Larisa and me"): the paper says who it names,
+ *    and its keeper can put it in their partner's Wander with one tap.
  * Where: Home's today card (TripGlance), and the landing day's page (DayPage).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import PictureViewer from "./PictureViewer";
 import useBackToClose from "../hooks/useBackToClose";
-import { bordersFor, borderNow, landingWindow, borderDay, type Border, type BorderPhase } from "../lib/borders";
-import { savedBorderCopies, saveBorderCopies, copyAddress, type BorderCopy } from "../lib/borderCopy";
-import { borderPapersOf, keepPaperFile, setPaperBorder } from "../lib/papers";
+import PaperEdit, { type Edited } from "./PaperEdit";
+import CopyButton from "./CopyButton";
+import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
+import { savedBorderCopies, saveBorderCopies, copyAddress, pagePart, type BorderCopy } from "../lib/borderCopy";
+import { borderPapersOf, keepPaperFile, setPaperBorder, sharePaper, editPaper, paperOriginal, namesInWords } from "../lib/papers";
+import { pastedFile } from "../lib/pastePicture";
 import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -26,9 +35,16 @@ import { VaultPaperDialog, type VaultPaperRef } from "./VaultPaper";
 const CHANGED = "wander:papers-changed";
 const same = (a: string, b: string) => a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
 
-/** This person's papers for a country: the phone's copy at once, then brought up to date when there's signal */
-function useBorderCopies(tripId: string, country: string | null) {
+/** A paper of mine whose numbers Scout is still reading: kept in the last five minutes, or asked for again in the last two */
+const askedAt = new Map<string, number>();
+const beingRead = (c: BorderCopy) => c.mine && !c.desk && (Date.now() - Date.parse(c.version) < 5 * 60_000 || Date.now() - (askedAt.get(c.id) || 0) < 2 * 60_000);
+const partnerKey = (tripId: string) => `wander:paper-partner:${tripId}`;
+
+/** This person's papers for a country ("*": every country's): the phone's copy at once, then brought up to date when
+ *  there's signal. `partner`: who shares papers with them ("Larisa" for Ken), remembered for when there's no signal. */
+export function useBorderCopies(tripId: string, country: string | null) {
   const [all, setAll] = useState<BorderCopy[] | null>(null);
+  const [partner, setPartner] = useState<string | null>(() => { try { return localStorage.getItem(partnerKey(tripId)) || null; } catch { return null; } });
   const [saving, setSaving] = useState(false);
   const [offline, setOffline] = useState(typeof navigator !== "undefined" && navigator.onLine === false);
   const busy = useRef(false);
@@ -42,6 +58,8 @@ function useBorderCopies(tripId: string, country: string | null) {
     try {
       const r = await borderPapersOf(tripId);
       setOffline(false);
+      setPartner(r.sharedWith || null);
+      try { if (r.sharedWith) localStorage.setItem(partnerKey(tripId), r.sharedWith); else localStorage.removeItem(partnerKey(tripId)); } catch { /* asked again next time */ }
       setAll(await saveBorderCopies(tripId, r.papers));
     } catch {
       // (no signal: what the phone saved stays)
@@ -56,8 +74,15 @@ function useBorderCopies(tripId: string, country: string | null) {
     window.addEventListener("online", again);
     return () => { window.removeEventListener(CHANGED, again); window.removeEventListener("online", again); };
   }, [refresh]);
-  const mine = useMemo(() => (all && country ? all.filter((c) => same(c.border, country)) : null), [all, country]);
-  return { copies: mine, saving, offline };
+  // (a paper just kept: its numbers arrive within a minute, so the list looks again by itself until they do)
+  useEffect(() => {
+    if (!all || !all.some(beingRead)) return;
+    const t = setTimeout(() => { void refresh(); }, 15_000);
+    return () => clearTimeout(t);
+  }, [all, refresh]);
+  // (a picture of the passport's main page is for every border, whichever it was kept under)
+  const mine = useMemo(() => (all && country ? (country === "*" ? all : all.filter((c) => same(c.border, country) || c.desk?.kind === "passport")) : null), [all, country]);
+  return { copies: mine, saving, offline, partner };
 }
 
 /**
@@ -134,14 +159,18 @@ function useThumbs(tripId: string, copies: BorderCopy[] | null) {
   return urls;
 }
 
-/** What's open full screen: the paper, or its QR code */
-type Showing = { copy: BorderCopy; what: "paper" | "qr"; url: string; pdfFile?: boolean } | null;
+/** What's open full screen: the paper (each page of a PDF), or its QR code */
+type Showing = { copy: BorderCopy; what: "paper" | "qr"; url: string; pdfFile?: boolean; pages?: string[] } | null;
 
 function useShowing(tripId: string) {
   const [showing, setShowing] = useState<Showing>(null);
   const [missing, setMissing] = useState<string | null>(null);
   const show = async (copy: BorderCopy, what: "paper" | "qr") => {
     setMissing(null);
+    if (what === "paper" && copy.pdf && (copy.pages || 0) > 1) {
+      const pages = (await Promise.all(Array.from({ length: copy.pages! }, (_, i) => copyAddress(tripId, copy.id, pagePart(i + 1))))).filter((u): u is string => !!u);
+      if (pages.length > 1) { setShowing({ copy, what, url: pages[0], pages }); return; }
+    }
     const part = what === "qr" ? "qr" : copy.pdf && copy.page ? "page" : "file";
     const url = await copyAddress(tripId, copy.id, part);
     if (!url) { setMissing(copy.id); return; }
@@ -177,17 +206,148 @@ function QrView({ src, title, onClose }: { src: string; title: string; onClose: 
   );
 }
 
+/** A PDF's pages, one under the other; a tap on one opens it to zoom */
+function PagesView({ pages, copy, onClose }: { pages: string[]; copy: BorderCopy; onClose: () => void }) {
+  useBackToClose(true, onClose);
+  const [zoom, setZoom] = useState<number | null>(null);
+  const of = Math.max(copy.pagesOf || 0, pages.length);
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#2a2520] flex flex-col" role="dialog" aria-modal="true" aria-label={copy.title} data-paper-pages={pages.length}>
+      <div className="flex items-center justify-between gap-2 px-3" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        <p className="min-w-0 pl-1 text-[15px] font-medium text-white truncate">{copy.title}</p>
+        <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-[15px] font-medium text-white">Done</button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-2" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 24px)" }}>
+        <p className="px-1 text-[13px] text-white/70">{of > pages.length ? `The first ${pages.length} of its ${of} pages. ` : `${pages.length} pages. `}Tap a page to zoom in.</p>
+        {pages.map((u, i) => (
+          <button key={i} onClick={() => setZoom(i)} className="block w-full mt-3 text-left" aria-label={`Page ${i + 1} of ${of}, larger`}>
+            <span className="block px-1 pb-1 text-[13px] text-white/75">Page {i + 1} of {of}</span>
+            <img src={u} alt={`Page ${i + 1} of ${copy.title}`} className="block w-full h-auto rounded bg-white" />
+          </button>
+        ))}
+      </div>
+      {zoom !== null && <PictureViewer src={pages[zoom]} alt={`Page ${zoom + 1} of ${copy.title}`} title={`Page ${zoom + 1} of ${of} · ${copy.title}`} onClose={() => setZoom(null)} />}
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * "Numbers and words": what Scout read on a paper, for the desk and the forms. Each number set apart with Copy; a way back
+ * to the paper itself to check one against; every word on it. Read from the phone's copy, so it opens with no signal.
+ */
+function DeskView({ c, onFull, onClose }: { c: BorderCopy; onFull: () => void; onClose: () => void }) {
+  useBackToClose(true, onClose);
+  const d = c.desk;
+  const people = d?.people || [];
+  const selectable = { userSelect: "text", WebkitUserSelect: "text" } as const;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label={`Numbers and words on ${c.title}`} data-desk-view>
+      <div className="flex items-center justify-between gap-2 px-4 border-b border-[#e0d8cc]" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        <h2 className="min-w-0 text-[17px] font-semibold text-[#3a3128] truncate">{c.title}</h2>
+        <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-[15px] font-medium text-[#3a3128]">Done</button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 32px)" }}>
+        {!d ? <p role="status" className="mt-4 text-[15px] text-[#514636]">Scout is reading its numbers and words. They show here within a minute.</p> : (
+          <>
+            {people.length > 1 && <p className="mt-3 text-[15px] text-[#3a3128]" data-desk-people>It covers {people.length} travelers: {namesInWords(people)}.</p>}
+            <h3 className="mt-4 text-xs uppercase tracking-wide text-[#6b5d4a]">Numbers to copy</h3>
+            {d.fields.length === 0 ? <p className="mt-1 text-[15px] text-[#514636]">Scout found no numbers on it.</p> : (
+              <dl className="divide-y divide-[#e0d8cc]">
+                {d.fields.map((f, i) => (
+                  <div key={i} className="flex items-center gap-3 py-1.5" data-desk-field>
+                    <div className="min-w-0 flex-1">
+                      <dt className="text-xs text-[#6b5d4a]">{f.label}</dt>
+                      <dd className="text-[17px] text-[#3a3128] [overflow-wrap:anywhere]" style={selectable}>{f.value}</dd>
+                    </div>
+                    <CopyButton text={f.value} what={f.label.toLowerCase()} />
+                  </div>
+                ))}
+              </dl>
+            )}
+            <p className="mt-2 text-[13px] text-[#6b5d4a]">Scout read these from the paper. Check a number against the paper before you type it into a form.</p>
+            <button onClick={onFull} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">Full page</button>
+            {d.text && (
+              <>
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Every word on it</h3>
+                  <CopyButton text={d.text} what="every word on it" label="Copy all" />
+                </div>
+                {c.pdf && (d.pages || 1) > (c.pages || 1) && <p className="text-[13px] text-[#6b5d4a]">These are the words of all {d.pages} pages.</p>}
+                <p className="mt-1 text-[15px] leading-relaxed text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere]" style={selectable} data-desk-text>{d.text}</p>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Which paper's numbers and words are open: by its id, so they fill in when Scout finishes reading */
+function useDesk(copies: BorderCopy[] | null) {
+  const [id, setId] = useState<string | null>(null);
+  const desk = id ? copies?.find((c) => c.id === id) ?? null : null;
+  return { desk, openDesk: (c: BorderCopy) => setId(c.id), closeDesk: () => setId(null) };
+}
+
+/** What an officer may ask, answered from the plan: where they stay, the flight they came on, when they leave */
+function OfficerCard({ answers }: { answers: DeskAnswer[] }) {
+  if (answers.length === 0) return null;
+  return (
+    <section id="officer-asks" data-officer-asks className="mt-4 rounded-xl bg-white border border-[#e0d8cc] px-3 py-2" aria-label="If the officer asks">
+      <h3 className="text-[15px] font-semibold text-[#3a3128]">If the officer asks</h3>
+      <dl className="divide-y divide-[#e0d8cc]">
+        {answers.map((a) => (
+          <div key={a.ask} className="flex items-center gap-3 py-1.5">
+            <div className="min-w-0 flex-1">
+              <dt className="text-xs text-[#6b5d4a]">{a.ask}</dt>
+              <dd className="text-[15px] text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }}>{a.words}</dd>
+              {a.more && <dd className="text-[13px] text-[#514636]">{a.more}</dd>}
+            </div>
+            {a.copy && <CopyButton text={a.copy} what={a.ask.toLowerCase()} />}
+          </div>
+        ))}
+      </dl>
+      <p className="text-[13px] text-[#6b5d4a]">From the plan in Wander.</p>
+    </section>
+  );
+}
+
 function ShowFull({ s, onClose }: { s: NonNullable<Showing>; onClose: () => void }) {
   if (s.what === "qr") return <QrView src={s.url} title={s.copy.title} onClose={onClose} />;
+  if (s.pages) return <PagesView pages={s.pages} copy={s.copy} onClose={onClose} />;
   return createPortal(<PictureViewer src={s.url} alt={s.copy.title} title={s.copy.title} pdf={s.pdfFile} onClose={onClose} />, document.body);
 }
 
-/** One paper: its picture, what it is, and the two ways to show it */
-function PaperLine({ c, thumb, onShow, big, missing, canTakeOff }: { c: BorderCopy; thumb?: string; onShow: (c: BorderCopy, what: "paper" | "qr") => void; big?: boolean; missing?: boolean; canTakeOff?: boolean }) {
+/** One paper: its picture, what it is, and the ways to show it. In the list (`big`), its keeper's own choices too. */
+function PaperLine({ c, thumb, onShow, onDesk, onFit, big, missing, canTakeOff, partner, offline, where }: {
+  c: BorderCopy; thumb?: string; onShow: (c: BorderCopy, what: "paper" | "qr") => void; onDesk: (c: BorderCopy) => void; onFit?: (c: BorderCopy) => void;
+  big?: boolean; missing?: boolean; canTakeOff?: boolean; partner?: string | null; offline?: boolean; where?: boolean;
+}) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // (Ken, Dec 13 2026, on his own list of papers: "It starts clean, but it seems to get quite messy and wordy in my
+  // version. I want you to always focus on the use case of when one needs documents and make sure that what is visible
+  // is clear and convenient (ie, obvious UI and few keystrokes) when needed". In sight: the paper and its numbers.
+  // Behind More: what's done to a paper once, if ever.)
+  const [more, setMore] = useState(false);
+  const people = c.desk?.people || [];
+  const reading = c.mine && !c.desk && beingRead(c);
+  const kind = c.desk?.kind;
+  // (a visa or a passport is one person's: offered to a partner never, taken back always)
+  const canShare = !!partner && (c.share !== "me" || (kind !== "visa" && kind !== "passport"));
+  const canRead = c.mine && !c.desk && !reading;
+  const hasMore = !!big && c.mine && !offline && (canShare || (!c.pdf && !!onFit) || !!canTakeOff || canRead);
+  const link = "min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2";
+  const quiet = "min-h-[44px] text-sm text-[#6b5d4a] underline underline-offset-2 disabled:opacity-50";
+  const share = async (to: "pair" | "me") => {
+    setBusy(true);
+    try { await sharePaper(c.id, to); window.dispatchEvent(new Event(CHANGED)); } catch { /* it stays as it was */ } finally { setBusy(false); }
+  };
   return (
-    <li className={`flex gap-3 ${big ? "py-2" : "py-1.5"}`}>
+    <li className={`flex gap-3 ${big ? "py-2" : "py-1.5"}`} data-border-paper={c.id}>
       <button onClick={() => onShow(c, "paper")} aria-label={`Show ${c.title}`}
         className={`shrink-0 ${big ? "w-16 h-[84px]" : "w-12 h-16"} rounded-lg overflow-hidden border border-[#e0d8cc] bg-[#f0ebe3] flex items-center justify-center`}>
         {thumb ? <img src={thumb} alt="" className="w-full h-full object-cover" /> : <span className="text-[11px] font-medium text-[#6b5d4a]">{c.pdf ? "PDF" : "Photo"}</span>}
@@ -195,17 +355,40 @@ function PaperLine({ c, thumb, onShow, big, missing, canTakeOff }: { c: BorderCo
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-medium text-[#3a3128] [overflow-wrap:anywhere]">{c.title}</p>
         {!c.mine && <p className="text-xs text-[#6b5d4a]">Kept by {c.authorName}</p>}
+        {where && kind !== "passport" && c.border && <p className="text-xs text-[#6b5d4a]">For immigration in {c.border}</p>}
+        {big && people.length > 1 && <p className="text-sm text-[#514636]">It covers {people.length} travelers: {namesInWords(people)}.</p>}
         <div className="flex flex-wrap gap-x-5">
-          <button onClick={() => onShow(c, "paper")} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">Show it</button>
-          {c.qr && <button onClick={() => onShow(c, "qr")} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">QR code</button>}
-          {canTakeOff && c.mine && !asking && <button onClick={() => setAsking(true)} className="min-h-[44px] text-sm text-[#6b5d4a] underline underline-offset-2">Take off the list</button>}
-          {/* ("Not for immigration" read as Wander's verdict on the paper, in grey beside a paper with no code: the fresh
-              walk of Dec 13. It is an action, worded as one and drawn like its neighbors) */}
+          <button onClick={() => onShow(c, "paper")} className={link}>Full page</button>
+          {c.qr && <button onClick={() => onShow(c, "qr")} className={link}>QR code</button>}
+          {(c.desk || reading) && <button onClick={() => onDesk(c)} className={link}>Numbers and words</button>}
+          {hasMore && !asking && <button onClick={() => setMore((m) => !m)} aria-expanded={more} className={quiet}>{more ? "Less" : "More"}</button>}
         </div>
+        {big && reading && <p role="status" className="text-sm text-[#6b5d4a]">Scout is reading its numbers…</p>}
         {missing && <p role="status" className="text-sm text-[#8a3a1a]">This one isn't saved on this phone yet. Open Wander once with signal.</p>}
         {/* (a photo of a printed page whose code is small: Wander finds none, and a person who expected one would learn it
             only at the desk. The fresh walk of Dec 13. In the list only, never in the box that leads at the landing) */}
-        {big && !missing && !c.pdf && !c.qr && <p className="text-sm text-[#6b5d4a]">No QR code found on this photo. If the paper has one, a screenshot of it from the website shows it sharper.</p>}
+        {/* (said of an arrival confirmation only: a passport or a visa has no code to miss) */}
+        {big && !missing && !c.pdf && !c.qr && kind === "arrival" && <p className="text-sm text-[#6b5d4a]">No QR code found on this photo. If the paper has one, a screenshot of it from the website shows it sharper.</p>}
+        {big && c.mine && partner && c.share !== "me" && <p className="text-sm text-[#514636]" data-shared-with>Also in {partner}'s Wander.</p>}
+        {hasMore && more && !asking && (
+          <div className="flex flex-wrap gap-x-5" data-paper-more>
+            {/* (a paper kept before Wander read numbers, or one whose reading failed: asked for again, by its keeper) */}
+            {canRead && (
+              <button disabled={busy} className={quiet}
+                onClick={async () => { setBusy(true); askedAt.set(c.id, Date.now()); try { await setPaperBorder(c.id, c.border); } catch { askedAt.delete(c.id); } finally { setBusy(false); window.dispatchEvent(new Event(CHANGED)); } }}>
+                Read its numbers
+              </button>
+            )}
+            {/* (one letter for two people: the keeper puts it in their partner's Wander, and takes it back) */}
+            {canShare && (c.share === "me"
+              ? <button disabled={busy} onClick={() => void share("pair")} className={quiet}>Put it in {partner}'s Wander too</button>
+              : <button disabled={busy} onClick={() => void share("me")} className={quiet}>Keep it to yourself</button>)}
+            {!c.pdf && onFit && <button onClick={() => onFit(c)} className={quiet}>Fit or turn it</button>}
+            {/* ("Not for immigration" read as Wander's verdict on the paper, in grey beside a paper with no code: the fresh
+                walk of Dec 13. It is an action, worded as one and drawn like its neighbors) */}
+            {canTakeOff && <button onClick={() => setAsking(true)} className={quiet}>Take off the list</button>}
+          </div>
+        )}
         {asking && (
           <div>
             <p className="text-sm text-[#3a3128]">Take it off this list? It stays in Notes, with your papers.</p>
@@ -221,13 +404,37 @@ function PaperLine({ c, thumb, onShow, big, missing, canTakeOff }: { c: BorderCo
   );
 }
 
+/** A photo already kept, fitted again: turned or cropped; the first photo can be put back. `editor` is drawn by the caller. */
+function useFitKept(tripId: string) {
+  const [fitting, setFitting] = useState<{ c: BorderCopy; src: string } | null>(null);
+  const fit = async (c: BorderCopy) => { const src = await copyAddress(tripId, c.id, "file"); if (src) setFitting({ c, src }); };
+  const fitted = async (e: Edited) => { if (!fitting) return; await editPaper(fitting.c.id, e); setFitting(null); window.dispatchEvent(new Event(CHANGED)); };
+  const firstPhoto = async () => { if (!fitting) return; await paperOriginal(fitting.c.id); setFitting(null); window.dispatchEvent(new Event(CHANGED)); };
+  const editor = fitting && createPortal(<PaperEdit src={fitting.src} mode="kept" onKeep={fitted} onCancel={() => setFitting(null)} onOriginal={fitting.c.edited ? firstPhoto : undefined} />, document.body);
+  return { fit, editor };
+}
+
 /** "Keep a paper for Vietnam": a photo, a screenshot or a PDF, kept for that border, Just me */
 function KeepForBorder({ tripId, country, onKept, quiet }: { tripId: string; country: string; onKept?: (id: string) => void; quiet?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ kind: "reading" | "kept" | "error"; text: string } | null>(null);
-  const keep = async (file: File) => {
+  // (a photo is fitted first: turned, cropped to its corners, or used as it is — Ken, Dec 13 2026: "When I add a document
+  // anywhere in the application, I need to be able to rotate and crop it at minimum"; a PDF is kept as it is)
+  const [fitting, setFitting] = useState<{ file: File; url: string } | null>(null);
+  const endFitting = () => setFitting((f) => { if (f) URL.revokeObjectURL(f.url); return null; });
+  const chosen = (file: File) => {
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) { void keep(file); return; }
+    setFitting({ file, url: URL.createObjectURL(file) });
+  };
+  const paste = async () => {
+    setStatus(null);
+    const f = await pastedFile();
+    if (f instanceof File) chosen(f); else setStatus({ kind: "error", text: f.error });
+  };
+  const keep = async (file: File, fitted?: Edited) => {
+    endFitting();
     setStatus({ kind: "reading", text: "Reading it…" });
-    const r = await keepPaperFile(tripId, file, undefined, country);
+    const r = await keepPaperFile(tripId, file, fitted, country);
     if ("error" in r) { setStatus({ kind: "error", text: r.error }); return; }
     setStatus({ kind: "kept", text: `Saved “${r.paper.title}” for immigration in ${country}. Only you see it.` });
     window.dispatchEvent(new Event(CHANGED));
@@ -235,22 +442,32 @@ function KeepForBorder({ tripId, country, onKept, quiet }: { tripId: string; cou
   };
   return (
     <div className="mt-2">
-      <button onClick={() => input.current?.click()} disabled={status?.kind === "reading"}
-        className={`min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60 ${quiet ? "bg-[#f0ebe3] text-[#514636]" : "bg-[#3a3128] text-white font-medium"}`}>
-        {status?.kind === "reading" ? "Reading it…" : `Keep a paper for ${country}`}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => input.current?.click()} disabled={status?.kind === "reading"}
+          className={`min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60 ${quiet ? "bg-[#f0ebe3] text-[#514636]" : "bg-[#3a3128] text-white font-medium"}`}>
+          {status?.kind === "reading" ? "Reading it…" : `Keep a paper for ${country}`}
+        </button>
+        {status?.kind !== "reading" && <button onClick={() => void paste()} className="min-h-[44px] px-4 rounded-xl text-[15px] bg-[#f0ebe3] text-[#514636]">Paste a picture</button>}
+      </div>
       {/* (an iPhone offers Take Photo, Photo Library and Choose File from this: a screenshot of a QR code, an e-visa PDF) */}
       <input ref={input} type="file" accept="image/*,application/pdf" className="hidden" aria-hidden tabIndex={-1}
-        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void keep(f); }} />
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) chosen(f); }} />
       {status && status.kind !== "reading" && <p role="status" className={`mt-1 text-sm ${status.kind === "error" ? "text-[#8a3a1a]" : "text-[#3f5a2a]"}`}>{status.text}</p>}
+      {fitting && createPortal(<PaperEdit src={fitting.url} mode="new" onKeep={(e) => void keep(fitting.file, e)} onAsIs={() => void keep(fitting.file)} onCancel={endFitting} />, document.body)}
     </div>
   );
 }
 
 /** All of them, full screen: each to show, one more to keep, one to take off the list */
-function BorderSheet({ tripId, border, copies, thumbs, offline, vault, onClose }: { tripId: string; border: Border; copies: BorderCopy[]; thumbs: Record<string, string>; offline: boolean; vault: VaultPaperRef[]; onClose: () => void }) {
+function BorderSheet({ tripId, border, copies, thumbs, offline, vault, partner, answers, at, onClose }: {
+  tripId: string; border: Border; copies: BorderCopy[]; thumbs: Record<string, string>; offline: boolean; vault: VaultPaperRef[];
+  partner: string | null; answers: DeskAnswer[]; at?: "answers"; onClose: () => void;
+}) {
   useBackToClose(true, onClose);
   const { showing, show, close, missing } = useShowing(tripId);
+  const { desk, openDesk, closeDesk } = useDesk(copies);
+  const { fit, editor } = useFitKept(tripId);
+  useEffect(() => { if (at === "answers") document.getElementById("officer-asks")?.scrollIntoView({ block: "start" }); }, [at]);
   const allMine = copies.every((c) => c.mine && c.share === "me") && (copies.length > 0 || vault.length > 0);
   return createPortal(
     <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label={`Papers for immigration in ${border.country}`}>
@@ -262,7 +479,7 @@ function BorderSheet({ tripId, border, copies, thumbs, offline, vault, onClose }
         <p className="text-sm text-[#514636] mt-3">{arrivalWords(border)}</p>
         {(copies.length > 0 || vault.length > 0) && (
           <ul className="mt-2 divide-y divide-[#e0d8cc]">
-            {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} big missing={missing === c.id} canTakeOff={!offline} />)}
+            {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} onDesk={openDesk} onFit={(x) => void fit(x)} big missing={missing === c.id} canTakeOff={!offline} partner={partner} offline={offline} />)}
             {vault.map((p) => <VaultLine key={p.id} tripId={tripId} paper={p} all={vault} offline={offline} big />)}
           </ul>
         )}
@@ -275,8 +492,11 @@ function BorderSheet({ tripId, border, copies, thumbs, offline, vault, onClose }
         {offline
           ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>
           : <KeepForBorder tripId={tripId} country={border.country} quiet={copies.length > 0} />}
+        <OfficerCard answers={answers} />
       </div>
+      {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
       {showing && <ShowFull s={showing} onClose={close} />}
+      {editor}
     </div>,
     document.body,
   );
@@ -306,13 +526,16 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
     return { border: b, phase: now >= w.from ? "landing" : "soon" };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [borders, date, tick]);
-  const { copies, saving, offline } = useBorderCopies(tripId, near?.border.country ?? null);
+  const { copies, saving, offline, partner } = useBorderCopies(tripId, near?.border.country ?? null);
   const thumbs = useThumbs(tripId, copies);
   const vault = useMyVaultPapers(tripId, !!near);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<false | "list" | "answers">(false);
   const { showing, show, close, missing } = useShowing(tripId);
+  const { desk, openDesk, closeDesk } = useDesk(copies);
+  const answers = useMemo(() => (near ? deskAnswers(data, me, near.border) : []), [data, me, near]);
   if (!near || copies === null) return null;
   const { border, phase } = near;
+  const sheet = open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} at={open === "answers" ? "answers" : undefined} onClose={() => setOpen(false)} />;
   const n = copies.length;
   // (the list opens once there's anything in it: a kept paper, or the passport in the vault)
   const canOpen = n > 0 || vault.length > 0;
@@ -321,18 +544,22 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       <section data-border-papers="landing" className={`rounded-xl bg-white border-2 border-[#3a3128] px-3 py-2 ${className}`} aria-label={`Papers for immigration in ${border.country}`}>
         <h3 className="text-[16px] font-semibold text-[#3a3128]">Papers for immigration in {border.country}</h3>
         <ul className="divide-y divide-[#e0d8cc]">
-          {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} missing={missing === c.id} />)}
+          {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} onDesk={openDesk} missing={missing === c.id} />)}
           {vault.map((p) => <VaultLine key={p.id} tripId={tripId} paper={p} all={vault} offline={offline} />)}
         </ul>
-        <button onClick={() => setOpen(true)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Add or change them</button>
-        {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
+        <div className="flex flex-wrap gap-x-5">
+          {answers.length > 0 && <button onClick={() => setOpen("answers")} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2">If the officer asks</button>}
+          <button onClick={() => setOpen("list")} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Add or change them</button>
+        </div>
+        {sheet}
+        {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
         {showing && <ShowFull s={showing} onClose={close} />}
       </section>
     );
   }
   return (
     <section data-border-papers={phase} className={`rounded-lg bg-white/70 border border-[#e0d8cc] px-3 py-2 ${className}`} aria-label={`Papers for immigration in ${border.country}`}>
-      <button onClick={() => (canOpen ? setOpen(true) : undefined)} disabled={!canOpen} className="block w-full text-left disabled:cursor-default">
+      <button onClick={() => (canOpen ? setOpen("list") : undefined)} disabled={!canOpen} className="block w-full text-left disabled:cursor-default">
         <span className="block text-[15px] font-medium text-[#3a3128]">Papers for immigration in {border.country}{canOpen ? " ›" : ""}</span>
         <span className="block text-sm text-[#514636] mt-0.5">
           {arrivalWords(border)}{" "}
@@ -344,7 +571,7 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       {n > 0 && (
         <div className="flex gap-2 mt-2" aria-hidden>
           {copies.slice(0, 4).map((c) => (
-            <button key={c.id} tabIndex={-1} onClick={() => setOpen(true)} className="w-10 h-[52px] rounded-md overflow-hidden border border-[#e0d8cc] bg-[#f0ebe3] flex items-center justify-center">
+            <button key={c.id} tabIndex={-1} onClick={() => setOpen("list")} className="w-10 h-[52px] rounded-md overflow-hidden border border-[#e0d8cc] bg-[#f0ebe3] flex items-center justify-center">
               {thumbs[c.id] ? <img src={thumbs[c.id]} alt="" className="w-full h-full object-cover" /> : <span className="text-[10px] text-[#6b5d4a]">{c.pdf ? "PDF" : "Photo"}</span>}
             </button>
           ))}
@@ -353,7 +580,7 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       {n === 0 && (offline
         ? <p className="text-[13px] text-[#6b5d4a] mt-1">No signal now: papers can be added once there's signal.</p>
         : <KeepForBorder tripId={tripId} country={border.country} />)}
-      {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
+      {sheet}
     </section>
   );
 }
@@ -372,10 +599,11 @@ export function NearBorderPapers({ tripId, className = "px-4 pb-4" }: { tripId: 
     return () => { live = false; };
   }, [tripId]);
   const near = useMemo(() => (data ? borderNow(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : null), [data, me]);
-  const { copies, offline } = useBorderCopies(tripId, near?.border.country ?? null);
+  const { copies, offline, partner } = useBorderCopies(tripId, near?.border.country ?? null);
   const thumbs = useThumbs(tripId, copies);
   const vault = useMyVaultPapers(tripId, !!near);
   const [open, setOpen] = useState(false);
+  const answers = useMemo(() => (near && data ? deskAnswers(data, me, near.border) : []), [data, me, near]);
   if (!near || copies === null) return null;
   const n = copies.length;
   return (
@@ -386,7 +614,122 @@ export function NearBorderPapers({ tripId, className = "px-4 pb-4" }: { tripId: 
           {n === 0 ? "None kept yet. A visa or an arrival QR code can be kept there." : `${n === 1 ? "One paper is kept there, and it opens" : `${n} papers are kept there, and they open`} with no signal.`}
         </span>
       </button>
-      {open && <BorderSheet tripId={tripId} border={near.border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} onClose={() => setOpen(false)} />}
+      {open && <BorderSheet tripId={tripId} border={near.border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/**
+ * Profile's Visa section: a visa is added as a picture (Ken, Dec 13 2026: "The Visa in the vault should be that I take a
+ * picture and it parses the all required information, not that I have to put in the information and never get a
+ * picture"). Scout reads its numbers and which country it is for; it joins that country's papers for immigration, where
+ * the phone keeps its own copy. Typing the details stays, as the second way. Listed here: the visas kept as pictures.
+ * `kind="passport"`: the same for a picture of the passport's main page (Ken, Dec 13 2026: "ideally, a picture of the main
+ * page"), which shows with the papers for immigration at every border and opens with no signal.
+ */
+export function VisaPictures({ tripId, onType, kind = "visa" }: { tripId: string; onType?: () => void; kind?: "visa" | "passport" }) {
+  const passport = kind === "passport";
+  const { user } = useAuth();
+  const me = user?.displayName || null;
+  const [data, setData] = useState<TripGuideData | null>(() => savedGuideData(tripId));
+  useEffect(() => {
+    let live = true;
+    guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
+    return () => { live = false; };
+  }, [tripId]);
+  const countries = useMemo(() => (data ? [...new Set(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo").map((b) => b.country))] : []), [data, me]);
+  const { copies, offline, partner } = useBorderCopies(tripId, "*");
+  // (kept here a moment ago: listed at once, before Scout has said it is a visa)
+  const [mine, setMine] = useState<string[]>([]);
+  const visas = useMemo(() => (copies || []).filter((c) => c.desk?.kind === kind || (mine.includes(c.id) && !c.desk)), [copies, mine, kind]);
+  const thumbs = useThumbs(tripId, visas);
+  const { showing, show, close, missing } = useShowing(tripId);
+  const { desk, openDesk, closeDesk } = useDesk(copies);
+  const { fit, editor } = useFitKept(tripId);
+  const input = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<{ kind: "reading" | "kept" | "error"; text: string } | null>(null);
+  const [fitting, setFitting] = useState<{ file: File; url: string } | null>(null);
+  // (Scout couldn't tell which country: the person says)
+  const [asking, setAsking] = useState<{ id: string; title: string } | null>(null);
+  const endFitting = () => setFitting((f) => { if (f) URL.revokeObjectURL(f.url); return null; });
+  const chosen = (file: File) => {
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) { void keep(file); return; }
+    setFitting({ file, url: URL.createObjectURL(file) });
+  };
+  const paste = async () => {
+    setStatus(null);
+    const f = await pastedFile();
+    if (f instanceof File) chosen(f); else setStatus({ kind: "error", text: f.error });
+  };
+  const keep = async (file: File, fitted?: Edited) => {
+    endFitting();
+    setAsking(null);
+    setStatus({ kind: "reading", text: "Reading it…" });
+    const r = await keepPaperFile(tripId, file, fitted, passport ? countries[0] : { borders: countries });
+    if ("error" in r) { setStatus({ kind: "error", text: r.error }); return; }
+    setMine((m) => [...m, r.paper.id]);
+    if (passport) {
+      setStatus({ kind: "kept", text: "Saved. It shows with your papers for immigration at every border. Only you see it." });
+      window.dispatchEvent(new Event(CHANGED));
+    } else if (r.paper.border) {
+      setStatus({ kind: "kept", text: `Saved “${r.paper.title}” with your papers for immigration in ${r.paper.border}. Only you see it.` });
+      window.dispatchEvent(new Event(CHANGED));
+    } else {
+      setStatus(null);
+      setAsking({ id: r.paper.id, title: r.paper.title });
+    }
+  };
+  const forCountry = async (country: string | null) => {
+    if (!asking) return;
+    const a = asking;
+    setAsking(null);
+    if (!country) { setStatus({ kind: "kept", text: `Saved “${a.title}” in Notes, with your papers. Only you see it.` }); return; }
+    try {
+      await setPaperBorder(a.id, country);
+      setStatus({ kind: "kept", text: `Saved “${a.title}” with your papers for immigration in ${country}. Only you see it.` });
+      window.dispatchEvent(new Event(CHANGED));
+    } catch { setStatus({ kind: "error", text: "That didn't save just now. The picture is kept in Notes, with your papers." }); }
+  };
+  // (a passport's picture is kept with a border's papers: with no border on this person's trip there's nowhere to show it)
+  if (passport && countries.length === 0 && visas.length === 0) return null;
+  return (
+    <div className="mb-2" data-visa-pictures={kind}>
+      {visas.length > 0 && (
+        <ul className="divide-y divide-[#e0d8cc]">
+          {visas.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} onDesk={openDesk} onFit={(x) => void fit(x)} big where missing={missing === c.id} canTakeOff={!offline} partner={c.share !== "me" ? partner : null} offline={offline} />)}
+        </ul>
+      )}
+      {offline ? <p className="text-[13px] text-[#6b5d4a]">No signal now: a {passport ? "picture" : "visa"} can be added once there's signal.</p> : passport && countries.length === 0 ? null : (
+        <>
+          <div className="flex flex-wrap gap-2 mt-1">
+            <button onClick={() => input.current?.click()} disabled={status?.kind === "reading"}
+              className={`min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60 ${visas.length ? "bg-[#f0ebe3] text-[#514636]" : "bg-[#3a3128] text-white font-medium"}`}>
+              {status?.kind === "reading" ? "Reading it…" : passport ? (visas.length ? "Add another picture" : "Add a picture of its main page") : visas.length ? "Add another visa" : "Add a visa from a picture"}
+            </button>
+            {status?.kind !== "reading" && <button onClick={() => void paste()} className="min-h-[44px] px-4 rounded-xl text-[15px] bg-[#f0ebe3] text-[#514636]">Paste a picture</button>}
+          </div>
+          {visas.length === 0 && <p className="text-[13px] text-[#6b5d4a] mt-1">{passport
+            ? "A photo of the page with your picture on it. It opens without your PIN, and with no signal."
+            : "A photo, a screenshot or the PDF. Scout reads its numbers so you can copy them."}</p>}
+          <input ref={input} type="file" accept="image/*,application/pdf" className="hidden" aria-hidden tabIndex={-1}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) chosen(f); }} />
+        </>
+      )}
+      {status && status.kind !== "reading" && <p role="status" className={`mt-1 text-sm ${status.kind === "error" ? "text-[#8a3a1a]" : "text-[#3f5a2a]"}`}>{status.text}</p>}
+      {asking && (
+        <div className="mt-2" role="group" aria-label="Which country is this visa for?" data-visa-country>
+          <p className="text-[15px] text-[#3a3128]">Which country is this visa for?</p>
+          <div className="flex flex-wrap gap-2 mt-1">
+            {countries.map((c) => <button key={c} onClick={() => void forCountry(c)} className="min-h-[44px] px-4 rounded-xl bg-[#f0ebe3] text-[15px] text-[#3a3128]">{c}</button>)}
+            <button onClick={() => void forCountry(null)} className="min-h-[44px] px-4 rounded-xl bg-[#f0ebe3] text-[15px] text-[#514636]">{countries.length ? "None of these" : "Keep it in Notes"}</button>
+          </div>
+        </div>
+      )}
+      {onType && <button onClick={onType} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Type the details instead</button>}
+      {fitting && createPortal(<PaperEdit src={fitting.url} mode="new" onKeep={(e) => void keep(fitting.file, e)} onAsIs={() => void keep(fitting.file)} onCancel={endFitting} />, document.body)}
+      {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
+      {showing && <ShowFull s={showing} onClose={close} />}
+      {editor}
     </div>
   );
 }

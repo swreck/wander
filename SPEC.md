@@ -3098,6 +3098,33 @@ including showing the QR code in case they scan that at immigration".
   under a passport or visa opened from Scout's "Show my passport", and in Profile's documents, "Papers for immigration in
   <country> ›" while a border is near (the line's three days to three hours after the landing) opens the list above it.
   With no signal, the vault says "No signal right now. Face ID can open this once there's signal."
+- **At the desk** (Batch 196, Dec 13 2026; Ken: "Please actually think about the use case about the arrival at a desk in
+  front of a person who's going to ask certain questions… make sure that all of the information is available at a tap";
+  "there's no button that shows me the full text of the pre-arrival document… the visa numbers isolated for copy and
+  paste"; "I need the entire letter"). Each paper's row leads with what the desk needs: **Full page** (every page of a
+  PDF, up to 12, drawn by the phone and kept on it, each one zoomable; Back from a zoomed page returns to the pages, and
+  again to the list), **QR code** when one was found on any page, and **Numbers and words**: each fact an officer checks
+  or a form asks for (name, passport number, visa or declaration number, validity, port of entry, address, flight), as
+  printed, each with Copy, then every word on it. Scout reads those when the paper is kept (services/papers.ts
+  readForDesk; a character it can't make out for certain is left out), keeps them on the paper (trip_papers.desk), and
+  sends them only with the border's list to whoever may see the paper; Scout's chat never reads them. A photo fitted
+  later is read again. Everything else sits behind **More**: Read its numbers (again), Put it in <partner>'s Wander too
+  / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
+  **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
+  hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
+  (lib/borders.ts deskAnswers; "From the plan in Wander.").
+- **One letter for two** (Ken: "a single pre-arrival document covers Larisa and me"): kept once; "Put it in <partner>'s
+  Wander too" shows it, its pages and its numbers in the partner's list ("Also in <partner>'s Wander."). A paper kept
+  for a border stays the keeper's alone until they say so.
+- **The passport's main page and a visa, from a picture** (Ken: "I'd add at least issue date, issue location, and
+  ideally, a picture of the main page"; "The Visa… should be that I take a picture and it parses the all required
+  information"). Profile's Passport: "Add a picture of its main page"; it shows with the papers for immigration at
+  every border, opens without the PIN and with no signal, and only its keeper sees it. Profile's Visa: "Add a visa from
+  a picture" (a photo, a screenshot or the PDF); Scout reads which of the person's borders it is for, and it joins that
+  country's list. "Type the details instead" is the second way. A passport typed in the vault also holds date and place
+  of birth, issue date and "Issued by (authority or place)"; each detail there has Copy.
+- **Paste** (Ken: "there needs to be a paste option for all documents"): "Paste a picture" beside every add (the border
+  list, Profile's passport and visa) and "Paste" beside Notes' "Keep a paper" keep a picture the person has copied.
 - **How one is marked**: kept from the line or the list; or Wander's reading of any paper kept from Notes takes a visa,
   an entry permit, an arrival card, a pre-arrival or customs declaration, or its QR code, for its country; or Scout's
   keep_paper with border (a plan trip only; Japan's tools are unchanged). POST /api/papers/:id/border sets or clears it.
@@ -3765,7 +3792,11 @@ reference, a passport's number) never leaves the server (services/logLines.ts `l
 ### 17.4 Profile: travel documents
 
 Each person can keep travel documents in their Profile. Passport, visa and insurance details open with Face ID or a
-PIN, and no one else ever sees them; the group sees only that you have one. Other documents can be shared with the
+PIN, and no one else ever sees them; the group sees only that you have one. The words above the list are three short
+lines, and a kind with nothing kept shows only its name and "+ Add" (Batch 196; Ken, Dec 13 2026: "It starts clean, but
+it seems to get quite messy and wordy in my version… make sure that what is visible is clear and convenient (ie,
+obvious UI and few keystrokes) when needed"). A picture of the passport's main page and a visa from a picture are kept
+here too (§9.6.1). Other documents can be shared with the
 trip or kept to yourself (the "who can see this" switch). Scout never reveals passport, visa or insurance details; it
 says they're locked and that the vault in Profile opens with Face ID or PIN. On a trip built from a plan (Dec 13 2026),
 when Scout reads someone's own locked paper, its answer carries "🔐 Show my passport" (or visa, or travel insurance):
