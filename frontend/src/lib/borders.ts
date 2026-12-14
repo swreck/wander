@@ -12,7 +12,7 @@
  * noon that day to 3 AM the next, on that country's clock.
  */
 import type { GuideItem, Stay } from "./guideData";
-import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone } from "./guideDisplay";
+import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy } from "./guideDisplay";
 
 export interface Border {
   /** "Vietnam" */
@@ -26,7 +26,8 @@ export interface Border {
   /** the landing's date on that clock, YYYY-MM-DD */
   date: string;
   /** the flight they land on ("DL 7807", null when its line has no number) and where it comes from */
-  flight?: { number: string | null; from: string } | null;
+  /** …and who flew it, with their own number for it, when another airline did ("Korean Air", "KE 447"; Batch 199) */
+  flight?: { number: string | null; from: string; operated?: { by: string; number: string | null } | null } | null;
   /** when they leave the country again, by the plan: the day; the flight and where it goes when Wander holds it, or the
    *  next country when it holds no flight. Absent when the plan doesn't say. */
   leaves?: { date: string; flight?: string | null; to?: string | null; country?: string | null } | null;
@@ -90,7 +91,7 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
     if (country === HOME) homeward.push(x);
     if (country !== HOME && !same(country, was)) {
       const b: Border = { country, airport: x.route ? x.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null, lands: x.l.at, zone: x.l.zone, date: dateOn(x.l.zone, x.l.at),
-        flight: x.route ? { number: numberOf(x.f), from: x.route.from.replace(/,\s*Terminal\s*\w+\s*$/i, "") } : null };
+        flight: x.route ? { number: numberOf(x.f), from: x.route.from.replace(/,\s*Terminal\s*\w+\s*$/i, ""), operated: operatedBy(x.f.detail) } : null };
       out.push(b);
       madeBy.set(b, x);
     }
@@ -151,7 +152,14 @@ export function deskAnswers(data: { stays?: Stay[]; items: GuideItem[] }, me: st
     const phone = stayPhone(stay.s, data.items);
     out.push({ ask: "Where you're staying", words: where, more: phone ? `Phone ${phone}` : null, copy: where });
   }
-  if (b.flight?.number) out.push({ ask: "The flight you came on", words: `${b.flight.number} from ${b.flight.from}`, copy: b.flight.number });
+  if (b.flight?.number) {
+    // (the number the airline flew it under leads: it is the one on the boarding pass and the arrival declaration, so
+    // the one the officer's screen shows. Dec 14 2026: his declaration said KE0447, this card only DL 7807)
+    const op = b.flight.operated;
+    out.push(op?.number
+      ? { ask: "The flight you came on", words: `${op.number} from ${b.flight.from}`, more: `${op.by}, booked as ${b.flight.number}`, copy: op.number }
+      : { ask: "The flight you came on", words: `${b.flight.number} from ${b.flight.from}`, more: op ? `Operated by ${op.by}` : null, copy: b.flight.number });
+  }
   if (b.leaves && b.leaves.date >= b.date) {
     const nights = Math.round((Date.parse(b.leaves.date) - Date.parse(b.date)) / (24 * H));
     const day = new Date(`${b.leaves.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });

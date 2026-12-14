@@ -47,7 +47,7 @@ import {
   ymd, clock, sortDay, timeLabel, itemTitle, leaveByName, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex,
   airportWords,
@@ -177,6 +177,9 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {landingTitle(i, me, itemTitle(i, stays, date))}{pick ? ` — ${pick.text.slice(i.title.length + 2)}` : ""}
         {pick && <span className="block text-xs text-[#3f5a2a] mt-0.5">The group's pick · {pick.addedBy} picked it in Wander</span>}
         {flightNow && <span className="block text-xs text-[#514636] mt-0.5">{flightNow}</span>}
+        {/* Who flies it, and under which number: the counter to walk to and the number on the boards (Batch 199, Dec 14
+            2026: Home said "DL 7861" on the morning Ken went to Korean Air's counter) */}
+        {i.kind === "flight" && !isLanding(i) && (() => { const op = operatedBy(i.detail); return op ? <span className="block text-xs text-[#514636] mt-0.5">Operated by {op.by}{op.number ? ` as ${op.number}` : ""}</span> : null; })()}
         {i.kind === "flight" && !isLanding(i) && (() => { const lands = (i.detail || "").match(/Lands at [^\n|]+/)?.[0]; return lands ? <span className="block text-xs text-[#514636] mt-0.5">{lands.trim()}</span> : null; })()}
         {opts.length > 0 && !pick && <span className="block text-xs text-[#8a5a1a] mt-0.5">{opts.length} places to choose from ›</span>}
         {i.kind !== "flight" && !railSaysIt && tabsDiffer(i).map((d) => <span key={d} className="block text-xs text-[#8a5a1a] mt-0.5">{differWordsFor(d, v, "on the day's screen")}</span>)}
@@ -994,6 +997,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           // said "Getting from Seoul Incheon to InterContinental Hanoi Westlake")
           if (!landedToday || nowFor(landedToday) < toMin(landedToday.time!)) return null;
           const fin = v.plan ? finalArrival(landedToday, data.items, me, tz) : null;
+          // (between flights the next flight leads; the way from the last airport waits until that flight has left. Batch
+          // 199, Dec 14 2026: at Seoul with 65 minutes, "Getting from Hanoi Noi Bai to …" sat above the flight to Hanoi)
+          if (fin && !fin.left) return null;
           if (fin ? !fin.sameDay || (!!fin.lands && Date.now() > fin.lands.at.getTime() + 240 * 60_000) : nowFor(landedToday) > toMin(landedToday.time!) + 240) return null;
           const hotel = night?.stays[0]?.stay;
           if (!hotel || myRail.length) return null;

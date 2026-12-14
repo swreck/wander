@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-14 — Batch 199: the flight number on the boarding pass
+
+From a walk of the travel day on production, written as a rubric first (San Francisco, the change in Seoul, the desk at
+Hanoi, the hotel).
+
+- Papers for immigration, **If the officer asks**: "The flight you came on" leads with the number the airline flew it
+  under, "KE 447 from Seoul Incheon (ICN)", with "Korean Air, booked as DL 7807" under it; Copy takes "KE 447". It said
+  only "DL 7807 from Seoul Incheon (ICN)", and Ken's arrival declaration names Korean Air's number. With no such number
+  in the plan the booked number stays, with "Operated by Korean Air" under it.
+- Home, the flight ahead: a line "Operated by Korean Air as KE 447" (or "Operated by Korean Air") above "Lands at …".
+- The day page, between flights: "Your next flight, DL 7807 (Korean Air KE 447) to Hanoi Noi Bai (HAN), leaves here at
+  6:45 PM Korea time."
+- Home, between two flights of one journey: the way from the last airport to the hotel waits until the second flight
+  has left. In Seoul it sat above the flight to Hanoi.
+- The December plan's line for the flight to Hanoi now reads "DL 7807, operated by Korean Air as KE 447". The flight to
+  Seoul keeps "operated by Korean Air": no paper gives its second number.
+- No backend change. Scout reads the same plan line, so it can answer with both numbers.
+- SPEC: 2.4, 9.6.1, 18.4.
+
 ## 2026-12-14 — Batch 198: each kept document, one short row
 
 - Profile, Your Documents: a kept document shows its name, the one fact a desk or counter asks for, **Copy**, and
