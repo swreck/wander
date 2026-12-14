@@ -110,7 +110,7 @@ read it before writing or auditing words people see.
 
 - Day screen (Oct 4, Oct 8): first the day in a few sentences, then what you can't get wrong today, then the day by the
   clock in ONE list in the order it's lived; reference last; never category sections. Chips may filter that list in
-  place. Each fact once. Before changing it: memory, project_day_screen_rule. Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
+  place. Each fact once. Detail: memory, project_day_screen_rule. Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
   experience and discuss options… you are the head of engineering, so you can sequence it"
 - Next goes by the clock. Ken (Oct 10, Hakata): "given the time of day that you know, I would think you would realize
   that when I tapped on next, you would know that I was already in Hakata at the hotel, and so when I tapped on next,
@@ -126,7 +126,7 @@ read it before writing or auditing words people see.
   for me". Ken (Oct 8): "I like notes function. It will become source info for an ai assisted summary later. I'm sure I
   want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
 - Invitations live inside Wander. Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away."
-- Phrase card (Ken, Oct 14): rules/tone.md, "The phrase card". Read it before changing the card or its words.
+- Phrase card (Ken, Oct 14): rules/tone.md, "The phrase card": read before changing it.
 - Place photos. Ken (Oct 17), on Robuchon with none: "I would expect four to six pictures of the restaurant and food."
   Then: "Add to my documentation agreement with your plan that would then apply to the Robichon restaurant as well as
   the rest of Wander." (Claude) Each photo shown is checked; best first. Ken (Nov 16, Larisa's report): "larisa loved
@@ -134,6 +134,7 @@ read it before writing or auditing words people see.
   several pictures is better than one (but not dozens… can add up to two more than you did in the past)." Up to eight.
 - A day can follow another list of hers. Ken (Oct 17), sending her "Tokyo Day 3" map list: "Remove existing wander
   places not on the Google map. (Ie, treat as a replacement set)". (Claude) Her tab's lines hide, never deleted.
+- Documents (Ken, Dec 13 2026): rules/documents.md, before any change.
 - Scout's mic: tap to start, tap to stop, words wait in the box (Oct 1). No auto-send, no hold-to-talk.
 - Budget shows the next action, not the spending. Ken (Oct 16): "people do not want to be reminded how much they've paid.
   They simply want to understand the next action, which is who pays next and what the difference is".
@@ -189,4 +190,4 @@ Your next reply, in five lines or fewer: what you are doing now, whether anythin
 (Claude) [Overrides global: every agent waits for his yes.]
 Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." Ken (Dec 10 2026):
 "I think you have over-indexed on the numbers… I'm asking you to give me an approximate sense of the cost of something
-before I say yes." (Claude) Each ask: rough dollars from the last like agent's record (rules/deploy-and-tests.md).
+before I say yes." (Claude) Each ask: rough dollars from the last like agent (rules/deploy-and-tests.md).
