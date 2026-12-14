@@ -634,7 +634,7 @@ export function NearBorderPapers({ tripId, className = "px-4 pb-4" }: { tripId: 
  * `kind="passport"`: the same for a picture of the passport's main page (Ken, Dec 13 2026: "ideally, a picture of the main
  * page"), which shows with the papers for immigration at every border and opens with no signal.
  */
-export function VisaPictures({ tripId, onType, kind = "visa" }: { tripId: string; onType?: () => void; kind?: "visa" | "passport" }) {
+export function VisaPictures({ tripId, onType, kind = "visa", onKept, also }: { tripId: string; onType?: () => void; kind?: "visa" | "passport"; onKept?: (id: string) => void; also?: string[] }) {
   const passport = kind === "passport";
   const { user } = useAuth();
   const me = user?.displayName || null;
@@ -648,7 +648,8 @@ export function VisaPictures({ tripId, onType, kind = "visa" }: { tripId: string
   const { copies, offline, partner } = useBorderCopies(tripId, "*");
   // (kept here a moment ago: listed at once, before Scout has said it is a visa)
   const [mine, setMine] = useState<string[]>([]);
-  const visas = useMemo(() => (copies || []).filter((c) => c.desk?.kind === kind || (mine.includes(c.id) && !c.desk)), [copies, mine, kind]);
+  // (also: pictures the walk-through remembers were added as this kind, listed whatever Scout made of them)
+  const visas = useMemo(() => (copies || []).filter((c) => c.desk?.kind === kind || (mine.includes(c.id) && !c.desk) || !!also?.includes(c.id)), [copies, mine, kind, also]);
   const thumbs = useThumbs(tripId, visas);
   const { showing, show, close, missing } = useShowing(tripId);
   const { desk, openDesk, closeDesk } = useDesk(copies);
@@ -675,6 +676,7 @@ export function VisaPictures({ tripId, onType, kind = "visa" }: { tripId: string
     const r = await keepPaperFile(tripId, file, fitted, passport ? countries[0] : { borders: countries });
     if ("error" in r) { setStatus({ kind: "error", text: r.error }); return; }
     setMine((m) => [...m, r.paper.id]);
+    onKept?.(r.paper.id);
     if (passport) {
       setStatus({ kind: "kept", text: "Saved. It shows with your papers for immigration at every border. Only you see it." });
       window.dispatchEvent(new Event(CHANGED));
@@ -737,6 +739,183 @@ export function VisaPictures({ tripId, onType, kind = "visa" }: { tripId: string
       {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
       {showing && <ShowFull s={showing} onClose={close} />}
       {editor}
+    </div>
+  );
+}
+
+/* ───────────────────────── The walk-through (Batch 200, Dec 14 2026) ─────────────────────────
+ * Ken: "What do you think of a button on [a traveler]'s page saying: "If you want a BACKUP copy of your travel documents in
+ * Wander taken with your phone camera, I can walk you through that." And then brief clear step by step wizard like
+ * process allowing photos, extraction of data, ability to skip items, etc based on best practices." (That traveler lands
+ * alone, new to Wander.) A guided front on what exists: the passport's picture, each border's papers, Scout's reading
+ * of their numbers, the phone's own copy. One step for the passport, one for each border still ahead of the person,
+ * one to see them open with no signal. Any step can be skipped; "Later" keeps the place.
+ * One BORDER a step, not one paper: Wander can't know which papers a person's passport needs in a country, so a step
+ * says what such papers are and takes as many as the person has.
+ */
+const guideKey = (tripId: string) => `wander:papers-guide:${tripId}`;
+type GuideMark = { step?: number; home?: "later"; passports?: string[] };
+const guideMark = (tripId: string): GuideMark => {
+  try { const m = JSON.parse(localStorage.getItem(guideKey(tripId)) || "{}"); return m && typeof m === "object" ? m : {}; } catch { return {}; }
+};
+const markGuide = (tripId: string, m: GuideMark) => {
+  try { localStorage.setItem(guideKey(tripId), JSON.stringify({ ...guideMark(tripId), ...m })); } catch { /* it opens on its first step again */ }
+};
+/** The borders still ahead of this person: each until three hours after its landing */
+const bordersAhead = (borders: Border[], now: Date = new Date()) => borders.filter((b) => now < landingWindow(b).to);
+const GUIDE_TITLE = "A backup of your travel papers";
+
+function PapersGuide({ tripId, borders, onClose }: { tripId: string; borders: Border[]; onClose: () => void }) {
+  useBackToClose(true, onClose);
+  // 0 what it is · 1 the passport · 2… a border each · last: seeing them with no signal
+  const last = borders.length + 2;
+  const [step, setStep] = useState(() => Math.min(Math.max(Number(guideMark(tripId).step) || 0, 0), last));
+  const go = (n: number) => { markGuide(tripId, { step: n }); setStep(n); };
+  const { copies, offline, partner, saving } = useBorderCopies(tripId, "*");
+  const thumbs = useThumbs(tripId, copies);
+  const { showing, show, close, missing } = useShowing(tripId);
+  const { desk, openDesk, closeDesk } = useDesk(copies);
+  const { fit, editor } = useFitKept(tripId);
+  // (a passport's picture kept here, remembered on this phone: never listed under a country's step, even before Scout has said what it is)
+  const [passportIds, setPassportIds] = useState<string[]>(() => { const p = guideMark(tripId).passports; return Array.isArray(p) ? p : []; });
+  const keptPassport = (id: string) => { const n = [...passportIds, id]; markGuide(tripId, { passports: n }); setPassportIds(n); };
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (body.current) body.current.scrollTop = 0; }, [step]);
+  const all = copies || [];
+  const isPassport = (c: BorderCopy) => c.desk?.kind === "passport" || passportIds.includes(c.id);
+  const border = step >= 2 && step < last ? borders[step - 2] : null;
+  const forBorder = (b: Border) => all.filter((c) => same(c.border || "", b.country) && !isPassport(c));
+  const here = step === 1 ? all.filter(isPassport) : border ? forBorder(border) : [];
+  const noPapers = [...new Set(borders.filter((b) => forBorder(b).length === 0).map((b) => b.country))];
+  const stillToAdd = [...(all.some(isPassport) ? [] : ["your passport's photo page"]), ...(noPapers.length ? [`papers for ${namesInWords(noPapers)}`] : [])];
+  const row = (c: BorderCopy) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} onDesk={openDesk} onFit={(x) => void fit(x)} big where={step === last} missing={missing === c.id} canTakeOff={!offline} partner={partner} offline={offline} />;
+  const done = () => { markGuide(tripId, { step: 0, home: "later" }); onClose(); };
+  const h = "text-[19px] font-semibold text-[#3a3128] mt-4";
+  const p = "text-[15px] text-[#514636] mt-2";
+  const dark = step === 0 || step === last || here.length > 0;
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label={GUIDE_TITLE} data-papers-guide={step}>
+      <div className="flex items-center justify-between gap-2 px-4 border-b border-[#e0d8cc]" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        {step > 0
+          ? <button onClick={() => go(step - 1)} className="shrink-0 min-h-[44px] min-w-[64px] text-left text-[15px] text-[#3a3128]">‹ Back</button>
+          : <span className="shrink-0 min-w-[64px]" />}
+        <p className="min-w-0 text-[15px] text-[#6b5d4a] truncate" aria-live="polite">{step > 0 ? `Step ${step} of ${last}` : ""}</p>
+        <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-right text-[15px] font-medium text-[#3a3128]">{step === 0 ? "Not now" : "Later"}</button>
+      </div>
+      <div ref={body} className="flex-1 overflow-y-auto px-4 pb-6">
+        {step === 0 && (
+          <>
+            <h2 className={h}>{GUIDE_TITLE}</h2>
+            <p className={p}>Pictures of your passport and of what you'll show at immigration, kept on this phone so they open with no signal. It takes a few minutes.</p>
+            <ol className="mt-3 space-y-1.5 text-[15px] text-[#3a3128] list-decimal pl-6" data-guide-steps>
+              <li>Your passport's photo page</li>
+              {borders.map((b) => <li key={`${b.country}${b.date}`}>{b.country}: {b.airport ? "you land" : "you arrive"} {borderDay(b)}</li>)}
+              <li>A look at them with no signal</li>
+            </ol>
+            <p className={p}>Skip anything you don't have yet. You can stop at any step and pick it up later. Only you see what you keep.</p>
+          </>
+        )}
+        {step === 1 && (
+          <>
+            <h2 className={h}>Your passport</h2>
+            <p className={p}>Open it to the page with your photo. Lay it flat in good light, and keep the whole page in the picture, down to the two lines of letters at the bottom.</p>
+            <div className="mt-3"><VisaPictures tripId={tripId} kind="passport" onKept={keptPassport} also={passportIds} /></div>
+          </>
+        )}
+        {border && (
+          <>
+            <h2 className={h}>{border.country}</h2>
+            <p className={p}>{arrivalWords(border)} Add what you'll show at immigration there: a visa or e-visa, and an arrival form or QR code if you filled one in.</p>
+            <p className="text-sm text-[#6b5d4a] mt-1">From an email or a website, a screenshot or the PDF is sharper than a photo of a screen. Scout reads each paper's numbers so you can copy them at the desk.</p>
+            {offline
+              ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>
+              : <KeepForBorder key={`${border.country}${border.date}`} tripId={tripId} country={border.country} more={here.length > 0} />}
+            {here.length > 0 && <ul className="mt-2 divide-y divide-[#e0d8cc]">{here.map(row)}</ul>}
+          </>
+        )}
+        {step === last && (
+          <>
+            <h2 className={h}>See them with no signal</h2>
+            {all.length === 0
+              ? <p className={p} data-guide-missing>Nothing is kept yet. This stays in Profile, under Your Documents, for when you have your papers.</p>
+              : (
+                <>
+                  <p className={p}>{saving ? "Saving them on this phone…" : "This phone has its own copy of each one. To be sure, turn on Airplane Mode, tap Full page on each, then turn Airplane Mode off."}</p>
+                  <ul className="mt-2 divide-y divide-[#e0d8cc]">{all.map(row)}</ul>
+                  {stillToAdd.length > 0 && <p className={p} data-guide-missing>Still to add: {stillToAdd.join(", and ")}. This stays in Profile, under Your Documents.</p>}
+                </>
+              )}
+          </>
+        )}
+      </div>
+      <div className="px-4 pt-2 border-t border-[#e0d8cc]" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)" }}>
+        <button onClick={() => (step === last ? done() : go(step + 1))} data-guide-next
+          className={`w-full min-h-[48px] rounded-xl text-[16px] font-medium ${dark ? "bg-[#3a3128] text-white" : "bg-[#f0ebe3] text-[#3a3128]"}`}>
+          {step === 0 ? "Start" : step === last ? "Done" : here.length > 0 ? "Next" : "Skip for now"}
+        </button>
+      </div>
+      {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
+      {showing && <ShowFull s={showing} onClose={close} />}
+      {editor}
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Home's way into it, for someone with a border ahead and nothing kept: a box, or one line when the border's own box
+ * (three days before a landing) is already asking for papers just above. "Not now" takes it off Home; Profile keeps it.
+ */
+export function PapersGuideOffer({ tripId, data, me, tz, className = "" }: { tripId: string; data: TripGuideData; me: string | null; tz: string; className?: string }) {
+  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const ahead = useMemo(() => bordersAhead(borders), [borders]);
+  const { copies, offline } = useBorderCopies(tripId, ahead.length ? "*" : null);
+  const [open, setOpen] = useState(false);
+  const [later, setLater] = useState(() => guideMark(tripId).home === "later");
+  const [said, setSaid] = useState(false);
+  if (!ahead.length) return null;
+  const offer = !later && !offline && copies !== null && copies.length === 0;
+  const near = !!borderNow(borders);
+  const countries = [...new Set(ahead.map((b) => b.country))];
+  return (
+    <>
+      {said
+        ? <p role="status" className={`text-sm text-[#514636] ${className}`} data-papers-guide-later>It stays in Profile, under Your Documents.</p>
+        : !offer ? null
+        : near
+          ? <button onClick={() => setOpen(true)} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2" data-papers-guide-offer="line">Walk me through all my travel papers</button>
+          : (
+            <section data-papers-guide-offer="box" className={`rounded-lg bg-white/70 border border-[#e0d8cc] px-3 py-2 ${className}`} aria-label={GUIDE_TITLE}>
+              <h3 className="text-[15px] font-medium text-[#3a3128]">{GUIDE_TITLE}</h3>
+              <p className="text-sm text-[#514636] mt-0.5">Pictures of your passport and of what you'll show at immigration in {namesInWords(countries)}, kept on this phone so they open with no signal. I can walk you through it.</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <button onClick={() => setOpen(true)} className="min-h-[44px] px-4 rounded-xl text-[15px] bg-[#3a3128] text-white font-medium">Walk me through it</button>
+                <button onClick={() => { markGuide(tripId, { home: "later" }); setLater(true); setSaid(true); }} className="min-h-[44px] px-4 rounded-xl text-[15px] bg-[#f0ebe3] text-[#514636]">Not now</button>
+              </div>
+            </section>
+          )}
+      {open && <PapersGuide tripId={tripId} borders={ahead} onClose={() => { setOpen(false); setLater(guideMark(tripId).home === "later"); }} />}
+    </>
+  );
+}
+
+/** Profile's line into it, for anyone with a border ahead */
+export function PapersGuideLink({ tripId, className = "" }: { tripId: string; className?: string }) {
+  const { user } = useAuth();
+  const me = user?.displayName || null;
+  const [data, setData] = useState<TripGuideData | null>(() => savedGuideData(tripId));
+  useEffect(() => {
+    let live = true;
+    guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
+    return () => { live = false; };
+  }, [tripId]);
+  const ahead = useMemo(() => (data ? bordersAhead(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
+  const [open, setOpen] = useState(false);
+  if (!ahead.length) return null;
+  return (
+    <div className={className} data-papers-guide-link>
+      <button onClick={() => setOpen(true)} className="block w-full text-left rounded-lg bg-white border border-[#e0d8cc] px-3 py-2 min-h-[44px] text-[15px] font-medium text-[#3a3128]">Walk me through my travel papers ›</button>
+      {open && <PapersGuide tripId={tripId} borders={ahead} onClose={() => setOpen(false)} />}
     </div>
   );
 }

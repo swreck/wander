@@ -3140,6 +3140,23 @@ including showing the QR code in case they scan that at immigration".
 - **How one is marked**: kept from the line or the list; or Wander's reading of any paper kept from Notes takes a visa,
   an entry permit, an arrival card, a pre-arrival or customs declaration, or its QR code, for its country; or Scout's
   keep_paper with border (a plan trip only; Japan's tools are unchanged). POST /api/papers/:id/border sets or clears it.
+- **The walk-through** (Batch 200, Dec 14 2026; Ken: "a button on [a traveler]'s page saying: 'If you want a BACKUP copy of your
+  travel documents in Wander taken with your phone camera, I can walk you through that.' And then brief clear step by
+  step wizard like process allowing photos, extraction of data, ability to skip items"). A guided way through the keeps
+  above; it keeps nothing new. Home shows a box to anyone with a border still ahead and no paper kept: "A backup of your
+  travel papers", the person's own countries, **Walk me through it** and **Not now**. When a border's own box is already
+  asking for papers (three days before a landing) it is one line under that box, "Walk me through all my travel papers".
+  Not now takes it off Home and says "It stays in Profile, under Your Documents."; Profile's Your Documents has "Walk me
+  through my travel papers ›" for anyone with a border ahead, papers kept or not. It opens full screen, one step at a
+  time: what it is, with each country's landing day; the passport's photo page; one step for each border ahead, in
+  order; "See them with no signal", every kept paper with Full page and a line naming what is still to add. A border's
+  step says what such papers are ("a visa or e-visa, and an arrival form or QR code if you filled one in") and never
+  names a paper the person must have: Wander can't know what a passport needs in a country. The bottom button reads
+  "Skip for now" until something is kept on that step, then "Next". "Later" closes it, and it opens again on the same
+  step. The phone remembers the step and which pictures were added as the passport, so a passport's picture is listed
+  on its own step and never under a country, before Scout has read it too. With no signal each step says a paper can be
+  added once there's signal, and the last step opens each kept paper from the phone's copy. BorderPapers.tsx
+  `PapersGuide`, `PapersGuideOffer`, `PapersGuideLink`.
 
 ### 9.7 With no signal
 
@@ -3813,7 +3830,8 @@ passport's, visa's or frequent-flyer number, a policy number, an "Other" entry's
 long value shows two lines until More. Behind More: each other fact once (a day as "December 14, 2026", what Scout kept
 under its own name in plain words, notes last), who can see it, **Edit** and **Remove** (which asks first). Tickets
 are listed in the order they're flown; one with no day is last. A picture of the passport's main page and a visa from a picture are kept
-here too (§9.6.1). Other documents can be shared with the
+here too (§9.6.1). For anyone with a border still ahead, "Walk me through my travel papers ›" opens the walk-through
+of the passport's picture and each border's papers (§9.6.1, Batch 200). Other documents can be shared with the
 trip or kept to yourself (the "who can see this" switch). Scout never reveals passport, visa or insurance details; it
 says they're locked and that the vault in Profile opens with Face ID or PIN. On a trip built from a plan (Dec 13 2026),
 when Scout reads someone's own locked paper, its answer carries "🔐 Show my passport" (or visa, or travel insurance):

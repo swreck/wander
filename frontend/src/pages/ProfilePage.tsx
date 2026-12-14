@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import VaultGate from "../components/VaultGate";
-import { NearBorderPapers, VisaPictures } from "../components/BorderPapers";
+import { NearBorderPapers, VisaPictures, PapersGuideLink } from "../components/BorderPapers";
 import type { TravelerProfile, TravelerDocument, Trip } from "../lib/types";
 
 // ── Constants ──────────────────────────────────────────────────
@@ -401,6 +401,8 @@ export default function ProfilePage() {
           </p>
           {/* (a border near: the papers kept for it, one tap away — Ken, Dec 13 2026, components/BorderPapers.tsx) */}
           {tripId && <NearBorderPapers tripId={tripId} className="mb-4" />}
+          {/* (the walk-through of every paper, for anyone with a border ahead: Batch 200) */}
+          {tripId && <PapersGuideLink tripId={tripId} className="mb-4" />}
 
           <div className="space-y-4">
             {docsByType.map((section) => (
