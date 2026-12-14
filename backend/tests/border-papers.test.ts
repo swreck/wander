@@ -15,7 +15,8 @@ import request from "supertest";
 import { PrismaClient } from "@prisma/client";
 
 process.env.JWT_SECRET = "test-secret-border-papers";
-const { bordersFor, borderNow } = await import("../../frontend/src/lib/borders.ts");
+const { bordersFor, borderNow, deskAnswers } = await import("../../frontend/src/lib/borders.ts");
+const { operatedBy } = await import("../../frontend/src/lib/guideDisplay.ts");
 const { findQr } = await import("../../frontend/src/lib/qrFind.ts");
 const QR = (await import("../../frontend/node_modules/qrcode/lib/index.js")).default as { create: (t: string, o?: unknown) => { modules: { size: number; data: Uint8Array } } };
 
@@ -67,6 +68,30 @@ describe("the borders a person crosses", () => {
   it("a long stop is a border: 13 hours in Seoul before the onward flight", () => {
     const late = FLIGHTS.map((f) => f.title.startsWith("DL 7807") ? { ...f, date: "2026-12-16T00:00:00.000Z", time: "06:45", detail: "Lands at Hanoi Noi Bai (HAN) Wed, Dec 16, 9:45 AM Vietnam time" } : f);
     expect(bordersFor({ ...TRIP, items: late }, "Ken", "Asia/Ho_Chi_Minh").map((x) => x.country).slice(0, 2)).toEqual(["South Korea", "Vietnam"]);
+  });
+});
+
+// Batch 199 (Dec 14 2026): his declaration and the airport's boards say KE 447; Wander's card said only DL 7807
+describe("the flight an officer asks about", () => {
+  const withKe = FLIGHTS.map((f) => f.title.startsWith("DL 7807") ? { ...f, detail: f.detail.replace("operated by Korean Air", "operated by Korean Air as KE 447") } : f);
+  const flown = (items: any[]) => deskAnswers({ items, stays: [] }, "Ken", bordersFor({ ...TRIP, items }, "Ken", "Asia/Ho_Chi_Minh")[0]).find((x: any) => x.ask === "The flight you came on");
+  it("leads with the number the airline flew it under, and says the number it was booked as", () => {
+    expect(flown(withKe)).toEqual({ ask: "The flight you came on", words: "KE 447 from Seoul Incheon (ICN)", more: "Korean Air, booked as DL 7807", copy: "KE 447" });
+  });
+  it("with no such number in the plan the booked number stays, with who flies it", () => {
+    expect(flown(FLIGHTS)).toEqual({ ask: "The flight you came on", words: "DL 7807 from Seoul Incheon (ICN)", more: "Operated by Korean Air", copy: "DL 7807" });
+  });
+  it("a flight nobody else flies says nothing more", () => {
+    const own = FLIGHTS.map((f) => f.title.startsWith("DL 7807") ? { ...f, detail: "Lands at Hanoi Noi Bai (HAN) Tue, Dec 15, 9:45 PM Vietnam time" } : f);
+    expect(flown(own)).toEqual({ ask: "The flight you came on", words: "DL 7807 from Seoul Incheon (ICN)", more: null, copy: "DL 7807" });
+  });
+  it("reads the plan's words and her sheet's", () => {
+    expect(operatedBy("Delta One · DL 7807, operated by Korean Air as KE 447\nLands at Hanoi Noi Bai (HAN) Tue, Dec 15, 9:45 PM Vietnam time")).toEqual({ by: "Korean Air", number: "KE 447" });
+    expect(operatedBy("Delta One · DL 7807, operated by Korean Air as KE447")).toEqual({ by: "Korean Air", number: "KE 447" });
+    expect(operatedBy("Delta One · DL 7861, operated by Korean Air\nLands at Seoul Incheon (ICN) Tue, Dec 15, 5:40 PM Korea time")).toEqual({ by: "Korean Air", number: null });
+    expect(operatedBy("Delta DL 7861(operated by Korean Air) / Boeing 787-10 Dreamliner")).toEqual({ by: "Korean Air", number: null });
+    expect(operatedBy("Lands at Ho Chi Minh City (SGN), Terminal 3 Fri, Dec 18, 12:45 PM Vietnam time")).toBeNull();
+    expect(operatedBy(null)).toBeNull();
   });
 });
 

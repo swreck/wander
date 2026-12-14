@@ -673,6 +673,19 @@ export function finalArrival(land: GuideItem, items: GuideItem[], me: string | n
 }
 
 /**
+ * Who flies a flight sold under another airline's number, from its line's words ("DL 7807, operated by Korean Air as
+ * KE 447"; her sheet's "(operated by Korean Air)"), and the number they fly it under when the line gives one: the
+ * number on the airport's boards, the boarding pass and an arrival declaration. Null when the line names no one
+ * (Batch 199, Dec 14 2026: Ken's Vietnam declaration said KE0447 and Wander's card for the officer said only DL 7807).
+ */
+export function operatedBy(detail: string | null | undefined): { by: string; number: string | null } | null {
+  const m = /\boperated by ([^\n|,·()/]+?)(?:\s+as\s+([A-Z][A-Z0-9])\s?(\d{1,4}))?\s*(?=$|[\n|,·()/.])/im.exec(detail || "");
+  const by = m?.[1]?.trim();
+  if (!by) return null;
+  return { by, number: m![2] && m![3] ? `${m![2].toUpperCase()} ${m![3]}` : null };
+}
+
+/**
  * My landing today from a plan trip's flight that lands the day it leaves, said as a landing line ("Land at Ho Chi Minh
  * City (SGN) · VN 247", on the landing's own clock). The plan writes such a flight as ONE line, and a "Land at" line only
  * for a flight that lands on a later date, so the cards that wait for a landing never saw it (Batch 169: Larisa's Dec 15

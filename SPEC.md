@@ -1797,7 +1797,9 @@ in Apple Maps, stay Apple's.
   des Arts Saigon" read as a trip across town). On a plan trip a flight that lands the day it leaves counts as a
   landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the
   hotel (Batch 169: Ken's Dec 18 landing in Ho Chi Minh City had no such line, and "Book Kagayaki 514", whose words say
-  "The train is on Thu, Jan 7", hid it on the day).
+  "The train is on Thu, Jan 7", hid it on the day). Between two flights of one journey the card waits: Home leads with
+  the next flight, and the way from the last airport shows once that flight has left (Batch 199, Dec 14 2026: at Seoul
+  with 65 minutes to change, "Getting from Hanoi Noi Bai to …" sat above the flight to Hanoi).
 - **The last day**: her own way to the airport (her train) replaces Wander's "leave for the airport" estimate; that
   estimate shows, labelled as one, only when her Guide gives no way.
 - **Tomorrow**, naming its clock on a phone not on Japan time.
@@ -3118,7 +3120,11 @@ including showing the QR code in case they scan that at immigration".
   / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
   **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
   hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
-  (lib/borders.ts deskAnswers; "From the plan in Wander.").
+  (lib/borders.ts deskAnswers; "From the plan in Wander."). A flight another airline flies leads with that airline's
+  number when the plan gives it, the one on the boarding pass and the arrival declaration: "KE 447 from Seoul Incheon
+  (ICN)", under it "Korean Air, booked as DL 7807", and Copy takes "KE 447". When the plan names the airline with no
+  number the booked number stays, with "Operated by Korean Air" under it (§18.4; Batch 199, Dec 14 2026: Ken's
+  declaration named Korean Air's number and this card said only DL 7807).
 - **One letter for two** (Ken: "a single pre-arrival document covers Larisa and me"): kept once; "Put it in <partner>'s
   Wander too" shows it, its pages and its numbers in the partner's list ("Also in <partner>'s Wander."). A paper kept
   for a border stays the keeper's alone until they say so.
@@ -3867,6 +3873,14 @@ Wander can't see a real flight, only its timetable, and says so. Before take-off
 Tue, Oct 13, 12:00 PM California time — that's Wed 4:00 AM Japan time". In the air: "Should be in the air now — due to
 … land at 3:00 PM". After: "Was due to land at 3:00 PM — that's the schedule; a delay wouldn't show here", for 12 hours,
 then "landed". Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time) — that's the schedule."
+
+**A flight sold under one airline's number and flown by another** (Batch 199, Dec 14 2026). The plan's line says so in
+words: "DL 7807, operated by Korean Air as KE 447", or "operated by Korean Air" when no paper gives the second number.
+The title keeps the booked number. Home's flight line adds "Operated by Korean Air as KE 447" above "Lands at …", so
+the counter to walk to and the number on the airport's boards are both there; the day page's connection sentence says
+"Your next flight, DL 7807 (Korean Air KE 447) to …"; the officer's card leads with the flown number (§9.6.1). One
+reader finds it (lib/guideDisplay.ts operatedBy), in the plan's words and in her sheet's "(operated by Korean Air)".
+A second number enters the plan only from a paper that prints it.
 
 ### 18.5 Clocks
 
