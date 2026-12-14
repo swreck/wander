@@ -3801,7 +3801,12 @@ Each person can keep travel documents in their Profile. Passport, visa and insur
 PIN, and no one else ever sees them; the group sees only that you have one. The words above the list are three short
 lines, and a kind with nothing kept shows only its name and "+ Add" (Batch 196; Ken, Dec 13 2026: "It starts clean, but
 it seems to get quite messy and wordy in my version… make sure that what is visible is clear and convenient (ie,
-obvious UI and few keystrokes) when needed"). A picture of the passport's main page and a visa from a picture are kept
+obvious UI and few keystrokes) when needed"). Each kept document is one short row (Batch 198, Dec 14 2026;
+lib/docFields.ts `docLine`): its name, the one fact a desk or counter asks for (a ticket's reference number, a
+passport's, visa's or frequent-flyer number, a policy number, an "Other" entry's value) with **Copy**, and **More**. A
+long value shows two lines until More. Behind More: each other fact once (a day as "December 14, 2026", what Scout kept
+under its own name in plain words, notes last), who can see it, **Edit** and **Remove** (which asks first). Tickets
+are listed in the order they're flown; one with no day is last. A picture of the passport's main page and a visa from a picture are kept
 here too (§9.6.1). Other documents can be shared with the
 trip or kept to yourself (the "who can see this" switch). Scout never reveals passport, visa or insurance details; it
 says they're locked and that the vault in Profile opens with Face ID or PIN. On a trip built from a plan (Dec 13 2026),

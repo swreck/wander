@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-14 — Batch 198: each kept document, one short row
+
+- Profile, Your Documents: a kept document shows its name, the one fact a desk or counter asks for, **Copy**, and
+  **More**. The fact is a ticket's reference number, a passport's, visa's or frequent-flyer number, a policy number, or
+  an "Other" entry's value (two lines until More). It printed every field in a column, with Edit and Remove beside it;
+  a ticket Scout kept ran to ten fields and two paragraphs. Ken (Dec 13 2026): "I want you to always focus on the use
+  case of when one needs documents and make sure that what is visible is clear and convenient (ie, obvious UI and few
+  keystrokes) when needed".
+- Behind More: each other fact once, a day in words, notes last, who can see it, Edit, and Remove (it asks first).
+- Tickets are in the order they're flown.
+- No backend change, no Scout change (Scout answers from the same kept fields as before).
+- SPEC: 17.4.
+
 ## 2026-12-13 — Batch 197: adding a paper for immigration, first on the list
 
 - Papers for immigration in a country (Home's line, then the list): **Add a photo or PDF** and **Paste a picture** sit

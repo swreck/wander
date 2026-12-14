@@ -9,7 +9,8 @@ import type { TravelerProfile, TravelerDocument, Trip } from "../lib/types";
 
 // ── Constants ──────────────────────────────────────────────────
 
-import { DOC_TYPES, FIELD_LABELS, DATE_FIELDS } from "../lib/docFields";
+import { DOC_TYPES, FIELD_LABELS, DATE_FIELDS, docLine } from "../lib/docFields";
+import CopyButton from "../components/CopyButton";
 
 const INTEREST_TAGS = [
   { key: "food", label: "Food", emoji: "\u{1F35C}" },
@@ -255,7 +256,9 @@ export default function ProfilePage() {
   const docs = profile?.documents || [];
   const docsByType = DOC_TYPES.map((t) => ({
     ...t,
-    docs: docs.filter((d) => d.type === t.value),
+    // (tickets in the order they're flown; one with no day goes last)
+    docs: docs.filter((d) => d.type === t.value).sort((a, b) => t.value !== "ticket" ? 0
+      : String(a.data?.date || "9999").localeCompare(String(b.data?.date || "9999"))),
   }));
 
   const SENSITIVE_TYPES = ["passport", "visa", "insurance"];
@@ -450,58 +453,16 @@ export default function ProfilePage() {
                           sensitive={["passport", "visa", "insurance"].includes(section.value)}
                         />
                       ) : (
-                        <div>
-                          <div className="flex items-start justify-between">
-                            <div className="space-y-0.5">
-                              {Object.entries(doc.data || {}).filter(([, v]) => v).map(([k, v]) => (
-                                <div key={k} className="text-sm">
-                                  <span className="text-[#6b5d4a]">{FIELD_LABELS[k] || k}: </span>
-                                  <span className="text-[#3a3128]">{v}</span>
-                                </div>
-                              ))}
-                              {doc.label && (
-                                <div className="text-xs text-[#6b5d4a]">{doc.label}</div>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0 ml-2">
-                              {doc.isPrivate && (
-                                <span className="text-xs text-[#6b5d4a]" title="Only you can see this">{"\u{1F512}"}</span>
-                              )}
-                              {confirmingDeleteId === doc.id ? (
-                                <>
-                                  <span className="text-xs text-[#6b5d4a]">Remove this from your trip?</span>
-                                  <button
-                                    onClick={() => handleDelete(doc.id)}
-                                    className="text-xs text-red-500 font-medium hover:text-red-700 transition-colors min-h-[44px] min-w-[44px] px-1"
-                                  >
-                                    Remove
-                                  </button>
-                                  <button
-                                    onClick={() => setConfirmingDeleteId(null)}
-                                    className="text-xs text-[#6b5d4a] hover:text-[#514636] transition-colors min-h-[44px] min-w-[44px] px-1"
-                                  >
-                                    Keep
-                                  </button>
-                                </>
-                              ) : (
-                                <>
-                                  <button
-                                    onClick={() => startEdit(doc)}
-                                    className="text-xs text-[#6b5d4a] hover:text-[#514636] transition-colors min-h-[44px] min-w-[44px] px-1"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    onClick={() => setConfirmingDeleteId(doc.id)}
-                                    className="text-xs text-red-400 hover:text-red-600 transition-colors min-h-[44px] min-w-[44px] px-1"
-                                  >
-                                    Remove
-                                  </button>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                        <DocRow
+                          doc={doc}
+                          sensitive={["passport", "visa", "insurance"].includes(section.value)}
+                          kindLabel={section.label}
+                          confirming={confirmingDeleteId === doc.id}
+                          onEdit={() => startEdit(doc)}
+                          onAskRemove={() => setConfirmingDeleteId(doc.id)}
+                          onRemove={() => handleDelete(doc.id)}
+                          onKeep={() => setConfirmingDeleteId(null)}
+                        />
                       )}
                     </div>
                   );
@@ -568,6 +529,65 @@ export default function ProfilePage() {
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+// ── One kept document: what it is, the fact a desk asks for, Copy; the rest behind More ──
+// (Ken, Dec 13 2026: "what is visible is clear and convenient (ie, obvious UI and few keystrokes) when needed".
+// lib/docFields.ts, docLine)
+
+function DocRow({ doc, sensitive, kindLabel, confirming, onEdit, onAskRemove, onRemove, onKeep }: {
+  doc: TravelerDocument; sensitive: boolean; kindLabel: string; confirming: boolean;
+  onEdit: () => void; onAskRemove: () => void; onRemove: () => void; onKeep: () => void;
+}) {
+  const [more, setMore] = useState(false);
+  const { title, fact, rest } = docLine(doc);
+  const quiet = "min-h-[44px] text-sm text-[#6b5d4a] underline underline-offset-2";
+  const who = sensitive
+    ? (doc.isPrivate ? "Only you know you have this." : "Your group sees only that you have one.")
+    : (doc.isPrivate ? "Only you can see this." : "Your travel group can see this.");
+  return (
+    <div data-doc-row={doc.type}>
+      {/* (under "Passport", a row titled "Passport" says nothing: its number leads) */}
+      {title !== kindLabel && <p className="text-[15px] font-medium text-[#3a3128] [overflow-wrap:anywhere]" data-doc-title>{title}</p>}
+      {fact && (
+        <div className="flex items-center gap-3 mt-0.5">
+          <div className="min-w-0 flex-1">
+            {fact.label && <p className="text-xs text-[#6b5d4a]">{fact.label}</p>}
+            <p className={`text-[15px] text-[#3a3128] select-text [overflow-wrap:anywhere] ${more ? "whitespace-pre-wrap" : "line-clamp-2"}`} data-doc-fact>{fact.value}</p>
+          </div>
+          <CopyButton text={fact.value} what={(fact.label || title).toLowerCase()} />
+        </div>
+      )}
+      <button onClick={() => setMore((m) => !m)} aria-expanded={more} className={quiet}>{more ? "Less" : "More"}</button>
+      {more && (
+        <div data-doc-more>
+          {rest.length > 0 && (
+            <dl className="space-y-1.5 mb-1">
+              {rest.map((f) => (
+                <div key={f.key}>
+                  <dt className="text-xs text-[#6b5d4a]">{f.label}</dt>
+                  <dd className="text-sm text-[#3a3128] select-text whitespace-pre-wrap [overflow-wrap:anywhere]">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="text-xs text-[#6b5d4a]">{who}</p>
+          {confirming ? (
+            <div className="flex flex-wrap items-center gap-x-4">
+              <span className="text-sm text-[#3a3128]">Remove this from your trip?</span>
+              <button onClick={onRemove} className="min-h-[44px] px-1 text-sm font-medium text-[#8a3a1a]">Remove</button>
+              <button onClick={onKeep} className="min-h-[44px] px-1 text-sm text-[#514636]">Keep</button>
+            </div>
+          ) : (
+            <div className="flex gap-x-5">
+              <button onClick={onEdit} className={quiet}>Edit</button>
+              <button onClick={onAskRemove} className={quiet}>Remove</button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
