@@ -104,7 +104,7 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
     prisma.tripPaper.findMany({ where: { ...(await visibleWhere(tripId, travelerId)), ...(date ? { dayDate: date } : {}), ...(border ? { NOT: { border: null } } : {}) },
       // (the border's in the order they were kept: the order they're shown at the desk)
       orderBy: border ? [{ createdAt: "asc" }] : [{ dayDate: "desc" }, { createdAt: "desc" }],
-      select: { id: true, title: true, summary: true, dayDate: true, authorName: true, travelerId: true, mimeType: true, createdAt: true, share: true, editedAt: true, border: true, thumb: false, desk: border } }),
+      select: { id: true, title: true, summary: true, dayDate: true, authorName: true, travelerId: true, mimeType: true, createdAt: true, share: true, editedAt: true, border: true, thumb: false, desk: true } }),
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { name: true } } } }),
   ]);
   const withThumb = new Set((await prisma.tripPaper.findMany({ where: { id: { in: papers.map((p) => p.id) }, NOT: { thumb: null } }, select: { id: true } })).map((p) => p.id));
@@ -123,6 +123,10 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
       // (its numbers and words, read for the desk: to whoever may see the paper itself — its keeper, and their partner
       // once the keeper says so, as when one letter covers them both)
       ...(border && (p as any).desk ? { desk: (p as any).desk } : {}),
+      // (whose a paper for a border is, as printed on it, on every list: two e-visas kept the same day read alike in
+      // Documents; Dec 14 2026. The names only; its numbers and words go with the border's list alone)
+      ...(p.border && Array.isArray((p as any).desk?.people) && (p as any).desk.people.length
+        ? { people: ((p as any).desk.people as unknown[]).filter((n): n is string => typeof n === "string" && !!n.trim()).slice(0, 8) } : {}),
       url: linkFor(p.id), smallUrl: withThumb.has(p.id) ? linkFor(p.id, true) : null })),
   });
 });

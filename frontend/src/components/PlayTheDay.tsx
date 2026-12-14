@@ -527,7 +527,9 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
                     </>
                   ) : nextMoment ? (
                     <>
-                      <span className="text-[12px] text-[#6b5d4a]"><span className="font-semibold text-[#2a231c]">{slide.kind === "cover" ? "Start" : "Next"}</span>{nextMoment.at ? ` · ${nextMoment.at}` : nextMoment.time ? ` · ${startOf(nextMoment.time)}` : ""}</span>
+                      {/* (a moment whose words another of the day's shares says whose it is: "Next · For [a person]" over a
+                          second "Check in · Marunouchi Hotel"; Dec 14 2026) */}
+                      <span className="text-[12px] text-[#6b5d4a]"><span className="font-semibold text-[#2a231c]">{slide.kind === "cover" ? "Start" : "Next"}</span>{nextMoment.at ? ` · ${nextMoment.at}` : nextMoment.time ? ` · ${startOf(nextMoment.time)}` : ""}{nextMoment.forWhom ? ` · ${nextMoment.forWhom.replace(/^Yours · .*$/, "Yours")}` : ""}</span>
                       <span className="text-[16px] font-medium truncate">{nextMoment.title}</span>
                     </>
                   ) : <span className="text-[16px] font-semibold">End of the day</span>}

@@ -36,7 +36,7 @@ export default function MaybesLine({ tripId }: { tripId: string }) {
   const who = firstOf(latest.by);
   const words = latest.words.length > 70 ? `${latest.words.slice(0, 68).trimEnd()}…` : latest.words;
   return (
-    <button onClick={() => navigate(`/ideas?city=${latest.cityId}`)}
+    <button onClick={() => navigate(`/ideas?city=${latest.cityId}#maybe-${latest.kind === "maybe" ? latest.id : latest.about || ""}`)}
       className="w-full text-left mb-3 min-h-[44px] px-3 py-2 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636]">
       {latest.kind === "maybe" ? <>{who} has a maybe{latest.city ? ` for ${latest.city}` : ""}: “{words}”</> : <>{who} said something about “{words}”</>}
       {more > 0 && <span className="text-[#6b5d4a]"> · and {more} more</span>} ›

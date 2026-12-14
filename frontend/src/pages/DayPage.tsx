@@ -1184,6 +1184,15 @@ function dateSpan(a: string, b: string) {
   return a.slice(0, 7) === b.slice(0, 7) ? `${f(a, { month: "short", day: "numeric" })}–${f(b, { day: "numeric" })}` : `${f(a, { month: "short", day: "numeric" })}–${f(b, { month: "short", day: "numeric" })}`;
 }
 
+/** A stay's dates and its count of nights, "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; null when a date is missing */
+function stayNights(s: { checkInDate?: string | Date | null; checkOutDate?: string | Date | null }): string | null {
+  if (!s.checkInDate || !s.checkOutDate) return null;
+  const a = ymd(s.checkInDate as string), b = ymd(s.checkOutDate as string);
+  const n = Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+  if (!(n >= 1)) return null;
+  return `${shortDate(a)} to ${shortDate(b)} · ${n} ${n === 1 ? "night" : "nights"}`;
+}
+
 /** Short enough to sit beside the "Today" badge on a phone: "Wed, Oct 28" */
 function shortDate(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -2114,9 +2123,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       : landing && firstTimed > 0 ? shown.slice(0, firstTimed).filter((i) => i.kind !== "checkout") : [];
     // (a plan trip's day is already in order: nothing is reshuffled, Nov 30 2026)
     const lines = !v.plan && lead.length ? shown.filter((i) => !lead.includes(i)).flatMap((i) => (i === landing ? [i, ...lead] : [i])) : shown;
+    // (two lines of the day with the same words, each for other people — Jan 7: two check-ins at one hotel, two stays —
+    // say whose each is: the moment read "Check in · Marunouchi Hotel" and so did Next; Dec 14 2026)
+    const titleOf = (i: GuideItem) => itemTitle(i, stays, date);
+    const twice = new Set(lines.map(titleOf).filter((t, k, all) => all.indexOf(t) !== k));
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
+      const whose = twice.has(titleOf(i)) && i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`) : null;
       // (a line the plan names a place for is asked by those words, the same words as its line: every row naming that place,
       // on any day, is then one kept place with one check; Dec 2 2026. A check-in or check-out row is `first`: it shows the
       // place's photo 0, other rows of the place the next ones; the flag is not sent to the server nor kept)
@@ -2124,7 +2138,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         const q = i.photoPlace || i.title.replace(/^(Check (in|out)) · /, "").trim();
         places[id] = { query: q, line: i.photoPlace || i.title, ...(i.kind === "checkin" || i.kind === "checkout" ? { first: true } : {}) };
       }
-      return { ...base, id, title: itemTitle(i, stays, date), time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
+      return { ...base, id, title: titleOf(i), forWhom: whose, time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
         note: detail[0] && detail[0].length <= 140 ? detail[0] : null, full: detail.join("\n") || null, info: [] };
     });
     return { moments, places, stops: [] as string[], notes: [] as string[] };
@@ -3422,6 +3436,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             <p className="text-[15px] text-[#3a3128]">{s.name}{s.tentative && <TentativeTag />}</p>
                             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
                               {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
+                              {/* (how long they're here, with its dates: "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; Dec 14 2026) */}
+                              {stayNights(s) && <span data-stay-dates>{stayNights(s)}</span>}
                               {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
                               {s.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(s.confirmationNumber)}</span>}
                             </div>

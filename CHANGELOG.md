@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-14 — Batch 201: five small things a traveler would trip on
+
+Found on the walks of Batches 184 to 200 and kept on the list until now. Built and walked on 2.0; not deployed.
+
+- Play the day: two moments with one name say whose each is. Jan 7 played "Check in · Marunouchi Hotel" twice. Now
+  "Yours · Ken & Larisa" and "For <name>" under the name, and in the Next button's small line.
+- Search and Home's maybes line: a maybe that is tapped opens Maybes on that maybe, in the middle of the screen with a
+  gold line round it for two and a half seconds; "Earlier" unfolds when it sits there.
+- A flight's take-off on a second clock: only on a phone that is on the day's clock. A phone still in California no
+  longer reads a Seoul take-off in Vietnam time.
+- A paper for immigration says whose it is under its name in every list (the traveler printed on it, or "It covers 2
+  travelers: … and …."). The lists carry the names only; numbers and printed words stay with the border's own screen.
+- The night card gives each hotel's stay: "Tue, Dec 15 to Fri, Dec 18 · 3 nights".
+- Backend: routes/papers.ts sends `people` for a border paper on every list. No schema change. Scout needs no new tool:
+  nothing here is a new thing a person can do.
+- Tests: border-papers (names on every list, the reading on the border's alone), plan-s3-fix-phone (the take-off line on
+  three phone clocks; "Takes off" or "Take-off was due", so the checks hold after the flights leave).
+- SPEC: 2.5, 3.7, 9.6, and the clocks and night-card lines of the December sections.
+
 ## 2026-12-14 — Batch 200: a walk-through for keeping travel papers
 
 Ken (Dec 14 2026): "What do you think of a button on [a traveler]'s page saying: "If you want a BACKUP copy of your travel

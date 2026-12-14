@@ -7,7 +7,9 @@ import { api } from "./api";
 import { savedGuideData } from "./guideData";
 import { ownCityIds } from "./cityFor";
 
-export interface MaybeItem { kind: "maybe" | "note"; id: string; cityId: string; city?: string; words: string; by: string; at: string }
+export interface MaybeItem { kind: "maybe" | "note"; id: string; cityId: string; city?: string; words: string; by: string; at: string;
+  /** a note: the maybe it was said about (Home's line opens the list at it) */
+  about?: string }
 export interface MaybeNews { items: MaybeItem[]; latest: MaybeItem | null }
 interface Recent {
   maybes: { id: string; cityId: string; city: string; words: string; by: string; at: string }[];
@@ -31,7 +33,7 @@ export async function loadMaybeNews(tripId: string, me: string): Promise<MaybeNe
     ...recent.maybes.filter((m) => !same(m.by, me) && fresh(m.cityId, m.at))
       .map((m) => ({ kind: "maybe" as const, id: m.id, cityId: m.cityId, city: m.city, words: m.words, by: m.by, at: m.at })),
     ...recent.notes.filter((n) => !same(n.by, me) && fresh(n.cityId, n.at))
-      .map((n) => ({ kind: "note" as const, id: n.id, cityId: n.cityId, words: n.about, by: n.by, at: n.at })),
+      .map((n) => ({ kind: "note" as const, id: n.id, cityId: n.cityId, words: n.about, by: n.by, at: n.at, about: n.experienceId })),
   ].sort((a, b) => b.at.localeCompare(a.at))
     // (news of a city that isn't this person's own is no news to them: its list has no tab on their Maybes; Batch 157)
     .filter((i) => !own || own.has(i.cityId));

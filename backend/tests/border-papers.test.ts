@@ -239,6 +239,20 @@ describe("a paper kept for a border", () => {
     // (the whole list still has all three)
     expect((await request(app).get(`/api/papers/trip/${tripId}`).set(as("BPKeeper"))).body.papers.length).toBe(3);
   });
+  it("every list says whose a border paper is, as printed on it; its reading goes with the border's list alone (Batch 201)", async () => {
+    await prisma.tripPaper.update({ where: { id: second }, data: { desk: { kind: "visa", fields: [{ label: "Visa number", value: "X1" }], text: "E-VISA SAMPLE PERSON X1", people: ["SAMPLE PERSON", 7, " "] } } });
+    const whole = (await request(app).get(`/api/papers/trip/${tripId}`).set(as("BPKeeper"))).body.papers;
+    const one = whole.find((p: any) => p.id === second);
+    expect(one.people).toEqual(["SAMPLE PERSON"]);
+    expect(one.desk).toBeUndefined();
+    expect(JSON.stringify(whole)).not.toContain("X1");
+    expect(whole.find((p: any) => p.id === first).people).toBeUndefined();
+    const atDesk = (await request(app).get(`/api/papers/trip/${tripId}?border=1`).set(as("BPKeeper"))).body.papers.find((p: any) => p.id === second);
+    expect(atDesk.people).toEqual(["SAMPLE PERSON"]);
+    expect(atDesk.desk.fields[0].value).toBe("X1");
+    // (nobody else gets the names either: the paper is Just me)
+    expect(JSON.stringify((await request(app).get(`/api/papers/trip/${tripId}`).set(as("BPOther"))).body)).not.toContain("SAMPLE PERSON");
+  });
   it("Scout reads what it is, never its words", async () => {
     await prisma.tripPaper.update({ where: { id: plain }, data: { text: "Wi-Fi: GUEST / pass1234" } });
     const lines = await paperLines(tripId, ids.BPKeeper);
