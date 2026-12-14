@@ -3069,14 +3069,20 @@ including showing the QR code in case they scan that at immigration".
   country. December: Hanoi Noi Bai Tue Dec 15, Cambodia Wed Dec 30, Tokyo Haneda Sat Jan 2. lib/borders.ts.
 - **When**: from three days before, a line in Home's card ("Papers for immigration in Vietnam · You land at Hanoi Noi Bai
   (HAN) on Tue, Dec 15. Keep here what you'll show at immigration, like a visa or an arrival QR code, and it opens with no
-  signal." and **Keep a paper for Vietnam**); before the trip, in the "trip starts" card. From two hours before the landing
+  signal." and **Add a photo or PDF**, Batch 197; it read "Keep a paper for Vietnam"); before the trip, in the "trip starts" card. From two hours before the landing
   to three hours after (no time known: noon that day to 3 AM the next, on that country's clock), the papers lead Home's
   card in a dark-edged box, each with **Show it** and, when Wander found a code on it, **QR code**. The landing day's page
   shows the same until three hours after.
 - **The list** (tap the line, or "Add or change them"): full screen, each paper with Show it, QR code and "Take off
-  the list" (the keeper's; it stays in Notes), one more to keep, "Only you see these. This phone keeps its own copy, so
+  the list" (the keeper's; it stays in Notes), "Only you see these. This phone keeps its own copy, so
   they open with no signal." A photo where Wander found no code says so under it: "No QR code found on this photo. If
   the paper has one, a screenshot of it from the website shows it sharper." (Batch 193)
+- **Adding a paper** (Batch 197): the first thing on the list, under the landing line and above every row: a dark
+  **Add a photo or PDF** ("Add another photo or PDF" once the list holds one) and **Paste a picture**. What it says
+  after ("Saved …", or why not) shows there, under the buttons. It was the last thing on the list, beige, under the
+  rows: with six papers nobody saw it. With no signal: "No signal now: a paper can be added once there's signal."
+- **Whose visa** (Batch 197): a visa's row says the name printed on it, under its title, so two visas on one list
+  (a keeper's and a partner's) are told apart.
 - **Nothing covers them**: while the papers lead Home, the day's WanderMint waits (Batch 193).
 - **QR code**: the paper's own code, found on it (lib/qrFind.ts: the three corner squares; it never reads the code) and
   cut out with its light margin, shown alone on white, the screen kept awake, "If the scanner can't read it, turn the

@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-13 — Batch 197: adding a paper for immigration, first on the list
+
+- Papers for immigration in a country (Home's line, then the list): **Add a photo or PDF** and **Paste a picture** sit
+  first, under "You land at …" and above every row, dark. With papers already there it reads "Add another photo or
+  PDF". It read "Keep a paper for Vietnam", beige, under the last row. Ken, with four papers on his list and a
+  two-page letter to add: "There is no place to take a full picture of the pre-arrival document yet." What it says
+  after a save shows under the buttons.
+- A visa's row says the name printed on the visa, under its title (the list, and Profile's Visa).
+- No Scout change: Scout already keeps a paper for a border from a photo or PDF sent to it.
+- SPEC: 9.6.1 (When; The list; Adding a paper; Whose visa).
+
 ## 2026-12-13 — Batch 196: papers for immigration, ready for the desk
 
 - Papers for immigration, each row: **Full page** (every page of a PDF, up to 12, kept on the phone), **QR code**

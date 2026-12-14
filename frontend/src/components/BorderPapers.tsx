@@ -357,6 +357,8 @@ function PaperLine({ c, thumb, onShow, onDesk, onFit, big, missing, canTakeOff, 
         {!c.mine && <p className="text-xs text-[#6b5d4a]">Kept by {c.authorName}</p>}
         {where && kind !== "passport" && c.border && <p className="text-xs text-[#6b5d4a]">For immigration in {c.border}</p>}
         {big && people.length > 1 && <p className="text-sm text-[#514636]">It covers {people.length} travelers: {namesInWords(people)}.</p>}
+        {/* (two visas on one list carry the same title: each says whose it is, as the visa prints the name) */}
+        {big && kind === "visa" && people.length === 1 && <p className="text-sm text-[#514636]" data-paper-holder>{people[0]}</p>}
         <div className="flex flex-wrap gap-x-5">
           <button onClick={() => onShow(c, "paper")} className={link}>Full page</button>
           {c.qr && <button onClick={() => onShow(c, "qr")} className={link}>QR code</button>}
@@ -414,8 +416,12 @@ function useFitKept(tripId: string) {
   return { fit, editor };
 }
 
-/** "Keep a paper for Vietnam": a photo, a screenshot or a PDF, kept for that border, Just me */
-function KeepForBorder({ tripId, country, onKept, quiet }: { tripId: string; country: string; onKept?: (id: string) => void; quiet?: boolean }) {
+/** "Add a photo or PDF": a photo, a screenshot or a PDF, kept for that border, Just me.
+ *  (Ken, Dec 13 2026, with four papers on his Vietnam list and the letter's two pages still to add: "There is no place to
+ *  take a full picture of the pre-arrival document yet" · "they should've been able to be placed by me within wander". The
+ *  button read "Keep a paper for Vietnam", beige, under the last row, off the bottom of his screen. Now it names the act,
+ *  dark, at the top of the list.) */
+function KeepForBorder({ tripId, country, onKept, more }: { tripId: string; country: string; onKept?: (id: string) => void; more?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ kind: "reading" | "kept" | "error"; text: string } | null>(null);
   // (a photo is fitted first: turned, cropped to its corners, or used as it is — Ken, Dec 13 2026: "When I add a document
@@ -444,8 +450,8 @@ function KeepForBorder({ tripId, country, onKept, quiet }: { tripId: string; cou
     <div className="mt-2">
       <div className="flex flex-wrap gap-2">
         <button onClick={() => input.current?.click()} disabled={status?.kind === "reading"}
-          className={`min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60 ${quiet ? "bg-[#f0ebe3] text-[#514636]" : "bg-[#3a3128] text-white font-medium"}`}>
-          {status?.kind === "reading" ? "Reading it…" : `Keep a paper for ${country}`}
+          className="min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60 bg-[#3a3128] text-white font-medium" data-add-paper>
+          {status?.kind === "reading" ? "Reading it…" : more ? "Add another photo or PDF" : "Add a photo or PDF"}
         </button>
         {status?.kind !== "reading" && <button onClick={() => void paste()} className="min-h-[44px] px-4 rounded-xl text-[15px] bg-[#f0ebe3] text-[#514636]">Paste a picture</button>}
       </div>
@@ -477,6 +483,10 @@ function BorderSheet({ tripId, border, copies, thumbs, offline, vault, partner, 
       </div>
       <div className="flex-1 overflow-y-auto px-4 pb-8" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 32px)" }}>
         <p className="text-sm text-[#514636] mt-3">{arrivalWords(border)}</p>
+        {/* (adding sits first, above the rows: under six rows nobody found it) */}
+        {offline
+          ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>
+          : <KeepForBorder tripId={tripId} country={border.country} more={copies.length > 0} />}
         {(copies.length > 0 || vault.length > 0) && (
           <ul className="mt-2 divide-y divide-[#e0d8cc]">
             {copies.map((c) => <PaperLine key={c.id} c={c} thumb={thumbs[c.id]} onShow={(x, w) => void show(x, w)} onDesk={openDesk} onFit={(x) => void fit(x)} big missing={missing === c.id} canTakeOff={!offline} partner={partner} offline={offline} />)}
@@ -489,9 +499,6 @@ function BorderSheet({ tripId, border, copies, thumbs, offline, vault, partner, 
             ? `This phone keeps its own copy of ${copies.length === 1 ? "the paper you kept, so it opens" : "the papers you kept, so they open"} with no signal.`
             : "This phone keeps its own copy, so they open with no signal."}
         </p>
-        {offline
-          ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>
-          : <KeepForBorder tripId={tripId} country={border.country} quiet={copies.length > 0} />}
         <OfficerCard answers={answers} />
       </div>
       {desk && <DeskView c={desk} onFull={() => void show(desk, "paper")} onClose={closeDesk} />}
