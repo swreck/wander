@@ -160,18 +160,94 @@ export async function readPaper(file: PaperFile, days: { date: string; town: str
   }
 }
 
+/**
+ * A paper for the border, read for the desk and the forms (Ken, Dec 13 2026: "Please actually think about the use case
+ * about the arrival at a desk in front of a person who's going to ask certain questions… make sure that all of the
+ * information is available at a tap"; and "The Visa… should be that I take a picture and it parses the all required
+ * information"). Unlike readPaper, it keeps the numbers: they are the point. Kept on the paper (`desk`), sent only to its
+ * keeper, never to Scout.
+ */
+export type Desk = { kind: "visa" | "arrival" | "passport" | "other"; fields: { label: string; value: string }[]; text: string; country?: string | null; pages?: number; people?: string[] };
+/** (the countries this person is entering, when the phone says them: the reading then names one of those, spelled the same) */
+const deskSchema = (countries: string[]) => ({
+  type: "object",
+  additionalProperties: false,
+  required: ["kind", "country", "pages", "people", "fields", "text"],
+  properties: {
+    country: countries.length
+      ? { type: "string", enum: [...countries, ""], description: "The country whose border this paper is for, when it is one of these. Empty when it is for none of them or doesn't say." }
+      : { type: "string", description: "The country whose border this paper is for, by its common English name (\"Vietnam\", \"Cambodia\"). Empty when it doesn't say." },
+    pages: { type: "integer", description: "How many pages it has: 1 for a photo." },
+    // (Ken, Dec 13 2026: "I forgot that a single pre-arrival document covers Larisa and me")
+    people: { type: "array", items: { type: "string" }, description: "The full name of each traveller this paper is for, as printed, one each. Empty when it names nobody." },
+    kind: { type: "string", enum: ["visa", "arrival", "passport", "other"], description: "visa: a visa, e-visa or entry approval. arrival: an arrival card, a pre-arrival or customs declaration, or its QR confirmation. passport: the page of a passport with its holder's photo. other: anything else." },
+    fields: {
+      type: "array",
+      description: "Each fact on it that an immigration officer checks or an arrival form asks for, exactly as printed, in this order where present: full name; passport number; nationality; date of birth; visa or e-visa number (or registration, application or declaration code); visa type and number of entries; valid from; valid until; port of entry; purpose; address in the country; flight. On a passport's photo page: surname; given names; passport number; nationality; date of birth; place of birth; sex; date of issue; date of expiration; authority (or place of issue). Dates as printed. Nothing that isn't printed on it.",
+      items: { type: "object", additionalProperties: false, required: ["label", "value"], properties: {
+        label: { type: "string", description: "Plain English a traveller would say: \"Passport number\", \"E-visa number\", \"Valid until\", \"Entries\"" },
+        value: { type: "string", description: "Exactly as printed, character for character" },
+      } },
+    },
+    text: { type: "string", description: "Every word printed on it, every page, in reading order, a line per printed line, as printed. With an English line beside any line in another language that has no English on the paper." },
+  },
+});
+const DESK_SYSTEM = `You read a paper a traveller will show at a country's immigration desk: a visa, an e-visa, an arrival or customs declaration, the confirmation of one, or the photo page of their passport. They will copy its numbers into forms and read its words to an officer, so every character must be exactly as printed: a wrong letter in a passport or visa number is worse than none. When a character can't be made out for certain, leave that fact out rather than guess.`;
+
+/** (`quick`: while the phone waits on a keep, which gives up at 90 s — one try, 40 s; a miss is read again just after) */
+export async function readForDesk(file: { mediaType: string; data: string }, o: { quick?: boolean; countries?: string[] } = {}): Promise<Desk | null> {
+  if (process.env.VITEST && !process.env.WANDER_TEST_READ) return null;   // (the suite never pays for a read)
+  client ??= new Anthropic();
+  const block = file.mediaType === "application/pdf"
+    ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: file.data } }
+    : { type: "image", source: { type: "base64", media_type: file.mediaType, data: file.data } };
+  try {
+    const response = await client.messages.create({
+      model: "claude-opus-5",
+      max_tokens: 8000,
+      output_config: { effort: "low", format: { type: "json_schema", schema: deskSchema(o.countries || []) } },
+      system: DESK_SYSTEM,
+      messages: [{ role: "user", content: [block, { type: "text", text: "Read this paper for the desk." }] }],
+    } as any, o.quick ? { timeout: 40_000, maxRetries: 0 } : { timeout: 60_000, maxRetries: 1 });
+    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") return null;
+    const out = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text;
+    const r = out ? JSON.parse(out) : null;
+    if (!r) return null;
+    const fields = (Array.isArray(r.fields) ? r.fields : [])
+      .map((f: any) => ({ label: String(f?.label || "").trim().slice(0, 60), value: String(f?.value || "").trim().slice(0, 200) }))
+      .filter((f: { label: string; value: string }) => f.label && f.value).slice(0, 24);
+    const pages = Number.isInteger(r.pages) && r.pages > 0 && r.pages < 100 ? r.pages : 1;
+    const people = (Array.isArray(r.people) ? r.people : []).map((n: any) => String(n || "").trim().slice(0, 80)).filter(Boolean).slice(0, 12);
+    return { kind: r.kind === "visa" || r.kind === "arrival" || r.kind === "passport" ? r.kind : "other", fields, text: String(r.text || "").trim().slice(0, 8000), country: borderName(r.country), pages, people };
+  } catch (e: any) {
+    console.warn(`[papers] couldn't read a paper for the desk: ${e?.status ?? e?.message ?? "unknown"}`);
+    return null;
+  }
+}
+
+/** Read a kept paper for the desk and keep what was read on it (a paper for the border only; nothing when it can't) */
+export async function keepDesk(id: string): Promise<Desk | null> {
+  const p = await prisma.tripPaper.findUnique({ where: { id }, select: { border: true, hidden: true, mimeType: true, bytes: true } });
+  if (!p || p.hidden || !p.border) return null;
+  const desk = await readForDesk({ mediaType: p.mimeType, data: Buffer.from(p.bytes).toString("base64") });
+  if (desk) await prisma.tripPaper.update({ where: { id }, data: { desk } });
+  return desk;
+}
+
 /** The most of a paper's printed words kept (a long welcome sheet with its room descriptions fits) */
 export const TEXT_MAX = 4000;
 
 /** Keep one paper */
-export async function keepPaper(o: { tripId: string; travelerId: string; authorName: string; file: PaperFile; title: string; dayDate: string | null; summary: string; text?: string | null; border?: string | null }) {
+export async function keepPaper(o: { tripId: string; travelerId: string; authorName: string; file: PaperFile; title: string; dayDate: string | null; summary: string; text?: string | null; border?: string | null; own?: boolean }) {
   const thumb = o.file.thumb ? Buffer.from(o.file.thumb.split(",")[1], "base64") : null;
   return prisma.tripPaper.create({
     // (a paper for the border is the keeper's alone, and its printed words aren't kept for Scout: Ken's yes, Dec 12 2026,
     // to "each person's own visa and entry papers, Just me")
     data: { tripId: o.tripId, travelerId: o.travelerId, authorName: o.authorName, dayDate: o.dayDate, title: o.title, summary: o.summary,
-      ...(o.text && !o.border ? { text: o.text.slice(0, TEXT_MAX) } : {}),
-      ...(o.border ? { border: o.border, share: "me" } : {}),
+      // (`own`: kept as a visa from Profile before its country is known — the keeper's alone the same way)
+      ...(o.text && !o.border && !o.own ? { text: o.text.slice(0, TEXT_MAX) } : {}),
+      ...(o.border ? { border: o.border } : {}),
+      ...(o.border || o.own ? { share: "me" } : {}),
       fileName: o.file.name || null, mimeType: o.file.mediaType, bytes: Buffer.from(o.file.data, "base64"), ...(thumb ? { thumb } : {}) },
     select: { id: true, title: true, dayDate: true, summary: true, border: true },
   });

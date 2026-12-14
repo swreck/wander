@@ -802,6 +802,10 @@ model TripPaper {
   // "can we somehow link to the immigration documents in a way that can actually be used at immigration?"); the phone
   // keeps a copy of these so they open with no signal. Null for every other paper.
   border     String?
+  // a paper for the border, read for the desk (Ken, Dec 13 2026: "there's no button that shows me the full text of the
+  // pre-arrival document… the visa numbers isolated for copy and paste"): { kind, fields: [{ label, value }], text }.
+  // The keeper's alone: only the border list sends it, and only to them; Scout never reads it.
+  desk       Json?
   createdAt  DateTime @default(now()) @map("created_at")
 
   trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)

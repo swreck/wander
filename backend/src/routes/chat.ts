@@ -4586,14 +4586,17 @@ export async function executeTool(
     }
     // A paper on (or off) Home's papers for a country's immigration — plan trips only (services/planTrip PAPER_FOR_BORDER)
     case "paper_for_border": {
-      const p = await prisma.tripPaper.findUnique({ where: { id: String(input.paperId || "") }, select: { id: true, tripId: true, travelerId: true, title: true, hidden: true } });
+      const p = await prisma.tripPaper.findUnique({ where: { id: String(input.paperId || "") }, select: { id: true, tripId: true, travelerId: true, title: true, hidden: true, border: true } });
       if (!p || p.hidden || p.tripId !== String(input.tripId || "")) return { result: { error: "No such paper in THEIR PAPERS." } };
       if (p.travelerId !== user.travelerId) return { result: { error: "Only the person who kept it can do that: say so." } };
-      const { borderName } = await import("../services/papers.js");
+      const { borderName, keepDesk } = await import("../services/papers.js");
       const want = typeof input.border === "string" && input.border.trim() ? borderName(input.border) : null;
       if (typeof input.border === "string" && input.border.trim() && !want) return { result: { error: "Give the country's name in English." } };
-      // (its printed words go when it becomes one: they carry a passport's details; Just me)
-      await prisma.tripPaper.update({ where: { id: p.id }, data: want ? { border: want, text: null, share: "me" } : { border: null } });
+      // (its printed words go when it becomes one: they carry a passport's details; Just me. As routes/papers.ts
+      // POST /:id/border does it, Batch 196: one already for a border keeps who sees it, its numbers and words are read
+      // for the desk, and they go when it comes off)
+      await prisma.tripPaper.update({ where: { id: p.id }, data: want ? { border: want, text: null, ...(p.border ? {} : { share: "me" }) } : { border: null, desk: (await import("@prisma/client")).Prisma.DbNull } });
+      if (want && !p.border) void keepDesk(p.id).catch(() => {});
       return want
         ? { result: { forImmigrationIn: want, seenBy: "only them", say: "One line: it's on Home's papers for immigration in that country, in the days before they land and at the landing, and it opens with no signal." }, actionDescription: `For immigration in ${want}: ${p.title}` }
         : { result: { takenOff: true, say: "One line: it's off the papers for immigration; it stays with their papers in Notes." }, actionDescription: `Not for immigration: ${p.title}` };
@@ -6299,6 +6302,8 @@ RULES:
                 const k = await P.keepPaper({ tripId, travelerId: req.user.travelerId, authorName: req.user.displayName || "", file, dayDate: date,
                   title: files.length > 1 ? `${title} (${i + 1} of ${files.length})` : title, summary: String(input.summary || "").trim().slice(0, 600),
                   text: typeof input.text === "string" ? input.text.trim() : null, border });
+                // (for a border: its numbers and words, read for the desk just after — Batch 196)
+                if (border) void P.keepDesk(k.id).catch(() => {});
                 if (share) { const r = await P.setPaperShare(k.id, req.user.travelerId, "group"); if ("told" in r) told = r.told; }
               }
               const town = days.find((d) => d.date === date)?.town;

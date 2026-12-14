@@ -11,8 +11,8 @@
  * the landing until three hours after it, the papers at the top ("landing"). With no time known, the landing is from
  * noon that day to 3 AM the next, on that country's clock.
  */
-import type { GuideItem } from "./guideData";
-import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity } from "./guideDisplay";
+import type { GuideItem, Stay } from "./guideData";
+import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone } from "./guideDisplay";
 
 export interface Border {
   /** "Vietnam" */
@@ -25,6 +25,11 @@ export interface Border {
   zone: string;
   /** the landing's date on that clock, YYYY-MM-DD */
   date: string;
+  /** the flight they land on ("DL 7807", null when its line has no number) and where it comes from */
+  flight?: { number: string | null; from: string } | null;
+  /** when they leave the country again, by the plan: the day; the flight and where it goes when Wander holds it, or the
+   *  next country when it holds no flight. Absent when the plan doesn't say. */
+  leaves?: { date: string; flight?: string | null; to?: string | null; country?: string | null } | null;
 }
 
 const ZONE_COUNTRY: Record<string, string> = {
@@ -41,7 +46,7 @@ const H = 3600_000;
 const dateOn = (zone: string, at: Date) => at.toLocaleDateString("en-CA", { timeZone: zone });
 const noTerminal = (s: string) => s.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim().toLowerCase();
 
-type TripLike = { items: GuideItem[]; days: { date: string; cityId?: string | null }[]; trip: { cities?: { id: string; country?: string | null }[] } };
+type TripLike = { stays?: Stay[]; items: GuideItem[]; days: { date: string; cityId?: string | null }[]; trip: { cities?: { id: string; country?: string | null }[] } };
 
 /** The borders this person crosses, in order */
 export function bordersFor(data: TripLike, me: string | null | undefined, tripZone: string): Border[] {
@@ -59,6 +64,21 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
     .filter((x): x is NonNullable<typeof x> => !!x)
     .sort((a, b) => a.l.at.getTime() - b.l.at.getTime());
   const out: Border[] = [];
+  // (which flight made each border, and the flights that land back home: for the day they leave a country)
+  const madeBy = new Map<Border, (typeof mine)[number]>();
+  const homeward: (typeof mine)[number][] = [];
+  /** The first leg of the journey a flight ends: back through each change of planes (PG908 to Bangkok, before JL034) */
+  const firstLeg = (x: (typeof mine)[number]) => {
+    let cur = x;
+    for (let k = 0; k < 5; k++) {
+      const from = cur.route ? noTerminal(cur.route.from) : null;
+      const before = from ? mine.find((y) => y !== cur && y.route && noTerminal(y.route.to) === from && cur.leaves > y.l.at && cur.leaves.getTime() - y.l.at.getTime() <= 12 * H) : undefined;
+      if (!before) break;
+      cur = before;
+    }
+    return cur;
+  };
+  const numberOf = (f: GuideItem) => { const parts = f.title.split(" · "); return parts.length > 1 ? parts[0].trim() : null; };
   let was = HOME;
   for (const x of mine) {
     const country = x.l.zone.startsWith("America/") || x.l.zone.startsWith("Pacific/") ? HOME : ZONE_COUNTRY[x.l.zone];
@@ -67,8 +87,12 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
     const to = x.route ? noTerminal(x.route.to) : null;
     const onward = to && mine.some((y) => y !== x && y.route && noTerminal(y.route.from) === to && y.leaves > x.l.at && y.leaves.getTime() - x.l.at.getTime() <= 12 * H);
     if (onward) continue;
+    if (country === HOME) homeward.push(x);
     if (country !== HOME && !same(country, was)) {
-      out.push({ country, airport: x.route ? x.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null, lands: x.l.at, zone: x.l.zone, date: dateOn(x.l.zone, x.l.at) });
+      const b: Border = { country, airport: x.route ? x.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null, lands: x.l.at, zone: x.l.zone, date: dateOn(x.l.zone, x.l.at),
+        flight: x.route ? { number: numberOf(x.f), from: x.route.from.replace(/,\s*Terminal\s*\w+\s*$/i, "") } : null };
+      out.push(b);
+      madeBy.set(b, x);
     }
     was = country;
   }
@@ -83,7 +107,58 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
     if (near(d.country, d.date)) return;
     out.push({ country: d.country, airport: null, lands: null, zone: COUNTRY_ZONE[d.country.toLowerCase()] || tripZone, date: d.date });
   });
-  return out.sort((a, b) => a.date.localeCompare(b.date) || (a.lands?.getTime() ?? 0) - (b.lands?.getTime() ?? 0));
+  out.sort((a, b) => a.date.localeCompare(b.date) || (a.lands?.getTime() ?? 0) - (b.lands?.getTime() ?? 0));
+  // The day they leave each country: the first leg of the journey to the next one, or home; with no flight for the next
+  // one, its first day. Only a leg that leaves from this country counts (its own clock says so); otherwise left unsaid.
+  out.forEach((b, i) => {
+    const next = out[i + 1];
+    const onFlight = (x: (typeof mine)[number] | undefined) => {
+      if (!x) return null;
+      const first = firstLeg(x);
+      const date = ymd(first.f.date);
+      if (!same(ZONE_COUNTRY[first.f.timeZone || ""], b.country) || date < b.date) return null;
+      return { date, flight: numberOf(first.f), to: first.route ? first.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null };
+    };
+    if (next) {
+      const x = madeBy.get(next);
+      b.leaves = x ? onFlight(x) : next.date >= b.date ? { date: next.date, country: next.country } : null;
+    } else {
+      b.leaves = onFlight(homeward.find((x) => x.leaves.getTime() > (b.lands?.getTime() ?? Date.parse(`${b.date}T00:00:00Z`))));
+    }
+  });
+  return out;
+}
+
+/**
+ * What an officer at the desk may ask, answered from the plan (Ken, Dec 13 2026: "Please actually think about the use
+ * case about the arrival at a desk in front of a person who's going to ask certain questions… make sure that all of the
+ * information is available at a tap"): where they stay first, the flight they came on, when they leave. Each line only
+ * when the plan says it.
+ */
+export interface DeskAnswer { ask: string; words: string; more?: string | null; copy?: string }
+export function deskAnswers(data: { stays?: Stay[]; items: GuideItem[] }, me: string | null | undefined, b: Border): DeskAnswer[] {
+  const out: DeskAnswer[] = [];
+  const stays = (data.stays || [])
+    .filter((s) => !s.tentative && !!s.checkInDate && isFor({ forWhom: s.forWhom }, me))
+    .map((s) => ({ s, from: ymd(s.checkInDate), to: s.checkOutDate ? ymd(s.checkOutDate) : null }))
+    .sort((x, y) => x.from.localeCompare(y.from));
+  const until = b.leaves?.date || null;
+  // (the night they land; or, landing late, the first check-in within two days, before they leave again)
+  const stay = stays.find((x) => x.from <= b.date && (!x.to || x.to > b.date))
+    || stays.find((x) => x.from > b.date && Date.parse(x.from) - Date.parse(b.date) <= 2 * 24 * H && (!until || x.from < until));
+  if (stay) {
+    const where = [stay.s.name, stay.s.address].filter(Boolean).join(", ");
+    const phone = stayPhone(stay.s, data.items);
+    out.push({ ask: "Where you're staying", words: where, more: phone ? `Phone ${phone}` : null, copy: where });
+  }
+  if (b.flight?.number) out.push({ ask: "The flight you came on", words: `${b.flight.number} from ${b.flight.from}`, copy: b.flight.number });
+  if (b.leaves && b.leaves.date >= b.date) {
+    const nights = Math.round((Date.parse(b.leaves.date) - Date.parse(b.date)) / (24 * H));
+    const day = new Date(`${b.leaves.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+    const how = b.leaves.flight && b.leaves.to ? `, on ${b.leaves.flight} to ${b.leaves.to}` : b.leaves.to ? `, to ${b.leaves.to}` : b.leaves.country ? `, for ${b.leaves.country}` : "";
+    out.push({ ask: "When you leave", words: `${day}${how}`, more: nights > 0 ? `${nights === 1 ? "One night" : `${nights} nights`} in ${b.country}` : null });
+  }
+  return out;
 }
 
 /** When a border's papers are at the top: from two hours before its landing to three hours after (no time known: noon

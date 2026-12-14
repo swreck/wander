@@ -10,12 +10,13 @@
  * A paper for the border (Ken, Dec 12 2026): POST /trip/:tripId with { border: "Vietnam" } keeps it as one, Just me;
  * Wander's reading also marks a visa or an arrival QR code kept any other way.
  */
+import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
-import { paperOwnersFor, paperFile, readPaper, keepPaper, tripDays, townName, visibleWhere, shareOf, setPaperShare, paperLink, maySee, borderName } from "../services/papers.js";
+import { paperOwnersFor, paperFile, readPaper, keepPaper, tripDays, townName, visibleWhere, shareOf, setPaperShare, paperLink, maySee, borderName, readForDesk, keepDesk } from "../services/papers.js";
 
 const router = Router();
 const SECRET = process.env.JWT_SECRET || "dev-secret";
@@ -57,7 +58,13 @@ router.post("/trip/:tripId", async (req: AuthRequest, res) => {
   const days = await tripDays(tripId);
   // (kept from Home's "Papers for immigration in …": for that country, whatever the reading says)
   const forBorder = borderName(req.body?.border);
-  const read = await readPaper(file, days);
+  // (a paper for the border is also read for the desk, at the same time: its numbers to copy and every word on it — Ken,
+  // Dec 13 2026; kept for the keeper only. One Wander's reading takes for one is read for the desk just after)
+  // (kept as a visa from Profile — Ken, Dec 13 2026: "I take a picture and it parses the all required information": read
+  // for the desk too, and the reading says which of this person's borders it is for)
+  const forDesk = !!forBorder || req.body?.desk === true;
+  const countries: string[] = (Array.isArray(req.body?.borders) ? req.body.borders : []).map(borderName).filter(Boolean).slice(0, 8);
+  const [read, desk] = await Promise.all([readPaper(file, days), forDesk ? readForDesk(file, { quick: true, countries }) : Promise.resolve(null)]);
   // (unread — Wander couldn't make it out — it's still kept, under today's trip day if there is one: the phone's today,
   // not the server's UTC day, which is still yesterday before 9 AM in Japan; verify21)
   const today = typeof req.body?.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.body.today) ? req.body.today : new Date().toISOString().slice(0, 10);
@@ -69,7 +76,9 @@ router.post("/trip/:tripId", async (req: AuthRequest, res) => {
     title: read?.title || (file.mediaType === "application/pdf" ? "A PDF" : "A photo"),
     dayDate: read?.date || todayOnTrip,
     summary: read?.summary || "Scout couldn't read this one, so it's kept as it is.", text: read?.text || null,
-    border: forBorder || read?.border || null });
+    border: forBorder || (forDesk ? desk?.country : null) || read?.border || null, own: forDesk });
+  if (desk) await prisma.tripPaper.update({ where: { id: paper.id }, data: { desk } });
+  else if (paper.border) void keepDesk(paper.id).catch(() => {});
   // (one like it already kept that day, by them or the one who shares theirs — two photos of the same bill; verify21: by
   // the first word of the title, "Yōyōkaku bill" ~ "Yōyōkaku ryokan bill, Karatsu")
   const first = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).find((w) => w.length >= 4) || "";
@@ -95,7 +104,7 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
     prisma.tripPaper.findMany({ where: { ...(await visibleWhere(tripId, travelerId)), ...(date ? { dayDate: date } : {}), ...(border ? { NOT: { border: null } } : {}) },
       // (the border's in the order they were kept: the order they're shown at the desk)
       orderBy: border ? [{ createdAt: "asc" }] : [{ dayDate: "desc" }, { createdAt: "desc" }],
-      select: { id: true, title: true, summary: true, dayDate: true, authorName: true, travelerId: true, mimeType: true, createdAt: true, share: true, editedAt: true, border: true, thumb: false } }),
+      select: { id: true, title: true, summary: true, dayDate: true, authorName: true, travelerId: true, mimeType: true, createdAt: true, share: true, editedAt: true, border: true, thumb: false, desk: border } }),
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { name: true } } } }),
   ]);
   const withThumb = new Set((await prisma.tripPaper.findMany({ where: { id: { in: papers.map((p) => p.id) }, NOT: { thumb: null } }, select: { id: true } })).map((p) => p.id));
@@ -111,6 +120,9 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
       ...(p.editedAt ? { edited: true } : {}),
       // (for a country's immigration; and which copy of its file this is, so a phone's saved copy is made again after an edit)
       border: p.border, version: (p.editedAt || p.createdAt).toISOString(),
+      // (its numbers and words, read for the desk: to whoever may see the paper itself — its keeper, and their partner
+      // once the keeper says so, as when one letter covers them both)
+      ...(border && (p as any).desk ? { desk: (p as any).desk } : {}),
       url: linkFor(p.id), smallUrl: withThumb.has(p.id) ? linkFor(p.id, true) : null })),
   });
 });
@@ -148,7 +160,11 @@ router.post("/:id/original", async (req: AuthRequest, res) => {
  *  paper for the border, whose words aren't kept) */
 async function rereadWords(id: string, tripId: string, file: { mediaType: string; data: string }) {
   if (process.env.VITEST && !process.env.WANDER_TEST_READ) return;   // (the suite never pays for a read)
-  if ((await prisma.tripPaper.findUnique({ where: { id }, select: { border: true } }))?.border) return;
+  // (a paper for the border: its numbers and words for the desk, read again from the photo as it is now)
+  if ((await prisma.tripPaper.findUnique({ where: { id }, select: { border: true } }))?.border) {
+    try { await keepDesk(id); } catch (e: any) { console.warn("[papers] desk re-read after edit:", e?.message || e); }
+    return;
+  }
   try {
     const r = await readPaper(file, await tripDays(tripId));
     if (r?.text) await prisma.tripPaper.update({ where: { id }, data: { text: r.text } });
@@ -159,12 +175,14 @@ async function rereadWords(id: string, tripId: string, file: { mediaType: string
 router.post("/:id/border", async (req: AuthRequest, res) => {
   const want = req.body?.border === null ? null : borderName(req.body?.border);
   if (want === null && req.body?.border !== null) { res.status(400).json({ error: "Which country is it for?" }); return; }
-  const p = await prisma.tripPaper.findUnique({ where: { id: String(req.params.id) }, select: { travelerId: true, hidden: true } });
+  const p = await prisma.tripPaper.findUnique({ where: { id: String(req.params.id) }, select: { travelerId: true, hidden: true, desk: true, border: true } });
   if (!p || p.hidden) { res.status(404).json({ error: "That paper isn't here any more." }); return; }
   if (p.travelerId !== req.user?.travelerId) { res.status(403).json({ error: "Only the person who kept a paper can change that." }); return; }
-  // (its printed words go when it becomes one: they carry a passport's details)
-  await prisma.tripPaper.update({ where: { id: String(req.params.id) }, data: want ? { border: want, text: null, share: "me" } : { border: null } });
+  // (its printed words go when it becomes one: they carry a passport's details. It becomes Just me then; one already
+  // for a border keeps who sees it, so "Read its numbers" never takes a letter out of a partner's Wander)
+  await prisma.tripPaper.update({ where: { id: String(req.params.id) }, data: want ? { border: want, text: null, ...(p.border ? {} : { share: "me" }) } : { border: null, desk: Prisma.DbNull } });
   res.json({ ok: true, border: want });
+  if (want && !p.desk) void keepDesk(String(req.params.id)).catch(() => {});
 });
 
 router.post("/:id/share", async (req: AuthRequest, res) => {

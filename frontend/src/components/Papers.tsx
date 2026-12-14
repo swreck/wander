@@ -13,6 +13,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import PictureViewer from "./PictureViewer";
 import PaperEdit, { type Edited } from "./PaperEdit";
+import { pastedFile } from "../lib/pastePicture";
 import { papersOf, keepPaperFile, removePaper, sharePaper, editPaper, paperOriginal, namesInWords, shortDay, type Paper, type PaperShare } from "../lib/papers";
 
 const CHANGED = "wander:papers-changed";
@@ -215,6 +216,12 @@ export function PapersKeep({ tripId }: { tripId: string }) {
     if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) { void keep(file); return; }
     setFitting({ file, url: URL.createObjectURL(file) });
   };
+  // (Ken, Dec 13 2026: "there needs to be a paste option for all documents": a screenshot copied, then pasted)
+  const paste = async () => {
+    setStatus(null);
+    const f = await pastedFile();
+    if (f instanceof File) chosen(f); else setStatus({ kind: "error", text: f.error });
+  };
   const keep = async (file: File, fitted?: Edited) => {
     endFitting();
     setStatus({ kind: "reading", text: "Reading it…" });
@@ -235,15 +242,17 @@ export function PapersKeep({ tripId }: { tripId: string }) {
           <button onClick={() => document.getElementById("papers-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
             className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{papers.length} paper{papers.length === 1 ? "" : "s"} ↓</button>
         )}
+        <button onClick={() => void paste()} disabled={status?.kind === "reading"} aria-label="Paste a copied picture as a paper"
+          className="ml-auto min-h-[44px] px-2 text-sm text-[#514636] underline underline-offset-2 disabled:opacity-50">Paste</button>
         <button onClick={() => input.current?.click()} disabled={status?.kind === "reading"}
-          className="ml-auto min-h-[44px] px-4 rounded-xl bg-[#f0ebe3] text-sm text-[#514636] disabled:opacity-50">
+          className="min-h-[44px] px-4 rounded-xl bg-[#f0ebe3] text-sm text-[#514636] disabled:opacity-50">
           {status?.kind === "reading" ? "Reading it…" : "Keep a paper"}
         </button>
         {/* (an iPhone offers Take Photo, Photo Library and Choose File from this) */}
         <input ref={input} type="file" accept="image/*,application/pdf" className="hidden" aria-hidden tabIndex={-1}
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) chosen(f); }} />
       </div>
-      <p className="text-[13px] text-[#6b5d4a] mt-1">Receipts, tickets and bills, kept here so you needn't carry them. Wander files each under its day.</p>
+      <p className="text-[13px] text-[#6b5d4a] mt-1">Receipts, tickets and bills, kept here so you needn't carry them. Wander files each under its day. Paste keeps a picture you've copied.</p>
       {status && status.kind !== "reading" && (
         <p role="status" className={`mt-2 text-sm ${status.kind === "error" ? "text-[#8a3a1a]" : "text-[#3f5a2a]"}`}>
           {status.text}

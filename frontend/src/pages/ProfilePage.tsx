@@ -4,12 +4,12 @@ import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import VaultGate from "../components/VaultGate";
-import { NearBorderPapers } from "../components/BorderPapers";
+import { NearBorderPapers, VisaPictures } from "../components/BorderPapers";
 import type { TravelerProfile, TravelerDocument, Trip } from "../lib/types";
 
 // ── Constants ──────────────────────────────────────────────────
 
-import { DOC_TYPES, FIELD_LABELS } from "../lib/docFields";
+import { DOC_TYPES, FIELD_LABELS, DATE_FIELDS } from "../lib/docFields";
 
 const INTEREST_TAGS = [
   { key: "food", label: "Food", emoji: "\u{1F35C}" },
@@ -53,7 +53,8 @@ export default function ProfilePage() {
   // Document state (preserved from original)
   const [profile, setProfile] = useState<TravelerProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tripId, setTripId] = useState<string | null>(null);
+  // (the trip this phone last opened: with no signal the page still knows whose papers to show)
+  const [tripId, setTripId] = useState<string | null>(() => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } });
   const [addingType, setAddingType] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
@@ -103,7 +104,11 @@ export default function ProfilePage() {
       }
       setLoading(false);
     }
-    load();
+    // (no signal, on the plane or at the desk — Ken, Dec 13 2026: the page opens at once with what the phone holds, the
+    // papers for immigration among it; with a weak signal it stops waiting after six seconds)
+    const giveUp = setTimeout(() => setLoading(false), typeof navigator !== "undefined" && navigator.onLine === false ? 0 : 6000);
+    void load().finally(() => clearTimeout(giveUp));
+    return () => clearTimeout(giveUp);
   }, [user?.travelerId]);
 
   // Auto-lock vault after 5 minutes
@@ -386,9 +391,10 @@ export default function ProfilePage() {
               <span className="text-xs text-[#6b5d4a]">Unlocked</span>
             )}
           </div>
+          {/* (Ken, Dec 13 2026: "It starts clean, but it seems to get quite messy and wordy in my version… what is visible
+              is clear and convenient (ie, obvious UI and few keystrokes) when needed": who sees what, in three short lines) */}
           <p className="text-xs text-[#6b5d4a] mb-4 leading-relaxed">
-            Passport, insurance, frequent flyer &mdash; anything useful during the trip.
-            Passport, visa and insurance details stay locked until you open them with your documents PIN or Face ID, and no one else ever sees them &mdash; your group sees only that you have one. Your travel group can see anything else here, unless you switch it to &ldquo;Only me&rdquo; when you add or edit it.
+            Passport, visa and insurance details open with your documents PIN or Face ID. Your group sees only that you have one. They see the rest, unless you choose &ldquo;Only me&rdquo;.
           </p>
           {/* (a border near: the papers kept for it, one tap away — Ken, Dec 13 2026, components/BorderPapers.tsx) */}
           {tripId && <NearBorderPapers tripId={tripId} className="mb-4" />}
@@ -400,13 +406,18 @@ export default function ProfilePage() {
                   <h3 className="text-sm font-medium text-[#3a3128]">
                     {section.icon} {section.label}
                   </h3>
-                  <button
-                    onClick={() => startAdd(section.value)}
-                    className="text-sm text-[#514636] hover:text-[#3a3128] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-end"
-                  >
-                    + Add
-                  </button>
+                  {/* (a visa is added as a picture, below; typing its details is the second way there) */}
+                  {!(section.value === "visa" && tripId) && (
+                    <button
+                      onClick={() => startAdd(section.value)}
+                      className="text-sm text-[#514636] hover:text-[#3a3128] transition-colors min-h-[44px] min-w-[44px] flex items-center justify-end"
+                    >
+                      + Add
+                    </button>
+                  )}
                 </div>
+                {section.value === "visa" && tripId && <VisaPictures tripId={tripId} onType={() => startAdd("visa")} />}
+                {section.value === "passport" && tripId && <VisaPictures tripId={tripId} kind="passport" />}
 
                 {/* Existing documents */}
                 {section.docs.map((doc) => {
@@ -513,9 +524,6 @@ export default function ProfilePage() {
                   </div>
                 )}
 
-                {section.docs.length === 0 && addingType !== section.value && (
-                  <p className="text-xs text-[#6b5d4a] mb-2">Nothing here yet</p>
-                )}
               </div>
             ))}
           </div>
@@ -587,7 +595,7 @@ function DocumentForm({
           <label htmlFor={`doc-field-${field}`} className="text-[13px] text-[#6b5d4a]">{FIELD_LABELS[field] || field}</label>
           <input
             id={`doc-field-${field}`}
-            type={field === "expiry" || field === "date" ? "date" : "text"}
+            type={DATE_FIELDS.includes(field) ? "date" : "text"}
             value={data[field] || ""}
             onChange={(e) => onChange({ ...data, [field]: e.target.value })}
             // 44pt tall, and 16px text so iPhone Safari doesn't zoom the page on tap (round 10)

@@ -16,6 +16,7 @@
     "@simplewebauthn/browser": "^13.3.0",
     "@types/qrcode": "^1.5.5",
     "@vis.gl/react-google-maps": "^1.7.1",
+    "pdfjs-dist": "4.10.38",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

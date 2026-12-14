@@ -1,9 +1,10 @@
+import CopyButton from "./CopyButton";
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
 import useBackToClose from "../hooks/useBackToClose";
 import VaultGate from "./VaultGate";
-import { DOC_TYPES, FIELD_LABELS } from "../lib/docFields";
+import { DOC_TYPES, FIELD_LABELS, DATE_FIELDS } from "../lib/docFields";
 
 /**
  * "Show my passport" under Scout's answer (Ken, Dec 13 2026: "Yes, on your suggestion about Face ID"). Scout only ever
@@ -25,7 +26,7 @@ export function vaultButtonWords(p: VaultPaperRef, all: VaultPaperRef[]): string
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 function shown(field: string, value: unknown): string {
   const s = String(value ?? "").trim();
-  if ((field === "expiry" || field === "date") && ISO_DAY.test(s)) {
+  if (DATE_FIELDS.includes(field) && ISO_DAY.test(s)) {
     const d = new Date(`${s}T12:00:00Z`);
     return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   }
@@ -60,10 +61,13 @@ function Details({ tripId, paper, token }: { tripId: string; paper: VaultPaperRe
       ) : (
         <dl className="space-y-3">
           {fields.map((f) => (
-            <div key={f}>
-              <dt className="text-xs text-[#6b5d4a]">{FIELD_LABELS[f] || f}</dt>
-              {/* (selectable: copied onto an arrival form) */}
-              <dd className="text-lg text-[#3a3128] select-text break-words" data-vault-field={f}>{shown(f, doc.data[f])}</dd>
+            <div key={f} className="flex items-end gap-3">
+              <div className="min-w-0 flex-1">
+                <dt className="text-xs text-[#6b5d4a]">{FIELD_LABELS[f] || f}</dt>
+                {/* (selectable, and with Copy: onto an arrival form) */}
+                <dd className="text-lg text-[#3a3128] select-text break-words" data-vault-field={f}>{shown(f, doc.data[f])}</dd>
+              </div>
+              <CopyButton text={String(shown(f, doc.data[f]))} what={(FIELD_LABELS[f] || f).toLowerCase()} />
             </div>
           ))}
         </dl>
