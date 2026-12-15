@@ -587,6 +587,9 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       {n === 0 && (offline
         ? <p className="text-[13px] text-[#6b5d4a] mt-1">No signal now: papers can be added once there's signal.</p>
         : <KeepForBorder tripId={tripId} country={border.country} />)}
+      {/* (with nothing kept the heading opens nothing, and where you're staying and the flight you came on were out of
+          reach at the desk; fresh look, Dec 15 2026) */}
+      {n === 0 && answers.length > 0 && <button onClick={() => setOpen("answers")} className="min-h-[44px] mt-1 text-[15px] text-[#3a3128] underline underline-offset-2" data-officer-open>If the officer asks ›</button>}
       {sheet}
     </section>
   );
@@ -825,7 +828,7 @@ function PapersGuide({ tripId, borders, onClose }: { tripId: string; borders: Bo
         {border && (
           <>
             <h2 className={h}>{border.country}</h2>
-            <p className={p}>{arrivalWords(border)} Add what you'll show at immigration there: a visa or e-visa, and an arrival form or QR code if you filled one in.</p>
+            <p className={p}>{arrivalWords(border)} If you have anything to show at immigration there, add it here: a visa or e-visa, an arrival form, a QR code.</p>
             <p className="text-sm text-[#6b5d4a] mt-1">From an email or a website, a screenshot or the PDF is sharper than a photo of a screen. Scout reads each paper's numbers so you can copy them at the desk.</p>
             {offline
               ? <p className="text-[13px] text-[#6b5d4a] mt-2">No signal now: a paper can be added once there's signal.</p>

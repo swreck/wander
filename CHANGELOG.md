@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-15 — Batch 203: six things a fresh look found
+
+One fresh agent walked Batches 195 to 202 as Ken, as a traveler on a first open, and as two people landing later,
+against 13 scenarios written first (trip-data, fresh-look-202-rubric).
+
+- A past day's night card: an address with a postal code was set as three columns, the code adrift in the middle
+  (Japan, Oct 14). It is one line of words again, the code unbroken.
+- The landing day: the hotel's address with Copy address was on the landing card and again on the night's card. While
+  the landing card holds it, the night's card leaves it out.
+- Play the day: a check-in that waits on a ride said "This afternoon" above "On arrival" after a train due in at
+  8:23 PM (Jan 7). It says "On arrival" alone.
+- Home, for 30 minutes past a flight's scheduled landing: "Should have landed", where it read "Should be in the air".
+- Papers for immigration with no paper kept: **If the officer asks ›** is in the box. The heading opened nothing, and
+  where you're staying and the flight you came on could only be reached from the profile.
+- The walk-through's step for a country: "If you have anything to show at immigration there, add it here: a visa or
+  e-visa, an arrival form, a QR code." It read as if a visa were expected.
+- No backend change. Nothing new for Scout: no new thing a person can do.
+- SPEC: 3.5, 3.7, 9.6.1, 18.4.
+
 ## 2026-12-15 — Batch 202: a hotel's address, one tap from a car app
 
 Ken (Dec 15 2026, landed in Hanoi): "Hotels need address on next and day screen's for fast copy and paste into a car

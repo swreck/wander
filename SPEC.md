@@ -1797,7 +1797,8 @@ in Apple Maps, stay Apple's.
 - **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
-  card, on the night's card of today and every day ahead, and in a check-in row once opened. A tap puts exactly those
+  card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
+  holds it: each fact once, Batch 203), and in a check-in row once opened. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
   words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
   the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",
@@ -2177,7 +2178,8 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
   cover ("sunset about 5:07 PM", never split across lines) and on the moment the sun goes down in. No sunset line once
   the sun is down. Ken (Oct 15): "the feature or info or view the user would want before they realize they want it".
 - **Today**, each moment says when it is: Now, "in 45 min", Under way (someone else's line), Earlier today. A moment
-  further off says This morning, This afternoon or This evening.
+  further off says This morning, This afternoon or This evening. A check-in that waits on a ride ("On arrival", "After
+  landing") says none of these: the hotel's "from 3:00 PM" is not when they get there (Batch 203).
 - **No sure photo**: the moment shows a drawing of its kind of stop (a bowl for a meal, a gate for a temple, a train, a
   bed for the hotel) on a warm colour, just above its words. On a Kyoto day her own map panel for that day fills the
   upper part, captioned "Larisa's map of the day" ("Your map of the day" to Larisa). On other days the upper part is a
@@ -3137,6 +3139,7 @@ including showing the QR code in case they scan that at immigration".
   sends them only with the border's list to whoever may see the paper; Scout's chat never reads them. A photo fitted
   later is read again. Everything else sits behind **More**: Read its numbers (again), Put it in <partner>'s Wander too
   / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
+  With no paper kept, the box on Home and the day's page still has **If the officer asks ›** (Batch 203).
   **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
   hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
   (lib/borders.ts deskAnswers; "From the plan in Wander."). A flight another airline flies leads with that airline's
@@ -4155,7 +4158,8 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   clock. Once the last flight has left, the card is about its landing ("You land at Hanoi's airport at 9:45 PM Vietnam
   time today.", then "Your flight was due to land … that's the schedule.") until three hours past it, and Home's way to
   the hotel is from that airport until four hours past it. "(… your time)" is left off a time on the phone's own clock.
-  Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing.
+  Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing, and for those 30 minutes it
+  reads "Should have landed" (Batch 203).
 - A flight's "Takes off" time on a second clock shows only when the flight's clock and the day's clock differ, and
   (Batch 201, Dec 14 2026) only on a phone that is on the day's clock. A phone on a third clock gets the flight's own
   clock alone: someone still in California read their Seoul take-off again in Vietnam time, a clock they were not on.

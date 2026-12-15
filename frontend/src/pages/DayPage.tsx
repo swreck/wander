@@ -1927,6 +1927,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const herNextMin = nextIsChoice && upcomingChoice?.time ? toMin(upcomingChoice.time) : upcoming?.time ? toMin(upcoming.time) : null;
   const trainFirst = !!riding || !!trainImminent || !!legBeforeTrain || herNextMin === null || (nextBookedDep !== null && nextBookedDep <= herNextMin);
   const myTonight = myNight(night, me);
+  // The stay whose address the landing card is showing on this screen (set while the card is drawn, further down): its
+  // night card then leaves the address out. Each fact once (Ken, Oct 8); fresh look, Dec 15 2026.
+  let addressOnLandingCard: string | null = null;
   // The check-in lines whose hotel number the night's card below already gives ("Call the hotel: …"): their rows don't
   // say it again (Batch 169: on the night of arrival the number was only inside the check-in line, unopened)
   const phoneOnCard = new Set(date !== last && date >= today
@@ -2139,7 +2142,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         const q = i.photoPlace || i.title.replace(/^(Check (in|out)) · /, "").trim();
         places[id] = { query: q, line: i.photoPlace || i.title, ...(i.kind === "checkin" || i.kind === "checkout" ? { first: true } : {}) };
       }
-      return { ...base, id, title: titleOf(i), forWhom: whose, time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
+      // (a check-in that waits on a ride has no clock time of its own: its "from 3:00 PM" is the hotel's earliest, and on
+      // Jan 7 Play said "This afternoon · On arrival" after a train due in at 8:23 PM; fresh look, Dec 15 2026)
+      const label = i.time ? timeLabel(i, dayItems) : null;
+      return { ...base, id, title: titleOf(i), forWhom: whose, time: label, start: label && /^(On arrival|After landing)$/.test(label) ? null : hm(i.time),
         note: detail[0] && detail[0].length <= 140 ? detail[0] : null, full: detail.join("\n") || null, info: [] };
     });
     return { moments, places, stops: [] as string[], notes: [] as string[] };
@@ -2636,6 +2642,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const finMin = onward && fin!.lands ? nowMinutesOn(date, fin!.lands.zone, fin!.lands.at) : null;
               const finClock = finMin !== null && finMin >= 0 && finMin < 24 * 60 ? clock(`${String(Math.floor(finMin / 60)).padStart(2, "0")}:${String(finMin % 60).padStart(2, "0")}`) : null;
               if (onward && !finClock && !helpHome) return null;
+              if (helpHome && myTonight.stays[0]?.stay.address) addressOnLandingCard = myTonight.stays[0].stay.id;
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {onward
@@ -3462,12 +3469,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             : top}
                           {date < today
                             ? <a href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">
-                                {s.address ? <><KeepPostal text={s.address} /> ↗</> : "Maps ↗"}
+                                {/* (one piece: the link is a flex row, and an address with a postal code is three parts, which it set
+                                    side by side as columns, "100-8558" adrift in the middle; fresh look, Dec 15 2026) */}
+                                {s.address ? <span><KeepPostal text={s.address} /> ↗</span> : "Maps ↗"}
                               </a>
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
                                 {/* (and a tap to copy it into a car app; Ken, Dec 15 2026) */}
-                                {s.address && <AddressCopy address={s.address} name={s.name} />}
+                                {s.address && addressOnLandingCard !== s.id && <AddressCopy address={s.address} name={s.name} />}
                                 {/* (the hotel's own number, a tap to call it, on every night there, the first included: the plan has
                                     it once, on the check-in line, which then doesn't repeat it; Dec 3 2026, Batch 169) */}
                                 {(() => { const phone = stayPhone(s, items);
