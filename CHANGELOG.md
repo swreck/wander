@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-15 — Batch 202: a hotel's address, one tap from a car app
+
+Ken (Dec 15 2026, landed in Hanoi): "Hotels need address on next and day screen's for fast copy and paste into a car
+app like grab. This is good example of you not thinking through the use case: e.g., fly, arrive, car to hotel. The "ask
+scout how to get there" is good. But incomplete for a typical use case."
+
+- The landing card now holds the hotel's address with **Copy address**, above "Ask Scout the ways to go ›". Before,
+  the address was a screen and a half down, in the night's card, as words to type again.
+- The night's card (today and every day ahead) and an opened check-in row carry the same address with **Copy address**.
+  A tap copies exactly the address; the button says "Copied", or "Press and hold it" on a phone that refuses.
+- A day already past has no landing card. Two days after landing it still read "You land at Seoul Incheon…" with the
+  way to the hotel. The landing stays in that day's list.
+- No backend change, no schema change. Scout already answers a hotel's address from the plan; nothing here is a new
+  thing a person can do that Scout can't.
+- Walk: trip-data session tool batch202-walk (17 checks; 10 fail on Batch 201's build, all pass on this one at 375,
+  393, 402 and 440).
+- SPEC: 3.5's landing card and the new "A hotel's address" line under it.
+
 ## 2026-12-14 — Batch 201: five small things a traveler would trip on
 
 Found on the walks of Batches 184 to 200 and kept on the list until now. Built and walked on 2.0; not deployed.

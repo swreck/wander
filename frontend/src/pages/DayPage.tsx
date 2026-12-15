@@ -1042,6 +1042,7 @@ import { DayPapers } from "../components/Papers";
 import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 import { cityRowFor } from "../lib/cityFor";
 
@@ -2580,6 +2581,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // (or, on a plan trip, a flight of mine that lands the day it leaves: Batch 169, lib/guideDisplay sameDayLanding)
               const land = myLanding || (v.plan ? sameDayLanding(items, me, date) : null);
               if (!land) return null;
+              // (a day already past: the card is what to do on landing, and two days on it still read "You land at Seoul
+              // Incheon…" with the way to the hotel; the landing stays in the day's list. Batch 202, Dec 15 2026)
+              if (date < today) return null;
               const landNow = nowFor(land);
               const airport = land.title.replace(/^Land at /i, "").split(" · ")[0];
               // Past its time, by the schedule only; and on a phone still on home time, that time on its clock too
@@ -2654,6 +2658,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             ? <>Getting from {helpShort} to {hotel} — {v.her} hotel notes say:
                                 {ways.map((w) => <span key={w.text} className="block mt-0.5 text-[#514636]">“{w.text}” <span className="text-[#6b5d4a]">({v.her} “{w.tab}” tab)</span></span>)}</>
                             : <>{v.HerGuide} doesn't say how to get from {helpShort} to {hotel}.</>}
+                          {/* (the hotel's address, a tap to copy it into a car app: Ken landed in Hanoi with it a screen
+                              and a half below, as words to type again; Dec 15 2026) */}
+                          {myTonight.stays[0]?.stay.address && <AddressCopy address={myTonight.stays[0].stay.address} name={hotel!} />}
                           <span className="flex flex-wrap gap-x-4 mt-1">
                             {navigator.onLine !== false
                               ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${helpShort} to ${hotel}?` } }))}
@@ -3459,7 +3466,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                               </a>
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
-                                {s.address && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]"><KeepPostal text={s.address} /></p>}
+                                {/* (and a tap to copy it into a car app; Ken, Dec 15 2026) */}
+                                {s.address && <AddressCopy address={s.address} name={s.name} />}
                                 {/* (the hotel's own number, a tap to call it, on every night there, the first included: the plan has
                                     it once, on the check-in line, which then doesn't repeat it; Dec 3 2026, Batch 169) */}
                                 {(() => { const phone = stayPhone(s, items);
@@ -3976,7 +3984,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           {/* (the way there, from where you are, for today and days ahead — user-julie2, Oct 16: tonight's dinner, reached
               from Home, offered only a search; Walk, Train or Taxi as on every line — Ken, Oct 27) */}
           {goTrio && <>
-            {i.place && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>}
+            {/* (a hotel's check-in: its address with a tap to copy it into a car app; Ken, Dec 15 2026) */}
+            {i.place && (i.kind === "checkin"
+              ? <AddressCopy address={i.place} name={i.title.replace(/^Check in · /, "")} />
+              : <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>)}
             <GetThere href={goHref} name={i.title} mapOnly={far} />
           </>}
           {/* (Send › for every booking — Café ENSOU, with no link of its own, had none; fresh re-check, Oct 27) */}

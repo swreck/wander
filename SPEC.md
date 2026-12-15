@@ -1791,8 +1791,16 @@ in Apple Maps, stay Apple's.
 - **The train card**: "Next train · in 2 hr 57 min", car, seats, reservation number, any check before boarding, and the
   seat from a ticket you kept (§5.5).
 - **The landing card**, for the person landing: the status by the schedule (§18.4), and how to get from the airport to
-  the hotel in her own words from whichever tab says it, with **Ask Scout the ways to go ›** and **Directions in
-  Maps ↗**. It leaves three hours after landing. The airport is named as an airport: its own name ("Hanoi Noi Bai",
+  the hotel in her own words from whichever tab says it, then the hotel's address with **Copy address** (below), with
+  **Ask Scout the ways to go ›** and **Directions in Maps ↗**. It leaves three hours after landing, and a day already
+  past has none (Batch 202: two days on it still read "You land at Seoul Incheon…").
+- **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
+  on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
+  address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
+  card, on the night's card of today and every day ahead, and in a check-in row once opened. A tap puts exactly those
+  words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
+  words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
+  the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",
   "Narita"), or the city with "airport" ("Ho Chi Minh City airport"; Batch 171: "Getting from Ho Chi Minh City to Hôtel
   des Arts Saigon" read as a trip across town). On a plan trip a flight that lands the day it leaves counts as a
   landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the
