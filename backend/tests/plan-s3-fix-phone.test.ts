@@ -118,16 +118,34 @@ describe("3. no 'Takes off' line that repeats the same clock time", () => {
   it("Asia/Bangkok flight on an Asia/Phnom_Penh day: no line (both seven hours from UTC)", () => {
     expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh", true)).toBeNull();
   });
-  it("Asia/Seoul flight on an Asia/Ho_Chi_Minh day: the line", () => {
-    expect(G.departureInTripZone(dep15, VN, true)).toBe("Takes off Tue, Dec 15, 4:45 PM Vietnam time");
+  // (the phone's own clock, for one check; "Takes off" becomes "Take-off was due" once the flight has left)
+  const onPhone = (zone: string, f: () => void) => {
+    const was = process.env.TZ;
+    process.env.TZ = zone;
+    try { f(); } finally { if (was === undefined) delete process.env.TZ; else process.env.TZ = was; }
+  };
+  it("Asia/Seoul flight on an Asia/Ho_Chi_Minh day: the line, on a phone on Vietnam's clock", () => {
+    onPhone(VN, () => {
+      // (a phone may name Vietnam's clock the old way, "Asia/Saigon": the hours are compared, never the name)
+      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toMatch(/^Asia\/(Ho_Chi_Minh|Saigon)$/);
+      expect(G.departureInTripZone(dep15, VN, true)).toMatch(/^(Takes off|Take-off was due) Tue, Dec 15, 4:45 PM Vietnam time$/);
+    });
+  });
+  it("…and no line on a phone on a third clock (still in California), nor on the flight's own (Batch 201)", () => {
+    onPhone("America/Los_Angeles", () => expect(G.departureInTripZone(dep15, VN, true)).toBeNull());
+    onPhone("Asia/Seoul", () => expect(G.departureInTripZone(dep15, VN, true)).toBeNull());
+    // (a phone on another name for Vietnam's hours, Bangkok: the line)
+    onPhone("Asia/Bangkok", () => expect(G.departureInTripZone(dep15, VN, true)).toMatch(/4:45 PM Vietnam time$/));
+    // (a sheet trip's words stay as they were, wherever the phone is)
+    onPhone("America/Los_Angeles", () => expect(G.departureInTripZone(dep15, VN, false)).toMatch(/4:45 PM Vietnam time$/));
   });
   it("a sheet trip keeps its words even when the two clocks agree (a Korea-clock flight on Japan's trip)", () => {
-    expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh", false)).toBe("Takes off Fri, Jan 1, 10:05 PM Cambodia time");
+    expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh", false)).toMatch(/^(Takes off|Take-off was due) Fri, Jan 1, 10:05 PM Cambodia time$/);
     const seoul = item({ kind: "flight", title: "XX 1 · Seoul (ICN) → Tokyo (NRT)", date: day("2027-10-13"), time: "12:00", timeZone: "Asia/Seoul" });
     expect(G.departureInTripZone(seoul, "Asia/Tokyo", false)).toBe("Takes off Wed, Oct 13, 12:00 PM Japan time");
   });
   it("the default follows the open trip", () => {
-    expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh")).toMatch(/^Takes off Fri, Jan 1/);
+    expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh")).toMatch(/^(Takes off|Take-off was due) Fri, Jan 1/);
     asPlanTrip();
     expect(G.departureInTripZone(jan1b, "Asia/Phnom_Penh")).toBeNull();
   });

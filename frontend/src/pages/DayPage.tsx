@@ -1042,6 +1042,7 @@ import { DayPapers } from "../components/Papers";
 import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 import { cityRowFor } from "../lib/cityFor";
 
@@ -1182,6 +1183,15 @@ function dateSpan(a: string, b: string) {
   const f = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
   if (a === b) return f(a, { month: "short", day: "numeric" });
   return a.slice(0, 7) === b.slice(0, 7) ? `${f(a, { month: "short", day: "numeric" })}–${f(b, { day: "numeric" })}` : `${f(a, { month: "short", day: "numeric" })}–${f(b, { month: "short", day: "numeric" })}`;
+}
+
+/** A stay's dates and its count of nights, "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; null when a date is missing */
+function stayNights(s: { checkInDate?: string | Date | null; checkOutDate?: string | Date | null }): string | null {
+  if (!s.checkInDate || !s.checkOutDate) return null;
+  const a = ymd(s.checkInDate as string), b = ymd(s.checkOutDate as string);
+  const n = Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+  if (!(n >= 1)) return null;
+  return `${shortDate(a)} to ${shortDate(b)} · ${n} ${n === 1 ? "night" : "nights"}`;
 }
 
 /** Short enough to sit beside the "Today" badge on a phone: "Wed, Oct 28" */
@@ -1917,6 +1927,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const herNextMin = nextIsChoice && upcomingChoice?.time ? toMin(upcomingChoice.time) : upcoming?.time ? toMin(upcoming.time) : null;
   const trainFirst = !!riding || !!trainImminent || !!legBeforeTrain || herNextMin === null || (nextBookedDep !== null && nextBookedDep <= herNextMin);
   const myTonight = myNight(night, me);
+  // The stay whose address the landing card is showing on this screen (set while the card is drawn, further down): its
+  // night card then leaves the address out. Each fact once (Ken, Oct 8); fresh look, Dec 15 2026.
+  let addressOnLandingCard: string | null = null;
   // The check-in lines whose hotel number the night's card below already gives ("Call the hotel: …"): their rows don't
   // say it again (Batch 169: on the night of arrival the number was only inside the check-in line, unopened)
   const phoneOnCard = new Set(date !== last && date >= today
@@ -2114,9 +2127,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       : landing && firstTimed > 0 ? shown.slice(0, firstTimed).filter((i) => i.kind !== "checkout") : [];
     // (a plan trip's day is already in order: nothing is reshuffled, Nov 30 2026)
     const lines = !v.plan && lead.length ? shown.filter((i) => !lead.includes(i)).flatMap((i) => (i === landing ? [i, ...lead] : [i])) : shown;
+    // (two lines of the day with the same words, each for other people — Jan 7: two check-ins at one hotel, two stays —
+    // say whose each is: the moment read "Check in · Marunouchi Hotel" and so did Next; Dec 14 2026)
+    const titleOf = (i: GuideItem) => itemTitle(i, stays, date);
+    const twice = new Set(lines.map(titleOf).filter((t, k, all) => all.indexOf(t) !== k));
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
+      const whose = twice.has(titleOf(i)) && i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`) : null;
       // (a line the plan names a place for is asked by those words, the same words as its line: every row naming that place,
       // on any day, is then one kept place with one check; Dec 2 2026. A check-in or check-out row is `first`: it shows the
       // place's photo 0, other rows of the place the next ones; the flag is not sent to the server nor kept)
@@ -2124,7 +2142,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         const q = i.photoPlace || i.title.replace(/^(Check (in|out)) · /, "").trim();
         places[id] = { query: q, line: i.photoPlace || i.title, ...(i.kind === "checkin" || i.kind === "checkout" ? { first: true } : {}) };
       }
-      return { ...base, id, title: itemTitle(i, stays, date), time: i.time ? timeLabel(i, dayItems) : null, start: hm(i.time),
+      // (a check-in that waits on a ride has no clock time of its own: its "from 3:00 PM" is the hotel's earliest, and on
+      // Jan 7 Play said "This afternoon · On arrival" after a train due in at 8:23 PM; fresh look, Dec 15 2026)
+      const label = i.time ? timeLabel(i, dayItems) : null;
+      return { ...base, id, title: titleOf(i), forWhom: whose, time: label, start: label && /^(On arrival|After landing)$/.test(label) ? null : hm(i.time),
         note: detail[0] && detail[0].length <= 140 ? detail[0] : null, full: detail.join("\n") || null, info: [] };
     });
     return { moments, places, stops: [] as string[], notes: [] as string[] };
@@ -2566,6 +2587,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // (or, on a plan trip, a flight of mine that lands the day it leaves: Batch 169, lib/guideDisplay sameDayLanding)
               const land = myLanding || (v.plan ? sameDayLanding(items, me, date) : null);
               if (!land) return null;
+              // (a day already past: the card is what to do on landing, and two days on it still read "You land at Seoul
+              // Incheon…" with the way to the hotel; the landing stays in the day's list. Batch 202, Dec 15 2026)
+              if (date < today) return null;
               const landNow = nowFor(land);
               const airport = land.title.replace(/^Land at /i, "").split(" · ")[0];
               // Past its time, by the schedule only; and on a phone still on home time, that time on its clock too
@@ -2618,6 +2642,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const finMin = onward && fin!.lands ? nowMinutesOn(date, fin!.lands.zone, fin!.lands.at) : null;
               const finClock = finMin !== null && finMin >= 0 && finMin < 24 * 60 ? clock(`${String(Math.floor(finMin / 60)).padStart(2, "0")}:${String(finMin % 60).padStart(2, "0")}`) : null;
               if (onward && !finClock && !helpHome) return null;
+              if (helpHome && myTonight.stays[0]?.stay.address) addressOnLandingCard = myTonight.stays[0].stay.id;
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {onward
@@ -2640,6 +2665,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             ? <>Getting from {helpShort} to {hotel} — {v.her} hotel notes say:
                                 {ways.map((w) => <span key={w.text} className="block mt-0.5 text-[#514636]">“{w.text}” <span className="text-[#6b5d4a]">({v.her} “{w.tab}” tab)</span></span>)}</>
                             : <>{v.HerGuide} doesn't say how to get from {helpShort} to {hotel}.</>}
+                          {/* (the hotel's address, a tap to copy it into a car app: Ken landed in Hanoi with it a screen
+                              and a half below, as words to type again; Dec 15 2026) */}
+                          {myTonight.stays[0]?.stay.address && <AddressCopy address={myTonight.stays[0].stay.address} name={hotel!} />}
                           <span className="flex flex-wrap gap-x-4 mt-1">
                             {navigator.onLine !== false
                               ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${helpShort} to ${hotel}?` } }))}
@@ -3422,6 +3450,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             <p className="text-[15px] text-[#3a3128]">{s.name}{s.tentative && <TentativeTag />}</p>
                             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
                               {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
+                              {/* (how long they're here, with its dates: "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; Dec 14 2026) */}
+                              {stayNights(s) && <span data-stay-dates>{stayNights(s)}</span>}
                               {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
                               {s.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(s.confirmationNumber)}</span>}
                             </div>
@@ -3439,11 +3469,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             : top}
                           {date < today
                             ? <a href={mapsLink(stayMapsQuery(s, cityOf(s.cityId), countryOf(s.cityId)))} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">
-                                {s.address ? <><KeepPostal text={s.address} /> ↗</> : "Maps ↗"}
+                                {/* (one piece: the link is a flex row, and an address with a postal code is three parts, which it set
+                                    side by side as columns, "100-8558" adrift in the middle; fresh look, Dec 15 2026) */}
+                                {s.address ? <span><KeepPostal text={s.address} /> ↗</span> : "Maps ↗"}
                               </a>
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
-                                {s.address && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]"><KeepPostal text={s.address} /></p>}
+                                {/* (and a tap to copy it into a car app; Ken, Dec 15 2026) */}
+                                {s.address && addressOnLandingCard !== s.id && <AddressCopy address={s.address} name={s.name} />}
                                 {/* (the hotel's own number, a tap to call it, on every night there, the first included: the plan has
                                     it once, on the check-in line, which then doesn't repeat it; Dec 3 2026, Batch 169) */}
                                 {(() => { const phone = stayPhone(s, items);
@@ -3960,7 +3993,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           {/* (the way there, from where you are, for today and days ahead — user-julie2, Oct 16: tonight's dinner, reached
               from Home, offered only a search; Walk, Train or Taxi as on every line — Ken, Oct 27) */}
           {goTrio && <>
-            {i.place && <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>}
+            {/* (a hotel's check-in: its address with a tap to copy it into a car app; Ken, Dec 15 2026) */}
+            {i.place && (i.kind === "checkin"
+              ? <AddressCopy address={i.place} name={i.title.replace(/^Check in · /, "")} />
+              : <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>)}
             <GetThere href={goHref} name={i.title} mapOnly={far} />
           </>}
           {/* (Send › for every booking — Café ENSOU, with no link of its own, had none; fresh re-check, Oct 27) */}

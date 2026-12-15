@@ -169,6 +169,9 @@ function PaperRow({ p, showDay = true, partner, onOpen }: { p: Paper; showDay?: 
       </button>
       <div className="min-w-0 flex-1">
         <button onClick={() => onOpen(p)} className="block text-left text-[15px] text-[#3a3128] font-medium [overflow-wrap:anywhere]">{p.title}</button>
+        {/* (whose it is, as printed on it and in the words Home's list uses: two e-visas kept the same day read alike;
+            Dec 14 2026) */}
+        {!!p.people?.length && <p data-paper-people className="text-sm text-[#514636] [overflow-wrap:anywhere]">{p.people.length === 1 ? p.people[0] : `It covers ${p.people.length} travelers: ${namesInWords(p.people)}.`}</p>}
         <p className="text-xs text-[#6b5d4a] mt-0.5">
           {showDay && p.dayDate
             ? <button onClick={() => navigate(`/day/${p.dayDate}`)} className="inline-block py-3 -my-3 underline underline-offset-2">{shortDay(p.dayDate)}{p.town ? ` · ${p.town}` : ""}</button>

@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { queuedBodies, phonePerson } from "../lib/offlineStore";
 import { useAuth } from "../contexts/AuthContext";
@@ -102,6 +102,10 @@ export default function IdeasPage() {
   const [seenRows, setSeenRows] = useState<SeenRow[]>([]);
   const [lastLook, setLastLook] = useState<Record<string, string | null>>({});
   const [showEarlier, setShowEarlier] = useState(false);
+  // The one a link names ("#maybe-…": a search hit, Home's line): brought into view and ringed for a moment
+  const location = useLocation();
+  const [ringed, setRinged] = useState<string | null>(null);
+  const ringedFor = useRef<string | null>(null);
   // Filters: the next two days, and one theme at a time (tap again to clear)
   const [soon, setSoon] = useState(false);
   const [theme, setTheme] = useState<string | null>(null);
@@ -387,6 +391,20 @@ export default function IdeasPage() {
   // (only once the ideas are here — before that the list is empty, and a filter Scout set would be lost)
   useEffect(() => { if (ideas && person !== "everyone" && !people.includes(person)) setPerson("everyone"); }, [ideas, people, person]);
 
+  // A maybe opened from search or from Home's line (Batch 184's fresh walk, Dec 12 2026: the city's list opened and the
+  // one tapped was first only by chance): once, when the list is here. One folded under "Earlier" is unfolded first.
+  const wanted = location.hash.startsWith("#maybe-") ? location.hash.slice(7) : "";
+  const wantedHere = !!wanted && [...shown, ...maybes].some((e) => e.id === wanted && !e.removedAt);
+  const wantedEarlier = maybesEarlier.some((e) => e.id === wanted);
+  useEffect(() => {
+    if (!wantedHere || !guide || ringedFor.current === wanted) return;
+    ringedFor.current = wanted;
+    if (wantedEarlier) setShowEarlier(true);
+    setRinged(wanted);
+    setTimeout(() => document.getElementById(`maybe-${wanted}`)?.scrollIntoView({ block: "center" }), 120);
+    setTimeout(() => setRinged(null), 2500);
+  }, [wanted, wantedHere, wantedEarlier, guide]);
+
   if (failed && !ideas) {
     return (
       <div className="min-h-[100dvh] bg-[#faf8f5] flex flex-col items-center justify-center p-6 text-center">
@@ -491,7 +509,7 @@ export default function IdeasPage() {
               <button onClick={() => putBack(exp)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Put it back</button>
             </li>
           ) : (
-            <IdeaCard key={exp.id} exp={exp} cityName={city?.name || ""} notes={notes[exp.id] || []} me={me}
+            <IdeaCard key={exp.id} exp={exp} ringed={ringed === exp.id} cityName={city?.name || ""} notes={notes[exp.id] || []} me={me}
               mayRemove={mayRemove(exp)}
               onRemoved={() => { setOff(exp.id, true); setJustOff(exp.id); maybesChanged(); }}
               travelerId={user?.travelerId || null} viaNames={viaNames} seenBy={exp.sheetRowRef ? [] : seenByFor(exp)} isNew={!exp.sheetRowRef && isNewFor(exp)} when={whenOf(exp)}
@@ -575,8 +593,10 @@ export default function IdeasPage() {
   );
 }
 
-function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, viaNames, seenBy, isNew, when, tripId, days, today, choices, planned, onInterests, onNote, onRemoveNote, onChoice, onOpenDay }: {
+function IdeaCard({ exp, ringed = false, cityName, notes, me, mayRemove, onRemoved, travelerId, viaNames, seenBy, isNew, when, tripId, days, today, choices, planned, onInterests, onNote, onRemoveNote, onChoice, onOpenDay }: {
   exp: Experience; cityName: string; notes: Note[]; me: string; travelerId: string | null; viaNames: string[]; seenBy: string[]; isNew: boolean;
+  /** the one a link named, for a moment (a search hit, Home's line) */
+  ringed?: boolean;
   /** whoever put it there (Larisa, for hers) or the trip's organizer — Remove takes it off the list for everyone */
   mayRemove: boolean; onRemoved: () => void;
   /** on today's or tomorrow's plan, put on that day, or a small maybe said today */
@@ -701,7 +721,7 @@ function IdeaCard({ exp, cityName, notes, me, mayRemove, onRemoved, travelerId, 
   // with every word and button still there)
   const shortPlace = !!exp.description && exp.description.length <= 24 && !/\n/.test(exp.description);
   return (
-    <li data-card className="bg-white rounded-xl border border-[#e0d8cc] px-3 pt-2.5 pb-0.5">
+    <li data-card id={`maybe-${exp.id}`} className={`bg-white rounded-xl border border-[#e0d8cc] px-3 pt-2.5 pb-0.5 transition-shadow ${ringed ? "ring-2 ring-[#c8a060] shadow-md" : ""}`}>
       {/* A maybe: who said it and when */}
       {isMaybe && (
         <p className="text-xs text-[#6b5d4a] mb-0.5">

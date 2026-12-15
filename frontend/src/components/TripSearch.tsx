@@ -93,7 +93,8 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
     onClose();
     if (h.kind === "day") navigate(`/day/${h.date}`);
     else if (h.kind === "line") navigate(`/day/${h.date}#item-${h.item.id}`);
-    else if (h.kind === "maybe") navigate(`/ideas?city=${encodeURIComponent(h.exp.cityId)}`);
+    // (the one tapped is brought into view and ringed, as a day's line is; Dec 14 2026)
+    else if (h.kind === "maybe") navigate(`/ideas?city=${encodeURIComponent(h.exp.cityId)}#maybe-${h.exp.id}`);
     else navigate(`/notes?q=${encodeURIComponent(q.trim())}`);
   }
   const askScout = () => {

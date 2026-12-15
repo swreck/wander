@@ -722,6 +722,9 @@ export function departureInTripZone(i: GuideItem, tripZone: string, plan: boolea
   // The same number of hours from UTC at take-off: the day's clock already says it (S3 fix 3: Bangkok on a Cambodia day)
   // (a plan trip only: a sheet trip's words stay as they were, a Korea-clock flight on Japan's trip included)
   if (plan && zoneOffsetMinutes(i.timeZone, departs) === zoneOffsetMinutes(tripZone, departs)) return null;
+  // (a plan trip, read on a phone whose clock is neither the flight's nor the day's: a third clock helps nobody. A
+  // person still in California read their Seoul take-off again "Vietnam time"; Dec 14 2026)
+  try { if (plan && zoneOffsetMinutes(Intl.DateTimeFormat().resolvedOptions().timeZone, departs) !== zoneOffsetMinutes(tripZone, departs)) return null; } catch { /* say it */ }
   // Its own words, with the date (round 9: "That's Wed 4:00 AM" under "Lands at … 3:00 PM" read as the landing);
   // after that time, by the schedule (round 11: still "Takes off" hours after)
   return `${Date.now() >= departs.getTime() ? "Take-off was due" : "Takes off"} ${departs.toLocaleString("en-US", { timeZone: tripZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${zoneWords(tripZone)}`;

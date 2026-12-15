@@ -1791,8 +1791,17 @@ in Apple Maps, stay Apple's.
 - **The train card**: "Next train · in 2 hr 57 min", car, seats, reservation number, any check before boarding, and the
   seat from a ticket you kept (§5.5).
 - **The landing card**, for the person landing: the status by the schedule (§18.4), and how to get from the airport to
-  the hotel in her own words from whichever tab says it, with **Ask Scout the ways to go ›** and **Directions in
-  Maps ↗**. It leaves three hours after landing. The airport is named as an airport: its own name ("Hanoi Noi Bai",
+  the hotel in her own words from whichever tab says it, then the hotel's address with **Copy address** (below), with
+  **Ask Scout the ways to go ›** and **Directions in Maps ↗**. It leaves three hours after landing, and a day already
+  past has none (Batch 202: two days on it still read "You land at Seoul Incheon…").
+- **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
+  on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
+  address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
+  card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
+  holds it: each fact once, Batch 203), and in a check-in row once opened. A tap puts exactly those
+  words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
+  words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
+  the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",
   "Narita"), or the city with "airport" ("Ho Chi Minh City airport"; Batch 171: "Getting from Ho Chi Minh City to Hôtel
   des Arts Saigon" read as a trip across town). On a plan trip a flight that lands the day it leaves counts as a
   landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the
@@ -1847,6 +1856,9 @@ continue".
   DECEMBER 19 · 8:45 PM"), the line, its place, "For Ken & Larisa" when it isn't everyone's, and "Open Sat, Dec 19 ›".
   A time on another clock than its day's says so ("9:10 AM Korea time"), as the day screen does. A deadline answers as
   "Deadline · <day> · <time>" with "Open the to-dos ›".
+- **A maybe that answers** (Batch 201, Dec 14 2026) opens Maybes on that maybe itself: it is brought to the middle of
+  the screen with a gold line round it for two and a half seconds, and "Earlier" unfolds when it sits there. Home's
+  line about a new maybe or a new note on one does the same (it used to open the town's list at its top).
 - **The rest.** Below, "Also on the trip": each hit with its day and time (or "Deadline", "Maybe" and its city, "Note"
   and its writer) and the words marked. A long detail or note shows only the stretch around the words.
 - **Where a tap goes.** A line: its day, scrolled to it and ringed (§3, "#item-"), shown even when it is someone else's.
@@ -2136,6 +2148,10 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
   - **On the day's page**, under "The day with Backroads", one line names their moments with their lengths ("Backroads'
     general itinerary for their Day 1: Shuttle to Kanuma (2 hours) · … Play the day shows each, in their words."), so
     the ride and the stops are there without opening Play; her check-out, meeting and dinner follow in the list.
+  - **Two moments with one name say whose each is** (December, Batch 201, Dec 14 2026: Jan 7 played "Check in ·
+    Marunouchi Hotel" twice, once for two travelers and once for a third, with nothing to tell them apart). Under the
+    name: "Yours · Ken & Larisa" on the reader's own, "For <name>" on another's. The Next button says the same in its
+    small line ("Next · On arrival · Yours", "Next · For <name>"). A name that comes once in the day says nothing more.
   - **Check-out on the morning they leave** (day list, card, Home, Play): "Meet Backroads, Courtyard by Marriott Tokyo
     Station is at 8:30 AM, so check out before then. The hotel's own check-out time is 12:00 PM." A flight is named by
     where it goes, never quoted by its code line: "The flight to Ho Chi Minh City is at 10:00 AM, so check out before
@@ -2162,7 +2178,8 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
   cover ("sunset about 5:07 PM", never split across lines) and on the moment the sun goes down in. No sunset line once
   the sun is down. Ken (Oct 15): "the feature or info or view the user would want before they realize they want it".
 - **Today**, each moment says when it is: Now, "in 45 min", Under way (someone else's line), Earlier today. A moment
-  further off says This morning, This afternoon or This evening.
+  further off says This morning, This afternoon or This evening. A check-in that waits on a ride ("On arrival", "After
+  landing") says none of these: the hotel's "from 3:00 PM" is not when they get there (Batch 203).
 - **No sure photo**: the moment shows a drawing of its kind of stop (a bowl for a meal, a gate for a temple, a train, a
   bed for the hotel) on a warm colour, just above its words. On a Kyoto day her own map panel for that day fills the
   upper part, captioned "Larisa's map of the day" ("Your map of the day" to Larisa). On other days the upper part is a
@@ -3017,6 +3034,10 @@ may others' trip stories use what you say about places (never anything personal)
 ### 9.6 Papers
 
 A receipt, a bill, a ticket or a booking can be kept in Wander instead of carried (Oct 12).
+- **Whose a paper for immigration is** (Batch 201, Dec 14 2026): in every list of papers (a day's Papers, Notes,
+  Documents) a paper kept for a border says, under its name, the traveler printed on it, or "It covers 2 travelers:
+  … and …." when it names more. Two e-visas kept the same day used to read alike. Only the names travel with those
+  lists; its numbers and its printed words still go to the border's own screen alone (§9.6.1).
 - **Keeping one**: "Keep a paper" in Notes (take a photo, choose one, or a PDF), or send it to Scout and say "keep this".
   Wander reads it and files it under the trip day it belongs to ("Saved “… bill” under Oct 9 · Karatsu"; a stay sits on its
   last night), with a one-line description and the total as printed, and the words printed on it (Oct 25). Never a card,
@@ -3118,6 +3139,7 @@ including showing the QR code in case they scan that at immigration".
   sends them only with the border's list to whoever may see the paper; Scout's chat never reads them. A photo fitted
   later is read again. Everything else sits behind **More**: Read its numbers (again), Put it in <partner>'s Wander too
   / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
+  With no paper kept, the box on Home and the day's page still has **If the officer asks ›** (Batch 203).
   **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
   hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
   (lib/borders.ts deskAnswers; "From the plan in Wander."). A flight another airline flies leads with that airline's
@@ -4136,8 +4158,12 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   clock. Once the last flight has left, the card is about its landing ("You land at Hanoi's airport at 9:45 PM Vietnam
   time today.", then "Your flight was due to land … that's the schedule.") until three hours past it, and Home's way to
   the hotel is from that airport until four hours past it. "(… your time)" is left off a time on the phone's own clock.
-  Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing.
-- A flight's "Takes off" time on a second clock shows only when the flight's clock and the day's clock differ.
+  Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing, and for those 30 minutes it
+  reads "Should have landed" (Batch 203).
+- A flight's "Takes off" time on a second clock shows only when the flight's clock and the day's clock differ, and
+  (Batch 201, Dec 14 2026) only on a phone that is on the day's clock. A phone on a third clock gets the flight's own
+  clock alone: someone still in California read their Seoul take-off again in Vietnam time, a clock they were not on.
+  Clocks are compared by their hours from UTC, never by name (a phone may call Vietnam's "Asia/Saigon").
 - A flight row for someone else on another clock always says whose clock: the same hours with the zone's words ("10:05
   PM Thailand time") when both places are on the same offset from UTC, otherwise the time on the day's clock with its
   weekday and zone words ("Tue 2:45 AM Vietnam time").
@@ -4257,7 +4283,9 @@ Where it is read: the day's title, its band's colour and photo, its forecast, an
 before-trip headline, the Today band and tomorrow's place (§2.1, §2.2); the calendar's squares and their weather (§2.1,
 §6.8); the map's stops (§2.3); the forecast's place when a person has no night of their own (§6.2); December's packing
 weather and its towns (§25.2); the WanderMints' pools (§26). The night card puts the reader's own night first, then the
-others' (§3.5); her Guide's trip keeps its order.
+others' (§3.5); her Guide's trip keeps its order. Each hotel on the night card gives its stay beside who it is for:
+"Tue, Dec 15 to Fri, Dec 18 · 3 nights" (Batch 201, Dec 14 2026: the dates were only inside the check-in row). A stay
+with a date missing says nothing.
 A day that leaves one town and reaches another names both, "Ho Chi Minh City → Hanoi", on Home's band and as the day's
 title, for the people who moved (Batch 165: Dec 20 read "Hanoi" in large letters over a morning in Ho Chi Minh City). The
 town left is the one whose hotel they check out of that day. A person who lands in the second town that day reads its

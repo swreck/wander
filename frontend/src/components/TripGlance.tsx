@@ -565,7 +565,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       return (
         <section className={card}>
           <div className="rounded-lg bg-[#514636] text-white px-3 py-2">
-            <p className="text-base leading-snug">Should be in the air · {homeFlight!.title}</p>
+            <p className="text-base leading-snug">{landsAt && Date.now() > landsAt.getTime() ? "Should have landed" : "Should be in the air"} · {homeFlight!.title}</p>
             {lands && <p className="text-sm text-white/85 mt-0.5">{lands}</p>}
             <p className="text-sm text-white/85 mt-1">Safe travels home.</p>
           </div>
@@ -793,6 +793,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // after DL 7807 was due in, Home still said "Should be in the air". The flight home is over before this: the trip is)
   const flightLanded = !!flight && (() => { const l = scheduledLandingAt(flight.detail, today.slice(0, 4), today); return !!l && Date.now() > l.at.getTime() + 30 * 60_000; })();
   const departed = !!flight && flightNow >= flightAt && !flightLanded;
+  // (past its scheduled landing the card says that: at 12:30 PM in Hanoi, twenty minutes after a 12:10 landing, it still
+  // read "Should be in the air"; fresh look, Dec 15 2026)
+  const dueIn = departed && (() => { const l = scheduledLandingAt(flight!.detail, today.slice(0, 4), today); return !!l && Date.now() > l.at.getTime(); })();
   const landsWords = departed ? ((flight!.detail || "").match(/Lands at [^\n|]+/)?.[0] || "").trim() : "";
   // On a day with her detailed plan, her Itinerary tab's own untimed line for the day is shown as hers, up top
   // (a "see above …" row points at her sheet's layout, not at anything here — it's never the day's headline;
@@ -1049,7 +1052,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {departed && (
           <div className="mt-2 rounded-lg bg-[#514636] text-white px-3 py-2">
             {/* By the schedule — Wander can't see the real flight (round 9: "In the air" at the gate of a late flight) */}
-            <p className="text-base leading-snug">Should be in the air · {flight!.title}</p>
+            <p className="text-base leading-snug">{dueIn ? "Should have landed" : "Should be in the air"} · {flight!.title}</p>
             {landsWords && <p className="text-sm text-white/85 mt-0.5">{landsWords}</p>}
             {today === last && <p className="text-sm text-white/85 mt-1">Safe travels home.</p>}
           </div>

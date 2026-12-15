@@ -25,6 +25,8 @@ export interface Paper {
   version?: string;
   /** a paper for the border, read for the desk (sent only to its keeper, only with the border's list) */
   desk?: Desk;
+  /** a paper for the border: each traveler it names, as printed (on every list, so two alike can be told apart) */
+  people?: string[];
 }
 
 /** A kept paper's photo, fitted (PaperEdit): the original is kept the first time; Wander reads its words again */
