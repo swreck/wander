@@ -4357,6 +4357,12 @@ most innovative design for doing conversion and expenses should use the same inp
   the top: the countries and a round ✕, the two amounts, the rate, the banknotes, the country's one line, Split
   between, the keys. The keys are the last thing on it, so they sit in the same place whichever country is chosen.
   Nothing it did before Nov 25 changed; its look did.
+- **The grabber works** (Batch 205; Ken, Dec 15 2026: "there is a standard iPhone user interface handle at the top of
+  the window that does not seem to function to make the window smaller or to close it"). The sheet's head, its grabber
+  and the row under it, pulls the sheet down under a finger. Let go 110 pt down, or after a quick flick of 40 pt or
+  more, and the sheet closes as ✕ closes it. Let go sooner and it comes back up. A tap on a country or on ✕ is still a
+  tap, and a slide sideways along the countries moves nothing. Budget's entry sheet (§24) has the same grabber and
+  closes the same way, as its Cancel does. Where: hooks/useDragToClose.ts.
 - **Which money**: the country of the day's city, by the trip's own dates (§22.2), never the phone's location. Before
   the trip, the first country. On a day that crosses a border it is the country left until 6 PM on the phone's clock,
   then the country reached (Dec 1 2026; §22.2). A trip with more than one country has one switch across the top with a part for each,
@@ -4514,7 +4520,8 @@ Ask <name> if it needs changing.", and a second tap hides it.
 + Add entry opens a sheet with the keys up, ready to type. It is Convert's own sheet (§23): the screen's full width,
 rising from the bottom over the bar, its top just under the phone's status bar. Its top row stays put while the rest
 scrolls: **Cancel** at the left, "Add entry" (or "Change entry") in the middle, **Save** at the right, a dark capsule.
-Save is always in view; before Nov 25 it sat at the sheet's foot, under the fold. Links in the sheet are plain dark
+Save is always in view; before Nov 25 it sat at the sheet's foot, under the fold. Its top, pulled down, closes the sheet
+as Cancel does (§23, the grabber). Links in the sheet are plain dark
 words, never underlined. On an iPad the sheet is a card the bar's width, hung 48 pt from the top and as tall as what
 it holds, so Save stays in one place when the keys fold away.
 - **Who paid**: the families side by side, each a button in its colour. The reader's own family is chosen at first

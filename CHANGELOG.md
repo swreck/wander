@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-15 — Batch 205: Convert's handle closes it
+
+Ken (Dec 15 2026): "One detail: the convert panel works well and the X closes it, but there is a standard iPhone user
+interface handle at the top of the window that does not seem to function to make the window smaller or to close it"
+
+- The small bar at the top of Convert was only drawn. Now the top of the sheet, the bar and the row of countries under
+  it, pulls the sheet down under a finger. Let go far enough down, or flick it, and Convert closes as ✕ closes it. Let
+  go sooner and it comes back up.
+- Budget's entry sheet has the same bar and closes the same way, as its Cancel does.
+- A tap on a country, ✕, Cancel or Save is still a tap. Back and a tap outside close the sheets as before.
+- A real finger's pull is confirmed only on an iPhone; the walk pulled with a pointer (23 checks at 402 and 375).
+- No backend change, no schema change. Nothing new for Scout: closing a sheet is not a thing to ask for.
+- SPEC: 23, 24.
+
 ## 2026-12-15 — Batch 204: fit and finish, walked as Larisa in Hanoi
 
 Ken (Dec 15 2026): "At this point you're looking fit seamless effortless fit and finish: pick user, define series of
