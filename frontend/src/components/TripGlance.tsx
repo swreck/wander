@@ -51,6 +51,7 @@ import {
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex,
   airportWords,
+  landsLine, briefFlight,
 } from "../lib/guideDisplay";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
@@ -180,7 +181,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {/* Who flies it, and under which number: the counter to walk to and the number on the boards (Batch 199, Dec 14
             2026: Home said "DL 7861" on the morning Ken went to Korean Air's counter) */}
         {i.kind === "flight" && !isLanding(i) && (() => { const op = operatedBy(i.detail); return op ? <span className="block text-xs text-[#514636] mt-0.5">Operated by {op.by}{op.number ? ` as ${op.number}` : ""}</span> : null; })()}
-        {i.kind === "flight" && !isLanding(i) && (() => { const lands = (i.detail || "").match(/Lands at [^\n|]+/)?.[0]; return lands ? <span className="block text-xs text-[#514636] mt-0.5">{lands.trim()}</span> : null; })()}
+        {i.kind === "flight" && !isLanding(i) && (() => { const lands = (i.detail || "").match(/Lands at [^\n|]+/)?.[0]; return lands ? <span className="block text-xs text-[#514636] mt-0.5">{landsLine(lands.trim())}</span> : null; })()}
         {opts.length > 0 && !pick && <span className="block text-xs text-[#8a5a1a] mt-0.5">{opts.length} places to choose from ›</span>}
         {i.kind !== "flight" && !railSaysIt && tabsDiffer(i).map((d) => <span key={d} className="block text-xs text-[#8a5a1a] mt-0.5">{differWordsFor(d, v, "on the day's screen")}</span>)}
         {railSaysIt && <span className="block text-xs text-[#6b5d4a] mt-0.5">The same train as the rail sheet's — the times differ, see below</span>}
@@ -566,7 +567,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         <section className={card}>
           <div className="rounded-lg bg-[#514636] text-white px-3 py-2">
             <p className="text-base leading-snug">{landsAt && Date.now() > landsAt.getTime() ? "Should have landed" : "Should be in the air"} · {homeFlight!.title}</p>
-            {lands && <p className="text-sm text-white/85 mt-0.5">{lands}</p>}
+            {lands && <p className="text-sm text-white/85 mt-0.5">{landsLine(lands)}</p>}
             <p className="text-sm text-white/85 mt-1">Safe travels home.</p>
           </div>
         </section>
@@ -1053,7 +1054,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           <div className="mt-2 rounded-lg bg-[#514636] text-white px-3 py-2">
             {/* By the schedule — Wander can't see the real flight (round 9: "In the air" at the gate of a late flight) */}
             <p className="text-base leading-snug">{dueIn ? "Should have landed" : "Should be in the air"} · {flight!.title}</p>
-            {landsWords && <p className="text-sm text-white/85 mt-0.5">{landsWords}</p>}
+            {landsWords && <p className="text-sm text-white/85 mt-0.5">{landsLine(landsWords)}</p>}
             {today === last && <p className="text-sm text-white/85 mt-1">Safe travels home.</p>}
           </div>
         )}
@@ -1294,7 +1295,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           <span className="text-sm text-[#3a3128]">
             {tomorrowFlight
               // The night before a flight: the flight itself, and when to leave (Wander's estimate)
-              ? `${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)} · ${tomorrowFlight.title}${tomorrowLeave ? ` — leave about ${minutesToClock(tomorrowLeave.minutes)} (Wander's estimate)` : ""}`
+              ? `${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)} · ${briefFlight(tomorrowFlight.title)}${tomorrowLeave ? `. Leave about ${minutesToClock(tomorrowLeave.minutes)} (Wander's estimate)` : ""}`
               : trainLeadsTomorrow
               ? `${twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/))} · ${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}`
               : planLeadsTomorrow

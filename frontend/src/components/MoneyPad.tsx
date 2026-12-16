@@ -33,7 +33,8 @@ const keyboardAway = () => {
   if (a instanceof HTMLElement && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) a.blur();
 };
 
-/** The sheet's grabber at its top: the sign of a sheet that came up from the bottom (decoration only) */
+/** The sheet's grabber at its top: the sign of a sheet that came up from the bottom. The head it sits in is what pulls
+ *  the sheet down (hooks/useDragToClose); the bar itself is only drawn. */
 export function Grabber() {
   return <div aria-hidden className="shrink-0 mx-auto mt-1.5 mb-[3px] w-9 h-[5px] rounded-[3px] bg-[#d3c9b9]" />;
 }

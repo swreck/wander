@@ -883,7 +883,7 @@ export function PapersGuideOffer({ tripId, data, me, tz, className = "" }: { tri
   return (
     <>
       {said
-        ? <p role="status" className={`text-sm text-[#514636] ${className}`} data-papers-guide-later>It stays in Profile, under Your Documents.</p>
+        ? <p role="status" className={`text-sm text-[#514636] ${className}`} data-papers-guide-later>The walk-through stays in Profile, under Your Documents.</p>
         : !offer ? null
         : near
           ? <button onClick={() => setOpen(true)} className="min-h-[44px] text-[15px] text-[#3a3128] underline underline-offset-2" data-papers-guide-offer="line">Walk me through all my travel papers</button>

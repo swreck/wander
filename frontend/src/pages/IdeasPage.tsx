@@ -943,7 +943,7 @@ function MaybeBox({ tripId, cityId, cityName, me, onAdded }: { tripId: string; c
         <button onClick={send} disabled={!text.trim() || busy} className="min-h-[44px] px-5 rounded-lg bg-[#514636] text-white text-sm disabled:opacity-40">
           {busy ? "Sending…" : "Send"}
         </button>
-        <p className="text-xs text-[#6b5d4a] leading-snug">A few words is enough — paste a link if there is one. Everyone on the trip sees it.</p>
+        <p className="text-xs text-[#6b5d4a] leading-snug">A few words is enough. Paste a link if there is one. Everyone on the trip sees it.</p>
       </div>
       {sent && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3" role="status">

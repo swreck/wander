@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { ownCitiesOf } from "../lib/cityFor";
 import useBackToClose from "../hooks/useBackToClose";
+import useDragToClose from "../hooks/useDragToClose";
 import { screenShift } from "../lib/screenShift";
 import { convert, loadRates, money, rateWords, savedRates, ROUND_RATES, MONEY_SIGNS, type Foreign, type Rates } from "../lib/rates";
 import {
@@ -114,6 +115,8 @@ export default function ConvertCard() {
   }, [shows]);
   // The phone's Back closes the sheet instead of leaving Wander; so do Escape (an iPad's keyboard) and a screen change
   useBackToClose(open, () => setOpen(false));
+  // The sheet's head, pulled down, closes it as ✕ does (Ken, Dec 15 2026)
+  const pull = useDragToClose<HTMLDivElement>(() => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
@@ -187,6 +190,7 @@ export default function ConvertCard() {
           The keys are its last part, so they sit at the same place whatever the country: Japan's shorter notes and
           missing line move the sheet's top, never the keys. */}
       <div
+        ref={pull.sheet}
         role="dialog"
         aria-label="Convert money"
         data-convert-sheet
@@ -196,7 +200,7 @@ export default function ConvertCard() {
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)", boxShadow: "0 -10px 30px rgba(36,31,26,.18)", ...footStyle }}
       >
         {/* The countries, in the order the trip visits them, as one segmented control; one country is simply named */}
-        <div className="shrink-0 px-4">
+        <div className="shrink-0 px-4" {...pull.head}>
           <Grabber />
           <div className="h-11 flex items-center gap-2.5">
             {offered.length > 1 ? (

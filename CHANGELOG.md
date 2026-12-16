@@ -2,6 +2,51 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-15 — Batch 205: Convert's handle closes it
+
+Ken (Dec 15 2026): "One detail: the convert panel works well and the X closes it, but there is a standard iPhone user
+interface handle at the top of the window that does not seem to function to make the window smaller or to close it"
+
+- The small bar at the top of Convert was only drawn. Now the top of the sheet, the bar and the row of countries under
+  it, pulls the sheet down under a finger. Let go far enough down, or flick it, and Convert closes as ✕ closes it. Let
+  go sooner and it comes back up.
+- Budget's entry sheet has the same bar and closes the same way, as its Cancel does.
+- A tap on a country, ✕, Cancel or Save is still a tap. Back and a tap outside close the sheets as before.
+- A real finger's pull is confirmed only on an iPhone; the walk pulled with a pointer (23 checks at 402 and 375).
+- No backend change, no schema change. Nothing new for Scout: closing a sheet is not a thing to ask for.
+- SPEC: 23, 24.
+
+## 2026-12-15 — Batch 204: fit and finish, walked as Larisa in Hanoi
+
+Ken (Dec 15 2026): "At this point you're looking fit seamless effortless fit and finish: pick user, define series of
+applicable activity (your training days on human tourists like us should guide you), pre define ideal outcome,
+prioritize delight and beauty (not gimmicks or cute/stupid), check results, revise. Go."
+
+One walk as Larisa on her phone's width through three days: a morning in Hanoi, the evening before a flight, the day
+of the flight. The ideal for each screen was written first (trip-data, fit-finish-204-rubric). Fifteen things were
+seen. These are changed; the rest are in the backlog.
+
+- The Now button on a flight reads "Next · in 3 hr 15 min · VN 247 · Hanoi Noi Bai → Ho Chi Minh City". It was cut
+  with "…" before the town the flight goes to. Home's Tomorrow line and a day's "Tomorrow starts" line name a flight
+  the same short way. Airport codes and terminals stay on the flight's own card.
+- A flight's landing line: "Lands at Ho Chi Minh City (SGN), Terminal 3 · Fri, Dec 18, 12:45 PM Vietnam time". The
+  terminal ran straight into the day. On Home, the day and the whole trip.
+- To the person whose sheet it is, the plan's "as Larisa's sheet still shows" reads "as your sheet still shows".
+  Everyone else reads it as before.
+- A day's two links, **+ Add a plan for this day** and **+ Add a note for this day**, share one line. Stacked, they
+  left a tall gap under a short day.
+- A day through two towns breaks its title after the arrow: "Hanoi →" above "Ho Chi Minh City". "City" sat alone.
+- The forecast's source, "Open-Meteo, 10:38 AM your time", has its own line under the forecast. It broke mid-phrase.
+- A paragraph no longer ends on one short word ("…booked on" above "Viator") on a phone that knows the rule.
+- Plainer sentences: "Your flight was due to land at … Vietnam time."; "Was due to land at 3:00 PM; a delay wouldn't
+  show here"; the night before a flight, "… Ho Chi Minh City. Leave about 7:45 AM (Wander's estimate)"; Scout's
+  evening question, "A line or a page. Every word is kept exactly, just for you unless you share it."; a new maybe,
+  "A few words is enough. Paste a link if there is one."
+- **Not now** on the travel papers walk-through: "The walk-through stays in Profile, under Your Documents." It said
+  "It stays…" after the box it spoke of had gone.
+- No backend change, no schema change. Nothing new for Scout: no new thing a person can do.
+- SPEC: 3.4, 6.1, 9.6.1, 18.4, 22.2.
+
 ## 2026-12-15 — Batch 203: six things a fresh look found
 
 One fresh agent walked Batches 195 to 202 as Ken, as a traveler on a first open, and as two people landing later,

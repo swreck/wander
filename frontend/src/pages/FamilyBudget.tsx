@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import useBackToClose from "../hooks/useBackToClose";
+import useDragToClose from "../hooks/useDragToClose";
 import { useAuth } from "../contexts/AuthContext";
 import { addPayment, changePayment, removePayment, putBackPayment, keepKeyFor, letGoOfKeep, readReceiptPhoto, attachReceiptPhoto, MONEY_KEPT_LATE, type FamilyLedger, type FamilyItem, type ReceiptPhoto } from "../lib/expenses";
 import { convert, money, rateWords, perDollarWords, MONEY_NAMES, type Currency, type Foreign } from "../lib/rates";
@@ -710,13 +711,15 @@ const CAMERA = (
  */
 function EntryFrame({ label, onClose, head, children }: { label: string; onClose: () => void; head: ReactNode; children: ReactNode }) {
   useBackToClose(true, () => onClose());
+  // Its head, pulled down, closes it as Cancel does (the same handle as Convert's; Ken, Dec 15 2026)
+  const pull = useDragToClose<HTMLElement>(() => onClose());
   return (
     <div className="fixed inset-0 z-[70]">
       <div className="absolute inset-0 bg-[rgba(36,31,26,.38)]" onClick={onClose} />
-      <section role="dialog" aria-label={label} data-entry-sheet
+      <section ref={pull.sheet} role="dialog" aria-label={label} data-entry-sheet
         className="absolute inset-x-0 mx-auto bottom-0 w-full max-w-lg bg-[#faf8f5] rounded-t-[24px] flex flex-col top-[calc(env(safe-area-inset-top,0px)+7px)] min-[700px]:top-12 min-[700px]:bottom-auto min-[700px]:max-h-[calc(100dvh-96px)] min-[700px]:rounded-b-[24px]"
         style={{ boxShadow: "0 -10px 30px rgba(36,31,26,.18)" }}>
-        <div className="shrink-0 px-4">
+        <div className="shrink-0 px-4" {...pull.head}>
           <Grabber />
           {head}
         </div>
