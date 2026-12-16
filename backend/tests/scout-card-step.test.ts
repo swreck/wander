@@ -8,6 +8,8 @@
  *  T4  arrange_my_phrases across tabs, chaos
  *  T5  the order the tool saves is the order the phone saves for the same action
  *  T6  the Vietnamese and Khmer everyday lines are the phone's, and the tabs come in the phone's order
+ *  T9  a line added in each tab's language, by Scout and by the card's own Add (Dec 15 2026)
+ *  T10 the translator's lines checked for each language; T11 its routes, the model's reply set by the test
  * The model is stubbed and no network is reached. Made-up trip, people and lines only.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -17,6 +19,8 @@ import { PrismaClient } from "@prisma/client";
 import { cleanFixtures, makePlan, NAMES_OF } from "./fixtures/scout-fixtures.js";
 
 const sentToModel = vi.hoisted(() => [] as any[]);
+// (what the stubbed model answers next: T11 sets the translator's reply)
+const nextReply = vi.hoisted(() => ({ text: "(stub)" }));
 vi.mock("@anthropic-ai/sdk", async (orig) => {
   const real: any = await orig();
   class Fake extends real.default {
@@ -26,7 +30,7 @@ vi.mock("@anthropic-ai/sdk", async (orig) => {
         create: async (p: any) => {
           sentToModel.push(p);
           return { id: "stub", type: "message", role: "assistant", model: "stub", stop_reason: "end_turn", stop_sequence: null,
-            content: [{ type: "text", text: "(stub)", citations: null }], usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
+            content: [{ type: "text", text: nextReply.text, citations: null }], usage: { input_tokens: 0, output_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
         },
       };
     }
@@ -39,7 +43,8 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const P = await import("../src/services/phrasePrefs.js");
-const { FOOD_SENTENCE_START, FOOD_SENTENCE_END, PLAN_FOOD_SENTENCE } = await import("../src/services/planTrip.js");
+const { FOOD_SENTENCE_START, FOOD_SENTENCE_END, PLAN_FOOD_SENTENCE, ADD_COUNTRY } = await import("../src/services/planTrip.js");
+const S = await import("../src/services/phraseSuggest.js");
 const O = await import("../../frontend/src/lib/phraseOrder.ts");
 const C = await import("../../frontend/src/lib/phraseCountries.ts");
 const prisma = new PrismaClient();
@@ -128,25 +133,47 @@ describe("T2 the plan trip's prompt and tools", () => {
     expect(arr.description).not.toContain("日");
     expect(arr.input_schema.required).toEqual(["tripId", "phrase", "action"]);
   });
+  // (Ken, Dec 15 2026, in Hanoi, on Scout saying it could add to the Japanese tab only: "wander should be able to add
+  // phrases in all languages")
+  it("B2: add_phrase takes the country of the tab, must be given it, and says how each language's line is written", () => {
+    const add = tools.find((t) => t.name === "add_phrase");
+    expect(add.input_schema.properties.country).toEqual(ADD_COUNTRY);
+    expect(ADD_COUNTRY.enum).toEqual(["japan", "vietnam", "cambodia"]);
+    expect(add.input_schema.required).toEqual(["tripId", "english", "romaji", "country"]);
+    expect(add.description.startsWith("Add a line to the shared trip phrase card, on the tab of one country (country). Use when user says 'add a phrase', 'how do you say X in Vietnamese' (or Khmer, or Japanese), ")).toBe(true);
+    for (const w of ["For vietnam: romaji is the Vietnamese itself, with every tone and vowel mark", "script is the same Vietnamese again, always", "For cambodia: romaji is the Khmer in plain Latin letters", "never Khmer script", "script is the same line in Khmer script, always"]) expect(ADD_COUNTRY.description).toContain(w);
+    expect(system).toContain("add_phrase adds a line to any tab: give it the country whose language the line is");
+    expect(system + JSON.stringify(tools)).not.toMatch(/Japanese lines only|Japanese tab only|never add_phrase them/);
+  });
   it("a trip that is no plan trip is sent neither: its tools have no country and keep their words", () => {
     const arr = (scoutTools as any[]).find((t) => t.name === "arrange_my_phrases");
     expect(arr.input_schema.properties.country).toBeUndefined();
     expect(arr.description).toContain("the 日 card");
-    expect((scoutTools as any[]).find((t) => t.name === "add_phrase").input_schema.properties.script.description).toContain("'Allium allergy'");
+    const add = (scoutTools as any[]).find((t) => t.name === "add_phrase");
+    expect(add.input_schema.properties.script.description).toContain("'Allium allergy'");
+    expect(add.input_schema.properties.country).toBeUndefined();
+    expect(add.input_schema.required).toEqual(["tripId", "english", "romaji"]);
+    expect(add.description.startsWith("Add a line to the shared trip phrase card. Use when user says 'add a phrase', 'how do you say X in Japanese', ")).toBe(true);
   });
   it("the plan trip's prompt is rebuilt each time from Japan's: the shared array is never touched", async () => {
     await ask(plan.tripId);
     expect((scoutTools as any[]).find((t) => t.name === "arrange_my_phrases").input_schema.properties.country).toBeUndefined();
+    const add = (scoutTools as any[]).find((t) => t.name === "add_phrase");
+    expect(add.input_schema.properties.country).toBeUndefined();
+    expect(add.input_schema.required).toEqual(["tripId", "english", "romaji"]);
   });
 });
 
 describe("T3 the PHRASE CARD context", () => {
   const OLD = async () => `PHRASE CARD (everyone's, before each person's own order): ${(await P.cardPhrases(plan.tripId)).filter((p) => !p.removedAt).map((p) => `${p.english}: ${p.local}${p.pronunciation ? ` (${p.pronunciation})` : ""}${p.script ? ` [to show: ${p.script}]` : ""}`).join(" · ")}`;
   let before = "";
-  it("a trip with no country line: one line, equal to the old formula's to the byte", async () => {
+  const everydayOf = (rows: { english: string; local: string; pronunciation: string }[]) => rows.map((p) => `${p.english}: ${p.local} (${p.pronunciation})`).join(" · ");
+  const ADDING = "PHRASE CARD, adding a line: add_phrase adds to the tab of the country you give it: vietnam for the Vietnamese tab, cambodia for the Khmer tab, japan for the Japanese tab.";
+  it("a trip with no country line: the first line is the old formula's to the byte; then each other tab's everyday lines, and where a line can be added", async () => {
     const lines = cardLines(await ask(plan.tripId));
     before = await OLD();
-    expect(lines).toEqual([before]);
+    expect(await P.tripCardCountries(plan.tripId)).toEqual(["vietnam", "cambodia", "japan"]);
+    expect(lines).toEqual([before, `PHRASE CARD, Vietnamese tab: ${everydayOf(P.VIETNAM_EVERYDAY)}`, `PHRASE CARD, Khmer tab: ${everydayOf(P.CAMBODIA_EVERYDAY)}`, ADDING]);
   });
   it("with country lines: the same first line, then a line for each tab in the trip's order", async () => {
     await mkLine("vietnam", { english: "Nut allergy", romaji: "I am allergic to all nuts.", headline: "NO NUTS\n\nKhong an hat", script: "Toi bi di ung voi tat ca cac loai hat.\nXin dung cho hat.", firstFor: ["Zed"],
@@ -159,8 +186,9 @@ describe("T3 the PHRASE CARD context", () => {
     const lines = cardLines(sent);
     if (process.env.DUMP_CARD) console.log(`\n${lines.join("\n")}\n`);
     expect(lines).toHaveLength(5);
-    // (last: what can be added where, so Scout offers no line it cannot add)
-    expect(lines[4]).toBe("PHRASE CARD, adding a line: add_phrase writes to the Japanese tab only. Never offer to add a line, or another wording of one, to the Vietnamese or Khmer tab: offer the words in your answer.");
+    // (last: where a line can be added. Dec 2 to Dec 15 2026 this line said the Japanese tab only.)
+    expect(lines[4]).toBe(ADDING);
+    expect(lines.join("\n")).not.toMatch(/Japanese tab only|Never offer to add/);
     expect(lines[0]).toBe(before);
     expect(lines[0]).not.toContain("allergy");
     const everyday = (rows: { english: string; local: string; pronunciation: string }[]) => rows.map((p) => `${p.english}: ${p.local} (${p.pronunciation})`).join(" · ");
@@ -176,10 +204,10 @@ describe("T3 the PHRASE CARD context", () => {
     expect(JSON.stringify(sent)).not.toContain("Zed");
     expect(JSON.stringify(sent)).not.toMatch(/first_for|firstFor|first for/i);
   });
-  it("a line taken off everyone's card is gone from Scout's lines; with none left, there are no tab lines", async () => {
+  it("a line taken off everyone's card is gone from Scout's lines; with none left, each tab has its everyday lines alone", async () => {
     await prisma.tripPhrase.updateMany({ where: { tripId: plan.tripId, country: { not: null } }, data: { removedAt: new Date() } });
     const lines = cardLines(await ask(plan.tripId));
-    expect(lines).toEqual([before]);
+    expect(lines).toEqual([before, `PHRASE CARD, Vietnamese tab: ${everydayOf(P.VIETNAM_EVERYDAY)}`, `PHRASE CARD, Khmer tab: ${everydayOf(P.CAMBODIA_EVERYDAY)}`, ADDING]);
     await prisma.tripPhrase.updateMany({ where: { tripId: plan.tripId, country: { not: null }, english: { not: "Gone line" } }, data: { removedAt: null } });
   });
   it("a trip that is no plan trip is sent the one line even with a country line on it", async () => {
@@ -323,11 +351,18 @@ describe("T4 arrange_my_phrases across the card's tabs", () => {
   it("add_phrase on a plan trip: a title that is a country line's, or holds it, adds nothing and says where the line is", async () => {
     const n = await prisma.tripPhrase.count({ where: { tripId: plan.tripId } });
     for (const english of ["Nut allergy", "nut allergy card", "A Nut Allergy card for the waiter", "Allergy card for nut", "Allergic to nuts", "Nut allergies"]) {
-      const r = await executeTool("add_phrase", { tripId: plan.tripId, english, romaji: "I cannot eat nuts.", script: "ナッツは食べられません。" }, pat);
+      const r = await executeTool("add_phrase", { tripId: plan.tripId, english, romaji: "I cannot eat nuts.", script: "Tôi không ăn được các loại hạt.", country: "vietnam" }, pat);
       expect(r.result.alreadyOnCard, english).toEqual({ english: "Nut allergy", tabs: ["Vietnamese"] });
       expect(r.result.say).toContain("Phrases");
       expect(r.result.say).not.toContain("日");
     }
+    expect(await prisma.tripPhrase.count({ where: { tripId: plan.tripId } })).toBe(n);
+    // (the card stops a line for its own tab only: the Vietnamese card is no Japanese one, and Japan's tab has none)
+    const jp = await executeTool("add_phrase", { tripId: plan.tripId, english: "Nut allergy", romaji: "I cannot eat nuts.", script: "ナッツは食べられません。", country: "japan" }, pat);
+    expect(jp.result.saved).toBe(true);
+    expect(jp.result.tab).toBe("Japanese");
+    await prisma.tripPhrase.deleteMany({ where: { tripId: plan.tripId, english: "Nut allergy", country: null } });
+    await reset(pat);
     expect(await prisma.tripPhrase.count({ where: { tripId: plan.tripId } })).toBe(n);
     // (a line that is not one of them is added as before, and a second asking for it is told "Phrases, the Japanese tab")
     const ok = await executeTool("add_phrase", { tripId: plan.tripId, english: "Vegetarian", romaji: "I do not eat meat or fish.", script: "肉と魚は食べません。" }, pat);
@@ -446,5 +481,248 @@ describe("T6 the phone's everyday lines and tabs", () => {
       expect(C.countriesInVisitOrder(cities)).toEqual(["portugal", "japan", "cambodia"]);
       expect(await P.tripCardCountries(t.id)).toEqual(["japan", "cambodia"]);
     } finally { await prisma.trip.delete({ where: { id: t.id } }); }
+  });
+});
+
+// Ken, Dec 15 2026, in Hanoi. Scout had told him: "I can only add lines to the Japanese tab of the card — Vietnamese and
+// Khmer lines have to live in my answers like this one." Ken: "wander should be able to add phrases in all languages."
+// The people: Pat, in Hanoi, wants "Where is the pharmacy?" kept in Vietnamese; later, in Siem Reap, "No ice, please"
+// in Khmer. Each is asked of Scout and of the card's own Add.
+describe("T9 a line added in the language of each tab", () => {
+  const VI = { english: "No ice, please", romaji: "Xin đừng cho đá", pronunciation: "Sin dung chaw dah" };
+  const KM = { english: "No ice, please", romaji: "Som kom dak tuk kork", pronunciation: "Som kom dak tuk kork", script: "សូមកុំដាក់ទឹកកក" };
+  const made: string[] = [];
+  const post = (body: Record<string, unknown>) => request(app).post("/api/phrases").set("Authorization", `Bearer ${tok}`).send({ tripId: plan.tripId, ...body });
+  beforeAll(async () => { await reset(pat); await reset(sam); });
+  afterAll(async () => { await prisma.tripPhrase.deleteMany({ where: { id: { in: made } } }); await reset(pat); await reset(sam); });
+
+  it("Scout, country vietnam: kept on the Vietnamese tab with its writing, first on the adder's tab, last on everyone else's", async () => {
+    const r = await executeTool("add_phrase", { tripId: plan.tripId, ...VI, country: "vietnam" }, pat);
+    expect(r.result.saved).toBe(true);
+    expect(r.result.tab).toBe("Vietnamese");
+    expect(r.result.where).toBe("first on their phrase card's Vietnamese tab; at the bottom of everyone else's");
+    const row = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: VI.english, country: "vietnam" } });
+    made.push(row.id);
+    // (a Vietnamese line to say, given no writing: it is its own writing, so the card can show it large)
+    expect(row).toMatchObject({ romaji: VI.romaji, pronunciation: VI.pronunciation, script: VI.romaji, headline: null });
+    // (on the Vietnamese tab, and no part of the Japanese card)
+    expect((await P.tabLines(plan.tripId, "vietnam")).map((l) => l.key)).toContain(`p:${row.id}`);
+    expect((await P.tabLines(plan.tripId, "japan")).map((l) => l.key)).not.toContain(`p:${row.id}`);
+    expect((await P.cardPhrases(plan.tripId)).map((l) => l.key)).not.toContain(`p:${row.id}`);
+    // (as the phone draws it: first for Pat, last for Sam)
+    const rows = (await P.tabLines(plan.tripId, "vietnam")).filter((l) => !l.removedAt);
+    const patSees = O.cardOrder(rows, (await mineOf(pat)).order), samSees = O.cardOrder(rows, (await mineOf(sam)).order);
+    expect(patSees[0]).toBe(`p:${row.id}`);
+    expect(samSees[samSees.length - 1]).toBe(`p:${row.id}`);
+    // (and the phone puts it on the Vietnamese card, drawn once, with Show large)
+    expect(O.countryOfLine(row)).toBe("vietnam");
+    expect(O.writtenAsSaid({ script: row.script, local: row.romaji })).toBe(true);
+    expect(O.ADD_LANGUAGE).toEqual({ japan: "Japanese", vietnam: "Vietnamese", cambodia: "Khmer" });
+  });
+  it("asked again, or for a line the tab's everyday phrases hold: nothing added, and Scout is told the Vietnamese tab", async () => {
+    const n = await prisma.tripPhrase.count({ where: { tripId: plan.tripId } });
+    const again = await executeTool("add_phrase", { tripId: plan.tripId, ...VI, country: "vietnam" }, pat);
+    expect(again.result.alreadyOnCard.english).toBe(VI.english);
+    expect(again.result.say).toContain("under Phrases, the Vietnamese tab");
+    const thanks = await executeTool("add_phrase", { tripId: plan.tripId, english: "Thank you", romaji: "Cảm ơn", pronunciation: "Kahm uhn", country: "vietnam" }, pat);
+    expect(thanks.result.alreadyOnCard).toMatchObject({ english: "Thank you", romaji: "Cảm ơn" });
+    expect(await prisma.tripPhrase.count({ where: { tripId: plan.tripId } })).toBe(n);
+  });
+  it("the same title on another tab is another line: Khmer, with Khmer writing kept and Latin 'writing' dropped", async () => {
+    const r = await executeTool("add_phrase", { tripId: plan.tripId, ...KM, country: "cambodia" }, pat);
+    expect(r.result.saved).toBe(true);
+    expect(r.result.tab).toBe("Khmer");
+    const row = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: KM.english, country: "cambodia" } });
+    made.push(row.id);
+    expect(row.script).toBe(KM.script);
+    const latin = await executeTool("add_phrase", { tripId: plan.tripId, english: "A table for two", romaji: "Tok samrab pi neak", pronunciation: "Tok sam-rab pee nay-ak", script: "Tok samrab pi neak", country: "cambodia" }, pat);
+    expect(latin.result.saved).toBe(true);
+    const l = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: "A table for two", country: "cambodia" } });
+    made.push(l.id);
+    expect(l.script).toBeNull();
+  });
+  it("another language's writing for the country given: nothing added, and Scout is told why", async () => {
+    const n = await prisma.tripPhrase.count({ where: { tripId: plan.tripId } });
+    const jaInVi = await executeTool("add_phrase", { tripId: plan.tripId, english: "Vegetarian meal", romaji: "I do not eat meat.", script: "肉は食べません。", country: "vietnam" }, pat);
+    expect(jaInVi.result.error).toContain("the Vietnamese tab");
+    const kmInVi = await executeTool("add_phrase", { tripId: plan.tripId, english: "Water", romaji: "Tuk", script: "ទឹក", country: "vietnam" }, pat);
+    expect(kmInVi.result.error).toContain("the Vietnamese tab");
+    const jaInKm = await executeTool("add_phrase", { tripId: plan.tripId, english: "Water", romaji: "Mizu", script: "水", country: "cambodia" }, pat);
+    expect(jaInKm.result.error).toContain("the Khmer tab");
+    const none = await executeTool("add_phrase", { tripId: plan.tripId, english: "Water", romaji: "Agua", country: "portugal" }, pat);
+    expect(none.result.error).toBe("This trip's card has no portugal tab. Its tabs: Vietnamese, Khmer, Japanese. Ask which they want it on.");
+    expect(await prisma.tripPhrase.count({ where: { tripId: plan.tripId } })).toBe(n);
+  });
+  it("no country given: the Japanese tab, as every added line was; and on a trip that is no plan trip a country changes nothing", async () => {
+    const r = await executeTool("add_phrase", { tripId: plan.tripId, english: "One more, please", romaji: "Mou hitotsu onegaishimasu", pronunciation: "Moh hee-toh-tsoo oh-neh-gai-shee-mahs" }, pat);
+    expect(r.result.saved).toBe(true);
+    expect(r.result.tab).toBe("Japanese");
+    const row = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: "One more, please" } });
+    made.push(row.id);
+    expect(row.country).toBeNull();
+    const g = await executeTool("add_phrase", { tripId: guideTrip, english: "Two tickets, please", romaji: "Kippu o ni-mai kudasai", country: "vietnam" }, pat);
+    expect(g.result.saved).toBe(true);
+    expect(g.result.tab).toBeUndefined();
+    expect(g.result.where).toBe("first on their phrase card; at the bottom of everyone else's");
+    expect((await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: guideTrip, english: "Two tickets, please" } })).country).toBeNull();
+  });
+  it("the card's own Add (POST /phrases) with the open tab's country: the same line, the same checks", async () => {
+    const ok = await post({ english: "Where is the pharmacy, please?", romaji: "Nhà thuốc ở đâu ạ?", pronunciation: "Nyah thwok uh dow ah?", script: "Nhà thuốc ở đâu ạ?", country: "vietnam" });
+    expect(ok.status).toBe(201);
+    made.push(ok.body.id);
+    expect(ok.body).toMatchObject({ country: "vietnam", script: "Nhà thuốc ở đâu ạ?", english: "Where is the pharmacy, please?" });
+    expect(ok.body.firstFor).toBeUndefined();
+    expect((await mineOf(pat)).order[0]).toBe(`p:${ok.body.id}`);
+    // (tapped twice: the line that is there, once)
+    const twice = await post({ english: "Where is the pharmacy, please?", romaji: "Nhà thuốc ở đâu ạ?", pronunciation: "x", country: "vietnam" });
+    expect(twice.status).toBe(200);
+    expect(twice.body.id).toBe(ok.body.id);
+    // (Japanese writing sent for the Vietnamese tab, and a tab the card doesn't have: refused in plain words)
+    const wrong = await post({ english: "Water", romaji: "Mizu", script: "水", country: "vietnam" });
+    expect(wrong.status).toBe(400);
+    expect((await post({ english: "Water", romaji: "Agua", country: "portugal" })).status).toBe(400);
+    // (Khmer: its writing kept; with none of it, kept without)
+    const km = await post({ english: "The bill, please", romaji: "Somket loy", pronunciation: "Som ket loy", script: "សូមគិតលុយ", country: "cambodia" });
+    expect(km.status).toBe(201);
+    made.push(km.body.id);
+    expect(km.body).toMatchObject({ country: "cambodia", script: "សូមគិតលុយ" });
+    // (no country: a Japanese line, as before)
+    const ja = await post({ english: "Is this seat free?", romaji: "Kono seki wa aite imasu ka?", pronunciation: "Koh-noh seh-kee wah ah-ee-teh ee-mahs kah?" });
+    expect(ja.status).toBe(201);
+    made.push(ja.body.id);
+    expect(ja.body.country).toBeNull();
+  });
+  it("Scout is sent the new lines on their tabs, and the order tool finds them there", async () => {
+    const lines = cardLines(await ask(plan.tripId));
+    const vi_ = lines.find((l) => l.startsWith("PHRASE CARD, Vietnamese tab:")) ?? "";
+    expect(vi_).toContain("No ice, please: Xin đừng cho đá (Sin dung chaw dah)");
+    expect(lines.find((l) => l.startsWith("PHRASE CARD, Khmer tab:")) ?? "").toContain("No ice, please: Som kom dak tuk kork");
+    expect(lines[0]).not.toContain("Xin đừng cho đá");
+    const moved = await arrange(sam, { phrase: "No ice, please", action: "move_to_top", country: "vietnam" });
+    expect(moved.result.done).toBe(true);
+  });
+});
+
+describe("T10 the translator's lines, checked for the tab's language (no model call)", () => {
+  const say = (o: Record<string, unknown>) => ({ kind: "say", english: "Where is the toilet?", note: null, sameAs: null, followUps: null, ...o });
+  it("Vietnamese to say: needs its pronunciation; its writing is the line itself, whatever the model sent", () => {
+    const [o] = S.checkedOptions([say({ romaji: "Nhà vệ sinh ở đâu?", pronunciation: "Nyah veh sin uh dow?", script: "Xin hỏi nhà vệ sinh ở đâu?" })], "vietnam");
+    expect(o).toMatchObject({ kind: "say", romaji: "Nhà vệ sinh ở đâu?", pronunciation: "Nyah veh sin uh dow?", script: "Nhà vệ sinh ở đâu?" });
+    expect(S.checkedOptions([say({ romaji: "Nhà vệ sinh ở đâu?", pronunciation: null })], "vietnam")).toEqual([]);
+    expect(S.checkedOptions([say({ romaji: "トイレはどこですか", pronunciation: "x" })], "vietnam")).toEqual([]);
+  });
+  it("Vietnamese to show: its writing is never the English again; follow-ups keep only Vietnamese ones", () => {
+    const show = { kind: "show", english: "Vegetarian", romaji: "I do not eat meat or fish.", pronunciation: null, script: "Tôi không ăn thịt và cá.",
+      followUps: [{ english: "Which dishes have no meat?", script: "Món nào không có thịt?" }, { english: "Bad", script: "肉なし" }, { english: "Empty", script: "" }] };
+    const [o] = S.checkedOptions([show], "vietnam");
+    expect(o.script).toBe("Tôi không ăn thịt và cá.");
+    expect(o.pronunciation).toBeNull();
+    expect(o.followUps).toEqual([{ english: "Which dishes have no meat?", script: "Món nào không có thịt?" }]);
+    expect(S.checkedOptions([{ ...show, script: "I do not eat meat or fish" }], "vietnam")).toEqual([]);
+    expect(S.checkedOptions([{ ...show, script: null }], "vietnam")).toEqual([]);
+  });
+  it("Khmer: the line to say is Latin letters, its writing Khmer; a line to show must be Khmer; signs are Khmer characters", () => {
+    const ok = say({ romaji: "Bantub teuk nov ae na?", pronunciation: "Bon-tub tuk nov ai nah?", script: "បន្ទប់ទឹកនៅឯណា?" });
+    expect(S.checkedOptions([ok], "cambodia")[0]).toMatchObject({ romaji: "Bantub teuk nov ae na?", script: "បន្ទប់ទឹកនៅឯណា?" });
+    expect(S.checkedOptions([say({ romaji: "បន្ទប់ទឹកនៅឯណា?", pronunciation: "x" })], "cambodia")).toEqual([]);
+    // (Latin letters sent as its writing: the line is kept, without writing to show)
+    expect(S.checkedOptions([{ ...ok, script: "Bantub teuk" }], "cambodia")[0].script).toBeNull();
+    expect(S.checkedOptions([{ kind: "show", english: "Vegetarian", romaji: "I do not eat meat.", script: "Khnom ot nham sach" }], "cambodia")).toEqual([]);
+    expect(S.checkedOptions([{ kind: "show", english: "Vegetarian", romaji: "I do not eat meat.", script: "ខ្ញុំមិនញ៉ាំសាច់ទេ។" }], "cambodia")).toHaveLength(1);
+    expect(S.checkedOptions([{ kind: "recognize", english: "Toilet doors", romaji: "men; women" }], "cambodia")).toEqual([]);
+    expect(S.checkedOptions([{ kind: "recognize", english: "Toilet doors", romaji: "ប្រុស = men; ស្រី = women", script: "ប្រុស" }], "cambodia")[0]).toMatchObject({ pronunciation: null, script: null });
+  });
+  it("Japanese is checked as it always was, with a country or without", () => {
+    const ja = [{ kind: "say", english: "Excuse me", romaji: "Sumimasen", pronunciation: "Soo-mee-mah-sen", script: "すみません" }];
+    expect(S.checkedOptions(ja, "japan")).toEqual(S.checkedOptions(ja));
+    expect(S.checkedFollowUps([{ english: "Is it in the soup?", script: "スープに入っていますか？" }], "japan")).toEqual(S.checkedFollowUps([{ english: "Is it in the soup?", script: "スープに入っていますか？" }]));
+    expect(S.scriptFor("japan", "Sumimasen")).toBe("");
+    expect(S.scriptFor("vietnam", "すみません")).toBe("");
+    expect(S.scriptFor("cambodia", "Orkun")).toBe("");
+    expect(S.scriptFor("cambodia", "អរគុណ")).toBe("អរគុណ");
+    expect(S.scriptToKeep("vietnam", { romaji: "Cảm ơn", pronunciation: "Kahm uhn" })).toBe("Cảm ơn");
+    expect(S.scriptToKeep("vietnam", { romaji: "I am allergic to nuts." })).toBe("");
+    expect(S.scriptToKeep("cambodia", { romaji: "Orkun", pronunciation: "Or-koon" })).toBe("");
+  });
+});
+
+describe("T11 the card's Add asks the translator in the open tab's language (the model's reply is set here)", () => {
+  const to = (path: string, body: Record<string, unknown>) => { sentToModel.length = 0; return request(app).post(`/api/phrases/${path}`).set("Authorization", `Bearer ${tok}`).send({ tripId: plan.tripId, ...body }); };
+  const reply = (o: unknown) => { nextReply.text = typeof o === "string" ? o : JSON.stringify(o); };
+  afterAll(() => { nextReply.text = "(stub)"; });
+
+  it("Vietnamese tab: asked as a Vietnamese card, told that tab's lines alone, and the line comes back as its own writing", async () => {
+    reply({ options: [{ kind: "say", english: "No ice, please", romaji: "Xin đừng cho đá", pronunciation: "Sin dung chaw dah", script: "Xin đừng cho đá", followUps: null, note: null, sameAs: null }] });
+    const r = await to("suggest", { english: "no ice please", country: "vietnam" });
+    expect(r.status).toBe(200);
+    expect(sentToModel).toHaveLength(1);
+    expect(sentToModel[0].system.startsWith("You write lines for a traveler's Vietnamese phrase card. The traveler is an English speaker in Vietnam.")).toBe(true);
+    const said = sentToModel[0].messages[0].content as string;
+    expect(said.startsWith("no ice please\n\nON THE CARD: ")).toBe(true);
+    expect(said).toContain(`"Thank you" (Cảm ơn)`);
+    expect(said).not.toContain("Arigatou");
+    expect(said).not.toContain("Orkun");
+    expect(r.body.options).toEqual([{ kind: "say", english: "No ice, please", romaji: "Xin đừng cho đá", pronunciation: "Sin dung chaw dah", script: "Xin đừng cho đá", note: null }]);
+  });
+  it("a line the Vietnamese tab has: the choice says so, by the translator's word or by its own words", async () => {
+    reply({ options: [{ kind: "say", english: "Thanks a lot", romaji: "Cảm ơn nhiều", pronunciation: "Kahm uhn nyew", script: null, note: null, sameAs: "Thank you" }] });
+    expect((await to("suggest", { english: "thanks a lot", country: "vietnam" })).body.options[0].onCardAs).toBe("Thank you");
+    reply({ options: [{ kind: "say", english: "Hi", romaji: "Xin chào", pronunciation: "Sin chow", script: null, note: null, sameAs: null }] });
+    expect((await to("suggest", { english: "hi", country: "vietnam" })).body.options[0].onCardAs).toBe("Hello");
+  });
+  it("Khmer tab: asked as a Khmer card; Japanese sent back for it is no choice at all", async () => {
+    reply({ options: [{ kind: "say", english: "Water, please", romaji: "Som tuk", pronunciation: "Som tuk", script: "សូមទឹក", note: null, sameAs: null }] });
+    const r = await to("suggest", { english: "water please", country: "cambodia" });
+    expect(sentToModel[0].system.startsWith("You write lines for a traveler's Khmer phrase card. The traveler is an English speaker in Cambodia.")).toBe(true);
+    expect(sentToModel[0].messages[0].content).toContain(`"Thank you" (Orkun)`);
+    expect(sentToModel[0].messages[0].content).not.toContain("Cảm ơn");
+    expect(r.body.options[0]).toMatchObject({ romaji: "Som tuk", script: "សូមទឹក" });
+    reply({ options: [{ kind: "say", english: "Water, please", romaji: "Omizu o kudasai", pronunciation: "Oh-mee-zoo", script: "お水をください", note: null, sameAs: null }, { kind: "say", english: "Water", romaji: "お水", pronunciation: "x", script: null }] });
+    const ja = await to("suggest", { english: "water please", country: "cambodia" });
+    // (a line with Japanese anywhere in it was written for another country: neither is offered, and the card says it
+    // couldn't put that into Khmer)
+    expect(ja.body).toEqual({ options: [] });
+    reply("(not an answer)");
+    expect((await to("suggest", { english: "water please", country: "cambodia" })).body).toEqual({ options: [], why: "I couldn't put that into Khmer. Try saying it another way?" });
+  });
+  it("no country, or japan: the Japanese card's translator, word for word the same request", async () => {
+    reply({ options: [{ kind: "say", english: "Water, please", romaji: "Omizu o kudasai", pronunciation: "Oh-mee-zoo oh koo-dah-sai", script: "お水をください", note: null, sameAs: null }] });
+    const none = await to("suggest", { english: "water please" });
+    const sentNone = JSON.stringify(sentToModel[0]);
+    const ja = await to("suggest", { english: "water please", country: "japan" });
+    expect(JSON.stringify(sentToModel[0])).toBe(sentNone);
+    expect(sentNone).not.toMatch(/Vietnam|Khmer|Cambodia/);
+    expect(sentToModel[0].messages[0].content).toContain("Arigatou gozaimasu");
+    expect(none.body).toEqual(ja.body);
+    expect(none.body.options[0].script).toBe("お水をください");
+  });
+  it("a tab the trip's card doesn't have: refused before any translation is paid for", async () => {
+    const r = await to("suggest", { english: "water please", country: "portugal" });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toBe("This trip's card has no tab for that language.");
+    expect((await to("one-off", { english: "water please", country: "portugal" })).status).toBe(400);
+    sentToModel.length = 0;
+    const g = await request(app).post("/api/phrases/suggest").set("Authorization", `Bearer ${tok}`).send({ tripId: guideTrip, english: "water please", country: "vietnam" });
+    expect(g.status).toBe(400);
+    expect(sentToModel).toHaveLength(0);
+  });
+  it("Show large's own question on a Vietnamese line: written in Vietnamese; anything else is said plainly", async () => {
+    reply({ script: "Cho tôi xin ít đá thôi.", english: "Just a little ice, please." });
+    const r = await to("one-off", { english: "just a little ice", country: "vietnam", card: { english: "No ice, please", script: "Xin đừng cho đá" } });
+    expect(sentToModel[0].system.startsWith("A traveler in Vietnam is holding their phone up to someone")).toBe(true);
+    expect(sentToModel[0].system).toContain("polite written Vietnamese (with every tone and vowel mark) as a Vietnamese person would write it");
+    expect(sentToModel[0].messages[0].content).toBe("just a little ice\n\nCARD: No ice, please (Xin đừng cho đá)");
+    expect(r.body).toEqual({ english: "Just a little ice, please.", script: "Cho tôi xin ít đá thôi." });
+    reply({ script: "氷を少しだけください。", english: "Just a little ice, please." });
+    expect((await to("one-off", { english: "just a little ice", country: "vietnam" })).body).toEqual({ why: "I couldn't put that into Vietnamese. Try saying it another way?" });
+    // (the English handed back as the writing is no translation)
+    reply({ script: "Just a little ice, please", english: "Just a little ice, please." });
+    expect((await to("one-off", { english: "just a little ice", country: "vietnam" })).body.why).toContain("Vietnamese");
+    reply({ script: "សូមទឹកកកតិចៗ", english: "A little ice, please." });
+    const km = await to("one-off", { english: "a little ice", country: "cambodia" });
+    expect(sentToModel[0].system.startsWith("A traveler in Cambodia is holding")).toBe(true);
+    expect(km.body).toEqual({ english: "A little ice, please.", script: "សូមទឹកកកតិចៗ" });
+    reply({ script: "Som tuk kork tech tech", english: "A little ice, please." });
+    expect((await to("one-off", { english: "a little ice", country: "cambodia" })).body).toEqual({ why: "I couldn't put that into Khmer. Try saying it another way?" });
   });
 });

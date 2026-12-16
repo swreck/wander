@@ -3375,8 +3375,24 @@ The 日 card: Japanese phrases to say, and characters to find.
     ("Just my card" is the first choice).
   - **Its next questions** sit under "Ask them a question": the food's hidden forms (a paste, a sauce), which dishes
     are safe, and on Vietnam's the emergency number in the Ministry's own words. A question shown large fills the
-    screen, with "Back to the card" under it. "Ask something
-    else" writes Japanese, so it shows only on a Japanese line. **Add** still writes Japanese only.
+    screen, with "Back to the card" under it.
+  - **Add and "Ask something else" write the open tab's language (Batch 206, Dec 15 2026).** Ken, in Hanoi, on Scout
+    saying it could add to the Japanese tab only: "wander should be able to add phrases in all languages." Add is on
+    every tab and its button names the language: "Find the Vietnamese", "Find the Khmer", "Find the Japanese". The
+    line chosen goes on that tab alone, first on the adder's card and last on everyone else's.
+    - A Vietnamese line is the Vietnamese with every tone and vowel mark, then how to sound it out. It is shown once.
+    - A Khmer line is the Khmer in Latin letters, how to sound it out, and the Khmer writing under it.
+    - Both carry "Show large", so the line can be held up to someone.
+    - "Ask something else" is on every tab's lines. Its button reads "Show it in Vietnamese" (or Khmer, or Japanese)
+      and the answer is written in that language, with what it says in English above it.
+    - A line the tab already has is offered as `Already on the card, as "Thank you"` and can't be added twice. The
+      same words on another tab are another line.
+    - An answer in another tab's writing is never offered. The card says "I couldn't put that into Khmer. Try saying
+      it another way?"
+    - A slow answer is dropped when another tab is opened meanwhile, and that tab's button is ready to tap.
+    - Japan 2026's card, one language and no tabs, is as it was.
+    - Until this batch Add wrote Japanese only and was hidden on the other tabs. That limit was mine, written into
+      this spec on Dec 2 2026 and never put to Ken.
   - **Scout knows the card's country lines (Batch 126b, Dec 2026).** Ken (Dec 2): "standard procedure, the scout
     knows and can execute everything that Wander can do". On a trip built from a plan, Scout is sent each tab's
     lines after the card's own line: the everyday phrases, and each country line with its English, its headline, its
@@ -3388,9 +3404,13 @@ The 日 card: Japanese phrases to say, and characters to find.
       that it cannot know this kitchen, and to show the card and ask. It never calls a dish safe.
     - **Arranging.** `arrange_my_phrases` takes a `country` and moves, removes or puts back a line on that tab, saving
       the same order the phone saves. With no country, a line that is on more than one tab makes Scout ask which.
-    - **Adding.** `add_phrase` still writes Japanese only. Scout never offers to add a line to another country's tab;
-      it gives the words in its answer. Asked to add a line whose title is a country line's ("an allergy card for
-      shellfish"), the server adds nothing and Scout says where the line is.
+    - **Adding (Batch 206, Dec 15 2026).** On a trip built from a plan `add_phrase` takes a `country` and adds the
+      line to that tab: the country whose language the line is in, the country they are in that day unless they name
+      another. "How do you say X in Vietnamese?" in Vietnam adds the line and answers with the words and how to sound
+      them out. A line in another tab's writing is refused, and Scout is told to give the right country. Asked to
+      add a line whose title is a country card's on that tab ("an allergy card for shellfish"), the server adds
+      nothing and Scout says where the card is. `POST /phrases`, `/phrases/suggest` and `/phrases/one-off` take the
+      same `country`; a tab the trip's card doesn't have is refused before any translation is paid for.
     - Japan 2026's Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts).
   - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
     headline, Japan 2026's among them, looks exactly as it did.

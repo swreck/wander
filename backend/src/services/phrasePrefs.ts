@@ -95,13 +95,31 @@ export async function tabLines(tripId: string, tab: CardCountry): Promise<TabLin
   ];
 }
 
-/** The PHRASE CARD lines Scout is sent in addition to the Japanese one: when a plan trip has a country line (one
- *  written for one country's card) that is not taken off, one line per tab of the trip, in the trip's order. A country
- *  line is its English title, what it says in English, and, when it is one to show, where it is ("Show large"), the
- *  card's headline and its words, and its follow-up questions. Never whose card has it first. The Japanese tab's line
- *  holds only its country lines: its other lines are in the PHRASE CARD line Scout has always had. */
+/** The tab a new line goes on (Ken, Dec 15 2026: "wander should be able to add phrases in all languages"). No country
+ *  asked is the Japanese tab, as every added line was; a country is that tab when the trip's card has it. A card with
+ *  no Japanese tab, or without the tab asked for, adds nothing and says which tabs it has. */
+export async function addTabOf(tripId: string, country: unknown): Promise<{ tab: CardCountry } | { error: string; tabs: string[] }> {
+  const tabs = await tripCardCountries(tripId);
+  const asked = country === undefined || country === null || country === "" ? "japan" : String(country);
+  if (asked === "japan" ? !tabs.length || tabs.includes("japan") : isCardCountry(asked) && tabs.includes(asked)) return { tab: asked as CardCountry };
+  const named = tabs.map((t) => CARD_TABS[t].language);
+  return { error: `This trip's card has no ${isCardCountry(asked) ? CARD_TABS[asked].language : asked} tab. Its tabs: ${named.join(", ")}. Ask which they want it on.`, tabs: named };
+}
+/** The lines a new line is checked against, and placed among: one tab's. The Japanese tab's are the lines with no
+ *  country (cardPhrases), as they always were: a card written for Japan (an allergy's) is no twin of a line to say. */
+export async function linesForAdd(tripId: string, tab: CardCountry): Promise<{ key: string; id?: string; english: string; local: string; pronunciation?: string | null; script?: string | null; removedAt?: Date | null }[]> {
+  return tab === "japan" ? cardPhrases(tripId) : tabLines(tripId, tab);
+}
+
+/** The PHRASE CARD lines Scout is sent in addition to the Japanese one, on a plan trip whose card has a tab besides
+ *  the Japanese one, or a country line (one written for one country's card) that is not taken off: one line per tab of
+ *  the trip, in the trip's order. A country line is its English title, what it says in English, and, when it is one to
+ *  show, where it is ("Show large"), the card's headline and its words, and its follow-up questions. Never whose card
+ *  has it first. The Japanese tab's line holds only its country lines: its other lines are in the PHRASE CARD line
+ *  Scout has always had. */
 export async function phraseTabLines(tripId: string): Promise<string[]> {
-  if (!(await prisma.tripPhrase.count({ where: { tripId, country: { not: null }, removedAt: null } }))) return [];
+  const tabs = await tripCardCountries(tripId);
+  if (!tabs.some((t) => t !== "japan") && !(await prisma.tripPhrase.count({ where: { tripId, country: { not: null }, removedAt: null } }))) return [];
   const one = (s: string) => s.replace(/\s*\n\s*/g, " / ").trim();
   const entry = (p: TabLine) => {
     const head = `${p.english}: ${p.local}${p.pronunciation ? ` (${p.pronunciation})` : ""}`;
@@ -112,15 +130,14 @@ export async function phraseTabLines(tripId: string): Promise<string[]> {
     return `${head} [a line to show: "Show large"${p.headline ? `; its headline: ${one(p.headline)}` : ""}; its words: ${one(p.script)}]${asks.length ? ` [its questions: ${asks.join(" · ")}]` : ""}`;
   };
   const out: string[] = [];
-  const others: string[] = [];
-  for (const tab of await tripCardCountries(tripId)) {
+  for (const tab of tabs) {
     const live = (await tabLines(tripId, tab)).filter((p) => !p.removedAt && (tab !== "japan" || p.countryLine));
     if (live.length) out.push(`PHRASE CARD, ${CARD_TABS[tab].language} tab: ${live.map(entry).join(" · ")}`);
-    if (live.length && tab !== "japan") others.push(CARD_TABS[tab].language);
   }
-  // (Scout's exam, Dec 2 2026: asked to add an allergy card in Hanoi it said the card had one, then offered "a second
-  // wording… I'll add that as another line", which add_phrase cannot do on a Vietnamese tab. Said here, beside the tabs.)
-  if (others.length) out.push(`PHRASE CARD, adding a line: add_phrase writes to the Japanese tab only. Never offer to add a line, or another wording of one, to the ${others.join(" or ")} tab: offer the words in your answer.`);
+  // (Dec 2 2026 to Dec 15: this line said add_phrase wrote to the Japanese tab only, and told Scout never to offer a
+  // Vietnamese or Khmer line. Ken, Dec 15, in Hanoi: "wander should be able to add phrases in all languages". It adds
+  // to every tab now, and says so here, beside the tabs.)
+  if (tabs.length > 1) out.push(`PHRASE CARD, adding a line: add_phrase adds to the tab of the country you give it: ${tabs.map((t) => `${t} for the ${CARD_TABS[t].language} tab`).join(", ")}.`);
   return out;
 }
 
@@ -233,11 +250,12 @@ export function wholeOrder(all: string[], prefs: PhrasePrefs): string[] {
 /** A phrase just added goes first on the card of the person who added it; everyone else finds it at the bottom of
  *  theirs (Ken, Oct 13: "Anything added by one adds to bottom for others no matter where placed by the person adding
  *  it. It goes to top for the one who adds it.") */
-export async function firstOnAddersCard(travelerId: string | undefined, tripId: string, phraseId: string): Promise<void> {
+export async function firstOnAddersCard(travelerId: string | undefined, tripId: string, phraseId: string, tab: CardCountry = "japan"): Promise<void> {
   if (!travelerId) return;
   const prefs = await phrasePrefsOf(travelerId, tripId);
   const key = `p:${phraseId}`;
-  const all = (await cardPhrases(tripId)).filter((p) => !p.removedAt).map((p) => p.key);
+  // (the tab the line is on: its other lines keep the places this person sees them in)
+  const all = (await linesForAdd(tripId, tab)).filter((p) => !p.removedAt).map((p) => p.key);
   await savePhrasePrefs(travelerId, tripId, { order: [key, ...wholeOrder(all, prefs).filter((k) => k !== key)] });
 }
 

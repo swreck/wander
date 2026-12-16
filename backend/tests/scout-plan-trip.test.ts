@@ -229,8 +229,10 @@ describe("S7 the plan trip's prompt", () => {
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
   card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
   they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
-  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
-  doesn't have, give them in your answer and never add_phrase them.
+  large" when it is a line to show. add_phrase adds a line to any tab: give it the country whose language the line is
+  in, the country they are in that day unless they name another. Rule 27 is the same in each language: "how do you
+  say X in Vietnamese?" or "add a phrase" in Vietnam is add_phrase with country vietnam, and your answer gives the
+  words and how to sound them out.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes

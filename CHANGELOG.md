@@ -2,6 +2,33 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-15 — Batch 206: a phrase added in the language of the open tab
+
+Ken (Dec 15 2026, in Hanoi), sending Scout's words "I can only add lines to the Japanese tab of the card — Vietnamese
+and Khmer lines have to live in my answers like this one": "wander should be able to add phrases in all languages.
+Please help me how understand how this was missed. It seems like an obvious bug if you had actually tested use cases."
+
+- Phrases: Add is on the Vietnamese and Khmer tabs as it is on the Japanese one. Its button names the language ("Find
+  the Vietnamese"), and the line chosen goes on that tab, first on the adder's card and last on everyone else's.
+- A Vietnamese line is the Vietnamese with its marks and how to sound it out. A Khmer line is the Khmer in Latin
+  letters, how to sound it out, and the Khmer writing. Both have "Show large".
+- "Ask something else" is on every tab's lines and writes that tab's language ("Show it in Khmer").
+- Scout adds a line to any tab: `add_phrase` takes the country, the one they are in that day unless they name another.
+  It no longer says Vietnamese and Khmer lines must stay in its answers.
+- A line the tab has is not added twice. A line in another tab's writing is refused. Japan 2026's card and Scout are
+  as they were.
+- How it was missed: on Dec 2 2026 (Batch 126b) the Vietnamese and Khmer tabs were built with Add left Japanese only.
+  Scout's exam that day caught Scout offering to add a Vietnamese line. That was treated as Scout saying something
+  untrue, so Scout was told never to offer, Add was hidden on those tabs, and the limit was written into SPEC, the
+  prompt and the tests. Every later check passed against that written limit. No walk was ever "a traveler in Hanoi
+  keeps a Vietnamese phrase", and the limit was never put to Ken.
+- Checked: backend suite 2952 passed, 0 failed. A walk as Ken in Hanoi on the local copy at 375, 393, 402 and 440 pt,
+  160 checks, with the translator stood in for. NOT yet checked, and waiting on Ken's yes because they are paid: the
+  real translator's Vietnamese and Khmer, and the real Scout using the tool. Khmer wording and its Latin spelling are
+  what Claude can least judge.
+- No schema change. Not deployed at the time of writing.
+- SPEC: 10.
+
 ## 2026-12-15 — Batch 205: Convert's handle closes it
 
 Ken (Dec 15 2026): "One detail: the convert panel works well and the X closes it, but there is a standard iPhone user

@@ -3664,15 +3664,30 @@ export async function executeTool(
       // (one phrase, once: Scout put "not feeling well" on the card four ways in one morning — Ken, Oct 13. The same words
       // are refused here, the everyday ones included; whether two phrases MEAN the same is Scout's call from the PHRASE
       // CARD line — a word-overlap test blocked "Where is the toilet?" for "Where is the station?", verify29)
-      const { samePhrase, cardPhrases, firstOnAddersCard } = await import("../services/phrasePrefs.js");
-      const onCard = (await cardPhrases(input.tripId)).filter((p) => !p.removedAt);
-      const twin = input.anotherWay === true ? null : onCard.find((p) => samePhrase(p.english, String(input.english || "")) || samePhrase(p.local, String(input.romaji || "")));
-      // (a trip built from a plan: a line written for one country's card, the allergy line, is no part of cardPhrases.
-      // Asked to add one whose title is that line's, or holds it ("Nut allergy card"), Scout is told it is on the card and
-      // where, and nothing is added — Dec 2 2026. Any other trip never comes here.)
+      const { samePhrase, firstOnAddersCard, linesForAdd, addTabOf, CARD_TABS } = await import("../services/phrasePrefs.js");
+      // (a trip built from a plan has a tab for each country, and the line goes on the tab of the country Scout gives:
+      // Ken, Dec 15 2026, in Hanoi, "wander should be able to add phrases in all languages". Until then every added
+      // line was Japanese, and Scout was told to keep Vietnamese and Khmer in its answers. Any other trip: the
+      // Japanese card, as always, whatever country is given.)
       const planCard = await isPlanTrip(input.tripId);
+      const at = planCard ? await addTabOf(input.tripId, input.country) : { tab: "japan" as const };
+      if ("error" in at) return { result: at };
+      const tab = at.tab, tabName = CARD_TABS[tab].language;
+      const { scriptToKeep, otherTabsWriting, checkedFollowUps } = await import("../services/phraseSuggest.js");
+      // (Japanese writing sent to the Vietnamese tab, or Khmer to it: the country was wrong, and nothing is added)
+      if (otherTabsWriting(tab, input.english, input.romaji, input.pronunciation, input.script)) {
+        return { result: { error: `That line holds another language's writing, and country says the ${tabName} tab. Give the country of the language the line is in.` } };
+      }
+      const onCard = (await linesForAdd(input.tripId, tab)).filter((p) => !p.removedAt);
+      // (a card with a headline, the allergy card, is no twin: the stop below answers for it, with its title alone and
+      // never its paragraph)
+      const twin = input.anotherWay === true ? null : onCard.find((p) => !(p as { headline?: string | null }).headline
+        && (samePhrase(p.english, String(input.english || "")) || samePhrase(p.local, String(input.romaji || ""))));
+      // (a trip built from a plan: a card written for one country's tab, the allergy card, has a headline. Asked to add
+      // a line whose title is that card's, or holds it ("Nut allergy card"), on a tab that has it, Scout is told it is on
+      // the card and where, and nothing is added — Dec 2 2026. Any other trip never comes here.)
       if (planCard && !twin && input.anotherWay !== true) {
-        const { tabLines, tripCardCountries, CARD_TABS } = await import("../services/phrasePrefs.js");
+        const { tabLines, tripCardCountries } = await import("../services/phrasePrefs.js");
         // (every word of the line's title is in the asked one, in any order: "Allergy card for shellfish" holds "Shellfish
         // allergy". A word counts by its first five letters, a short one without its plural s: "Allergic to shellfish"
         // and "Shellfish allergies" hold it too; "Peanut allergy" still does not hold "Nut allergy")
@@ -3683,11 +3698,12 @@ export async function executeTool(
         const onTabs: string[] = [];
         let title = "";
         for (const t of await tripCardCountries(input.tripId)) {
-          const there = (await tabLines(input.tripId, t)).find((p) => p.countryLine && !p.removedAt && wordsOf(p.english).join("").length >= 6
+          const there = (await tabLines(input.tripId, t)).find((p) => p.countryLine && !!p.headline && !p.removedAt && wordsOf(p.english).join("").length >= 6
             && wordsOf(p.english).every((w) => asked.has(w)));
-          if (there) { onTabs.push(CARD_TABS[t].language); title = there.english; }
+          if (there) { onTabs.push(CARD_TABS[t].language); if (t === tab) title = there.english; }
         }
-        if (onTabs.length) return { result: { alreadyOnCard: { english: title, tabs: onTabs }, say: `It is on the card already, as "${title}": Phrases, then the tab (${onTabs.join(", ")}), then "Show large". Tell them where it is. Don't mention adding or not adding it.` } };
+        // (only a card on the tab the line is for stops it: a Vietnamese card is no Japanese one)
+        if (title) return { result: { alreadyOnCard: { english: title, tabs: onTabs }, say: `It is on the card already, as "${title}": Phrases, then the tab (${onTabs.join(", ")}), then "Show large". Tell them where it is. Don't mention adding or not adding it.` } };
       }
       if (twin) {
         // (one they took off their own card: it's still on everyone's, so it comes back to theirs — verify30)
@@ -3699,7 +3715,7 @@ export async function executeTool(
           return { result: { backOnTheirCard: { english: twin.english, romaji: twin.local }, say: "It was on the card; they had taken it off theirs, and it's back on it now." }, actionDescription: `Back on your phrase card: ${twin.local}` };
         }
         // (verify52: "How do I say thank you?" got no way to say it, and "so I haven't added it twice" — app-speak)
-        return { result: { alreadyOnCard: { english: twin.english, romaji: twin.local, pronunciation: twin.pronunciation || null, script: twin.script || null }, say: `Give them the phrase as it is on the card and how to say it (the romaji, then its pronunciation), and that it's on their phrase card under ${planCard ? "Phrases, the Japanese tab" : "日"}. Don't mention adding or not adding it.` } };
+        return { result: { alreadyOnCard: { english: twin.english, romaji: twin.local, pronunciation: twin.pronunciation || null, script: twin.script || null }, say: `Give them the phrase as it is on the card and how to say it (the romaji, then its pronunciation), and that it's on their phrase card under ${planCard ? `Phrases, the ${tabName} tab` : "日"}. Don't mention adding or not adding it.` } };
       }
       const phrase = await prisma.tripPhrase.create({
         data: {
@@ -3707,14 +3723,18 @@ export async function executeTool(
           english: input.english,
           romaji: input.romaji,
           ...(typeof input.pronunciation === "string" && input.pronunciation.trim() ? { pronunciation: input.pronunciation.trim().slice(0, 300) } : {}),
-          ...(typeof input.script === "string" && /[぀-ヿ㐀-鿿]/.test(input.script) ? { script: input.script.trim().slice(0, 600) } : {}),
-          ...(Array.isArray(input.followUps) && input.followUps.length ? { followUps: (await import("../services/phraseSuggest.js")).checkedFollowUps(input.followUps) } : {}),
+          // (the writing to show: Japanese on the Japanese tab, as always; on another tab, that tab's own)
+          ...(tab === "japan"
+            ? (typeof input.script === "string" && /[぀-ヿ㐀-鿿]/.test(input.script) ? { script: input.script.trim().slice(0, 600) } : {})
+            : (scriptToKeep(tab, input) ? { script: scriptToKeep(tab, input) } : {})),
+          ...(Array.isArray(input.followUps) && input.followUps.length ? { followUps: checkedFollowUps(input.followUps, tab) } : {}),
+          ...(tab !== "japan" ? { country: tab } : {}),
           addedBy: user.displayName,
         },
       });
-      await firstOnAddersCard((user as any).travelerId, input.tripId, phrase.id).catch(() => {});
+      await firstOnAddersCard((user as any).travelerId, input.tripId, phrase.id, tab).catch(() => {});
       return {
-        result: { saved: true, english: phrase.english, romaji: phrase.romaji, pronunciation: phrase.pronunciation, script: (phrase as any).script || null, where: "first on their phrase card; at the bottom of everyone else's" },
+        result: { saved: true, english: phrase.english, romaji: phrase.romaji, pronunciation: phrase.pronunciation, script: (phrase as any).script || null, ...(planCard ? { tab: tabName } : {}), where: planCard ? `first on their phrase card's ${tabName} tab; at the bottom of everyone else's` : "first on their phrase card; at the bottom of everyone else's" },
         actionDescription: `Added phrase: "${phrase.english}" → ${phrase.romaji}`,
       };
     }

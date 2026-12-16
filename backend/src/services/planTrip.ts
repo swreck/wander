@@ -228,8 +228,10 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
   card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
   they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
-  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
-  doesn't have, give them in your answer and never add_phrase them.
+  large" when it is a line to show. add_phrase adds a line to any tab: give it the country whose language the line is
+  in, the country they are in that day unless they name another. Rule 27 is the same in each language: "how do you
+  say X in Vietnamese?" or "add a phrase" in Vietnam is add_phrase with country vietnam, and your answer gives the
+  words and how to sound them out.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
@@ -359,11 +361,17 @@ const TOOL_OWN_WORDS: { tool: string; has: string; now: string }[] = [
  *  the phrase card). `field`: one of its properties; none = the tool's own description. `was` must still be there. */
 const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] = [
   { tool: "add_phrase", field: "script", was: "('Allium allergy' → a polite written statement)", now: "('Vegetarian' → a polite written statement)" },
+  // (Dec 15 2026: a line in any of the card's languages)
+  { tool: "add_phrase", was: "Add a line to the shared trip phrase card.", now: "Add a line to the shared trip phrase card, on the tab of one country (country)." },
+  { tool: "add_phrase", was: "'how do you say X in Japanese'", now: "'how do you say X in Vietnamese' (or Khmer, or Japanese)" },
   { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
 ];
 
 /** What arrange_my_phrases takes on a plan trip only: the card has a tab for each country */
 const CARD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "which tab of the card; leave out when they didn't say" };
+/** What add_phrase takes on a plan trip only: the tab the line goes on, and how a Vietnamese or a Khmer line is written
+ *  (Ken, Dec 15 2026: "wander should be able to add phrases in all languages"). The tool's other words are Japan's. */
+export const ADD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "The tab the line goes on: the country whose language the line is in. The country they are in that day (RIGHT NOW) unless they name a language or a country. The other fields are described for Japanese. For vietnam: romaji is the Vietnamese itself, with every tone and vowel mark ('Nhà vệ sinh ở đâu?'); pronunciation sounds it out as the card's own ('Xin chào' → 'Sin chow'); script is the same Vietnamese again, always, so it can be shown. For cambodia: romaji is the Khmer in plain Latin letters as the card's own ('Orkun'), never Khmer script; pronunciation sounds it out ('Or-koon'); script is the same line in Khmer script, always. A line to SHOW, in either: script is the polite written Vietnamese or Khmer, romaji is what it says in plain English, sentence for sentence, and followUps are in that language too." };
 
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
@@ -434,6 +442,11 @@ function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
     if (t.name === "arrange_my_phrases") {
       if (!copy.input_schema?.properties) throw new Error("Scout's tool arrange_my_phrases no longer takes anything");
       copy.input_schema.properties.country = CARD_COUNTRY;
+    }
+    if (t.name === "add_phrase") {
+      if (!copy.input_schema?.properties || !Array.isArray(copy.input_schema.required)) throw new Error("Scout's tool add_phrase no longer takes anything");
+      copy.input_schema.properties.country = ADD_COUNTRY;
+      copy.input_schema.required = [...copy.input_schema.required, "country"];
     }
     for (const { field, now } of mine) {
       if (!copy.input_schema?.properties?.[field]) throw new Error(`Scout's tool ${t.name} no longer has "${field}"`);

@@ -4,7 +4,7 @@ import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
 import { itemMemberParam } from "../middleware/role.js";
 import { tripOf } from "../middleware/tripGuard.js";
-import { phrasePrefsOf, savePhrasePrefs, mayRemoveForAll, firstOnAddersCard, cardPhrases, samePhrase } from "../services/phrasePrefs.js";
+import { phrasePrefsOf, savePhrasePrefs, mayRemoveForAll, firstOnAddersCard, samePhrase, addTabOf, linesForAdd } from "../services/phrasePrefs.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -80,15 +80,18 @@ router.patch("/trip/:tripId/mine", async (req: AuthRequest, res) => {
 // POST /suggest — the card's Add: English in, the line (or a choice of two or three) out; nothing is saved until the
 // person taps one (services/phraseSuggest). Each option says when the card already has it.
 router.post("/suggest", async (req: AuthRequest, res) => {
-  const { tripId, english } = req.body || {};
+  const { tripId, english, country } = req.body || {};
   const asked = typeof english === "string" ? english.trim() : "";
   if (!tripId || !asked) { res.status(400).json({ error: "Say or type what you want in English first." }); return; }
   // (a trip that isn't there, or isn't theirs, costs no translation — verify53, verify58)
   if (!(await onThisTrip(req, String(tripId)))) { res.status(404).json({ error: "Trip not found" }); return; }
+  // (the open tab's language: Vietnamese or Khmer on a trip whose card has that tab; none given is Japanese — Dec 15 2026)
+  const at = await addTabOf(String(tripId), country);
+  if ("error" in at) { res.status(400).json({ error: "This trip's card has no tab for that language." }); return; }
   try {
     const { suggestPhrase } = await import("../services/phraseSuggest.js");
-    const onCard = (await cardPhrases(String(tripId))).filter((p) => !p.removedAt);
-    const { options, why } = await suggestPhrase(asked, onCard.map((p) => ({ english: p.english, local: p.local })));
+    const onCard = (await linesForAdd(String(tripId), at.tab)).filter((p) => !p.removedAt);
+    const { options, why } = await suggestPhrase(asked, onCard.map((p) => ({ english: p.english, local: p.local })), at.tab);
     const mine = req.user?.travelerId ? await phrasePrefsOf(req.user.travelerId, String(tripId)) : { order: [], hidden: [] };
     res.json({
       options: options.map(({ sameAs, ...o }) => {
@@ -110,14 +113,17 @@ router.post("/suggest", async (req: AuthRequest, res) => {
 // POST /one-off — Show large's "Ask something else": English in, the Japanese to show now and what it says; nothing
 // saved (Ken, Oct 14: "make it a smart option for the user to ask what they want")
 router.post("/one-off", async (req: AuthRequest, res) => {
-  const { tripId, english, card } = req.body || {};
+  const { tripId, english, card, country } = req.body || {};
   const asked = typeof english === "string" ? english.trim() : "";
   if (!tripId || !asked) { res.status(400).json({ error: "Say or type what you want to ask, in English." }); return; }
   if (!(await onThisTrip(req, String(tripId)))) { res.status(404).json({ error: "Trip not found" }); return; }
+  // (the language of the line being shown: a Vietnamese card's own question is written in Vietnamese)
+  const at = await addTabOf(String(tripId), country);
+  if ("error" in at) { res.status(400).json({ error: "This trip's card has no tab for that language." }); return; }
   try {
     const { oneOffToShow } = await import("../services/phraseSuggest.js");
     const c = card && typeof card.english === "string" ? { english: String(card.english).slice(0, 300), script: typeof card.script === "string" ? card.script.slice(0, 600) : null } : undefined;
-    res.json(await oneOffToShow(asked, c));
+    res.json(await oneOffToShow(asked, c, at.tab));
   } catch (e) {
     console.warn("[phrase-one-off] failed:", (e as Error)?.message);
     res.status(502).json({ error: "The translation didn't come back. Try again in a moment?" });
@@ -126,7 +132,7 @@ router.post("/one-off", async (req: AuthRequest, res) => {
 
 // POST / — add a phrase (appears at bottom for everyone)
 router.post("/", async (req: AuthRequest, res) => {
-  const { tripId, english, romaji, pronunciation, script, followUps } = req.body;
+  const { tripId, english, romaji, pronunciation, script, followUps, country } = req.body;
   if (!tripId || !english || !romaji) {
     res.status(400).json({ error: "tripId, english, and romaji are required" });
     return;
@@ -139,9 +145,15 @@ router.post("/", async (req: AuthRequest, res) => {
   }
   // The same line already on the card is that line, not a second one: two quick taps on Add's "Add to the card" put it
   // on everyone's card twice (verify53)
-  const twin = (await prisma.tripPhrase.findMany({ where: { tripId, removedAt: null, country: null } }))
+  // (the tab the line is for: the open one's country, on a trip whose card has it; none given is Japanese — Dec 15 2026)
+  const at = await addTabOf(tripId, country);
+  if ("error" in at) { res.status(400).json({ error: "This trip's card has no tab for that language." }); return; }
+  const tab = at.tab;
+  const { scriptToKeep, otherTabsWriting, checkedFollowUps } = await import("../services/phraseSuggest.js");
+  if (otherTabsWriting(tab, english, romaji, pronunciation, script)) { res.status(400).json({ error: "That line is in another tab's language." }); return; }
+  const twin = (await prisma.tripPhrase.findMany({ where: { tripId, removedAt: null, country: tab === "japan" ? null : tab } }))
     .find((p) => samePhrase(p.romaji, String(romaji)) && samePhrase(p.english, String(english)));
-  if (twin) { res.status(200).json(twin); return; }
+  if (twin) { const { firstFor: _f, ...line } = twin; res.status(200).json(line); return; }
 
   const phrase = await prisma.tripPhrase.create({
     data: {
@@ -149,17 +161,22 @@ router.post("/", async (req: AuthRequest, res) => {
       english,
       romaji,
       ...(typeof pronunciation === "string" && pronunciation.trim() ? { pronunciation: pronunciation.trim().slice(0, 300) } : {}),
-      // (the Japanese writing to show someone — only real Japanese is kept)
-      ...(typeof script === "string" && /[぀-ヿ㐀-鿿]/.test(script) ? { script: script.trim().slice(0, 600) } : {}),
+      // (the Japanese writing to show someone — only real Japanese is kept; on another tab, that tab's own writing)
+      ...(tab === "japan"
+        ? (typeof script === "string" && /[぀-ヿ㐀-鿿]/.test(script) ? { script: script.trim().slice(0, 600) } : {})
+        : (scriptToKeep(tab, { script, romaji, pronunciation }) ? { script: scriptToKeep(tab, { script, romaji, pronunciation }) } : {})),
       // (the questions to ask next, checked as the translator's are)
-      ...(Array.isArray(followUps) && followUps.length ? { followUps: (await import("../services/phraseSuggest.js")).checkedFollowUps(followUps) } : {}),
+      ...(Array.isArray(followUps) && followUps.length ? { followUps: checkedFollowUps(followUps, tab) } : {}),
+      ...(tab !== "japan" ? { country: tab } : {}),
       addedBy: req.user!.displayName,
     },
   });
   // (first on the adder's card, at the bottom of everyone else's — services/phrasePrefs)
-  await firstOnAddersCard(req.user?.travelerId, tripId, phrase.id).catch(() => {});
+  await firstOnAddersCard(req.user?.travelerId, tripId, phrase.id, tab).catch(() => {});
 
-  res.status(201).json(phrase);
+  // (whose card has a line first is never sent to a phone, here as in the list)
+  const { firstFor: _firstFor, ...line } = phrase;
+  res.status(201).json(line);
 });
 
 // DELETE /:id — (April's) now the same as remove: off everyone's card, never deleted, by its adder or the organizer only
