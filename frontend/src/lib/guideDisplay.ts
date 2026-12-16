@@ -549,6 +549,28 @@ export function scheduledLanding(detail: string | null | undefined, year: string
   return scheduledLandingAt(detail, year)?.at ?? null;
 }
 
+/** A flight's "Lands at …" words as they are shown: the airport, a dot, then the day and time ("…Terminal 3 Fri, Dec 18,
+ *  12:45 PM" ran together; Batch 204). The stored words, which every reader above parses, are never changed. */
+export function landsLine(words: string): string {
+  return words.replace(/^(Lands at .+?) ((?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, )/, "$1 · $2");
+}
+
+/** A flight's title where there is one line for it (the Now button, Home's Tomorrow): its number and towns, without the
+ *  airport codes and terminals its own card gives (Batch 204: the button cut "…→ Ho Chi Minh City…" with an ellipsis) */
+export function briefFlight(title: string): string {
+  return /→/.test(title) ? title.replace(/\s*\([A-Z]{3}\)/g, "").replace(/,\s*Terminal\s*\w+/gi, "") : title;
+}
+
+/** Words the plan wrote about the planner's own sheet or notes, said to the planner as "your sheet" (Batch 204: "as
+ *  Larisa's sheet still shows" on Larisa's phone). Only these two nouns; never the second of two names. */
+export function ownSheetWords(text: string, me: string | null | undefined): string {
+  const name = (me || "").trim();
+  if (!name) return text;
+  const safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.replace(new RegExp(`(?<!(?:and|&) )\\b${safe}'s (sheet|notes|notebook)\\b`, "g"),
+    (_m, what: string, at: number, whole: string) => `${at === 0 || /[.!?]\s+$/.test(whole.slice(0, at)) ? "Your" : "your"} ${what}`);
+}
+
 /**
  * Right now, as minutes into `date` on `zone`'s clock — the same scale as her Guide's times for that date.
  * Below 0 before the date starts there, past 1440 once it's over. On a phone in that zone on that date it is
@@ -599,7 +621,7 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
       ? `Should be in the air now, by the schedule — due to land at ${landsAt}`
       : `Due to land at ${landsAt}`;
   }
-  if (at.getTime() < lands.getTime() + 12 * 3600_000) return `Was due to land at ${landsAt} — that's the schedule; a delay wouldn't show here`;
+  if (at.getTime() < lands.getTime() + 12 * 3600_000) return `Was due to land at ${landsAt}; a delay wouldn't show here`;
   return null;
 }
 

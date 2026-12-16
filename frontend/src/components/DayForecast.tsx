@@ -73,7 +73,7 @@ export default function DayForecast({ tripId, lat, lon, date, zone, place, herLi
             {icon(l.icon)}
             <span>
               {l.text}
-              {i === lines.length - 1 && <span className="text-xs text-[#6b5d4a]"> · Open-Meteo, {fetched}</span>}
+              {i === lines.length - 1 && <span className="block text-xs text-[#6b5d4a]">Open-Meteo, {fetched}</span>}
             </span>
           </p>
         ))}

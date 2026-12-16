@@ -107,7 +107,7 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
     <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
       <p className="text-xs uppercase tracking-wide text-white/70">Scout asks</p>
       <p className="text-lg leading-snug mt-1">Anything worth remembering from today?</p>
-      <p className="text-sm text-white/80 mt-1">A line or a page — every word is kept exactly, just for you unless you share it.</p>
+      <p className="text-sm text-white/80 mt-1">A line or a page. Every word is kept exactly, just for you unless you share it.</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {/* (it stays until a note about today is written — opening Notes and leaving without one put it away for the
             night; tester t1) */}

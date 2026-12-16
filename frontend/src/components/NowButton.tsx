@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import useNowLine from "../hooks/useNowLine";
 import { NOW_MAROON } from "../lib/lineMarks";
+import { briefFlight } from "../lib/guideDisplay";
 
 /** Set while "Show me around" is running (ShowMeAround), so the button steps aside for the tour */
 export const SHOW_AROUND_STATE = "wander:show-around-state";
@@ -127,7 +128,9 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
   }, [visible]);
 
   if (!visible) return null;
-  const words = line ? `${line.label} · ${line.title}` : tonight && tomorrow ? "Tonight and tomorrow" : tonight ? "Tonight" : "Tomorrow";
+  // (a flight by its number and towns: its codes and terminals are on its card, and here they pushed the town it flies to
+  // past the second line's end; Batch 204)
+  const words = line ? `${line.label} · ${briefFlight(line.title)}` : tonight && tomorrow ? "Tonight and tomorrow" : tonight ? "Tonight" : "Tomorrow";
   // (in sight: faded out and untappable, but still there, so the page's room at its foot never changes as you scroll)
   const aside = above === "here";
   return (

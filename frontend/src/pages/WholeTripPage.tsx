@@ -15,7 +15,7 @@ import { useAuth } from "../contexts/AuthContext";
 import CityPhotoBand from "../components/CityPhotoBand";
 import { cityGalleryStops } from "../lib/cityGallery";
 import type { City } from "../lib/types";
-import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords } from "../lib/guideDisplay";
+import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, tabsDiffer, isFreeCancel, FREE_CANCEL_WORDS, confirmationWords, differWordsFor, distinctWords, zoneWords, landsLine } from "../lib/guideDisplay";
 import { TentativeTag } from "../components/TentativeTag";
 import { openNightsOf } from "../lib/planTrip";
 import { cityRowFor } from "../lib/cityFor";
@@ -252,7 +252,7 @@ export default function WholeTripPage() {
                     <>
                       <span className="block text-sm text-[#3a3128]"><span className="font-medium">{dayWords(ymd(f.date))}{f.time ? ` · ${clock(f.time)}` : ""}{f.time && f.timeZone && f.timeZone !== (data.trip.timeZone || "Asia/Tokyo") ? ` ${zoneWords(f.timeZone)}` : ""}</span> · {f.title}</span>
                       {forWords(f.forWhom) && <span className="block text-xs text-[#514636]">{forWords(f.forWhom, me)}</span>}
-                      {(f.detail || "").match(/^Lands at [^\n]+/m)?.[0] && <span className="block text-xs text-[#6b5d4a]">{(f.detail || "").match(/^Lands at [^\n]+/m)![0]}</span>}
+                      {(f.detail || "").match(/^Lands at [^\n]+/m)?.[0] && <span className="block text-xs text-[#6b5d4a]">{landsLine((f.detail || "").match(/^Lands at [^\n]+/m)![0])}</span>}
                     </>) })),
                   ...trains.map(({ s, r }) => ({ key: `${s.id}-${r.row}`, date: r.date!, time: colOf(r.cols, /^depart/).padStart(5, "0"), el: (
                     <>

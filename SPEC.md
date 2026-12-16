@@ -2033,7 +2033,7 @@ Larisa's trains today (4) ›").
 
 **Plans added in Wander** sit at their time, "Added by you · not in Larisa's Guide" (or by whoever added them), with
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
-**+ Add a note for this day** are on every day (§9.3).
+**+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 
 **Each line is short until tapped** (Oct 9). A row is its time and what it is; a tap opens the rest in place, "Show
 less ‹" closes it. What you can't be without stays in sight: a train's essentials; a line's open question or
@@ -2412,7 +2412,8 @@ run. On a day with a train, the storm watch adds JR's rule (§6.6).
 
 ### 6.1 One source
 
-The day's weather is the live forecast (Open-Meteo, in °F) for where you'll be. Her pre-trip forecast shows only when
+The day's weather is the live forecast (Open-Meteo, in °F) for where you'll be. Its source and time ("Open-Meteo,
+10:38 AM your time") have their own small line under it (Batch 204). Her pre-trip forecast shows only when
 there's no live one, labelled "Her pre-trip estimate" (Oct 10). Ken (Oct 13), on Scout and the screens: "yes. One
 unified and correct source". The day page, Home and Scout use the same forecast and the same words (one file on each
 side, a test failing if they differ). Wander asks for 15 days (asking for 16 failed between midnight and 9 AM in Japan).
@@ -3168,7 +3169,7 @@ including showing the QR code in case they scan that at immigration".
   above; it keeps nothing new. Home shows a box to anyone with a border still ahead and no paper kept: "A backup of your
   travel papers", the person's own countries, **Walk me through it** and **Not now**. When a border's own box is already
   asking for papers (three days before a landing) it is one line under that box, "Walk me through all my travel papers".
-  Not now takes it off Home and says "It stays in Profile, under Your Documents."; Profile's Your Documents has "Walk me
+  Not now takes it off Home and says "The walk-through stays in Profile, under Your Documents."; Profile's Your Documents has "Walk me
   through my travel papers ›" for anyone with a border ahead, papers kept or not. It opens full screen, one step at a
   time: what it is, with each country's landing day; the passport's photo page; one step for each border ahead, in
   order; "See them with no signal", every kept paper with Full page and a line naming what is still to add. A border's
@@ -3911,8 +3912,12 @@ on with no landing line for the second flight stays "landed at … and are on th
 
 Wander can't see a real flight, only its timetable, and says so. Before take-off: "Takes off from San Francisco (SFO)
 Tue, Oct 13, 12:00 PM California time — that's Wed 4:00 AM Japan time". In the air: "Should be in the air now — due to
-… land at 3:00 PM". After: "Was due to land at 3:00 PM — that's the schedule; a delay wouldn't show here", for 12 hours,
-then "landed". Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time) — that's the schedule."
+… land at 3:00 PM". After: "Was due to land at 3:00 PM; a delay wouldn't show here", for 12 hours,
+then "landed". Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time)."
+Where a flight has one line (the Now button, Home's Tomorrow, a day's "Tomorrow starts") it is its number and towns,
+"VN 247 · Hanoi Noi Bai → Ho Chi Minh City": codes and terminals are on its own card. A landing line sets the airport
+apart from the day, "Lands at Ho Chi Minh City (SGN), Terminal 3 · Fri, Dec 18, 12:45 PM Vietnam time". The plan's
+words about the planner's own sheet or notes read "your sheet" to that person only (Batch 204).
 
 **A flight sold under one airline's number and flown by another** (Batch 199, Dec 14 2026). The plan's line says so in
 words: "DL 7807, operated by Korean Air as KE 447", or "operated by Korean Air" when no paper gives the second number.
@@ -4156,7 +4161,7 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   is asked from the last airport of the day, and only on the day that flight lands. Every "is it past?" on a landing
   asks the landing's own clock (Dec 1 2026): Seoul's 5:40 PM landing is past at 5:40 PM in Korea, not later by Vietnam's
   clock. Once the last flight has left, the card is about its landing ("You land at Hanoi's airport at 9:45 PM Vietnam
-  time today.", then "Your flight was due to land … that's the schedule.") until three hours past it, and Home's way to
+  time today.", then "Your flight was due to land at … .") until three hours past it, and Home's way to
   the hotel is from that airport until four hours past it. "(… your time)" is left off a time on the phone's own clock.
   Home's flight line "Should be in the air" ends 30 minutes past the scheduled landing, and for those 30 minutes it
   reads "Should have landed" (Batch 203).

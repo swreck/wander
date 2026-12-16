@@ -6,7 +6,7 @@
  * Ken, Oct 8: "add 1 to 2 seconds more time for the photo… and add a subtle hidden button… to go back to the photo" —
  * it stays 1.5 s longer, and the city's name atop its day brings it back (CityTitle, below).
  */
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 const seenKey = (cityId: string) => `wander:city-arrival:${cityId}`;
 // How long the photo stays before it fades (it was 1.6 s; Ken: "1 to 2 seconds more")
@@ -212,12 +212,15 @@ export function CityTitle({ cityId, cityName, title, dateWords, auto, photo, onP
   const shown = title || cityName;
   // (two towns, "Ho Chi Minh City → Hanoi", in letters that fit the band beside "Send this day": Batch 165)
   const name = `${shown.includes("→") ? "text-[22px] leading-snug font-normal" : "text-[32px] leading-tight font-light tracking-wide"} ${onPhoto ? "text-white" : "text-[#3a3128]"}`;
-  if (!photo) return <p className={`${name} min-w-0`}>{shown}</p>;
+  // (two towns break after the arrow, never inside a town's name: "Hanoi → Ho Chi Minh / City"; Batch 204)
+  const towns = shown.includes("→") ? shown.split(/\s*→\s*/) : null;
+  const words = towns ? towns.map((t, k) => <Fragment key={k}><span className="whitespace-nowrap">{t}{k < towns.length - 1 ? " →" : ""}</span>{k < towns.length - 1 ? " " : ""}</Fragment>) : shown;
+  if (!photo) return <p className={`${name} min-w-0`}>{words}</p>;
   return (
     <>
       <button onClick={() => setReplay((n) => n + 1)} aria-label={`${cityName} — see its photo again`}
         className="min-w-0 min-h-[44px] inline-flex items-center gap-2 text-left">
-        <span className={name}>{shown}</span>
+        <span className={name}>{words}</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={onPhoto ? "#ffffff" : "#6b5d4a"} strokeOpacity={onPhoto ? 0.8 : 0.45} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="shrink-0 mt-1.5">
           <rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />
         </svg>

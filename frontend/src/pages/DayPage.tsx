@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords, connectingFlight,
+  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -2526,7 +2526,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 <div className="mb-3 rounded-xl bg-[#514636] text-white p-4">
                   <p className="text-xs uppercase tracking-wide text-white/70">{gone ? "Today · your flight should be in the air" : "Today · your flight"}</p>
                   <p className="text-lg leading-snug mt-1">{gone ? "Take-off was due at " : ""}{clock(out.time)} {out.timeZone ? zoneWords(out.timeZone) : ""} · {out.title}</p>
-                  {lands && <p className="text-sm text-white/85 mt-1">{lands}</p>}
+                  {lands && <p className="text-sm text-white/85 mt-1">{landsLine(lands)}</p>}
                   {out.confirmation && <p className="text-sm text-white/80">Confirmation {out.confirmation}</p>}
                   <p className="text-sm text-white/80 mt-1">{friendlySource(out.source, me)}</p>
                 </div>
@@ -2550,7 +2550,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               return (
                 <button type="button" onClick={() => navigate(`/day/${date}`)} className="block w-full text-left mb-3 rounded-xl bg-white border border-[#e0d8cc] p-4">
                   <p className="text-[15px] text-[#3a3128]">{clock(out.time)} {zoneWords(out.timeZone || tripZone)} · {out.title}</p>
-                  {lands && <p className="text-sm text-[#514636] mt-0.5">{lands}</p>}
+                  {lands && <p className="text-sm text-[#514636] mt-0.5">{landsLine(lands)}</p>}
                   <p className="text-sm text-[#6b5d4a] mt-1">{friendlySource(out.source, me)}</p>
                   <p className="text-sm text-[#514636] underline underline-offset-2 mt-1">See the day ›</p>
                 </button>
@@ -2647,10 +2647,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {onward
                     ? finClock && (Date.now() >= fin!.lands!.at.getTime()
-                      ? <>Your flight was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} — that's the schedule.</>
+                      ? <>Your flight was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
                       : <>You land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
                     : due
-                    ? <>Your flight was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours} — that's the schedule.{others ? " Anything earlier on this day is the others' plan." : ""}</>
+                    ? <>Your flight was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
                     : <>You land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
                   {chain.length > 0 && !onward && <> Your next flight, {flightService(chain[0].title)}{/* (the number on the boards; Batch 199) */(() => { const op = operatedBy(chain[0].detail); return op?.number ? ` (${op.by} ${op.number})` : ""; })()} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
                   {(() => {
@@ -3042,7 +3042,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     <>
                       <p className="text-[15px] text-[#3a3128]"><span className="text-[#6b5d4a]">{landed ? "Should have landed · " : "Should be in the air · "}</span>{myFlight.title}</p>
                       {(myFlight.detail || "").match(/Lands at [^\n|]+/) && (
-                        <p className="text-sm text-[#514636] mt-0.5">{(myFlight.detail || "").match(/Lands at [^\n|]+/)![0].trim()}</p>
+                        <p className="text-sm text-[#514636] mt-0.5">{landsLine((myFlight.detail || "").match(/Lands at [^\n|]+/)![0].trim())}</p>
                       )}
                       {date === last && <p className="text-sm text-[#514636] mt-1">{landed ? "Welcome home." : "Safe travels home."}</p>}
                     </>
@@ -3060,12 +3060,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
-                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{itemTitle(tomorrowFirst, stays, addDays(date, 1))}
+                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                     {(() => {
                       // The night before flying: when to leave (Wander's estimate), same as Home says
                       if (tomorrowFirst.kind !== "flight" || isLanding(tomorrowFirst)) return null;
                       const l = leaveForAirport(tomorrowFirst, cityName);
-                      return l ? ` — leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
+                      return l ? `. Leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
                     })()} ›
                   </button>
                 )}
@@ -3386,13 +3386,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   </div>
                 </div>
               ) : (
-                <button onClick={() => setAdding(true)} className="mt-3 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                <button onClick={() => setAdding(true)} className="mt-3 mr-6 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   + Add a plan for this day
                 </button>
               )}
               {/* A note about this day, from the day itself (Ken, Oct 13: "there also should be a button on each day page that
-                  says, add a note for this day") — Notes opens on this day and its town */}
-              <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="block min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                  says, add a note for this day") — Notes opens on this day and its town. Beside "+ Add a plan", on one
+                  line: stacked, the two left a tall gap under a short day (Batch 204) */}
+              <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                 + Add a note for this day
               </button>
               {notice && <p className="text-sm text-[#6b5d4a] mt-2" role="status">{notice}</p>}
@@ -3510,12 +3511,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   )}
                   {tomorrowFirst && (
                     <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
-                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{itemTitle(tomorrowFirst, stays, addDays(date, 1))}
+                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                       {(() => {
                         // The night before flying: when to leave (Wander's estimate), same as Home says
                         if (tomorrowFirst.kind !== "flight" || isLanding(tomorrowFirst)) return null;
                         const l = leaveForAirport(tomorrowFirst, cityName);
-                        return l ? ` — leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
+                        return l ? `. Leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
                       })()} ›
                     </button>
                   )}
@@ -3742,6 +3743,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       : samePerson(bookedByName(i)!.split(/\s+/)[0], me) ? "Booked under your name" : `Booked under ${bookedByName(i)}`) : l))
     // Her own notes, to her: "Your travel note: …"
     .map((l) => (v.mine ? l.replace(/^Larisa's (travel note|note|estimate)/, "Your $1").replace(/^Her note: /, "Your note: ") : l))
+    // A landing's airport set apart from its day and time; the plan's words about the reader's own sheet, as "your sheet"
+    // (Batch 204: "…Terminal 3 Fri, Dec 18, 12:45 PM" ran together; "as Larisa's sheet still shows" on Larisa's phone)
+    .map((l) => (/^Lands at /.test(l) ? landsLine(l) : v.plan ? ownSheetWords(l, me) : l))
     // Lines Wander wrote about her Guide, in her voice to her ("the stop your tab lists"); her own words untouched
     .map((l) => (/^(Where:|Wander |Still open in the Guide|Times are|Her [^.:]+ tab lists this under )/.test(l) ? v.say(l) : l));
   const why = v.say(whyAt >= 0 ? allLines.slice(whyAt).join("\n") : "");

@@ -56,7 +56,12 @@ body {
   padding-top: env(safe-area-inset-top, 0);
   /* --scout-dock: room for Scout's slim bar when it's showing, so it never sits on the page */
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--scout-dock, 0px));
+  /* No last line of one word ("…booked on / Viator", "Hôtel des / Arts Saigon"; Batch 204). A phone that doesn't know
+     the rule wraps as before. */
+  text-wrap: pretty;
 }
+/* (what someone is typing wraps the plain way: a line never re-breaks under the cursor) */
+input, textarea, [contenteditable] { text-wrap: wrap; }
 
 /* The text cursor in every box: iOS's own blue, the one people know — left to itself it was too faint to find on the
    beige boxes (Ken, Oct 13: "Cursor there but faint!") */
