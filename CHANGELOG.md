@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 208: three new details from Larisa's sheet (plan only)
+
+- Her sheet, read Dec 17, adds where one evening's food tour picks up: their own hotel. The tour's row says so, and
+  the day's summary says "Pick-up is at" the hotel in place of "The plan has no meeting place for the tour."
+- The next evening's dinner is "reserved for 8:45 PM" in the day's summary, as her line now says.
+- A morning of shops in Hanoi names the silk shop she means, in her words.
+- A fourth cell changed for a day already lived. Its line is left as it was.
+- No code changed: the plan file and its exam (sheet-rows-check S9c, S9d2, S9i, S4a, shown failing on the old plan
+  first). Live on production Dec 17 after a backup. Production read-only look as Ken at 402 and 393 points: all pass.
+
 ## 2026-12-17 — Batch 207: Scout changes a line on the phrase card
 
 Ken (Dec 17 2026, in Hanoi), to Scout: "Look at the Khmer transliteration. IT is not at all clear to an English speaker
