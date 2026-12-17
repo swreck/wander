@@ -142,7 +142,9 @@ describe("T2 the plan trip's prompt and tools", () => {
     expect(ADD_COUNTRY.enum).toEqual(["japan", "vietnam", "cambodia"]);
     expect(add.input_schema.required).toEqual(["tripId", "english", "romaji", "country"]);
     expect(add.description.startsWith("Add a line to the shared trip phrase card, on the tab of one country (country). Use when user says 'add a phrase', 'how do you say X in Vietnamese' (or Khmer, or Japanese), ")).toBe(true);
-    for (const w of ["For vietnam: romaji is the Vietnamese itself, with every tone and vowel mark", "script is the same Vietnamese again, always", "For cambodia: romaji is the Khmer in plain Latin letters", "never Khmer script", "script is the same line in Khmer script, always"]) expect(ADD_COUNTRY.description).toContain(w);
+    for (const w of ["For vietnam: romaji is the Vietnamese itself, with every tone and vowel mark", "script is the same Vietnamese again, always", "For cambodia: romaji is the Khmer in plain Latin letters", "never Khmer script", "script is the same line in Khmer script, always",
+      // (Batch 209, the Dec 17 trial: a Khmer line added by Scout came back with its Latin letters as its sounding-out)
+      "pronunciation sounds it out for an English speaker and is never the romaji's letters again", "hyphens inside a word, no apostrophe standing for a vowel ('Orkun' → 'Aw-koon')"]) expect(ADD_COUNTRY.description).toContain(w);
     expect(system).toContain("add_phrase adds a line to any tab: give it the country whose language the line is");
     expect(system + JSON.stringify(tools)).not.toMatch(/Japanese lines only|Japanese tab only|never add_phrase them/);
   });
@@ -802,6 +804,20 @@ describe("T12 a line to say, changed by Scout on everyone's card", () => {
     expect(rows[1]).toMatchObject({ pronunciation: "Chuh-nyang, ny as in canyon", wasPronunciation: NEW, changedBy: NAMES.a });
   });
 
+  it("a sounding-out keeps no brackets of its own: the card draws it inside brackets, and an aside nested there (Dec 17 2026)", async () => {
+    expect(P.plainSound("Sin dung chaw dow fawng ah (dung rhymes with sung; dow rhymes with cow)")).toBe("Sin dung chaw dow fawng ah. Dung rhymes with sung; dow rhymes with cow");
+    expect(P.plainSound("Bow nyew? (Bow rhymes with cow)")).toBe("Bow nyew? Bow rhymes with cow");
+    expect(P.plainSound("(Sin chow)")).toBe("Sin chow");
+    expect(P.plainSound("Kahm uhn [uhn as in under]")).toBe("Kahm uhn. Uhn as in under");
+    // (the card's own lines pass through as written)
+    for (const t of Object.values(P.CARD_TABS)) for (const l of t.everyday) expect(P.plainSound(l.pronunciation)).toBe(l.pronunciation);
+    // (added by Scout with an aside in brackets: kept without them)
+    const r = await executeTool("add_phrase", { tripId: plan.tripId, english: "No peanuts, please", romaji: "Xin đừng cho đậu phộng ạ", pronunciation: "Sin dung chaw dow fawng ah (dung rhymes with sung)", country: "vietnam" }, pat);
+    expect(r.result.saved).toBe(true);
+    const row = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: "No peanuts, please", country: "vietnam" } });
+    expect(row.pronunciation).toBe("Sin dung chaw dow fawng ah. Dung rhymes with sung");
+    await prisma.tripPhrase.delete({ where: { id: row.id } });
+  });
   it("put back as first written: the card's own line again, every change still kept; asked again, nothing; and writing the first words in by hand is the same", async () => {
     const back = await change(sam, { phrase: "Delicious!", country: "cambodia", original: true });
     expect(back.result).toMatchObject({ changed: true, words: "Chhnganh!", pronunciation: FIRST, was: { pronunciation: "Chuh-nyang, ny as in canyon" } });

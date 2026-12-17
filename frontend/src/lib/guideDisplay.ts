@@ -1002,8 +1002,22 @@ const TO_AIRPORT: Record<string, Record<string, number>> = {
   kobe: { KIX: 75, ITM: 45 },
 };
 const AT_AIRPORT_INTERNATIONAL = 150; // arrive 2½ hours before an international departure
+const AT_AIRPORT_DOMESTIC = 120; // and 2 hours before a flight within one country
+/**
+ * An airport whose city the flight's own line names ("Hanoi Noi Bai (HAN)"). A plan trip's day is named for where you
+ * sleep (Dec 18 is "Ho Chi Minh City" on the morning you leave Hanoi), so the day's city can't say where you leave
+ * from. By car. `closes`: minutes before a flight within the country that check-in closes (Vietnam Airlines: 40).
+ * (Dec 17 2026: a fresh look found that the evening before VN 247 no screen said when to leave; only Japan was here.)
+ */
+const FROM_AIRPORT: Record<string, { city: string; airport: string; travel: number; country: string; closes: number }> = {
+  HAN: { city: "Hanoi", airport: "Noi Bai", travel: 45, country: "Vietnam", closes: 40 },
+  SGN: { city: "Ho Chi Minh City", airport: "Tan Son Nhat", travel: 45, country: "Vietnam", closes: 40 },
+};
+/** Where a flight from one of those lands, to tell a flight within the country from one that leaves it */
+const AIRPORT_COUNTRY: Record<string, string> = { HAN: "Vietnam", SGN: "Vietnam", DAD: "Vietnam", HUI: "Vietnam", CXR: "Vietnam", PQC: "Vietnam", DLI: "Vietnam" };
 
-export interface LeaveBy { minutes: number; /** minutes from the city to the airport */ travel: number; airport: string; text: string; why: string }
+export interface LeaveBy { minutes: number; /** minutes from the city to the airport */ travel: number; airport: string; text: string; why: string;
+  /** a flight within one country: the country, and how long before it check-in closes */ within?: { country: string; closes: number } }
 
 /**
  * "Leave for Kansai airport by about 2:20 PM" for a flight leaving Japan, from the city you're in.
@@ -1011,25 +1025,70 @@ export interface LeaveBy { minutes: number; /** minutes from the city to the air
  * we don't know the route well enough to say.
  */
 export function leaveForAirport(flight: GuideItem, fromCity: string | null | undefined): LeaveBy | null {
-  if (flight.kind !== "flight" || isLanding(flight) || !flight.time || !fromCity) return null;
+  if (flight.kind !== "flight" || isLanding(flight) || !flight.time) return null;
   const code = (flight.title.match(/\b([A-Z]{3})\b/) || [])[1];
   if (!code) return null;
-  const city = Object.keys(TO_AIRPORT).find((c) => fromCity.toLowerCase().includes(c));
-  const travel = city ? TO_AIRPORT[city][code] : undefined;
+  // (the flight's own line names the city for Hanoi and Ho Chi Minh City; in Japan, the day's city)
+  const named = FROM_AIRPORT[code];
+  const city = fromCity ? Object.keys(TO_AIRPORT).find((c) => fromCity.toLowerCase().includes(c)) : undefined;
+  const travel = named ? named.travel : city ? TO_AIRPORT[city][code] : undefined;
   const dep = mins(flight.time);
   if (travel === undefined || dep === null) return null;
-  const raw = dep - AT_AIRPORT_INTERNATIONAL - travel;
+  const toCode = ((flight.title.split("→")[1] || "").match(/\b([A-Z]{3})\b/) || [])[1];
+  const within = named && toCode && AIRPORT_COUNTRY[toCode] === named.country ? { country: named.country, closes: named.closes } : undefined;
+  const atAirport = within ? AT_AIRPORT_DOMESTIC : AT_AIRPORT_INTERNATIONAL;
+  const raw = dep - atAirport - travel;
   const leave = Math.floor(raw / 5) * 5;
-  const airport = AIRPORTS[code] || code;
+  const airport = named ? named.airport : AIRPORTS[code] || code;
   const hrs = (m: number) => (m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hours`).replace(/^0 hr /, "");
   return {
     minutes: leave,
     travel,
     airport,
     text: `Leave for ${airport} airport by about ${minutesToClock(leave)}`,
-    why: `Wander's estimate: about ${hrs(travel)} from ${fromCity} to ${airport}, and ${hrs(AT_AIRPORT_INTERNATIONAL)} at the airport before an international flight. ${isPlanTrip() ? "The plan" : "The Guide"} doesn't say how you're getting there.`,
+    why: `Wander's estimate: about ${hrs(travel)} from ${named ? named.city : fromCity} to ${airport}, and ${hrs(atAirport)} at the airport before ${within ? `a flight within ${within.country}` : "an international flight"}. ${isPlanTrip() ? "The plan" : "The Guide"} doesn't say how you're getting there.`,
+    ...(within ? { within } : {}),
   };
 }
+
+/**
+ * A plan trip's own line for getting to the airport on a date, for this person ("GrabCar to airport", 4:00 PM): it
+ * replaces Wander's estimate wherever the estimate would be said.
+ */
+export function planAirportRide(items: GuideItem[], me: string | null | undefined, date: string, plan: boolean = isPlanTrip()): GuideItem | null {
+  if (!plan) return null;
+  return items.find((i) => i.kind === "travel" && ymd(i.date) === date && isFor(i, me) && /airport/i.test(i.title)) || null;
+}
+
+/**
+ * The night before a flight, after the flight's own words: the plan's ride to the airport when it has one with a time
+ * (". GrabCar to airport at 4:00 PM"), nothing when it has one with no time, else Wander's estimate. One home for Home's
+ * Tomorrow line and Today's two. (Dec 17 2026: once Vietnam had an estimate, the evening of Dec 19 said "Leave about
+ * 4:15 PM (Wander's estimate)" beside a plan whose car is at 4:00.) `guideHasOwn`: her Guide's own plan, on a sheet trip.
+ */
+export function tomorrowLeaveWords(flight: GuideItem, items: GuideItem[], me: string | null | undefined, date: string, fromCity: string | null | undefined, guideHasOwn = false, plan: boolean = isPlanTrip()): string {
+  if (flight.kind !== "flight" || isLanding(flight) || guideHasOwn) return "";
+  const ride = planAirportRide(items, me, date, plan);
+  if (ride) { const at = mins(ride.time); return at === null ? "" : `. ${ride.title} at ${minutesToClock(at)}`; }
+  const l = leaveForAirport(flight, fromCity);
+  return l ? `. Leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : "";
+}
+
+/**
+ * Why to check out early, on a day you leave: "The flight to Ho Chi Minh City is at 10:30 AM, so check out before then".
+ * For a flight whose airport Wander can say when to leave for, that time instead: a fresh look, Dec 17 2026, found
+ * "check out before 10:30" under "Leave for Noi Bai airport by about 7:45 AM". No full stop at its end.
+ */
+export function checkOutBeforeWords(by: GuideItem, stays: Stay[], date: string, day?: GuideItem[]): string {
+  // (never beside the plan's own way to the airport: that line is the time to leave)
+  const planHasRide = !!day?.some((d) => d.kind === "travel" && /airport/i.test(d.title));
+  const l = by.kind === "flight" && !planHasRide ? leaveForAirport(by, null) : null;
+  if (l) return `${l.text} (Wander's estimate), so check out before then`;
+  return `${leaveByName(by, stays, date)} is at ${day ? timeLabel(by, day) : clock(by.time)}, so check out before then`;
+}
+
+/** An airline by its two letters, where a plan's flight line starts with them ("VN 247 · …") */
+const AIRLINE_NAMES: Record<string, string> = { VN: "Vietnam Airlines", DL: "Delta", KE: "Korean Air", PG: "Bangkok Airways", JL: "Japan Airlines", NH: "ANA", UA: "United", ZG: "ZIPAIR" };
 
 /**
  * Past the time to leave. While the estimate still gets you there before check-in usually closes
@@ -1038,9 +1097,11 @@ export function leaveForAirport(flight: GuideItem, fromCity: string | null | und
  */
 export function lateLeaveWords(leave: LeaveBy, flight: GuideItem, now: number): string {
   const dep = mins(flight.time) ?? 0;
-  const airline = (flight.title.match(/^([A-Z][A-Za-z]+(?: [A-Z][a-z]+)?)\s+[A-Z0-9]{2}\d/) || [])[1];
-  if (now + leave.travel > dep - 60) {
-    return `At this point you may miss check-in at ${leave.airport} (it usually closes an hour before an international flight) — call ${airline || "the airline"} now`;
+  // ("United UA838 · …" names it; "VN 247 · …" gives two letters, never said as they are: "call VN now")
+  const letters = (flight.title.match(/^([A-Z]{2})\s?\d{2,4}\b/) || [])[1];
+  const airline = letters ? AIRLINE_NAMES[letters] : (flight.title.match(/^([A-Z][A-Za-z]+(?: [A-Z][a-z]+)?)\s+[A-Z0-9]{2}\d/) || [])[1];
+  if (now + leave.travel > dep - (leave.within ? leave.within.closes : 60)) {
+    return `At this point you may miss check-in at ${leave.airport} (it usually closes ${leave.within ? `${leave.within.closes} minutes before a flight within ${leave.within.country}` : "an hour before an international flight"}, about ${minutesToClock(dep - (leave.within ? leave.within.closes : 60))}) — call ${airline || "the airline"} now`;
   }
   return `Past the time to leave for ${leave.airport} — if you're not on the way, go now`;
 }

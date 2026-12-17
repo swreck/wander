@@ -21,9 +21,9 @@ import type { Trip } from "../lib/types";
 import { useAuth } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
-  sortDay, timeLabel, itemTitle, leaveByName, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
+  sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
-  leaveForAirport, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
+  leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
@@ -31,7 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay,
-  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
@@ -45,7 +45,7 @@ import { dayPanels, savedDayPanels, type PanelsByDay, type DayPanel } from "../l
 import { hoursWords } from "../lib/placeHours";
 import { sunsetMinutes } from "../lib/sun";
 import { savedDayForecast, dayForecastFor } from "../lib/forecast";
-import DayPhotos from "../components/DayPhotos";
+import DayPhotos, { ADD_DAY_PHOTOS } from "../components/DayPhotos";
 import DayNotes from "../components/DayNotes";
 import { photosOf, savedPhotos, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import { daySummaries, savedDaySummaries } from "../lib/daySummaries";
@@ -2105,7 +2105,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             // (and when to be out by, first, as the day's card says it — "The hotel's own check-out time is 12:00 PM" alone
             // read to Andy as his deadline on the morning they meet Backroads at 8:30; user-andy3)
             ...(named && d.her === "checkout" && her?.time ? (() => { const by = leaveBeforeCheckout(her, dayItems);
-              return [...(by ? [`${leaveByName(by, stays, date)} is at ${timeLabel(by, dayItems)}, so check out before then`] : []), `The hotel's own check-out time is ${clock(her.time)}`]; })() : []),
+              return [...(by ? [checkOutBeforeWords(by, stays, date, dayItems)] : []), `The hotel's own check-out time is ${clock(her.time)}`]; })() : []),
           ],
           kind: KIND[d.kind || ""] }];
       });
@@ -2315,6 +2315,41 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (it is the now-line's page), the summary only when the day has none of its own
   const sampleLines = !now && samples.length ? sampleLinesFor(samples, date, tripZone) : [];
   const sampleSummary = !now && samples.length && !summariesByDay[date] ? sampleFor("summary", date, samples) : null;
+  // When to leave for the airport (Wander's estimate), until take-off
+  const leaveCard = leave && flightAt !== null && flightNow < flightAt ? (
+    <div data-leave-card className={`mb-3 rounded-xl p-4 text-white ${flightNow > leave.minutes ? "bg-[#8a5a1a]" : "bg-[#514636]"}`}>
+      <p className="text-xs uppercase tracking-wide text-white/70">
+        {flightNow > leave.minutes ? `Flight ${inWords(flightAt - flightNow)}` : `Leave ${inWords(leave.minutes - flightNow)}`}
+      </p>
+      <p className="text-lg leading-snug mt-1">
+        {flightNow > leave.minutes ? lateLeaveWords(leave, myFlight!, flightNow) : leave.text}
+      </p>
+      <p className="text-sm text-white/85 mt-1">{clock(myFlight!.time)} {zoneWords(myFlight!.timeZone || tripZone)} · {myFlight!.title}</p>
+      {myFlight!.confirmation && <p className="text-sm text-white/80">Confirmation {myFlight!.confirmation}</p>}
+      <p className="text-xs text-white/70 mt-2">{leave.why}</p>
+    </div>
+  ) : null;
+  // A plan trip's flight that lands the day it leaves puts its landing at the top of the day: until take-off the time to
+  // leave goes above it, the order the morning is lived in (a fresh look, Dec 17 2026: at 7:15 AM on Dec 18 the day
+  // opened on "You land at Ho Chi Minh City", three hours before the flight)
+  const leaveLeads = !!leaveCard && v.plan && !myLanding && !!sameDayLanding(items, me, date);
+  // …and when the way to the airport is the plan's own line ("GrabCar to airport", 4:00 PM), or nothing is known of it,
+  // there is no estimate and no card: that line, or the flight alone, goes above the landing until take-off (the second
+  // fresh look, Dec 17 2026: at noon on Dec 20 Today opened on the landing, seven hours before the flight)
+  const planRide = v.plan && isToday && myFlight ? planAirportRide(items, me, date) : null;
+  const rideAt = planRide?.time ? toMin(planRide.time) : null;
+  const flightCard = !leaveCard && v.plan && isToday && myFlight && flightAt !== null && flightNow < flightAt && !myLanding && !!sameDayLanding(items, me, date) ? (
+    <div data-leave-card="plan" className="mb-3 rounded-xl p-4 text-white bg-[#514636]">
+      <p className="text-xs uppercase tracking-wide text-white/70">
+        {rideAt !== null && tripNow < rideAt ? `Leave ${inWords(rideAt - tripNow)}` : `Flight ${inWords(flightAt - flightNow)}`}
+      </p>
+      <p className="text-lg leading-snug mt-1">
+        {rideAt !== null ? `${planRide!.title} at ${clock(planRide!.time)}` : `${clock(myFlight.time)} ${zoneWords(myFlight.timeZone || tripZone)} · ${myFlight.title}`}
+      </p>
+      {rideAt !== null && <p className="text-sm text-white/85 mt-1">{clock(myFlight.time)} {zoneWords(myFlight.timeZone || tripZone)} · {myFlight.title}</p>}
+      {myFlight.confirmation && <p className="text-sm text-white/80">Confirmation {myFlight.confirmation}</p>}
+    </div>
+  ) : null;
 
   return (
     <GetThereCountry.Provider value={dayCountryName}>
@@ -2581,6 +2616,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* The day you land in another country: its papers for immigration, until three hours after the landing (Ken, Dec
                 12 2026; components/BorderPapers.tsx) */}
             {tripId && data && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
+            {leaveLeads && leaveCard}
+            {flightCard}
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's
                 8:07 AM Mashiko train, and three testers asked "am I supposed to catch that?") */}
             {(() => {
@@ -2715,11 +2752,22 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 words three times on one screen confused a fresh look, Dec 4) */}
             {/* A note about today, from the top of the day (fresh notes audit, Oct 17: "+ Add a note for this day" sat four
                 screens down; it stays there too — Ken, Oct 13) */}
+            {/* …and photos beside it (Ken, Dec 17 2026: "Adding a picture on TODAY and add notes should be integrated"): the
+                photos' own section, four screens down, was the only way to add one. The tap opens the phone's photos; the
+                page then comes to "Notes and photos from the day", where they land. */}
             {!now && isToday && (
-              <button type="button" onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }}
-                className="-mt-2 mb-2 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
-                ✎ A note about today
-              </button>
+              <div data-today-add className="-mt-2 mb-2 flex flex-wrap items-center gap-x-6">
+                <button type="button" onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }}
+                  className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                  ✎ Add a note
+                </button>
+                {tripId && tripFirst && last && (
+                  <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(ADD_DAY_PHOTOS, { detail: date }))}
+                    className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                    + Add photos
+                  </button>
+                )}
+              </div>
             )}
             {/* What you can't get wrong this day, each once, pointing down to its line (the Next tab keeps its own order) */}
             {!now && (
@@ -2833,19 +2881,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* (today, where the rail sheet and her Guide disagree is said first in "Don't miss" — round r1: at 12:10 on Oct
                 29 Now led with the Guide's 12:30 HARUKA and the difference was two screens down; on Now it's one line inside
                 the train's card instead — delight audit) */}
-            {leave && flightAt !== null && flightNow < flightAt && (
-              <div className={`mb-3 rounded-xl p-4 text-white ${flightNow > leave.minutes ? "bg-[#8a5a1a]" : "bg-[#514636]"}`}>
-                <p className="text-xs uppercase tracking-wide text-white/70">
-                  {flightNow > leave.minutes ? `Flight ${inWords(flightAt - flightNow)}` : `Leave ${inWords(leave.minutes - flightNow)}`}
-                </p>
-                <p className="text-lg leading-snug mt-1">
-                  {flightNow > leave.minutes ? lateLeaveWords(leave, myFlight!, flightNow) : leave.text}
-                </p>
-                <p className="text-sm text-white/85 mt-1">{clock(myFlight!.time)} {zoneWords(myFlight!.timeZone || tripZone)} · {myFlight!.title}</p>
-                {myFlight!.confirmation && <p className="text-sm text-white/80">Confirmation {myFlight!.confirmation}</p>}
-                <p className="text-xs text-white/70 mt-2">{leave.why}</p>
-              </div>
-            )}
+            {!leaveLeads && leaveCard}
 
             {/* Your booked meal, under way — named as booked, with its confirmation (it leads her line at that hour) */}
             {/* (the meal under way, as prominent as Next's other Now: its photos and Maps — at 7:30 PM the dinner had neither and
@@ -3061,12 +3097,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
                     {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
-                    {(() => {
-                      // The night before flying: when to leave (Wander's estimate), same as Home says
-                      if (tomorrowFirst.kind !== "flight" || isLanding(tomorrowFirst)) return null;
-                      const l = leaveForAirport(tomorrowFirst, cityName);
-                      return l ? `. Leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
-                    })()} ›
+                    {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
+                    {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                   </button>
                 )}
               </div>
@@ -3392,10 +3424,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               )}
               {/* A note about this day, from the day itself (Ken, Oct 13: "there also should be a button on each day page that
                   says, add a note for this day") — Notes opens on this day and its town. Beside "+ Add a plan", on one
-                  line: stacked, the two left a tall gap under a short day (Batch 204) */}
-              <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
-                + Add a note for this day
-              </button>
+                  line: stacked, the two left a tall gap under a short day (Batch 204). On a day that has come it sits
+                  with that day's notes and photos, near the foot (Dec 17 2026): here as well, Today asked for a note
+                  three times */}
+              {date > today && (
+                <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                  + Add a note for this day
+                </button>
+              )}
               {notice && <p className="text-sm text-[#6b5d4a] mt-2" role="status">{notice}</p>}
             </section>
 
@@ -3512,12 +3548,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   {tomorrowFirst && (
                     <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
                       {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
-                      {(() => {
-                        // The night before flying: when to leave (Wander's estimate), same as Home says
-                        if (tomorrowFirst.kind !== "flight" || isLanding(tomorrowFirst)) return null;
-                        const l = leaveForAirport(tomorrowFirst, cityName);
-                        return l ? `. Leave about ${minutesToClock(l.minutes)} (Wander's estimate)` : null;
-                      })()} ›
+                      {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
+                      {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                     </button>
                   )}
                 </div>
@@ -3526,8 +3558,23 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {!now && isToday && <EveningQuestion tripId={tripId} className="mt-6" />}
 
             {/* Your photos from the day, and the ones the others shared (Oct 15: "Value, delight. Not gimmicks") */}
-            {tripId && date && tripFirst && last && !now && <DayNotes tripId={tripId} date={date} me={me} />}
-            {tripId && date && tripFirst && last && <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} />}
+            {/* One section for both on a day that has come (Ken, Dec 17 2026: "Adding a picture on TODAY and add notes should
+                be integrated"): the photos, the notes under them, and a way to add each (Ken, Oct 13: "there also should
+                be a button on each day page that says, add a note for this day"). A day still ahead takes no photos, so
+                its notes stand alone and its button is under the day's list. */}
+            {tripId && date && tripFirst && last && !now && date > today && <DayNotes tripId={tripId} date={date} me={me} />}
+            {tripId && date && tripFirst && last && (
+              <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} heading={!now && date <= today ? "Notes and photos from the day" : undefined}>
+                {!now && date <= today && (
+                  <>
+                    <DayNotes bare tripId={tripId} date={date} me={me} />
+                    <button type="button" onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="mt-1 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                      + Add a note for this day
+                    </button>
+                  </>
+                )}
+              </DayPhotos>
+            )}
 
             {/* Every day of the stay (and Now): Larisa's note for the whole stay, as background — one row, opened in place */}
             {stopNotes.map((s) => (
@@ -3833,7 +3880,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {/* (E1: the train's own row, until its booking is open and done: not booked; opened, the plan's own words say it) */}
             {!nested && notBookedYet(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) && <span className="block text-sm mt-0.5 text-[#8a5a1a]">Not booked yet{reservationsOpenNow(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) ? " · reservations are open" : ""}</span>}
             {/* (her 12:00 last, so her screenshot's source line below sits under her own fact — user-larisa3) */}
-            {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">{leaveByName(leaveBy, stays, date)} is at {timeLabel(leaveBy, day)}, so check out before then.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
+            {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">{checkOutBeforeWords(leaveBy, stays, date, day)}.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
             {(checkinAfterLanding(i, day) || !!checkinAfterRide(i, day)) && <span className="block text-sm text-[#6b5d4a] mt-0.5">Rooms are ready from {clock(i.time)}.</span>}
             {inJapan && <span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
             {/* (where a flight stands right now is a "when" — in sight: "Should be in the air now… due to land at 2:50 PM") */}
@@ -3954,7 +4001,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               ? <>
                   {/* (Wander's reasoning, said as reasoning — under her screenshot's source, "Check out before 8:30 AM" and then
                       "Check out in time for…" read as hers; her screenshot says 12:00; user-larisa1, user-larisa3) */}
-                  <p className="text-sm text-[#3a3128] mt-1">{leaveByName(by, stays, date)} is at {timeLabel(by, day)}, so check out before then.</p>
+                  <p className="text-sm text-[#3a3128] mt-1">{checkOutBeforeWords(by, stays, date, day)}.</p>
                   <p className="text-xs text-[#6b5d4a] mt-0.5">The hotel's own check-out time is {clock(i.time)}.</p>
                 </>
               : <p className="text-sm text-[#6b5d4a] mt-1">The hotel's check-out time is {clock(i.time)}.</p>;

@@ -349,6 +349,8 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     `63b. ${SHOW_FROM_RULE_WAS}`,
     // (rule 18's locked papers, Dec 13 2026 — scout-vault-button.test.ts)
     `18. ${VAULT_RULE_WAS}`,
+    // (rule 62's name for the section a day's photos are under, Dec 17 2026 — scout-plan-trip.test.ts)
+    `62. Photos: and say they're on that day's page under "Photos from the day" (and in Play the day), never a link.`,
     "46f. Packing: Japan's own list, the one Scout offered Julie.",
     "46h. The rule after it.",
     "55. Use get_travel_advisories for visas and shots: the April list.",

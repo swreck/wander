@@ -239,6 +239,16 @@ export async function arrangeOnTabs(input: { tripId: string; phrase?: unknown; a
   };
 }
 
+/** A sounding-out with no brackets of its own. The card draws it inside brackets, so an aside in brackets nested there:
+ *  "(Sin dung chaw dow fawng ah (dung rhymes with sung; dow rhymes with cow))" (Dec 17 2026). The aside becomes a
+ *  sentence after the sounds, as the card's own lines have it ("Bow nyew? Bow rhymes with cow"). */
+export const plainSound = (s: string): string =>
+  s.replace(/\s*[(\[]\s*([^()\[\]]*?)\s*[)\]]/g, (_m, aside: string, at: number, all: string) => {
+    if (!aside) return "";
+    const before = all.slice(0, at).trimEnd();
+    return `${!before || /[.?!]$/.test(before) ? "" : "."} ${aside.charAt(0).toUpperCase()}${aside.slice(1)}`;
+  }).replace(/[()\[\]]/g, "").replace(/\s+/g, " ").trim();
+
 /** Scout's change_phrase, a plan trip's only: the words or the sounding-out of one line to say, changed on everyone's
  *  card (Ken, Dec 17 2026, in Hanoi, when Scout said it could only add: "No. Why can't you change them. I will fix your
  *  code if you cannot."). The line is found as arrange_my_phrases finds it. Anyone on the trip may: it is one shared
@@ -281,7 +291,7 @@ export async function changeOnTabs(input: { tripId: string; phrase?: unknown; co
   } else {
     // (no em dashes on the card, whatever the model writes; one line)
     const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n) : "");
-    const words = clip(input.words, 200), sound = clip(input.pronunciation, 300);
+    const words = clip(input.words, 200), sound = plainSound(clip(input.pronunciation, 300));
     if (!words && !sound) return { result: { error: "Give the new sounding-out (pronunciation), the new words (words), or original: true." } };
     // (a line to say is Latin letters on every tab, Vietnamese with its marks, and so is a sounding-out: Japanese or
     // Khmer writing here is the writing to show, which this does not change)

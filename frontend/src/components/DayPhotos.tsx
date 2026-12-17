@@ -4,7 +4,7 @@
  * photo is yours alone unless "Share with the trip" is on — that switch starts where you left it last time. A tap opens
  * the day's photos full screen, a swipe for the next; on your own, share or not, or delete (gone for real).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
@@ -83,7 +83,16 @@ export function PhotoViewer({ photos: all, start, me, onClose }: { photos: TripP
   );
 }
 
-export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = true }: { tripId: string; date: string; canAdd: boolean; trip: { first: string; last: string }; showSamples?: boolean }) {
+/** Today's top row asks the day's own section to open the phone's photos, so adding, sharing and what is said after have
+ *  one home. Sent with the day as its detail, inside the tap itself (the phone opens its photos only from a tap). */
+export const ADD_DAY_PHOTOS = "wander:add-day-photos";
+
+/**
+ * `heading` and `children` (Dec 17 2026; Ken: "Adding a picture on TODAY and add notes should be integrated"): on a day's
+ * page the section is "Notes and photos from the day" and holds the day's notes under the strip; under the writing box
+ * in Notes it is that day's photos by the day's name.
+ */
+export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = true, heading = "Photos from the day", children }: { tripId: string; date: string; canAdd: boolean; trip: { first: string; last: string }; showSamples?: boolean; heading?: string; children?: ReactNode }) {
   const [listed, setPhotos] = useState<TripPhoto[]>(() => savedPhotos(tripId, date) || []);
   const photos = useShowable(listed);
   const [share, setShare] = useState(false);
@@ -91,6 +100,23 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
   const [note, setNote] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const fromTop = useRef(false);
+  // (a photo just added: the row moves to it. A fresh look, Dec 17 2026: with four there already, the new one landed
+  // past the row's right edge and "Added" was the only sign of it. The row moves, never the page.)
+  const strip = useRef<HTMLDivElement>(null);
+  const [newest, setNewest] = useState<string | null>(null);
+  // (a message that says something went wrong: its own colour, and it stays until the next try)
+  const [bad, setBad] = useState(false);
+  // (right after adding: one tap changes who sees what was just added — from Today's top the box below isn't in view)
+  const [flip, setFlip] = useState<{ ids: string[]; to: boolean } | null>(null);
+  const [flipping, setFlipping] = useState(false);
+  useEffect(() => {
+    if (!canAdd) return;
+    const open = (e: Event) => { if ((e as CustomEvent).detail !== date) return; fromTop.current = true; input.current?.click(); };
+    window.addEventListener(ADD_DAY_PHOTOS, open);
+    return () => window.removeEventListener(ADD_DAY_PHOTOS, open);
+  }, [canAdd, date]);
   // (Ken's sample for this day, if any: held in memory by lib/samples, drawn after the real photos, never opened or sent — S2c)
   const [samples, setSamples] = useState<Sample[]>([]);
   // (never on Next: Next is what is really happening, so the day screen passes showSamples={!now})
@@ -102,51 +128,84 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     window.addEventListener(PHOTOS_CHANGED, get);
     return () => { live = false; window.removeEventListener(PHOTOS_CHANGED, get); };
   }, [tripId, date]);
-  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note]);
+  // (the line stays while it carries a choice)
+  useEffect(() => { if (!note || flip || bad) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note, flip, bad]);
+  useEffect(() => {
+    const row = strip.current;
+    if (!newest || !row) return;
+    const tile = Array.from(row.querySelectorAll<HTMLElement>("[data-photo-id]")).find((t) => t.dataset.photoId === newest);
+    if (!tile) return;
+    const left = tile.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - (row.clientWidth - tile.offsetWidth) / 2;
+    row.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    setNewest(null);
+  }, [newest, listed]);
 
   // (called only here, where the strip is DRAWN, after the real photos' own copy was kept)
   const sampleTile = sampleFor("trip_photo", date, samples);
   if (!photos.length && !canAdd && !sampleTile) return null;
   const pick = async (files: FileList | null) => {
     const list = Array.from(files || []).filter((f) => f.type.startsWith("image/") || !f.type).slice(0, 30);
+    const cameFromTop = fromTop.current;
+    fromTop.current = false;
     if (!list.length) return;
     setNote(null);
+    setBad(false);
+    setFlip(null);
     setAdding({ done: 0, total: list.length });
+    // (asked for from the top of Today: the page comes to where they land, so the count and then the photos are seen)
+    if (cameFromTop) section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const had = new Set(listed.map((p) => p.id));
     const r = await keepPhotos(tripId, list, date, share, trip, (done, total) => setAdding({ done, total }));
     // (the new ones in the strip before "added" is said — the note and the photos arrive together)
     const fresh = await photosOf(tripId, date);
     if (fresh) setPhotos(fresh.photos);
+    setNewest((fresh?.photos || []).find((p) => !had.has(p.id))?.id || null);
     setAdding(null);
+    setBad(!!r.error);
     const elsewhere = r.days.filter((d) => d !== date);
     // (where the others went, by name: "3 added, shared with the trip (some on Oct 14, when they were taken)")
     const named = elsewhere.slice().sort().map((d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
     const days = named.length <= 2 ? named.join(" and ") : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
     const away = r.elsewhereCount;
     setNote(r.error ? r.error : `${r.kept === 1 ? "Added" : `${r.kept} added`}${share ? ", shared with the trip" : ", just for you"}${away ? ` (${away === r.kept ? "" : away === 1 ? "one " : "some "}on ${days}, when ${away === 1 ? "it was" : "they were"} taken)` : ""}.`);
+    // (only when every one of them is here to change: a photo filed under the day it was taken isn't in this list)
+    const mineNew = (fresh?.photos || []).filter((p) => p.mine && !had.has(p.id) && p.shared === share).map((p) => p.id);
+    if (!r.error && r.kept > 0 && mineNew.length === r.kept) setFlip({ ids: mineNew, to: !share });
+  };
+  const changeWho = async () => {
+    if (!flip) return;
+    setFlipping(true);
+    const done = await Promise.all(flip.ids.map((id) => sharePhoto(id, flip.to)));
+    setFlipping(false);
+    setFlip(null);
+    setBad(!done.every(Boolean));
+    setNote(done.every(Boolean) ? (flip.to ? "Shared with the trip." : "Kept just for you.") : "That didn't go through. The signal may be weak. Open a photo to change who sees it.");
   };
   return (
-    <section aria-label="Photos from the day" className="mt-6">
-      <div className="flex items-center justify-between gap-3 mb-2">
-        <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Photos from the day</h2>
+    <section ref={section} aria-label={heading} data-day-photos className="mt-6">
+      {/* (a longer heading: the box goes to its own line under it, never squeezed beside it) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 mb-2">
+        <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>
         {canAdd && (
           <label className="flex items-center gap-2 text-[13px] text-[#514636] min-h-[44px] cursor-pointer">
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="w-5 h-5 accent-[#514636]" />
             {/* (what this box does: the photos you add next — beside Andy's photo, "Share with the trip" read to Julie as if
                 it might share what's already there; user-julie1) */}
-            Share the ones I add
+            {/* (under "Notes and photos…" the box says which of the two it is about) */}
+            {children ? "Share the photos I add" : "Share the ones I add"}
           </label>
         )}
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1 -mr-4 pr-4">
+      <div ref={strip} className="flex gap-2 overflow-x-auto pb-1 -mr-4 pr-4">
         {canAdd && (
-          <button type="button" onClick={() => input.current?.click()} disabled={!!adding}
+          <button type="button" onClick={() => { fromTop.current = false; input.current?.click(); }} disabled={!!adding}
             className="shrink-0 w-[104px] h-[104px] rounded-xl border-2 border-dashed border-[#d9c7a6] bg-[#fdf8f0] flex flex-col items-center justify-center text-[#8a5a1a] disabled:opacity-60">
             <span className="text-2xl leading-none" aria-hidden>+</span>
             <span className="text-[12px] mt-1">{adding ? `Adding ${Math.min(adding.done + 1, adding.total)} of ${adding.total}` : "Add photos"}</span>
           </button>
         )}
         {photos.map((p, i) => (
-          <button key={p.id} type="button" onClick={() => setOpen(i)} aria-label={`${p.mine ? "Your" : `${p.authorName}'s`} photo${timeOf(p) ? ` at ${timeOf(p)}` : ""}`}
+          <button key={p.id} data-photo-id={p.id} type="button" onClick={() => setOpen(i)} aria-label={`${p.mine ? "Your" : `${p.authorName}'s`} photo${timeOf(p) ? ` at ${timeOf(p)}` : ""}`}
             className="relative shrink-0 w-[104px] h-[104px] rounded-xl overflow-hidden bg-[#efe8dc]">
             {/* (a picture that's gone — made private again or deleted — hides rather than show a broken tile) */}
             <img src={p.thumbUrl} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { const tile = e.currentTarget.parentElement; if (tile) tile.style.display = "none"; }} />
@@ -167,7 +226,17 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
       {/* (says what the box above says — with it ticked, "Just yours unless you share them" left Andy unsure which wins;
           user-andy3) */}
       {!photos.length && canAdd && <p className="text-[13px] text-[#6b5d4a] mt-1">Your photos from this day, kept with it. {share ? "The ones you add are shared with the trip." : "The ones you add are just yours."}</p>}
-      {note && <p className="text-[13px] text-[#4a6a3a] mt-1" role="status">{note}</p>}
+      {note && (
+        <p data-photo-note={bad ? "bad" : "ok"} className={`text-[13px] mt-1 flex flex-wrap items-center gap-x-3 ${bad ? "text-[#8a3a1a]" : "text-[#4a6a3a]"}`} role="status">
+          <span>{note}</span>
+          {flip && (
+            <button type="button" disabled={flipping} onClick={changeWho} className="min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2 disabled:opacity-60">
+              {flipping ? (flip.to ? "Sharing…" : "Keeping…") : flip.to ? `Share ${flip.ids.length === 1 ? "it" : "them"} with the trip` : `Keep ${flip.ids.length === 1 ? "it" : "them"} just for me`}
+            </button>
+          )}
+        </p>
+      )}
+      {children}
       <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
       {open !== null && <PhotoViewer photos={photos} start={open} onClose={() => setOpen(null)} />}
     </section>

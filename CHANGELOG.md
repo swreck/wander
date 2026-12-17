@@ -2,6 +2,99 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 209: notes and photos together, when to leave for a flight in Vietnam, the card's answer in view
+
+Ken (Dec 17 2026): "Adding a picture on TODAY and add notes should be integrated. Think about it and execute based on
+improving the user experience." The rest came from a fresh look at Batches 202 to 207, by someone who had seen none of
+the work.
+
+Notes and photos
+- Today's top has "✎ Add a note" and "+ Add photos" side by side. Until now the only way to add a photo was a section
+  about four screens down. "+ Add photos" opens the phone's photos, and the page then comes to where they landed.
+- Today and each day already lived have one section, "Notes and photos from the day": the photos, the notes written
+  for that day under them, "+ Add photos" and "+ Add a note for this day". "Notes for this day" and "Photos from the
+  day" were two sections. A day still ahead takes no photos, so it shows its notes alone, as before.
+- Today asked for a note in three places. It now asks in two: at the top and with the day's notes.
+- The Notes page has the day's photos under the writing box: "Photos from today", or "Photos from Wed, Dec 16" when
+  another day is chosen, with "+ Add photos". A day still ahead has none.
+- Right after photos are added, one tap changes who sees them: "Share them with the trip" or "Keep them just for me".
+  The checkbox still sets it beforehand.
+- Help says where photos are added (a plan trip's Help). Scout names the section by its new heading on a plan trip;
+  Japan's prompt is unchanged, by its hash.
+
+When to leave for the airport
+- Batch 204's entry gave "Leave about 7:45 AM (Wander's estimate)" as its example. It never showed: Wander knew the
+  ride to an airport only in Japan. The evening before a flight from Hanoi or Ho Chi Minh City, Home's Tomorrow line
+  and Today's now say it, and the day itself has the "Leave for Noi Bai airport by about 7:45 AM" card until take-off.
+- The estimate is about 45 minutes by car and 2 hours at the airport for a flight within Vietnam (2½ hours for one
+  that leaves the country). The city is the one the flight's own line names, because a plan trip's day is named for
+  where the night is spent.
+- A plan's own ride to the airport with a time replaces the estimate ("GrabCar to airport at 4:00 PM"). One with no
+  time means no estimate is shown.
+- On a day whose flight lands the same day, the card for leaving comes first until take-off. The day had opened on
+  "You land at Ho Chi Minh City" three hours before the flight.
+- Past the time to leave, a flight within Vietnam is told check-in closes 40 minutes before, and the airline is
+  named in full ("call Vietnam Airlines now", never "call VN now").
+- Scout is given the same estimate with the same numbers (LEAVING FOR THE AIRPORT in its context).
+
+The phrase card
+- After "Find the Vietnamese" (or any language), the answer and "Add to the card" are brought into view inside the
+  card. At 375 points, and above the keyboard, they had landed below the card's foot with nothing to say so.
+- Help's Phrases section now says the card opens in the language of the country you're in, that another language is
+  one tap at its top, and how Add works. A fresh look found Help named neither.
+- A Khmer line Scout adds is sounded out for an English speaker ("Aw-koon"), never its Latin letters written again.
+  The first real trial of Scout adding Khmer had returned the letters twice.
+
+Scout's box
+- Ken (Dec 17 2026), after stopping a long question and pasting it back: "I could not move my cursor around to edit
+  the message." His phone's log showed the box sized for the panel as it stood before the keyboard came up, 202 points
+  tall in a 344 point panel, so the iPhone slid the screen to show the cursor. Wander read each slide as the keyboard
+  moving and set the cursor to the end again.
+- The box is sized again whenever the panel's height changes, so it fits above the keyboard. Only a change in the
+  keyboard's height sets the cursor, and never while words are selected. Typing in the middle of a long question keeps
+  those lines in view.
+
+After a second fresh look, on the fixed build
+- A flight day whose ride to the airport is the plan's own ("GrabCar to airport at 4:00 PM") opens on that ride, with
+  how long until it, then how long until the flight, until take-off. At noon the day had opened on the landing, seven
+  hours before the flight. No estimate of Wander's is set beside the plan's ride.
+- A hotel's check-out line gives the time to leave as its reason ("Leave for Noi Bai airport by about 7:45 AM
+  (Wander's estimate), so check out before then"). It had said to check out before the 10:30 AM take-off, under a card
+  that said to leave by 7:45.
+- Late for a flight, the clock time check-in closes is said ("about 9:50 AM").
+- A photo just added is brought into view in its row; the page stays where it is. With four photos there, a fifth
+  had landed past the row's right edge.
+- A photo that could not be added or shared says so in its own colour, and the words stay until the next try.
+- A day's back button names the screen it goes to. Home, Today, Notes and back again left "‹ Notes" on a button that
+  went Home.
+- Help calls Notes' filter "From others", as Notes does.
+
+After twelve real requests to Scout (the third check, on the walk copy)
+- Asked how to add a photo or a note, Scout names the screen's own ways first, by the words on them, then how a photo
+  is shared, then that it can take one itself. Asked "How do I add a photo from today?" it had offered only itself.
+- A sounding-out is kept with no brackets of its own. The card draws it inside brackets, so Scout's aside had nested:
+  "(Sin dung chaw dow fawng ah (dung rhymes with sung))". It now reads "Sin dung chaw dow fawng ah. Dung rhymes with
+  sung", as the card's own lines do.
+
+The plan
+- One traveler joins on Dec 23 and sleeps in his parents' Hanoi suite for two nights; Ken confirmed it on Dec 17 2026
+  (his words are in the private list). The plan had no hotel for him, so his Today said "The plan has no hotel for you
+  tonight" and his landing day had no check-in. Both nights are on the plan now, marked "From Ken".
+- The moved flight of Dec 18 no longer says its old times are "as Larisa's sheet still shows": her cell has the new
+  time.
+
+Left for later, in the backlog: the seven everyday Khmer lines have no Khmer writing and no Show large (Ken's to
+decide); the Now button splits "Hanoi Noi / Bai"; a day's summary still says a tour has no pick-up time after the tour
+is over; a Khmer answer that returns while another tab is open is dropped; a shared photo carries no mark.
+
+Checks: backend suite 2,976 passed, 12 skipped, 0 failed (batch-209-phone.test.ts is new; scout-plan-trip,
+scout-plan-weather and plan-words-phone carry the new swaps and Help paragraph; scout-card-step holds the sounding-out
+with no brackets). Local walks on the walk copy: notes and photos 43 of 43 (402 and 375 points, Ken and Larisa, no
+signal, a past day, a day ahead, the evening question), 15 of 15 at 393, 440 and 820 points, airport time and card 28
+of 28 and 18 of 18, Scout's box 13 of 13, Scout's panel 14 of 14. Scout itself: twelve real requests set and graded
+before they were asked (ten met, two true but naming only itself for photos), then one more after the fix, met. The
+plan's exam against her cells all passed; one traveler's landing day read on the walk copy as him and as Ken.
+
 ## 2026-12-17 — Batch 208: three new details from Larisa's sheet (plan only)
 
 - Her sheet, read Dec 17, adds where one evening's food tour picks up: their own hotel. The tour's row says so, and

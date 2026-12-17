@@ -170,6 +170,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   const [tripCountries, setTripCountries] = useState<string[]>(firstCountries);
   const [activeCountry, setActiveCountry] = useState<string>(firstActive);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const answerRef = useRef<HTMLDivElement>(null);
   // How far iOS has left the screen moved down the page after a keyboard, read as the card opens (lib/screenShift) —
   // so its foot is at the screen's foot, as the bar's and Scout's are
   const [shift, setShift] = useState(0);
@@ -364,6 +365,21 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   }, [open]);
   // Leaving the screen hands the microphone back
   useEffect(() => () => { if (voiceRef.current) stopVoice(voiceRef.current); }, []);
+  // The answer to Find, brought into view inside the card's own list: on a short screen, or above the keyboard, it
+  // landed below the card's foot with nothing to say it was there (a fresh look, Dec 17 2026, at 375 pt). Only the
+  // list moves, never the page; all of the answer when it fits, else its top.
+  useEffect(() => {
+    if (!choices?.length && !addNote) return;
+    const id = requestAnimationFrame(() => {
+      const box = scrollRef.current, el = answerRef.current;
+      if (!box || !el) return;
+      const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+      const bottom = top + el.offsetHeight;
+      if (bottom <= box.scrollTop + box.clientHeight) return;
+      box.scrollTo({ top: Math.max(0, Math.min(top - 8, bottom + 8 - box.clientHeight)), behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [choices, addNote]);
   // Saved one at a time, the newest last: quick taps on ↑ each sent a save, and an older one arriving last put the old
   // order back on the server — and on the card the next time it opened (verify29: 5 taps, Sumimasen first on screen,
   // third after reopening)
@@ -781,6 +797,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                   {finding ? `Finding the ${addLanguage || "words"}…` : `Find the ${addLanguage || "words"}`}
                 </button>
               </div>
+              <div ref={answerRef}>
               {addNote && <p role="status" className="text-sm text-[#8a5a1a] mt-2">{addNote}</p>}
               {/* (the choices can be two ways of saying it, or a second, related phrase — verify54) */}
               {choices && choices.length > 1 && <p className="text-sm text-[#514636] mt-3">More than one could fit. Tap the one you want.</p>}
@@ -797,6 +814,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                   </span>
                 </button>
               ))}
+              </div>
             </div>
           ) : null}
           {/* One list, in this person's order — the everyday phrases and those added on the trip alike. Each line's title

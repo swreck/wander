@@ -3664,7 +3664,7 @@ export async function executeTool(
       // (one phrase, once: Scout put "not feeling well" on the card four ways in one morning — Ken, Oct 13. The same words
       // are refused here, the everyday ones included; whether two phrases MEAN the same is Scout's call from the PHRASE
       // CARD line — a word-overlap test blocked "Where is the toilet?" for "Where is the station?", verify29)
-      const { samePhrase, firstOnAddersCard, linesForAdd, addTabOf, CARD_TABS } = await import("../services/phrasePrefs.js");
+      const { samePhrase, firstOnAddersCard, linesForAdd, addTabOf, CARD_TABS, plainSound } = await import("../services/phrasePrefs.js");
       // (a trip built from a plan has a tab for each country, and the line goes on the tab of the country Scout gives:
       // Ken, Dec 15 2026, in Hanoi, "wander should be able to add phrases in all languages". Until then every added
       // line was Japanese, and Scout was told to keep Vietnamese and Khmer in its answers. Any other trip: the
@@ -3722,7 +3722,7 @@ export async function executeTool(
           tripId: input.tripId,
           english: input.english,
           romaji: input.romaji,
-          ...(typeof input.pronunciation === "string" && input.pronunciation.trim() ? { pronunciation: input.pronunciation.trim().slice(0, 300) } : {}),
+          ...(typeof input.pronunciation === "string" && input.pronunciation.trim() ? { pronunciation: plainSound(input.pronunciation.trim().slice(0, 300)) } : {}),
           // (the writing to show: Japanese on the Japanese tab, as always; on another tab, that tab's own)
           ...(tab === "japan"
             ? (typeof input.script === "string" && /[぀-ヿ㐀-鿿]/.test(input.script) ? { script: input.script.trim().slice(0, 600) } : {})
@@ -6369,7 +6369,7 @@ RULES:
                 if (!("error" in r)) kept++;
               }
               actions.push(`Kept ${kept === 1 ? "a photo" : `${kept} photos`} for ${new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}${input.shared === true ? ", shared with the trip" : ""}`);
-              out = { ok: kept > 0, kept, day, shared: input.shared === true, say: "One short line: kept on which day, just theirs or shared with the trip, and that it's under Photos from the day on that day's page." };
+              out = { ok: kept > 0, kept, day, shared: input.shared === true, say: "One short line: kept on which day, just theirs or shared with the trip, and that it's under Notes and photos from the day on that day's page." };
             }
           }
           if ((out as any)?.error) screenOnlyOk = false;
