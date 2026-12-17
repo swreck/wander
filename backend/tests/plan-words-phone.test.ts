@@ -323,7 +323,10 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
     expect(plan()["phrases"].title).toBe("Phrases");
     // (Batch 157: and the card's button by its own words, "Edit/Reorder")
     expect(sheet()["phrases"].body).toContain("**Edit** on the card");
-    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card").replace('"Check, please"', '"How much?"'));
+    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card").replace('"Check, please"', '"How much?"')
+      // (Batch 207, Dec 17 2026: Scout changes how a line is sounded out, a plan trip's only)
+      + "\n\nIs a line hard to read aloud? Tell Scout, and it writes how to say it more clearly, on everyone's card.");
+    expect(sheet()["phrases"].body).not.toContain("hard to read aloud");
     expect(plan()["phrases"].body).toMatch(/^Tap \*\*Phrases\*\* at the right end of the bar along the bottom/);
   });
   // Batch 160 (Dec 8 2026, the learning walk): the maroon button was promised on a morning Backroads leads, which has no

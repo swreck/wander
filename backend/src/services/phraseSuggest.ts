@@ -56,14 +56,14 @@ const OTHER: Record<Exclude<CardLanguage, "japan">, { language: string; place: s
     language: "Vietnamese", place: "Vietnam", person: "Vietnamese person", writing: "with every tone and vowel mark",
     sayLine: `natural, polite Vietnamese a traveler would use with staff or strangers, understood in the north and the south, written as Vietnamese is written, with every tone and vowel mark ("Nhà vệ sinh ở đâu?"). Choose wording that works whoever the listener is, where Vietnamese allows it, so the traveler never has to guess a word for "you" from someone's age.`,
     sayScript: "the same Vietnamese as romaji, letter for letter, always: a traveler's tones are often not understood, and the line can then be shown instead",
-    pronunciation: `that Vietnamese sounded out for an English speaker, as on the card: "Xin chào" → "Sin chow"; "Cảm ơn" → "Kahm uhn"; "Bao nhiêu?" → "Bow nyew?"; "Xin lỗi" → "Sin loy". One sounded-out word for each Vietnamese word, no tone marks, keeping the punctuation.`,
+    pronunciation: `that Vietnamese sounded out for an English speaker, as on the card: "Xin chào" → "Sin chow"; "Cảm ơn" → "Kahm uhn"; "Xin lỗi" → "Sin loy". One sounded-out word for each Vietnamese word, no tone marks, keeping the punctuation. Syllables an English speaker reads only one way; after a spelling that reads two ways, a few words that settle it ("Bao nhiêu?" → "Bow nyew? Bow rhymes with cow").`,
     recognize: `"Nam = men; Nữ = women"`,
   },
   cambodia: {
     language: "Khmer", place: "Cambodia", person: "Cambodian", writing: "in Khmer script",
-    sayLine: `natural, polite Khmer a traveler would use with staff or strangers, written in plain Latin letters the way the card's own lines are ("Orkun", "Som toh", "T'lay pon maan?"). NEVER Khmer script in it. Where a word depends on whether the speaker is a man or a woman, give both as the card does ("Baat / Jaa").`,
+    sayLine: `natural, polite Khmer a traveler would use with staff or strangers, written in plain Latin letters the way the card's own lines are ("Orkun", "Som toh", "Tlai pon maan?"). NEVER Khmer script in it. Where a word depends on whether the speaker is a man or a woman, give both as the card does ("Baat / Jaa").`,
     sayScript: "the same line in Khmer script, always: a traveler's Khmer is often not understood, and the line can then be shown instead",
-    pronunciation: `that line sounded out for an English speaker, as on the card: "Choum reap suor" → "Joom reap soo-a"; "Orkun" → "Or-koon"; "Som toh" → "Som toe"; "T'lay pon maan?" → "T'lay pon mahn?". The syllables of one word joined by hyphens, keeping the punctuation.`,
+    pronunciation: `that line sounded out for an English speaker, as on the card: "Choum reap suor" → "Joom reap soo-uh"; "Orkun" → "Aw-koon"; "Som toh" → "Sohm toe"; "Tlai pon maan?" → "Tuh-lie pon-mahn?". The syllables of one word joined by hyphens, keeping the punctuation. Whole syllables an English speaker reads only one way: never an apostrophe standing for a vowel.`,
     recognize: `"ប្រុស = men; ស្រី = women"`,
   },
 };

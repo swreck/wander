@@ -4,7 +4,7 @@ import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
 import { itemMemberParam } from "../middleware/role.js";
 import { tripOf } from "../middleware/tripGuard.js";
-import { phrasePrefsOf, savePhrasePrefs, mayRemoveForAll, firstOnAddersCard, samePhrase, addTabOf, linesForAdd } from "../services/phrasePrefs.js";
+import { phrasePrefsOf, savePhrasePrefs, mayRemoveForAll, firstOnAddersCard, samePhrase, addTabOf, linesForAdd, everydayChanges } from "../services/phrasePrefs.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -63,11 +63,12 @@ router.post("/:id/put-back", async (req: AuthRequest, res) => {
   res.json({ putBack: true });
 });
 
-// GET /trip/:tripId/mine — this person's own card: phrases taken off and their order (services/phrasePrefs)
+// GET /trip/:tripId/mine — this person's own card: phrases taken off and their order (services/phrasePrefs); and
+// `changed`, the trip's everyday lines someone had Scout change, each as it reads now (everyone's, Dec 17 2026)
 router.get("/trip/:tripId/mine", async (req: AuthRequest, res) => {
   const me = req.user?.travelerId;
   if (!me) { res.status(400).json({ error: "Phrases are arranged per person — this sign-in has no person." }); return; }
-  res.json(await phrasePrefsOf(me, req.params.tripId as string));
+  res.json({ ...(await phrasePrefsOf(me, req.params.tripId as string)), changed: await everydayChanges(req.params.tripId as string) });
 });
 // PATCH /trip/:tripId/mine { order?, hidden? } — save how this person arranged their own card
 router.patch("/trip/:tripId/mine", async (req: AuthRequest, res) => {

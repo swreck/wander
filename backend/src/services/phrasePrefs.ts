@@ -24,24 +24,29 @@ export const JAPAN_EVERYDAY = [
 ];
 
 // The everyday phrases of the Vietnamese and Khmer tabs, as the card's own (PhraseCard.tsx COUNTRY_PHRASES.vietnam and
-// .cambodia); change both together (tests/scout-card-step.test.ts holds them equal)
+// .cambodia); change both together (tests/scout-card-step.test.ts holds them equal).
+// Ken, Dec 17 2026, in Hanoi, on the Khmer tab's "Ch'ngine!": "Look at the Khmer transliteration. IT is not at all
+// clear to an English speaker what that sounds like. Please fix and review the rest to make the sounds clear." Each
+// sounding-out is whole syllables an English speaker already reads one way: no apostrophe standing for a vowel, and a
+// few words after a spelling that could be read two ways ("Bow rhymes with cow"). Written from each word's sounds as
+// dictionaries give them (Khmer /cʰŋaɲ/, /tʰlaj/, /ʔɑt teː/); no one who speaks either language has heard them read.
 export const VIETNAM_EVERYDAY = [
   { english: "Hello", local: "Xin chào", pronunciation: "Sin chow" },
   { english: "Thank you", local: "Cảm ơn", pronunciation: "Kahm uhn" },
   { english: "Yes", local: "Vâng / Dạ", pronunciation: "Vung / Yah" },
   { english: "No", local: "Không", pronunciation: "Kohm" },
-  { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew?" },
+  { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew? Bow rhymes with cow" },
   { english: "Excuse me", local: "Xin lỗi", pronunciation: "Sin loy" },
-  { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngon kwah!" },
+  { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngawn kwah! Ng as in singer" },
 ];
 export const CAMBODIA_EVERYDAY = [
-  { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-a" },
-  { english: "Thank you", local: "Orkun", pronunciation: "Or-koon" },
-  { english: "Yes", local: "Baat / Jaa", pronunciation: "Baht / Jah" },
-  { english: "No", local: "Oteh", pronunciation: "Oh-teh" },
-  { english: "How much?", local: "T'lay pon maan?", pronunciation: "T'lay pon mahn?" },
-  { english: "Excuse me", local: "Som toh", pronunciation: "Som toe" },
-  { english: "Delicious!", local: "Ch'ngain!", pronunciation: "Ch'ngine!" },
+  { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-uh" },
+  { english: "Thank you", local: "Orkun", pronunciation: "Aw-koon" },
+  { english: "Yes", local: "Baat / Jaa", pronunciation: "Men say Baht / women say Jah" },
+  { english: "No", local: "Ot teh", pronunciation: "Ot-tay" },
+  { english: "How much?", local: "Tlai pon maan?", pronunciation: "Tuh-lie pon-mahn?" },
+  { english: "Excuse me", local: "Som toh", pronunciation: "Sohm toe" },
+  { english: "Delicious!", local: "Chhnganh!", pronunciation: "Chung-ine! Rhymes with nine" },
 ];
 
 /** The tabs of a plan trip's phrase card that Scout can reach (Dec 2026) */
@@ -79,6 +84,20 @@ export async function tripCardCountries(tripId: string): Promise<CardCountry[]> 
   return out;
 }
 
+/** The trip's everyday lines that someone had Scout change, by key: each as its newest change has it (TripPhraseChange).
+ *  One put back as first written is not in it. The phone is sent the same (GET /phrases/trip/:id/mine, `changed`). */
+export type ChangedLines = Record<string, { local: string; pronunciation: string }>;
+export async function everydayChanges(tripId: string): Promise<ChangedLines> {
+  const rows = await prisma.tripPhraseChange.findMany({ where: { tripId, key: { startsWith: "core:" } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { key: true, local: true, pronunciation: true } });
+  const out: ChangedLines = {};
+  for (const r of rows) {
+    if (r.local && r.pronunciation) out[r.key] = { local: r.local, pronunciation: r.pronunciation };
+    else delete out[r.key];
+  }
+  return out;
+}
+const asChanged = (changed: ChangedLines, key: string, p: { local: string; pronunciation: string }) => ({ local: changed[key]?.local ?? p.local, pronunciation: changed[key]?.pronunciation ?? p.pronunciation });
+
 export type TabLine = { key: string; id?: string; english: string; local: string; pronunciation?: string | null; script?: string | null; headline?: string | null; followUps?: unknown; addedBy?: string; removedAt?: Date | null; countryLine: boolean };
 /** One tab's lines in their first order, as the phone draws that tab: its everyday phrases, then the lines added on the
  *  trip for it (the Japanese tab holds the lines with no country too). A line taken off everyone's card is in it, with
@@ -89,8 +108,9 @@ export async function tabLines(tripId: string, tab: CardCountry): Promise<TabLin
     select: { id: true, english: true, romaji: true, pronunciation: true, script: true, headline: true, followUps: true, addedBy: true, removedAt: true, country: true },
     orderBy: { createdAt: "asc" },
   });
+  const changed = await everydayChanges(tripId);
   return [
-    ...CARD_TABS[tab].everyday.map((p) => ({ key: `core:${tab}:${p.english}`, english: p.english, local: p.local, pronunciation: p.pronunciation, countryLine: false })),
+    ...CARD_TABS[tab].everyday.map((p) => ({ key: `core:${tab}:${p.english}`, english: p.english, ...asChanged(changed, `core:${tab}:${p.english}`, p), countryLine: false })),
     ...added.map((p) => ({ key: `p:${p.id}`, id: p.id, english: p.english, local: p.romaji, pronunciation: p.pronunciation, script: p.script, headline: p.headline, followUps: p.followUps, addedBy: p.addedBy, removedAt: p.removedAt, countryLine: p.country !== null })),
   ];
 }
@@ -141,6 +161,14 @@ export async function phraseTabLines(tripId: string): Promise<string[]> {
   return out;
 }
 
+/** A phrase as Scout names it, for finding its line: lower case, letters and digits only */
+const flatWords = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** The lines a name fits: those whose English or own words are it exactly; with none, those that hold it */
+function linesNear<T extends { english: string; local: string }>(all: T[], want: string): T[] {
+  const exact = all.filter((p) => flatWords(p.english) === want || flatWords(p.local) === want);
+  return exact.length ? exact : all.filter((p) => flatWords(p.english).includes(want) || flatWords(p.local).includes(want));
+}
+
 /** Scout's arrange_my_phrases on a plan trip, whose card has a tab for each country (Dec 2026). With `country`, it works
  *  on that tab's lines; without, on the one tab a phrase fits, and when it fits lines on more than one tab the result
  *  says so and Scout asks (the screen takes one country's line off at a time). What is saved is what the phone saves for
@@ -148,8 +176,7 @@ export async function phraseTabLines(tripId: string): Promise<string[]> {
  *  organizer, and only in so many words. The caller has checked that the person is on the trip. */
 export async function arrangeOnTabs(input: { tripId: string; phrase?: unknown; action?: unknown; forEveryone?: unknown; country?: unknown }, me: { travelerId: string; displayName: string }): Promise<{ result: any; actionDescription?: string }> {
   const tripId = input.tripId, action = String(input.action);
-  const flat = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-  const want = flat(String(input.phrase || ""));
+  const want = flatWords(String(input.phrase || ""));
   if (!want) return { result: { error: "Which phrase?" } };
   const trip = await tripCardCountries(tripId);
   const tabs: CardCountry[] = trip.length ? trip : ["japan"];
@@ -163,10 +190,7 @@ export async function arrangeOnTabs(input: { tripId: string; phrase?: unknown; a
     const every = await tabLines(tripId, tab);
     return { every, all: every.filter((p) => !p.removedAt || action === "put_back") };
   };
-  const nearOf = (all: TabLine[]) => {
-    const exact = all.filter((p) => flat(p.english) === want || flat(p.local) === want);
-    return exact.length ? exact : all.filter((p) => flat(p.english).includes(want) || flat(p.local).includes(want));
-  };
+  const nearOf = (all: TabLine[]) => linesNear(all, want);
   // (a country line to show is named by its English title: its second line is a paragraph, what the card says in English)
   const full = (p: TabLine) => (p.countryLine && p.script ? p.english : `${p.local} (${p.english})`);
   const short = (p: TabLine) => (p.countryLine && p.script ? p.english : p.local);
@@ -215,6 +239,73 @@ export async function arrangeOnTabs(input: { tripId: string; phrase?: unknown; a
   };
 }
 
+/** Scout's change_phrase, a plan trip's only: the words or the sounding-out of one line to say, changed on everyone's
+ *  card (Ken, Dec 17 2026, in Hanoi, when Scout said it could only add: "No. Why can't you change them. I will fix your
+ *  code if you cannot."). The line is found as arrange_my_phrases finds it. Anyone on the trip may: it is one shared
+ *  card, each change is a row that is never deleted, and `original` puts a line back as first written. A line with no
+ *  sounding-out (one to show, or to find on a sign) is not changed here: its words are a paragraph or a sign's own.
+ *  The caller has checked that the person is on the trip. */
+export async function changeOnTabs(input: { tripId: string; phrase?: unknown; country?: unknown; pronunciation?: unknown; words?: unknown; original?: unknown }, me: { displayName: string }): Promise<{ result: any; actionDescription?: string }> {
+  const tripId = input.tripId;
+  const want = flatWords(String(input.phrase || ""));
+  if (!want) return { result: { error: "Which phrase?" } };
+  const trip = await tripCardCountries(tripId);
+  const tabs: CardCountry[] = trip.length ? trip : ["japan"];
+  const named = (ts: CardCountry[]) => ts.map((t) => CARD_TABS[t].language);
+  const asked = input.country === undefined || input.country === null || input.country === "" ? null : String(input.country);
+  if (asked !== null && !(isCardCountry(asked) && tabs.includes(asked))) {
+    return { result: { error: `This trip's card has no ${asked} tab. Its tabs: ${named(tabs).join(", ")}.`, tabs: named(tabs) } };
+  }
+  const live = new Map<CardCountry, TabLine[]>();
+  for (const t of asked ? [asked as CardCountry] : tabs) live.set(t, (await tabLines(tripId, t)).filter((p) => !p.removedAt));
+  const looked = [...live.keys()];
+  const fits = looked.filter((t) => linesNear(live.get(t)!, want).length > 0);
+  if (fits.length > 1) return { result: { error: `That fits lines on more than one tab of the card (${named(fits).join(", ")}): ask which tab they mean.`, tabs: named(fits) } };
+  const sayable = (ts: CardCountry[]) => ts.flatMap((t) => live.get(t)!.filter((p) => p.pronunciation).map((p) => `${ts.length > 1 ? `${CARD_TABS[t].language}: ` : ""}${p.local} (${p.english})`));
+  if (!fits.length) return { result: { error: "No phrase on the card fits that.", onTheCard: sayable(looked) } };
+  const tab = fits[0], tabName = CARD_TABS[tab].language;
+  const near = linesNear(live.get(tab)!, want);
+  if (near.length !== 1) return { result: { error: "More than one phrase fits: ask which they mean.", onTheCard: sayable([tab]) } };
+  const hit = near[0];
+  if (!hit.pronunciation) {
+    return { result: { error: `"${hit.english}" is a line to show or to find on a sign: it has no sounding-out, and its words aren't changed here. To word it another way, add it again as they want it (add_phrase, anotherWay) and take the old one off (arrange_my_phrases, remove).` } };
+  }
+  const was = { local: hit.local, pronunciation: hit.pronunciation };
+  const first = hit.id ? null : CARD_TABS[tab].everyday.find((p) => p.english === hit.english)!;
+  let next: { local: string; pronunciation: string };
+  if (input.original === true) {
+    // (as first written: an everyday line's own words; an added line's from before its first change)
+    const firstChange = hit.id ? await prisma.tripPhraseChange.findFirst({ where: { tripId, key: hit.key }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { wasLocal: true, wasPronunciation: true } }) : null;
+    next = first ? { local: first.local, pronunciation: first.pronunciation } : { local: firstChange?.wasLocal || was.local, pronunciation: firstChange?.wasPronunciation || was.pronunciation };
+    if (next.local === was.local && next.pronunciation === was.pronunciation) return { result: { unchanged: true, tab: tabName, english: hit.english, words: was.local, pronunciation: was.pronunciation, say: "One line: the card has it as first written already, and how it reads." } };
+  } else {
+    // (no em dashes on the card, whatever the model writes; one line)
+    const clip = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s*[—–]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n) : "");
+    const words = clip(input.words, 200), sound = clip(input.pronunciation, 300);
+    if (!words && !sound) return { result: { error: "Give the new sounding-out (pronunciation), the new words (words), or original: true." } };
+    // (a line to say is Latin letters on every tab, Vietnamese with its marks, and so is a sounding-out: Japanese or
+    // Khmer writing here is the writing to show, which this does not change)
+    const notLatin = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f\u1780-\u17ff\u19e0-\u19ff]/;
+    if (notLatin.test(sound)) return { result: { error: "A sounding-out is plain Latin letters an English speaker can read aloud. Nothing was changed." } };
+    if (notLatin.test(words)) return { result: { error: `A line to say on the ${tabName} tab is written in Latin letters${tab === "vietnam" ? ", as Vietnamese is" : ""}. Nothing was changed.` } };
+    next = { local: words || was.local, pronunciation: sound || was.pronunciation };
+    if (next.local === was.local && next.pronunciation === was.pronunciation) return { result: { unchanged: true, tab: tabName, english: hit.english, words: was.local, pronunciation: was.pronunciation, say: "One line: the card reads that way already." } };
+  }
+  const asFirst = !!first && next.local === first.local && next.pronunciation === first.pronunciation;
+  if (hit.id) {
+    // (a Vietnamese line to say is shown large as its own words: its writing follows them when it was them)
+    const row = await prisma.tripPhrase.findUnique({ where: { id: hit.id }, select: { script: true, romaji: true } });
+    const follow = tab === "vietnam" && !!row?.script && row.script === row.romaji && next.local !== was.local;
+    await prisma.tripPhrase.update({ where: { id: hit.id }, data: { romaji: next.local, pronunciation: next.pronunciation, ...(follow ? { script: next.local } : {}) } });
+  }
+  await prisma.tripPhraseChange.create({ data: { tripId, key: hit.key, local: asFirst ? null : next.local, pronunciation: asFirst ? null : next.pronunciation, wasLocal: was.local, wasPronunciation: was.pronunciation, changedBy: me.displayName } });
+  return {
+    result: { changed: true, tab: tabName, english: hit.english, words: next.local, pronunciation: next.pronunciation, was: { words: was.local, pronunciation: was.pronunciation }, forEveryone: true,
+      say: `One or two lines: what the card says now (the words, then how to sound them out, exactly as here), on Phrases, the ${tabName} tab, for everyone on the trip. A card shows it the next time it is opened.` },
+    actionDescription: `Phrase card, ${hit.english}: ${next.local} (${next.pronunciation})`,
+  };
+}
+
 /** One tab's keys as the phone orders them (frontend phraseOrder.ts cardOrder): the person's own order, then what they
  *  have not placed, in the tab's first order */
 export function tabOrder(keys: string[], mineOrder: string[]): string[] {
@@ -233,8 +324,9 @@ export function orderToSave(cardNow: string[], mineOrder: string[]): string[] {
  *  is no part of it: Scout, Add's "already on the card" and Scout's tools see the Japanese card as they always did. */
 export async function cardPhrases(tripId: string): Promise<{ key: string; id?: string; english: string; local: string; pronunciation?: string | null; script?: string | null; addedBy?: string; removedAt?: Date | null }[]> {
   const added = await prisma.tripPhrase.findMany({ where: { tripId, country: null }, orderBy: { createdAt: "asc" } });
+  const changed = await everydayChanges(tripId);
   return [
-    ...JAPAN_EVERYDAY.map((p) => ({ key: `core:japan:${p.english}`, english: p.english, local: p.local, pronunciation: p.pronunciation })),
+    ...JAPAN_EVERYDAY.map((p) => ({ key: `core:japan:${p.english}`, english: p.english, ...asChanged(changed, `core:japan:${p.english}`, p) })),
     ...added.map((p) => ({ key: `p:${p.id}`, id: p.id, english: p.english, local: p.romaji, pronunciation: p.pronunciation, script: p.script, addedBy: p.addedBy, removedAt: p.removedAt })),
   ];
 }

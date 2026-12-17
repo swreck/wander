@@ -173,7 +173,9 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
     // (the button's own words; Batch 157)
     .replace("**Edit** on the card", "**Edit/Reorder** on the card")
     // (Batch 159: "Check, please" is on her Guide's Japanese card and on none of a plan trip's; "How much?" is on each)
-    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"');
+    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"')
+    // (Batch 207, Ken in Hanoi on a Khmer line no one could read aloud: Scout changes a line for everyone)
+    + "\n\nIs a line hard to read aloud? Tell Scout, and it writes how to say it more clearly, on everyone's card.";
   const out = sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
   // (Batch 160, the learning walk: the card is signed "WanderMint" and nothing said what one is, or where it went)
   out.splice(out.findIndex((s) => s.id === "phrases") + 1, 0, {

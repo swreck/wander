@@ -2,6 +2,42 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 207: Scout changes a line on the phrase card
+
+Ken (Dec 17 2026, in Hanoi), to Scout: "Look at the Khmer transliteration. IT is not at all clear to an English speaker
+what that sounds like. Please fix and review the rest to make the sounds clear." Scout answered that it could add a
+line and nothing else. Ken: "No. Why can't you change them. I will fix your code if you cannot." Then, to Claude:
+"Scout has an incorrect limit on behavior. Please read, fix, and adjust (or have scout adjust) phrases to fit requests."
+
+- Scout changes a line that is on the card (`change_phrase`, on a trip built from a plan): how the line is sounded
+  out, its words, or both. It works on every tab, on the card's everyday lines and on lines added on the trip. Anyone
+  on the trip can ask, and the change is on everyone's card.
+- What a line said before is kept. "Put it back the way it was" returns it to how it was first written.
+- Asked to go over a whole tab, Scout changes each line that needs it and lists what changed. It no longer says the
+  card can't be changed, and it no longer offers Notes for it.
+- The card's own Khmer lines are sounded out again, in whole syllables an English speaker reads one way: "Aw-koon",
+  "Ot-tay", "Tuh-lie pon-mahn?", "Chung-ine! Rhymes with nine", "Men say Baht / women say Jah". The Khmer words lost
+  the apostrophes that stood for a vowel ("Tlai pon maan?", "Chhnganh!"). Two Vietnamese lines gained a few words:
+  "Bow nyew? Bow rhymes with cow" and "Ngawn kwah! Ng as in singer".
+- Scout writes every sounding-out by that rule, on the card and in its answers. Asked how sure it is, it says a
+  sounding-out is an approximation in English letters.
+- A changed everyday line is kept on the phone, so the card shows it with no signal.
+- Help, Phrases, on a plan trip: "Is a line hard to read aloud? Tell Scout, and it writes how to say it more clearly,
+  on everyone's card."
+- A line to show or to find on a sign has no sounding-out and is not changed this way. Japan 2026's card and Scout are
+  as they were.
+- How the limit was missed: Scout had tools to add, arrange, remove and put back a line, and none to change one. Each
+  was built for a request Ken had made. No walk was ever "a traveler can't read a line aloud and asks Scout to fix
+  it", so the gap was never seen, and Scout stated it as a rule of the card.
+- Checked: backend suite 2960 passed, 0 failed. A walk as Ken in Hanoi on the local copy at 375, 393, 402 and 440 pt,
+  84 checks, with the tool's own code making each change and no model called. Batch 206's walk again, 80 checks, at
+  393 and 402 pt. NOT yet checked, and waiting on Ken's yes because it is paid: the real Scout choosing the tool and
+  writing a sounding-out. Claude cannot hear Khmer or Vietnamese: the new sounding-outs come from dictionary sounds
+  and pages found online, and no speaker has heard them.
+- Schema: one new table, `trip_phrase_changes`. Production needs it pushed before the deploy. Not deployed at the time
+  of writing.
+- SPEC: 10.
+
 ## 2026-12-15 — Batch 206: a phrase added in the language of the open tab
 
 Ken (Dec 15 2026, in Hanoi), sending Scout's words "I can only add lines to the Japanese tab of the card — Vietnamese

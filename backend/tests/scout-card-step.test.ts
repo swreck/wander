@@ -10,6 +10,7 @@
  *  T6  the Vietnamese and Khmer everyday lines are the phone's, and the tabs come in the phone's order
  *  T9  a line added in each tab's language, by Scout and by the card's own Add (Dec 15 2026)
  *  T10 the translator's lines checked for each language; T11 its routes, the model's reply set by the test
+ *  T12 a line to say changed by Scout on everyone's card, an everyday line or an added one, and put back (Dec 17 2026)
  * The model is stubbed and no network is reached. Made-up trip, people and lines only.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -43,7 +44,7 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const P = await import("../src/services/phrasePrefs.js");
-const { FOOD_SENTENCE_START, FOOD_SENTENCE_END, PLAN_FOOD_SENTENCE, ADD_COUNTRY } = await import("../src/services/planTrip.js");
+const { FOOD_SENTENCE_START, FOOD_SENTENCE_END, PLAN_FOOD_SENTENCE, ADD_COUNTRY, CHANGE_PHRASE } = await import("../src/services/planTrip.js");
 const S = await import("../src/services/phraseSuggest.js");
 const O = await import("../../frontend/src/lib/phraseOrder.ts");
 const C = await import("../../frontend/src/lib/phraseCountries.ts");
@@ -724,5 +725,208 @@ describe("T11 the card's Add asks the translator in the open tab's language (the
     expect(km.body).toEqual({ english: "A little ice, please.", script: "សូមទឹកកកតិចៗ" });
     reply({ script: "Som tuk kork tech tech", english: "A little ice, please." });
     expect((await to("one-off", { english: "a little ice", country: "cambodia" })).body).toEqual({ why: "I couldn't put that into Khmer. Try saying it another way?" });
+  });
+});
+
+// Ken, Dec 17 2026, in Hanoi, to Scout: "Look at the Khmer transliteration. IT is not at all clear to an English speaker
+// what that sounds like. Please fix and review the rest to make the sounds clear." Scout said it could add a line and
+// nothing else, and offered Notes. Ken: "No. Why can't you change them. I will fix your code if you cannot."
+// The people: Sam, at dinner in Siem Reap, can't read "Delicious!" aloud and asks Scout to make it clear. Pat opens the
+// card afterwards and reads what Sam's reads. Later one of them wants it back as it was.
+describe("T12 a line to say, changed by Scout on everyone's card", () => {
+  const change = (user: ReturnType<typeof who>, input: Record<string, unknown>, tripId = plan.tripId) => executeTool("change_phrase", { tripId, ...input }, user);
+  const rowsOf = (key?: string) => prisma.tripPhraseChange.findMany({ where: { tripId: plan.tripId, ...(key ? { key } : {}) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  const mine = async () => (await request(app).get(`/api/phrases/trip/${plan.tripId}/mine`).set("Authorization", `Bearer ${tok}`)).body;
+  const lineOf = async (tab: "vietnam" | "cambodia" | "japan", english: string) => (await P.tabLines(plan.tripId, tab)).find((l) => l.english === english)!;
+  const made: string[] = [];
+  const KM = "core:cambodia:Delicious!";
+  const FIRST = "Chung-ine! Rhymes with nine", NEW = "Chuh-nyang! Ny as in canyon";
+  beforeAll(async () => { await prisma.tripPhraseChange.deleteMany({ where: { tripId: plan.tripId } }); await reset(pat); await reset(sam); });
+  afterAll(async () => {
+    await prisma.tripPhrase.deleteMany({ where: { id: { in: made } } });
+    await prisma.tripPhraseChange.deleteMany({ where: { tripId: plan.tripId } });
+    await reset(pat); await reset(sam);
+  });
+
+  it("a plan trip is sent change_phrase, once, after arrange_my_phrases, and is told never to say the card can't be changed; a trip that is no plan trip is sent neither", async () => {
+    const s = await ask(plan.tripId);
+    const names: string[] = s.tools.map((t: any) => t.name);
+    expect(names.filter((n) => n === "change_phrase")).toHaveLength(1);
+    expect(names[names.indexOf("arrange_my_phrases") + 1]).toBe("change_phrase");
+    const t = s.tools.find((x: any) => x.name === "change_phrase");
+    expect(t).toMatchObject({ name: CHANGE_PHRASE.name, description: CHANGE_PHRASE.description, input_schema: CHANGE_PHRASE.input_schema });
+    expect(t.input_schema.required).toEqual(["tripId", "phrase"]);
+    expect(Object.keys(t.input_schema.properties)).toEqual(["tripId", "phrase", "country", "pronunciation", "words", "original"]);
+    expect(t.description).toContain("on everyone's card");
+    const system: string = s.system[0].text;
+    expect(system).toContain("Never say the card can't be changed, and never offer Notes for it.");
+    expect(system).toContain("change_phrase changes a line that is on the card, for everyone");
+    expect(system).toContain("one call a line, and list what\n  changed.");
+    expect(system).toContain("It is an approximation in English\n  letters: say so when they ask how sure it is.");
+    expect((scoutTools as any[]).some((x) => x.name === "change_phrase")).toBe(false);
+    const g = await ask(guideTrip);
+    expect(g.tools.some((x: any) => x.name === "change_phrase")).toBe(false);
+    expect(g.system[0].text).not.toContain("change_phrase");
+  });
+
+  it("Sam has an everyday Khmer line sounded out another way: Pat's card, the tab's lines and what Scout is sent all read the new one, and the old one is kept", async () => {
+    expect(await lineOf("cambodia", "Delicious!")).toMatchObject({ key: KM, local: "Chhnganh!", pronunciation: FIRST });
+    const r = await change(sam, { phrase: "Delicious!", country: "cambodia", pronunciation: NEW });
+    expect(r.result).toMatchObject({ changed: true, tab: "Khmer", english: "Delicious!", words: "Chhnganh!", pronunciation: NEW, was: { words: "Chhnganh!", pronunciation: FIRST }, forEveryone: true });
+    expect(r.result.say).toContain("on Phrases, the Khmer tab, for everyone on the trip");
+    expect(r.actionDescription).toBe(`Phrase card, Delicious!: Chhnganh! (${NEW})`);
+    expect(await lineOf("cambodia", "Delicious!")).toMatchObject({ key: KM, local: "Chhnganh!", pronunciation: NEW, countryLine: false });
+    // (the same title on the Vietnamese tab is another line, untouched)
+    expect((await lineOf("vietnam", "Delicious!")).pronunciation).toBe("Ngawn kwah! Ng as in singer");
+    // (Pat's phone is sent it with Pat's own card)
+    expect((await mine()).changed).toEqual({ [KM]: { local: "Chhnganh!", pronunciation: NEW } });
+    // (and Scout reads it the next time anyone asks)
+    const lines = cardLines(await ask(plan.tripId));
+    expect(lines.find((l) => l.startsWith("PHRASE CARD, Khmer tab:"))).toContain(`Delicious!: Chhnganh! (${NEW})`);
+    expect(lines.join("\n")).not.toContain("Chung-ine");
+    const rows = await rowsOf(KM);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ local: "Chhnganh!", pronunciation: NEW, wasLocal: "Chhnganh!", wasPronunciation: FIRST, changedBy: NAMES.b });
+    // (a change is no part of anyone's own order or of what they took off)
+    expect(await mineOf(sam)).toEqual({ order: [], hidden: [] });
+  });
+
+  it("asked again the same way: nothing new is written. By its own words, with no country: found. A dash never reaches the card", async () => {
+    const again = await change(pat, { phrase: "Delicious!", country: "cambodia", pronunciation: NEW });
+    expect(again.result).toMatchObject({ unchanged: true, tab: "Khmer", english: "Delicious!", words: "Chhnganh!", pronunciation: NEW });
+    expect(await rowsOf(KM)).toHaveLength(1);
+    const byWords = await change(pat, { phrase: "chhnganh", pronunciation: "Chuh-nyang \u2014 ny as in canyon" });
+    expect(byWords.result).toMatchObject({ changed: true, tab: "Khmer", english: "Delicious!", pronunciation: "Chuh-nyang, ny as in canyon", was: { pronunciation: NEW } });
+    const rows = await rowsOf(KM);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({ pronunciation: "Chuh-nyang, ny as in canyon", wasPronunciation: NEW, changedBy: NAMES.a });
+  });
+
+  it("put back as first written: the card's own line again, every change still kept; asked again, nothing; and writing the first words in by hand is the same", async () => {
+    const back = await change(sam, { phrase: "Delicious!", country: "cambodia", original: true });
+    expect(back.result).toMatchObject({ changed: true, words: "Chhnganh!", pronunciation: FIRST, was: { pronunciation: "Chuh-nyang, ny as in canyon" } });
+    expect((await mine()).changed).toEqual({});
+    expect((await lineOf("cambodia", "Delicious!")).pronunciation).toBe(FIRST);
+    let rows = await rowsOf(KM);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]).toMatchObject({ local: null, pronunciation: null, wasPronunciation: "Chuh-nyang, ny as in canyon", changedBy: NAMES.b });
+    const twice = await change(sam, { phrase: "Delicious!", country: "cambodia", original: true });
+    expect(twice.result).toMatchObject({ unchanged: true, pronunciation: FIRST });
+    expect(await rowsOf(KM)).toHaveLength(3);
+    // (original with a sounding-out beside it: original wins, and nothing is written)
+    expect((await change(sam, { phrase: "Delicious!", country: "cambodia", original: true, pronunciation: "Zzz" })).result.unchanged).toBe(true);
+    await change(pat, { phrase: "Delicious!", country: "cambodia", pronunciation: NEW });
+    expect((await mine()).changed[KM].pronunciation).toBe(NEW);
+    const byHand = await change(pat, { phrase: "Delicious!", country: "cambodia", pronunciation: FIRST });
+    expect(byHand.result).toMatchObject({ changed: true, pronunciation: FIRST });
+    expect((await mine()).changed).toEqual({});
+    rows = await rowsOf(KM);
+    expect(rows).toHaveLength(5);
+    expect(rows[4]).toMatchObject({ local: null, pronunciation: null, wasPronunciation: NEW });
+  });
+
+  it("an everyday line's words, on the Vietnamese tab and the Japanese one; the order tool finds a changed line by its new words", async () => {
+    const vi = await change(pat, { phrase: "Thank you", country: "vietnam", words: "C\u00e1m \u01a1n" });
+    expect(vi.result).toMatchObject({ changed: true, tab: "Vietnamese", english: "Thank you", words: "C\u00e1m \u01a1n", pronunciation: "Kahm uhn", was: { words: "C\u1ea3m \u01a1n", pronunciation: "Kahm uhn" } });
+    expect((await mine()).changed["core:vietnam:Thank you"]).toEqual({ local: "C\u00e1m \u01a1n", pronunciation: "Kahm uhn" });
+    // (the Khmer and Japanese "Thank you" are other lines)
+    expect((await lineOf("cambodia", "Thank you")).local).toBe("Orkun");
+    const ja = await change(sam, { phrase: "Sumimasen", pronunciation: "Soo-mee-mah-sen" });
+    expect(ja.result).toMatchObject({ changed: true, tab: "Japanese", english: "Excuse me", words: "Sumimasen", pronunciation: "Soo-mee-mah-sen" });
+    // (the Japanese tab's everyday lines are in the line Scout has always had)
+    const lines = cardLines(await ask(plan.tripId));
+    expect(lines[0]).toContain("Excuse me: Sumimasen (Soo-mee-mah-sen)");
+    expect(lines[0]).not.toContain("Sue-mee-mah-sen");
+    expect(lines.find((l) => l.startsWith("PHRASE CARD, Vietnamese tab:"))).toContain("Thank you: C\u00e1m \u01a1n (Kahm uhn)");
+    const top = await arrange(pat, { phrase: "C\u00e1m \u01a1n", action: "move_to_top", country: "vietnam" });
+    expect(top.result.error).toBeUndefined();
+    expect((await mineOf(pat)).order[0]).toBe("core:vietnam:Thank you");
+    await reset(pat);
+    await change(pat, { phrase: "Thank you", country: "vietnam", original: true });
+    await change(pat, { phrase: "Excuse me", country: "japan", original: true });
+    expect((await mine()).changed).toEqual({});
+  });
+
+  it("a line added on the trip is changed in place: a Vietnamese line's writing follows its words, a Khmer line's Khmer writing stays; put back, it is as it was before its first change", async () => {
+    const add = await executeTool("add_phrase", { tripId: plan.tripId, english: "The bill, please", romaji: "T\u00ednh ti\u1ec1n", pronunciation: "Tin tee-en", country: "vietnam" }, pat);
+    expect(add.result.saved).toBe(true);
+    const row = await prisma.tripPhrase.findFirstOrThrow({ where: { tripId: plan.tripId, english: "The bill, please", country: "vietnam" } });
+    made.push(row.id);
+    expect(row.script).toBe("T\u00ednh ti\u1ec1n");
+    const key = `p:${row.id}`;
+    // (never changed: there is nothing to put back)
+    expect((await change(pat, { phrase: "The bill, please", original: true })).result.unchanged).toBe(true);
+    const w = await change(sam, { phrase: "The bill, please", words: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeh" });
+    expect(w.result).toMatchObject({ changed: true, tab: "Vietnamese", english: "The bill, please", words: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeh", was: { words: "T\u00ednh ti\u1ec1n", pronunciation: "Tin tee-en" } });
+    let now = await prisma.tripPhrase.findUniqueOrThrow({ where: { id: row.id } });
+    expect(now).toMatchObject({ english: "The bill, please", romaji: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeh", script: "T\u00ednh ti\u1ec1n nh\u00e9", addedBy: row.addedBy, removedAt: null, country: "vietnam" });
+    // (the phone reads an added line from the line itself: `changed` holds everyday lines only)
+    expect((await mine()).changed).toEqual({});
+    // (found by a word of its title; the sounding-out alone leaves its words and writing)
+    const p2 = await change(pat, { phrase: "bill", country: "vietnam", pronunciation: "Tin tee-en nyeah" });
+    expect(p2.result).toMatchObject({ changed: true, words: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeah" });
+    now = await prisma.tripPhrase.findUniqueOrThrow({ where: { id: row.id } });
+    expect(now).toMatchObject({ romaji: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeah", script: "T\u00ednh ti\u1ec1n nh\u00e9" });
+    let rows = await rowsOf(key);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ local: "T\u00ednh ti\u1ec1n nh\u00e9", pronunciation: "Tin tee-en nyeh", wasLocal: "T\u00ednh ti\u1ec1n", wasPronunciation: "Tin tee-en", changedBy: NAMES.b });
+    const back = await change(pat, { phrase: "The bill, please", country: "vietnam", original: true });
+    expect(back.result).toMatchObject({ changed: true, words: "T\u00ednh ti\u1ec1n", pronunciation: "Tin tee-en" });
+    now = await prisma.tripPhrase.findUniqueOrThrow({ where: { id: row.id } });
+    expect(now).toMatchObject({ romaji: "T\u00ednh ti\u1ec1n", pronunciation: "Tin tee-en", script: "T\u00ednh ti\u1ec1n" });
+    rows = await rowsOf(key);
+    expect(rows).toHaveLength(3);
+    expect((await change(pat, { phrase: "The bill, please", country: "vietnam", original: true })).result.unchanged).toBe(true);
+    expect(await rowsOf(key)).toHaveLength(3);
+    // (Khmer: the line to say is Latin letters, and its Khmer writing is not what is being changed)
+    const km = await mkLine("cambodia", { english: "Not spicy, please", romaji: "Som kom hel", pronunciation: "Som kom hel", script: "\u179f\u17bc\u1798\u1780\u17bb\u17c6\u17a0\u17b7\u179a" });
+    made.push(km.id);
+    const k = await change(sam, { phrase: "Not spicy, please", words: "Sohm kom hel", pronunciation: "Sohm kohm hull" });
+    expect(k.result).toMatchObject({ changed: true, tab: "Khmer", words: "Sohm kom hel", pronunciation: "Sohm kohm hull" });
+    expect(await prisma.tripPhrase.findUniqueOrThrow({ where: { id: km.id } })).toMatchObject({ romaji: "Sohm kom hel", pronunciation: "Sohm kohm hull", script: "\u179f\u17bc\u1798\u1780\u17bb\u17c6\u17a0\u17b7\u179a" });
+    // (Scout is sent the added lines as they read now)
+    const lines = cardLines(await ask(plan.tripId));
+    expect(lines.find((l) => l.startsWith("PHRASE CARD, Khmer tab:"))).toContain("Not spicy, please: Sohm kom hel (Sohm kohm hull)");
+    expect(lines.find((l) => l.startsWith("PHRASE CARD, Vietnamese tab:"))).toContain("The bill, please: T\u00ednh ti\u1ec1n (Tin tee-en)");
+  });
+
+  it("refused, and nothing written: no phrase, nothing to change, a title on three tabs, a tab the trip lacks, nothing that fits, another script, a line to show, a line taken off, someone not on the trip, a trip that is no plan trip", async () => {
+    const show = await mkLine("vietnam", { english: "Peanut card to show", romaji: "I can't eat peanuts.", script: "T\u00f4i kh\u00f4ng \u0103n \u0111\u01b0\u1ee3c \u0111\u1eadu ph\u1ed9ng." });
+    const gone = await mkLine("vietnam", { english: "Line taken off", romaji: "\u0110i r\u1ed3i", pronunciation: "Dee roy", removedAt: new Date(), removedBy: NAMES.a });
+    made.push(show.id, gone.id);
+    const snap = async () => JSON.stringify([await rowsOf(), await P.tabLines(plan.tripId, "vietnam"), await P.tabLines(plan.tripId, "cambodia"), await P.tabLines(plan.tripId, "japan")]);
+    const before = await snap();
+    expect((await change(pat, {})).result.error).toBe("Which phrase?");
+    expect((await change(pat, { phrase: "  ?! " })).result.error).toBe("Which phrase?");
+    expect((await change(pat, { phrase: "Hello", country: "cambodia" })).result.error).toBe("Give the new sounding-out (pronunciation), the new words (words), or original: true.");
+    expect((await change(pat, { phrase: "Hello", country: "cambodia", pronunciation: "   ", words: 7, original: "yes" })).result.error).toContain("Give the new sounding-out");
+    const three = await change(pat, { phrase: "Hello", pronunciation: "Hi" });
+    expect(three.result.error).toBe("That fits lines on more than one tab of the card (Vietnamese, Khmer, Japanese): ask which tab they mean.");
+    expect(three.result.tabs).toEqual(["Vietnamese", "Khmer", "Japanese"]);
+    expect((await change(pat, { phrase: "Hello", country: "portugal", pronunciation: "Oh-lah" })).result.error).toBe("This trip's card has no portugal tab. Its tabs: Vietnamese, Khmer, Japanese.");
+    const nothing = await change(pat, { phrase: "zzz", country: "cambodia", pronunciation: "x" });
+    expect(nothing.result.error).toBe("No phrase on the card fits that.");
+    expect(nothing.result.onTheCard).toContain("Orkun (Thank you)");
+    expect((await change(pat, { phrase: "Hello", country: "cambodia", pronunciation: "\u1787\u17c6\u179a\u17b6\u1794\u179f\u17bd\u179a" })).result.error).toBe("A sounding-out is plain Latin letters an English speaker can read aloud. Nothing was changed.");
+    expect((await change(pat, { phrase: "Hello", country: "japan", words: "\u3053\u3093\u306b\u3061\u306f" })).result.error).toBe("A line to say on the Japanese tab is written in Latin letters. Nothing was changed.");
+    expect((await change(pat, { phrase: "Hello", country: "vietnam", words: "\u1787\u17c6\u179a\u17b6\u1794" })).result.error).toBe("A line to say on the Vietnamese tab is written in Latin letters, as Vietnamese is. Nothing was changed.");
+    const shown = await change(pat, { phrase: "Peanut card to show", pronunciation: "x" });
+    expect(shown.result.error).toContain(`"Peanut card to show" is a line to show or to find on a sign: it has no sounding-out`);
+    expect(shown.result.onTheCard).toBeUndefined();
+    expect((await change(pat, { phrase: "Line taken off", pronunciation: "x" })).result.error).toBe("No phrase on the card fits that.");
+    expect((await change(stranger, { phrase: "Hello", country: "cambodia", pronunciation: "x" })).result.error).toBe("That trip isn't one of yours.");
+    expect((await change({ code: "x", displayName: "x" } as any, { phrase: "Hello", country: "cambodia", pronunciation: "x" })).result.error).toBe("That trip isn't one of yours.");
+    expect((await change(pat, { phrase: "Hello", country: "cambodia", pronunciation: "x" }, "no-such-trip")).result.error).toBe("That trip isn't one of yours.");
+    expect((await change(pat, { phrase: "Hello", country: "cambodia", pronunciation: "x" }, "")).result.error).toBe("That trip isn't one of yours.");
+    expect((await change(pat, { phrase: "Hello", pronunciation: "x" }, guideTrip)).result.error).toBe("This trip's card isn't changed here.");
+    expect(await prisma.tripPhraseChange.count({ where: { tripId: guideTrip } })).toBe(0);
+    expect(await snap()).toBe(before);
+  });
+
+  it("the phone's card holds the same everyday lines, and draws a changed one over its own (PhraseCard.tsx)", () => {
+    const src = readFileSync(new URL("../../frontend/src/components/PhraseCard.tsx", import.meta.url), "utf8");
+    expect(src).toContain("wander:phrase-changed:");
+    expect(src).toMatch(/changed\[[^\]]+\]/);
+    for (const old of ["Or-koon", "Ch'ng", "T'lay", "Ngon kwah"]) expect(src).not.toContain(old);
   });
 });

@@ -3739,6 +3739,18 @@ export async function executeTool(
       };
     }
 
+    // A line to say on the card, changed for everyone: a plan trip's only (services/planTrip CHANGE_PHRASE; Ken,
+    // Dec 17 2026, in Hanoi: "Why can't you change them")
+    case "change_phrase": {
+      const me = (user as any).travelerId as string | undefined;
+      const tripId = String(input.tripId || "");
+      if (!me || !tripId || !(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: me } } }))) {
+        return { result: { error: "That trip isn't one of yours." } };
+      }
+      if (!(await isPlanTrip(tripId))) return { result: { error: "This trip's card isn't changed here." } };
+      return (await import("../services/phrasePrefs.js")).changeOnTabs({ ...input, tripId }, { displayName: user.displayName });
+    }
+
     // The asker's own phrase card, arranged as the card's Edit does (Ken, Oct 13: "Need to be able to remove phrases.
     // And to rearrange the order") — services/phrasePrefs
     case "arrange_my_phrases": {

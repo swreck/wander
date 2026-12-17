@@ -109,6 +109,7 @@ model Trip {
   tripMembers       TripMember[]
   tripInvites       TripInvite[]
   tripPhrases       TripPhrase[]
+  tripPhraseChanges TripPhraseChange[]
   learnings         Learning[]
   approvalRequests  ApprovalRequest[]
   dedupSuggestions  DedupSuggestion[]
@@ -1059,6 +1060,29 @@ model TripPhrase {
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@map("trip_phrases")
+}
+
+// A line to say on the phrase card whose words or sounding-out someone on the trip had Scout change (Ken, Dec 17 2026,
+// in Hanoi, on a Khmer sounding-out: "IT is not at all clear to an English speaker what that sounds like", then "Why
+// can't you change them"). Each change is a row and none is ever deleted, so what the line said before is always kept.
+// key: "core:<country>:<English>" for an everyday line (the card's own, in code), "p:<id>" for one added on the trip.
+// An everyday line reads as its newest row's local and pronunciation; a row with neither puts it back as first written.
+// An added line is changed in place (TripPhrase), and its row here is the record. services/phrasePrefs changeOnTabs
+model TripPhraseChange {
+  id               String   @id @default(cuid())
+  tripId           String   @map("trip_id")
+  key              String
+  local            String?
+  pronunciation    String?
+  wasLocal         String?  @map("was_local")
+  wasPronunciation String?  @map("was_pronunciation")
+  changedBy        String   @map("changed_by")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, key])
+  @@map("trip_phrase_changes")
 }
 
 model TripInvite {

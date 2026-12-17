@@ -40,6 +40,16 @@ interface CountryPhrases {
   phrases: LocalPhrase[];
 }
 
+/** What the server sent as the trip's changed everyday lines, kept only where it is a line's words and sounding-out */
+function changedLines(v: unknown): Record<string, { local: string; pronunciation: string }> {
+  const out: Record<string, { local: string; pronunciation: string }> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, line] of Object.entries(v as Record<string, { local?: unknown; pronunciation?: unknown }>)) {
+    if (typeof line?.local === "string" && line.local && typeof line?.pronunciation === "string" && line.pronunciation) out[k] = { local: line.local, pronunciation: line.pronunciation };
+  }
+  return out;
+}
+
 const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
   japan: {
     country: "Japan",
@@ -64,9 +74,9 @@ const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
       { english: "Thank you", local: "Cảm ơn", pronunciation: "Kahm uhn" },
       { english: "Yes", local: "Vâng / Dạ", pronunciation: "Vung / Yah" },
       { english: "No", local: "Không", pronunciation: "Kohm" },
-      { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew?" },
+      { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew? Bow rhymes with cow" },
       { english: "Excuse me", local: "Xin lỗi", pronunciation: "Sin loy" },
-      { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngon kwah!" },
+      { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngawn kwah! Ng as in singer" },
     ],
   },
   cambodia: {
@@ -74,13 +84,13 @@ const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
     language: "Khmer",
     icon: "ក",
     phrases: [
-      { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-a" },
-      { english: "Thank you", local: "Orkun", pronunciation: "Or-koon" },
-      { english: "Yes", local: "Baat / Jaa", pronunciation: "Baht / Jah" },
-      { english: "No", local: "Oteh", pronunciation: "Oh-teh" },
-      { english: "How much?", local: "T'lay pon maan?", pronunciation: "T'lay pon mahn?" },
-      { english: "Excuse me", local: "Som toh", pronunciation: "Som toe" },
-      { english: "Delicious!", local: "Ch'ngain!", pronunciation: "Ch'ngine!" },
+      { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-uh" },
+      { english: "Thank you", local: "Orkun", pronunciation: "Aw-koon" },
+      { english: "Yes", local: "Baat / Jaa", pronunciation: "Men say Baht / women say Jah" },
+      { english: "No", local: "Ot teh", pronunciation: "Ot-tay" },
+      { english: "How much?", local: "Tlai pon maan?", pronunciation: "Tuh-lie pon-mahn?" },
+      { english: "Excuse me", local: "Som toh", pronunciation: "Sohm toe" },
+      { english: "Delicious!", local: "Chhnganh!", pronunciation: "Chung-ine! Rhymes with nine" },
     ],
   },
   portugal: {
@@ -305,18 +315,26 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // rearrange the order. No need to designate original or not.") — theirs alone, kept on the server with their settings
   // (services/phrasePrefs) and on the phone so the card draws at once. Taken off is hidden, never deleted.
   const [mine, setMine] = useState<{ order: string[]; hidden: string[] }>({ order: [], hidden: [] });
+  // The everyday lines someone on the trip had Scout change, each as it reads now, for everyone (Ken, Dec 17 2026, on a
+  // Khmer sounding-out: "Why can't you change them"). Kept on the phone so the card draws them with no signal.
+  const [changed, setChanged] = useState<Record<string, { local: string; pronunciation: string }>>({});
   const [editing, setEditing] = useState(false);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   useEffect(() => {
     if (!open || !tripId) return;
     let live = true;
     try { const c = JSON.parse(localStorage.getItem(`wander:phrase-mine:${tripId}`) || "null"); if (c?.order && c?.hidden) setMine(c); } catch { /* none kept */ }
+    try { setChanged(changedLines(JSON.parse(localStorage.getItem(`wander:phrase-changed:${tripId}`) || "null"))); } catch { /* none kept */ }
     api.get<Added[]>(`/phrases/trip/${tripId}?every=1`)
       .then((list) => { if (live && Array.isArray(list)) setAdded(list); })
       .catch(() => { /* no signal: the essentials only */ });
-    api.get<{ order: string[]; hidden: string[] }>(`/phrases/trip/${tripId}/mine`)
+    api.get<{ order: string[]; hidden: string[]; changed?: unknown }>(`/phrases/trip/${tripId}/mine`)
       .then((m) => {
         if (!live || !Array.isArray(m?.order) || !Array.isArray(m?.hidden)) return;
+        // (everyone's, so never waiting on this person's own order)
+        const lines = changedLines(m.changed);
+        setChanged(lines);
+        try { localStorage.setItem(`wander:phrase-changed:${tripId}`, JSON.stringify(lines)); } catch { /* private window */ }
         saved.current = m;
         // (never over a change still on its way to the server)
         if (saving.current || waiting.current) return;
@@ -508,7 +526,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean; headline?: string | null };
   // (an added line is on its own country's card; one with no country is Japanese, as every line was — Dec 2026)
   const allRows: Row[] = [
-    ...activePhrases.phrases.map((p) => ({ key: `core:${activeCountry}:${p.english}`, local: p.local, pronunciation: p.pronunciation, english: p.english })),
+    ...activePhrases.phrases.map((p) => { const key = `core:${activeCountry}:${p.english}`; return { key, local: changed[key]?.local ?? p.local, pronunciation: changed[key]?.pronunciation ?? p.pronunciation, english: p.english }; }),
     ...added.filter((p) => countryOfLine(p) === activeCountry).map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt, headline: p.headline })),
   ];
   const byKey = new Map(allRows.map((r) => [r.key, r]));

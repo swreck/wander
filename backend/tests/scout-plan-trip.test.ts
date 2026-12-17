@@ -232,7 +232,13 @@ describe("S7 the plan trip's prompt", () => {
   large" when it is a line to show. add_phrase adds a line to any tab: give it the country whose language the line is
   in, the country they are in that day unless they name another. Rule 27 is the same in each language: "how do you
   say X in Vietnamese?" or "add a phrase" in Vietnam is add_phrase with country vietnam, and your answer gives the
-  words and how to sound them out.
+  words and how to sound them out. change_phrase changes a line that is on the card, for everyone: when they say a
+  sounding-out is unclear or wrong, or want a line's words changed, write it better and call it, then give the
+  card's new words. Asked to go over a whole tab, change each line that needs it, one call a line, and list what
+  changed. Never say the card can't be changed, and never offer Notes for it. A sounding-out, on the card or in an
+  answer, is whole syllables an English speaker reads only one way ("Aw-koon"): no apostrophe standing for a vowel,
+  and a few words after a spelling that reads two ways ("Bow rhymes with cow"). It is an approximation in English
+  letters: say so when they ask how sure it is.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes

@@ -3411,6 +3411,23 @@ The 日 card: Japanese phrases to say, and characters to find.
       add a line whose title is a country card's on that tab ("an allergy card for shellfish"), the server adds
       nothing and Scout says where the card is. `POST /phrases`, `/phrases/suggest` and `/phrases/one-off` take the
       same `country`; a tab the trip's card doesn't have is refused before any translation is paid for.
+    - **Changing (Batch 207, Dec 17 2026).** Ken, in Hanoi, after Scout said it could add a line and nothing else:
+      "Why can't you change them." On a trip built from a plan `change_phrase` changes a line to say that is on the
+      card: its sounding-out (`pronunciation`), its `words`, or both. It works on every tab, on the card's everyday
+      lines and on lines added on the trip. Anyone on the trip may ask, and the change is on everyone's card. Each
+      change is a row in `trip_phrase_changes` that keeps what the line said before, and `original: true` puts the
+      line back as first written. A line to show or to find on a sign has no sounding-out and is refused. So are a
+      sounding-out or words in another writing. Asked to go over a whole tab, Scout changes each line that needs it,
+      one call a line, and lists what changed. It never says the card can't be changed and never offers Notes for it.
+      - `GET /phrases/trip/:tripId/mine` returns `changed`: the trip's changed everyday lines as they read now, keyed
+        `core:<country>:<English>`. The phone keeps it (`wander:phrase-changed:<tripId>`), so the card draws a
+        changed line with no signal. A card opened again within 3 seconds of its last read is drawn from that read.
+    - **Sounding-outs (Batch 207).** Ken, on the Khmer: "IT is not at all clear to an English speaker what that
+      sounds like." A sounding-out is whole syllables an English speaker reads only one way ("Aw-koon"), with hyphens
+      inside a word, no apostrophe standing for a vowel, and a few words after a spelling that reads two ways ("Bow
+      nyew? Bow rhymes with cow"). The card's everyday Khmer lines and two Vietnamese ones are written to it, and Scout
+      writes its own to it, on the card and in its answers. It is an approximation in English letters, and Scout says
+      so when asked how sure it is.
     - Japan 2026's Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts).
   - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
     headline, Japan 2026's among them, looks exactly as it did.
