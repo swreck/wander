@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 210: a hotel's address on its own check-in row
+
+Ken (Dec 17 2026), the night before flying to Ho Chi Minh City, with a picture of Friday's row "from 3:00 PM · Check in
+· Hôtel des Arts Saigon ›": "Unless I'm missing something this is the next hotel and it has no quick copy of address
+for grab."
+
+- He was right. The address and "Copy address" were in the landing lines at the top of that day and inside the row
+  once opened. The row itself, where he looked, had "Maps ↗" alone.
+- A check-in row now shows the hotel's address with "Copy address" under its title, for the people checking in, on
+  today and every day ahead. A tap copies exactly the plan's words and the button says "Copied".
+- Each fact once: where the check-in row holds the address, the night's card on the same screen leaves it out. On the
+  day someone arrives at a hotel the others already have, their screen had the address three times; it now has it
+  once, on their own row.
+- A row for someone else's check-in has no address, and a past day has no copy button, as before.
+- Checked at 393, 402 and 440 wide: the evening before, the morning of the flight, after landing, the second day in the
+  city, a return to a hotel stayed in before, a change of hotel inside one city, a past day. Batch 202's walk passes
+  unchanged.
+- SPEC §18 "A hotel's address, one tap from a car app". frontend/src/pages/DayPage.tsx only.
+
 ## 2026-12-17 — Batch 209: notes and photos together, when to leave for a flight in Vietnam, the card's answer in view
 
 Ken (Dec 17 2026): "Adding a picture on TODAY and add notes should be integrated. Think about it and execute based on

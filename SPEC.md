@@ -1798,7 +1798,10 @@ in Apple Maps, stay Apple's.
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
   card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
-  holds it: each fact once, Batch 203), and in a check-in row once opened. A tap puts exactly those
+  holds it: each fact once, Batch 203), in a check-in row once opened, and on the check-in row itself before it is
+  opened, for the people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
+  to Ho Chi Minh City: "Unless I'm missing something this is the next hotel and it has no quick copy of address for
+  grab."). Where that row holds it the night's card leaves it out, and a row for someone else's check-in has none. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
   words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
   the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",

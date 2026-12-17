@@ -241,6 +241,12 @@ function sameStay(place: string, stay: string): boolean {
   return words(stay).some((x) => w.has(x));
 }
 
+/** Does the day's list hold this person's own check-in row for the stay, with its address? That row shows the address
+ *  and "Copy address" in sight (ItemCard, rowAddress), so the night card leaves them out. */
+function ownCheckInShowsAddress(dayItems: GuideItem[], stayName: string, me: string | null | undefined): boolean {
+  return dayItems.some((x) => x.kind === "checkin" && !!x.place && sameStay(x.title, stayName) && isFor(x, me));
+}
+
 const NO_DAY_PLACES: Record<string, { query: string; line: string; note?: string; first?: boolean }> = {};
 const NO_DAY_MOMENTS: Moment[] = [];
 
@@ -3513,7 +3519,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             // (the address in words, for a taxi driver; then Walk, Train or Taxi there — Ken, Oct 27)
                             : <>
                                 {/* (and a tap to copy it into a car app; Ken, Dec 15 2026) */}
-                                {s.address && addressOnLandingCard !== s.id && <AddressCopy address={s.address} name={s.name} />}
+                                {/* (not again when your own check-in row in the day's list above shows it: each fact once) */}
+                                {s.address && addressOnLandingCard !== s.id && !ownCheckInShowsAddress(dayItems, s.name, me) && <AddressCopy address={s.address} name={s.name} />}
                                 {/* (the hotel's own number, a tap to call it, on every night there, the first included: the plan has
                                     it once, on the check-in line, which then doesn't repeat it; Dec 3 2026, Batch 169) */}
                                 {(() => { const phone = stayPhone(s, items);
@@ -3841,6 +3848,12 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const phone = deadline ? shown.find((l) => /^Phone:/.test(l)) : undefined;
     const booked = i.kind === "meal" ? shown.find((l) => /^(No reservation|Booked|Reserved)\b/i.test(l)) : undefined;
     const mapAt = goHref;
+    // A hotel's address with a tap to copy it, in sight on its own check-in row, today and days ahead (Ken, Dec 17 2026,
+    // looking at the next city's check-in the evening before the flight: "this is the next hotel and it has no quick
+    // copy of address for grab"). It was on the landing card atop the day and inside the opened row; the row is where
+    // a person looks for the hotel. The night card below then leaves it out (ownCheckInShowsAddress).
+    // Your own check-in only: someone else's arrival at a hotel you are already in needs no address from you.
+    const rowAddress = i.kind === "checkin" && !!i.place && date >= today && isFor(i, me) ? i.place : null;
     // (a fact from a picture or a tab other than her Itinerary and Dining Resos says where, even short)
     const elsewhereFrom = !/^Itinerary|^Dining Resos/.test(i.source) ? friendlySource(i.source, me) : null;
     const timing = deadline && (over || windowWords || time)
@@ -3909,7 +3922,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           </div>
         ) : rowBtn}
         {/* Outside the row's button, each its own tap: disagreements, a question for you, the phone, the map */}
-        {(differ.length > 0 && i.kind !== "flight") || stillOpen.length > 0 || askedOf(i, me, today, all, tripZone) || phone || mapAt || split ? (
+        {(differ.length > 0 && i.kind !== "flight") || stillOpen.length > 0 || askedOf(i, me, today, all, tripZone) || phone || mapAt || rowAddress || split ? (
           <div className={nested ? "px-2.5 pb-1.5 -mt-1" : noClock && !i.time ? "pl-[48px] pr-3 pb-2 -mt-1" : "pl-[88px] pr-3 pb-2 -mt-1"}>
             {i.kind !== "flight" && differ.map((d) => <p key={d} className="text-sm text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1">{differWordsFor(d, v)}</p>)}
             {stillOpen.map((l) => <p key={l} className="text-sm text-[#6b5d4a] mt-1">{l}</p>)}
@@ -3923,6 +3936,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             )}
             {askedOf(i, me, today, all, tripZone) && <AskedQuestion i={i} me={me} owner={owner} sources={sources} className="mt-1" />}
             {phone && <GuideText text={phone} className="text-sm text-[#6b5d4a] mt-1" />}
+            {rowAddress && <AddressCopy address={rowAddress} name={i.title.replace(/^.*Check in · /, "")} />}
             {mapAt && (goTrio
               ? <GetThere href={mapAt} name={i.title} className="mt-1 mb-1" mapOnly={far} />
               : <a href={mapAt} target={q ? undefined : "_blank"} rel="noreferrer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">Maps ↗</a>)}
