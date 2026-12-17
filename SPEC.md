@@ -1798,7 +1798,10 @@ in Apple Maps, stay Apple's.
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
   card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
-  holds it: each fact once, Batch 203), and in a check-in row once opened. A tap puts exactly those
+  holds it: each fact once, Batch 203), in a check-in row once opened, and on the check-in row itself before it is
+  opened, for the people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
+  to Ho Chi Minh City: "Unless I'm missing something this is the next hotel and it has no quick copy of address for
+  grab."). Where that row holds it the night's card leaves it out, and a row for someone else's check-in has none. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
   words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
   the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",
@@ -1811,6 +1814,19 @@ in Apple Maps, stay Apple's.
   with 65 minutes to change, "Getting from Hanoi Noi Bai to …" sat above the flight to Hanoi).
 - **The last day**: her own way to the airport (her train) replaces Wander's "leave for the airport" estimate; that
   estimate shows, labelled as one, only when her Guide gives no way.
+- **Leaving for a flight in Vietnam** (Batch 209, Dec 17 2026). From Hanoi (Noi Bai) or Ho Chi Minh City (Tan Son
+  Nhat) the estimate is about 45 minutes by car, and 2 hours at the airport for a flight within Vietnam or 2½ for one
+  that leaves it. The city is the one the flight's own line names. The evening before, Home's Tomorrow line and
+  Today's say ". Leave about 7:45 AM (Wander's estimate)" after the flight. On the day the card "Leave for Noi Bai
+  airport by about 7:45 AM" shows until take-off, first on the day when the flight lands that same day. A plan's own
+  ride to the airport for those people replaces the estimate: ". GrabCar to airport at 4:00 PM" when it has a time,
+  nothing when it has none. Past the time to leave: "go now" while the ride still beats check-in's close (40 minutes
+  before a flight within Vietnam, an hour before an international one), then "you may miss check-in … call Vietnam
+  Airlines now", the airline named in full, with the clock time check-in closes ("about 9:50 AM"). Scout's context
+  carries the same estimate. A day whose ride to the airport is the plan's own, with a flight that lands the same
+  day, opens on that ride: "Leave in 4 hr", "GrabCar to airport at 4:00 PM" and the flight's line under it; past the
+  ride's time it counts down to the flight; at take-off it goes. With no ride in the plan and no estimate, the card is
+  the flight alone. Wander's estimate is never set beside the plan's own ride.
 - **Tomorrow**, naming its clock on a phone not on Japan time.
 - (Until Oct 16 a labelled **日 Phrases** button sat in the header; the bar's **日 Phrases** is now the one way in, §10.)
 
@@ -1897,7 +1913,8 @@ waits up to 4 seconds, then says "Still getting the train times from the rail sh
 
 ### 3.1 The top
 
-- **The top bar**: a back button that names where it goes ("‹ Home", "‹ What's next", "‹ Notes"), the date, the way on
+- **The top bar**: a back button that names where it goes ("‹ Home", "‹ Notes"; the word is read from the screen Back
+  really returns to, and is "‹ Back" when that screen has no short name), the date, the way on
   a travel day ("Tokyo → Nikko"), "Today" on today, and the neighbouring days as bordered buttons ("‹ Sat", "Mon ›").
 - **The city band**: the city's name large in its calendar colour, on the city's photo with the words in white and the
   photographer credited (Oct 15; Ken: "Do it… the look was beautiful"). It carries the day's quiet facts: the forecast
@@ -2034,6 +2051,7 @@ Larisa's trains today (4) ›").
 **Plans added in Wander** sit at their time, "Added by you · not in Larisa's Guide" (or by whoever added them), with
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
+On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
 
 **Each line is short until tapped** (Oct 9). A row is its time and what it is; a tap opens the rest in place, "Show
 less ‹" closes it. What you can't be without stays in sight: a train's essentials; a line's open question or
@@ -2104,7 +2122,7 @@ once. If the writing fails the screen says so with "Try again", and only that ta
 ### 3.5 Reference, last
 
 At the foot of the day: "Also in her Guide for today" for what has no line of hers; where everyone sleeps ("Tonight",
-or "The night of Wed, Oct 14" on another day); "Notes for this day" (below); "Photos from the day" (§3.8); her note for a whole stay, folded to one
+or "The night of Wed, Oct 14" on another day); "Notes and photos from the day" (below, §3.8; on a day still ahead, "Notes for this day"); her note for a whole stay, folded to one
 row ("Larisa's note for the Okayama stay, Oct 6–8 ›"); the papers kept for that day (§9.6); and the gray footer: "Larisa's Guide, as Wander last read
 it …" and "The trains are from your rail sheet, as Wander last read it … Japan time."
 
@@ -2114,6 +2132,19 @@ the trip" or "Just you". Someone else's shared note names its author and says "s
 from Scout's evening question, a spoken note, or one told to Scout or kept from a Scout answer says so, and a changed note
 says "changed". Another person's private note is never shown. A day with no notes has no section. Next never shows it.
 With no signal the notes this phone has saved are shown. A note whose author tidied it (§9.4) shows the tidied words.
+
+**Notes and photos from the day** (Batch 209, Dec 17 2026). Ken: "Adding a picture on TODAY and add notes should be
+integrated." On today and on a day already lived the notes and the photos are one section under that heading: the
+photos (§3.8), the day's notes under them as above, "+ Add photos" and "+ Add a note for this day". There is no
+separate "NOTES FOR THIS DAY" or "Photos from the day" heading on those days. A day still ahead takes no photos: it
+shows "NOTES FOR THIS DAY" alone when it has notes, and its "+ Add a note for this day" is under the day's list.
+Today's top has "✎ Add a note" and "+ Add photos" side by side, each 44 points tall: the first opens Notes on today,
+the second opens the phone's photos and then brings the page to this section, where they land.
+Scout, asked how to add a photo or a note on a plan trip, names these ways first by the words on the screen (Today's
+top, the writing box on Notes, this section on the day's page), then how a photo is shared, then that it can take one
+itself (Dec 17 2026: asked "How do I add a photo from today?" it had offered only itself).
+A sounding-out on the phrase card is kept with no brackets of its own (the card draws it inside brackets): an aside
+becomes a sentence after the sounds, "Sin dung chaw dow fawng ah. Dung rhymes with sung".
 
 ### 3.6 Send this day
 
@@ -2155,7 +2186,9 @@ The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' fee
   - **Check-out on the morning they leave** (day list, card, Home, Play): "Meet Backroads, Courtyard by Marriott Tokyo
     Station is at 8:30 AM, so check out before then. The hotel's own check-out time is 12:00 PM." A flight is named by
     where it goes, never quoted by its code line: "The flight to Ho Chi Minh City is at 10:00 AM, so check out before
-    then." (Dec 11 2026)
+    then." (Dec 11 2026) Where Wander has a time to leave for that flight's airport, the reason is that time: "Leave
+    for Noi Bai airport by about 7:45 AM (Wander's estimate), so check out before then." The flight's own time stays
+    beside a plan's own ride to the airport and for an airport Wander has no estimate for. (Dec 17 2026)
   - **Any other day** without her timed plan plays her lines in the day list's order.
 - **A moment**: the photo, the time, the name, a line of her note, a train's booking, her bookings and dress code, the
   stop her tab names for the line, Maps, "6 photos". "Her full note" shows all her words for the line.
@@ -2213,14 +2246,20 @@ Each of the four keeps their own photos on the trip day they took them (Oct 15).
 gimmicks. Go", to: "let each of you add your own photos to a day… private by default, with a choice to share with the
 trip".
 
-- **Where**: "Photos from the day" near the foot of each day page (§3.5). With none yet: "Your photos from this day,
+- **Where**: "Notes and photos from the day" near the foot of today's page and of each day already lived (§3.5), and
+  on the Notes page under the writing box ("Photos from today", or "Photos from Wed, Dec 16" for another day chosen
+  there; none for a day still ahead). Today's top has "+ Add photos" too. With none yet: "Your photos from this day,
   kept with it." and, following the box, "The ones you add are shared with the trip." or "The ones you add are just
   yours."
 - **Adding**: "+ Add photos" on today or an earlier day, several at once. Each is filed under the day its own clock
   says it was taken (else the day you're on), and shrunk on the phone. "Share with the trip" starts where you left it
   last time. Wander says where they went: "3 added, shared with the trip (some on Oct 14, when they were taken)".
+  Beside that line, one tap changes who sees the ones just added: "Share them with the trip" or "Keep them just for
+  me" ("it" for one photo). With no signal nothing is added and no such choice is offered.
 - **The strip** shows your photos and the ones the others shared, by when they were taken; your private ones are marked
-  "just you". Photos with no clock sit after the timed ones.
+  "just you". Photos with no clock sit after the timed ones. A photo just added is brought into view in the strip
+  (the strip moves, the page stays). When a photo could not be added or shared, the words say so in the warning
+  colour and stay until the next try; good news fades after six seconds. (Dec 17 2026)
 - **The viewer**: a tap shows them full screen, a swipe for the next, with who and when ("You · 1:42 PM · just you"). On
   your own: "Add a few words" (a caption, shown under it there and in Play), "Share with the trip" or "Keep it just for
   me", and Delete, which asks first ("Delete for good" or "Don't delete") and is gone for real.
@@ -2661,6 +2700,11 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   screen. Scout never moves the screen while you're typing.
 - **The box** (Oct 18; Ken: "ability to include a new line via return, etc. Just like this field with you"): on a phone,
   Return makes a new line and the arrow sends; at a Mac's keyboard, Return sends and Shift-Return makes a new line.
+  The box is a plain text field and grows with the question to two fifths of the panel's height. It is sized again
+  whenever the panel's height changes, so a long question fits above the keyboard. The cursor is set by Wander only
+  when the keyboard's height changes and no words are selected, and the box's own scroll is kept unless the cursor is
+  at the end. (Dec 17 2026; Ken, after a stopped question came back five lines tall: "I could not move my cursor
+  around to edit the message." The iPhone slid the screen to show the cursor and Wander set it to the end each time.)
 - **Stop** (Oct 18; Ken: "should be able to stop scout thinking as I can with you… to question or edit the question"):
   while Scout answers, the arrow is a Stop. A tap ends the answer, takes the question off the conversation and puts it
   back in the box (with anything sent with it) to change or ask again; Wander is told, so that answer is never saved and
@@ -2954,7 +2998,8 @@ Trip notes are kept word for word, the original always kept. The design for late
 
 ### 9.1 Writing a note
 
-- **Where**: the Notes tab; "+ Add a note for this day" on every day page; Scout's evening question; telling Scout.
+- **Where**: the Notes tab; "+ Add a note for this day" on every day page; "✎ Add a note" at the top of Today; Scout's
+  evening question; telling Scout. Photos are added in the same places a note is written (§3.8, Batch 209).
 - **Scout asks each night** (Oct 17; Ken: "It's not even reaching me!", then "Ask for notification permission when anyone
   opens next… ask if you can ask each night. Options: yes, no, ask me again tomorrow"). On the next opening during the
   trip, a phone that hasn't decided sees on Home: "Can I ask you each night what's worth remembering from the day?" —
@@ -2984,7 +3029,8 @@ Trip notes are kept word for word, the original always kept. The design for late
 - **Scout** keeps a note when told something, finds notes by what they're about, and changes one of the asker's own
   notes (its words, or who sees it) when asked; it never says someone "hasn't written" something — it sees only what
   they've shared. Taking a note out is on the Notes tab.
-- Today's page has "✎ A note about today" near its top, beside the one at its foot.
+- Today's page has "✎ Add a note" near its top, beside "+ Add photos" (Batch 209; it read "✎ A note about today"), and
+  "+ Add a note for this day" with the day's notes and photos near its foot.
 - **Day**: any trip day, or "No particular day" (Oct 13). Ken: "there also should be a button on each day page that says,
   add a note for this day". About follows the day's town unless chosen. Before 4 AM the night belongs to the evening, so
   notes about tonight's dinner written after midnight stay with tonight. A date Wander set itself moves on with the
@@ -3375,8 +3421,24 @@ The 日 card: Japanese phrases to say, and characters to find.
     ("Just my card" is the first choice).
   - **Its next questions** sit under "Ask them a question": the food's hidden forms (a paste, a sauce), which dishes
     are safe, and on Vietnam's the emergency number in the Ministry's own words. A question shown large fills the
-    screen, with "Back to the card" under it. "Ask something
-    else" writes Japanese, so it shows only on a Japanese line. **Add** still writes Japanese only.
+    screen, with "Back to the card" under it.
+  - **Add and "Ask something else" write the open tab's language (Batch 206, Dec 15 2026).** Ken, in Hanoi, on Scout
+    saying it could add to the Japanese tab only: "wander should be able to add phrases in all languages." Add is on
+    every tab and its button names the language: "Find the Vietnamese", "Find the Khmer", "Find the Japanese". The
+    line chosen goes on that tab alone, first on the adder's card and last on everyone else's.
+    - A Vietnamese line is the Vietnamese with every tone and vowel mark, then how to sound it out. It is shown once.
+    - A Khmer line is the Khmer in Latin letters, how to sound it out, and the Khmer writing under it.
+    - Both carry "Show large", so the line can be held up to someone.
+    - "Ask something else" is on every tab's lines. Its button reads "Show it in Vietnamese" (or Khmer, or Japanese)
+      and the answer is written in that language, with what it says in English above it.
+    - A line the tab already has is offered as `Already on the card, as "Thank you"` and can't be added twice. The
+      same words on another tab are another line.
+    - An answer in another tab's writing is never offered. The card says "I couldn't put that into Khmer. Try saying
+      it another way?"
+    - A slow answer is dropped when another tab is opened meanwhile, and that tab's button is ready to tap.
+    - Japan 2026's card, one language and no tabs, is as it was.
+    - Until this batch Add wrote Japanese only and was hidden on the other tabs. That limit was mine, written into
+      this spec on Dec 2 2026 and never put to Ken.
   - **Scout knows the card's country lines (Batch 126b, Dec 2026).** Ken (Dec 2): "standard procedure, the scout
     knows and can execute everything that Wander can do". On a trip built from a plan, Scout is sent each tab's
     lines after the card's own line: the everyday phrases, and each country line with its English, its headline, its
@@ -3388,9 +3450,36 @@ The 日 card: Japanese phrases to say, and characters to find.
       that it cannot know this kitchen, and to show the card and ask. It never calls a dish safe.
     - **Arranging.** `arrange_my_phrases` takes a `country` and moves, removes or puts back a line on that tab, saving
       the same order the phone saves. With no country, a line that is on more than one tab makes Scout ask which.
-    - **Adding.** `add_phrase` still writes Japanese only. Scout never offers to add a line to another country's tab;
-      it gives the words in its answer. Asked to add a line whose title is a country line's ("an allergy card for
-      shellfish"), the server adds nothing and Scout says where the line is.
+    - **Adding (Batch 206, Dec 15 2026).** On a trip built from a plan `add_phrase` takes a `country` and adds the
+      line to that tab: the country whose language the line is in, the country they are in that day unless they name
+      another. "How do you say X in Vietnamese?" in Vietnam adds the line and answers with the words and how to sound
+      them out. A line in another tab's writing is refused, and Scout is told to give the right country. Asked to
+      add a line whose title is a country card's on that tab ("an allergy card for shellfish"), the server adds
+      nothing and Scout says where the card is. `POST /phrases`, `/phrases/suggest` and `/phrases/one-off` take the
+      same `country`; a tab the trip's card doesn't have is refused before any translation is paid for.
+    - **The answer in view (Batch 209, Dec 17 2026).** After Find, the answer and "Add to the card" are brought into
+      view inside the card's own list (all of it when it fits, else its top). The page never moves.
+    - **Help and a Khmer line's sounding-out (Batch 209).** The plan's Help, Phrases: the card opens in the language
+      of the country you're in, another language is one tap at its top, and Add finds what you type in the language
+      that's open. `add_phrase`'s `country` words for Cambodia: the sounding-out is for an English speaker and never
+      the Latin letters again (whole syllables, hyphens inside a word, no apostrophe), as `change_phrase` already asks.
+    - **Changing (Batch 207, Dec 17 2026).** Ken, in Hanoi, after Scout said it could add a line and nothing else:
+      "Why can't you change them." On a trip built from a plan `change_phrase` changes a line to say that is on the
+      card: its sounding-out (`pronunciation`), its `words`, or both. It works on every tab, on the card's everyday
+      lines and on lines added on the trip. Anyone on the trip may ask, and the change is on everyone's card. Each
+      change is a row in `trip_phrase_changes` that keeps what the line said before, and `original: true` puts the
+      line back as first written. A line to show or to find on a sign has no sounding-out and is refused. So are a
+      sounding-out or words in another writing. Asked to go over a whole tab, Scout changes each line that needs it,
+      one call a line, and lists what changed. It never says the card can't be changed and never offers Notes for it.
+      - `GET /phrases/trip/:tripId/mine` returns `changed`: the trip's changed everyday lines as they read now, keyed
+        `core:<country>:<English>`. The phone keeps it (`wander:phrase-changed:<tripId>`), so the card draws a
+        changed line with no signal. A card opened again within 3 seconds of its last read is drawn from that read.
+    - **Sounding-outs (Batch 207).** Ken, on the Khmer: "IT is not at all clear to an English speaker what that
+      sounds like." A sounding-out is whole syllables an English speaker reads only one way ("Aw-koon"), with hyphens
+      inside a word, no apostrophe standing for a vowel, and a few words after a spelling that reads two ways ("Bow
+      nyew? Bow rhymes with cow"). The card's everyday Khmer lines and two Vietnamese ones are written to it, and Scout
+      writes its own to it, on the card and in its answers. It is an approximation in English letters, and Scout says
+      so when asked how sure it is.
     - Japan 2026's Scout is sent exactly what it was (backend/tests/scout-japan-unchanged.test.ts).
   - A phone still on an older build is sent Japanese lines only (the new card asks with `?every=1`). A line with no
     headline, Japan 2026's among them, looks exactly as it did.

@@ -228,8 +228,16 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
   card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
   they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
-  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
-  doesn't have, give them in your answer and never add_phrase them.
+  large" when it is a line to show. add_phrase adds a line to any tab: give it the country whose language the line is
+  in, the country they are in that day unless they name another. Rule 27 is the same in each language: "how do you
+  say X in Vietnamese?" or "add a phrase" in Vietnam is add_phrase with country vietnam, and your answer gives the
+  words and how to sound them out. change_phrase changes a line that is on the card, for everyone: when they say a
+  sounding-out is unclear or wrong, or want a line's words changed, write it better and call it, then give the
+  card's new words. Asked to go over a whole tab, change each line that needs it, one call a line, and list what
+  changed. Never say the card can't be changed, and never offer Notes for it. A sounding-out, on the card or in an
+  answer, is whole syllables an English speaker reads only one way ("Aw-koon"): no apostrophe standing for a vowel,
+  and a few words after a spelling that reads two ways ("Bow rhymes with cow"). It is an approximation in English
+  letters: say so when they ask how sure it is.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
@@ -278,6 +286,9 @@ const SWAPS: [string, string][] = [
   // day" and "The alert has an end time only, no start date". Ken: "I want the answers to be yes!")
   [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
   [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
+  // (rule 62, Dec 17 2026: a day's notes and photos are one section on its page — frontend DayPage.tsx; Ken: "Adding a
+  // picture on TODAY and add notes should be integrated")
+  ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
 ];
 
 /** The photos block's food sentence is Japan 2026's own: it names one of that trip's people. A plan trip has
@@ -359,11 +370,33 @@ const TOOL_OWN_WORDS: { tool: string; has: string; now: string }[] = [
  *  the phrase card). `field`: one of its properties; none = the tool's own description. `was` must still be there. */
 const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] = [
   { tool: "add_phrase", field: "script", was: "('Allium allergy' → a polite written statement)", now: "('Vegetarian' → a polite written statement)" },
+  // (Dec 15 2026: a line in any of the card's languages)
+  { tool: "add_phrase", was: "Add a line to the shared trip phrase card.", now: "Add a line to the shared trip phrase card, on the tab of one country (country)." },
+  { tool: "add_phrase", was: "'how do you say X in Japanese'", now: "'how do you say X in Vietnamese' (or Khmer, or Japanese)" },
   { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
 ];
 
 /** What arrange_my_phrases takes on a plan trip only: the card has a tab for each country */
 const CARD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "which tab of the card; leave out when they didn't say" };
+/** What add_phrase takes on a plan trip only: the tab the line goes on, and how a Vietnamese or a Khmer line is written
+ *  (Ken, Dec 15 2026: "wander should be able to add phrases in all languages"). The tool's other words are Japan's. */
+export const ADD_COUNTRY = { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "The tab the line goes on: the country whose language the line is in. The country they are in that day (RIGHT NOW) unless they name a language or a country. The other fields are described for Japanese. For vietnam: romaji is the Vietnamese itself, with every tone and vowel mark ('Nhà vệ sinh ở đâu?'); pronunciation sounds it out as the card's own ('Xin chào' → 'Sin chow'); script is the same Vietnamese again, always, so it can be shown. For cambodia: romaji is the Khmer in plain Latin letters as the card's own ('Orkun'), never Khmer script; pronunciation sounds it out for an English speaker and is never the romaji's letters again: whole syllables that read only one way, hyphens inside a word, no apostrophe standing for a vowel ('Orkun' → 'Aw-koon'); script is the same line in Khmer script, always. A line to SHOW, in either: script is the polite written Vietnamese or Khmer, romaji is what it says in plain English, sentence for sentence, and followUps are in that language too." };
+
+/** A line to say on the card, changed for everyone: a plan trip's only (Ken, Dec 17 2026, in Hanoi. Scout had told him
+ *  it could add a line and nothing else: "No. Why can't you change them. I will fix your code if you cannot.").
+ *  services/phrasePrefs changeOnTabs. Japan's tools stay as they were. */
+export const CHANGE_PHRASE = {
+  name: "change_phrase",
+  description: "Change a line to say that is already on the phrase card, on everyone's card: how it is sounded out, or its words ('the Khmer for delicious isn't clear, fix it', 'make thank you easier to read', 'that should be cảm ơn', 'put it back the way it was'). Works on every tab, and on the card's everyday lines as well as the ones added on the trip. Find the line in PHRASE CARD. What it said before is kept, and original puts it back as first written. Not for a line to show or a sign's words, which have no sounding-out.",
+  input_schema: { type: "object" as const, properties: {
+    tripId: { type: "string" },
+    phrase: { type: "string", description: "The line, by its English title or its own words as PHRASE CARD has them ('Delicious!', 'Orkun')" },
+    country: { type: "string", enum: ["japan", "vietnam", "cambodia"], description: "The tab the line is on. Give it whenever you know it: the same title is on more than one tab ('Hello')." },
+    pronunciation: { type: "string", description: "The new sounding-out for an English speaker: whole syllables read only one way, hyphens inside a word ('Aw-koon'), no apostrophe standing for a vowel; a few words after a spelling that reads two ways ('Bow nyew? Bow rhymes with cow'). Latin letters only. Leave out to keep it as it is." },
+    words: { type: "string", description: "The line's own words, only when they are what is being changed: Vietnamese with every tone and vowel mark; Khmer or Japanese in plain Latin letters, never their script. Leave out to keep them as they are." },
+    original: { type: "boolean", description: "true to put the line back as first written; give no pronunciation or words with it." },
+  }, required: ["tripId", "phrase"] },
+};
 
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
@@ -401,6 +434,9 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   // (reminders: add_todo's time, tell_everyone's start, and the tool for a to-do already there, after add_todo)
   const at = out.findIndex((t) => t.name === "add_todo");
   if (at >= 0 && !out.some((t) => t.name === SET_TODO_REMINDER.name)) out.splice(at + 1, 0, SET_TODO_REMINDER as unknown as T);
+  // (a line on the card changed: after the tool that arranges it)
+  const ar = out.findIndex((t) => t.name === "arrange_my_phrases");
+  if (ar >= 0 && !out.some((t) => t.name === CHANGE_PHRASE.name)) out.splice(ar + 1, 0, CHANGE_PHRASE as unknown as T);
   const kp = out.findIndex((t) => t.name === "keep_paper");
   if (kp >= 0 && !out.some((t) => t.name === PAPER_FOR_BORDER.name)) out.splice(kp + 1, 0, PAPER_FOR_BORDER as unknown as T);
   return out.map((t) => {
@@ -434,6 +470,11 @@ function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
     if (t.name === "arrange_my_phrases") {
       if (!copy.input_schema?.properties) throw new Error("Scout's tool arrange_my_phrases no longer takes anything");
       copy.input_schema.properties.country = CARD_COUNTRY;
+    }
+    if (t.name === "add_phrase") {
+      if (!copy.input_schema?.properties || !Array.isArray(copy.input_schema.required)) throw new Error("Scout's tool add_phrase no longer takes anything");
+      copy.input_schema.properties.country = ADD_COUNTRY;
+      copy.input_schema.required = [...copy.input_schema.required, "country"];
     }
     for (const { field, now } of mine) {
       if (!copy.input_schema?.properties?.[field]) throw new Error(`Scout's tool ${t.name} no longer has "${field}"`);

@@ -10,6 +10,15 @@
 /** The country whose card holds an added line: its own; a line with none is Japanese, as every line was */
 export const countryOfLine = (p: { country?: string | null }): string => p.country || "japan";
 
+/** The tabs Add writes on, each with its language's name (Ken, Dec 15 2026, in Hanoi: "wander should be able to add
+ *  phrases in all languages"). Until then Add wrote Japanese only and the Vietnamese and Khmer tabs had no Add. */
+export const ADD_LANGUAGE: Record<string, string> = { japan: "Japanese", vietnam: "Vietnamese", cambodia: "Khmer" };
+
+/** A line whose writing is its own local line again: Vietnamese is written in the letters it is said from, so a line to
+ *  say is kept as its writing too, to show large. The card's list draws it once. */
+export const writtenAsSaid = (p: { script?: string | null; local?: string | null; romaji?: string | null }): boolean =>
+  !!p.script && p.script.trim() === (p.local ?? p.romaji ?? "").trim();
+
 /** The writing's language, for the browser (it picks the face and the line breaks by it) */
 export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
 

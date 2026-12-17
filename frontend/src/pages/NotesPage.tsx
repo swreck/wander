@@ -27,6 +27,7 @@ import { PapersKeep, PapersList } from "../components/Papers";
 import { phoneReport } from "../lib/phoneReport";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
+import DayPhotos from "../components/DayPhotos";
 
 type DayOption = { date: string; city: string | null; guided: boolean };
 /** A place a note can be about, with the trip days it covers (for its order and its heading) */
@@ -753,6 +754,14 @@ export default function NotesPage() {
               )}
               {result?.kind === "error" && <p className="mt-3 text-sm text-[#8a3a1a]" role="alert">{result.message}</p>}
             </section>
+
+            {/* The photos of the day the note is about, under the words (Ken, Dec 17 2026: "Adding a picture on TODAY and add
+                notes should be integrated"): the same strip the day's own page has, so a note and its pictures are added
+                in one visit. Kept as they're added; a day still ahead, or no day, has none. */}
+            {tripId && day && days.length > 0 && day >= days[0].date && day <= days[days.length - 1].date && (
+              <DayPhotos key={day} tripId={tripId} date={day} canAdd={day <= today} trip={{ first: days[0].date, last: days[days.length - 1].date }} showSamples={false}
+                heading={day === today ? "Photos from today" : `Photos from ${dayWords(day)}`} />
+            )}
 
             {/* Asked once, after a first note: may others' trip stories use what this person says about places? */}
             {settings && settings.storyUse === null && myCount > 0 && hadNoteAtOpen.current === true && !storyLater && !settingsLate.current && (

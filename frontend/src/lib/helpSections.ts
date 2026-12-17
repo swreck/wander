@@ -89,7 +89,7 @@ Trains come from a second place: ${/^ken$/i.test(meName) ? "your rail sheet, whi
 
 To write about another day, choose it under **Day**, or tap **+ Add a note for this day** on that day's page, or tell Scout which day it's about.
 
-Choose **Everyone's**, **Mine**, **Others'** or **Scout** to see whose notes. **Export mine** saves your notes as a text file, with or without what Scout kept for you.
+Choose **Everyone's**, **Mine**, **From others** or **Scout** to see whose notes. **Export mine** saves your notes as a text file, with or without what Scout kept for you.
 
 **Keep a paper**, under the writing box in Notes, keeps a photo of a receipt, a ticket or a booking on the day it belongs to, so you needn't carry the paper. ${mine ? "Ken sees yours, and you see his." : /^ken$/i.test(meName) ? "Larisa sees yours, and you see hers." : "Only you see yours."} Tap one to see it full screen, pinch to zoom in, and choose who sees it. Share one with everyone, a hotel's welcome sheet say, and the others see a card about it the next time they open Wander.`,
   },
@@ -165,7 +165,11 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
     notes: [
       `**Maybes** (on Home) is the group's shared list of "maybe we should…", city by city, starting with the city you're in. Write a few words in the box at the top (paste a link if there is one) and tap **Send**: everyone on the trip sees it, and **Tell the group** sends it to your group text too. On anything: **I'm in**, **Say something** (for everyone, or just for you), **Add to a day**, and Ask Scout. "Interested" shows everyone who's in. A line on Home says when there's something new.`,
       paragraphs("notes")[1].replace("we came here because our guide drove us, so we saw Arita too", "our guide took us to her family's noodle shop"),
-      ...paragraphs("notes").slice(2),
+      paragraphs("notes")[2],
+      // (where photos are added, Dec 17 2026: a day's notes and photos are one section, and Today and Notes each have
+      // the button. A plan trip's only: a sheet trip's Help is held word for word by plan-words-phone.test.ts D6)
+      "Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip.",
+      ...paragraphs("notes").slice(3),
     ].join("\n\n"),
   };
   // (the phrase card is for the country you're in: its section is "Phrases", and the button has no 日)
@@ -173,7 +177,11 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
     // (the button's own words; Batch 157)
     .replace("**Edit** on the card", "**Edit/Reorder** on the card")
     // (Batch 159: "Check, please" is on her Guide's Japanese card and on none of a plan trip's; "How much?" is on each)
-    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"');
+    .replace('"Excuse me" and "Check, please"', '"Excuse me" and "How much?"')
+    // (Batch 209, a fresh look: Help named neither the languages at the card's top nor Add)
+    .replace("\n\n**Edit/Reorder** on the card", "\n\nThe card opens in the language of the country you're in. Tap another language at its top to change it. Tap **Add**, type what you want to say in English, and Wander finds it in the language that's open. **Add to the card** keeps it for everyone.\n\n**Edit/Reorder** on the card")
+    // (Batch 207, Ken in Hanoi on a Khmer line no one could read aloud: Scout changes a line for everyone)
+    + "\n\nIs a line hard to read aloud? Tell Scout, and it writes how to say it more clearly, on everyone's card.";
   const out = sheet.map((s) => (s.id === "phrases" ? { ...s, title: "Phrases", body: phrases } : bodies[s.id] ? { ...s, body: bodies[s.id] } : s));
   // (Batch 160, the learning walk: the card is signed "WanderMint" and nothing said what one is, or where it went)
   out.splice(out.findIndex((s) => s.id === "phrases") + 1, 0, {

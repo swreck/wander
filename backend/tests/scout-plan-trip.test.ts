@@ -229,8 +229,16 @@ describe("S7 the plan trip's prompt", () => {
 - Languages: "INTO JAPANESE" is for Japan. In Vietnam the same rule gives Vietnamese, in Cambodia Khmer. The phrase
   card has a tab for each country of the trip, and PHRASE CARD lists each tab's lines. When a line there says what
   they need, give its words exactly as the card has them and say where it is: Phrases, that country's tab, and "Show
-  large" when it is a line to show. add_phrase adds Japanese lines only: for Vietnamese or Khmer words the card
-  doesn't have, give them in your answer and never add_phrase them.
+  large" when it is a line to show. add_phrase adds a line to any tab: give it the country whose language the line is
+  in, the country they are in that day unless they name another. Rule 27 is the same in each language: "how do you
+  say X in Vietnamese?" or "add a phrase" in Vietnam is add_phrase with country vietnam, and your answer gives the
+  words and how to sound them out. change_phrase changes a line that is on the card, for everyone: when they say a
+  sounding-out is unclear or wrong, or want a line's words changed, write it better and call it, then give the
+  card's new words. Asked to go over a whole tab, change each line that needs it, one call a line, and list what
+  changed. Never say the card can't be changed, and never offer Notes for it. A sounding-out, on the card or in an
+  answer, is whole syllables an English speaker reads only one way ("Aw-koon"): no apostrophe standing for a vowel,
+  and a few words after a spelling that reads two ways ("Bow rhymes with cow"). It is an approximation in English
+  letters: say so when they ask how sure it is.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
@@ -264,6 +272,8 @@ describe("S7 the plan trip's prompt", () => {
     [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
     // (rule 18's locked papers, Dec 13 2026: the button under the answer — scout-vault-button.test.ts)
     [VAULT_RULE_WAS, VAULT_RULE_NOW],
+    // (rule 62, Dec 17 2026: the section a day's photos are under is "Notes and photos from the day")
+    ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;
   const NEW_RULE = `- Every date is the date in that day's country, as DAY BY DAY names it. Before saying where someone is on a date, read that date there; never map a date onto another country's calendar.`;
@@ -1151,5 +1161,38 @@ describe("G6 a weekday Scout says is checked against the calendar", () => {
     const r = await askChat("Where are we sleeping on the 22nd?");
     expect(r.body.reply).toBe("You sleep at Stay A the night of Tuesday, Dec 22.");
     expect(sentToModel.length).toBe(1);
+  });
+});
+
+describe("B209 when to leave for the airport on a flight within Vietnam (Batch 209, Dec 17 2026)", () => {
+  const VN = "Asia/Ho_Chi_Minh";
+  const mk = (n: number, o: { date: string; kind: string; title: string; time: string; forWhom: string; detail?: string }) => prisma.guideItem.create({ data: {
+    tripId: plan.tripId, snapshotId: plan.snapshotId, sortOrder: 900 + n, source: "Larisa's notes", sourceRef: `plan:b209-${n}`, timeZone: VN, ...o, date: new Date(`${o.date}T00:00:00Z`) } as any });
+  const text = async () => { const p = await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW }); return `${p.stable}\n${p.live}`; };
+  it("is Wander's estimate from the flight's own town with 2 hours at the airport, and the plan's own ride replaces it", async () => {
+    const before = await text();
+    const ids: string[] = [];
+    try {
+      ids.push((await mk(1, { date: "2026-12-18", kind: "flight", title: "QQ 247 · Hanoi Noi Bai (HAN), Terminal 1 → Ho Chi Minh City (SGN), Terminal 3", time: "10:30", forWhom: "Pat & Sam", detail: "Lands at Ho Chi Minh City (SGN), Terminal 3 Fri, Dec 18, 12:45 PM Vietnam time" })).id);
+      ids.push((await mk(2, { date: "2026-12-20", kind: "flight", title: "QQ 258 · Ho Chi Minh City (SGN), Terminal 3 → Hanoi Noi Bai (HAN), Terminal 1", time: "19:00", forWhom: "Pat & Sam", detail: "Lands at Hanoi Noi Bai (HAN), Terminal 1 Sun, Dec 20, 9:10 PM Vietnam time" })).id);
+      const both = await text();
+      // the day's city is where the day ENDS, so the town comes from the flight's line; a flight within Vietnam: 2 hours
+      expect(both).toContain("leave Hanoi for Noi Bai by about 7:45 AM (about 45 min to the airport + 2 hr there for a flight within Vietnam). This is WANDER'S OWN ESTIMATE");
+      expect(both).toContain("leave Ho Chi Minh City for Tan Son Nhat by about 4:15 PM (about 45 min to the airport + 2 hr there for a flight within Vietnam)");
+      expect(both.split("LEAVING FOR THE AIRPORT")[1]).not.toMatch(/QQ 2\d\d[^\n]*international/);
+      // the plan's own car for the same people: its time is the answer, never the estimate beside it
+      const ride = await mk(3, { date: "2026-12-20", kind: "travel", title: "Car to airport", time: "16:00", forWhom: "Pat & Sam" });
+      ids.push(ride.id);
+      const withRide = await text();
+      expect(withRide).not.toContain("by about 4:15 PM");
+      expect(withRide.split("LEAVING FOR THE AIRPORT")[1]).toContain("the plan has its own way of getting to the airport");
+      expect(withRide).toContain("leave Hanoi for Noi Bai by about 7:45 AM");
+      // a ride that is another family's leaves this flight's estimate alone
+      await prisma.guideItem.update({ where: { id: ride.id }, data: { forWhom: "Somebody Else" } });
+      expect(await text()).toContain("by about 4:15 PM");
+    } finally {
+      await prisma.guideItem.deleteMany({ where: { id: { in: ids } } });
+    }
+    expect(await text()).toBe(before);
   });
 });

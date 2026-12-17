@@ -34,8 +34,13 @@ asking you to give me an approximate sense of the cost of something before I say
 indicative that I'm not trying for 1% accuracy. I'm trying for more approximate accuracy. On those lines, the
 implication in your previous message that a single agent could cost $20 seems high". (Claude) He was right: the two
 Opus agents of Dec 9 and 10 each read about $4 at API list prices in this Mac's records, and $0 billed inside his plan.
-An estimate comes from the last like agent: `node trip-data/session-tools/agent-cost.mjs <its record>`. No tiers: every
-agent still waits for his yes.
+An agent's size comes from the last like agent: `node trip-data/session-tools/agent-cost.mjs <its record>`, for my own
+sizing only (Dec 17, below). No tiers: every agent still waits for his yes.
+Ken (Dec 17 2026): "$14 sounds like a lot. Is that much really needed?" Then, when my answer still priced the agent:
+"And STOP QUOTING DOLLARS THAT ARE PART OF SUBSCRIPTION. isn't it obvious that is stupid and deceptive?" (Claude) My
+"about $14" was about $2 of his Console bill and an agent his plan covers, added together at list prices. A dollar
+figure in a message to him is money he will be billed, and nothing else. An agent is named as he asked on Dec 2: how
+many, which model, why, and roughly what share of his week. List prices never reach him.
 
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)

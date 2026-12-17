@@ -2,6 +2,191 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 210: a hotel's address on its own check-in row
+
+Ken (Dec 17 2026), the night before flying to Ho Chi Minh City, with a picture of Friday's row "from 3:00 PM · Check in
+· Hôtel des Arts Saigon ›": "Unless I'm missing something this is the next hotel and it has no quick copy of address
+for grab."
+
+- He was right. The address and "Copy address" were in the landing lines at the top of that day and inside the row
+  once opened. The row itself, where he looked, had "Maps ↗" alone.
+- A check-in row now shows the hotel's address with "Copy address" under its title, for the people checking in, on
+  today and every day ahead. A tap copies exactly the plan's words and the button says "Copied".
+- Each fact once: where the check-in row holds the address, the night's card on the same screen leaves it out. On the
+  day someone arrives at a hotel the others already have, their screen had the address three times; it now has it
+  once, on their own row.
+- A row for someone else's check-in has no address, and a past day has no copy button, as before.
+- Checked at 393, 402 and 440 wide: the evening before, the morning of the flight, after landing, the second day in the
+  city, a return to a hotel stayed in before, a change of hotel inside one city, a past day. Batch 202's walk passes
+  unchanged.
+- SPEC §18 "A hotel's address, one tap from a car app". frontend/src/pages/DayPage.tsx only.
+
+## 2026-12-17 — Batch 209: notes and photos together, when to leave for a flight in Vietnam, the card's answer in view
+
+Ken (Dec 17 2026): "Adding a picture on TODAY and add notes should be integrated. Think about it and execute based on
+improving the user experience." The rest came from a fresh look at Batches 202 to 207, by someone who had seen none of
+the work.
+
+Notes and photos
+- Today's top has "✎ Add a note" and "+ Add photos" side by side. Until now the only way to add a photo was a section
+  about four screens down. "+ Add photos" opens the phone's photos, and the page then comes to where they landed.
+- Today and each day already lived have one section, "Notes and photos from the day": the photos, the notes written
+  for that day under them, "+ Add photos" and "+ Add a note for this day". "Notes for this day" and "Photos from the
+  day" were two sections. A day still ahead takes no photos, so it shows its notes alone, as before.
+- Today asked for a note in three places. It now asks in two: at the top and with the day's notes.
+- The Notes page has the day's photos under the writing box: "Photos from today", or "Photos from Wed, Dec 16" when
+  another day is chosen, with "+ Add photos". A day still ahead has none.
+- Right after photos are added, one tap changes who sees them: "Share them with the trip" or "Keep them just for me".
+  The checkbox still sets it beforehand.
+- Help says where photos are added (a plan trip's Help). Scout names the section by its new heading on a plan trip;
+  Japan's prompt is unchanged, by its hash.
+
+When to leave for the airport
+- Batch 204's entry gave "Leave about 7:45 AM (Wander's estimate)" as its example. It never showed: Wander knew the
+  ride to an airport only in Japan. The evening before a flight from Hanoi or Ho Chi Minh City, Home's Tomorrow line
+  and Today's now say it, and the day itself has the "Leave for Noi Bai airport by about 7:45 AM" card until take-off.
+- The estimate is about 45 minutes by car and 2 hours at the airport for a flight within Vietnam (2½ hours for one
+  that leaves the country). The city is the one the flight's own line names, because a plan trip's day is named for
+  where the night is spent.
+- A plan's own ride to the airport with a time replaces the estimate ("GrabCar to airport at 4:00 PM"). One with no
+  time means no estimate is shown.
+- On a day whose flight lands the same day, the card for leaving comes first until take-off. The day had opened on
+  "You land at Ho Chi Minh City" three hours before the flight.
+- Past the time to leave, a flight within Vietnam is told check-in closes 40 minutes before, and the airline is
+  named in full ("call Vietnam Airlines now", never "call VN now").
+- Scout is given the same estimate with the same numbers (LEAVING FOR THE AIRPORT in its context).
+
+The phrase card
+- After "Find the Vietnamese" (or any language), the answer and "Add to the card" are brought into view inside the
+  card. At 375 points, and above the keyboard, they had landed below the card's foot with nothing to say so.
+- Help's Phrases section now says the card opens in the language of the country you're in, that another language is
+  one tap at its top, and how Add works. A fresh look found Help named neither.
+- A Khmer line Scout adds is sounded out for an English speaker ("Aw-koon"), never its Latin letters written again.
+  The first real trial of Scout adding Khmer had returned the letters twice.
+
+Scout's box
+- Ken (Dec 17 2026), after stopping a long question and pasting it back: "I could not move my cursor around to edit
+  the message." His phone's log showed the box sized for the panel as it stood before the keyboard came up, 202 points
+  tall in a 344 point panel, so the iPhone slid the screen to show the cursor. Wander read each slide as the keyboard
+  moving and set the cursor to the end again.
+- The box is sized again whenever the panel's height changes, so it fits above the keyboard. Only a change in the
+  keyboard's height sets the cursor, and never while words are selected. Typing in the middle of a long question keeps
+  those lines in view.
+
+After a second fresh look, on the fixed build
+- A flight day whose ride to the airport is the plan's own ("GrabCar to airport at 4:00 PM") opens on that ride, with
+  how long until it, then how long until the flight, until take-off. At noon the day had opened on the landing, seven
+  hours before the flight. No estimate of Wander's is set beside the plan's ride.
+- A hotel's check-out line gives the time to leave as its reason ("Leave for Noi Bai airport by about 7:45 AM
+  (Wander's estimate), so check out before then"). It had said to check out before the 10:30 AM take-off, under a card
+  that said to leave by 7:45.
+- Late for a flight, the clock time check-in closes is said ("about 9:50 AM").
+- A photo just added is brought into view in its row; the page stays where it is. With four photos there, a fifth
+  had landed past the row's right edge.
+- A photo that could not be added or shared says so in its own colour, and the words stay until the next try.
+- A day's back button names the screen it goes to. Home, Today, Notes and back again left "‹ Notes" on a button that
+  went Home.
+- Help calls Notes' filter "From others", as Notes does.
+
+After twelve real requests to Scout (the third check, on the walk copy)
+- Asked how to add a photo or a note, Scout names the screen's own ways first, by the words on them, then how a photo
+  is shared, then that it can take one itself. Asked "How do I add a photo from today?" it had offered only itself.
+- A sounding-out is kept with no brackets of its own. The card draws it inside brackets, so Scout's aside had nested:
+  "(Sin dung chaw dow fawng ah (dung rhymes with sung))". It now reads "Sin dung chaw dow fawng ah. Dung rhymes with
+  sung", as the card's own lines do.
+
+The plan
+- One traveler joins on Dec 23 and sleeps in his parents' Hanoi suite for two nights; Ken confirmed it on Dec 17 2026
+  (his words are in the private list). The plan had no hotel for him, so his Today said "The plan has no hotel for you
+  tonight" and his landing day had no check-in. Both nights are on the plan now, marked "From Ken".
+- The moved flight of Dec 18 no longer says its old times are "as Larisa's sheet still shows": her cell has the new
+  time.
+
+Left for later, in the backlog: the seven everyday Khmer lines have no Khmer writing and no Show large (Ken's to
+decide); the Now button splits "Hanoi Noi / Bai"; a day's summary still says a tour has no pick-up time after the tour
+is over; a Khmer answer that returns while another tab is open is dropped; a shared photo carries no mark.
+
+Checks: backend suite 2,976 passed, 12 skipped, 0 failed (batch-209-phone.test.ts is new; scout-plan-trip,
+scout-plan-weather and plan-words-phone carry the new swaps and Help paragraph; scout-card-step holds the sounding-out
+with no brackets). Local walks on the walk copy: notes and photos 43 of 43 (402 and 375 points, Ken and Larisa, no
+signal, a past day, a day ahead, the evening question), 15 of 15 at 393, 440 and 820 points, airport time and card 28
+of 28 and 18 of 18, Scout's box 13 of 13, Scout's panel 14 of 14. Scout itself: twelve real requests set and graded
+before they were asked (ten met, two true but naming only itself for photos), then one more after the fix, met. The
+plan's exam against her cells all passed; one traveler's landing day read on the walk copy as him and as Ken.
+
+## 2026-12-17 — Batch 208: three new details from Larisa's sheet (plan only)
+
+- Her sheet, read Dec 17, adds where one evening's food tour picks up: their own hotel. The tour's row says so, and
+  the day's summary says "Pick-up is at" the hotel in place of "The plan has no meeting place for the tour."
+- The next evening's dinner is "reserved for 8:45 PM" in the day's summary, as her line now says.
+- A morning of shops in Hanoi names the silk shop she means, in her words.
+- A fourth cell changed for a day already lived. Its line is left as it was.
+- No code changed: the plan file and its exam (sheet-rows-check S9c, S9d2, S9i, S4a, shown failing on the old plan
+  first). Live on production Dec 17 after a backup. Production read-only look as Ken at 402 and 393 points: all pass.
+
+## 2026-12-17 — Batch 207: Scout changes a line on the phrase card
+
+Ken (Dec 17 2026, in Hanoi), to Scout: "Look at the Khmer transliteration. IT is not at all clear to an English speaker
+what that sounds like. Please fix and review the rest to make the sounds clear." Scout answered that it could add a
+line and nothing else. Ken: "No. Why can't you change them. I will fix your code if you cannot." Then, to Claude:
+"Scout has an incorrect limit on behavior. Please read, fix, and adjust (or have scout adjust) phrases to fit requests."
+
+- Scout changes a line that is on the card (`change_phrase`, on a trip built from a plan): how the line is sounded
+  out, its words, or both. It works on every tab, on the card's everyday lines and on lines added on the trip. Anyone
+  on the trip can ask, and the change is on everyone's card.
+- What a line said before is kept. "Put it back the way it was" returns it to how it was first written.
+- Asked to go over a whole tab, Scout changes each line that needs it and lists what changed. It no longer says the
+  card can't be changed, and it no longer offers Notes for it.
+- The card's own Khmer lines are sounded out again, in whole syllables an English speaker reads one way: "Aw-koon",
+  "Ot-tay", "Tuh-lie pon-mahn?", "Chung-ine! Rhymes with nine", "Men say Baht / women say Jah". The Khmer words lost
+  the apostrophes that stood for a vowel ("Tlai pon maan?", "Chhnganh!"). Two Vietnamese lines gained a few words:
+  "Bow nyew? Bow rhymes with cow" and "Ngawn kwah! Ng as in singer".
+- Scout writes every sounding-out by that rule, on the card and in its answers. Asked how sure it is, it says a
+  sounding-out is an approximation in English letters.
+- A changed everyday line is kept on the phone, so the card shows it with no signal.
+- Help, Phrases, on a plan trip: "Is a line hard to read aloud? Tell Scout, and it writes how to say it more clearly,
+  on everyone's card."
+- A line to show or to find on a sign has no sounding-out and is not changed this way. Japan 2026's card and Scout are
+  as they were.
+- How the limit was missed: Scout had tools to add, arrange, remove and put back a line, and none to change one. Each
+  was built for a request Ken had made. No walk was ever "a traveler can't read a line aloud and asks Scout to fix
+  it", so the gap was never seen, and Scout stated it as a rule of the card.
+- Checked: backend suite 2960 passed, 0 failed. A walk as Ken in Hanoi on the local copy at 375, 393, 402 and 440 pt,
+  84 checks, with the tool's own code making each change and no model called. Batch 206's walk again, 80 checks, at
+  393 and 402 pt. NOT yet checked, and waiting on Ken's yes because it is paid: the real Scout choosing the tool and
+  writing a sounding-out. Claude cannot hear Khmer or Vietnamese: the new sounding-outs come from dictionary sounds
+  and pages found online, and no speaker has heard them.
+- Schema: one new table, `trip_phrase_changes`. Production needs it pushed before the deploy. Not deployed at the time
+  of writing.
+- SPEC: 10.
+
+## 2026-12-15 — Batch 206: a phrase added in the language of the open tab
+
+Ken (Dec 15 2026, in Hanoi), sending Scout's words "I can only add lines to the Japanese tab of the card — Vietnamese
+and Khmer lines have to live in my answers like this one": "wander should be able to add phrases in all languages.
+Please help me how understand how this was missed. It seems like an obvious bug if you had actually tested use cases."
+
+- Phrases: Add is on the Vietnamese and Khmer tabs as it is on the Japanese one. Its button names the language ("Find
+  the Vietnamese"), and the line chosen goes on that tab, first on the adder's card and last on everyone else's.
+- A Vietnamese line is the Vietnamese with its marks and how to sound it out. A Khmer line is the Khmer in Latin
+  letters, how to sound it out, and the Khmer writing. Both have "Show large".
+- "Ask something else" is on every tab's lines and writes that tab's language ("Show it in Khmer").
+- Scout adds a line to any tab: `add_phrase` takes the country, the one they are in that day unless they name another.
+  It no longer says Vietnamese and Khmer lines must stay in its answers.
+- A line the tab has is not added twice. A line in another tab's writing is refused. Japan 2026's card and Scout are
+  as they were.
+- How it was missed: on Dec 2 2026 (Batch 126b) the Vietnamese and Khmer tabs were built with Add left Japanese only.
+  Scout's exam that day caught Scout offering to add a Vietnamese line. That was treated as Scout saying something
+  untrue, so Scout was told never to offer, Add was hidden on those tabs, and the limit was written into SPEC, the
+  prompt and the tests. Every later check passed against that written limit. No walk was ever "a traveler in Hanoi
+  keeps a Vietnamese phrase", and the limit was never put to Ken.
+- Checked: backend suite 2952 passed, 0 failed. A walk as Ken in Hanoi on the local copy at 375, 393, 402 and 440 pt,
+  160 checks, with the translator stood in for. NOT yet checked, and waiting on Ken's yes because they are paid: the
+  real translator's Vietnamese and Khmer, and the real Scout using the tool. Khmer wording and its Latin spelling are
+  what Claude can least judge.
+- No schema change. Not deployed at the time of writing.
+- SPEC: 10.
+
 ## 2026-12-15 — Batch 205: Convert's handle closes it
 
 Ken (Dec 15 2026): "One detail: the convert panel works well and the X closes it, but there is a standard iPhone user

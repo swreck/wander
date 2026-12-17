@@ -1046,7 +1046,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       // the conversation to its end and put the cursor back in the box, which took the selection away: Ken, Oct 4,
       // "a long press gives tactile feedback but doesn't actually select anything")
       if (last && last.h === next.h && last.kb === next.kb && last.top === next.top && last.page === next.page && last.shift === next.shift) return;
-      const keyboardMoved = !last || last.kb !== next.kb;
+      // (the keyboard came up or went: the visible screen's HEIGHT changed. Not the iPhone sliding the screen down the
+      // page to show the cursor, which changes only where it starts — Ken, Dec 17 2026: a stopped question back in the
+      // box, "I could not move my cursor around to edit the message". His phone's log: the screen slid 52 pt, the
+      // cursor still at the end. Each slide had counted as the keyboard moving and set the cursor again.)
+      const keyboardMoved = !last || last.h !== next.h;
       last = next;
       setVp(next);
       if (!keyboardMoved) return;
@@ -1057,7 +1061,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
         const el = inputRef.current;
         const sel = window.getSelection();
         if (sel && !sel.isCollapsed && sel.anchorNode && !el?.contains(sel.anchorNode) && sel.anchorNode !== el?.parentNode) return;
-        if (el && document.activeElement === el) {
+        // (and never while words are selected in the box itself: it would let them go)
+        if (el && document.activeElement === el && el.selectionStart === el.selectionEnd) {
           const at = el.selectionEnd ?? el.value.length;
           try { el.setSelectionRange(at, at); } catch { /* ignore */ }
         }
@@ -1597,15 +1602,28 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     if (!el) return;
     const panel = el.closest("[data-chat-panel]") as HTMLElement | null;
     const maxH = panel ? panel.clientHeight * 0.4 : 200;
+    const inner = el.scrollTop;
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight, maxH) + "px";
     // Past its tallest, it scrolls inside — and the newest words stay in view while typing or dictating
     el.style.overflowY = el.scrollHeight > maxH ? "auto" : "hidden";
-    if (el.selectionStart === el.value.length) el.scrollTop = el.scrollHeight;
+    // (the cursor moved back into the words: the lines being edited stay where they were)
+    el.scrollTop = el.selectionStart === el.value.length ? el.scrollHeight : inner;
   }, []);
   // Whatever fills the box — typing, the iPhone's own dictation, Wander's voice button, a question handed over — it
   // resizes and shows the latest words (Ken, Oct 1: dictating his first question, the box didn't scroll)
   useEffect(() => { autoResize(); }, [input, autoResize]);
+  // The box fits the panel again whenever the panel changes size. A stopped question came back into the box with the
+  // keyboard down and the panel tall; the keyboard then came up, the panel shrank, and the box kept its tall size
+  // (Ken's phone, Dec 17 2026: 202 pt in a 344 pt panel), its last line under the bar that floats over the iPhone's
+  // keyboard. Now, and once the panel's 200 ms change of height has finished.
+  const panelH = vp?.h ?? 0, panelTyping = vp?.top !== null && vp?.top !== undefined;
+  useEffect(() => {
+    if (!open) return;
+    autoResize();
+    const t = setTimeout(autoResize, 260);
+    return () => clearTimeout(t);
+  }, [open, panelH, panelTyping, size, autoResize]);
 
   // The app's one microphone (lib/voice.ts), started on the tap itself
   const toggleVoice = useCallback(() => {

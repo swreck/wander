@@ -44,12 +44,12 @@ import { usePlanRowPhotos } from "../lib/planRowPhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import { TentativeTag } from "./TentativeTag";
 import {
-  ymd, clock, sortDay, timeLabel, itemTitle, leaveByName, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
-  deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, minutesToClock,
+  ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
+  deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
-  doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex,
+  doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords,
   airportWords,
   landsLine, briefFlight,
 } from "../lib/guideDisplay";
@@ -191,7 +191,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
             is 12:00 PM", and a skimmer could think there was time till noon; user-ken1) */}
         {checkoutBeforeFirst(i, day) && (() => {
           const by = leaveBeforeCheckout(i, day);
-          return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `${leaveByName(by, stays, date)} is at ${clock(by.time)}, so check out before then. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
+          return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `${checkOutBeforeWords(by, stays, date, day)}. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
         })()}
         {other && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>}
         {!other && splitDay && i.forWhom && !/^everyone$/i.test(i.forWhom) && <span className="block text-xs text-[#514636] mt-0.5">Yours · {i.forWhom}</span>}
@@ -943,7 +943,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const firstTrainAt = tomorrowTrains[0] ? colOf(tomorrowTrains[0].r.cols, /^depart/).padStart(5, "0") : null;
   const trainLeadsTomorrow = !!firstTrainAt && (!tomorrowLead?.time || firstTrainAt < tomorrowLead.time) && (!tomorrowPlanFirst?.time || firstTrainAt < tomorrowPlanFirst.time);
   const planLeadsTomorrow = !trainLeadsTomorrow && !!tomorrowPlanFirst && (!tomorrowLead?.time || tomorrowPlanFirst.time! < tomorrowLead.time);
-  const tomorrowLeave = tomorrowFlight && !planOn(tomorrow).all.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title)) ? leaveForAirport(tomorrowFlight, cityOn(tomorrow) || cityOn(today)) : null;
+  const tomorrowLeave = tomorrowFlight ? tomorrowLeaveWords(tomorrowFlight, data.items, me, tomorrow, cityOn(tomorrow) || cityOn(today), planOn(tomorrow).all.some((b) => /haruka|airport|\bKIX\b|transfer/i.test(b.title))) : "";
   // (not one marked done in Wander — Oct 9; only yours — Oct 10 re-audit: Larisa's Robuchon reminder sat in Julie's and
   // Andy's Today card on their flight day, as on their day screens before)
   const todayDeadlines = data.items.filter((i) => deadlineOnDate(i, today) && !doneMarks.has(deadlineKey(i)) && deadlineIsMine(i, data.items, me));
@@ -1295,7 +1295,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           <span className="text-sm text-[#3a3128]">
             {tomorrowFlight
               // The night before a flight: the flight itself, and when to leave (Wander's estimate)
-              ? `${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)} · ${briefFlight(tomorrowFlight.title)}${tomorrowLeave ? `. Leave about ${minutesToClock(tomorrowLeave.minutes)} (Wander's estimate)` : ""}`
+              ? `${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)} · ${briefFlight(tomorrowFlight.title)}${tomorrowLeave}`
               : trainLeadsTomorrow
               ? `${twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/))} · ${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}`
               : planLeadsTomorrow

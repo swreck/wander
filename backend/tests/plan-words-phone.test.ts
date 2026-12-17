@@ -298,7 +298,11 @@ describe("D6 the help page", () => {
     const plan = Object.fromEntries(sectionsFor(false, "Ken", true, SOURCES).map((s) => [s.id, s.body]));
     for (const id of ["no-signal", "travel-info", "feedback", "getting-in"]) expect(plan[id]).toBe(sheet[id]);
     expect(plan["chat"].split("\n\n").slice(2)).toEqual(sheet["chat"].split("\n\n").slice(2));
-    expect(plan["notes"].split("\n\n").slice(2)).toEqual(sheet["notes"].split("\n\n").slice(2));
+    // (Dec 17 2026: a plan trip's notes section has one paragraph more, where photos are added, after "To write about
+    // another day"; the rest is today's)
+    const notes = plan["notes"].split("\n\n");
+    expect(notes[3]).toBe("Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip.");
+    expect([notes[2], ...notes.slice(4)]).toEqual(sheet["notes"].split("\n\n").slice(2));
   });
 });
 
@@ -323,7 +327,15 @@ describe("S3 fix 11: help sentences that match December's screens", () => {
     expect(plan()["phrases"].title).toBe("Phrases");
     // (Batch 157: and the card's button by its own words, "Edit/Reorder")
     expect(sheet()["phrases"].body).toContain("**Edit** on the card");
-    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("**Edit** on the card", "**Edit/Reorder** on the card").replace('"Check, please"', '"How much?"'));
+    // (Batch 209: the languages at the card's top, and Add, said once, before Edit/Reorder)
+    const add = "The card opens in the language of the country you're in. Tap another language at its top to change it. Tap **Add**, type what you want to say in English, and Wander finds it in the language that's open. **Add to the card** keeps it for everyone.";
+    expect(plan()["phrases"].body).toBe(sheet()["phrases"].body.replace("Tap **日 Phrases** at the right end", "Tap **Phrases** at the right end").replace("\n\n**Edit** on the card", "\n\n" + add + "\n\n**Edit/Reorder** on the card").replace('"Check, please"', '"How much?"')
+      // (Batch 207, Dec 17 2026: Scout changes how a line is sounded out, a plan trip's only)
+      + "\n\nIs a line hard to read aloud? Tell Scout, and it writes how to say it more clearly, on everyone's card.");
+    expect(plan()["phrases"].body).toContain("first on yours.\n\n" + add + "\n\n**Edit/Reorder** on the card");
+    expect(plan()["phrases"].body.split("Tap **Add**").length).toBe(2);
+    expect(sheet()["phrases"].body).not.toContain("Tap **Add**");
+    expect(sheet()["phrases"].body).not.toContain("hard to read aloud");
     expect(plan()["phrases"].body).toMatch(/^Tap \*\*Phrases\*\* at the right end of the bar along the bottom/);
   });
   // Batch 160 (Dec 8 2026, the learning walk): the maroon button was promised on a morning Backroads leads, which has no

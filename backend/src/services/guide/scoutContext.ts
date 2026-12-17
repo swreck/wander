@@ -28,6 +28,12 @@ const TO_AIRPORT: Record<string, Record<string, number>> = {
   kyoto: { KIX: 105, ITM: 75 }, osaka: { KIX: 60, ITM: 45 }, tokyo: { NRT: 90, HND: 50 }, nara: { KIX: 90 }, kobe: { KIX: 75, ITM: 45 },
 };
 const AIRPORT_WORDS: Record<string, string> = { KIX: "Kansai", NRT: "Narita", HND: "Haneda", ITM: "Itami" };
+// The phone's own table (frontend lib/guideDisplay FROM_AIRPORT): an airport whose city the flight's line names, by car
+const FROM_AIRPORT: Record<string, { city: string; airport: string; travel: number; country: string }> = {
+  HAN: { city: "Hanoi", airport: "Noi Bai", travel: 45, country: "Vietnam" },
+  SGN: { city: "Ho Chi Minh City", airport: "Tan Son Nhat", travel: 45, country: "Vietnam" },
+};
+const AIRPORT_COUNTRY: Record<string, string> = { HAN: "Vietnam", SGN: "Vietnam", DAD: "Vietnam", HUI: "Vietnam", CXR: "Vietnam", PQC: "Vietnam", DLI: "Vietnam" };
 const clockOf = (m: number) => `${((Math.floor(m / 60) + 11) % 12) + 1}:${String(m % 60).padStart(2, "0")} ${m >= 720 ? "PM" : "AM"}`;
 
 const toMin = (t: string | null | undefined) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : NaN);
@@ -519,11 +525,17 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     const code = (f.title.match(/\b([A-Z]{3})\b/) || [])[1];
     const cityName = days.find((d) => ymd(d.date) === ymd(f.date))?.city.name || "";
     const cityKey = Object.keys(TO_AIRPORT).find((c) => cityName.toLowerCase().includes(c));
-    const travel = code && cityKey ? TO_AIRPORT[cityKey][code] : undefined;
+    const named = code ? FROM_AIRPORT[code] : undefined;
+    const travel = named ? named.travel : code && cityKey ? TO_AIRPORT[cityKey][code] : undefined;
     if (travel === undefined) continue;
+    const toCode = ((f.title.split("→")[1] || "").match(/\b([A-Z]{3})\b/) || [])[1];
+    const within = named && toCode && AIRPORT_COUNTRY[toCode] === named.country ? named.country : null;
+    const airportWords = named ? named.airport : AIRPORT_WORDS[code!] || code;
     // Her own plan for getting to the airport that day (the Haruka, a transfer) replaces Wander's estimate
-    const herPlan = items.filter((b) => ymd(b.date) === ymd(f.date) && (b.kind === "block" || /haruka|transfer/i.test(b.detail || ""))
-      && /haruka|airport|\bKIX\b|transfer|station/i.test(`${b.title} ${b.detail || ""}`));
+    // (a plan trip: its own line for the same people, "GrabCar to airport": the phone's planAirportRide)
+    const herPlan = items.filter((b) => ymd(b.date) === ymd(f.date) && ((b.kind === "block" || /haruka|transfer/i.test(b.detail || ""))
+      && /haruka|airport|\bKIX\b|transfer|station/i.test(`${b.title} ${b.detail || ""}`)
+      || (plan && b.kind === "travel" && /airport/i.test(b.title) && sameFolks(b.forWhom, f.forWhom))));
     if (herPlan.length) {
       say(estimates, plan
         ? `- ${weekday(ymd(f.date))}: the plan has its own way of getting to the airport — use what the plan has under this date in DAY BY DAY, not an estimate. If two things in the plan disagree on a time, say both, with where each came from.`
@@ -532,9 +544,9 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       continue;
     }
     const [h, m] = f.time.split(":").map(Number);
-    const leave = Math.floor((h * 60 + m - 150 - travel) / 5) * 5;
-    say(estimates, `- ${weekday(ymd(f.date))}: ${f.title} at ${clockOf(h * 60 + m)} → leave ${cityName} for ${AIRPORT_WORDS[code!] || code} by about ${clockOf(leave)} (about ${travel} min to the airport + 2 hr 30 min there for an international flight). This is WANDER'S OWN ESTIMATE, shown on ${W("Home and Now", "Home and Next")}; if asked, give this same time, say it's an estimate, and add how you'd get there if useful.`,
-      worked(`Wander's estimate of when to leave for the airport: the flight's time, less about ${travel} minutes to ${AIRPORT_WORDS[code!] || code} and 2½ hours there. Not in ${W("her Guide", "the plan")}`, [partOf(f)]));
+    const leave = Math.floor((h * 60 + m - (within ? 120 : 150) - travel) / 5) * 5;
+    say(estimates, `- ${weekday(ymd(f.date))}: ${f.title} at ${clockOf(h * 60 + m)} → leave ${named ? named.city : cityName} for ${airportWords} by about ${clockOf(leave)} (about ${travel} min to the airport + ${within ? `2 hr there for a flight within ${within}` : "2 hr 30 min there for an international flight"}). This is WANDER'S OWN ESTIMATE, shown on ${W("Home and Now", "Home and Next")}; if asked, give this same time, say it's an estimate, and add how you'd get there if useful.`,
+      worked(`Wander's estimate of when to leave for the airport: the flight's time, less about ${travel} minutes to ${airportWords} and ${within ? "2 hours" : "2½ hours"} there. Not in ${W("her Guide", "the plan")}`, [partOf(f)]));
   }
   if (estimates.length) { say(out, `\nLEAVING FOR THE AIRPORT (Wander's estimate, not ${W("the Guide", "the plan")}):`); out.push(...estimates); }
 

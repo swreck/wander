@@ -7,7 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
-import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, LANG_OF } from "../lib/phraseOrder";
+import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { ownCitiesOf } from "../lib/cityFor";
@@ -40,6 +40,16 @@ interface CountryPhrases {
   phrases: LocalPhrase[];
 }
 
+/** What the server sent as the trip's changed everyday lines, kept only where it is a line's words and sounding-out */
+function changedLines(v: unknown): Record<string, { local: string; pronunciation: string }> {
+  const out: Record<string, { local: string; pronunciation: string }> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, line] of Object.entries(v as Record<string, { local?: unknown; pronunciation?: unknown }>)) {
+    if (typeof line?.local === "string" && line.local && typeof line?.pronunciation === "string" && line.pronunciation) out[k] = { local: line.local, pronunciation: line.pronunciation };
+  }
+  return out;
+}
+
 const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
   japan: {
     country: "Japan",
@@ -64,9 +74,9 @@ const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
       { english: "Thank you", local: "Cảm ơn", pronunciation: "Kahm uhn" },
       { english: "Yes", local: "Vâng / Dạ", pronunciation: "Vung / Yah" },
       { english: "No", local: "Không", pronunciation: "Kohm" },
-      { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew?" },
+      { english: "How much?", local: "Bao nhiêu?", pronunciation: "Bow nyew? Bow rhymes with cow" },
       { english: "Excuse me", local: "Xin lỗi", pronunciation: "Sin loy" },
-      { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngon kwah!" },
+      { english: "Delicious!", local: "Ngon quá!", pronunciation: "Ngawn kwah! Ng as in singer" },
     ],
   },
   cambodia: {
@@ -74,13 +84,13 @@ const COUNTRY_PHRASES: Record<string, CountryPhrases> = {
     language: "Khmer",
     icon: "ក",
     phrases: [
-      { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-a" },
-      { english: "Thank you", local: "Orkun", pronunciation: "Or-koon" },
-      { english: "Yes", local: "Baat / Jaa", pronunciation: "Baht / Jah" },
-      { english: "No", local: "Oteh", pronunciation: "Oh-teh" },
-      { english: "How much?", local: "T'lay pon maan?", pronunciation: "T'lay pon mahn?" },
-      { english: "Excuse me", local: "Som toh", pronunciation: "Som toe" },
-      { english: "Delicious!", local: "Ch'ngain!", pronunciation: "Ch'ngine!" },
+      { english: "Hello", local: "Choum reap suor", pronunciation: "Joom reap soo-uh" },
+      { english: "Thank you", local: "Orkun", pronunciation: "Aw-koon" },
+      { english: "Yes", local: "Baat / Jaa", pronunciation: "Men say Baht / women say Jah" },
+      { english: "No", local: "Ot teh", pronunciation: "Ot-tay" },
+      { english: "How much?", local: "Tlai pon maan?", pronunciation: "Tuh-lie pon-mahn?" },
+      { english: "Excuse me", local: "Som toh", pronunciation: "Sohm toe" },
+      { english: "Delicious!", local: "Chhnganh!", pronunciation: "Chung-ine! Rhymes with nine" },
     ],
   },
   portugal: {
@@ -160,6 +170,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   const [tripCountries, setTripCountries] = useState<string[]>(firstCountries);
   const [activeCountry, setActiveCountry] = useState<string>(firstActive);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const answerRef = useRef<HTMLDivElement>(null);
   // How far iOS has left the screen moved down the page after a keyboard, read as the card opens (lib/screenShift) —
   // so its foot is at the screen's foot, as the bar's and Scout's are
   const [shift, setShift] = useState(0);
@@ -263,6 +274,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   type Choice = { kind: "say" | "recognize" | "show"; english: string; romaji: string; pronunciation: string | null; script?: string | null; followUps?: FollowUp[] | null; note: string | null; onCardAs?: string; offYourCard?: string };
   // (one save at a time: two quick taps on a choice put the line on everyone's card twice — verify53)
   const choosingRef = useRef(false);
+  // (which "Find" request is the live one: an answer that lands after another tab was opened is in the wrong language)
+  const findReq = useRef(0);
   // (the choice being saved says "Adding…": on weak signal nothing showed the tap had landed — verify54)
   const [savingChoice, setSavingChoice] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -303,18 +316,26 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // rearrange the order. No need to designate original or not.") — theirs alone, kept on the server with their settings
   // (services/phrasePrefs) and on the phone so the card draws at once. Taken off is hidden, never deleted.
   const [mine, setMine] = useState<{ order: string[]; hidden: string[] }>({ order: [], hidden: [] });
+  // The everyday lines someone on the trip had Scout change, each as it reads now, for everyone (Ken, Dec 17 2026, on a
+  // Khmer sounding-out: "Why can't you change them"). Kept on the phone so the card draws them with no signal.
+  const [changed, setChanged] = useState<Record<string, { local: string; pronunciation: string }>>({});
   const [editing, setEditing] = useState(false);
   const [saveNote, setSaveNote] = useState<string | null>(null);
   useEffect(() => {
     if (!open || !tripId) return;
     let live = true;
     try { const c = JSON.parse(localStorage.getItem(`wander:phrase-mine:${tripId}`) || "null"); if (c?.order && c?.hidden) setMine(c); } catch { /* none kept */ }
+    try { setChanged(changedLines(JSON.parse(localStorage.getItem(`wander:phrase-changed:${tripId}`) || "null"))); } catch { /* none kept */ }
     api.get<Added[]>(`/phrases/trip/${tripId}?every=1`)
       .then((list) => { if (live && Array.isArray(list)) setAdded(list); })
       .catch(() => { /* no signal: the essentials only */ });
-    api.get<{ order: string[]; hidden: string[] }>(`/phrases/trip/${tripId}/mine`)
+    api.get<{ order: string[]; hidden: string[]; changed?: unknown }>(`/phrases/trip/${tripId}/mine`)
       .then((m) => {
         if (!live || !Array.isArray(m?.order) || !Array.isArray(m?.hidden)) return;
+        // (everyone's, so never waiting on this person's own order)
+        const lines = changedLines(m.changed);
+        setChanged(lines);
+        try { localStorage.setItem(`wander:phrase-changed:${tripId}`, JSON.stringify(lines)); } catch { /* private window */ }
         saved.current = m;
         // (never over a change still on its way to the server)
         if (saving.current || waiting.current) return;
@@ -344,6 +365,21 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   }, [open]);
   // Leaving the screen hands the microphone back
   useEffect(() => () => { if (voiceRef.current) stopVoice(voiceRef.current); }, []);
+  // The answer to Find, brought into view inside the card's own list: on a short screen, or above the keyboard, it
+  // landed below the card's foot with nothing to say it was there (a fresh look, Dec 17 2026, at 375 pt). Only the
+  // list moves, never the page; all of the answer when it fits, else its top.
+  useEffect(() => {
+    if (!choices?.length && !addNote) return;
+    const id = requestAnimationFrame(() => {
+      const box = scrollRef.current, el = answerRef.current;
+      if (!box || !el) return;
+      const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+      const bottom = top + el.offsetHeight;
+      if (bottom <= box.scrollTop + box.clientHeight) return;
+      box.scrollTo({ top: Math.max(0, Math.min(top - 8, bottom + 8 - box.clientHeight)), behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [choices, addNote]);
   // Saved one at a time, the newest last: quick taps on ↑ each sent a save, and an older one arriving last put the old
   // order back on the server — and on the card the next time it opened (verify29: 5 taps, Sumimasen first on screen,
   // third after reopening)
@@ -506,7 +542,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean; headline?: string | null };
   // (an added line is on its own country's card; one with no country is Japanese, as every line was — Dec 2026)
   const allRows: Row[] = [
-    ...activePhrases.phrases.map((p) => ({ key: `core:${activeCountry}:${p.english}`, local: p.local, pronunciation: p.pronunciation, english: p.english })),
+    ...activePhrases.phrases.map((p) => { const key = `core:${activeCountry}:${p.english}`; return { key, local: changed[key]?.local ?? p.local, pronunciation: changed[key]?.pronunciation ?? p.pronunciation, english: p.english }; }),
     ...added.filter((p) => countryOfLine(p) === activeCountry).map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt, headline: p.headline })),
   ];
   const byKey = new Map(allRows.map((r) => [r.key, r]));
@@ -514,6 +550,17 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // of the person it is for has it first — lib/phraseOrder)
   const orderNow = cardOrder(allRows, mine.order);
   const lang = LANG_OF[activeCountry] || undefined;
+  // Add writes the open tab's language (Ken, Dec 15 2026, in Hanoi: "wander should be able to add phrases in all
+  // languages"); a tab whose language it can't write has no Add
+  const addLanguage: string | undefined = ADD_LANGUAGE[activeCountry];
+  const cant = (language: string) => `I couldn't put that into ${language}. Try saying it another way?`;
+  // (another tab: Add's choices were the last tab's language, so it starts clean, and an answer still out is dropped)
+  const openTab = (key: string) => {
+    if (key === activeCountry) return;
+    findReq.current++; setFinding(false); setChoices(null); setAddNote(null); setSaveNote(null);
+    if (!ADD_LANGUAGE[key]) setAdding(false);
+    setActiveCountry(key);
+  };
   const shown = orderNow.filter((k) => !mine.hidden.includes(k) && !byKey.get(k)!.offForAll).map((k) => byKey.get(k)!);
   const removed = orderNow.filter((k) => mine.hidden.includes(k) || byKey.get(k)!.offForAll).map((k) => byKey.get(k)!);
   // Remove: a phrase this person added (or any added one, for the organizer) off everyone's card; anything else off
@@ -545,17 +592,19 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   // Add: what they said in English → the line, or a choice of two or three (backend services/phraseSuggest)
   const findJapanese = () => {
     const english = asked.trim();
-    if (!english || !tripId || finding) return;
+    if (!english || !tripId || finding || !addLanguage) return;
     if (voiceRef.current) { stopVoice(voiceRef.current); voiceRef.current = null; setListening(false); }
     (document.activeElement as HTMLElement | null)?.blur?.();
     setFinding(true); setChoices(null); setAddNote(null);
-    api.post<{ options: Choice[]; why?: string }>(`/phrases/suggest`, { tripId, english })
+    const n = ++findReq.current;
+    api.post<{ options: Choice[]; why?: string }>(`/phrases/suggest`, { tripId, english, country: activeCountry })
       .then((r) => {
+        if (n !== findReq.current) return;
         if (r?.options?.length) setChoices(r.options);
-        else setAddNote(r?.why || "I couldn't put that into Japanese. Try saying it another way?");
+        else setAddNote(r?.why || cant(addLanguage));
       })
-      .catch(() => setAddNote(trouble()))
-      .finally(() => setFinding(false));
+      .catch(() => { if (n === findReq.current) setAddNote(trouble()); })
+      .finally(() => { if (n === findReq.current) setFinding(false); });
   };
   const choose = (c: Choice, at: number) => {
     if (!tripId || choosingRef.current) return;
@@ -570,7 +619,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     setAddNote(null);
     choosingRef.current = true;
     setSavingChoice(at);
-    api.post<Added>(`/phrases`, { tripId, english: c.english, romaji: c.romaji, pronunciation: c.pronunciation, script: c.script || null, followUps: c.followUps || null })
+    api.post<Added>(`/phrases`, { tripId, english: c.english, romaji: c.romaji, pronunciation: c.pronunciation, script: c.script || null, followUps: c.followUps || null, country: activeCountry })
       .then((p) => {
         if (p?.id) setAdded((list) => (list.some((x) => x.id === p.id) ? list : [...list, { ...p, mayRemoveForAll: true }]));
         // (first on this person's card — the server put it there; the order is read back so this card shows it)
@@ -604,7 +653,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     else voiceRef.current = null;
   };
 
-  // Show large's "Ask something else": their own question in Japanese, now, not saved (backend POST /phrases/one-off)
+  // Show large's "Ask something else": their own question in the line's language, now, not saved (backend POST
+  // /phrases/one-off)
   const showOwn = () => {
     const english = ownText.trim();
     if (!english || !tripId || ownBusy || !shownLarge) return;
@@ -612,11 +662,12 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     (document.activeElement as HTMLElement | null)?.blur?.();
     setOwnBusy(true); setOwnNote(null);
     const n = ++ownReq.current;
-    api.post<{ english?: string; script?: string; why?: string }>(`/phrases/one-off`, { tripId, english, card: { english: shownLarge.english, script: shownLarge.script } })
+    const country = shownLarge.country || "japan";
+    api.post<{ english?: string; script?: string; why?: string }>(`/phrases/one-off`, { tripId, english, country, card: { english: shownLarge.english || shownLarge.title, script: shownLarge.script } })
       .then((r) => {
         if (n !== ownReq.current) return; // (closed, cancelled or another card since: dropped)
         if (r?.script && r.english) { setLargeNow({ english: r.english, script: r.script }); setAskOwn(false); setOwnText(""); }
-        else setOwnNote(r?.why || "I couldn't put that into Japanese. Try saying it another way?");
+        else setOwnNote(r?.why || cant(ADD_LANGUAGE[country] || "Japanese"));
       })
       .catch(() => { if (n === ownReq.current) setOwnNote(trouble()); })
       .finally(() => { if (n === ownReq.current) setOwnBusy(false); });
@@ -665,9 +716,9 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#e5ddd0] shrink-0">
           <span className="text-sm font-medium text-[#3a3128]">Quick Phrases</span>
           <span className="flex-1" />
-          {/* Add (Japanese only — the card's Add writes Japanese) and Edit/Reorder: ↑ ↓ and Remove (dragging is unreliable
-              in an iPhone web app). Each is Done while it's open. */}
-          {activeCountry === "japan" && !editing && (
+          {/* Add (in the open tab's language) and Edit/Reorder: ↑ ↓ and Remove (dragging is unreliable in an iPhone web
+              app). Each is Done while it's open. */}
+          {addLanguage && !editing && (
             <button
               onClick={() => { setAdding((a) => !a); setChoices(null); setAddNote(null); setSaveNote(null); }}
               className="min-h-[44px] px-2 text-sm text-[#514636] underline underline-offset-2"
@@ -704,7 +755,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
               return (
                 <button
                   key={key}
-                  onClick={() => setActiveCountry(key)}
+                  onClick={() => openTab(key)}
                   className={`px-3 py-1 text-xs rounded-full transition-colors ${
                     activeCountry === key
                       ? "bg-[#514636] text-white"
@@ -725,7 +776,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           style={{ touchAction: "pan-y", WebkitOverflowScrolling: "touch" }}
         >
           {adding ? (
-            // Add: in English, typed or said; Wander writes the Japanese and how to say it; a choice when it splits
+            // Add: in English, typed or said; Wander writes the tab's language and how to say it; a choice when it splits
             <div className="py-1">
               <label htmlFor="phrase-add" className="block text-sm text-[#514636]">What do you want to say? Or what do you need to find on a sign or button?</label>
               <textarea id="phrase-add" value={asked} rows={2} maxLength={300}
@@ -743,9 +794,10 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                 )}
                 <button onClick={findJapanese} onPointerDown={(e) => e.preventDefault()} disabled={!asked.trim() || finding}
                   className="min-h-[44px] px-3 rounded-xl bg-[#514636] text-white text-sm disabled:opacity-40">
-                  {finding ? "Finding the Japanese…" : "Find the Japanese"}
+                  {finding ? `Finding the ${addLanguage || "words"}…` : `Find the ${addLanguage || "words"}`}
                 </button>
               </div>
+              <div ref={answerRef}>
               {addNote && <p role="status" className="text-sm text-[#8a5a1a] mt-2">{addNote}</p>}
               {/* (the choices can be two ways of saying it, or a second, related phrase — verify54) */}
               {choices && choices.length > 1 && <p className="text-sm text-[#514636] mt-3">More than one could fit. Tap the one you want.</p>}
@@ -754,13 +806,15 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                   className="block w-full text-left mt-2 rounded-xl border border-[#e5ddd0] bg-white px-3 py-2 min-h-[44px] active:bg-[#f0ebe3] disabled:bg-transparent">
                   <span className="block text-base font-medium text-[#3a3128]">{c.english}</span>
                   <span className="block text-sm text-[#3a3128]">{c.romaji}{c.pronunciation && <span className="text-[#6b5d4a]"> ({c.pronunciation})</span>}</span>
-                  {c.script && <span lang="ja" className="block text-base text-[#3a3128] mt-0.5 whitespace-pre-line">{c.script}</span>}
+                  {/* (a Vietnamese line to say is its own writing: drawn once) */}
+                  {c.script && !writtenAsSaid(c) && <span lang={lang} className="block text-base text-[#3a3128] mt-0.5 whitespace-pre-line">{c.script}</span>}
                   {c.note && <span className="block text-xs text-[#6b5d4a] mt-0.5">{c.note}</span>}
                   <span className="block text-sm text-[#514636] underline underline-offset-2 mt-1">
                     {savingChoice === i ? "Adding…" : c.offYourCard ? `You took "${c.onCardAs}" off your card. Put it back` : c.onCardAs ? `Already on the card, as "${c.onCardAs}"` : choices.length > 1 ? "Add this one" : "Add to the card"}
                   </span>
                 </button>
               ))}
+              </div>
             </div>
           ) : null}
           {/* One list, in this person's order — the everyday phrases and those added on the trip alike. Each line's title
@@ -790,12 +844,13 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                     {p.local}
                     {p.pronunciation && <span className="text-[#6b5d4a]"> ({p.pronunciation})</span>}
                   </div>
-                  {/* (the Japanese to show someone, and the way to show it large — Ken, Oct 14) */}
+                  {/* (the Japanese to show someone, and the way to show it large — Ken, Oct 14. A Vietnamese line to say
+                      is its own writing: the list has it once, and Show large shows it under its English title alone) */}
                   {p.script && (
                     <div className="mt-0.5">
-                      <div lang={lang} className="text-base text-[#3a3128] whitespace-pre-line" style={{ lineBreak: "strict" }}>{p.script}</div>
+                      {!writtenAsSaid(p) && <div lang={lang} className="text-base text-[#3a3128] whitespace-pre-line" style={{ lineBreak: "strict" }}>{p.script}</div>}
                       {!editing && (
-                        <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps, country: activeCountry })}
+                        <button onClick={() => showLarge({ title: p.english, english: writtenAsSaid(p) ? "" : p.local, script: p.script!, followUps: p.followUps, country: activeCountry })}
                           className="min-h-[44px] -mb-2 text-sm text-[#514636] underline underline-offset-2">Show large</button>
                       )}
                     </div>
@@ -883,7 +938,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                 )}
                 <button onClick={showOwn} onPointerDown={(e) => e.preventDefault()} disabled={!ownText.trim() || ownBusy}
                   className="min-h-[44px] px-3 rounded-xl bg-[#514636] text-white text-sm disabled:opacity-40">
-                  {ownBusy ? "Writing it in Japanese…" : "Show it in Japanese"}
+                  {ownBusy ? `Writing it in ${ADD_LANGUAGE[shownLarge.country || "japan"] || "Japanese"}…` : `Show it in ${ADD_LANGUAGE[shownLarge.country || "japan"] || "Japanese"}`}
                 </button>
                 <button onClick={() => {
                   // (Cancel stops the microphone and drops a request still out — verify58)
@@ -952,7 +1007,7 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           </div>
           {/* Ask them: the line's own next questions, and their own (Ken, Oct 14: "make it a smart option for the user to
               ask what they want" — every main had garlic; the useful question is what CAN be made) */}
-          {!askOwn && ((shownLarge.followUps || []).length > 0 || (shownLarge.country || "japan") === "japan") && (
+          {!askOwn && ((shownLarge.followUps || []).length > 0 || !!ADD_LANGUAGE[shownLarge.country || "japan"]) && (
             <div className="px-5 pt-2 pb-3 border-t border-[#e5ddd0]">
               <div className="flex flex-wrap items-center gap-x-4">
                 {largeNow && (
@@ -971,8 +1026,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
                       {f.english}
                     </button>
                   ))}
-                  {/* (their own question is written in Japanese: on a Japanese line only) */}
-                  {(shownLarge.country || "japan") === "japan" && (
+                  {/* (their own question is written in the line's language: Japanese, Vietnamese or Khmer) */}
+                  {!!ADD_LANGUAGE[shownLarge.country || "japan"] && (
                     <button onClick={() => { setAskOwn(true); setAsksOpen(false); }} className="min-h-[44px] px-3 py-1.5 rounded-xl text-sm text-[#514636] border border-[#d8cdbd]">Ask something else</button>
                   )}
                 </div>
