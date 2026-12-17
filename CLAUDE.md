@@ -190,4 +190,4 @@ Your next reply, in five lines or fewer: what you are doing now, whether anythin
 (Claude) [Overrides global: every agent waits for his yes.]
 Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." Ken (Dec 10 2026):
 "I think you have over-indexed on the numbers… I'm asking you to give me an approximate sense of the cost of something
-before I say yes." (Claude) Each ask: rough dollars from the last like agent (rules/deploy-and-tests.md).
+before I say yes." (Claude) Dollars: his Console bill only. Agents: share of his week (rules/deploy-and-tests.md).
