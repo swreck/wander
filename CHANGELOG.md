@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 215a: the day read at the moments of a flight (the day page's top cards)
+
+- After landing, the day's top card names the flight by its number: "VN 247 was due to land at Ho Chi Minh City (SGN)
+  at 12:45 PM Vietnam time." It read "Your flight was due to land…". Ken, at the baggage belts: "If you had simply put
+  the flight number instead of the phrase your flight, I would know where to find my luggage by looking at the board."
+  After a change of planes it is the last flight's number, with the operating airline's number when the plan gives it.
+  A flight the plan holds no number for keeps "Your flight". Home is unchanged: its row under the card already names
+  the flight.
+- Before take-off, the next hotel's address, **Copy address** and **Paste in Grab** are no longer under the ride to the
+  airport: at 4:15 PM on the day of an evening flight, "Paste in Grab" under "GrabCar to airport at 4:00 PM" carried
+  the address of the hotel in the city being flown to. They join the card when the plane has left. The address stays
+  on the hotel's own check-in row all day.
+- At the gate, the card's large line is the flight. An hour after the plan's ride to the airport, that ride leaves the
+  card: with 40 minutes to take-off it read "GrabCar to airport at 4:00 PM".
+- How it was found: each of the next three days was read at set moments as the two people living them (just landed, an
+  hour before a tour, calling the car, at the gate, landed again). Tests: backend/tests/landed-flight-phone.test.ts.
+- SPEC: the day screen's "The landing card" and the card before a flight. Scout: nothing to do in words here (a card's
+  wording, no data of Wander's own changes).
+
 ## 2026-12-17 — Batch 214: Larisa's sheet of the evening of Dec 17 (the plan, and two rules in the plan tool)
 
 - One day's all-day tour is replaced by an afternoon bicycle tour. Her cell gives its hours as "1:30 -5:30p": the row

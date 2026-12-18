@@ -1794,6 +1794,13 @@ in Apple Maps, stay Apple's.
   the hotel in her own words from whichever tab says it, then the hotel's address with **Copy address** (below), with
   **Ask Scout the ways to go ›** and **Directions in Maps ↗**. It leaves three hours after landing, and a day already
   past has none (Batch 202: two days on it still read "You land at Seoul Incheon…").
+  Once the landing time has passed, the sentence names the flight by its number, the one on the baggage board: "VN 247
+  was due to land at Ho Chi Minh City (SGN) at 12:45 PM Vietnam time." (Batch 215a, Dec 18 2026; Ken, at the belts: "If
+  you had simply put the flight number instead of the phrase your flight, I would know where to find my luggage by
+  looking at the board.") After a change of planes it is the last flight's number, with the operating airline's own
+  number when the plan gives one: "DL 7807 (Korean Air KE 447)". A plan that holds no number for the flight keeps
+  "Your flight". The hotel's address and its car buttons join the card once the plane has left: before take-off the
+  car being called is the one to the airport, and the address stays on the hotel's own check-in row.
 - **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
@@ -1836,7 +1843,8 @@ in Apple Maps, stay Apple's.
   Airlines now", the airline named in full, with the clock time check-in closes ("about 9:50 AM"). Scout's context
   carries the same estimate. A day whose ride to the airport is the plan's own, with a flight that lands the same
   day, opens on that ride: "Leave in 4 hr", "GrabCar to airport at 4:00 PM" and the flight's line under it; past the
-  ride's time it counts down to the flight; at take-off it goes. With no ride in the plan and no estimate, the card is
+  ride's time it counts down to the flight, and an hour past it the ride is gone and the flight's line is the card's
+  large line (Batch 215a: at the gate it still read "GrabCar to airport at 4:00 PM"); at take-off it goes. With no ride in the plan and no estimate, the card is
   the flight alone. Wander's estimate is never set beside the plan's own ride.
 - **Tomorrow**, naming its clock on a phone not on Japan time.
 - (Until Oct 16 a labelled **日 Phrases** button sat in the header; the bar's **日 Phrases** is now the one way in, §10.)
