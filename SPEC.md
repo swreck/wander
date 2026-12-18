@@ -3135,11 +3135,20 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   are; one photo of tickets for two days is kept under each day.
 - **Fitting the photo** (Ken, Oct 26: "keep a paper was supposed to have crop… ideally would have full editing tools to
   change parallax and contrast"; his yes to corners + Crisper): a photo chosen in Notes first opens "Fit it before
-  keeping", full screen: four circles to drag onto the paper's corners (crops it and straightens a sheet shot at an
-  angle; the page keeps its true shape, worked out from where the corners fall; corners dragged crossed still give the
-  upright page; a magnifier shows beside the finger), **Crisper** (white paper, darker print, measured on the page
-  itself), **Turn ↻** (a quarter turn), **Keep the photo as it is**, **Save**, **Cancel**. The circles start at the
-  photo's own corners, so Save untouched trims nothing. A PDF is kept as it is. A kept photo's viewer has **Edit** (the keeper's): the same, with **Save**, and
+  keeping", full screen. It opens as a **simple crop** (Batch 218; Ken, Dec 17 2026: "Can you add simple crops function
+  to all photos to pull in from sides and corners instead of just each corner individually."): a straight box on the
+  photo's own edges, a circle at each corner and a white bar at the middle of each side, under the words "Drag a side
+  or a corner to crop." A side is taken hold of anywhere along it and moves in and out only, as far as the finger
+  moves; a corner brings its two sides; the box stays straight, stays on the photo and never gets smaller than 88
+  points, so every handle can still be taken hold of. What the box leaves out is dimmed. A magnifier shows beside the
+  finger during a drag. **Shot at an angle? Straighten it** frees the four circles ("Drag each circle to a corner of
+  the paper."): each moves by itself, a side carries its two circles, and Save crops the page and straightens it (the
+  page keeps its true shape, worked out from where the corners fall; corners dragged crossed still give the upright
+  page). **Back to a simple crop** is the straight box around the four circles. Also: **Crisper** (white paper, darker
+  print, measured on the page itself), **Turn ↻** (a quarter turn; the box turns with the photo), **Keep the photo as
+  it is**, **Save**, **Cancel**. Save untouched trims nothing. A simple crop keeps the photo's own pixels. A PDF is
+  kept as it is. This is Wander's one photo editor: border papers, a paper kept in Notes and a kept paper's Edit all
+  open it. Photos on a day, in a note and on a receipt have no editor yet. A kept photo's viewer has **Edit** (the keeper's): the same, with **Save**, and
   **Back to the original** once edited — the photo as first kept is always kept (trip_papers.original). After an edit
   Wander reads its words again for Scout. Done on the phone; nothing is sent until Save. (The first Save said
   "Keep it" until Nov 24 2026. Ken: "People seem to find the phrase 'keep it' weird, so just change it to save".) After

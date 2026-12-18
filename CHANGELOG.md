@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 218: the photo editor opens as a simple crop (sides and corners)
+
+- Ken (Dec 17): "Can you add simple crops function to all photos to pull in from sides and corners instead of just each
+  corner individually."
+- "Fit it before keeping" and a kept paper's "Fit or turn it" now open with a straight box on the photo's edges: a
+  circle at each corner, a white bar at the middle of each side, and the words "Drag a side or a corner to crop." A
+  side moves in and out wherever along it the finger takes hold; a corner brings its two sides. The box stays straight,
+  stays on the photo and stops at 88 points, so each handle can still be taken hold of.
+- The four free corners, for a page photographed at an angle, are one tap away: "Shot at an angle? Straighten it".
+  There a side carries its two corners. "Back to a simple crop" returns to the straight box around them.
+- Save in a simple crop keeps the photo's own pixels inside the box; untouched, it keeps the whole photo. Turn keeps
+  the box and turns it with the photo.
+- The magnifier follows the finger along a side and shows the cut line.
+- The photo's room is measured again when the words above it change height, so the box stays on the picture.
+- Where: frontend/src/lib/cropBox.ts (new), frontend/src/components/PaperEdit.tsx.
+- Not in this batch: photos on a day, in a note and on a receipt have no editor. Asked of Ken.
+- Tests: backend/tests/crop-box-phone.test.ts (the box's rules, read from the phone's own file); the full suite, 158
+  files, 0 failed. Local walk as Ken and Larisa at 402 points and Ken at 375 (trip-data's b218-walk): 120 of 120,
+  mouse and touch, reading the saved picture's size and edge colours.
+- SPEC: Trip papers, "Fitting the photo". Chat parity: none to add; a crop is a finger on a picture, and Scout's
+  paper tools are unchanged.
+
 ## 2026-12-18 — Batch 217: Maybes is gone from Wander (every screen, every trip)
 
 - Ken (Dec 17): "Remove "maybes."  It was never well designed and never useful. And the pages are too busy and ugly and

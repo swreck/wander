@@ -7,12 +7,16 @@
  * (Fresh check, Oct 26: the page came out ~30% too wide, each Save trimmed 4% off every edge, crossed corners kept a
  * smear, Crisper turned paper tan, the magnifier barely magnified and hid under the hand, a grabbed circle jumped, and
  * there was no Turn — each fixed below.)
+ * Ken (Dec 17 2026): "Can you add simple crops function to all photos to pull in from sides and corners instead of just
+ * each corner individually." So it opens as a straight box: a corner carries its two sides, a side moves in and out, and
+ * what is kept is the photo's own pixels, cut and never bent. "Shot at an angle? Straighten it" frees the four corners,
+ * as before, with the sides still there to carry two corners at once. The box's arithmetic: lib/cropBox.ts.
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
+import { boxOf, dragged, handleAt, onSide, type P } from "../lib/cropBox";
 
-type P = { x: number; y: number };
 export type Edited = { data: string; thumb: string };
 
 const WORK = 2400;  // (the photo is worked on at most this size — a 12-megapixel photo whole is too much for a phone's memory)
@@ -153,6 +157,18 @@ function workOf(c: HTMLCanvasElement): Work {
   return { canvas: c, data, small: s.getContext("2d")!.getImageData(0, 0, s.width, s.height), smallK };
 }
 const wholePhoto = (c: HTMLCanvasElement): P[] => [{ x: 0, y: 0 }, { x: c.width, y: 0 }, { x: c.width, y: c.height }, { x: 0, y: c.height }];
+/** A straight box cut out of the photo: its own pixels, none blended (a QR code stays as sharp as it was) */
+function cut(src: HTMLCanvasElement, cs: P[]): ImageData {
+  const [tl, , br] = boxOf(cs);
+  const l = Math.max(0, Math.min(src.width - 1, Math.round(tl.x))), t = Math.max(0, Math.min(src.height - 1, Math.round(tl.y)));
+  const w = Math.max(1, Math.min(src.width - l, Math.round(br.x) - l)), h = Math.max(1, Math.min(src.height - t, Math.round(br.y) - t));
+  return src.getContext("2d")!.getImageData(l, t, w, h);
+}
+const HANDLES = ["Top-left corner", "Top-right corner", "Bottom-right corner", "Bottom-left corner", "Top side", "Right side", "Bottom side", "Left side"];
+/** The least a straight box can be across, on screen: between two corners' circles a side still has room for a finger */
+const LEAST = 88;
+/** A side is taken hold of anywhere along it, as in the phone's own photo app: a strip this thick, short of each corner's circle */
+const SIDE_THICK = 44, CORNER_ROOM = 56;
 
 export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOriginal }: {
   /** the photo: a chosen file's object address, or a kept paper's link */
@@ -167,12 +183,15 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   useBackToClose(true, onCancel);
   const [work, setWork] = useState<Work | null>(null);
   const [failed, setFailed] = useState(false);
-  const [corners, setCorners] = useState<P[] | null>(null);   // in the work image's pixels, as dragged
+  const [corners, setCorners] = useState<P[] | null>(null);   // in the work image's pixels: top-left, top-right, bottom-right, bottom-left
+  // (a straight box until the person says the page was shot at an angle; then each corner moves by itself)
+  const [straight, setStraight] = useState(true);
   const [crisp, setCrisp] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
+  const [dragging, setDragging] = useState<number | null>(null);   // a handle: 0 to 3 a corner, 4 to 7 a side
   const [touch, setTouch] = useState<P | null>(null);
-  const grab = useRef<P>({ x: 0, y: 0 });
+  // (where the finger took hold, and the corners as they were then: a handle keeps its distance from the fingertip)
+  const grab = useRef<{ x: number; y: number; start: P[] }>({ x: 0, y: 0, start: [] });
   const area = useRef<HTMLDivElement>(null);
   const shown = useRef<HTMLCanvasElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
@@ -206,15 +225,25 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     c.width = old.height; c.height = old.width;
     const g = c.getContext("2d")!;
     g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(old, 0, 0);
-    setCorners(corners.map((p) => ({ x: old.height - p.y, y: p.x })));
+    // (put back in order: the corner that was bottom-left is top-left now, and each side keeps its name)
+    setCorners(ordered(corners.map((p) => ({ x: old.height - p.y, y: p.x }))));
     setWork(workOf(c));
+  };
+  // A page shot at an angle frees the corners; back to a simple crop takes the straight box around them
+  const tilt = () => {
+    if (!corners) return;
+    if (!straight) setCorners(boxOf(corners));
+    setStraight(!straight);
   };
 
   // How it sits on the screen, and the screen copy — with Crisper as it will be kept, measured on the page alone
   useEffect(() => {
     if (!work || !area.current || !shown.current) return;
+    let was = "";
     const place = () => {
-      const r = area.current!.getBoundingClientRect(), pad = 14;
+      if (!area.current || !shown.current) return;   // (the screen is closing)
+      const r = area.current.getBoundingClientRect(), pad = 14;
+      was = `${r.width}x${r.height}`;
       const k = Math.min((r.width - pad * 2) / work.canvas.width, (r.height - pad * 2) / work.canvas.height);
       const w = Math.round(work.canvas.width * k), h = Math.round(work.canvas.height * k);
       setFit({ k, ox: Math.round((r.width - w) / 2), oy: Math.round((r.height - h) / 2), w, h });
@@ -230,30 +259,50 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     };
     place();
     window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
+    // (the photo's room can change with no window resize: words above it that wrap, the phone's bars)
+    const seen = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => {
+      const r = area.current?.getBoundingClientRect();
+      if (r && `${r.width}x${r.height}` !== was) place();
+    }) : null;
+    seen?.observe(area.current);
+    return () => { window.removeEventListener("resize", place); seen?.disconnect(); };
     // (corners: only once a drag ends, so the preview isn't redrawn at every finger move)
   }, [work, crisp, dragging === null ? corners : null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The magnifier while a corner is dragged: the photo around that corner, 2.5× its size on screen
+  // The magnifier while a handle is dragged: the photo around that corner, or that side's middle, 2.5× its size on screen
   useEffect(() => {
     if (dragging === null || !corners || !work || !loupe.current || !fit) return;
-    const c = loupe.current, g = c.getContext("2d")!, s = c.width, p = corners[dragging], span = LOUPE / ZOOM / 2 / fit.k;
+    const c = loupe.current, g = c.getContext("2d")!, s = c.width, span = LOUPE / ZOOM / 2 / fit.k;
+    // (a side: the photo under the finger, along the side; and the cut itself drawn through it)
+    const side = dragging >= 4;
+    const p = side && touch ? onSide(corners, dragging, { x: (touch.x - fit.ox) / fit.k, y: (touch.y - fit.oy) / fit.k }) : handleAt(corners, dragging);
     g.fillStyle = "#000"; g.fillRect(0, 0, s, s);
     g.drawImage(work.canvas, p.x - span, p.y - span, span * 2, span * 2, 0, 0, s, s);
     g.strokeStyle = "#7ec8ff"; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(s / 2 - 16, s / 2); g.lineTo(s / 2 + 16, s / 2); g.moveTo(s / 2, s / 2 - 16); g.lineTo(s / 2, s / 2 + 16); g.stroke();
-  }, [dragging, corners, work, fit]);
+    g.beginPath();
+    if (side) {
+      const a = corners[dragging - 4], b = corners[(dragging - 3) % 4], len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const ux = ((b.x - a.x) / len) * s, uy = ((b.y - a.y) / len) * s;
+      g.moveTo(s / 2 - ux, s / 2 - uy); g.lineTo(s / 2 + ux, s / 2 + uy);
+    } else {
+      g.moveTo(s / 2 - 16, s / 2); g.lineTo(s / 2 + 16, s / 2); g.moveTo(s / 2, s / 2 - 16); g.lineTo(s / 2, s / 2 + 16);
+    }
+    g.stroke();
+  }, [dragging, corners, work, fit, touch]);
 
   const toScreen = (p: P) => (fit ? { x: fit.ox + p.x * fit.k, y: fit.oy + p.y * fit.k } : { x: 0, y: 0 });
   const move = (i: number, clientX: number, clientY: number) => {
     if (!fit || !work || !area.current) return;
     const r = area.current.getBoundingClientRect();
-    // (the corner keeps its distance from where the finger took hold — it used to jump to the fingertip)
-    const sx = clientX - r.left - grab.current.x, sy = clientY - r.top - grab.current.y;
-    const x = Math.max(0, Math.min(work.canvas.width, (sx - fit.ox) / fit.k));
-    const y = Math.max(0, Math.min(work.canvas.height, (sy - fit.oy) / fit.k));
-    setCorners((cs) => cs && cs.map((c, j) => (j === i ? { x, y } : c)));
+    // (the handle moves as far as the finger has, from where it was taken hold of — it used to jump to the fingertip)
+    const dx = (clientX - grab.current.x) / fit.k, dy = (clientY - grab.current.y) / fit.k;
+    setCorners(dragged(grab.current.start, i, dx, dy, straight, work.canvas.width, work.canvas.height, LEAST / fit.k));
     setTouch({ x: clientX - r.left, y: clientY - r.top });
+  };
+  const letGo = () => {
+    // (corners dragged past each other are put back in order, so "Top side" is still the top one)
+    if (!straight) setCorners((cs) => cs && ordered(cs));
+    setDragging(null); setTouch(null);
   };
 
   const keep = async () => {
@@ -261,7 +310,7 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     setBusy("Getting it ready…");
     await new Promise((ok) => setTimeout(ok, 30));   // (a frame for the words, before the phone is busy for a moment)
     try {
-      let page = warp(work.data, corners);
+      let page = straight ? cut(work.canvas, corners) : warp(work.data, corners);
       if (crisp) page = applyMaps(page, crisperMaps(page));
       await onKeep({ data: toJpeg(page, OUT, 0.85).split(",")[1], thumb: toJpeg(page, 240, 0.7) });
     } catch {
@@ -271,7 +320,13 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   };
 
   const poly = corners && fit ? ordered(corners).map(toScreen) : null;
-  const handles = corners && fit ? corners.map(toScreen) : null;
+  // (the sides first, the corners after them: where two overlap on a small box, the corner is the one taken hold of)
+  const handles = corners && fit ? [4, 5, 6, 7, 0, 1, 2, 3].map((h) => {
+    const p = toScreen(handleAt(corners, h));
+    if (h < 4) return { h, p, turn: 0, len: 0 };
+    const a = toScreen(corners[h - 4]), b = toScreen(corners[(h - 3) % 4]);
+    return { h, p, turn: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, len: Math.max(32, Math.hypot(b.x - a.x, b.y - a.y) - CORNER_ROOM) };
+  }) : null;
   const areaW = area.current?.clientWidth || 400;
   // (the magnifier beside the finger, on the side away from the hand — above or below it was under the thumb)
   const loupeAt = touch ? {
@@ -287,7 +342,13 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
         <p className="text-[15px] font-medium truncate">{title}</p>
         <span className="min-w-[64px]" />
       </div>
-      <p className="px-4 text-center text-[13px] text-white/75">Drag each circle to a corner of the paper. That crops it and straightens it.</p>
+      <p className="px-4 text-center text-[13px] text-white/75" data-fit-hint>{straight ? "Drag a side or a corner to crop." : "Drag each circle to a corner of the paper."}</p>
+      {!failed && (
+        <button onClick={tilt} disabled={!work || !!busy} data-fit-tilt
+          className="self-center min-h-[44px] px-4 text-[14px] text-white underline underline-offset-4 decoration-white/50 disabled:opacity-50">
+          {straight ? "Shot at an angle? Straighten it" : "Back to a simple crop"}
+        </button>
+      )}
       <div ref={area} className="relative flex-1 overflow-hidden select-none" style={{ touchAction: "none" }}>
         {failed ? <p role="status" className="absolute inset-0 flex items-center justify-center px-8 text-center text-[16px] text-white/85">This photo couldn't be opened here.{mode === "new" ? " Choose it again, or take a new one." : ""}</p> : (
           <>
@@ -300,23 +361,29 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
                 <polygon points={poly.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#7ec8ff" strokeWidth={2} />
               </svg>
             )}
-            {handles && handles.map((p, i) => (
-              <button key={i} aria-label={["Top-left corner", "Top-right corner", "Bottom-right corner", "Bottom-left corner"][i]} data-corner={i}
-                className="absolute w-14 h-14 -ml-7 -mt-7 rounded-full flex items-center justify-center"
-                style={{ left: p.x, top: p.y, touchAction: "none" }}
+            {handles && corners && handles.map(({ h, p, turn: angle, len }) => (
+              <button key={h} aria-label={HANDLES[h]} {...(h < 4 ? { "data-corner": h } : { "data-side": h - 4 })}
+                className={`absolute flex items-center justify-center ${h < 4 ? "rounded-full w-14 h-14 -ml-7 -mt-7" : ""}`}
+                style={h < 4 ? { left: p.x, top: p.y, touchAction: "none" }
+                  : { left: p.x, top: p.y, width: len, height: SIDE_THICK, marginLeft: -len / 2, marginTop: -SIDE_THICK / 2, transform: `rotate(${angle}deg)`, touchAction: "none" }}
                 onPointerDown={(e) => {
                   (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
                   const r = area.current!.getBoundingClientRect();
-                  grab.current = { x: e.clientX - r.left - p.x, y: e.clientY - r.top - p.y };
-                  setDragging(i); setTouch({ x: e.clientX - r.left, y: e.clientY - r.top });
+                  grab.current = { x: e.clientX, y: e.clientY, start: corners };
+                  setDragging(h); setTouch({ x: e.clientX - r.left, y: e.clientY - r.top });
                 }}
-                onPointerMove={(e) => { if (dragging === i) move(i, e.clientX, e.clientY); }}
-                onPointerUp={() => { setDragging(null); setTouch(null); }}
-                onPointerCancel={() => { setDragging(null); setTouch(null); }}>
-                {/* (a ring with a dot, so the corner itself stays in sight) */}
-                <span className="relative block w-7 h-7 rounded-full border-[3px] border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]">
-                  <span className="absolute left-1/2 top-1/2 w-1.5 h-1.5 -ml-[3px] -mt-[3px] rounded-full bg-[#7ec8ff]" />
-                </span>
+                onPointerMove={(e) => { if (dragging === h) move(h, e.clientX, e.clientY); }}
+                onPointerUp={letGo}
+                onPointerCancel={letGo}>
+                {h < 4 ? (
+                  /* (a ring with a dot, so the corner itself stays in sight) */
+                  <span className="relative block w-7 h-7 rounded-full border-[3px] border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]">
+                    <span className="absolute left-1/2 top-1/2 w-1.5 h-1.5 -ml-[3px] -mt-[3px] rounded-full bg-[#7ec8ff]" />
+                  </span>
+                ) : (
+                  /* (a short bar lying along its side, at its middle) */
+                  <span className="block w-8 h-[6px] rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]" />
+                )}
               </button>
             ))}
             {dragging !== null && loupeAt && (
