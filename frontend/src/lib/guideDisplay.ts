@@ -1205,6 +1205,28 @@ export function tentativeRow(i: GuideItem, stays: Stay[]) {
   return !!key && stays.some((s) => s.planKey === key && !!s.tentative);
 }
 
+/** Several bookings at one hotel that check in, or out, on the same day are ONE row of that day: the reader's own when
+ *  one is theirs, else the first, with a line naming the other bookings; "(tentative)" stays beside the booking it
+ *  belongs to. Each fact once (Ken, Oct 8 2026). Batch 213, Dec 17 2026: one morning read the same hotel's
+ *  check-out three times, once for each of its three bookings. `list` is one day's lines; every row of the group names its
+ *  people. The line it adds ("Also checking out: …") is drawn on the closed row by DayPage's ItemRow (alsoLine). */
+export function oneRowEachHotel(list: GuideItem[], stays: Stay[], me: string | null | undefined): GuideItem[] {
+  const named = (i: GuideItem) => !!i.forWhom && !/^everyone$/i.test(i.forWhom);
+  const keyOf = (i: GuideItem) => ((i.kind === "checkin" || i.kind === "checkout") && i.date && named(i) ? `${i.kind}|${ymd(i.date)}|${i.title.trim().toLowerCase()}` : null);
+  const groups = new Map<string, GuideItem[]>();
+  for (const i of list) { const k = keyOf(i); if (k) groups.set(k, [...(groups.get(k) || []), i]); }
+  if (![...groups.values()].some((g) => g.length > 1)) return list;
+  return list.flatMap((i) => {
+    const k = keyOf(i);
+    const g = (k && groups.get(k)) || [i];
+    if (g.length < 2) return [i];
+    const keep = g.find((x) => isFor(x, me)) || g[0];
+    if (i !== keep) return [];
+    const others = g.filter((x) => x !== keep).map((x) => `${x.forWhom}${tentativeRow(x, stays) ? " (tentative)" : ""}`);
+    return [{ ...keep, detail: [keep.detail, `Also checking ${keep.kind === "checkin" ? "in" : "out"}: ${others.join("; ")}`].filter(Boolean).join("\n") }];
+  });
+}
+
 /**
  * A check-out the Guide doesn't label gets the party who slept there the night before — so Julie's
  * first morning doesn't open with Ken & Larisa's "Check out · Nagoya Marriott" as if it were hers.

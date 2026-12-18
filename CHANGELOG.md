@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 213: one hotel with several bookings is one row and one card
+
+A bug against the day screen's rule, "Each fact once". On the morning three bookings left one hotel the day read its
+check-out three times, and that night's section held three cards with the same address, phone and map buttons.
+
+- **The day's list, Today and Home.** Bookings at one hotel that check in on the same day, or check out on the same
+  day, are one row: the reader's own when one is theirs. A line under its title, in sight on the closed row, names the
+  others: "Also checking out: …". "(tentative)" follows the party whose booking is tentative.
+- **The night's card.** One card for each hotel: a line for each booking (people, dates and nights, check-in time,
+  confirmation), the reader's own first, then the address, phone and map links once. "Tentative" follows the party it
+  belongs to, or the hotel's name when every booking there is tentative.
+- No change to the plan, to Scout, or to what "Send this day" sends.
+- Checks: one-hotel-look (14 looks as five people on the day, Today and Home, 388 lines at 402 and 375, failing 64 of
+  194 on the old build); tests/same-hotel-phone.test.ts (8 new).
+- SPEC: §"A tentative stay says so beside the hotel's name", the bullet after it.
+
 ## 2026-12-17 — Batch 212: each person's own borders, and search reaches your papers
 
 From the experience walk Ken asked for (Dec 17 2026: "Use the subscription service to create an agent to walk the
