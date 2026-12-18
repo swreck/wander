@@ -684,4 +684,24 @@ describe.skipIf(!have)("nights with no hotel chosen yet, and one line for some o
     expect(w.held.some((h: string) => /day 2027-03-05 lineWho "A walk": HELD/.test(h))).toBe(true);
     expect(w.items.find((i: any) => i.sourceRef === "plan:day:2027-03-05:line:1").forWhom).toBe("Pat & Sam");
   });
+  // Batch 214 (Dec 17 2026): the sheet gave an arrival as its landing only, and a tour as "1:30 -5:30p"
+  it("a flight with a landing time and no take-off time is one row at its landing, with where it came from under it", () => {
+    const p = planFor((x) => {
+      x.legs.push({ key: "leg-land", date: "2027-03-04", who: "Sam", mode: "flight", service: "ZZ 9", from: "City B", to: "City A", arrive: "11:05 pm", arriveZone: "Asia/Tokyo", status: "confirmed", fromWhom: "Pat's sheet", source: "p7", read: "me" });
+      x.legs.push({ key: "leg-land-bare", date: "2027-03-05", who: "Pat", mode: "flight", to: "City A", arrive: "10:25 pm", arriveZone: "Asia/Tokyo", note: "The time is from Sam.", status: "confirmed", source: "p8", read: "me" });
+    });
+    const items = lib.buildDesired(p).items, land = items.filter((i: any) => i.sourceRef === "plan:leg:leg-land"), bare = items.filter((i: any) => i.sourceRef === "plan:leg:leg-land-bare");
+    expect(land.map((r: any) => [r.kind, r.date, r.time, r.endTime, r.timeZone, r.title, r.detail, r.forWhom, r.source])).toEqual([["flight", "2027-03-04", "23:05", null, "Asia/Tokyo", "Land at City A · ZZ 9", "From City B", "Sam", "Pat's sheet"]]);
+    expect(bare.map((r: any) => [r.kind, r.date, r.time, r.title, r.detail, r.forWhom, r.source])).toEqual([["flight", "2027-03-05", "22:25", "Land at City A", "The time is from Sam.", "Pat", "Wander's plan"]]);
+  });
+  it("a line's end time (lineEnd) is the row's end; one on a line with no start, or not after it, is held and named", () => {
+    const day = (x: any) => x.days.find((y: any) => y.date === "2027-03-05");
+    const ok = lib.buildDesired(planFor((x) => { const d = day(x); d.lines = ["1:30 pm A bicycle tour (confirmed)", "A walk by the river"]; d.linesFrom = "Pat's sheet"; d.lineEnd = { "1:30 pm A bicycle tour (confirmed)": "5:30 pm" }; }));
+    const rows = ok.items.filter((i: any) => /^plan:day:2027-03-05:line:/.test(i.sourceRef));
+    expect(rows.map((r: any) => [r.title, r.time, r.endTime, r.detail])).toEqual([["A bicycle tour", "13:30", "17:30", "(confirmed)"], ["A walk by the river", null, null, null]]);
+    expect(ok.held.some((h: string) => /lineEnd/.test(h))).toBe(false);
+    const bad = lib.buildDesired(planFor((x) => { const d = day(x); d.lines = ["1:30 pm A bicycle tour", "A walk by the river"]; d.linesFrom = "Pat's sheet"; d.lineEnd = { "1:30 pm A bicycle tour": "1:00 pm", "A walk by the river": "5:30 pm", "A swim": "6 pm" }; }));
+    expect(bad.items.filter((i: any) => /^plan:day:2027-03-05:line:/.test(i.sourceRef)).map((r: any) => r.endTime)).toEqual([null, null]);
+    expect(bad.held.filter((h: string) => /day 2027-03-05 lineEnd/.test(h)).length).toBe(3);
+  });
 });
