@@ -586,6 +586,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const filesRef = useRef<Attached[]>([]);
   filesRef.current = files;
   const photoInputRef = useRef<HTMLInputElement>(null);
+  // (the camera's own input: the phone opens its camera at once, with no menu first)
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   // A cut-off question from last time can be asked again with one tap
@@ -1997,7 +1999,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {helloBlock && <div className="mt-3">{helloBlock}</div>}
               {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
               {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
-              <p className={helloBlock ? "mt-4" : "mt-1"}>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. Paste it in{onComputer ? ", tap the paperclip, or drag it here" : " or tap the paperclip"}.</p>
+              <p className={helloBlock ? "mt-4" : "mt-1"}>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
               {/* Tap one to ask it */}
@@ -2339,7 +2341,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             // (touch-none: a swipe on this notice moved the page behind Scout; its ✕ still taps — verify13)
             <OnceTip onClose={cameraTipDone} className="mb-2 touch-none">
               {/* (dragging only on a computer: the Mac line read oddly on an iPhone — verify52) */}
-              Tap the paperclip to send Scout a photo or a file, like a menu, a ticket or a PDF. You can paste one into the box too{onComputer ? ", or drag it in" : ""}. Scout will read it.
+              {onComputer
+                ? "Tap the paperclip to send Scout a photo or a file, like a menu, a ticket or a PDF. You can paste one into the box too, or drag it in. Scout will read it."
+                : "Tap the camera to take a photo for Scout, like a menu or a sign. Tap the paperclip for a photo you already have, or a file like a ticket or a PDF. Scout will read it."}
             </OnceTip>
           )}
           {/* "Tell Ken" (Oct 14): never with the paperclip tip; Larisa's words name her Guide */}
@@ -2412,6 +2416,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             <input ref={photoInputRef} type="file" multiple className="hidden" aria-hidden tabIndex={-1}
               accept="image/*,application/pdf,.pdf,text/plain,.txt,.md,.csv,.json,.eml,.html,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               onChange={(e) => { addFiles(Array.from(e.target.files || [])); e.target.value = ""; }} />
+            {/* the camera's input (its button sits where Send is, below). Always here, so the photo has somewhere to
+                land when the camera closes. `capture` opens the phone's camera with no menu, and a photo taken this
+                way is handed to Wander alone: it never reaches the photo library. The phone names it "image.jpg";
+                the strip above the box says "Photo". */}
+            <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" aria-hidden tabIndex={-1}
+              data-scout-camera-input
+              onChange={(e) => { addFiles(Array.from(e.target.files || []).map((f) => new File([f], "Photo", { type: f.type || "image/jpeg" }))); e.target.value = ""; }} />
             {hasSpeechRecognition && (
               <button
                 // the cursor goes to the box as it starts listening (Ken, Oct 2)
@@ -2448,6 +2459,25 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <rect x="5" y="5" width="14" height="14" rx="2" />
+                </svg>
+              </button>
+            ) : !onComputer && !input.trim() && !files.length && filesReading === 0 ? (
+              // On a phone, with nothing to send yet, Send's place is a camera (Ken, Dec 18 2026: "Can that be one
+              // button to take a photo and have it not go into my photo library?"). One tap opens the camera. With a
+              // word typed or a photo waiting, Send is back. A fourth button in the row left the box 153 pt to type
+              // in on a 393 pt phone, so the camera shares the place that had nothing to do while the box was empty.
+              // (its own button and key, as Stop above: never the send arrow changed)
+              <button
+                key="camera"
+                type="button"
+                onClick={() => { if (listening) toggleVoice(); cameraInputRef.current?.click(); }}
+                disabled={!online}
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-[#f0ebe3] text-[#6b5d4a] hover:bg-[#e0d8cc] transition-colors disabled:opacity-30"
+                aria-label="Take a photo"
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
                 </svg>
               </button>
             ) : (

@@ -15,6 +15,8 @@ export const showMeAround = () => window.dispatchEvent(new Event(SHOW_AROUND));
 
 const stepsFor = (mine: boolean, plan = false) => {
   const her = mine ? "your" : "Larisa's";
+  // (a phone has Scout's camera button; a computer has no camera button and pastes — Batch 218b)
+  const give = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 ? "Tap the camera to take a photo, or the paperclip to choose one." : "Paste one in, or tap the paperclip.";
   return [
     // (plain words, no word that could mean two things — "a place for notes" in a travel app reads as a location; Ken)
     // (a plan trip, Batch 159: the second walk's new people read "where you sleep tonight, and any deadlines" over a
@@ -25,7 +27,7 @@ const stepsFor = (mine: boolean, plan = false) => {
     { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day.${plan ? " Before the trip, it opens your first day." : ""} During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there.` },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
     // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
-    { tab: "Scout", text: plan ? "Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip." : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. Paste one in, or tap the paperclip.` },
+    { tab: "Scout", text: plan ? `Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. ${give}` : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. ${give}` },
     // (Budget took Actions' place in the bar, Oct 15 — the tour still pointed at Actions; user-ken2, Oct 16)
     { tab: "Budget", text: plan ? "What each family has paid for the group, and who pays next. Once a payment is in, the button shows the initials of the family whose turn it is. Tap it to see every payment or add one. To-dos and deadlines are on Home." : "What each couple has paid for the group, and who pays next: KL in purple when it's Ken & Larisa, AJ in orange when it's Andy & Julie. Tap it to see every payment or add one. To-dos and deadlines are on Home." },
     // (Convert, between Budget and Phrases: shown only when its button is on the screen)

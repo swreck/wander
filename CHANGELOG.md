@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 218b: Scout's camera button
+
+- Ken (Dec 18): "Add a photo button to scout. Right now I have to take a picture with the camera app, then copy the
+  photo, and then paste it. Can that be one button to take a photo and have it not go into my photo library?"
+- On a phone or iPad, while Scout's box is empty, the far-right button is a camera where the Send arrow sits. One tap
+  opens the phone's camera. The photo waits above the box as "Photo" and goes only to Scout: it is never saved to the
+  photo library. With a word typed or a photo waiting, the button is Send again; while Scout answers, Stop.
+- The row still holds three buttons, so the box is as wide as it was (211 pt on a 393 pt phone). The paperclip is
+  unchanged: a photo already on the phone, a file, and its own "Take Photo".
+- The words follow: Scout's hello, its once-only tip, the tour's Scout step and Help name the camera on a phone. A
+  computer reads what it read before.
+- SPEC: §"Ways in" and "The camera button" updated. Checked: local walk 90 of 90 (393, 402, 440, 375 and a Mac),
+  Scout's panel check 14 of 14. Only an iPhone shows the camera itself opening and the library left as it was.
+
 ## 2026-12-18 — Batch 218: the photo editor opens as a simple crop (sides and corners)
 
 - Ken (Dec 17): "Can you add simple crops function to all photos to pull in from sides and corners instead of just each

@@ -252,7 +252,19 @@ describe("D6 the help page", () => {
     title: s.title === "Maybes and Your Own Notes" ? "Your Own Notes" : s.title,
     body: s.body.replace("To-dos and deadlines, and **Maybes**, open from Home.", "To-dos and deadlines open from Home.").split("\n\n").filter((p) => !p.startsWith("**Maybes** (on Home)")).join("\n\n"),
   }));
-  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, lessMaybes(sections)]));
+  // (Dec 18 2026, Batch 218b: Scout has a camera button on a phone. The kept text's one paperclip sentence is read as
+  // today's, which names the camera first and says the photo stays out of the photo library)
+  const PAPERCLIP_THEN = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF: tap the paperclip, or paste it into the box.";
+  const CAMERA_NOW = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF. On a phone, tap the camera beside the box to take a photo. It goes to Scout and stays out of your photo library. Tap the paperclip to choose a photo or a file you already have, or paste it into the box.";
+  const withCamera = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(PAPERCLIP_THEN, CAMERA_NOW) }));
+  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withCamera(lessMaybes(sections))]));
+  it("the kept text had the paperclip sentence once each, and today's names the camera in its place", () => {
+    for (const who of ["Ken", "Larisa", "Andy"]) {
+      expect(JSON.stringify(RAW[who]).split(PAPERCLIP_THEN).length - 1, who).toBe(1);
+      expect(JSON.stringify(FIXTURE[who]), who).not.toContain(PAPERCLIP_THEN);
+      expect(JSON.stringify(FIXTURE[who]).split("tap the camera beside the box").length - 1, who).toBe(1);
+    }
+  });
   it("the kept text named Maybes in three places each, and less those it names it nowhere", () => {
     for (const who of ["Ken", "Larisa", "Andy"]) {
       expect(JSON.stringify(RAW[who]).match(/Maybes/g)?.length, who).toBe(3);
