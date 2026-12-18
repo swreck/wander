@@ -65,6 +65,22 @@ describe("the borders a person crosses", () => {
     const nobody = bordersFor({ ...TRIP, items: [] }, "Julie", "Asia/Ho_Chi_Minh");
     expect(nobody.map((x) => [x.country, x.date])).toEqual([["Vietnam", "2026-12-14"], ["Cambodia", "2026-12-30"], ["Japan", "2027-01-02"]]);
   });
+  // (Batch 212, Dec 17 2026, the experience walk: two people going only to Vietnam and Cambodia, with no flight in Wander,
+  // were offered a backup of their papers for "Cambodia and Japan". The days before they join had put their Vietnam
+  // border on the trip's first day, already past, and the days after they leave had given them Japan's.)
+  it("someone who joins later and leaves earlier crosses only inside their own days", () => {
+    const own = { status: { mine: { from: "2026-12-25", to: "2027-01-01" } } };
+    const joins = bordersFor({ ...TRIP, items: [], ...own }, "Julie", "Asia/Ho_Chi_Minh");
+    expect(joins.map((x) => [x.country, x.date])).toEqual([["Vietnam", "2026-12-25"], ["Cambodia", "2026-12-30"]]);
+    expect(joins[0].leaves).toMatchObject({ date: "2026-12-30", country: "Cambodia" });
+    // (their own flight still decides its border; the days fill in the rest, inside their days)
+    const flies = bordersFor({ ...TRIP, items: FLIGHTS.filter((x: any) => x.forWhom === "Andy"), status: { mine: { from: "2026-12-23", to: "2027-01-01" } } }, "Andy", "Asia/Ho_Chi_Minh");
+    expect(flies.map((x) => [x.country, x.date, x.airport])).toEqual([["Vietnam", "2026-12-23", "Hanoi Noi Bai (HAN)"], ["Cambodia", "2026-12-30", null]]);
+    // (own days that are the whole trip, or an end outside it, change nothing)
+    const whole = bordersFor({ ...TRIP, status: { mine: { from: "2026-12-14", to: "2027-01-08" } } }, "Ken", "Asia/Ho_Chi_Minh");
+    expect(whole.map((x) => x.country)).toEqual(["Vietnam", "Cambodia", "Japan"]);
+    expect(bordersFor({ ...TRIP, items: [], status: { mine: { from: null, to: "2027-03-01" } } }, "Julie", "Asia/Ho_Chi_Minh").map((x) => x.country)).toEqual(["Vietnam", "Cambodia", "Japan"]);
+  });
   it("a long stop is a border: 13 hours in Seoul before the onward flight", () => {
     const late = FLIGHTS.map((f) => f.title.startsWith("DL 7807") ? { ...f, date: "2026-12-16T00:00:00.000Z", time: "06:45", detail: "Lands at Hanoi Noi Bai (HAN) Wed, Dec 16, 9:45 AM Vietnam time" } : f);
     expect(bordersFor({ ...TRIP, items: late }, "Ken", "Asia/Ho_Chi_Minh").map((x) => x.country).slice(0, 2)).toEqual(["South Korea", "Vietnam"]);

@@ -13,6 +13,7 @@
  */
 import type { GuideItem, Stay } from "./guideData";
 import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy } from "./guideDisplay";
+import { myDays } from "./planScreens";
 
 export interface Border {
   /** "Vietnam" */
@@ -47,7 +48,9 @@ const H = 3600_000;
 const dateOn = (zone: string, at: Date) => at.toLocaleDateString("en-CA", { timeZone: zone });
 const noTerminal = (s: string) => s.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim().toLowerCase();
 
-type TripLike = { stays?: Stay[]; items: GuideItem[]; days: { date: string; cityId?: string | null }[]; trip: { cities?: { id: string; country?: string | null }[] } };
+type TripLike = { stays?: Stay[]; items: GuideItem[]; days: { date: string; cityId?: string | null }[]; trip: { cities?: { id: string; country?: string | null }[] };
+  /** the reader's own days on the trip, as the server says them (`me` is always the reader) */
+  status?: { mine?: { from?: string | null; to?: string | null } | null } | null };
 
 /** The borders this person crosses, in order */
 export function bordersFor(data: TripLike, me: string | null | undefined, tripZone: string): Border[] {
@@ -98,7 +101,12 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
     was = country;
   }
   // Where no flight of theirs says so: the first day in another country (a day's country is its city's)
-  const days = [...data.days].map((d) => ({ date: ymd(d.date), country: countryOfCity(data.trip.cities, d.cityId) })).sort((a, b) => a.date.localeCompare(b.date));
+  // (only their own days: someone who joins on Dec 25 and goes home from Cambodia has no border on Dec 14 and none in
+  // Japan. Two people going only to Vietnam and Cambodia were offered a backup of their papers for "Cambodia and Japan",
+  // and never Vietnam's; Batch 212, Dec 17 2026)
+  const every = [...data.days].map((d) => ({ date: ymd(d.date), country: countryOfCity(data.trip.cities, d.cityId) })).sort((a, b) => a.date.localeCompare(b.date));
+  const own = every.length && data.status?.mine ? myDays(data.status.mine, every[0].date, every[every.length - 1].date) : null;
+  const days = own ? every.filter((d) => d.date >= own.first && d.date <= own.last) : every;
   const near = (c: string, date: string) => out.some((b) => same(b.country, c) && Math.abs(Date.parse(b.date) - Date.parse(date)) <= 24 * H);
   days.forEach((d, i) => {
     if (!d.country) return;

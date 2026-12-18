@@ -137,6 +137,15 @@ export default function ProfilePage() {
     }
   }, [vaultToken, tripId]);
 
+  // Opened from the trip's search ("visa", "passport"): Your Documents is brought to the top, under the page's bar.
+  // Again a moment later, once what's above it has its height. (Batch 212)
+  useEffect(() => {
+    if (loading || window.location.hash !== "#your-documents") return;
+    const show = () => document.getElementById("your-documents")?.scrollIntoView({ block: "start" });
+    const timers = [0, 400].map((ms) => setTimeout(show, ms));
+    return () => timers.forEach(clearTimeout);
+  }, [loading]);
+
   // Load learnings for planners
   useEffect(() => {
     if (!isPlanner) return;
@@ -379,7 +388,7 @@ export default function ProfilePage() {
         )}
 
         {/* ── Section 2: Your Documents ───────────────────────── */}
-        <section className="rounded-xl border border-[#e5ddd0] bg-white p-5">
+        <section id="your-documents" className="scroll-mt-20 rounded-xl border border-[#e5ddd0] bg-white p-5">
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-sm font-medium text-[#6b5d4a]">Your Documents</h2>
             {hasLockedDocs && !vaultToken && (

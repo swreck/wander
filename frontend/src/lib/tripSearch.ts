@@ -18,6 +18,19 @@ import { isFor } from "./guideDisplay";
 export const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
 export const words = (q: string) => fold(q).split(/[^a-z0-9]+/).filter(Boolean);
 
+/**
+ * Is this someone looking for their own papers? (Batch 212, Dec 17 2026, the experience walk: in Siem Reap a search for
+ * "visa" read "Nothing on the trip says 'visa'", while Home's own card says "like a visa" and their papers are in
+ * Profile, under Your Documents.) True as the word is typed, from its fourth letter ("pass", "immig"); "papers" and
+ * "customs" only whole, so "paper lanterns" and "custom tour" aren't taken for them.
+ */
+const PAPER_STARTS = ["visa", "visas", "evisa", "evisas", "passport", "passports", "immigration", "documents", "insurance"];
+const PAPER_WHOLE = new Set(["papers", "customs"]);
+export function asksForPapers(q: string): boolean {
+  const ws = words(q);
+  return ws.some((w) => PAPER_WHOLE.has(w) || (w.length >= 4 && PAPER_STARTS.some((p) => p.startsWith(w)))) || /(^| )arrival card/.test(ws.join(" "));
+}
+
 export const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 export const longDayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 /** "20:45" → "8:45 PM" */

@@ -1893,6 +1893,13 @@ continue".
   Find box.
 - **Nothing found.** "Nothing on the trip says “<words>”." and "Ask Scout instead", which opens Scout with the words in
   its box, not sent.
+- **A person's own papers** (Batch 212, Dec 17 2026; the experience walk: in Siem Reap a search for "visa" read
+  "Nothing on the trip says 'visa'"). Visa, e-visa, passport, immigration, documents and insurance, from the word's
+  fourth letter as it is typed ("pass", "immig"), and "papers", "customs" and "arrival card" whole, bring a card under
+  the answer: "Your own papers · Your Documents · Where your passport, visa and insurance details are kept, with the
+  pictures you show at immigration. · Open Your Documents ›". It opens Profile with Your Documents at the top of the
+  screen (/profile#your-documents); Back returns to Home. With nothing else found, the card stands alone above "Or ask
+  Scout", and the "Nothing on the trip says" sentence is left out. lib/tripSearch.ts `asksForPapers`.
 - **Not shown.** A deadline already passed (Ken, Oct 14: "if it is done or out of date, you don't show it"); a line on a
   date that isn't one of the trip's days; Maybes taken off.
 - Notes' own Find box reads words the same way now: each word, accents aside, each one marked (§9).
@@ -3148,6 +3155,12 @@ including showing the QR code in case they scan that at immigration".
   is a border, a change of planes (another of their flights leaving that airport within 12 hours) is none, home is none.
   Where Wander holds no flight (Backroads' evening flight to Siem Reap), the first day the trip's days are in another
   country. December: Hanoi Noi Bai Tue Dec 15, Cambodia Wed Dec 30, Tokyo Haneda Sat Jan 2. lib/borders.ts.
+  **Only inside the person's own days** (Batch 212, Dec 17 2026): for someone on part of the trip, a border found
+  from the days comes from their own days alone (the days Home, Today and Weather already use, §22). Someone who joins
+  in Hanoi and goes home from Siem Reap has Vietnam on their own first day and Cambodia on Dec 30, and never Japan.
+  Before, with no flight of theirs in Wander, their Vietnam border fell on the trip's first day, already past, and
+  Japan's on a day after they had left: Home offered "what you'll show at immigration in Cambodia and Japan". A border
+  from their own flight is unchanged.
 - **When**: from three days before, a line in Home's card ("Papers for immigration in Vietnam · You land at Hanoi Noi Bai
   (HAN) on Tue, Dec 15. Keep here what you'll show at immigration, like a visa or an arrival QR code, and it opens with no
   signal." and **Add a photo or PDF**, Batch 197; it read "Keep a paper for Vietnam"); before the trip, in the "trip starts" card. From two hours before the landing

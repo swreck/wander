@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-const { searchTrip, dayOf, scoreOf, findAt } = await import("../../frontend/src/lib/tripSearch.ts");
+const { searchTrip, dayOf, scoreOf, findAt, asksForPapers } = await import("../../frontend/src/lib/tripSearch.ts");
 
 let n = 0;
 const item = (date: string, kind: string, title: string, o: Record<string, unknown> = {}) =>
@@ -64,5 +64,16 @@ describe("another family's notes", () => {
     expect(titles("upstairs", "Vera")).toEqual(["Dinner at Upstairs"]);
     // (a line for everyone: its notes are everyone's)
     expect(titles("passport", "Vera")).toEqual(["Meet the Backroads leaders"]);
+  });
+});
+
+// (Batch 212, Dec 17 2026, the experience walk: in Siem Reap someone searched "visa" and read "Nothing on the trip says
+// 'visa'", while Home's own card says "like a visa" and their papers are in Profile, under Your Documents)
+describe("someone looking for their own papers", () => {
+  it("visa, passport, immigration and their like ask for Your Documents, as they are typed", () => {
+    for (const q of ["visa", "Visa", "my visa", "e-visa", "evisa", "visas", "passport", "pass", "passp", "immigration", "immig", "papers", "travel papers", "documents", "docu", "insurance", "arrival card", "customs"]) expect(asksForPapers(q), q).toBe(true);
+  });
+  it("other words never do, and a short start of one doesn't yet", () => {
+    for (const q of ["", "v", "vi", "vis", "pa", "pas", "paper lanterns", "upstairs", "dec 19", "vista", "passage", "card", "arrival", "pho", "inside", "custom tour", "dock"]) expect(asksForPapers(q), q).toBe(false);
   });
 });
