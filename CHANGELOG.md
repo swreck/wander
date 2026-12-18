@@ -2,6 +2,36 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 211: Copy address at every hotel and every street address, and "Paste in Grab ↗"
+
+Ken (Dec 17 2026): "Ensure that the address copy works for all locations, not just tomorrow. It is strange that you
+already fixed this, but it didn't exist for tomorrow and I've not checked all locations. You should do so." And: "Can
+you add a button next to the copy address that automatically inserts that address and grab. It's OK if you cannot, it
+would just be a nice feature."
+
+- Every location checked. Production holds an address for all 12 stays and on all 12 check-in rows. The walk reads
+  each hotel's row from days ahead and on the day, as the people checking in: Saigon, both Hanoi hotels, Hué, Hoi An,
+  Siem Reap, Shiga Kogen and Tokyo. Each row holds the plan's address once with one Copy address, and the tap copies
+  exactly those words.
+- What was missing: three lines that are not a hotel hold a street address (Dinner at Upstairs on Dec 19, Collect
+  luggage at hotel on Dec 20, Meet the Backroads leaders on Dec 25). Opened, they showed it as words. They now show it
+  with Copy address, today and every day ahead. A place that is a name alone stays words.
+- "Paste in Grab ↗" sits beside Copy address on a day in Vietnam or Cambodia. One tap copies the address and opens
+  Grab on its screen for booking a ride, where the traveler pastes it. Wander cannot fill Grab's box itself: Grab
+  publishes no way to hand it an address in words, and the plan holds no map point for a hotel. Japan has no such
+  button.
+- One block of buttons. With Grab the address takes its own line, and Copy address and Paste in Grab ↗ share the line
+  under it at half the width each, the same shape as Walk and Taxi beneath. Before this they stacked at their own
+  widths in the narrow column beside a time: three rows of buttons, none aligned.
+- Checked at 393, 402 and 440 wide (375 for overflow): 20 moments across the eight hotels, the three other lines
+  opened, someone else's check-in, a past day, and October's Japan trip (no word of Grab). The tap on Paste in Grab ↗
+  put the plan's exact words on the clipboard and sent the phone to Grab's link, with Wander's screen unchanged.
+- Only a phone can show that Grab opens from the Home Screen app and takes the paste.
+- Chat parity: nothing to add. Scout already answers with a hotel's address from the plan, and copying is the phone's
+  own act.
+- SPEC §18 "A hotel's address, one tap from a car app". frontend/src/components/AddressCopy.tsx and
+  frontend/src/pages/DayPage.tsx. Walk: trip-data/session-tools/december/address-all.mjs.
+
 ## 2026-12-17 — Batch 210: a hotel's address on its own check-in row
 
 Ken (Dec 17 2026), the night before flying to Ho Chi Minh City, with a picture of Friday's row "from 3:00 PM · Check in

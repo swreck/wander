@@ -1804,7 +1804,18 @@ in Apple Maps, stay Apple's.
   grab."). Where that row holds it the night's card leaves it out, and a row for someone else's check-in has none. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
   words can be pressed and chosen. In a narrow row the button sits under the address. A past day's night card keeps
-  the address as its link to Maps. components/AddressCopy.tsx. The airport is named as an airport: its own name ("Hanoi Noi Bai",
+  the address as its link to Maps. components/AddressCopy.tsx.
+  **Any line whose place is a street address** (it holds a number: a dinner, a meeting point, luggage to collect)
+  shows it the same way once opened, today and every day ahead (Batch 211, Dec 17 2026; Ken: "Ensure that the address copy works for
+  all locations, not just tomorrow."). A place that is a name alone ("Bamboo Bar") stays words.
+  **Paste in Grab ↗** (Batch 211; Ken: "Can you add a button next to the copy address that automatically inserts that
+  address and grab. It's OK if you cannot, it would just be a nice feature."). On a day in Vietnam or Cambodia, where
+  Grab runs, the button sits beside Copy address. One tap copies the address and opens Grab on its screen for booking
+  a ride; the traveler pastes it as where they're going. Grab publishes no way to hand it an address in words, and
+  the plan holds no map point for a hotel, so Wander never fills Grab's box itself: a guessed point could send a car
+  to the wrong door. A phone that refuses its clipboard stays in Wander and says "Press and hold it". A day in Japan
+  has no such button. There the address takes its own line and the two buttons share the line under it, each half the
+  width, the same shape as Walk and Taxi beneath them. The airport is named as an airport: its own name ("Hanoi Noi Bai",
   "Narita"), or the city with "airport" ("Ho Chi Minh City airport"; Batch 171: "Getting from Ho Chi Minh City to Hôtel
   des Arts Saigon" read as a trip across town). On a plan trip a flight that lands the day it leaves counts as a
   landing here and on Home, the same as one that lands the next day; a to-do's words never count as the way to the

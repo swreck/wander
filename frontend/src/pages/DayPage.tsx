@@ -4059,7 +4059,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               from Home, offered only a search; Walk, Train or Taxi as on every line — Ken, Oct 27) */}
           {goTrio && <>
             {/* (a hotel's check-in: its address with a tap to copy it into a car app; Ken, Dec 15 2026) */}
-            {i.place && (i.kind === "checkin"
+            {/* (and any other line whose place is a street address, a dinner or a meeting point: Ken, Dec 17 2026,
+                "Ensure that the address copy works for all locations". A place that is a name alone stays words) */}
+            {i.place && (i.kind === "checkin" || /\d/.test(i.place)
               ? <AddressCopy address={i.place} name={i.title.replace(/^Check in · /, "")} />
               : <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>)}
             <GetThere href={goHref} name={i.title} mapOnly={far} />
