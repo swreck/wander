@@ -708,6 +708,22 @@ export function operatedBy(detail: string | null | undefined): { by: string; num
 }
 
 /**
+ * The flight a person has just come off, as the airport's boards name it: its number ("VN 247"), with the operating
+ * airline's own number when the plan gives one ("AA 8400 (Japan Airlines JL 34)"). "" when the plan gives no number
+ * ("United"). `last`: the last flight of a change of planes, when there was one.
+ * Ken (Dec 18 2026), at the baggage belts in Ho Chi Minh City, on "Your flight was due to land at …": "If you had simply
+ * put the flight number instead of the phrase your flight, I would know where to find my luggage by looking at the board."
+ */
+export function landedFlightNumber(land: GuideItem, last?: GuideItem | null): string {
+  const service = (last ? flightService(last.title) : landingService(land.title)).trim();
+  // (a number as airlines write one, at the end: "VN 247", "JL034", "ZIPAIR ZG026"; never "United" or "Flight 12")
+  if (!/(?:^|\s)(?:[A-Z][A-Z0-9]|[0-9][A-Z])\s?\d{1,4}$/.test(service)) return "";
+  const op = operatedBy((last || land).detail);
+  const sameNumber = !!op?.number && service.replace(/\s/g, "").endsWith(op.number.replace(/\s/g, ""));
+  return `${service}${op?.number && !sameNumber ? ` (${op.by} ${op.number})` : ""}`;
+}
+
+/**
  * My landing today from a plan trip's flight that lands the day it leaves, said as a landing line ("Land at Ho Chi Minh
  * City (SGN) · VN 247", on the landing's own clock). The plan writes such a flight as ONE line, and a "Land at" line only
  * for a flight that lands on a later date, so the cards that wait for a landing never saw it (Batch 169: Larisa's Dec 15

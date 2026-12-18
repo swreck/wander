@@ -30,7 +30,7 @@ import {
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
-  withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay,
+  withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight,
 } from "../lib/guideDisplay";
@@ -2345,15 +2345,18 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // fresh look, Dec 17 2026: at noon on Dec 20 Today opened on the landing, seven hours before the flight)
   const planRide = v.plan && isToday && myFlight ? planAirportRide(items, me, date) : null;
   const rideAt = planRide?.time ? toMin(planRide.time) : null;
+  // The ride leads the card until an hour after its time; from then the flight does (Dec 18 2026, the day read as Ken at
+  // the gate, 6:20 PM on Dec 20: under "Flight in 40 min" the card's large line was "GrabCar to airport at 4:00 PM")
+  const rideLeads = rideAt !== null && tripNow < rideAt + 60;
   const flightCard = !leaveCard && v.plan && isToday && myFlight && flightAt !== null && flightNow < flightAt && !myLanding && !!sameDayLanding(items, me, date) ? (
     <div data-leave-card="plan" className="mb-3 rounded-xl p-4 text-white bg-[#514636]">
       <p className="text-xs uppercase tracking-wide text-white/70">
         {rideAt !== null && tripNow < rideAt ? `Leave ${inWords(rideAt - tripNow)}` : `Flight ${inWords(flightAt - flightNow)}`}
       </p>
       <p className="text-lg leading-snug mt-1">
-        {rideAt !== null ? `${planRide!.title} at ${clock(planRide!.time)}` : `${clock(myFlight.time)} ${zoneWords(myFlight.timeZone || tripZone)} · ${myFlight.title}`}
+        {rideLeads ? `${planRide!.title} at ${clock(planRide!.time)}` : `${clock(myFlight.time)} ${zoneWords(myFlight.timeZone || tripZone)} · ${myFlight.title}`}
       </p>
-      {rideAt !== null && <p className="text-sm text-white/85 mt-1">{clock(myFlight.time)} {zoneWords(myFlight.timeZone || tripZone)} · {myFlight.title}</p>}
+      {rideLeads && <p className="text-sm text-white/85 mt-1">{clock(myFlight.time)} {zoneWords(myFlight.timeZone || tripZone)} · {myFlight.title}</p>}
       {myFlight.confirmation && <p className="text-sm text-white/80">Confirmation {myFlight.confirmation}</p>}
     </div>
   ) : null;
@@ -2686,15 +2689,21 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const finMin = onward && fin!.lands ? nowMinutesOn(date, fin!.lands.zone, fin!.lands.at) : null;
               const finClock = finMin !== null && finMin >= 0 && finMin < 24 * 60 ? clock(`${String(Math.floor(finMin / 60)).padStart(2, "0")}:${String(finMin % 60).padStart(2, "0")}`) : null;
               if (onward && !finClock && !helpHome) return null;
-              if (helpHome && myTonight.stays[0]?.stay.address) addressOnLandingCard = myTonight.stays[0].stay.id;
+              // The hotel's address and its car buttons wait until the plane has left: before that, the car you are calling
+              // is the one to the airport (Dec 18 2026, the day read as Ken at 4:15 PM on Dec 20: under "GrabCar to airport
+              // at 4:00 PM", "Paste in Grab" carried the Hanoi hotel's address). After a change of planes, the last flight.
+              const ownFlight = items.find((x) => `${x.id}:land` === land.id);
+              const planeHasLeft = fin ? fin.left : !ownFlight?.time || Date.now() >= zonedMoment(date, toMin(ownFlight.time), ownFlight.timeZone || tripZone).getTime();
+              if (helpHome && planeHasLeft && myTonight.stays[0]?.stay.address) addressOnLandingCard = myTonight.stays[0].stay.id;
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {onward
                     ? finClock && (Date.now() >= fin!.lands!.at.getTime()
-                      ? <>Your flight was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
+                      ? <>{landedFlightNumber(land, fin!.last) || "Your flight"} was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
                       : <>You land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
                     : due
-                    ? <>Your flight was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
+                    // (the number on the baggage board, where the plan gives it: Ken, Dec 18 2026, lib/guideDisplay landedFlightNumber)
+                    ? <><span data-landed-flight>{landedFlightNumber(land) || "Your flight"}</span> was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
                     : <>You land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
                   {chain.length > 0 && !onward && <> Your next flight, {flightService(chain[0].title)}{/* (the number on the boards; Batch 199) */(() => { const op = operatedBy(chain[0].detail); return op?.number ? ` (${op.by} ${op.number})` : ""; })()} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
                   {(() => {
@@ -2711,7 +2720,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                             : <>{v.HerGuide} doesn't say how to get from {helpShort} to {hotel}.</>}
                           {/* (the hotel's address, a tap to copy it into a car app: Ken landed in Hanoi with it a screen
                               and a half below, as words to type again; Dec 15 2026) */}
-                          {myTonight.stays[0]?.stay.address && <AddressCopy address={myTonight.stays[0].stay.address} name={hotel!} />}
+                          {planeHasLeft && myTonight.stays[0]?.stay.address && <AddressCopy address={myTonight.stays[0].stay.address} name={hotel!} />}
                           <span className="flex flex-wrap gap-x-4 mt-1">
                             {navigator.onLine !== false
                               ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${helpShort} to ${hotel}?` } }))}

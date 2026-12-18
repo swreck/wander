@@ -2,6 +2,45 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 215a: the day read at the moments of a flight (the day page's top cards)
+
+- After landing, the day's top card names the flight by its number: "VN 247 was due to land at Ho Chi Minh City (SGN)
+  at 12:45 PM Vietnam time." It read "Your flight was due to land…". Ken, at the baggage belts: "If you had simply put
+  the flight number instead of the phrase your flight, I would know where to find my luggage by looking at the board."
+  After a change of planes it is the last flight's number, with the operating airline's number when the plan gives it.
+  A flight the plan holds no number for keeps "Your flight". Home is unchanged: its row under the card already names
+  the flight.
+- Before take-off, the next hotel's address, **Copy address** and **Paste in Grab** are no longer under the ride to the
+  airport: at 4:15 PM on the day of an evening flight, "Paste in Grab" under "GrabCar to airport at 4:00 PM" carried
+  the address of the hotel in the city being flown to. They join the card when the plane has left. The address stays
+  on the hotel's own check-in row all day.
+- At the gate, the card's large line is the flight. An hour after the plan's ride to the airport, that ride leaves the
+  card: with 40 minutes to take-off it read "GrabCar to airport at 4:00 PM".
+- How it was found: each of the next three days was read at set moments as the two people living them (just landed, an
+  hour before a tour, calling the car, at the gate, landed again). Tests: backend/tests/landed-flight-phone.test.ts.
+- SPEC: the day screen's "The landing card" and the card before a flight. Scout: nothing to do in words here (a card's
+  wording, no data of Wander's own changes).
+
+## 2026-12-17 — Batch 214: Larisa's sheet of the evening of Dec 17 (the plan, and two rules in the plan tool)
+
+- One day's all-day tour is replaced by an afternoon bicycle tour. Her cell gives its hours as "1:30 -5:30p": the row
+  starts at 1:30 PM and ends at 5:30 PM, with "(confirmed, 2 adults)" under it, and the day's summary says the same.
+- One traveler's arrival changed to a late-evening landing on another airline. Her cell gives the landing only, so the
+  day holds one row, "Land at …", at the landing time, with "From …" under it. The old flight is gone from every screen.
+- Four travelers' arrival, which the plan did not hold: one landing row at the time Ken gave, with "The time is from
+  Ken." under it. Their first day abroad moves from Dec 20 to Dec 21.
+- Found by the production look as the traveler who lands late: Today called a 5 PM tour their next thing, six hours
+  before they land. That day's two lines from her sheet now belong to the two who are in the city for them.
+- The plan tool, two rules: a flight with a landing time and no take-off time is one flight row at its landing; and
+  `lineEnd` on a day, keyed by the line word for word, gives that line its end time (held and named when it names no
+  line, is no clock time, its line has no start time, or is not after the start). Two tests; the plan tests are 112.
+- The exam first: sheet-rows-check S1, S1b, S1d, S9d, S9d2, S9i and S6d shown failing on the old plan, then all
+  passed. Live on production Dec 17 after a backup. Production read-only look as the two people with accounts whom the
+  change touches, at 402 points: 50 of 50. None of the four has joined yet, so their own view was not looked at.
+- Known, for the next batch: a traveler whose arrival is a landing row alone gets no border papers card for that
+  country (the card reads take-off rows); and another person's landing row, opened, reads "land at" where one person
+  "lands at".
+
 ## 2026-12-17 — Batch 213: one hotel with several bookings is one row and one card
 
 A bug against the day screen's rule, "Each fact once". On the morning three bookings left one hotel the day read its
