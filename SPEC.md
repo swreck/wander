@@ -5092,7 +5092,9 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
   Budget." and has one button, "Send {name} the message" (no camera code: they are not beside you). Someone already on
   the trip can't also follow it: "{Name} is already on {trip}."
 - **Their link.** The page reads "Follow along from home", "{the sender and the trip's other planners}'s trip", and
-  "Let's go". Someone already in Wander keeps their own trips: the followed trip is added and the trip chooser offers
+  the button Let’s “go!” (Ken, Dec 18 2026: "People say home don't really go anywhere so it's fun but not literal. At
+  minimum, Put go in quotes"; seen once, on the link's page; a traveler's link keeps "Let's go"). Someone already in
+  Wander keeps their own trips: the followed trip is added and the trip chooser offers
   each. The trip they travelled on themselves is whole, as it was.
 - **A link works until its person is on its trip.** A personal link used to retire the moment its person used Face ID
   after it was made. Someone who already uses Wander does that before they open a new trip's link, and was then told
