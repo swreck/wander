@@ -24,7 +24,7 @@ import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
   leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
-  checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, minutesToClock, lateLeaveWords,
+  checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, oneRowEachHotel, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
   landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
@@ -1547,7 +1547,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const at = new Date();
     // (another family's deadline on a plan trip is not on my day: a person in another family read a hotel's free cancellation that was Ken & Larisa's)
     const showsOn = (i: GuideItem) => (isOpening(i) ? date === today && ymd(i.date) !== date && at.getTime() >= openingAt(i, tripZone)!.getTime() && !deadlineOver(i, tripZone, at) && !doneMarks.has(deadlineKey(i)) : deadlineOnDate(i, date)) && !deadlineNotMyParty(i, items, me);
-    const onDay = withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? showsOn(i) && !othersPartysJob(i, items, me)  : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items);
+    // (several bookings at one hotel, in or out on this day: one row; oneRowEachHotel, Batch 213)
+    const onDay = oneRowEachHotel(withCheckoutWho(items.filter((i) => (i.kind === "deadline" ? showsOn(i) && !othersPartysJob(i, items, me)  : ["stop", "block", "weather"].includes(i.kind) ? false : ymd(i.date) === date) && !isFragment(i)), date, stays, items), stays, me);
     return {
       // (on my own first day, the lines that open it with no hour come after the flight that brings me: Batch 169)
       dayItems: sortDay(onDay.filter((i) => !isPlanningNote(i)), tripZone, undefined, date === own.first ? me : null),
@@ -3487,17 +3488,24 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                           <p className="text-xs text-[#514636] mt-1">{/^everyone$/i.test(a.who) ? "Everyone" : a.who}</p>
                         </li>
                       );
-                      const stayLi = ({ stay: s, who }: (typeof night.stays)[number]) => {
+                      // (one hotel, several bookings: ONE card, a line for each booking, the hotel's address, phone and map
+                      // once; "Tentative" beside the booking it belongs to. One night read three cards for one hotel, each
+                      // with the same address; Batch 213, Dec 17 2026)
+                      const stayLi = (bookings: (typeof night.stays)[number][]) => {
+                        const s = bookings[0].stay;
+                        const several = bookings.length > 1;
                         const top = (
                           <>
-                            <p className="text-[15px] text-[#3a3128]">{s.name}{s.tentative && <TentativeTag />}</p>
-                            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]">
-                              {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}</span>}
-                              {/* (how long they're here, with its dates: "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; Dec 14 2026) */}
-                              {stayNights(s) && <span data-stay-dates>{stayNights(s)}</span>}
-                              {ymd(s.checkInDate) === date && s.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(s.checkInTime) ? clock(s.checkInTime) : s.checkInTime}</span>}
-                              {s.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(s.confirmationNumber)}</span>}
-                            </div>
+                            <p className="text-[15px] text-[#3a3128]">{s.name}{bookings.every((b) => b.stay.tentative) && <TentativeTag />}</p>
+                            {bookings.map(({ stay: b, who }) => (
+                              <div key={b.id} className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]" data-stay-booking>
+                                {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}{several && b.tentative && !bookings.every((x) => x.stay.tentative) && <TentativeTag />}</span>}
+                                {/* (how long they're here, with its dates: "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; Dec 14 2026) */}
+                                {stayNights(b) && <span data-stay-dates>{stayNights(b)}</span>}
+                                {ymd(b.checkInDate) === date && b.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(b.checkInTime) ? clock(b.checkInTime) : b.checkInTime}</span>}
+                                {b.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(b.confirmationNumber)}</span>}
+                              </div>
+                            ))}
                           </>
                         );
                         return (
@@ -3530,8 +3538,16 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                         </li>
                         );
                       };
-                      return [...night.away.filter((a) => mine(a.who)).map(awayLi), ...night.stays.filter((x) => mine(x.who)).map(stayLi),
-                        ...night.away.filter((a) => !mine(a.who)).map(awayLi), ...night.stays.filter((x) => !mine(x.who)).map(stayLi)];
+                      // (a hotel's bookings together, the reader's own first; a hotel the reader sleeps in is among "mine")
+                      const hotels: (typeof night.stays)[] = [];
+                      for (const n of night.stays) {
+                        const g = hotels.find((h) => h[0].stay.name.trim().toLowerCase() === n.stay.name.trim().toLowerCase() && (h[0].stay.cityId ?? null) === (n.stay.cityId ?? null));
+                        if (g) g.push(n); else hotels.push([n]);
+                      }
+                      for (const h of hotels) h.sort((a, b) => Number(mine(b.who)) - Number(mine(a.who)));
+                      const mineH = (h: typeof night.stays) => h.some((x) => mine(x.who));
+                      return [...night.away.filter((a) => mine(a.who)).map(awayLi), ...hotels.filter(mineH).map(stayLi),
+                        ...night.away.filter((a) => !mine(a.who)).map(awayLi), ...hotels.filter((h) => !mineH(h)).map(stayLi)];
                       })()}
                     </ul>
                   </>
@@ -3781,6 +3797,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // (a tentative stay's row says the word in its title, so the plan's own "Tentative" line under it is not said twice)
   const tentRow = tentativeRow(i, stays);
   const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
+  // (one row standing for several bookings at a hotel names the others, on the closed row too: oneRowEachHotel)
+  const alsoLine = allLines.find((l) => /^Also checking (in|out): /.test(l)) || null;
   const whyAt = allLines.findIndex((l) => l.startsWith("Worked out from:"));
   // Her travel note on a flight's row about the train to the airport, when the train's own line already quotes it whole
   // (round 12: Oct 29's flight card said "1:30-2:00p Haruka…" a third time beside the rail-sheet difference)
@@ -3836,7 +3854,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
         {/* (one tap opens it all — not to a short line that needs a second; short lines, Oct 8) */}
         <button onClick={() => { setShowTheirs(true); setOpen(true); }} aria-expanded={false} className="w-full flex items-center gap-3 px-3 py-1 min-h-[44px] text-left">
           <span className={`${planMoment || (elsewhere === null && quiet) ? "w-24 leading-tight" : "w-16"} shrink-0 text-right text-sm text-[#6b5d4a]`}>{elsewhere ?? quiet ?? (i.time ? keepClock(timeLabel(i, day)) : "")}</span>
-          <span className="flex-1 min-w-0 text-sm text-[#6b5d4a] leading-snug">{theirsWho} · {itemTitle(i, stays, date)} ›</span>
+          <span className="flex-1 min-w-0 text-sm text-[#6b5d4a] leading-snug">{theirsWho} · {itemTitle(i, stays, date)} ›{alsoLine && <span className="block text-xs mt-0.5" data-also-checking>{alsoLine}</span>}</span>
         </button>
       </Box>
     );
@@ -3895,7 +3913,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {/* (her 12:00 last, so her screenshot's source line below sits under her own fact — user-larisa3) */}
             {leaveBy && <span className="block text-sm text-[#3a3128] mt-0.5">{checkOutBeforeWords(leaveBy, stays, date, day)}.{i.time ? ` The hotel's own check-out time is ${clock(i.time)}.` : ""}</span>}
             {(checkinAfterLanding(i, day) || !!checkinAfterRide(i, day)) && <span className="block text-sm text-[#6b5d4a] mt-0.5">Rooms are ready from {clock(i.time)}.</span>}
-            {inJapan && <span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
+            {/* (the other bookings this one row stands for, in sight: oneRowEachHotel, Batch 213) */}
+            {alsoLine && <span className="block text-sm text-[#6b5d4a] mt-0.5" data-also-checking>{alsoLine}</span>}
+            {inJapan &&<span className="block text-sm text-[#514636] mt-0.5">{inJapan}</span>}
             {/* (where a flight stands right now is a "when" — in sight: "Should be in the air now… due to land at 2:50 PM") */}
             {flightNow && <span className="block text-sm text-[#514636] mt-0.5">{flightNow}</span>}
             {connection && <span className="block text-sm text-[#514636] mt-0.5">{connection.words}</span>}

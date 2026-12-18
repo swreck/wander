@@ -127,13 +127,7 @@ read it before writing or auditing words people see.
   want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
 - Invitations live inside Wander. Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away."
 - Phrase card (Ken, Oct 14): rules/tone.md, "The phrase card": read before changing it.
-- Place photos. Ken (Oct 17), on Robuchon with none: "I would expect four to six pictures of the restaurant and food."
-  Then: "Add to my documentation agreement with your plan that would then apply to the Robichon restaurant as well as
-  the rest of Wander." (Claude) Each photo shown is checked; best first. Ken (Nov 16, Larisa's report): "larisa loved
-  the photos. She loved seeing places we'd go in images first. She liked the thumbnails and how they would blow up. And
-  several pictures is better than one (but not dozens… can add up to two more than you did in the past)." Up to eight.
-- A day can follow another list of hers. Ken (Oct 17), sending her "Tokyo Day 3" map list: "Remove existing wander
-  places not on the Google map. (Ie, treat as a replacement set)". (Claude) Her tab's lines hide, never deleted.
+- Place photos, and a day that follows another list of hers: rules/screens.md, before changing either.
 - Documents (Ken, Dec 13 2026): rules/documents.md, before any change.
 - Scout's mic: tap to start, tap to stop, words wait in the box (Oct 1). No auto-send, no hold-to-talk.
 - Budget shows the next action, not the spending. Ken (Oct 16): "people do not want to be reminded how much they've paid.
@@ -150,6 +144,10 @@ read it before writing or auditing words people see.
   Ken (Dec 12 2026), on the weather page: "It is the first Ux Larisa has loved. So learn from it, characterize it, and
   record that in the project files to influence future work." (Claude) One screen, one shared scale, her plan as the
   frame, detail in place: memory, project_weather_page_pattern.
+  Ken (Dec 17 2026), his yes to reworking the day page and Home: "Yes to tidying with before and after. I consider
+  this Ux optimization and best practices for beauty and delight. Not "tidying." I say that to raise your standards
+  and rigor." (Claude) I had called it "the tidying batch". Screen work is experience work: judged for beauty and
+  delight, and he sees before and after first.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 

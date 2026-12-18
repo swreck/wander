@@ -4186,6 +4186,17 @@ what differs. Japan's trip reads exactly as it did.
   text "Send this day" sends. When two families booked the hotel and only one booking is tentative, the sent text
   says whose: "(tentative for …)" with that family's names (Dec 3 2026); when a tentative booking has no names, "(one booking tentative)" or "(some bookings tentative)". The hotel's name is never changed. Scout is told the stay is tentative and to say so whenever it gives it. Take the mark off in the
   plan and every one of these goes.
+- **One hotel, several bookings: one row and one card** (Batch 213, Dec 17 2026; the day screen's "Each fact once").
+  When two or more bookings at one hotel check in on the same day, or check out on the same day, the day's list,
+  Today and Home show ONE row for it. The row is the reader's own when one of the bookings is theirs; otherwise the
+  first booking's, with its people's names in front as before. Under its title, in sight without opening it, one line
+  names the other bookings: "Also checking out: …" or "Also checking in: …", parties set apart by semicolons, and
+  "(tentative)" after the party whose booking is tentative. The row's own title ends "(tentative)" only when the
+  reader's own booking is. A booking that arrives on another day keeps its own row on that day, with its people's
+  names in front. The night's card is one card for each hotel: the hotel's name once, then a line for each booking
+  (its people, its dates and nights, its check-in time on the day it arrives, its confirmation), the reader's own
+  booking first, then the address, phone and map links once. The amber "Tentative" tag follows the hotel's name when
+  every booking there is tentative, and follows the party's names when only theirs is.
 - **A city with no hotel chosen yet** (Dec 4 2026). When the plan has people in a city for some nights and no hotel is
   chosen, the plan holds an "open" stay: the city, the people and the nights, with no name. Wander makes no hotel of it:
   no check-in or check-out line, no photo, no Maps link. The night's card on each of those days reads "Ho Chi Minh City,
