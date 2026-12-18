@@ -21,7 +21,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { isFor } from "../lib/guideDisplay";
 import type { Experience } from "../lib/types";
 import type { TripNote } from "../lib/tripNotes";
-import { fold, words, findAt, scoreOf, searchTrip, around, clock, dayWords, longDayWords, type Hit } from "../lib/tripSearch";
+import { fold, words, findAt, scoreOf, searchTrip, around, clock, dayWords, longDayWords, asksForPapers, type Hit } from "../lib/tripSearch";
 
 export { fold, scoreOf, clock };
 const everyone = (w: string | null | undefined) => !w || /^everyone$/i.test(w.trim());
@@ -106,6 +106,8 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
   const answer = hits[0] && (hits[0].kind === "day" || (hits[0].kind === "line" && (hits.length === 1 || hits[0].score > hits[1].score))) ? hits[0] : null;
   const rest = answer ? hits.slice(1) : hits;
   const typed = fold(q).replace(/[^a-z0-9]/g, "").length >= 2;
+  // (their own papers aren't on any day: "visa" found nothing, and the way to them is Profile; lib/tripSearch)
+  const papers = typed && asksForPapers(q);
 
   // (in the day screen's own words: "Yours · Ken & Larisa" to Larisa, "For Ken & Larisa" to another family)
   const whoWords = (i: GuideItem) => (everyone(i.forWhom) ? null : isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`);
@@ -175,6 +177,16 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
           );
         })()}
 
+        {papers && (
+          <button type="button" onClick={() => { onClose(); navigate("/profile#your-documents"); }} data-search-papers
+            className="w-full text-left mt-4 bg-white rounded-2xl border border-[#e0d8cc] shadow-sm px-4 py-3.5 active:bg-[#f3eee6]">
+            <div className="text-xs font-medium uppercase tracking-wide text-[#8a5a1a]">Your own papers</div>
+            <div className="mt-1 text-lg leading-snug text-[#3a3128]">Your Documents</div>
+            <div className="mt-1 text-sm text-[#514636]">Where your passport, visa and insurance details are kept, with the pictures you show at immigration.</div>
+            <div className="mt-2.5 text-sm font-medium text-[#514636]">Open Your Documents ›</div>
+          </button>
+        )}
+
         {rest.length > 0 && (
           <ul className={answer ? "mt-5" : "mt-3"} aria-label={answer ? "More on the trip" : "On the trip"}>
             {answer && <li className="text-xs text-[#6b5d4a] mb-1">{answer.kind === "day" ? "That day, by the clock" : "Also on the trip"}</li>}
@@ -205,8 +217,9 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
 
         {typed && guide && hits.length === 0 && (
           <div className="mt-6">
-            <p className="text-sm text-[#3a3128]">Nothing on the trip says “{q.trim()}”.</p>
-            <button type="button" onClick={askScout} className="mt-3 min-h-[44px] px-4 rounded-full bg-[#514636] text-white text-sm">Ask Scout instead</button>
+            {/* (with their papers offered above, "Nothing on the trip says visa" would argue with it) */}
+            {!papers && <p className="text-sm text-[#3a3128]">Nothing on the trip says “{q.trim()}”.</p>}
+            <button type="button" onClick={askScout} className={`${papers ? "" : "mt-3 "}min-h-[44px] px-4 rounded-full bg-[#514636] text-white text-sm`}>{papers ? "Or ask Scout" : "Ask Scout instead"}</button>
           </div>
         )}
       </div>

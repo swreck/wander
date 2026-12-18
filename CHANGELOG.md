@@ -2,6 +2,31 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-17 — Batch 212: each person's own borders, and search reaches your papers
+
+From the experience walk Ken asked for (Dec 17 2026: "Use the subscription service to create an agent to walk the
+product for user experience based on real-world scenarios and optimal best practice user experience. We are getting
+closer to the day that other people will need to log on."). Its report: trip-data, ux-walk-211-report.md. Two of its
+findings were bugs in what a person is told; both are fixed here. Its findings on crowding and on one look per job
+are a redesign, and go to Ken with a recommendation.
+
+- **Papers for the countries you go to, and no others.** Someone on part of the trip with no flight of theirs in
+  Wander (the people who join in Hanoi and go home from Siem Reap) was offered a backup of "what you'll show at
+  immigration in Cambodia and Japan": Vietnam missing, Japan wrong. A border found from the trip's days now comes from
+  the person's own days only. They read "Vietnam and Cambodia", and three days before their own first day Home asks
+  for Vietnam's papers ("You arrive in Vietnam on Sun, Dec 20…"). Home's papers card, the walk-through and Profile.
+  SPEC §9.6.1. frontend/src/lib/borders.ts; the check is in backend/tests/border-papers.test.ts, failing on the old
+  code.
+- **Search finds your own papers.** "visa" read "Nothing on the trip says 'visa'". Visa, passport, immigration,
+  documents, insurance, papers, customs and arrival card now bring a card, "Your Documents", that opens Profile at
+  that section. SPEC §2.5. lib/tripSearch.ts, components/TripSearch.tsx, pages/ProfilePage.tsx; the check is in
+  backend/tests/trip-search-phone.test.ts.
+- Looked at on the local copy at 402 and 375 points as two people who go only to Vietnam and Cambodia and as one on the whole trip: 49 checks, all passed.
+- Left as they are, with the reason: the maroon button passing over "+ Add a plan for this day" (the page already
+  keeps room for it at its foot; it floats over whatever is under it mid-scroll); Scout's dark capsule in the bar
+  (Ken's order, Nov 25); Home's tomorrow line naming the flight before the ride to it (it says the flight, then when
+  to leave for it).
+
 ## 2026-12-17 — Batch 211: Copy address at every hotel and every street address, and "Paste in Grab ↗"
 
 Ken (Dec 17 2026): "Ensure that the address copy works for all locations, not just tomorrow. It is strange that you
