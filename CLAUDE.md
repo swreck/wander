@@ -118,9 +118,7 @@ read it before writing or auditing words people see.
 - Maybes are gone. Ken (Dec 17 2026): "Remove "maybes."  It was never well designed and never useful. And the pages
   are too busy and ugly and confusing." (Claude) Off every screen, every trip (Batch 217). Still no polls, votes or
   alerts. Earlier rulings: memory, superseded_rulings.
-- Scout takes any file. Ken (Oct 4): "Yes on all the builds. Learn from Maria is needed. User should just drag (Mac) or
-  paste (iOS) anything and Scout should parse and make sense if it: picture with text, pdf, text, etc. And build a UI
-  expert agent so you have a fresh opinion to discuss the order and layout of each day page and build it. Continue"
+- Scout takes any file (Ken, Oct 4) and April's trips (Ken, Sep 27): rules/screens.md.
 - Trip notes are kept word for word, the original always kept. Ken (Oct 1) called notes and summaries "a major topic
   for me". Ken (Oct 8): "I like notes function. It will become source info for an ai assisted summary later. I'm sure I
   want it integrated with the activities from Larisa's spreadsheet." Telling Scout something counts as a note.
@@ -133,8 +131,6 @@ read it before writing or auditing words people see.
   They simply want to understand the next action, which is who pays next and what the difference is".
 - Ken (Oct 3): "stop the map" (no more spending on the Home map's polish). Ask him before building Scout streaming,
   before using "Team Fun", and never bring back the travelerProfiles nudges (they invent facts).
-- April's trips. Ken (Sep 27): "No need to worry about keeping existing data in Wander. No one is
-  using the old version. That data was placeholder data to learn how to create an effective Wander."
 - The design standard. Ken (Apr): "UX for non-technical users resulting in delight without having to be trained".
   Ken (Nov 30 2026): "General guideline: always optimize between the needed content but not being busy, crowded,
   overwhelming in UI. The home page is a good place to build that visual vocabulary. What do people need? When? How
@@ -145,7 +141,7 @@ read it before writing or auditing words people see.
   project_weather_page_pattern.
   Ken (Dec 17 2026), his yes to reworking the day page and Home: "Yes to tidying with before and after. I consider
   this Ux optimization and best practices for beauty and delight. Not "tidying." I say that to raise your standards
-  and rigor." (Claude) I'd called it "the tidying batch". Screen work is judged for beauty and delight; he
+  and rigor." (Claude) Screen work is judged for beauty and delight; he
   sees before and after first.
   Ken (Dec 17 2026): "If you can't test for Ux quality I have to keep looking for ugly confusing
   things. You are supposed to have 100x my experience in clear, beautiful, intuitive UI. But you refuse or are
@@ -153,6 +149,10 @@ read it before writing or auditing words people see.
   optimize the user experience for a led technical person who will not be trained and has experience with high quality
   professional phone apps." (Claude) "led": "less". My checks asked only whether a screen worked. Fresh eyes judge
   each beside the professional apps its person uses, before he looks.
+  Ken (Dec 18 2026): "wander has a lot of features. Screens are full and busy. I know you are evaluating and refining.
+  But also look for ways to enhance wander's and/or scouts proactive ability help people to start simple, see value,
+  then see more. It's analogous to an old technique in conventional s/w to start with a smaller set of menu options
+  that increase over time." (Claude) Each screen judged also asks what a person sees first and what comes later.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 
@@ -194,3 +194,4 @@ Your next reply, in five lines or fewer: what you are doing now, whether anythin
 Ken (Dec 9 2026): "In future, you should estimate whether this is a $2, $20, or $200 decision." Ken (Dec 10 2026):
 "I think you have over-indexed on the numbers… I'm asking you to give me an approximate sense of the cost of something
 before I say yes." (Claude) Dollars: his Console bill only. Agents: share of his week (rules/deploy-and-tests.md).
+Fable plans, Opus builds (Ken, Dec 18 2026): same file, "Which model does what".
