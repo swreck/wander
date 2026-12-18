@@ -1016,6 +1016,9 @@ model TripMember {
   abroadTo   DateTime? @map("abroad_to")
   /// This person sees marked sample entries in open slots (Ken only, December 2026). Never true by default.
   showSamples Boolean  @default(false) @map("show_samples")
+  /// Following from home (Batch 220, Dec 18 2026): role "follower" sees the trip as this person on it sees it, and
+  /// changes nothing (services/follower.ts). Null for everyone on the trip.
+  followsTravelerId String? @map("follows_traveler_id")
 
   trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
   traveler Traveler @relation(fields: [travelerId], references: [id], onDelete: Cascade)
@@ -1093,6 +1096,10 @@ model TripInvite {
   claimedByTravelerId String?  @map("claimed_by_traveler_id")
   claimedAt          DateTime? @map("claimed_at")
   createdAt          DateTime  @default(now()) @map("created_at")
+  /// A link for someone following from home (Batch 220): the membership it makes takes this role ("follower") and
+  /// follows this person. Null: a link for someone on the trip, as before.
+  role               String?
+  followsTravelerId  String?   @map("follows_traveler_id")
 
   trip       Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
   claimedBy  Traveler? @relation(fields: [claimedByTravelerId], references: [id])

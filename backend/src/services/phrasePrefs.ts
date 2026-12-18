@@ -141,10 +141,12 @@ export async function phraseTabLines(tripId: string): Promise<string[]> {
   const tabs = await tripCardCountries(tripId);
   if (!tabs.some((t) => t !== "japan") && !(await prisma.tripPhrase.count({ where: { tripId, country: { not: null }, removedAt: null } }))) return [];
   const one = (s: string) => s.replace(/\s*\n\s*/g, " / ").trim();
-  const entry = (p: TabLine) => {
+  const entry = (p: TabLine, tab: string) => {
     const head = `${p.english}: ${p.local}${p.pronunciation ? ` (${p.pronunciation})` : ""}`;
     if (!p.countryLine || !p.script) return head;
-    const asks = (Array.isArray(p.followUps) ? p.followUps : [])
+    // (an allergy card's ready-made questions in Vietnamese or Khmer are not shown on the card, so Scout is not given
+    // them either. Ken, Dec 18 2026: "I haven't even looked at the four questions. Do not include them.")
+    const asks = (Array.isArray(p.followUps) && !(p.headline && tab !== "japan") ? p.followUps : [])
       .map((f: any) => (f && typeof f.english === "string" && typeof f.script === "string" ? `${f.english}: ${one(f.script)}` : ""))
       .filter(Boolean);
     return `${head} [a line to show: "Show large"${p.headline ? `; its headline: ${one(p.headline)}` : ""}; its words: ${one(p.script)}]${asks.length ? ` [its questions: ${asks.join(" · ")}]` : ""}`;
@@ -152,7 +154,7 @@ export async function phraseTabLines(tripId: string): Promise<string[]> {
   const out: string[] = [];
   for (const tab of tabs) {
     const live = (await tabLines(tripId, tab)).filter((p) => !p.removedAt && (tab !== "japan" || p.countryLine));
-    if (live.length) out.push(`PHRASE CARD, ${CARD_TABS[tab].language} tab: ${live.map(entry).join(" · ")}`);
+    if (live.length) out.push(`PHRASE CARD, ${CARD_TABS[tab].language} tab: ${live.map((p) => entry(p, tab)).join(" · ")}`);
   }
   // (Dec 2 2026 to Dec 15: this line said add_phrase wrote to the Japanese tab only, and told Scout never to offer a
   // Vietnamese or Khmer line. Ken, Dec 15, in Hanoi: "wander should be able to add phrases in all languages". It adds

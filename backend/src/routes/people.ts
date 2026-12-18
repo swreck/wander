@@ -18,6 +18,7 @@ import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
 import { normalizeCredentials } from "../services/passkeys.js";
 import { isReviewer, REVIEWER_LABEL } from "../services/reviewer.js";
+import { FOLLOWER, FOLLOWER_LABEL, isFollower, notOfTheTrip, followedNames } from "../services/follower.js";
 import { isPlanTrip } from "../services/planTrip.js";
 import { personCountries } from "../services/cityFor.js";
 
@@ -42,22 +43,36 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { id: true, displayName: true, webauthnCredentials: true, createdAt: true } } }, orderBy: { joinedAt: "asc" } }),
     prisma.tripInvite.findMany({ where: { tripId, claimedByTravelerId: null }, orderBy: { createdAt: "asc" } }),
   ]);
-  const joined: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean; label?: string }[] = members.map((m) => {
+  const joined: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean; label?: string; following?: boolean }[] = members.map((m) => {
     const faceIdPhones = normalizeCredentials(m.traveler.webauthnCredentials).length;
     const status: Status = faceIdPhones > 0 ? "face-id" : "link";
     return { travelerId: m.traveler.id, name: m.traveler.displayName, role: m.role, status, faceIdPhones, isMe: m.traveler.id === req.user?.travelerId,
-      ...(isReviewer(m) ? { label: REVIEWER_LABEL } : {}) };
+      ...(isReviewer(m) ? { label: REVIEWER_LABEL } : isFollower(m) ? { label: FOLLOWER_LABEL, following: true } : {}) };
   });
   // (a reviewer account is kept, said for what it is, after the people and after anyone still invited, for whoever plans
   // the trip and for the account itself; no one else is shown it: services/reviewer.ts)
-  const people = joined.filter((p) => !isReviewer(p));
+  // (someone following from home the same way, Batch 220: Ken's ruling, "they're only following [Larisa and] me, not the others")
+  const people = joined.filter((p) => !notOfTheTrip(p));
   const memberNames = new Set(joined.map((p) => p.name.toLowerCase()));
-  const invited = Array.from(new Map(pending.filter((i) => !memberNames.has(i.expectedName.toLowerCase())).map((i) => [i.expectedName.toLowerCase(), i])).values());
+  const stillOut = Array.from(new Map(pending.filter((i) => !memberNames.has(i.expectedName.toLowerCase())).map((i) => [i.expectedName.toLowerCase(), i])).values());
+  const invited = stillOut.filter((i) => i.role !== FOLLOWER);
   for (const i of invited) {
     const existing = await prisma.traveler.findFirst({ where: { displayName: { equals: i.expectedName, mode: "insensitive" } }, select: { id: true } });
     people.push({ travelerId: existing?.id || `invite:${i.id}`, name: i.expectedName, role: null as any, status: "not-yet", faceIdPhones: 0, isMe: false });
   }
-  people.push(...joined.filter((p) => isReviewer(p) && (myRole === "planner" || p.isMe)));
+  people.push(...joined.filter((p) => notOfTheTrip(p) && (myRole === "planner" || p.isMe)));
+  // (…and a follower's link not opened yet, for whoever plans the trip)
+  if (myRole === "planner") for (const i of stillOut.filter((x) => x.role === FOLLOWER)) {
+    const existing = await prisma.traveler.findFirst({ where: { displayName: { equals: i.expectedName, mode: "insensitive" } }, select: { id: true } });
+    people.push({ travelerId: existing?.id || `invite:${i.id}`, name: i.expectedName, role: null as any, status: "not-yet", faceIdPhones: 0, isMe: false, label: `${FOLLOWER_LABEL} · hasn't opened their link yet`, following: true });
+  }
+  // Someone following from home is shown the people they follow and themselves: the trip's other people are not theirs to list.
+  const meRow = members.find((m) => m.traveler.id === req.user?.travelerId);
+  if (meRow && isFollower(meRow)) {
+    const theirs = new Set((meRow.followsTravelerId ? await followedNames(tripId, meRow.followsTravelerId) : []).map((n) => n.toLowerCase()));
+    res.json({ people: people.filter((p) => p.isMe || theirs.has(p.name.toLowerCase())), canSendLinks: false, notInvited: [], alsoOnTrip: [] });
+    return;
+  }
   // (for a planner adding someone: the trip's list of people whose first name no member and no open link has yet)
   let notInvited: string[] = [];
   // (for everyone else, Batch 159, Dec 8 2026: the same names, said as people on the trip. The second walk's person from another family
@@ -65,7 +80,7 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
   let alsoOnTrip: string[] = [];
   const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true } });
   const firstWord = (s: string) => s.trim().toLowerCase().split(/\s+/)[0];
-  const taken = new Set([...members.map((m) => firstWord(m.traveler.displayName)), ...pending.map((i) => firstWord(i.expectedName))]);
+  const taken = new Set([...members.filter((m) => !isFollower(m)).map((m) => firstWord(m.traveler.displayName)), ...pending.filter((i) => i.role !== FOLLOWER).map((i) => firstWord(i.expectedName))]);
   const rest = roster.map((r) => r.name).filter((n) => !taken.has(firstWord(n)));
   if (myRole === "planner") notInvited = rest;
   else alsoOnTrip = rest;
@@ -83,11 +98,16 @@ router.post("/:tripId/link", async (req: AuthRequest, res) => {
   if (!traveler) { res.status(404).json({ error: "We couldn't find that person." }); return; }
   const member = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: traveler.id } } });
   const inviteToken = crypto.randomBytes(18).toString("base64url");
+  // (a new link for someone invited to follow from home, who hasn't opened the first: it still makes a follower, never a traveler)
+  const asFollower = member ? null : await prisma.tripInvite.findFirst({
+    where: { tripId, role: FOLLOWER, claimedByTravelerId: null, expectedName: { equals: traveler.displayName, mode: "insensitive" } }, orderBy: { createdAt: "desc" },
+  });
   await prisma.tripInvite.create({
     data: {
       tripId, expectedName: traveler.displayName, inviteToken,
       // Already on the trip: the link simply signs them in. Not yet: opening it adds them to the trip.
       ...(member ? { claimedByTravelerId: traveler.id, claimedAt: new Date() } : {}),
+      ...(asFollower ? { role: FOLLOWER, followsTravelerId: asFollower.followsTravelerId } : {}),
     },
   });
   console.log(`[people] ${req.user?.displayName} made a new link for ${traveler.displayName}`);
@@ -130,6 +150,13 @@ router.post("/:tripId/add", async (req: AuthRequest, res) => {
     });
     return;
   }
+  // { following: true }: they follow the trip from home, as the planner adding them sees it (services/follower.ts).
+  // Someone already on the trip stays what they are.
+  const following = req.body?.following === true;
+  if (following && member) {
+    res.status(409).json({ error: `${displayName} is already on ${trip.name}.`, onTrip: true, name: displayName, tripName: trip.name });
+    return;
+  }
   const inviteToken = crypto.randomBytes(18).toString("base64url");
   await prisma.tripInvite.create({
     data: {
@@ -137,13 +164,16 @@ router.post("/:tripId/add", async (req: AuthRequest, res) => {
       // Already on this trip: the link simply signs them in. Otherwise opening it adds them (and,
       // if they're new to Wander, creates them) — see POST /api/auth/join.
       ...(member && existing ? { claimedByTravelerId: existing.id, claimedAt: new Date() } : {}),
+      ...(following ? { role: FOLLOWER, followsTravelerId: req.user!.travelerId } : {}),
     },
   });
   console.log(`[people] ${req.user?.displayName} added ${displayName} to ${trip.name} (${existing ? member ? "already on it" : "already in Wander" : "new to Wander"})`);
   res.status(201).json({
     token: inviteToken, name: displayName, tripName: trip.name,
     alreadyInWander: !!existing, alreadyOnTrip: !!member,
-    countries: await countriesFor(tripId, displayName),
+    // (an invitation names only the countries its person visits; a follower's names the followed person's)
+    countries: await countriesFor(tripId, following ? req.user!.displayName : displayName),
+    ...(following ? { following: true } : {}),
   });
 });
 

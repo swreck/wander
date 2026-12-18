@@ -56,7 +56,7 @@ export async function remindNow(at = new Date(), onlyTrip?: string): Promise<{ t
       continue;
     }
     const names = reminderNames(t.owner, !!t.sheetRowRef);
-    const members = await prisma.tripMember.findMany({ where: { tripId: t.tripId, role: { not: "reviewer" } }, select: { traveler: { select: { id: true, displayName: true } } } });
+    const members = await prisma.tripMember.findMany({ where: { tripId: t.tripId, role: { notIn: ["reviewer", "follower"] } }, select: { traveler: { select: { id: true, displayName: true } } } });
     const firstName = (n: string) => n.trim().split(/\s+/)[0].toLowerCase();
     const who = members.map((m) => m.traveler).filter((p) => !names || names.some((n) => firstName(n) === firstName(p.displayName)));
     const to: string[] = [];
@@ -81,7 +81,7 @@ export async function remindNow(at = new Date(), onlyTrip?: string): Promise<{ t
 /** Which of the people a to-do is for have a phone that takes Wander's notices (each: first name, yes or no) */
 export async function phonesFor(tripId: string, owner: string, fromHerSheet: boolean): Promise<{ name: string; phone: boolean }[]> {
   const names = reminderNames(owner, fromHerSheet);
-  const members = await prisma.tripMember.findMany({ where: { tripId, role: { not: "reviewer" } }, select: { traveler: { select: { id: true, displayName: true } } } });
+  const members = await prisma.tripMember.findMany({ where: { tripId, role: { notIn: ["reviewer", "follower"] } }, select: { traveler: { select: { id: true, displayName: true } } } });
   const firstName = (n: string) => n.trim().split(/\s+/)[0].toLowerCase();
   const who = members.map((m) => m.traveler).filter((p) => !names || names.some((n) => firstName(n) === firstName(p.displayName)));
   return Promise.all(who.map(async (p) => ({ name: p.displayName.trim().split(/\s+/)[0], phone: (await prisma.pushSubscription.count({ where: { travelerId: p.id } })) > 0 })));

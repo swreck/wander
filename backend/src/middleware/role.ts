@@ -1,6 +1,7 @@
 import { Response, NextFunction } from "express";
 import prisma from "../services/db.js";
 import { type AuthRequest } from "./auth.js";
+import { FOLLOWER, followerRefuses, followerRequest } from "../services/follower.js";
 
 /**
  * Get a traveler's role on a specific trip.
@@ -14,6 +15,12 @@ export async function getUserRole(
     where: { tripId_travelerId: { tripId, travelerId } },
   });
   if (!member) return null;
+  // Someone following from home (services/follower.ts) reads what a traveler reads, less what is kept from them, and
+  // changes nothing: on a request they may not make they are not on the trip. Outside a request: a traveler.
+  if (member.role === FOLLOWER) {
+    const now = followerRequest();
+    if (now && followerRefuses(now.method, now.path)) return null;
+  }
   // Map legacy "owner" → "planner", "member" → "traveler"
   if (member.role === "owner" || member.role === "planner") return "planner";
   return "traveler";

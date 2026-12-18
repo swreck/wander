@@ -17,8 +17,9 @@ import { api } from "../lib/api";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
 import { livedDay, zoneWords } from "../lib/dayZone";
 import useBackToClose from "../hooks/useBackToClose";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { isFor } from "../lib/guideDisplay";
+import { followingNow } from "../lib/following";
 import type { TripNote } from "../lib/tripNotes";
 import { fold, words, findAt, scoreOf, searchTrip, around, clock, dayWords, longDayWords, asksForPapers, type Hit } from "../lib/tripSearch";
 
@@ -51,7 +52,7 @@ export function Marked({ text, q }: { text: string; q: string }) {
 
 export default function TripSearch({ tripId, onClose, onTodos }: { tripId: string; onClose: () => void; onTodos: () => void }) {
   const navigate = useNavigate();
-  const me = useAuth().user?.displayName || null;
+  const me = viewerOf(useAuth().user) || null;
   const input = useRef<HTMLInputElement>(null);
   // (the last words searched, kept for this visit: back from the day it opened, the glass shows them again, chosen, so
   // typing replaces them)
@@ -104,7 +105,7 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
   const papers = typed && asksForPapers(q);
 
   // (in the day screen's own words: "Yours · Ken & Larisa" to Larisa, "For Ken & Larisa" to another family)
-  const whoWords = (i: GuideItem) => (everyone(i.forWhom) ? null : isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`);
+  const whoWords = (i: GuideItem) => (everyone(i.forWhom) ? null : isFor(i, me) ? (followingNow() ? i.forWhom : `Yours · ${i.forWhom}`) : `For ${i.forWhom}`);
   // (found only in the notes under a line: that stretch is shown, so it's clear why — the walk's "passport")
   const byDetail = (i: GuideItem) => !!i.detail && isFor(i, me) && !scoreOf(q, [{ text: `${i.title} ${i.place || ""} ${i.forWhom || ""}`, weight: 1 }]) && !!scoreOf(q, [{ text: i.detail, weight: 1 }]);
   const cityOfDay = (date: string) => { const d = guide?.days.find((x) => String(x.date).slice(0, 10) === date) as any; return d?.city?.name || null; };

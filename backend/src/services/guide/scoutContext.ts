@@ -58,6 +58,7 @@ import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zo
 import { isPlanKind, planExtrasOf, planOpenNightsOf } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
+import { FOLLOWER, notOfTheTrip } from "../follower.js";
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 /** "Tue, Oct 13, 12:00 PM California time" */
 function momentWords(at: Date, zone: string) {
@@ -158,14 +159,15 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   // Who is on this trip in Wander (People shows the same list) — the Guide's travelers, plus anyone let in
   const [members, pending] = await Promise.all([
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { displayName: true } } }, orderBy: [{ joinedAt: "asc" }, { id: "asc" }] }),
-    prisma.tripInvite.findMany({ where: { tripId, claimedAt: null }, select: { expectedName: true }, orderBy: { id: "asc" } }),
+    // (a link for someone following from home is not a person still to join the trip: services/follower.ts)
+    prisma.tripInvite.findMany({ where: { tripId, claimedAt: null, NOT: { role: FOLLOWER } }, select: { expectedName: true }, orderBy: { id: "asc" } }),
   ]);
   // (a reviewer account is not in the list of people. Batch 162, Dec 9 2026: People shows it to whoever plans the trip
   // and to no one else, so Scout is told what it is only when the asker plans the trip, in the part written for the
   // asker; the part kept for everyone never names it)
-  const memberNames = members.filter((m) => !isReviewer(m)).map((m) => m.traveler.displayName);
+  const memberNames = members.filter((m) => !notOfTheTrip(m)).map((m) => m.traveler.displayName);
   const reviewerNames = members.filter(isReviewer).map((m) => m.traveler.displayName);
-  const joinedNames = members.map((m) => m.traveler.displayName);
+  const joinedNames = members.filter((m) => m.role !== FOLLOWER).map((m) => m.traveler.displayName);
   const waiting = Array.from(new Set(pending.map((p) => p.expectedName).filter((n): n is string => !!n && !joinedNames.includes(n))));
   // (a plan trip only: is the plan's own list of people, by family, in Wander? Dec 2 2026: with the list in Wander and
   // the families' prompt sending Scout to money_so_far for it, this text still said Wander did not hold it. A failed

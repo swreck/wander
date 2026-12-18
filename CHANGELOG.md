@@ -2,6 +2,35 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 220: following a trip from home
+
+- Ken (Dec 18): friends at home asked to follow the December trip; "they should see Larisa and my trip". Bookings,
+  papers and Budget for them: "No." Scout: "Yes, but only about travel itinerary logistics for Larisa and Ken." Shown
+  to the others: "No because they're only following [Larisa and] me, not the others."
+- People → Add someone has a second choice, "Following from home". The sheet that follows has one button, "Send
+  {name} the message". Their link reads "Follow along from home". Someone already in Wander keeps their own trips and
+  the chooser offers each.
+- Someone following sees Home and every day as the sender sees them, worded about the travelers by name ("Ken &
+  Larisa land at…", "where they sleep"). Home says "You're following {names} from home." The bar holds Home and Today.
+- A link for someone who already uses Wander stays good until it has put them on its trip (it used to retire when
+  they next used Face ID, with the trip never opened).
+- They never get a booking code, a price, a cancel-by date, a paper, Budget, notes, to-dos, the phrase card, Convert, packing,
+  WanderMints, the travelers' photos, History or People, nor a button that changes, sends or calls anything. The
+  server refuses those to them whatever the phone asks, and drops codes and prices from every answer it gives them.
+- Only the trip's planners see them, last on People, as "Following from home". Nobody else is shown them or counts them.
+- Scout for a follower is built and off: no Scout button for them until its rule has passed a check with real
+  questions.
+- The phrase card: an allergy card in Vietnamese or Khmer no longer shows ready-made questions under "Ask them a
+  question", and Scout is no longer given them. Ken: "I haven't even looked at the four questions. Do not include
+  them." The words stay stored. "Ask them a question ›" there opens the box for the person's own question.
+- Chat parity: nothing a follower can do in the screens changes Wander's data, so Scout has no new tool; for them
+  every tool that changes, keeps or sends is refused.
+- SPEC: new §27 "Following a Trip from Home"; §10 (the card's questions). Schema: trip_members and trip_invites gain
+  role "follower" and follows_traveler_id (both additive).
+- Checked: the backend suite, 3027 passed and 12 skipped; a browser walk on a copy as Andy and Julie at 393, 402 and
+  440 wide, 172 checks passed (the link, Home, all 26 days, a flight day at three clock times, the server asked
+  directly for what is kept back). Scout for a follower is not checked: it is off.
+
 ## 2026-12-18 — Batch 218b: Scout's camera button
 
 - Ken (Dec 18): "Add a photo button to scout. Right now I have to take a picture with the camera app, then copy the

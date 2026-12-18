@@ -201,6 +201,10 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
   type Large = { title: string; english: string; script: string; followUps?: FollowUp[] | null; headline?: string | null; country?: string };
   const [shownLarge, setShownLarge] = useState<Large | null>(null);
   useBackToClose(!!shownLarge, () => showLarge(null));
+  // The ready-made questions under a card. On an allergy card in Vietnamese or Khmer they are not shown (Ken, Dec 18
+  // 2026: "I haven't even looked at the four questions. Do not include them."; nobody local has read mine). The words
+  // stay stored. Japan's are his own ask (Oct 14) and stay.
+  const readyAsks: FollowUp[] = shownLarge && !(shownLarge.headline && (shownLarge.country || "japan") !== "japan") ? shownLarge.followUps || [] : [];
   // …and the next question, shown large in its place (Ken, Oct 14, after a ramen menu where every main had garlic: "make
   // it a smart option for the user to ask what they want"): one of the line's own follow-ups, or their own, said or typed
   const [largeNow, setLargeNow] = useState<FollowUp | null>(null);
@@ -1007,20 +1011,21 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
           </div>
           {/* Ask them: the line's own next questions, and their own (Ken, Oct 14: "make it a smart option for the user to
               ask what they want" — every main had garlic; the useful question is what CAN be made) */}
-          {!askOwn && ((shownLarge.followUps || []).length > 0 || !!ADD_LANGUAGE[shownLarge.country || "japan"]) && (
+          {!askOwn && (readyAsks.length > 0 || !!ADD_LANGUAGE[shownLarge.country || "japan"]) && (
             <div className="px-5 pt-2 pb-3 border-t border-[#e5ddd0]">
               <div className="flex flex-wrap items-center gap-x-4">
                 {largeNow && (
                   <button onClick={() => { setLargeNow(null); setAsksOpen(false); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">‹ Back to the card</button>
                 )}
-                <button onClick={() => setAsksOpen((o) => !o)} aria-expanded={asksOpen}
+                {/* (with no ready-made questions the button opens the box for their own, one tap instead of two) */}
+                <button onClick={() => (readyAsks.length ? setAsksOpen((o) => !o) : setAskOwn(true))} aria-expanded={readyAsks.length ? asksOpen : undefined}
                   className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   {asksOpen ? "Hide the questions" : largeNow ? "Ask another ›" : "Ask them a question ›"}
                 </button>
               </div>
               {asksOpen && (
                 <div className="flex flex-wrap gap-2 mt-1">
-                  {(shownLarge.followUps || []).map((f) => (
+                  {readyAsks.map((f) => (
                     <button key={f.english} onClick={() => { setLargeNow(f); setAsksOpen(false); }}
                       className={`min-h-[44px] px-3 py-1.5 rounded-xl text-sm text-left ${largeNow?.english === f.english ? "bg-[#514636] text-white" : "bg-[#f0ebe3] text-[#3a3128]"}`}>
                       {f.english}

@@ -25,7 +25,7 @@ import { tripToday } from "../lib/tripNotes";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay } from "../lib/dayZone";
 import { homeOnJapanDate, notLandedYet } from "../lib/guideDisplay";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { myDays } from "../lib/planScreens";
@@ -151,7 +151,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // Still at home on this Japan date (Andy and Julie before their flight): no city is "today's stop" for you — the dark
   // chip on the others' city read as where you are (Sweep A, Oct 10: Nagoya, then Tokyo, while Julie was in California).
   // From this phone's copy of the trip, so it's right in the map's first drawing.
-  const me = useAuth().user?.displayName ?? null;
+  const me = viewerOf(useAuth().user) ?? null;
   const noHere = useMemo(() => {
     const g = savedGuideData(tripId);
     return !!g && (!!homeOnJapanDate(g.items || [], me, today, g.trip.timeZone || zone) || notLandedYet(g.items || [], me, g.trip.timeZone || zone));

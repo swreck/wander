@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { loadMarks, savedMarks } from "../lib/actionMarks";
 import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary";
@@ -15,7 +15,7 @@ import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary"
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
   const { user } = useAuth();
-  const me = user?.displayName || null;
+  const me = viewerOf(user) || null;
   const work = (rows: TodoRow[] | null, marks = savedMarks(tripId)) => {
     const g = savedGuideData(tripId);
     if (!rows) return null;
@@ -85,15 +85,17 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
   const navigate = useNavigate();
   const { user } = useAuth();
   const isPlanner = user?.role === "planner";
+  // (someone following from home: the weather and the whole trip; to-dos, the story, People and WanderMints are the travelers')
+  const fromHome = !!user?.follows;
   const todos = useTodoSummary(tripId);
   const mints = useMintsShown(tripId);
   const links: HomeLink[] = [
-    { key: "todos", title: "To-dos and deadlines", sub: todoWords(todos), onOpen: onTodos, strong: !!todos?.count, quiet: todos?.count === 0 },
-    ...(showWeather ? [{ key: "weather" as const, title: "Weather, day by day", sub: "Highs, lows and rain where you sleep each night", onOpen: () => navigate("/weather") }] : []),
+    ...(fromHome ? [] : [{ key: "todos" as const, title: "To-dos and deadlines", sub: todoWords(todos), onOpen: onTodos, strong: !!todos?.count, quiet: todos?.count === 0 }]),
+    ...(showWeather ? [{ key: "weather" as const, title: "Weather, day by day", sub: `Highs, lows and rain where ${fromHome ? "they" : "you"} sleep each night`, onOpen: () => navigate("/weather") }] : []),
     ...(showWholeTrip ? [{ key: "whole" as const, title: "The whole trip on one page", sub: "Every day: beds, booked meals, flights and trains", onOpen: () => navigate("/whole-trip") }] : []),
-    ...(showStory ? [{ key: "story" as const, title: "The story so far", sub: "Each day so far, with its photos and the notes people shared", onOpen: () => navigate("/story") }] : []),
-    { key: "people", title: "People on this trip", sub: isPlanner ? "Who's in, and letting someone in" : "Who's using Wander on this trip", onOpen: () => navigate("/people") },
-    ...(mints ? [{ key: "mints" as const, title: "Everyone's WanderMints today", sub: "Each person's short story, and whether they saw it", onOpen: () => navigate("/stories") }] : []),
+    ...(showStory && !fromHome ? [{ key: "story" as const, title: "The story so far", sub: "Each day so far, with its photos and the notes people shared", onOpen: () => navigate("/story") }] : []),
+    ...(fromHome ? [] : [{ key: "people" as const, title: "People on this trip", sub: isPlanner ? "Who's in, and letting someone in" : "Who's using Wander on this trip", onOpen: () => navigate("/people") }]),
+    ...(mints && !fromHome ? [{ key: "mints" as const, title: "Everyone's WanderMints today", sub: "Each person's short story, and whether they saw it", onOpen: () => navigate("/stories") }] : []),
   ];
   return { links, todos };
 }

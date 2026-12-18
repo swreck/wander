@@ -71,6 +71,8 @@ async function main() {
     check("The app holds the weather page, the whole trip on one scale", app.text.includes("Weather, day by day") && app.text.includes("all on one scale") && app.text.includes("no forecast reaches those days yet"));
     // (Batch 185, Dec 12 2026: the to-do form's reminder)
     check("The to-do form offers a reminder on their phone", app.text.includes("Remind on their phone (optional)"));
+    // (Batch 220, Dec 18 2026: following a trip from home)
+    check("The app holds following from home: the choice on People and Home's line", app.text.includes("Following from home") && app.text.includes("You're following "));
   }
   const weatherPage = await get("/weather");
   check("The weather page's address loads the app", weatherPage.status === 200 && !!bundle && weatherPage.text.includes(bundle), `status ${weatherPage.status}`);
@@ -100,6 +102,8 @@ async function main() {
     if (token) {
       const me = await get("/api/auth/me", token);
       check("Signed in as a real traveler", me.status === 200 && !!me.json?.displayName, me.json?.displayName);
+      // (Batch 220: only someone following from home is given whose trip they follow; everyone else's Wander is whole)
+      check("Someone on the trip is not treated as following from home", me.status === 200 && me.json?.follows === undefined, String(me.json?.follows));
 
       const active = await get("/api/trips/active", token);
       const trip = active.json;
@@ -109,6 +113,9 @@ async function main() {
       const guideTrip = /^From Larisa's Guide/.test(trip?.tagline || "");
       check("The open trip is Larisa's Guide or the plan", active.status === 200 && (guideTrip || /^The plan /.test(trip?.tagline || "")), trip?.tagline);
       check("The trip keeps its time zone", !!trip?.timeZone, trip?.timeZone);
+      // (Batch 220: the gate that keeps papers from someone following from home lets the people on the trip through)
+      const papersNow = await get(`/api/papers/trip/${trip?.id}`, token);
+      check("Papers still answer for someone on the trip", papersNow.status === 200, `status ${papersNow.status}`);
       // Each person's own current trip (Nov 16 2026): the list carries when this person chose each trip
       const mine = await get("/api/trips", token);
       check("My trips list says when I chose each one", mine.status === 200 && Array.isArray(mine.json) && mine.json.every((t: any) => "myOpenedAt" in t), `status ${mine.status}`);

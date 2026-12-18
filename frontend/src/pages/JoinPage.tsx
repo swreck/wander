@@ -1,6 +1,6 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, namesAnd } from "../contexts/AuthContext";
 import { isIPhoneSafari, isHomeScreenApp } from "../components/AddToHomeScreen";
 import { namesInWords } from "../lib/papers";
 import { guideData } from "../lib/guideData";
@@ -23,6 +23,10 @@ interface TripInfo {
   firstCityName?: string;
   /** Built from a plan, not a sheet (S2d) */
   plan?: boolean;
+  /** a link to follow the trip from home: the people followed, the one who sent it first (Batch 220) */
+  following?: string[];
+  /** the link's person already uses Face ID for Wander */
+  usesFaceId?: boolean;
 }
 
 export default function JoinPage() {
@@ -42,7 +46,7 @@ export default function JoinPage() {
   // which Face ID signs in (Oct 2: putting the icon on the Home Screen first opened it signed out, with no Face ID
   // yet — Larisa's dead end). The line under the button says what comes next.
   const settingUpHere = isIPhoneSafari() && !isHomeScreenApp();
-  const whatsNext = settingUpHere && (
+  const whatsNext = settingUpHere && !tripInfo?.usesFaceId && (
     <p className="text-sm text-[#6b5d4a] mt-3">Next, you'll set up Face ID, then put Wander on your Home Screen.</p>
   );
   const [signingIn, setSigningIn] = useState(false);
@@ -87,7 +91,9 @@ export default function JoinPage() {
   // Once this phone is signed in as the link's person, opening the link again (from a message, or the camera)
   // goes straight to the trip — nothing to read or tap.
   const linkOwner = retiredFor || tripInfo?.expectedName || null;
-  const ownLinkHere = !!(user && linkOwner && user.displayName.toLowerCase() === linkOwner.toLowerCase());
+  // (a link not used yet is an invitation to a trip this person isn't on: it is shown, and "Let's go" puts them on it.
+  // Someone who already uses Wander was sent straight to their old trip, the new one never opened: Batch 220)
+  const ownLinkHere = !!(user && linkOwner && user.displayName.toLowerCase() === linkOwner.toLowerCase()) && (!tripInfo || !!tripInfo.alreadyClaimed);
   // (never while "Let's go" is at work: it ends in a full page load of its own, and now waits a moment for the trip's
   // copy first; Batch 162. Without this, Home would draw and then load again.)
   useEffect(() => {
@@ -225,6 +231,8 @@ export default function JoinPage() {
     // (under their own countries the dates are their own days: the whole trip's "December 14 – January 8" under "Vietnam and
     //  Cambodia" took in the days in Japan. With the trip's name as the title, both lines stay as they were.)
     const ownDates = ownCountries && tripInfo.myDateRange ? tripInfo.myDateRange : null;
+    // (a link to follow from home: the page is about the people followed. "Ken and Larisa's trip")
+    const theirs = tripInfo.following?.length ? `${namesAnd(tripInfo.following)}'s trip` : "";
     if (tripInfo.alreadyClaimed) {
       return (
         <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-[#faf8f5] p-6">
@@ -233,7 +241,7 @@ export default function JoinPage() {
               Hi, {tripInfo.expectedName}
             </h1>
             <p className="text-sm text-[#6b5d4a] mb-6">
-              This opens <span data-invite-title>{ownTrip}</span>{ownDates || tripInfo.dateRange ? ` (${ownDates || tripInfo.dateRange})` : ""} on this phone.
+              This opens <span data-invite-title>{theirs || ownTrip}</span>{ownDates || tripInfo.dateRange ? ` (${ownDates || tripInfo.dateRange})` : ""} on this phone.
             </p>
             <button
               onClick={() => handleJoin()}
@@ -258,9 +266,9 @@ export default function JoinPage() {
             </div>
           )}
 
-          <p className="text-sm text-[#6b5d4a] mb-2">You're invited to</p>
+          <p className="text-sm text-[#6b5d4a] mb-2">{theirs ? "Follow along from home" : "You're invited to"}</p>
           <h1 className="text-2xl font-light text-[#3a3128] mb-1" data-invite-title>
-            {ownTrip}
+            {theirs || ownTrip}
           </h1>
           <p className="text-lg text-[#514636] mb-4">
             Welcome, {tripInfo.expectedName}!
@@ -269,10 +277,11 @@ export default function JoinPage() {
           {/* Trip snapshot */}
           {(tripInfo.cityCount || tripInfo.experienceCount || tripInfo.dateRange) && (
             <div className="mb-6 px-4 py-3 bg-white rounded-lg border border-[#f0ece5] text-sm text-[#6b5d4a]">
+              {theirs && ownCountries && <p data-invite-countries>{ownCountries}</p>}
               {ownDates ? <p data-invite-dates>{ownDates}</p> : (
                 <>
                   {tripInfo.dateRange && <p data-invite-dates>{tripInfo.dateRange}</p>}
-                  {tripInfo.myDateRange && <p>Your days: {tripInfo.myDateRange}</p>}
+                  {tripInfo.myDateRange && !theirs && <p>Your days: {tripInfo.myDateRange}</p>}
                 </>
               )}
               {/* (the title above names this person's own countries, so the count of every city is not shown: "7 cities ·
@@ -288,7 +297,7 @@ export default function JoinPage() {
             </div>
           )}
 
-          {tripInfo.currentMembers.length > 0 && (
+          {!theirs && tripInfo.currentMembers.length > 0 && (
             <p className="text-xs text-[#6b5d4a] mb-6">
               {tripInfo.currentMembers.join(", ")} {tripInfo.currentMembers.length === 1 ? "is" : "are"} already here
             </p>
@@ -299,12 +308,14 @@ export default function JoinPage() {
             disabled={joining}
             className="px-6 py-3.5 rounded-xl bg-[#514636] text-white text-base font-medium w-full disabled:opacity-60 active:scale-95 transition-transform"
           >
-            {joining ? "Joining..." : "Let's go"}
+            {joining ? (theirs ? "Opening..." : "Joining...") : "Let's go"}
           </button>
           {whatsNext}
 
-          <p className="text-xs text-[#6b5d4a] mt-4">
-            {tripInfo.plan ? "The plan" : "Larisa's Guide"} on your phone: every day of the trip, where you sleep, and Scout for questions
+          <p className="text-xs text-[#6b5d4a] mt-4" data-invite-what>
+            {theirs
+              ? "Where they are each day, their flights and hotels, and the weather there. Nothing you do in Wander changes their plan."
+              : `${tripInfo.plan ? "The plan" : "Larisa's Guide"} on your phone: every day of the trip, where you sleep, and Scout for questions`}
           </p>
 
           {error && <p className="text-sm text-red-500 mt-4">{error}</p>}

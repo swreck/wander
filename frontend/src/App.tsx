@@ -121,10 +121,13 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   }
 }
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+/** `travelers`: a screen for the people on the trip (notes, Budget, to-dos' lists, history). Someone following from
+ *  home is sent Home instead (Batch 220; the server refuses what those screens ask for too). */
+function ProtectedRoute({ children, travelers }: { children: React.ReactNode; travelers?: boolean }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a]">Finding your trip...</div>;
   if (!user) return <Navigate to="/login" replace />;
+  if (travelers && user.follows) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -168,7 +171,8 @@ function ChatOverlay() {
     window.dispatchEvent(new CustomEvent("wander:data-changed"));
   }, []);
 
-  if (!user || location.pathname === "/login") return null;
+  // (someone following from home has no Scout until it answers them: Batch 220)
+  if (!user || location.pathname === "/login" || (user.follows && !user.scout)) return null;
 
   const pageName = {
     "/": "Trip Overview",
@@ -347,22 +351,22 @@ function AppRoutes() {
       <Route path="/now" element={<ProtectedRoute><Navigate to={`${todayPath()}#now`} replace /></ProtectedRoute>} />
       <Route path="/day/:date" element={<ProtectedRoute><DayPage /></ProtectedRoute>} />
       <Route path="/people" element={<ProtectedRoute><PeoplePage /></ProtectedRoute>} />
-      <Route path="/notes" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
+      <Route path="/notes" element={<ProtectedRoute travelers><NotesPage /></ProtectedRoute>} />
       <Route path="/whole-trip" element={<ProtectedRoute><WholeTripPage /></ProtectedRoute>} />
       <Route path="/weather" element={<ProtectedRoute><WeatherDaysPage /></ProtectedRoute>} />
-      <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
+      <Route path="/history" element={<ProtectedRoute travelers><HistoryPage /></ProtectedRoute>} />
       {/* A step-by-step checklist from another source (the Shin-Osaka ticket pickup, Ken's rail sheet) */}
-      <Route path="/checklist/:sourceId/:tab" element={<ProtectedRoute><ChecklistPage /></ProtectedRoute>} />
-      <Route path="/capture-share" element={<ProtectedRoute><CaptureSharePage /></ProtectedRoute>} />
+      <Route path="/checklist/:sourceId/:tab" element={<ProtectedRoute travelers><ChecklistPage /></ProtectedRoute>} />
+      <Route path="/capture-share" element={<ProtectedRoute travelers><CaptureSharePage /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
-      <Route path="/stories" element={<ProtectedRoute><EggsOthersPage /></ProtectedRoute>} />
-      <Route path="/mints" element={<ProtectedRoute><MyMintsPage /></ProtectedRoute>} />
-      <Route path="/ideas-for-wander" element={<ProtectedRoute><IdeasForWanderPage /></ProtectedRoute>} />
-      <Route path="/money" element={<ProtectedRoute><MoneyPage /></ProtectedRoute>} />
-      <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-      <Route path="/city/:cityId" element={<ProtectedRoute><CityBoard /></ProtectedRoute>} />
-      <Route path="/story" element={<ProtectedRoute><TripStoryPage /></ProtectedRoute>} />
-      <Route path="/guide" element={<ProtectedRoute><GuidePage /></ProtectedRoute>} />
+      <Route path="/stories" element={<ProtectedRoute travelers><EggsOthersPage /></ProtectedRoute>} />
+      <Route path="/mints" element={<ProtectedRoute travelers><MyMintsPage /></ProtectedRoute>} />
+      <Route path="/ideas-for-wander" element={<ProtectedRoute travelers><IdeasForWanderPage /></ProtectedRoute>} />
+      <Route path="/money" element={<ProtectedRoute travelers><MoneyPage /></ProtectedRoute>} />
+      <Route path="/profile" element={<ProtectedRoute travelers><ProfilePage /></ProtectedRoute>} />
+      <Route path="/city/:cityId" element={<ProtectedRoute travelers><CityBoard /></ProtectedRoute>} />
+      <Route path="/story" element={<ProtectedRoute travelers><TripStoryPage /></ProtectedRoute>} />
+      <Route path="/guide" element={<ProtectedRoute travelers><GuidePage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

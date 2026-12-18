@@ -54,7 +54,7 @@ export async function partiesOf(tripId: string): Promise<string[]> {
 }
 
 async function couplesInGuide(tripId: string): Promise<string[]> {
-  const members = await prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
+  const members = await prisma.tripMember.findMany({ where: { tripId, role: { not: "follower" } }, include: { traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
   const names = new Set(members.map((m) => first(m.traveler.displayName)));
   // (in a fixed order, so the same Guide always gives the same spelling)
   const rows = await prisma.guideItem.findMany({ where: { tripId, forWhom: { contains: "&" } }, select: { forWhom: true }, orderBy: [{ date: "asc" }, { id: "asc" }] });

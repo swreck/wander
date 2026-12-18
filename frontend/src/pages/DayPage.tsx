@@ -18,7 +18,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { queuedBodies, dropQueued } from "../lib/offlineStore";
 import type { Trip } from "../lib/types";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, useFollowing, viewerOf, whoseWords } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
@@ -537,6 +537,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
   const v = voiceFor(me, tellName);
   // Her Itinerary line(s) for the day, for a Maps search's town (areaOf)
   const dayWords = overview.map((o) => o.title).join(" ");
+  const fromHome = !!useFollowing();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // (lines with a piece of their own — no Google place: Wednesday's studios — get "About this place" too)
   const [aboutKeys, setAboutKeys] = useState<Set<string>>(() => new Set());
@@ -698,7 +699,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
     // (on board, the train's booked times lead and hers follow, said as hers — tourist67: "~12:30–1:00" under Now at 1:45)
     const hers = planTime(b) || null;
     return { id: b.id, time: onBoard ? ride![0].replace(/\s*→\s*/, " → ") : hers, title: b.title.replace(/^./, (c) => c.toUpperCase()), note, map: mapOf[b.id] ?? null,
-      hit: hitOf(b), trains, forWhom: b.forWhom ? (isFor(b, me) ? `Yours · ${b.forWhom}` : `For ${b.forWhom}`) : null, isNow: current?.id === b.id || onBoard,
+      hit: hitOf(b), trains, forWhom: b.forWhom ? whoseWords(isFor(b, me), b.forWhom, fromHome) : null, isNow: current?.id === b.id || onBoard,
       full: words && flat(words) !== flat(note || "") ? words : null, cautions, info: onBoard && hers ? [`${v.OwnersPlan}: ${hers}`, ...info] : info,
       // (what the Next button says for it: the booked time when hers is for another train — "2:50 PM", not "~2:00")
       at: rideStart !== null ? ride![0].split("→")[0].trim() : railArrivals?.[b.id] || null,
@@ -865,7 +866,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
                 </div>
                 {/* the place itself, under its name — the time stays on the left, the facts below (the day as moments) */}
                 {hit && (focus ? <PlacePhotos hit={hit} title={b.title} onOpen={(n) => { setGalleryAt(n); setGallery(b); }} /> : <MomentPhoto hit={hit} title={b.title} onOpen={() => { setGalleryAt(0); setGallery(b); }} />)}
-                {b.forWhom && <p className="text-sm text-[#514636] mt-0.5">{isFor(b, me) ? `Yours · ${b.forWhom}` : `For ${b.forWhom}`}</p>}
+                {b.forWhom && <p className="text-sm text-[#514636] mt-0.5">{whoseWords(isFor(b, me), b.forWhom, fromHome)}</p>}
                 {/* (round 13: a picture in her tab can name the group her table leaves out — quoted, never assigned) */}
                 {noOwner.has(b.id) && !picGroup && <p className="text-xs text-[#6b5d4a] mt-0.5">No group named here — the group is split</p>}
                 {picGroup && <p className="text-xs text-[#6b5d4a] mt-0.5">{noOwner.has(b.id) ? `${v.HerPlan} names no group here; a` : "A"} picture in {v.her} tab puts it under “{picGroup}”{pictureYou(picGroup, v, me)}</p>}
@@ -1247,7 +1248,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const me = user?.displayName || null;
+  const me = viewerOf(user) || null;   // (someone following from home reads the day of the person they follow)
+  // …and is shown nothing to add, send or mark: the day is not theirs (Batch 220)
+  const fromHome = !!user?.follows;
   const [, setTick] = useState(0);
   const [data, setData] = useState<TripGuideData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unreachable">("loading");
@@ -2141,7 +2144,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     const moments = lines.map((i): Moment => {
       const id = `line-${i.id}`;
       const detail = herDetail(i);
-      const whose = twice.has(titleOf(i)) && i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`) : null;
+      const whose = twice.has(titleOf(i)) && i.forWhom && !/^everyone$/i.test(i.forWhom) ? whoseWords(isFor(i, me), i.forWhom, fromHome) : null;
       // (a line the plan names a place for is asked by those words, the same words as its line: every row naming that place,
       // on any day, is then one kept place with one check; Dec 2 2026. A check-in or check-out row is `first`: it shows the
       // place's photo 0, other rows of the place the next ones; the flag is not sent to the server nor kept)
@@ -2363,7 +2366,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
 
   return (
     <GetThereCountry.Provider value={dayCountryName}>
-    <GetThereFar.Provider value={v.plan && !isToday}>
+    <GetThereFar.Provider value={(v.plan && !isToday) || fromHome}>
     {/* (the day's photos are asked for when Play would ask: once it's known whether the day is a Backroads day, whose
         moments are other places. A plan trip has no such day, so its rows have their photos in the first frame) */}
     <DayPlacePhotos tripId={tripId} cityId={bandCity?.id} places={docAsked || v.plan ? dayPlay.places : NO_DAY_PLACES} moments={docAsked || v.plan ? dayPlay.moments : NO_DAY_MOMENTS}>
@@ -2484,7 +2487,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     || (cityDates[0] === today && (arriveBy !== null ? tripNow < arriveBy : leaving.length > 0 && !arrivedForTonight(dayItems, me, tripNow, null))));
                   return <CityTitle cityId={cityId} cityName={cityName} title={onTheWay ? `On the way to ${cityName}` : routeInBand ? route : undefined} dateWords={longDate(date)} photo={away && !!cityId} onPhoto={!!bandPhoto} auto={away && date <= today && inCityNow && !notThereYet && !beforeMyLanding(items, me, tripZone) && !location.hash.startsWith("#item-")} />;
                 })()}
-                {(planBlocks.length > 0 || dayItems.length > 0) && (
+                {!fromHome && (planBlocks.length > 0 || dayItems.length > 0) && (
                   <div className="shrink-0 -mb-2">
                     <SendOut label="Send this day ›" title={`${longDate(date)} — ${cityName}`}
                       text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: sleepNames(night.stays), owner: owner || "Larisa", tripZone,
@@ -2509,7 +2512,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 hotel's free cancellation ended before the trip's first day; its row on the whole-trip page opened the
                 sentence above and nothing else). An opening is told on its train's day. A sheet trip's dates are as they were. */}
             {v.plan && items.filter((i) => i.kind === "deadline" && !isOpening(i) && ymd(i.date) === date).map((i) => {
-              const whose = i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`) : "";
+              const whose = i.forWhom && !/^everyone$/i.test(i.forWhom) ? (isFor(i, me) ? (fromHome ? i.forWhom : `Yours (${i.forWhom})`) : `For ${i.forWhom}`) : "";
               const said = deadlineOver(i, tripZone) ? passedWords(i, null) : isFreeCancel(i) ? FREE_CANCEL_WORDS : "";
               return (
                 <div key={i.id} id={`item-${i.id}`} className="mt-4 bg-white rounded-xl border border-[#e0d8cc] px-3 py-2.5">
@@ -2625,7 +2628,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             })()}
             {/* The day you land in another country: its papers for immigration, until three hours after the landing (Ken, Dec
                 12 2026; components/BorderPapers.tsx) */}
-            {tripId && data && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
+            {tripId && data && !fromHome && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
             {leaveLeads && leaveCard}
             {flightCard}
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's
@@ -2685,6 +2688,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 ? ` (${at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`
                 : "";
               const yours = yourTime(zonedMoment(date, toMin(land.time!), land.timeZone || tripZone), land.timeZone || tripZone);
+              // (read from home: the travelers by name, "Ken & Larisa land at…"; Batch 220)
+              const landers = !fromHome ? "You" : land.forWhom && !/^everyone$/i.test(land.forWhom) ? land.forWhom : "They";
+              const theFlight = fromHome ? "Their flight" : "Your flight";
               // The last flight's landing, on its own clock ("9:45 PM Vietnam time")
               const finMin = onward && fin!.lands ? nowMinutesOn(date, fin!.lands.zone, fin!.lands.at) : null;
               const finClock = finMin !== null && finMin >= 0 && finMin < 24 * 60 ? clock(`${String(Math.floor(finMin / 60)).padStart(2, "0")}:${String(finMin % 60).padStart(2, "0")}`) : null;
@@ -2699,13 +2705,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {onward
                     ? finClock && (Date.now() >= fin!.lands!.at.getTime()
-                      ? <>{landedFlightNumber(land, fin!.last) || "Your flight"} was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
-                      : <>You land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
+                      ? <>{landedFlightNumber(land, fin!.last) || theFlight} was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
+                      : <>{landers} land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
                     : due
                     // (the number on the baggage board, where the plan gives it: Ken, Dec 18 2026, lib/guideDisplay landedFlightNumber)
-                    ? <><span data-landed-flight>{landedFlightNumber(land) || "Your flight"}</span> was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
-                    : <>You land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
-                  {chain.length > 0 && !onward && <> Your next flight, {flightService(chain[0].title)}{/* (the number on the boards; Batch 199) */(() => { const op = operatedBy(chain[0].detail); return op?.number ? ` (${op.by} ${op.number})` : ""; })()} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
+                    ? <><span data-landed-flight>{landedFlightNumber(land) || theFlight}</span> was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
+                    : <>{landers} land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
+                  {chain.length > 0 && !onward && <> {fromHome ? "Their" : "Your"} next flight, {flightService(chain[0].title)}{/* (the number on the boards; Batch 199) */(() => { const op = operatedBy(chain[0].detail); return op?.number ? ` (${op.by} ${op.number})` : ""; })()} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
                   {(() => {
                     // Her own words about it from her other tabs, when she wrote any — quoted, with the tab; never "doesn't say"
                     // when a tab does (delight audit: her Hotel Options tab names the Limousine Bus and the Narita Express)
@@ -2771,7 +2777,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* …and photos beside it (Ken, Dec 17 2026: "Adding a picture on TODAY and add notes should be integrated"): the
                 photos' own section, four screens down, was the only way to add one. The tap opens the phone's photos; the
                 page then comes to "Notes and photos from the day", where they land. */}
-            {!now && isToday && (
+            {!now && isToday && !fromHome && (
               <div data-today-add className="-mt-2 mb-2 flex flex-wrap items-center gap-x-6">
                 <button type="button" onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }}
                   className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
@@ -3057,7 +3063,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               );
             })()}
             {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
-            {now && isToday && <EveningQuestion tripId={tripId} className="mb-3" />}
+            {now && isToday && !fromHome && <EveningQuestion tripId={tripId} className="mb-3" />}
             {/* The train, after her sooner Next */}
             {now && isToday && !trainFirst && (
               <NextTrain sources={otherSources} date={date} nowMinutes={tripNow} quiet
@@ -3433,7 +3439,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     <button onClick={() => { setAdding(false); setDraft(""); setDraftTime(""); }} className="min-h-[44px] px-4 text-sm text-[#514636]">Cancel</button>
                   </div>
                 </div>
-              ) : (
+              ) : fromHome ? null : (
                 <button onClick={() => setAdding(true)} className="mt-3 mr-6 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   + Add a plan for this day
                 </button>
@@ -3443,7 +3449,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   line: stacked, the two left a tall gap under a short day (Batch 204). On a day that has come it sits
                   with that day's notes and photos, near the foot (Dec 17 2026): here as well, Today asked for a note
                   three times */}
-              {date > today && (
+              {date > today && !fromHome && (
                 <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   + Add a note for this day
                 </button>
@@ -3587,15 +3593,15 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 </div>
               </section>
             )}
-            {!now && isToday && <EveningQuestion tripId={tripId} className="mt-6" />}
+            {!now && isToday && !fromHome && <EveningQuestion tripId={tripId} className="mt-6" />}
 
             {/* Your photos from the day, and the ones the others shared (Oct 15: "Value, delight. Not gimmicks") */}
             {/* One section for both on a day that has come (Ken, Dec 17 2026: "Adding a picture on TODAY and add notes should
                 be integrated"): the photos, the notes under them, and a way to add each (Ken, Oct 13: "there also should
                 be a button on each day page that says, add a note for this day"). A day still ahead takes no photos, so
                 its notes stand alone and its button is under the day's list. */}
-            {tripId && date && tripFirst && last && !now && date > today && <DayNotes tripId={tripId} date={date} me={me} />}
-            {tripId && date && tripFirst && last && (
+            {tripId && date && tripFirst && last && !now && date > today && !fromHome && <DayNotes tripId={tripId} date={date} me={me} />}
+            {tripId && date && tripFirst && last && !fromHome && (
               <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} heading={!now && date <= today ? "Notes and photos from the day" : undefined}>
                 {!now && date <= today && (
                   <>
@@ -3770,6 +3776,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // (marked done in Wander: said as done — "Done — Larisa, Oct 12" — calm, not amber)
   const doneWords = doneMark ? `Done — ${me && doneMark.byName.toLowerCase() === me.toLowerCase() ? "you" : doneMark.byName}, ${markDay(doneMark)} (marked in Wander)` : null;
   const tone = over || doneMark ? "bg-[#f4efe7] border-[#e0d8cc]" : deadline && !othersJob ? "bg-[#fff8ec] border-[#e8c98f]" : maybe ? "bg-white/60 border-dashed border-[#d6ccbc]" : "bg-white border-[#e0d8cc]";
+  const fromHome = !!useFollowing();
   // Her quoted policy ("Worked out from: …") is the why, not the what — one tap away, not a wall of text
   const [showWhy, setShowWhy] = useState(false);
   // Someone else's line: whose it is up top, and their long notes folded (round 11: Ken & Larisa's 12-line Mashiko
@@ -4080,7 +4087,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             ? <GuideText text={why} className="text-sm text-[#6b5d4a] mt-1" />
             : <button onClick={() => setShowWhy(true)} className="min-h-[44px] text-sm text-[#514636]">Why this date? ›</button>)}
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs">
-            {i.forWhom && !theirs && <span className="text-[#514636]">{/^everyone$/i.test(i.forWhom) ? "Everyone" : isFor(i, me) ? `Yours · ${i.forWhom}` : `For ${i.forWhom}`}</span>}
+            {i.forWhom && !theirs && <span className="text-[#514636]">{/^everyone$/i.test(i.forWhom) ? "Everyone" : whoseWords(isFor(i, me), i.forWhom, fromHome)}</span>}
             {i.confirmation && !split && <span className="text-[#514636] [overflow-wrap:anywhere]">Confirmation {confirmationWords(i.confirmation)}</span>}
           </div>
           {/* Side by side with room between them (delight audit: "Find in Maps ↗Michelin page ↗" ran together, 0 px apart) */}
@@ -4107,7 +4114,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 <a key={u} href={u} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">{linkLabel(u)} ↗</a>
               ))}
               {/* a booking, to a concierge or a friend: what, when, where, its confirmation (round 16) */}
-              {["meal", "checkin", "tour", "reservation"].includes(i.kind) && <SendOut label="Share ›" title={i.title} text={() => bookingText(i, date)} />}
+              {!fromHome && ["meal", "checkin", "tour", "reservation"].includes(i.kind) && <SendOut label="Share ›" title={i.title} text={() => bookingText(i, date)} />}
             </div>
           )}
           {/* (its source line opens that spot in her sheet; where her tabs disagree, each tab's spot — round 16) */}

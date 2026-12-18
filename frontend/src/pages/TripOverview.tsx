@@ -6,7 +6,7 @@ import { squareNumber, usualWords, type SquareNumber } from "../lib/usualHighs";
 import type { DayForecast } from "../lib/forecast";
 import SkyIcon from "../components/SkyIcon";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf, namesAnd } from "../contexts/AuthContext";
 import { api } from "../lib/api";
 import CreateTrip from "../components/CreateTrip";
 import { useToast } from "../contexts/ToastContext";
@@ -128,6 +128,9 @@ export default function TripOverview() {
   const [openDecisions, setOpenDecisions] = useState<Decision[]>([]);
 
   const isPlanner = user?.role === "planner";
+  // Following from home (Batch 220): Home is the followed person's, less what belongs to the people on the trip
+  const fromHome = !!user?.follows;
+  const followed = namesAnd(user?.followsNames?.length ? user.followsNames : user?.follows ? [user.follows] : []);
 
   useKeyboardShortcuts();
 
@@ -493,7 +496,7 @@ export default function TripOverview() {
   // home before Japan reads "Vietnam and Cambodia" over their own days. Ken and Larisa, and everyone on her Guide's trip,
   // read the trip's name and dates. The trip menu's row says the same (the walk of Batch 162: under a Home that read
   // "Vietnam and Cambodia", joining in 16 days, the menu read "Vietnam, Cambodia and Japan · Showing · starts in 5 days").
-  const ownHeading = trip ? ownTrip(savedGuideData(trip.id), user?.displayName) : null;
+  const ownHeading = trip ? ownTrip(savedGuideData(trip.id), viewerOf(user)) : null;
   const tripTitle = ownHeading?.countries ? namesInWords(ownHeading.countries) : trip?.name;
 
   return (
@@ -603,6 +606,7 @@ export default function TripOverview() {
           >
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           </button>
+          {!fromHome && (<>
           <button
             onClick={() => navigate("/guide")}
             className="text-sm text-[#6b5d4a] hover:text-[#3a3128] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center"
@@ -618,6 +622,7 @@ export default function TripOverview() {
           >
             History
           </button>
+          </>)}
           <button
             onClick={() => navigate("/settings")}
             className="text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center"
@@ -637,7 +642,7 @@ export default function TripOverview() {
             </button>
           )}
           
-          <button onClick={() => navigate("/profile")} className="text-sm text-[#6b5d4a] hover:text-[#514636] transition-colors underline decoration-dotted underline-offset-2 px-1 py-2.5 min-h-[44px] min-w-[44px] justify-center flex items-center">{user?.displayName}</button>
+          <button onClick={() => navigate(fromHome ? "/settings" : "/profile")} className="text-sm text-[#6b5d4a] hover:text-[#514636] transition-colors underline decoration-dotted underline-offset-2 px-1 py-2.5 min-h-[44px] min-w-[44px] justify-center flex items-center">{user?.displayName}</button>
           {/* (no ☑ here — the Actions tab below opens the same list; delight audit: an unlabelled second way in) */}
         </div>
 
@@ -730,12 +735,14 @@ export default function TripOverview() {
         {settingUpHere && <FaceIdSetup variant="card" />}
         {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
-        <EveningQuestion tripId={trip?.id} className="mb-3" />
+        {!fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
+        {/* Someone following from home: whose trip this is, said once, above their day */}
+        {fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} />
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
-        <EveningNudgeOffer className="mb-3" today={trip?.startDate && trip?.endDate ? (() => {
+        <EveningNudgeOffer className="mb-3" today={!fromHome && trip?.startDate && trip?.endDate ? (() => {
           // (the date on the trip's own clock, as the evening question reads it: on Japan's clock a "tomorrow" tapped after
           // 10 PM in Vietnam waited two days. And your own days when you're on part of the trip: the 9 PM question is sent
           // on those only, and five days before joining this asked about days that weren't yours; Nov 30 2026)
@@ -765,13 +772,13 @@ export default function TripOverview() {
               const dates = days.map((d) => d.date.slice(0, 10)).sort();
               if (!mine || !dates.length) return null;
               const own = myDays(mine, dates[0], dates[dates.length - 1]);
-              return own.first === dates[0] && own.last === dates[dates.length - 1] ? null : { first: own.first, last: own.last, cities: ownCityIds(copy, user?.displayName, days) };
+              return own.first === dates[0] && own.last === dates[dates.length - 1] ? null : { first: own.first, last: own.last, cities: ownCityIds(copy, viewerOf(user), days) };
             })()}
             cityOfDay={(() => {
               // (this person's own city on each day, lib/cityFor: Dec 19–21 read "Ho Chi Minh" for all ten, though eight
               // sleep in Hanoi; Batch 155. Japan: none, and each square keeps its day's city)
               const copy = trip ? savedGuideData(trip.id) : null;
-              return copy ? (date: string) => cityRowFor(copy, user?.displayName, date) : undefined;
+              return copy ? (date: string) => cityRowFor(copy, viewerOf(user), date) : undefined;
             })()}
             selectedPerDay={selectedPerDay}
             backroadsDays={backroadsDays}
@@ -980,7 +987,7 @@ function TripSwitcherList({
         {sorted.map((t) => {
           const isCurrent = t.id === currentTripId;
           // (this person's own countries and days, as Home's title has them; null for Ken, Larisa and her Guide's trip)
-          const own = ownTrip(savedGuideData(t.id), user?.displayName);
+          const own = ownTrip(savedGuideData(t.id), viewerOf(user));
 
           return (
             <div

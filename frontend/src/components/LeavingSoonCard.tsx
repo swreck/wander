@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { takeVisitAsk, leavingCardSettled } from "../lib/visitAsks";
 import { api } from "../lib/api";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, savedGuideData, type GuideItem } from "../lib/guideData";
 import { isPlanTrip } from "../lib/planTrip";
 import { ymd, clock, partyOf, zonedMoment, zoneWords } from "../lib/guideDisplay";
@@ -34,7 +34,7 @@ function tookOff(leg: GuideItem | null, day: string, now: Date) {
 
 export default function LeavingSoonCard({ tripId, hold = false }: { tripId: string; hold?: boolean }) {
   const { user } = useAuth();
-  const me = user?.displayName || null;
+  const me = viewerOf(user) || null;
   const travelerId = user?.travelerId || null;
   const [shown, setShown] = useState<Shown | null>(null);
   const cardRef = useRef<HTMLElement>(null);

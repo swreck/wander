@@ -11,7 +11,7 @@ import { api } from "../lib/api";
 import type { Trip } from "../lib/types";
 import { guideData, type TripGuideData, type Stay, type GuideItem } from "../lib/guideData";
 import { sourcesData, isBookedTrain, colOf, twelveHour, type OtherSource } from "../lib/sources";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import CityPhotoBand from "../components/CityPhotoBand";
 import { cityGalleryStops } from "../lib/cityGallery";
 import type { City } from "../lib/types";
@@ -19,6 +19,7 @@ import { ymd, clock, isLanding, isFor, startsSomething, voiceFor, besideHotel, t
 import { TentativeTag } from "../components/TentativeTag";
 import { openNightsOf } from "../lib/planTrip";
 import { cityRowFor } from "../lib/cityFor";
+import { followingNow } from "../lib/following";
 
 const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const shortDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -26,11 +27,11 @@ const nightsBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:
 // (your own lines said as yours, as Home and Actions say them — Oct 10 re-audit: Julie's and Andy's own flight and deadline
 // read "For Julie & Andy" here)
 const forWords = (f: string | null | undefined, me?: string | null) =>
-  (f && !/^everyone$/i.test(f) ? (me && isFor({ forWhom: f }, me) ? `Yours (${f})` : `For ${f}`) : "");
+  (f && !/^everyone$/i.test(f) ? (me && isFor({ forWhom: f }, me) ? (followingNow() ? f : `Yours (${f})`) : `For ${f}`) : "");
 
 export default function WholeTripPage() {
   const navigate = useNavigate();
-  const me = useAuth().user?.displayName || null;
+  const me = viewerOf(useAuth().user) || null;
   const v = voiceFor(me);
   const [data, setData] = useState<TripGuideData | null>(null);
   const [rail, setRail] = useState<OtherSource[]>([]);

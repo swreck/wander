@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import CopyButton from "./CopyButton";
 import { GetThereCountry } from "./GetThere";
+import { useFollowing } from "../contexts/AuthContext";
 import { copyWords } from "../lib/copyWords";
 
 /** Grab runs in Vietnam and Cambodia, and not in Japan: the button shows only on a day spent where it runs. */
@@ -49,7 +50,9 @@ function GrabButton({ address, name }: { address: string; name: string }) {
  *  been put together and had never been unified. Keep that in mind again"). Side by side at each their own width,
  *  the two stacked in the narrow column beside a time, above Walk and Taxi: three rows of buttons, none aligned. */
 export default function AddressCopy({ address, name, className = "mt-1" }: { address: string; name: string; className?: string }) {
-  const grab = grabRunsIn(useContext(GetThereCountry));
+  // (someone following from home calls no car there: the address and its copy button only)
+  const fromHome = !!useFollowing();
+  const grab = grabRunsIn(useContext(GetThereCountry)) && !fromHome;
   const words = (
     // (in a column a basis would be a height: the address's own line takes none)
     <span className={`${grab ? "block" : "flex-1 basis-[170px]"} min-w-0 text-sm text-[#514636] [overflow-wrap:anywhere]`} style={{ userSelect: "text", WebkitUserSelect: "text" }}>

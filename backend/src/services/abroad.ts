@@ -72,9 +72,11 @@ export async function ownDays(tripId: string, travelerId: string): Promise<OwnDa
   try {
     const m = await prisma.tripMember.findUnique({
       where: { tripId_travelerId: { tripId, travelerId } },
-      select: { abroadFrom: true, abroadTo: true, traveler: { select: { displayName: true } } },
+      select: { abroadFrom: true, abroadTo: true, role: true, followsTravelerId: true, traveler: { select: { displayName: true } } },
     });
     if (!m) return { from: null, to: null };
+    // (someone following from home sees the days of the person they follow: services/follower.ts)
+    if (m.role === "follower" && m.followsTravelerId && m.followsTravelerId !== travelerId) return ownDays(tripId, m.followsTravelerId);
     const roster = await prisma.tripPerson.findMany({ where: { tripId }, orderBy: { sortOrder: "asc" }, select: { name: true, abroadFrom: true, abroadTo: true } });
     return resolveDays(m, m.traveler.displayName, roster);
   } catch {
@@ -91,7 +93,7 @@ export async function pushAllowed(travelerId: string, tripId: string, at = new D
   }).catch(() => null);
   if (!m) return true;
   // (a reviewer account is sent no notice about the trip: services/reviewer.ts)
-  if (m.role === "reviewer") return false;
+  if (m.role === "reviewer" || m.role === "follower") return false;   // (…nor is someone following from home)
   const days = await ownDays(tripId, travelerId);
   return onDays(days, dayIn(m.trip.timeZone || "Asia/Tokyo", at));
 }

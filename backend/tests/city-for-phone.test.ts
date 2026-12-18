@@ -86,7 +86,7 @@ describe("the screens read it (Batch 155)", () => {
   });
   it("the calendar: each square's city and colour; Ho Chi Minh City reads HCMC there only", () => {
     const o = read("../../frontend/src/pages/TripOverview.tsx");
-    expect(o).toMatch(/cityRowFor\(copy, user\?\.displayName, date\)/);
+    expect(o).toMatch(/cityRowFor\(copy, viewerOf\(user\), date\)/);
     expect(o).toMatch(/const cityId = cityOfDay\?\.\(/);
     expect(o).toMatch(/const cityColor = plain \? PLAIN_SQUARE : getCityPastel\(cities, cityId\);/);
     expect(o).toMatch(/"ho chi minh city": \["HCMC"\]/);
@@ -111,7 +111,7 @@ describe("the screens read it (Batch 155)", () => {
   });
   it("the calendar: outside their days, a city never theirs is not named (the same set as the map's)", () => {
     const o = read("../../frontend/src/pages/TripOverview.tsx");
-    expect(o).toMatch(/cities: ownCityIds\(copy, user\?\.displayName, days\)/);
+    expect(o).toMatch(/cities: ownCityIds\(copy, viewerOf\(user\), days\)/);
     expect(o).toMatch(/const plain = outside && !!ownDays\?\.cities && !ownDays\.cities\.has\(cityId\);/);
     expect(o).toMatch(/const city = plain \? undefined : cities\.find/);
     expect(o).toMatch(/aria-label=\{plain \? dateWords :/);
@@ -214,7 +214,7 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
     });
     it("the screens read it: Home's title and dates in both layouts, People, Budget's moneys; the story keeps the trip's name", () => {
       const home = read("../../frontend/src/pages/TripOverview.tsx");
-      expect(home).toMatch(/const ownHeading = trip \? ownTrip\(savedGuideData\(trip\.id\), user\?\.displayName\) : null;/);
+      expect(home).toMatch(/const ownHeading = trip \? ownTrip\(savedGuideData\(trip\.id\), viewerOf\(user\)\) : null;/);
       expect(home).toMatch(/const tripTitle = ownHeading\?\.countries \? namesInWords\(ownHeading\.countries\) : trip\?\.name;/);
       expect(home.match(/\{tripTitle\}/g)).toHaveLength(2);
       expect(home).not.toMatch(/\{trip\.name\}/);

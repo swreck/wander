@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { savedGuideData } from "../lib/guideData";
 import { goesToJapan } from "../lib/cityFor";
 import useKeyboardShortcuts from "../hooks/useKeyboardShortcuts";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { voiceFor } from "../lib/guideDisplay";
 import { showMeAround } from "../components/ShowMeAround";
 import { sectionsFor } from "../lib/helpSections";
@@ -37,7 +37,7 @@ export default function GuidePage() {
   const scrolledRef = useRef(false);
   useKeyboardShortcuts();
   // To Larisa herself: "your Guide", "your ideas" (round 13: her own Help page said "Larisa's Guide — her trip spreadsheet")
-  const me = useAuth().user?.displayName || null;
+  const me = viewerOf(useAuth().user) || null;
   // (a trip built from a plan has its own words: no Guide, no sheet — S2d)
   // (and this person's own countries: no Tokyo or Japan's trains for someone who flies home before Japan; Batch 157)
   const sections = useMemo(() => {

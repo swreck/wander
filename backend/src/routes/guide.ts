@@ -26,6 +26,7 @@ import { withDaySwaps } from "../services/guide/daySwaps.js";
 import { withoutFinancialDetails, holdsPersonalNumbers } from "../services/sources/filter.js";
 import { isPlanKind, planSourcesOf, planOpenNightsOf, withPhotoPlaces } from "../services/planTrip.js";
 import { ownDays } from "../services/abroad.js";
+import { followedOn, summaryForFollower } from "../services/follower.js";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
@@ -259,7 +260,11 @@ router.get("/day-summaries/:tripId", async (req: AuthRequest, res) => {
   const tripId = req.params.tripId as string;
   if (!(await isMember(req, tripId))) { res.status(403).json({ error: "Not a member of this trip" }); return; }
   // (each person their own: a day's summary about Ken's and Larisa's flight isn't the day of the four who land that day)
-  res.json({ byDay: await currentSummaries(tripId, req.user?.displayName) });
+  // (someone following from home reads the days of the person they follow: services/follower.ts)
+  const followed = await followedOn(tripId, req.user?.travelerId);
+  const byDay = await currentSummaries(tripId, followed?.name || req.user?.displayName || undefined);
+  if (followed) for (const date of Object.keys(byDay)) { const theirs = summaryForFollower(byDay[date]); if (theirs) byDay[date] = theirs; else delete byDay[date]; }
+  res.json({ byDay });
 });
 
 // ── Her Apple Maps guides, by the day each is for — "Her Apple Maps guide for the day ↗" (appleGuides.ts) ──

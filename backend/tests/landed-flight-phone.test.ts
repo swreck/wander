@@ -58,7 +58,9 @@ describe("the screens say it", () => {
   const dayPage = readFileSync(new URL("../../frontend/src/pages/DayPage.tsx", import.meta.url), "utf8");
   it("the day's landing card: the number where the plan gives one, on both of its past sentences", () => {
     expect(dayPage).not.toMatch(/<>Your flight was due to land/);
-    expect(dayPage.match(/landedFlightNumber\(land(?:, fin!\.last)?\) \|\| "Your flight"/g)?.length).toBe(2);
+    // (Batch 220: someone following from home reads "Their flight"; a traveler reads "Your flight" as before)
+    expect(dayPage.match(/landedFlightNumber\(land(?:, fin!\.last)?\) \|\| theFlight/g)?.length).toBe(2);
+    expect(dayPage).toMatch(/const theFlight = fromHome \? "Their flight" : "Your flight";/);
   });
   it("calling a car to the airport: the next hotel's address and its car buttons wait until the plane has left", () => {
     expect(dayPage).toMatch(/const planeHasLeft = fin \? fin\.left : !ownFlight\?\.time \|\| Date\.now\(\) >= zonedMoment\(date, toMin\(ownFlight\.time\), ownFlight\.timeZone \|\| tripZone\)\.getTime\(\);/);

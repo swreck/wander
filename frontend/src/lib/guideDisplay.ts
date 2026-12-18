@@ -6,6 +6,7 @@
 import type { GuideItem, Stay } from "./guideData";
 import { ZONE_WORDS, zoneWords, ZONE_NAMES_PATTERN, zoneFromWords, dateIn } from "./dayZone";
 import { isPlanTrip, planSourcesOf, openNightsOf, type OpenNight } from "./planTrip";
+import { followingNow } from "./following";
 // (the table of clocks' words lives in dayZone.ts: one table, the same on the server)
 export { ZONE_WORDS, zoneWords };
 
@@ -633,7 +634,8 @@ export function landingTitle(i: GuideItem, me: string | null | undefined, title:
   // Past its time, by the schedule (round 11: "You land at Narita" two hours after the landing was due)
   const past = !!i.date && !!i.time && Date.now() >= zonedMoment(ymd(i.date), mins(i.time) ?? 0, i.timeZone || tripZone).getTime();
   if (!i.forWhom || /^everyone$/i.test(i.forWhom)) return `${past ? "Landing was due" : "Landing"} at ${rest}`;
-  return `${me && hasName(i.forWhom, me) ? "You" : i.forWhom} ${past ? "were due to land" : "land"} at ${rest}`;
+  // (someone following from home reads the screens of the person they follow: the names, never "You")
+  return `${me && hasName(i.forWhom, me) && !followingNow() ? "You" : i.forWhom} ${past ? "were due to land" : "land"} at ${rest}`;
 }
 
 const withoutTerminal = (a: string) => a.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim().toLowerCase();
