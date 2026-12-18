@@ -38,7 +38,6 @@ import WelcomeOnce from "../components/WelcomeOnce";
 import LeavingSoonCard from "../components/LeavingSoonCard";
 import SafetyTipsNote from "../components/SafetyTipsNote";
 import HomeLinks from "../components/HomeLinks";
-import MaybesLine from "../components/MaybesLine";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { voiceFor } from "../lib/guideDisplay";
 import { notePlanTrip, isPlanTrip } from "../lib/planTrip";
@@ -732,8 +731,6 @@ export default function TripOverview() {
         {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
         <EveningQuestion tripId={trip?.id} className="mb-3" />
-        {/* Something new on Maybes from someone else — one quiet line (Oct 2 2026) */}
-        {trip && <MaybesLine tripId={trip.id} />}
         <TripGlance tripId={trip.id} />
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
@@ -802,7 +799,7 @@ export default function TripOverview() {
             onCityClick={(cityId) => navigate(`/city/${cityId}`)}
           />
         ))}
-        {/* (who pays next, the to-dos, Maybes, the story so far and Ken's WanderMints: rows of Home's one list under the
+        {/* (who pays next, the to-dos, the story so far and Ken's WanderMints: rows of Home's one list under the
             calendar, components/HomeLinks; Ken, Dec 11 2026) */}
         {trip?.datesKnown === false && (
           <HomeLinks tripId={trip!.id} showWeather={false} showWholeTrip={false} showStory={tripUnderway(trip!)}

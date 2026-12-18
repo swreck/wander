@@ -244,9 +244,23 @@ describe("D5 the phone's note of which trips are plans", () => {
 });
 
 describe("D6 the help page", () => {
-  const FIXTURE = JSON.parse(read("backend/tests/fixtures/help-sheet-7145670.json"));
+  // (Dec 17 2026: Maybes left Wander. The kept text of 7145670 is read less its three Maybes places: ", and **Maybes**,"
+  // in the bottom bar's sentence, the notes section's title, and that section's paragraph that starts "**Maybes** (on Home)")
+  const RAW: Record<string, { id: string; title: string; body: string }[]> = JSON.parse(read("backend/tests/fixtures/help-sheet-7145670.json"));
+  const lessMaybes = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({
+    ...s,
+    title: s.title === "Maybes and Your Own Notes" ? "Your Own Notes" : s.title,
+    body: s.body.replace("To-dos and deadlines, and **Maybes**, open from Home.", "To-dos and deadlines open from Home.").split("\n\n").filter((p) => !p.startsWith("**Maybes** (on Home)")).join("\n\n"),
+  }));
+  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, lessMaybes(sections)]));
+  it("the kept text named Maybes in three places each, and less those it names it nowhere", () => {
+    for (const who of ["Ken", "Larisa", "Andy"]) {
+      expect(JSON.stringify(RAW[who]).match(/Maybes/g)?.length, who).toBe(3);
+      expect(JSON.stringify(FIXTURE[who]), who).not.toMatch(/Maybes|I'm in|Interested/);
+    }
+  });
   const SOURCES = ["Larisa's notes", "Backroads' itinerary"];
-  it("a sheet trip's text is the text of 7145670, to Ken, to Larisa and to Andy", () => {
+  it("a sheet trip's text is the text of 7145670 less Maybes, to Ken, to Larisa and to Andy", () => {
     expect(sectionsFor(false, "Ken")).toEqual(FIXTURE.Ken);
     expect(sectionsFor(true, "Larisa")).toEqual(FIXTURE.Larisa);
     expect(sectionsFor(false, "Andy")).toEqual(FIXTURE.Andy);
@@ -289,7 +303,7 @@ describe("D6 the help page", () => {
     expect(by("Ken", false, [])["the-guide"]).toMatch(/^Wander holds the trip's plan\. Where something is still open/);
     expect(ken["notes"]).toContain('("our guide took us to her family\'s noodle shop")');
     expect(ken["notes"]).not.toContain("Arita");
-    expect(ken["notes"]).toContain('"Interested" shows everyone who\'s in. A line on Home says when there\'s something new.');
+    expect(ken["notes"]).not.toMatch(/Maybes|I'm in|Interested|Tell the group/);
     expect(ken["notes"]).toContain("Larisa sees yours, and you see hers.");
     expect(larisa["notes"]).toContain("Ken sees yours, and you see his.");
   });
@@ -299,10 +313,10 @@ describe("D6 the help page", () => {
     for (const id of ["no-signal", "travel-info", "feedback", "getting-in"]) expect(plan[id]).toBe(sheet[id]);
     expect(plan["chat"].split("\n\n").slice(2)).toEqual(sheet["chat"].split("\n\n").slice(2));
     // (Dec 17 2026: a plan trip's notes section has one paragraph more, where photos are added, after "To write about
-    // another day"; the rest is today's)
+    // another day"; its first paragraph is its own, the test above; the rest is today's)
     const notes = plan["notes"].split("\n\n");
-    expect(notes[3]).toBe("Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip.");
-    expect([notes[2], ...notes.slice(4)]).toEqual(sheet["notes"].split("\n\n").slice(2));
+    expect(notes[2]).toBe("Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip.");
+    expect([notes[1], ...notes.slice(3)]).toEqual(sheet["notes"].split("\n\n").slice(1));
   });
 });
 

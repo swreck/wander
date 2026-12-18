@@ -1,9 +1,5 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { loadMaybeNews } from "../lib/maybesNews";
-
-/** The Maybes tab's "something new" dot — off while Maybes is a row on Home, not a tab (Oct 16) */
-const MAYBES_DOT = false as boolean;
 import { phoneReport } from "../lib/phoneReport";
 import { screenShift } from "../lib/screenShift";
 import PhraseCard from "./PhraseCard";
@@ -140,42 +136,6 @@ export default function BottomNav({ pendingChanges }: Props) {
   // Budget counts in dollars on a trip whose payers are families: its coin says "$" (Japan's ledger has no families, so its
   // "¥" never changes)
   const payNext = bar.next, dollarTrip = bar.dollars;
-  // Something new on Maybes from someone else since you last looked — a dot, never an alert
-  const [maybesNew, setMaybesNew] = useState(false);
-
-  useEffect(() => {
-    // (the dot is off since Maybes left the bar, Oct 16 — so its check asks nothing: every open screen asked every three
-    // minutes, which kept the database awake; Home's Maybes line asks for itself. Kept, for when the dot comes back —
-    // cost audit, Oct 16)
-    if (!MAYBES_DOT) return;
-    let alive = true;
-    const look = () => {
-      const tripId = localStorage.getItem("wander:last-trip-id");
-      const me = localStorage.getItem("wander_user");
-      // (only when signed in: a refused request signs the phone out, and this quiet check must never be the cause)
-      if (!tripId || !me || !localStorage.getItem("wander_token") || document.visibilityState === "hidden") return;
-      loadMaybeNews(tripId, me).then((n) => { if (alive) setMaybesNew(n.items.length > 0); }).catch(() => { /* no signal: leave it */ });
-    };
-    look();
-    const told = (e: Event) => setMaybesNew(((e as CustomEvent).detail?.count || 0) > 0);
-    window.addEventListener("wander:maybes-news", told);
-    const onShow = () => { if (document.visibilityState === "visible") look(); };
-    const every = setInterval(look, 3 * 60_000);
-    document.addEventListener("visibilitychange", onShow);
-    window.addEventListener("focus", look);
-    window.addEventListener("wander:maybes-changed", look);
-    window.addEventListener("wander:data-changed", look);
-    return () => {
-      alive = false; clearInterval(every);
-      window.removeEventListener("wander:maybes-news", told);
-      document.removeEventListener("visibilitychange", onShow);
-      window.removeEventListener("focus", look);
-      window.removeEventListener("wander:maybes-changed", look);
-      window.removeEventListener("wander:data-changed", look);
-    };
-  // (and on every screen change: on a first sign-in the trip isn't known yet when the bar first looks — Ken's dot
-  // didn't show until Wander was opened again)
-  }, [location.pathname]);
 
   useEffect(() => {
     const onPanel = (e: Event) => setActionsOpen(!!(e as CustomEvent).detail?.open);
@@ -381,10 +341,6 @@ export default function BottomNav({ pendingChanges }: Props) {
               {/* Badge dot for pending sync changes on Home */}
               {tab.path === "/" && pendingChanges && pendingChanges > 0 ? (
                 <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-amber-500" />
-              ) : null}
-              {/* Something new on Maybes (not while you're looking at it) */}
-              {MAYBES_DOT && maybesNew && !isActive ? (
-                <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-amber-500" aria-label="Something new" />
               ) : null}
               {/* Glow dot for Actions needing attention */}
               {tab.path === "__actions__" && actionsNeedAttention ? (

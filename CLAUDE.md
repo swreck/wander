@@ -115,10 +115,9 @@ read it before writing or auditing words people see.
 - Next goes by the clock. Ken (Oct 10, Hakata): "given the time of day that you know, I would think you would realize
   that when I tapped on next, you would know that I was already in Hakata at the hotel, and so when I tapped on next,
   it would not tell me we were taking a local train to Hakata."
-- Maybes: Ken (Oct 2): "a shared list of maybes", light enough for "tea or ice cream?". No polls, votes or alerts.
-  Ken (Oct 3): "I should be able to remove items on any list, e.g., Maybes… I know we're going to TeamLab in Kyoto, so
-  I can remove it as a maybe for Tokyo." Then: "remove is NOT for everyone. It is for the person who added it and me."
-  Remove hides for everyone and never deletes.
+- Maybes are gone. Ken (Dec 17 2026): "Remove "maybes."  It was never well designed and never useful. And the pages
+  are too busy and ugly and confusing." (Claude) Off every screen, every trip (Batch 217). Still no polls, votes or
+  alerts. Earlier rulings: memory, superseded_rulings.
 - Scout takes any file. Ken (Oct 4): "Yes on all the builds. Learn from Maria is needed. User should just drag (Mac) or
   paste (iOS) anything and Scout should parse and make sense if it: picture with text, pdf, text, etc. And build a UI
   expert agent so you have a fresh opinion to discuss the order and layout of each day page and build it. Continue"
@@ -142,12 +141,18 @@ read it before writing or auditing words people see.
   often? In what order? These are questions you should be asking as you design.  In parallel, Images help and inspire
   and bring joy to most people." (Claude) Each screen answers those four before it's built.
   Ken (Dec 12 2026), on the weather page: "It is the first Ux Larisa has loved. So learn from it, characterize it, and
-  record that in the project files to influence future work." (Claude) One screen, one shared scale, her plan as the
-  frame, detail in place: memory, project_weather_page_pattern.
+  record that in the project files to influence future work." (Claude) The pattern: memory,
+  project_weather_page_pattern.
   Ken (Dec 17 2026), his yes to reworking the day page and Home: "Yes to tidying with before and after. I consider
   this Ux optimization and best practices for beauty and delight. Not "tidying." I say that to raise your standards
-  and rigor." (Claude) I had called it "the tidying batch". Screen work is experience work: judged for beauty and
-  delight, and he sees before and after first.
+  and rigor." (Claude) I'd called it "the tidying batch". Screen work is judged for beauty and delight; he
+  sees before and after first.
+  Ken (Dec 17 2026): "If you can't test for Ux quality I have to keep looking for ugly confusing
+  things. You are supposed to have 100x my experience in clear, beautiful, intuitive UI. But you refuse or are
+  incapable of applying it. So kill maybes and as I request again and again and again: use my subscription (mainly) to
+  optimize the user experience for a led technical person who will not be trained and has experience with high quality
+  professional phone apps." (Claude) "led": "less". My checks asked only whether a screen worked. Fresh eyes judge
+  each beside the professional apps its person uses, before he looks.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 

@@ -2,13 +2,6 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, useNa
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import LoginPage from "./pages/LoginPage";
 import TripOverview from "./pages/TripOverview";
-import IdeasPage from "./pages/IdeasPage";
-
-function PlanToIdeas() {
-  const { search } = useLocation();
-  const city = new URLSearchParams(search).get("city");
-  return <Navigate to={city ? `/ideas?city=${encodeURIComponent(city)}` : "/ideas"} replace />;
-}
 import DayPage from "./pages/DayPage";
 import PeoplePage from "./pages/PeoplePage";
 import HistoryPage from "./pages/HistoryPage";
@@ -179,7 +172,6 @@ function ChatOverlay() {
 
   const pageName = {
     "/": "Trip Overview",
-    "/ideas": "Maybes",
     "/now": "Next",
     "/history": "History",
     "/weather": "Weather, day by day",
@@ -187,7 +179,6 @@ function ChatOverlay() {
 
   // What the person is looking at, so "this day" or "here" means that day or city
   const dayOnScreen = location.pathname.match(/^\/day\/(\d{4}-\d{2}-\d{2})/)?.[1];
-  const cityOnScreen = location.pathname === "/ideas" ? new URLSearchParams(location.search).get("city") || undefined : undefined;
 
   // Scout opens from its own tab in the bottom bar — a floating button covered whatever was under it
   const hideBubble = true;
@@ -198,7 +189,6 @@ function ChatOverlay() {
         page: dayOnScreen ? `Day ${dayOnScreen}` : pageName,
         tripId,
         dayDate: dayOnScreen,
-        cityId: cityOnScreen,
       }}
       onDataChanged={handleDataChanged}
       hideBubble={hideBubble}
@@ -348,9 +338,9 @@ function AppRoutes() {
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
       <Route path="/join/:token" element={<JoinPage />} />
       <Route path="/" element={<ProtectedRoute><TripOverview /></ProtectedRoute>} />
-      <Route path="/ideas" element={<ProtectedRoute><IdeasPage /></ProtectedRoute>} />
-      {/* The planning board is retired (the Guide is the plan); old links land on the same city's ideas */}
-      <Route path="/plan" element={<PlanToIdeas />} />
+      {/* Maybes is gone (Ken, Dec 17 2026: "Remove maybes"): its old links, and the planning board's before it, land on Home */}
+      <Route path="/ideas" element={<Navigate to="/" replace />} />
+      <Route path="/plan" element={<Navigate to="/" replace />} />
       {/* The Now tab: today from Larisa's Guide (the old Now screen's file is kept, not routed) */}
       {/* Next is part of Today since Dec 4 2026 (Ken: "today is supposed to completely include the functionality of
           next"): its address, from Home's Today card, the keyboard or a saved link, opens Today at the line that's now */}

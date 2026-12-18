@@ -22,14 +22,14 @@ describe("C6 source reads", () => {
   it("phone: the route's address '/samples/' is only in lib/samples.ts", () => {
     expect(filesWith("/samples/", "frontend/src")).toEqual(["frontend/src/lib/samples.ts"]);
   });
-  it("phone: mergeSamples( and sampleFor( are only in lib/samples.ts, DayPage, DayPhotos, IdeasPage and NotesPage", () => {
+  it("phone: mergeSamples( and sampleFor( are only in lib/samples.ts, DayPage, DayPhotos and NotesPage", () => {
     const hits = filesWith("mergeSamples(<[^>]*>)?\\(|sampleFor(<[^>]*>)?\\(", "frontend/src");
     expect(hits).toEqual([
-      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/IdeasPage.tsx", "frontend/src/pages/NotesPage.tsx",
+      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
     ]);
-    // (and loadSamples is called only by the four screens, never by a lib that keeps a copy)
+    // (and loadSamples is called only by the three screens, never by a lib that keeps a copy)
     expect(filesWith("loadSamples\\(", "frontend/src")).toEqual([
-      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/IdeasPage.tsx", "frontend/src/pages/NotesPage.tsx",
+      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
     ]);
   });
   it("phone: lib/samples.ts holds none of localStorage, sessionStorage, indexedDB, caches", () => {
@@ -47,9 +47,6 @@ describe("C6 source reads", () => {
     expect(day).toMatch(/<DayPhotos [^>]*showSamples=\{!now\}/);
     expect(day.match(/<DayPhotos /g)?.length).toBe(1);
     expect(read("frontend/src/components/DayPhotos.tsx")).toMatch(/if \(!showSamples\) \{ setSamples\(\[\]\); return; \}/);
-  });
-  it("phone: a city whose only maybes are samples still gets its tab on Maybes", () => {
-    expect(read("frontend/src/pages/IdeasPage.tsx")).toMatch(/\(withIdeas\.has\(c\.id\) \|\| sampled\(c\)\) && ahead\.has\(c\.id\)/);
   });
   it("phone: the service worker never keeps /api/samples", () => {
     expect(read("frontend/src/sw.ts")).toMatch(/NEVER_CACHED = \[[^\]]*'\/api\/samples'/);

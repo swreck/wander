@@ -14,7 +14,7 @@
 import { api, signedInToken } from "./api";
 
 export const SAMPLE_MARKER = "⁣⁣";
-export type SampleKind = "line" | "summary" | "maybe" | "note" | "expense" | "trip_photo" | "unconfirmed";
+export type SampleKind = "line" | "summary" | "note" | "expense" | "trip_photo" | "unconfirmed";
 export interface Sample { id: string; kind: SampleKind; date: string | null; slot: string; data: Record<string, unknown> }
 /** A sample as a list holds it among real rows */
 export type SampleItem = Sample & { sample: true };

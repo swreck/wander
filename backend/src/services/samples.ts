@@ -6,7 +6,7 @@
  *
  *  - The marker: every string of a row's data (but timeZone) ends with it (U+2063 U+2063, invisible). A row with a string
  *    that doesn't is never emitted — its slot is logged, never its words.
- *  - A filled slot hides its sample: a real line in the part of the day, a real summary, two real maybes in the city,
+ *  - A filled slot hides its sample: a real line in the part of the day, a real summary,
  *    the asker's own real note or photo for the date, any real expense. An unconfirmed reading is always there (the plan
  *    tool removes it when it turns real).
  *  - None once the asker is abroad: today on the trip's clock has reached their abroadFrom (the trip's first day when null).
@@ -69,11 +69,6 @@ export async function samplesFor(tripId: string, travelerId: string | undefined,
     for (const g of real) { const p = partOf(g.time || ""); if (p && g.date) filled.add(`${g.date.toISOString().slice(0, 10)}|${p}`); }
   }
   const summaries = kinds.has("summary") ? await currentSummaries(tripId) : {};
-  const maybeCount = new Map<string, number>();
-  if (kinds.has("maybe")) {
-    const cities = await prisma.city.findMany({ where: { tripId, planKey: { not: null } }, select: { id: true, planKey: true } });
-    for (const c of cities) maybeCount.set(c.planKey!, await prisma.experience.count({ where: { tripId, cityId: c.id, sheetRowRef: null, removedAt: null } }));
-  }
   const notes = kinds.has("note") ? new Set((await prisma.tripNote.findMany({ where: { tripId, travelerId, dayDate: { not: null } }, select: { dayDate: true } })).map((n) => n.dayDate!)) : new Set<string>();
   const photos = kinds.has("trip_photo") ? new Set((await prisma.tripPhoto.findMany({ where: { tripId, travelerId }, select: { dayDate: true } })).map((p) => p.dayDate)) : new Set<string>();
   const anyExpense = kinds.has("expense") ? (await prisma.tripExpense.count({ where: { tripId, removedAt: null } })) > 0 : false;
@@ -85,7 +80,7 @@ export async function samplesFor(tripId: string, travelerId: string | undefined,
         return (PARTS as readonly string[]).includes(part) && filled.has(`${date}|${part}`);
       }
       case "summary": return !!summaries[r.slot.split("|")[0]];
-      case "maybe": return (maybeCount.get(r.slot.split("|")[0]) || 0) >= 2;
+      case "maybe": return true;   // Maybes left Wander (Dec 17 2026): its samples have no screen to show on
       case "note": return notes.has(r.slot.split("|")[0]);
       case "trip_photo": return photos.has(r.slot.split("|")[0]);
       case "expense": return anyExpense;

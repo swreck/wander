@@ -19,7 +19,7 @@ export function notePath(path: string) {
   for (const k of [...at.keys()]) if (k > i) at.delete(k);
 }
 
-const NAMES: Record<string, string> = { "/": "Home", "/notes": "Notes", "/ideas": "Maybes", "/people": "People", "/settings": "Settings" };
+const NAMES: Record<string, string> = { "/": "Home", "/notes": "Notes", "/people": "People", "/settings": "Settings" };
 
 /** The back button's word for the screen at `here`: where Back will go, or "Back" when that isn't known */
 export function backWord(_here: string, canGoBack: boolean): string {

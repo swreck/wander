@@ -40,7 +40,8 @@ const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine,
-  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW } = await import("../src/services/planTrip.js");
+  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW,
+  PLAN_NO_MAYBES, PLAN_IDEAS_RULE, MAYBES_TOOLS, MAYBES_READ_TOOL } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -195,6 +196,9 @@ describe("S7 the plan trip's prompt", () => {
   above has you say, give the town's ideas with whose they are and that nothing is booked ("Larisa's notes have
   ideas for the free Hanoi days, nothing booked: …"). Asked what there is to do in that town: the same ideas, the
   same way. A fact there is said with whose it is.
+- This trip has no Maybes list and no "I'm in". An idea is something to answer about, never something to save to
+  a list or to count people in on. Asked where Maybes went: Wander no longer has it, and a plan that has a day goes
+  on that day (rule 46b).
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
@@ -325,6 +329,20 @@ describe("S7 the plan trip's prompt", () => {
   it("and nothing else differs from Japan's prompt: undo the changes and it is Japan's, by its hash", () => {
     const firstEnd = system.indexOf("\n\n");
     let undone = (system.slice(0, firstEnd + 2) + system.slice(firstEnd + 2 + BLOCK.length + 2)).replace(NEW_RULE, OLD_RULE);
+    // (Dec 17 2026: Maybes left Wander. Its words go back first: each of Japan's, after the words that stand just before it)
+    for (const [before, was, now] of MAYBES_WORDS_UNDO) {
+      expect(undone.split(`${before}${now}`).length - 1, was.slice(0, 40)).toBe(1);
+      undone = undone.replace(`${before}${now}`, () => `${before}${was}`);
+    }
+    // (…then its whole lines, read from where Japan's prompt is written: three go back before the line that follows each,
+    // and rule 32 takes the place of a plan trip's own)
+    for (const [start, next] of MAYBES_LINES_UNDO) {
+      expect(japanLine(start).length, start).toBeGreaterThan(100);
+      expect(undone.split(`\n${next}`).length - 1, next).toBe(1);
+      undone = undone.replace(`\n${next}`, () => `\n${japanLine(start)}\n${next}`);
+    }
+    expect(undone.split(PLAN_IDEAS_RULE).length - 1).toBe(1);
+    undone = undone.replace(PLAN_IDEAS_RULE, () => japanLine("32. Maybes ("));
     for (const [was, now] of SWAPS) undone = undone.replace(now, was);
     expect(japanFood.length).toBeGreaterThan(100);
     expect(system).toContain(PLAN_FOOD_SENTENCE);
@@ -346,6 +364,55 @@ describe("S7 the plan trip's prompt", () => {
     expect(PLAN_ADVISORY_RULE).toMatch(/no answer from your own memory/);
     expect(PLAN_ADVISORY_RULE).toMatch(/doctor or a travel clinic/);
     expect(PLAN_ADVISORY_RULE).not.toMatch(/\$\d|\bGuide\b|\bsheet\b|\btab\b|\bcell\b/);
+  });
+  // (Dec 17 2026: Maybes left Wander) [the words just before, Japan's words, a plan trip's]
+  const MAYBES_WORDS_UNDO: [string, string, string][] = [
+    ["extras on one short line. ", `Larisa's "Activities tab" is what Wander shows under Maybes. `, ""],
+    ["", "- Today (bottom bar, Oct 16, where Maybes was): ", "- Today (bottom bar): "],
+    ["", " — then offer what's useful: putting it on that city's Maybes (add_maybe, in its own words, with its link if it has one) or answering about it.", " — then offer to answer about it."],
+    ["if they ask later without sending it again, say to send it again", " — unless it was saved as a maybe.", "."],
+    ["", `"Bring it back" means a removed maybe or phrase only when they name one or are clearly talking about Maybes or the phrase card`, `"Bring it back" means a removed phrase only when they name one or are clearly talking about the phrase card`],
+    ["", `"open tomorrow", "Tokyo ideas", "show me the deadlines"`, `"open tomorrow", "show me the deadlines"`],
+    ["pass item with a few of its words so the screen scrolls to it.", ` "Ideas I marked" / "what Julie's in on" / "Julie's maybes" → target "ideas" (the Maybes screen) with markedBy set to that person's name (the asker's own name for "I").`, ""],
+    ["Use remove_same_day_plan when they drop it.", ` Notes on an idea: add_idea_note ("note on Tsukiji: go early"), for the group or justForMe; take_back_idea_note takes back one of their own (never someone else's). On screen, only a note's author sees "Remove" beside their own note in Maybes — someone else's note is theirs to take back.`, ""],
+    ["", `("I can't find the Maybes")`, `("I can't find the phrase card")`],
+  ];
+  // [how Japan's line starts, how the line after it starts]
+  const MAYBES_LINES_UNDO: [string, string][] = [
+    ["- Maybes (a row on Home", "- Next (bottom bar; it used to be called Now)"],
+    ["22. When the user wants to flag an experience for the group", "23. When the user shares or asks about a Tabelog rating"],
+    ["51. Use retract_interest", "52. Use restore_entity"],
+  ];
+  const japanLine = (start: string) => readFileSync(new URL("../src/routes/chat.ts", import.meta.url), "utf8").split("\n").find((l) => l.startsWith(start)) ?? "";
+  it("Maybes left Wander (Dec 17 2026): the prompt names it in one bullet of the block and nowhere else", () => {
+    expect(system.split(PLAN_NO_MAYBES).length - 1).toBe(1);
+    expect(system).toContain(`\n${PLAN_IDEAS_RULE}\n`);
+    // (kept: the plan's own "a maybe or TBD", and the words a person says that rule 32 listens for)
+    const rest = system.replace(PLAN_NO_MAYBES, "").replace("marks something as a maybe or TBD", "").replace(`"maybe we should…"`, "");
+    expect(rest.match(/.{0,40}(maybes?\b|I'm in\b|Interested:|markedBy|target "ideas").{0,40}/gi) ?? []).toEqual([]);
+    for (const tool of [...MAYBES_TOOLS, MAYBES_READ_TOOL, "take_back_maybe"]) expect(system, tool).not.toContain(tool);
+    for (const start of ["- Maybes (", "22. When the user wants to flag", "32. Maybes (", "51. Use retract_interest"]) expect(system, start).not.toContain(`\n${start}`);
+  });
+  it("…and the tools sent hold none of its ten; show_in_wander has no ideas screen; Japan's list is as it was", () => {
+    const sent = sentToModel[0].tools as any[];
+    const gone = [...MAYBES_TOOLS, MAYBES_READ_TOOL];
+    expect([...gone].sort()).toEqual(["add_idea_note", "add_maybe", "float_to_group", "get_group_interests", "im_in", "put_back_on_maybes", "react_to_interest", "remove_from_maybes", "retract_interest", "take_back_idea_note"]);
+    for (const tool of gone) {
+      expect(sent.map((t) => t.name), tool).not.toContain(tool);
+      expect((scoutTools as any[]).map((t) => t.name), tool).toContain(tool);
+    }
+    // (of Japan's list, a plan trip is sent all but these and get_travel_advisories)
+    expect((scoutTools as any[]).map((t) => t.name).filter((n) => !sent.some((t) => t.name === n)).sort()).toEqual([...gone, "get_travel_advisories"].sort());
+    const show = sent.find((t) => t.name === "show_in_wander");
+    expect(show.input_schema.properties.target.enum).not.toContain("ideas");
+    expect(show.input_schema.properties.city).toBeUndefined();
+    expect(show.input_schema.properties.markedBy).toBeUndefined();
+    expect(show.input_schema.required ?? []).not.toContain("city");
+    const japanShow = (scoutTools as any[]).find((t) => t.name === "show_in_wander");
+    expect(japanShow.input_schema.properties.target.enum).toContain("ideas");
+    expect(japanShow.input_schema.properties.markedBy).toBeDefined();
+    // (no other tool's words send Scout to a list that is gone)
+    expect(sent.filter((t) => /maybes\b|I'm in\b|\bim_in\b|add_maybe|idea_note|group_interests|markedBy/i.test(JSON.stringify(t))).map((t) => t.name)).toEqual([]);
   });
   it("and the tools sent hold no get_travel_advisories, while Japan's list still does", () => {
     const names = (sentToModel[0].tools as any[]).map((t) => t.name);

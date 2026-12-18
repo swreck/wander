@@ -10,7 +10,6 @@
  *   screen folds those away: the other family searching "seats" was shown Ken & Larisa's seat numbers)
  */
 import type { GuideItem } from "./guideData";
-import type { Experience } from "./types";
 import type { TripNote } from "./tripNotes";
 import { isFor } from "./guideDisplay";
 
@@ -95,12 +94,11 @@ const KIND_WORDS: Record<string, string> = { deadline: "deadline to-do", flight:
 export type Hit =
   | { kind: "day"; key: string; score: number; date: string }
   | { kind: "line"; key: string; score: number; date: string; item: GuideItem; todo: boolean }
-  | { kind: "maybe"; key: string; score: number; date: null; exp: Experience; city: string | null }
   | { kind: "note"; key: string; score: number; date: string | null; note: TripNote };
 
 /** Every hit for the typed words, best first; among equals, the days still to come first, in trip order. `me`: the
  *  person searching (another family's notes under a line aren't searched) */
-export function searchTrip(q: string, data: { items: GuideItem[]; maybes: Experience[]; notes: TripNote[]; cityName: (id: string) => string | null; today: string; tripDays: Set<string>; me?: string | null }): Hit[] {
+export function searchTrip(q: string, data: { items: GuideItem[]; notes: TripNote[]; today: string; tripDays: Set<string>; me?: string | null }): Hit[] {
   if (fold(q).replace(/[^a-z0-9]/g, "").length < 2) return [];
   // (a day typed as a day: that day first, then its lines as they're lived)
   const day = dayOf(q, data.tripDays);
@@ -126,12 +124,6 @@ export function searchTrip(q: string, data: { items: GuideItem[]; maybes: Experi
       { text: KIND_WORDS[i.kind] || i.kind, weight: 0.8 },
     ]);
     if (score) hits.push({ kind: "line", key: `line:${i.id}`, score, date, item: i, todo });
-  }
-  for (const e of data.maybes) {
-    if (e.removedAt) continue;
-    const city = data.cityName(e.cityId);
-    const score = scoreOf(q, [{ text: e.name, weight: 3 }, { text: e.description, weight: 1 }, { text: city, weight: 0.5 }, { text: "maybe", weight: 0.8 }]);
-    if (score) hits.push({ kind: "maybe", key: `maybe:${e.id}`, score: score * 0.9, date: null, exp: e, city });
   }
   for (const n of data.notes) {
     const score = scoreOf(q, [{ text: n.tidied || n.text, weight: 1.2 }, { text: n.original, weight: 1 }, { text: n.authorName, weight: 0.8 }]);

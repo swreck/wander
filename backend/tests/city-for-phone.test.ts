@@ -74,7 +74,9 @@ describe("the screens read it (Batch 155)", () => {
   it("the night card: the reader's own night first (a plan trip; her Guide's trip keeps its order)", () => {
     const day = read("../../frontend/src/pages/DayPage.tsx");
     expect(day).toMatch(/const mine = \(who: string \| null\) => !v\.plan \|\| isFor\(\{ forWhom: who \}, me\);/);
-    expect(day).toMatch(/return \[\.\.\.night\.away\.filter\(\(a\) => mine\(a\.who\)\)\.map\(awayLi\), \.\.\.night\.stays\.filter\(\(x\) => mine\(x\.who\)\)\.map\(stayLi\),/);
+    // (Batch 213: one hotel with several bookings is one card; a hotel is the reader's own when any of its bookings is)
+    expect(day).toMatch(/const mineH = \(h: typeof night\.stays\) => h\.some\(\(x\) => mine\(x\.who\)\);/);
+    expect(day).toMatch(/return \[\.\.\.night\.away\.filter\(\(a\) => mine\(a\.who\)\)\.map\(awayLi\), \.\.\.hotels\.filter\(mineH\)\.map\(stayLi\),/);
   });
   it("Home: the headline's city, Today's band and tomorrow's place", () => {
     const g = read("../../frontend/src/components/TripGlance.tsx");
@@ -234,11 +236,9 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
       expect(join).toMatch(/if \(ownLinkHere && !joining\) navigate\("\/", \{ replace: true \}\);/);
     });
   });
-  it("the screens read it: Convert, the phrase card, Maybes and its news, the help page", () => {
+  it("the screens read it: Convert, the phrase card, the help page (Maybes left Wander, Dec 17 2026)", () => {
     expect(read("../../frontend/src/components/ConvertCard.tsx")).toMatch(/cities: ownCitiesOf\(savedGuideData\(idRef\.current\), me, read\.cities\)/);
     expect(read("../../frontend/src/components/PhraseCard.tsx")).toMatch(/cities: ownCitiesOf\(copy, user\?\.displayName, t\?\.cities \|\| \[\]\)/);
-    expect(read("../../frontend/src/pages/IdeasPage.tsx")).toMatch(/if \(isPlanTrip\(\)\) return ownCitiesOf\(guide, user\?\.displayName, planMaybeCities\(/);
-    expect(read("../../frontend/src/lib/maybesNews.ts")).toMatch(/\.filter\(\(i\) => !own \|\| own\.has\(i\.cityId\)\)/);
     expect(read("../../frontend/src/pages/GuidePage.tsx")).toMatch(/sectionsFor\(voiceFor\(me\)\.mine, me \|\| "", isPlanTrip\(\), planSourcesOf\(\), goesToJapan\(copy, me\)\)/);
   });
   it("History leaves out another family's ticked deadline, and counts what it shows", () => {

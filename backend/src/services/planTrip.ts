@@ -170,6 +170,37 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   return out.join(" ");
 }
 
+/** Maybes left Wander (Ken, Dec 17 2026: "Remove maybes. It was never well designed and never useful… So kill maybes").
+ *  Japan's prompt and tools are held word for word (scout-japan-unchanged.test.ts) and still name it; its tools change
+ *  nothing there and say so (routes/chat.ts, executeTool). A plan trip's Scout is told nothing of it: MAYBES_TOOLS and
+ *  the one that reads who was "in" are never sent, MAYBES_LINES go from the prompt or are replaced, MAYBES_WORDS go
+ *  from inside other rules, show_in_wander loses its ideas screen, and this one bullet of PLAN_BLOCK is all that is said. */
+export const PLAN_NO_MAYBES = `- This trip has no Maybes list and no "I'm in". An idea is something to answer about, never something to save to
+  a list or to count people in on. Asked where Maybes went: Wander no longer has it, and a plan that has a day goes
+  on that day (rule 46b).`;
+export const MAYBES_TOOLS = ["float_to_group", "add_maybe", "remove_from_maybes", "put_back_on_maybes", "im_in", "react_to_interest", "retract_interest", "add_idea_note", "take_back_idea_note"];
+export const MAYBES_READ_TOOL = "get_group_interests";
+export const PLAN_IDEAS_RULE = `32. Ideas: when someone says "maybe we should…", "we could…" or "what about…" about something to do, see or eat, answer about it from the plan, or look it up. There is no list to put it on: never say it was saved, added or shared. When they want it on a day, that is rule 46b. An idea with removedAt was taken off by someone on the trip: never offer it.`;
+/** Whole lines of Japan's prompt, by how each starts, and what a plan trip has in their place (null: nothing) */
+export const MAYBES_LINES: [string, string | null][] = [
+  ["- Maybes (a row on Home", null],
+  ["22. When the user wants to flag an experience for the group", null],
+  ["32. Maybes (", PLAN_IDEAS_RULE],
+  ["51. Use retract_interest", null],
+];
+/** Words inside other rules of Japan's prompt that send people to Maybes, and what a plan trip is told instead */
+export const MAYBES_WORDS: [string, string][] = [
+  [`Larisa's "Activities tab" is what Wander shows under Maybes. `, ""],
+  ["- Today (bottom bar, Oct 16, where Maybes was): ", "- Today (bottom bar): "],
+  [" — then offer what's useful: putting it on that city's Maybes (add_maybe, in its own words, with its link if it has one) or answering about it.", " — then offer to answer about it."],
+  [" — unless it was saved as a maybe.", "."],
+  [`"Bring it back" means a removed maybe or phrase only when they name one or are clearly talking about Maybes or the phrase card`, `"Bring it back" means a removed phrase only when they name one or are clearly talking about the phrase card`],
+  [`"open tomorrow", "Tokyo ideas", "show me the deadlines"`, `"open tomorrow", "show me the deadlines"`],
+  [` "Ideas I marked" / "what Julie's in on" / "Julie's maybes" → target "ideas" (the Maybes screen) with markedBy set to that person's name (the asker's own name for "I").`, ""],
+  [` Notes on an idea: add_idea_note ("note on Tsukiji: go early"), for the group or justForMe; take_back_idea_note takes back one of their own (never someone else's). On screen, only a note's author sees "Remove" beside their own note in Maybes — someone else's note is theirs to take back.`, ""],
+  [`("I can't find the Maybes")`, `("I can't find the phrase card")`],
+];
+
 /** The block that comes right after Scout's first paragraph on a plan trip (Nov 17 2026). Nov 30 2026, after the
  *  25-question exam: "lines" is never said to a person; ALSO IN THE PLAN; where someone sleeps; only the plan's words
  *  are the plan; AM or PM. Each is in the block because Scout said the opposite: "has no lines"; nothing of her Hanoi
@@ -194,6 +225,7 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   above has you say, give the town's ideas with whose they are and that nothing is booked ("Larisa's notes have
   ideas for the free Hanoi days, nothing booked: …"). Asked what there is to do in that town: the same ideas, the
   same way. A fact there is said with whose it is.
+${PLAN_NO_MAYBES}
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
@@ -329,6 +361,18 @@ export function planSystemPrompt(base: string): string {
     if (!withRule.includes(was)) throw gone();
     withRule = withRule.replace(was, () => now);
   }
+  // (Maybes: words inside other rules, then whole lines, each from its start to the line's end)
+  for (const [was, now] of MAYBES_WORDS) {
+    if (!withRule.includes(was)) throw gone();
+    withRule = withRule.replace(was, () => now);
+  }
+  for (const [lineStart, now] of MAYBES_LINES) {
+    const at = withRule.indexOf(`\n${lineStart}`);
+    if (at < 0) throw gone();
+    const lineEnd = withRule.indexOf("\n", at + 1);
+    const rest = withRule.slice(lineEnd < 0 ? withRule.length : lineEnd);
+    withRule = now === null ? `${withRule.slice(0, at)}${rest}` : `${withRule.slice(0, at + 1)}${now}${rest}`;
+  }
   // (the photos block's food sentence: from its first words to its last, whatever Japan's says between them)
   const food = withRule.indexOf(FOOD_SENTENCE_START);
   const foodEnd = food < 0 ? -1 : withRule.indexOf(FOOD_SENTENCE_END, food);
@@ -373,6 +417,8 @@ const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] =
   // (Dec 15 2026: a line in any of the card's languages)
   { tool: "add_phrase", was: "Add a line to the shared trip phrase card.", now: "Add a line to the shared trip phrase card, on the tab of one country (country)." },
   { tool: "add_phrase", was: "'how do you say X in Japanese'", now: "'how do you say X in Vietnamese' (or Khmer, or Japanese)" },
+  // (Dec 17 2026: Maybes left Wander, and its screen with it)
+  { tool: "show_in_wander", was: "a day (by date), a city's ideas, Now,", now: "a day (by date), Now," },
   { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
 ];
 
@@ -428,7 +474,7 @@ export const PAPER_FOR_BORDER = {
 };
 
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
- *  (its sources were never opened: ADVISORY_TOOL). The shared array is never touched. */
+ *  (its sources were never opened: ADVISORY_TOOL), and without Maybes' tools (MAYBES_TOOLS). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
   const out = planToolsChanged(offered);
   // (reminders: add_todo's time, tell_everyone's start, and the tool for a to-do already there, after add_todo)
@@ -456,7 +502,7 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   });
 }
 function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
-  return offered.filter((t) => t.name !== ADVISORY_TOOL).map((t) => {
+  return offered.filter((t) => t.name !== ADVISORY_TOOL && t.name !== MAYBES_READ_TOOL && !MAYBES_TOOLS.includes(t.name)).map((t) => {
     const mine = TOOL_WORDS.filter((x) => x.tool === t.name);
     const own = TOOL_OWN_WORDS.find((x) => x.tool === t.name);
     const parts = TOOL_PARTS.filter((x) => x.tool === t.name);
@@ -466,6 +512,13 @@ function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
       const holder = field ? copy.input_schema?.properties?.[field] : copy;
       if (typeof holder?.description !== "string" || !holder.description.includes(was)) throw new Error(`Scout's tool ${t.name} no longer says "${was}"`);
       holder.description = holder.description.replace(was, () => now);
+    }
+    if (t.name === "show_in_wander") {
+      const props = copy.input_schema?.properties;
+      if (!Array.isArray(props?.target?.enum) || !props.target.enum.includes("ideas") || !props.city || !props.markedBy) throw new Error("Scout's tool show_in_wander no longer has its ideas screen");
+      props.target.enum = props.target.enum.filter((x: string) => x !== "ideas");
+      delete props.city;
+      delete props.markedBy;
     }
     if (t.name === "arrange_my_phrases") {
       if (!copy.input_schema?.properties) throw new Error("Scout's tool arrange_my_phrases no longer takes anything");

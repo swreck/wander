@@ -7,7 +7,8 @@
  * - A new Guide copy replaces her X marks only — never Wander's "I'm in"; a renamed idea carries it across
  * - Seen: each person's last look at a city's list, readable by the trip's own people only
  * - Recent: the last two weeks' maybes and group notes, not private ones
- * - Scout: add_maybe and im_in do the same; retract_interest never takes away her X or someone else's "I'm in"
+ * - Scout (Dec 17 2026, Ken: "Remove maybes… So kill maybes"): every Maybes tool changes nothing and says so. The routes
+ *   below stay for copies of the app from before that day; no screen calls them now
  * - Remove (Oct 3, Ken): off the list for everyone, by whoever put it there (Larisa for her ideas) or the trip's
  *   organizer (its first member) — nobody else; nothing deleted; put back by the same people; a new copy keeps it off
  */
@@ -198,15 +199,20 @@ describe("off the list (Remove)", () => {
     expect((await row(lone))?.sheetRowRef).toBe("Activities Template|Clock tower");
   });
 
-  it("Scout: remove_from_maybes and put_back_on_maybes, the same rules; take_back_maybe still works", async () => {
+  it("Scout: remove_from_maybes, take_back_maybe and put_back_on_maybes change nothing now (Dec 17 2026: Maybes left Wander)", async () => {
     const m = await as(andy).post("/api/maybes").send({ tripId, cityId, words: "karaoke later?" });
-    const asLarisa = { code: "MBLarisa", displayName: "MBLarisa", travelerId: larisaId } as any;
     const asKen = { code: "MBKen", displayName: "MBKen", travelerId: kenId } as any;
     const asAndy = { code: "MBAndy B", displayName: "MBAndy B", travelerId: andyId } as any;
-    expect((await executeTool("remove_from_maybes", { experienceId: m.body.id }, asLarisa)).result.error).toMatch(/only MBAndy or MBKen/);
-    expect((await executeTool("remove_from_maybes", { experienceId: m.body.id }, asKen)).actionDescription).toBe(`Off Mossvale's maybes: "karaoke later?"`);
-    expect((await executeTool("put_back_on_maybes", { experienceId: m.body.id }, asAndy)).actionDescription).toBe(`Back on Mossvale's maybes: "karaoke later?"`);
-    expect((await executeTool("take_back_maybe", { experienceId: m.body.id }, asAndy)).actionDescription).toBe(`Off Mossvale's maybes: "karaoke later?"`);
+    for (const [tool, who] of [["remove_from_maybes", asKen], ["take_back_maybe", asAndy]] as const) {
+      const r = await executeTool(tool, { experienceId: m.body.id }, who);
+      expect(r.result.error, tool).toMatch(/no longer has a Maybes list/);
+      expect(r.actionDescription, tool).toBeUndefined();
+      expect((await row(m.body.id))?.removedAt, tool).toBeNull();
+    }
+    // (an old copy of the app can still take it off; Scout doesn't put it back)
+    await request(app).delete(`/api/maybes/${m.body.id}`).set("Authorization", `Bearer ${andy}`);
+    expect((await row(m.body.id))?.removedBy).toBe("MBAndy B");
+    expect((await executeTool("put_back_on_maybes", { experienceId: m.body.id }, asAndy)).result.error).toMatch(/no longer has a Maybes list/);
     expect((await row(m.body.id))?.removedBy).toBe("MBAndy B");
   });
 });
@@ -258,33 +264,35 @@ describe("seen and recent", () => {
   });
 });
 
-describe("Scout", () => {
+describe("Scout (Dec 17 2026: Maybes left Wander, so its tools change nothing on any trip and say so)", () => {
   const scoutAndy = () => ({ code: "MBAndy B", displayName: "MBAndy B", travelerId: andyId });
-  it("add_maybe puts it on the list, the same as the screen", async () => {
+  const scoutKen = () => ({ code: "MBKen", displayName: "MBKen", travelerId: kenId });
+  const GONE = /^Wander no longer has a Maybes list or "I'm in"\. Nothing was changed\./;
+  it("add_maybe adds nothing", async () => {
     const r = await executeTool("add_maybe", { tripId, cityId, words: "the kiln the innkeeper told us about" }, scoutAndy() as any);
-    expect(r.actionDescription).toBe(`On Mossvale's maybes: "the kiln the innkeeper told us about"`);
-    expect(await prisma.experience.count({ where: { tripId, name: "the kiln the innkeeper told us about", sheetRowRef: null } })).toBe(1);
-    const bad = await executeTool("add_maybe", { tripId, cityId: otherCityId, words: "x" }, scoutAndy() as any);
-    expect(bad.result.error).toMatch(/City not found/);
+    expect(r.result.error).toMatch(GONE);
+    expect(r.actionDescription).toBeUndefined();
+    expect(await prisma.experience.count({ where: { tripId, name: "the kiln the innkeeper told us about" } })).toBe(0);
   });
-  it("im_in and float_to_group are one kind of I'm in; Julie via Andy", async () => {
-    const kiln = (await prisma.experience.findFirst({ where: { tripId, name: "the kiln the innkeeper told us about" } }))!.id;
-    await executeTool("im_in", { experienceId: kiln, forName: "Julie" }, scoutAndy() as any);
-    expect(await marks(kiln)).toEqual(["Julie (via MBAndy)", "MBAndy B"]);
-    await executeTool("float_to_group", { experienceId: herIdea }, { code: "MBKen", displayName: "MBKen", travelerId: kenId } as any);
-    const k = await prisma.experienceInterest.findFirst({ where: { experienceId: herIdea, displayName: "MBKen" } });
-    expect(k?.userCode).toBe(`wander:${kenId}`);
+  it("im_in, float_to_group and react_to_interest count nobody in", async () => {
+    const before = await marks(herIdea);
+    expect((await executeTool("im_in", { experienceId: herIdea, forName: "Julie" }, scoutAndy() as any)).result.error).toMatch(GONE);
+    expect((await executeTool("float_to_group", { experienceId: herIdea }, scoutKen() as any)).result.error).toMatch(GONE);
+    expect((await executeTool("react_to_interest", { interestId: "x", reaction: "interested" }, scoutKen() as any)).result.error).toMatch(GONE);
+    expect(await marks(herIdea)).toEqual(before);
   });
-  it("retract_interest never takes away her X or someone else's I'm in", async () => {
-    const hers = (await prisma.experienceInterest.findFirst({ where: { experienceId: herIdea, userCode: "Larisa" } }))!;
-    const andys = (await prisma.experienceInterest.findFirst({ where: { experienceId: herIdea, userCode: `wander:${andyId}` } }))!;
-    const kens = (await prisma.experienceInterest.findFirst({ where: { experienceId: herIdea, userCode: `wander:${kenId}` } }))!;
-    const asKen = { code: "MBKen", displayName: "MBKen", travelerId: kenId } as any;
-    expect((await executeTool("retract_interest", { interestId: hers.id }, asKen)).result.error).toMatch(/Larisa's Guide/);
-    expect((await executeTool("retract_interest", { interestId: andys.id }, asKen)).result.error).toMatch(/only they can take it back/);
-    expect((await executeTool("retract_interest", { interestId: kens.id }, asKen)).result.error).toBeUndefined();
-    expect(await marks(herIdea)).toContain("Larisa");
-    expect(await marks(herIdea)).toContain("MBAndy B");
-    expect(await marks(herIdea)).not.toContain("MBKen");
+  it("retract_interest takes nothing away: her X, someone else's I'm in, or the asker's own", async () => {
+    await as(ken).post(`/api/maybes/${herIdea}/in`).send({ on: true });
+    const before = await marks(herIdea);
+    expect(before).toContain("MBKen");
+    const all = await prisma.experienceInterest.findMany({ where: { experienceId: herIdea } });
+    expect(all.length).toBeGreaterThan(1);
+    for (const i of all) expect((await executeTool("retract_interest", { interestId: i.id }, scoutKen() as any)).result.error, i.displayName).toMatch(GONE);
+    expect(await marks(herIdea)).toEqual(before);
+  });
+  it("every tool a plan trip's Scout is no longer sent, and the old take_back_maybe", async () => {
+    const { MAYBES_TOOLS } = await import("../src/services/planTrip.js");
+    expect([...MAYBES_TOOLS].sort()).toEqual(["add_idea_note", "add_maybe", "float_to_group", "im_in", "put_back_on_maybes", "react_to_interest", "remove_from_maybes", "retract_interest", "take_back_idea_note"]);
+    for (const t of [...MAYBES_TOOLS, "take_back_maybe"]) expect((await executeTool(t, {}, scoutKen() as any)).result.error, t).toMatch(GONE);
   });
 });
