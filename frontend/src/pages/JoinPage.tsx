@@ -248,7 +248,7 @@ export default function JoinPage() {
               disabled={joining}
               className="px-6 py-3 rounded-xl bg-[#514636] text-white text-base w-full disabled:opacity-60"
             >
-              {joining ? "Opening..." : "Let's go"}
+              {joining ? "Opening..." : theirs ? "Let’s “go!”" : "Let's go"}
             </button>
             {whatsNext}
           </div>
@@ -308,7 +308,9 @@ export default function JoinPage() {
             disabled={joining}
             className="px-6 py-3.5 rounded-xl bg-[#514636] text-white text-base font-medium w-full disabled:opacity-60 active:scale-95 transition-transform"
           >
-            {joining ? (theirs ? "Opening..." : "Joining...") : "Let's go"}
+            {/* (Ken, Dec 18 2026, on someone following from home: "People say home don't really go anywhere so it's fun
+                but not literal. At minimum, Put go in quotes like Let's "go!"") */}
+            {joining ? (theirs ? "Opening..." : "Joining...") : theirs ? "Let’s “go!”" : "Let's go"}
           </button>
           {whatsNext}
 

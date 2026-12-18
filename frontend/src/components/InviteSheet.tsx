@@ -33,7 +33,7 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
   const message = isMe
     ? `My Wander link for ${ownTrip || tripName}. Open it on the new phone.`
     : following
-    ? `Hi ${name}, here's your link to follow our trip${ownTrip ? ` to ${ownTrip}` : ""} in Wander, from home. Open it on your iPhone and tap Let's go.`
+    ? `Hi ${name}, here's your link to follow our trip${ownTrip ? ` to ${ownTrip}` : ""} in Wander, from home. Open it on your iPhone and tap the button.`
     : `Hi ${name}, here's your link to ${ownTrip || tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
 
   async function copy() {

@@ -2,6 +2,13 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 220b: the button on a follower's link
+
+- Ken: "People say home don't really go anywhere so it's fun but not literal. At minimum, Put go in quotes like Let's
+  "go!"" The link's page for someone following from home now has the button Let’s “go!”. It is seen once, when they
+  open their link. A traveler's link keeps "Let's go". The message that carries a follower's link says "tap the button".
+- Chat parity: words only. SPEC §27.
+
 ## 2026-12-18 — Batch 220: following a trip from home
 
 - Ken (Dec 18): friends at home asked to follow the December trip; "they should see Larisa and my trip". Bookings,

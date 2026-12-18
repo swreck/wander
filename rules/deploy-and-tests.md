@@ -42,6 +42,15 @@ Ken (Dec 17 2026): "$14 sounds like a lot. Is that much really needed?" Then, wh
 figure in a message to him is money he will be billed, and nothing else. An agent is named as he asked on Dec 2: how
 many, which model, why, and roughly what share of his week. List prices never reach him.
 
+## Which model does what
+Ken (Dec 18 2026): "You are at 81% of my fable allocation that doesn't reset until Monday and it is Friday. So you
+should start being model aware and have fable do complete and thoughtful planning with the intent of handing the
+execution to opus." (Claude) Fable plans and judges. A plan is a batch's notes file, whole enough that a session on Opus
+builds from it with no question left for me: what each person sees, the files, the tests written first, the checks, the
+deploy. The paste after a clear names the model Ken switches to (`/model opus`) before he pastes. A build that meets a
+question its plan doesn't answer stops and writes the question down; it never guesses. Design, wording Ken will judge
+and anything touching Scout's honesty stay with Fable.
+
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
