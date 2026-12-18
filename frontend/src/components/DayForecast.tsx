@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { forecastFor, savedForecast, dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast as F } from "../lib/forecast";
 // (the lines' words — the same file Scout's answers are made with)
 import { forecastLines, theHotel, type Sky } from "../lib/forecastWords";
+import { followingNow } from "../lib/following";
 import SkyIcon from "./SkyIcon";
 import { usualHigh } from "../lib/usualHighs";
 export { theHotel };
@@ -65,7 +66,8 @@ export default function DayForecast({ tripId, lat, lon, date, zone, place, herLi
 
   if (f) {
     // (where her plan takes them that day first, when it's somewhere else, then where they sleep — lib/forecastWords)
-    const lines = forecastLines(f, date, place, new Date(), zone);
+    // (read from home, the night is the travelers': "where they sleep"; Batch 220)
+    const lines = forecastLines(f, date, place, new Date(), zone).map((l) => (followingNow() ? { ...l, text: l.text.replace(", where you sleep", ", where they sleep") } : l));
     return (
       <>
         {lines.map((l, i) => (

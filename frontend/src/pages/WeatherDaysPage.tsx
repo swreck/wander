@@ -17,7 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import type { Trip, City } from "../lib/types";
 import { guideData, type TripGuideData } from "../lib/guideData";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { ymd } from "../lib/guideDisplay";
 import { cityRowFor } from "../lib/cityFor";
 import { myDays } from "../lib/planScreens";
@@ -56,7 +56,9 @@ const COLS = "grid-cols-[52px_18px_32px_30px_minmax(0,1fr)_32px_10px]";
 
 export default function WeatherDaysPage() {
   const navigate = useNavigate();
-  const me = useAuth().user?.displayName || null;
+  const signedIn = useAuth().user;
+  const me = viewerOf(signedIn) || null;
+  const fromHome = !!signedIn?.follows;
   const [data, setData] = useState<TripGuideData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unreachable">("loading");
   const [open, setOpen] = useState<string | null>(null);
@@ -126,7 +128,7 @@ export default function WeatherDaysPage() {
             <p className="text-sm text-[#6b5d4a] text-center mt-10">Your days on this trip are over, so there is no weather ahead to show.</p>
           ) : (
             <>
-              <p className="text-[13px] text-[#6b5d4a]">The low and high where you sleep each night, all on one scale. Tap a day for what’s happening.</p>
+              <p className="text-[13px] text-[#6b5d4a]">The low and high where {fromHome ? "they" : "you"} sleep each night, all on one scale. Tap a day for what’s happening.</p>
               <div className="flex mt-2 text-[10px] text-[#8a7d6b] tracking-[.02em]" aria-hidden>
                 <span className="w-[84px] flex-none" />
                 <div className={`flex-1 grid ${COLS} pl-1.5`}>

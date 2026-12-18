@@ -14,6 +14,7 @@ import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip } from "../services/planTrip.js";
 import { resolveDays, rowFor } from "../services/abroad.js";
 import { personCountries } from "../services/cityFor.js";
+import { FOLLOWER, notOfTheTrip, followedNames, followingOf, followerScoutOn } from "../services/follower.js";
 import {
   RP_ID,
   RP_NAME,
@@ -41,6 +42,19 @@ async function linkOwnerId(invite: { claimedByTravelerId: string | null; expecte
   return t?.id || null;
 }
 
+/** Has this personal link done its job? Never while it still has to put its person on its trip: someone who already
+ *  uses Wander, invited to another trip or to follow one from home, may sign in with Face ID before they open it, and
+ *  the link would then have told them it "has done its job" with the trip never opened (Batch 220, Dec 18 2026). */
+async function linkRetired(invite: { claimedByTravelerId: string | null; expectedName: string; createdAt: Date; tripId: string }): Promise<boolean> {
+  const owner = await linkOwnerId(invite);
+  if (!owner) return false;
+  if (!invite.claimedByTravelerId) {
+    const onIt = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId: invite.tripId, travelerId: owner } }, select: { travelerId: true } });
+    if (!onIt) return false;
+  }
+  return isLinkRetired(owner, invite.createdAt);
+}
+
 const router = Router();
 
 // Tapping a name used to sign anyone in as that person. In production, sign-in is by
@@ -65,7 +79,14 @@ async function issueLogin(traveler: { id: string; displayName: string }) {
     travelerId: traveler.id,
     role,
   });
-  return { token, displayName: traveler.displayName, travelerId: traveler.id, role };
+  return { token, displayName: traveler.displayName, travelerId: traveler.id, role, ...(await followsOnCurrentTrip(traveler.id)) };
+}
+
+/** Following from home on their current trip: whose trip it is, for the phone's words and views (services/follower.ts) */
+async function followsOnCurrentTrip(travelerId: string): Promise<{ follows?: string; followsTripId?: string; followsNames?: string[]; scout?: boolean }> {
+  const tripId = await currentTripIdFor(travelerId);
+  const f = await followingOf(tripId, travelerId);
+  return f && tripId ? { follows: f.name, followsTripId: tripId, followsNames: f.names, scout: followerScoutOn() } : {};
 }
 
 // ── GET /login-methods ─────────────────────────────────────────
@@ -280,6 +301,7 @@ router.get("/me", requireAuth, async (req: AuthRequest, res) => {
     displayName: req.user!.displayName,
     travelerId: req.user!.travelerId,
     role: role || req.user!.role,
+    ...(req.user!.travelerId ? await followsOnCurrentTrip(req.user!.travelerId) : {}),
   });
 });
 
@@ -328,13 +350,17 @@ router.get("/join/:token", async (req, res) => {
   });
 
   if (personalInvite) {
-    if (await isLinkRetired(await linkOwnerId(personalInvite), personalInvite.createdAt)) {
+    if (await linkRetired(personalInvite)) {
       res.status(410).json({ error: retiredMessage(personalInvite.expectedName), retired: true, expectedName: personalInvite.expectedName });
       return;
     }
     const trip = personalInvite.trip;
     // ("… are already here": the people, in the order they joined; a reviewer account is on People only, services/reviewer.ts)
-    const members = trip.tripMembers.filter((m) => m.role !== "reviewer").map((m) => m.traveler.displayName);
+    const members = trip.tripMembers.filter((m) => !notOfTheTrip(m)).map((m) => m.traveler.displayName);
+    // (a link for someone following from home: the page is about the people they follow, and its dates and countries
+    // are the followed person's)
+    const followed = personalInvite.role === FOLLOWER && personalInvite.followsTravelerId ? await followedNames(trip.id, personalInvite.followsTravelerId) : [];
+    const pageFor = followed[0] || personalInvite.expectedName;
     // Count cities and experiences for the trip snapshot
     const [cityCount, experienceCount, firstCity] = await Promise.all([
       prisma.city.count({ where: { tripId: trip.id, hidden: false } }),
@@ -349,8 +375,8 @@ router.get("/join/:token", async (req, res) => {
     if (trip.startDate && trip.endDate) {
       try {
         const roster = await prisma.tripPerson.findMany({ where: { tripId: trip.id }, orderBy: { sortOrder: "asc" }, select: { name: true, abroadFrom: true, abroadTo: true } });
-        if (rowFor(personalInvite.expectedName, roster)) {
-          const days = resolveDays(null, personalInvite.expectedName, roster);
+        if (rowFor(pageFor, roster)) {
+          const days = resolveDays(null, pageFor, roster);
           const tripFrom = trip.startDate.toISOString().slice(0, 10), tripTo = trip.endDate.toISOString().slice(0, 10);
           const from = days.from || tripFrom, to = days.to || tripTo;
           if (from !== tripFrom || to !== tripTo) myDateRange = rangeOf(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`));
@@ -359,7 +385,10 @@ router.get("/join/:token", async (req, res) => {
     }
     // (a trip built from a plan: this person's own countries, for the one line under the dates; Batch 157, Dec 8 2026)
     const plan = await isPlanTrip(trip.id);
-    const countries = plan ? await personCountries(trip.id, personalInvite.expectedName).catch(() => [] as string[]) : [];
+    const countries = plan ? await personCountries(trip.id, pageFor).catch(() => [] as string[]) : [];
+    // (someone who already uses Face ID for Wander is not told they'll set it up next)
+    const ownerId = await linkOwnerId(personalInvite);
+    const usesFaceId = ownerId ? normalizeCredentials((await prisma.traveler.findUnique({ where: { id: ownerId }, select: { webauthnCredentials: true } }))?.webauthnCredentials).length > 0 : false;
     res.json({
       tripId: trip.id,
       tripName: trip.name,
@@ -376,6 +405,8 @@ router.get("/join/:token", async (req, res) => {
       // (a trip built from a plan: the join screen says "the plan", never "Larisa's Guide" — S2d)
       plan,
       countries,
+      ...(followed.length ? { following: followed } : {}),
+      ...(usesFaceId ? { usesFaceId: true } : {}),
     });
     return;
   }
@@ -404,7 +435,7 @@ router.post("/join/:token", async (req, res) => {
   });
 
   if (personalInvite) {
-    if (await isLinkRetired(await linkOwnerId(personalInvite), personalInvite.createdAt)) {
+    if (await linkRetired(personalInvite)) {
       res.status(410).json({ error: retiredMessage(personalInvite.expectedName), retired: true });
       return;
     }
@@ -445,7 +476,10 @@ router.post("/join/:token", async (req, res) => {
     });
     if (!existingMember) {
       await prisma.tripMember.create({
-        data: { tripId: personalInvite.tripId, travelerId: traveler.id, role: "traveler" },
+        // (a link for someone following from home makes that kind of membership: services/follower.ts)
+        data: personalInvite.role === FOLLOWER
+          ? { tripId: personalInvite.tripId, travelerId: traveler.id, role: FOLLOWER, followsTravelerId: personalInvite.followsTravelerId }
+          : { tripId: personalInvite.tripId, travelerId: traveler.id, role: "traveler" },
       });
     }
 

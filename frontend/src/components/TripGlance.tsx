@@ -17,7 +17,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
-import { useAuth } from "../contexts/AuthContext";
+import { followingNow } from "../lib/following";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { ownFirstLine } from "../lib/leavingSoon";
@@ -93,7 +94,7 @@ function flightIn(mins: number) {
 /** "Ken & Larisa" → "Ken & Larisa's" booking; "Everyone" → nothing to add */
 function whose(i: GuideItem, me: string | null | undefined) {
   if (!i.forWhom || /^everyone$/i.test(i.forWhom)) return null;
-  return isFor(i, me) ? `Yours (${i.forWhom})` : `For ${i.forWhom}`;
+  return isFor(i, me) ? (followingNow() ? i.forWhom : `Yours (${i.forWhom})`) : `For ${i.forWhom}`;
 }
 
 function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, photoN = 0, photoSoon = false, next, noTime = false, marks = false }: {
@@ -194,7 +195,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
           return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `${checkOutBeforeWords(by, stays, date, day)}. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
         })()}
         {other && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>}
-        {!other && splitDay && i.forWhom && !/^everyone$/i.test(i.forWhom) && <span className="block text-xs text-[#514636] mt-0.5">Yours · {i.forWhom}</span>}
+        {!other && splitDay && i.forWhom && !/^everyone$/i.test(i.forWhom) && <span className="block text-xs text-[#514636] mt-0.5">{followingNow() ? i.forWhom : <>Yours · {i.forWhom}</>}</span>}
         {noGroup && <span className="block text-xs text-[#6b5d4a] mt-0.5">{noGroupWords(i, v, me)}</span>}
         {!v.plan && askedOf(i, me, phoneToday(), all, tz) && <span className="block text-xs text-[#8a5a1a] mt-0.5">A question for you in Larisa's Guide — tap to tell her your answer.</span>}
         {askedOf(i, me, phoneToday(), all, tz) && sources?.length && /\?/.test(i.title) ? (() => { const n = railNoteFor(i.title, sources, me); return n ? <span className="block text-xs text-[#514636] mt-0.5">{n}</span> : null; })() : null}
@@ -229,7 +230,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
 export default function TripGlance({ tripId }: { tripId: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const me = user?.displayName || null;
+  const me = viewerOf(user) || null;
   const [data, setData] = useState<TripGuideData | null>(null);
   const [loading, setLoading] = useState(true);
   const [choices, setChoices] = useState<DayChoice[]>([]);
@@ -623,11 +624,11 @@ export default function TripGlance({ tripId }: { tripId: string }) {
     const beforeHeading = (
       <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
         {afar?.lands
-          ? `You land ${afar.lands}`
+          ? `${followingNow() ? "They" : "You"} land ${afar.lands}`
           : joins || afar
-          ? (n === 1 ? "You join the trip tomorrow" : `You join the trip in ${n} days`)
+          ? (n === 1 ? `${followingNow() ? "They" : "You"} join the trip tomorrow` : `${followingNow() ? "They" : "You"} join the trip in ${n} days`)
           : groupStarted
-          ? (n === 1 ? "You leave tomorrow" : `You leave in ${n} days`)
+          ? (n === 1 ? `${followingNow() ? "They" : "You"} leave tomorrow` : `${followingNow() ? "They" : "You"} leave in ${n} days`)
           : (n === 1 ? "The trip starts tomorrow" : `The trip starts in ${n} days`)}
       </h2>
     );
@@ -974,7 +975,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           : todayHeading}
         {/* The day someone leaves home with no flight of theirs in Wander: Home says so, above the others' lines for the
             day (Batch 156's walk: on that day one person's Home led with another couple's check-in and nothing of her own) */}
-        {today === myFirst && noFlight && !joins && <p className="text-sm text-[#3a3128] mt-2" data-leave-today>You leave today. Your flights aren't in Wander.</p>}
+        {today === myFirst && noFlight && !joins && <p className="text-sm text-[#3a3128] mt-2" data-leave-today>{followingNow() ? "They leave today. Their flights aren't in Wander." : "You leave today. Your flights aren't in Wander."}</p>}
         {/* Your last day, with no flight of yours on it: said, so nobody looks for one (Batch 165) */}
         {isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last) && <p className="text-sm text-[#3a3128] mt-2" data-no-flight-home>Your flight home isn't in Wander.</p>}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
@@ -1192,7 +1193,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
           const out = homeOnJapanDate(data.items, me, today, tz);
           if (!out) return null;
           const gone = nowMinutesOn(ymd(out.date), out.timeZone!) >= toMin(out.time);
-          return <p className={`text-xs text-[#6b5d4a] mt-2 ${rowIndent}`}>The rest is the others' plan. {gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
+          return <p className={`text-xs text-[#6b5d4a] mt-2 ${rowIndent}`}>The rest is the others' plan. {followingNow() ? (gone ? "They were still at home for this day of the trip." : "They're still at home.") : gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
         })()}
         {rows.length > 0 && (
           <ul className="mt-1">

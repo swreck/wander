@@ -3485,8 +3485,11 @@ The 日 card: Japanese phrases to say, and characters to find.
   - **No name is on it.** Everyone on the trip has the row; anyone can move it, or take it off their own card
     ("Just my card" is the first choice).
   - **Its next questions** sit under "Ask them a question": the food's hidden forms (a paste, a sauce), which dishes
-    are safe, and on Vietnam's the emergency number in the Ministry's own words. A question shown large fills the
-    screen, with "Back to the card" under it.
+    are safe. A question shown large fills the screen, with "Back to the card" under it.
+  - **In Vietnamese and Khmer the card has no ready-made questions (Batch 220, Dec 18 2026).** Ken: "I haven't even
+    looked at the four questions. Do not include them." Nobody local had read mine. They stay stored and are not
+    shown, and Scout is not given them. "Ask them a question ›" there opens the box for the person's own question in
+    one tap. Japan's questions are as they were.
   - **Add and "Ask something else" write the open tab's language (Batch 206, Dec 15 2026).** Ken, in Hanoi, on Scout
     saying it could add to the Japanese tab only: "wander should be able to add phrases in all languages." Add is on
     every tab and its button names the language: "Find the Vietnamese", "Find the Khmer", "Find the Japanese". The
@@ -5077,5 +5080,57 @@ and recorded nothing: nobody saw one.
   pages/EggsOthersPage.tsx (/stories), pages/MyMintsPage.tsx (/mints). Tests: backend/tests/eggs.test.ts (the table, the rules each story keeps, and a
   guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks) and batch163-walk.mjs (the
   kept line, Undo, a mint cut short, "Later", a card left overnight; 66 checks at 393, 402 and 440).
+
+## 27. Following a Trip from Home (Batch 220, Dec 18 2026)
+
+Friends at home asked to follow the December trip. Ken (Dec 18 2026): "they should see Larisa and my trip". His three
+rulings: bookings, papers and Budget for them: "No"; Scout: "Yes, but only about travel itinerary logistics for Larisa
+and Ken"; shown to the others on the trip: "No because they're only following [Larisa and] me, not the others."
+
+- **Letting someone follow.** People → Add someone → "Following from home" beside "Coming on the trip" → their name.
+  Only the trip's planners can. The sheet says "{Name} will see your days, flights and hotels. No bookings, papers or
+  Budget." and has one button, "Send {name} the message" (no camera code: they are not beside you). Someone already on
+  the trip can't also follow it: "{Name} is already on {trip}."
+- **Their link.** The page reads "Follow along from home", "{the sender and the trip's other planners}'s trip", and
+  "Let's go". Someone already in Wander keeps their own trips: the followed trip is added and the trip chooser offers
+  each. The trip they travelled on themselves is whole, as it was.
+- **A link works until its person is on its trip.** A personal link used to retire the moment its person used Face ID
+  after it was made. Someone who already uses Wander does that before they open a new trip's link, and was then told
+  the link "has done its job" with the trip never opened. Now a link not yet opened, for someone not yet on its trip,
+  stays good; once they are on the trip the old rule holds (routes/auth.ts linkRetired; tests/people-links.test.ts).
+- **What they see.** Home and every day as the person who sent the link sees them: that person's days, cities,
+  flights, hotels by name, and weather. Home says once, above the day, "You're following {names} from home." The bar
+  holds Home and Today (and Scout, once it answers them). Home's links are the weather and the whole trip.
+- **How it is worded.** Nothing is said to them as "you". A landing reads "{names} land at…", a flight "Their flight",
+  the forecast "where they sleep", a line's owner by name alone ("Ken & Larisa", never "Yours"). A day's summary is
+  read about the travelers: "your" is "their", and a sentence that sends the reader to a booking is left out.
+- **What they never get.** Booking and confirmation codes, prices and who paid (dropped from every answer the server
+  gives them, and a code said in words becomes "…"), the plan's deadlines ("Free cancellation ends…", so the whole
+  trip has no "Dates to keep in mind" for them), papers, Budget, notes, to-dos, the phrase card, Convert, packing,
+  WanderMints, photos the travelers add, History, People, Tell Ken, and any button that adds, changes, sends or calls
+  a car. No notice reaches their phone. They change nothing on the trip.
+- **Who is shown them.** The trip's planners see them last on People as "Following from home". Nobody else is shown
+  them anywhere: not on People, in counts, in "seen by", in Tell everyone, in reminders or in Scout's list of who is
+  on the trip.
+- **Scout.** Built and off. For a follower Scout is given a rule with each question: answer only about the followed
+  people's itinerary (where they are, flights, trains, hotel names, what a day holds, the weather), by their names;
+  never a code, a paper, a price or anyone's notes; change, keep or send nothing. Every tool but the ones that read
+  the plan, a place, the weather or the web is refused to them. It is a rule Scout follows with the whole plan in its
+  reading, so it is checked with real questions (a paid run, Ken's yes first) before it is switched on; until then a
+  follower's Wander has no Scout button and Scout's route answers "Scout isn't answering for people following from
+  home yet."
+- **One gate.** Every request passes services/follower.ts followerGate before any route. Judged per trip: an address
+  that names a trip goes by their place on that trip; one that names none goes by the trip their Wander is on. A
+  follower's read of a kept-back page and any change but their own Wander's (sign-in, which trip is open, this
+  phone's reports) answers 403 "You're following this trip from home. That part of Wander is for the people on the
+  trip." The phone holds the same two lists (lib/following.ts) and doesn't ask for what would be refused.
+- Where: backend services/follower.ts, routes/people.ts (add), routes/auth.ts (join, /me: follows, followsNames,
+  followsTripId, scout), routes/guide.ts (summaries), routes/chat.ts (Scout's rule and tools); tables trip_members and
+  trip_invites: role "follower" and follows_traveler_id. Phone: lib/following.ts, contexts/AuthContext (viewerOf,
+  useFollowing, whoseWords), TripOverview, HomeLinks, DayPage, WholeTripPage, WeatherDaysPage, DayForecast, TripGlance,
+  BottomNav, PeoplePage, InviteSheet, JoinPage, SettingsPage, App.tsx. Tests: backend/tests/follower.test.ts (the gate
+  per trip, both lists held alike, codes and prices, summaries, Scout off); trip-data b220-walk.mjs (a real browser:
+  Ken makes the link, the invitation, Home, all 26 days, a flight day at three clock times, the server asked directly,
+  the chooser, a stale Home Screen app, who is shown them; 393, 402 and 440).
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

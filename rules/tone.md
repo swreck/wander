@@ -103,6 +103,14 @@ because it's not a dependency graph — it's meaning. Look anyway.
   actually hard for the local person at the hotel to read. They sent the following to replace it." (Claude) Mine was
   a formal paragraph naming seventeen foods. Theirs: a title, the foods, three short notes, thanks. Their words go in
   word for word; I change layout only, and say what their card leaves out.
+- My own translation for a stranger is a draft, never the finished card. Ken (Dec 18 2026): "I haven't even looked at
+  the four questions. Do not include them. It's worth noting that whatever translation and message preparation you
+  used is not the one you should use in the future, since a professional senior staff member at the hotel didn't even
+  fully understand what you had written, and it was way too much to ever share a restaurant with a busy worker."
+  (Claude) I had translated a long, formal English paragraph sentence by sentence. From now on I write what a busy
+  worker reads in a glance, in the short everyday words a local would use: a title and a few lines. It is called a
+  draft on screen until a local reader has read it. The ready-made questions I wrote under an allergy card in
+  Vietnamese or Khmer are not shown, and none are written for a new card.
 
 ### WanderMints are WanderMints
 Ken (Dec 10 2026): "What is a story "19 stories"? Are these WanderMints? Story is not a Wander word." (Claude) My Batch

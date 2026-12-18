@@ -1,5 +1,7 @@
 import { queueRequest, getQueueCount } from "./offlineStore";
+import { refusedAtHome, FOLLOWER_REFUSAL } from "./following";
 
+let askedWhoAgain = false;
 const API_BASE = "/api";
 
 // Paths where offline queueing makes sense (user-initiated mutations)
@@ -60,6 +62,8 @@ async function request<T>(path: string, options: RequestInit = {}, keepAfterMs?:
   const token = localStorage.getItem("wander_token");
   const method = options.method || "GET";
   if (method !== "GET" && namesASample(path, options.body)) throw Object.assign(new Error(A_SAMPLE), { status: 404, body: { error: A_SAMPLE } });
+  // (someone following from home: what the server never sends them, or takes from them, isn't asked for; lib/following.ts)
+  if (refusedAtHome(method, path)) throw Object.assign(new Error(FOLLOWER_REFUSAL), { status: 403, body: { error: FOLLOWER_REFUSAL, following: true } });
   // (a save forgets the reads shared a moment ago — before it goes and again once it's answered, so a read that crossed
   // it isn't kept either; sharedGet below)
   if (method !== "GET") forgetShared();
@@ -101,6 +105,12 @@ async function requestOnce<T>(path: string, options: RequestInit, method: string
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
+      // Refused because this person follows the trip from home, on a phone whose saved sign-in doesn't say so yet (their
+      // link was opened in Safari; this is the Home Screen app): who they are is asked again, once per opening.
+      if (body.following === true && !askedWhoAgain) {
+        askedWhoAgain = true;
+        try { if (!JSON.parse(localStorage.getItem("wander_me") || "{}").follows) window.dispatchEvent(new Event("wander:who-again")); } catch { /* as it was */ }
+      }
       // The status and the whole answer ride along, for screens that act on them (People: "same name?")
       throw Object.assign(new Error(body.error || `Request failed: ${res.status}`), { status: res.status, body });
     }

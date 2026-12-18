@@ -46,7 +46,7 @@ export async function nudgeNow(at = new Date()): Promise<{ to: string; date: str
     // (not on a day lived away from its town: December's first, at home and then in the air all evening. The phone's
     // own question keeps the same rule — components/EveningQuestion)
     if (dayIsElsewhere(t.days.find((d) => d.date.toISOString().slice(0, 10) === date))) continue;
-    const members = await prisma.tripMember.findMany({ where: { tripId: t.id }, include: { traveler: { select: { id: true, displayName: true, pushSubscriptions: { select: { id: true } } } } } });
+    const members = await prisma.tripMember.findMany({ where: { tripId: t.id, role: { not: "follower" } }, include: { traveler: { select: { id: true, displayName: true, pushSubscriptions: { select: { id: true } } } } } });
     const lines = await prisma.guideItem.findMany({ where: { tripId: t.id, date: new Date(`${date}T00:00:00Z`) }, select: { kind: true, time: true, forWhom: true, title: true } });
     // (the trip's list of people, read once: it holds the days of those who joined by a link)
     const roster = await prisma.tripPerson.findMany({ where: { tripId: t.id }, select: { name: true, abroadFrom: true, abroadTo: true } });

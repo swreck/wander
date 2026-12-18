@@ -50,6 +50,7 @@ import peopleRoutes from "./routes/people.js";
 import dayChoiceRoutes from "./routes/dayChoices.js";
 import actionMarkRoutes from "./routes/actionMarks.js";
 import maybeRoutes from "./routes/maybes.js";
+import { followerGate } from "./services/follower.js";
 import { bodyTripGuard } from "./middleware/tripGuard.js";
 import tripNoteRoutes from "./routes/tripNotes.js";
 import alertRoutes from "./routes/alerts.js";
@@ -116,6 +117,8 @@ app.use(express.json({ limit: "10mb" })); // Reduced from 50mb
 app.use("/api", (_req, _res, next) => { noteActivity(); next(); });
 
 // API routes
+// Someone following a trip from home changes nothing on it and is never sent its papers, bookings or money (Batch 220)
+app.use("/api", followerGate);
 app.use("/api/auth", authRoutes);
 
 // The Home Screen icon for someone opening their invite: the same web app manifest, but it starts

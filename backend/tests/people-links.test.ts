@@ -311,13 +311,21 @@ describe("Link retirement — once Face ID works, the link has done its job", ()
     const newbie = await tokenForTraveler("PLNewbie");
     await setCredentials(newbie.travelerId, [credential("nb-phone", { createdAt: ms(invite.createdAt, 1) })]);
 
+    // Batch 220 (Dec 18 2026): while the link still has to put its person on its trip, it works. Someone who already
+    // uses Wander for another trip signs in with Face ID before they open a new trip's link; the link used to tell
+    // them it "has done its job" with the trip never opened.
+    expect(await prisma.tripMember.findFirst({ where: { tripId, travelerId: newbie.travelerId } })).toBeNull();
+    expect((await request(app).get(`/api/auth/join/${newbieToken}`)).status).toBe(200);
+
+    // On the trip another way, with Face ID set up since the link was made: the link has done its job.
+    await prisma.tripMember.create({ data: { tripId, travelerId: newbie.travelerId, role: "traveler" } });
     const peek = await request(app).get(`/api/auth/join/${newbieToken}`);
     expect(peek.status).toBe(410);
     expect(peek.body.retired).toBe(true);
     expect(peek.body.expectedName).toBe("PLNewbie");
     const join = await request(app).post(`/api/auth/join/${newbieToken}`).send({});
     expect(join.status).toBe(410);
-    expect(await prisma.tripMember.findFirst({ where: { tripId, travelerId: newbie.travelerId } })).toBeNull();
+    expect((await inviteFor(newbieToken)).claimedByTravelerId).toBeNull();
   });
 
   // SUSPECTED PRODUCT BUG — left failing on purpose (see report, Sep 28 2026).

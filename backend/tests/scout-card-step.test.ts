@@ -184,7 +184,7 @@ describe("T3 the PHRASE CARD context", () => {
     await mkLine("vietnam", { english: "Gone line", romaji: "Removed line.", script: "Da bo.", headline: "GONE", removedAt: new Date(), removedBy: NAMES.a });
     await mkLine("vietnam", { english: "Where is the pharmacy?", romaji: "Where is the pharmacy?", pronunciation: "Nha thuoc o dau" });
     await mkLine("cambodia", { english: "Egg allergy", romaji: "I am allergic to eggs.", headline: "NO EGGS", script: "(made-up Khmer words)" });
-    await mkLine("japan", { english: "Dairy allergy", romaji: "I am allergic to dairy.", headline: "NO DAIRY", script: "(made-up Japanese words)" });
+    await mkLine("japan", { english: "Dairy allergy", romaji: "I am allergic to dairy.", headline: "NO DAIRY", script: "(made-up Japanese words)", followUps: [{ english: "Is there butter in it?", script: "(made-up question)" }] });
     const sent = await ask(plan.tripId);
     const lines = cardLines(sent);
     if (process.env.DUMP_CARD) console.log(`\n${lines.join("\n")}\n`);
@@ -197,11 +197,13 @@ describe("T3 the PHRASE CARD context", () => {
     const everyday = (rows: { english: string; local: string; pronunciation: string }[]) => rows.map((p) => `${p.english}: ${p.local} (${p.pronunciation})`).join(" · ");
     expect(lines[1]).toBe(`PHRASE CARD, Vietnamese tab: ${everyday(P.VIETNAM_EVERYDAY)}`
       + ` · Nut allergy: I am allergic to all nuts. [a line to show: "Show large"; its headline: NO NUTS / Khong an hat; its words: Toi bi di ung voi tat ca cac loai hat. / Xin dung cho hat.]`
-      + ` [its questions: Which dishes have no nuts?: Mon nao khong co hat? · Can it be made without?: Co the nau khong co khong?]`
       + ` · Where is the pharmacy?: Where is the pharmacy? (Nha thuoc o dau)`);
     expect(lines[2]).toBe(`PHRASE CARD, Khmer tab: ${everyday(P.CAMBODIA_EVERYDAY)} · Egg allergy: I am allergic to eggs. [a line to show: "Show large"; its headline: NO EGGS; its words: (made-up Khmer words)]`);
     // (the Japanese tab's line holds only its country lines: its other lines are in the first line)
-    expect(lines[3]).toBe(`PHRASE CARD, Japanese tab: Dairy allergy: I am allergic to dairy. [a line to show: "Show large"; its headline: NO DAIRY; its words: (made-up Japanese words)]`);
+    // (Batch 220: an allergy card's ready-made questions reach Scout in Japanese only. Ken, Dec 18 2026, of the
+    // Vietnamese card's: "Do not include them.")
+    expect(lines[1]).not.toContain("its questions");
+    expect(lines[3]).toBe(`PHRASE CARD, Japanese tab: Dairy allergy: I am allergic to dairy. [a line to show: "Show large"; its headline: NO DAIRY; its words: (made-up Japanese words)] [its questions: Is there butter in it?: (made-up question)]`);
     expect(lines.join("\n")).not.toContain("Gone line");
     // (whose card has it first: nowhere in what Scout was sent)
     expect(JSON.stringify(sent)).not.toContain("Zed");

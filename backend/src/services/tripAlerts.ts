@@ -8,7 +8,7 @@
  * — `until`, set by Scout). The sender and the trip's first member can take one back — hidden, never deleted.
  */
 import prisma from "./db.js";
-import { REVIEWER, isReviewer } from "./reviewer.js";
+import { NOT_OF_THE_TRIP, notOfTheTrip } from "./follower.js";   // (a message to everyone is not for a reviewer account, nor for someone following from home)
 
 export const KEEP_MS = 3 * 86_400_000;
 const MAX_CHARS = 600;
@@ -110,7 +110,7 @@ export async function afterDoing(tripId: string, person: { travelerId?: string |
 
 /** Everyone on the trip but the sender, by first name — who it goes to. Never a reviewer account (services/reviewer.ts). */
 export async function othersOn(tripId: string, me: string): Promise<{ id: string; name: string }[]> {
-  const members = await prisma.tripMember.findMany({ where: { tripId, travelerId: { not: me }, role: { not: REVIEWER } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
+  const members = await prisma.tripMember.findMany({ where: { tripId, travelerId: { not: me }, role: { notIn: NOT_OF_THE_TRIP } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
   return members.map((m) => ({ id: m.travelerId, name: m.traveler.displayName }));
 }
 
@@ -121,7 +121,7 @@ export async function pendingFor(travelerId: string, now = Date.now()) {
   const trips = mine.map((m) => m.tripId);
   if (!trips.length) return [];
   // (on a trip where this account is a reviewer, a message to everyone isn't for it; a note to it alone is)
-  const reviewing = mine.filter(isReviewer).map((m) => m.tripId);
+  const reviewing = mine.filter(notOfTheTrip).map((m) => m.tripId);
   const alerts = await prisma.tripAlert.findMany({
     // (everyone's but their own, or a note to them alone)
     where: { tripId: { in: trips }, withdrawnAt: null, AND: [recentOrComing(now), { OR: [{ toId: null, fromId: { not: travelerId }, tripId: { notIn: reviewing } }, { toId: travelerId }] }] },
@@ -175,8 +175,8 @@ export async function sentOn(tripId: string, travelerId: string) {
   const alerts = await prisma.tripAlert.findMany({ where: { tripId, toId: null, ...(all ? {} : { fromId: travelerId }) }, include: { seen: true }, orderBy: { createdAt: "desc" }, take: 20 });
   const members = await prisma.tripMember.findMany({ where: { tripId }, select: { travelerId: true, role: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
   // (a reviewer account is in none of the three lists, tapped or not: the message was never for it)
-  const reviewers = new Set(members.filter(isReviewer).map((m) => m.travelerId));
-  const people = members.filter((m) => !isReviewer(m));
+  const reviewers = new Set(members.filter(notOfTheTrip).map((m) => m.travelerId));
+  const people = members.filter((m) => !notOfTheTrip(m));
   const name = (id: string) => people.find((p) => p.travelerId === id)?.traveler.displayName || "someone";
   return alerts.map((a) => ({
     id: a.id, from: a.fromName, text: a.text, sent: a.createdAt.toISOString(), ...(a.withdrawnAt ? { takenBack: a.withdrawnAt.toISOString() } : {}),

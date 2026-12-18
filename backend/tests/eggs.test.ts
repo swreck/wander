@@ -155,7 +155,7 @@ describe("the guard Japan lacked: the card is drawn by a screen", () => {
   });
   it("Ken's page has its route", () => {
     const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");
-    expect(app).toMatch(/path="\/stories" element={<ProtectedRoute><EggsOthersPage \/>/);
+    expect(app).toMatch(/path="\/stories" element={<ProtectedRoute travelers><EggsOthersPage \/>/);
   });
 });
 
@@ -203,7 +203,7 @@ describe("WanderMints (Ken, Dec 5 2026: the name, the mark, the card's own colou
   });
   it("the server's list uses it; Settings has the button; the page has its route", () => {
     expect(read("../src/routes/eggs.ts")).toMatch(/router\.get\("\/trip\/:tripId\/mine"[\s\S]*mintsThrough\(mine, today\)/);
-    expect(read("../../frontend/src/App.tsx")).toMatch(/path="\/mints" element={<ProtectedRoute><MyMintsPage \/>/);
+    expect(read("../../frontend/src/App.tsx")).toMatch(/path="\/mints" element={<ProtectedRoute travelers><MyMintsPage \/>/);
     const s = read("../../frontend/src/components/EggSettings.tsx");
     expect(s).toMatch(/navigate\("\/mints"\)/);
     expect(s).toMatch(/>My WanderMints</);

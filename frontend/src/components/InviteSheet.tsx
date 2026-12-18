@@ -2,7 +2,7 @@
  * InviteSheet — someone's personal Wander link, ready to hand over.
  *
  * A big QR code for the person standing next to you (their iPhone camera opens it), and
- * "Send as a message" for anyone farther away. The link itself is never shown as text.
+ * "Send as a message" for anyone farther away. Someone who will follow from home gets the message alone (Batch 220). The link itself is never shown as text.
  * The share sheet opens straight from the tap (the link is made before this sheet appears),
  * because iPhones refuse a share sheet that opens after waiting on the network.
  */
@@ -11,11 +11,14 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import useBackToClose from "../hooks/useBackToClose";
 
-export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, onClose }: {
+export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, following, onClose }: {
   name: string; tripName: string;
   /** the person's own countries in words, when the plan knows them: the message names their trip, the heading the whole trip's */
   ownTrip?: string | null;
-  url: string; isMe?: boolean; note?: string | null; onClose: () => void;
+  url: string; isMe?: boolean; note?: string | null;
+  /** a link to follow the trip from home (Batch 220): `ownTrip` is then the sender's own countries */
+  following?: boolean;
+  onClose: () => void;
 }) {
   const [svg, setSvg] = useState<string>("");
   const [status, setStatus] = useState<string | null>(null);
@@ -29,6 +32,8 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
 
   const message = isMe
     ? `My Wander link for ${ownTrip || tripName}. Open it on the new phone.`
+    : following
+    ? `Hi ${name}, here's your link to follow our trip${ownTrip ? ` to ${ownTrip}` : ""} in Wander, from home. Open it on your iPhone and tap Let's go.`
     : `Hi ${name}, here's your link to ${ownTrip || tripName} in Wander. Open it on your iPhone, tap Let's go, then set up Face ID. Wander then shows you how to put it on your Home Screen.`;
 
   async function copy() {
@@ -45,7 +50,7 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
     try {
       await navigator.share({ title: "Wander", text: message, url });
       // The phone only says an app was picked, not that the message went — so no "Sent"
-      setStatus(`Handed to your messages. Once ${isMe ? "you set" : `${name} sets`} up Face ID, this link stops working.`);
+      setStatus(following ? "Handed to your messages." : `Handed to your messages. Once ${isMe ? "you set" : `${name} sets`} up Face ID, this link stops working.`);
     } catch (err) {
       // Closed without sending: nothing to say. Refused for any other reason: copy instead.
       if ((err as { name?: string }).name === "AbortError") setStatus(null);
@@ -64,6 +69,7 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
         <h2 className="text-lg font-medium text-[#3a3128]">{isMe ? "Your link" : `${name}'s invite`}</h2>
         <p className="text-sm text-[#6b5d4a] mt-1">{tripName}</p>
         {note && <p className="text-sm text-[#514636] mt-2">{note}</p>}
+        {!following && (<>
         <div className="mx-auto mt-4 w-60 h-60 bg-white rounded-xl border border-[#e0d8cc] p-2" aria-label="QR code for the invite link">
           {svg ? <div className="w-full h-full [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: svg }} /> : null}
         </div>
@@ -71,10 +77,11 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
           Point {isMe ? "the new phone's" : `${name}'s`} camera at this code and tap the Wander link that appears.
         </p>
         <p className="text-xs text-[#6b5d4a] mt-1">
-          {isMe ? "Then tap Let's go and set up Face ID" : `Then ${name} taps Let's go and sets up Face ID`}, and Wander shows how to put it on the Home Screen. Once Face ID is set up, this link stops working.
+          {<>{isMe ? "Then tap Let's go and set up Face ID" : `Then ${name} taps Let's go and sets up Face ID`}, and Wander shows how to put it on the Home Screen. Once Face ID is set up, this link stops working.</>}
         </p>
+        </>)}
         <div className="flex flex-col gap-2 mt-4">
-          <button onClick={send} className="min-h-[48px] rounded-xl bg-[#514636] text-white text-base">Send as a message instead</button>
+          <button onClick={send} className="min-h-[48px] rounded-xl bg-[#514636] text-white text-base">{following ? `Send ${name} the message` : "Send as a message instead"}</button>
           <button onClick={copy} className="min-h-[44px] rounded-xl border border-[#d6ccbc] text-[#514636] text-sm">Copy the link</button>
           <button onClick={onClose} className="min-h-[44px] text-sm text-[#514636]">Done</button>
         </div>

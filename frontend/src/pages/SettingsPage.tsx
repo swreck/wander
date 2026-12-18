@@ -17,6 +17,8 @@ import { IdeasSettingsRow } from "../components/IdeasLink";
 export default function SettingsPage() {
   const navigate = useNavigate();
   const { logout, user: authUser } = useAuth();
+  // Following from home (Batch 220): their own sign-in and their trips; the rest is for the people on the trip
+  const fromHome = !!authUser?.follows;
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   // what sign-out would throw away unsaid: an unsaved note, words waiting in Scout's box (user-ken3, user-ken4)
   const [noteWaiting, setNoteWaiting] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export default function SettingsPage() {
           </p>
         )}
 
+        {!fromHome && (<>
         {/* People on this trip — who's in, and sending someone their link */}
         <section>
           <button
@@ -91,12 +94,13 @@ export default function SettingsPage() {
         <TellKenSettings />
         <EggSettings />
         <IdeasSettingsRow />
+        </>)}
         <FaceIdSetup variant="settings" />
-        <NotesSettingsSection />
-        <SheetSyncSection />
+        {!fromHome && <NotesSettingsSection />}
+        {!fromHome && <SheetSyncSection />}
 
         {/* Dedup review (planner-only) */}
-        <DedupSection />
+        {!fromHome && <DedupSection />}
 
         {/* Sign out — with a warning when this phone has no Face ID to get back in, or an unsaved note would go with it
             (user-ken3); the warning comes into view — Ken's "from the others" arrives late above and pushed it off-screen */}

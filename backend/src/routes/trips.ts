@@ -5,7 +5,7 @@ import { logChange } from "../services/changeLog.js";
 import { syncTripDates } from "../services/syncTripDates.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
-import { isReviewer } from "../services/reviewer.js";
+import { notOfTheTrip } from "../services/follower.js";   // (a reviewer account, or someone following from home: Batch 220)
 import { itemMemberParam } from "../middleware/role.js";
 import { tripOf } from "../middleware/tripGuard.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
@@ -485,7 +485,7 @@ router.get("/:id/members", async (req: AuthRequest, res) => {
   }
 
   // (a reviewer account is listed for whoever plans the trip and for the account itself: services/reviewer.ts)
-  const notShown = new Set(trip.tripMembers.filter((m) => isReviewer(m) && myRole !== "planner" && m.travelerId !== req.user!.travelerId).map((m) => m.travelerId));
+  const notShown = new Set(trip.tripMembers.filter((m) => notOfTheTrip(m) && myRole !== "planner" && m.travelerId !== req.user!.travelerId).map((m) => m.travelerId));
   const members = trip.tripMembers.filter((m) => !notShown.has(m.travelerId)).map((m) => ({
     id: m.id,
     travelerId: m.travelerId,

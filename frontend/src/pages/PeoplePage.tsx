@@ -27,11 +27,13 @@ interface Person {
   isMe: boolean;
   /** an account that isn't a traveler: what it is, shown in place of how it signs in */
   label?: string;
+  /** follows the trip from home, or was sent a link to (Batch 220) */
+  following?: boolean;
 }
 
 type MyTrip = Trip & { myRole?: string | null };
 
-interface Invite { name: string; tripName: string; ownTrip?: string | null; url: string; isMe?: boolean; note?: string | null }
+interface Invite { name: string; tripName: string; ownTrip?: string | null; url: string; isMe?: boolean; note?: string | null; following?: boolean }
 
 function statusLine(p: Person) {
   // How many phones only on your own row — someone else's count is theirs, and read oddly ("on 9 phones", round 12)
@@ -71,6 +73,8 @@ export default function PeoplePage() {
   const [addTripId, setAddTripId] = useState<string | null>(null);
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  // Add someone who follows the trip from home (Batch 220): they see the adder's days and change nothing
+  const [asFollower, setAsFollower] = useState(false);
   // The name typed is already someone in Wander: their new phone, or a different person?
   const [sameName, setSameName] = useState<{ name: string; onTrip: boolean; tripName: string } | null>(null);
   const [addHint, setAddHint] = useState<string | null>(null);
@@ -148,9 +152,9 @@ export default function PeoplePage() {
     note(p.travelerId, "");
     try {
       const res = p.travelerId.startsWith("invite:")
-        ? await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/add`, { name: p.name })
+        ? await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/add`, { name: p.name, ...(p.following ? { following: true } : {}) })
         : await api.post<{ token: string; name: string; countries?: string[] }>(`/people/${tripId}/link`, { travelerId: p.travelerId });
-      setInvite({ name: p.name, tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), isMe: p.isMe });
+      setInvite({ name: p.name, tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), isMe: p.isMe, following: !!p.following && !p.isMe });
     } catch (err) {
       note(p.travelerId, plainError(err, `No signal, so I can't make ${p.isMe ? "your" : `${p.name}'s`} link yet. Try again when you have a bar or two.`));
     } finally {
@@ -166,20 +170,25 @@ export default function PeoplePage() {
     setAddError(null);
     setSameName(null);
     try {
-      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean; countries?: string[] }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}) });
-      const noteText = res.alreadyOnTrip
+      const res = await api.post<{ token: string; name: string; tripName: string; alreadyInWander: boolean; alreadyOnTrip: boolean; countries?: string[] }>(`/people/${target}/add`, { name, ...(samePerson ? { samePerson: true } : {}), ...(asFollower ? { following: true } : {}) });
+      const noteText = asFollower
+        ? `${res.name} will see your days, flights and hotels. No bookings, papers or Budget.`
+        : res.alreadyOnTrip
         ? `${res.name} is already on ${res.tripName} — this link signs ${res.name} in on a new phone.`
         : res.alreadyInWander
           ? `${res.name} already uses Wander — this adds ${res.name} to ${res.tripName}.`
           : null;
-      setInvite({ name: res.name, tripName: res.tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), note: noteText });
+      setInvite({ name: res.name, tripName: res.tripName, ownTrip: namesInWords(res.countries || []), url: linkFor(res.token), note: noteText, following: asFollower });
       setAddHint(null);
       setAdding(false);
+      setAsFollower(false);
       setNewName("");
       if (target === tripId) load(target).catch(() => { /* list refreshes later */ });
     } catch (err) {
       const body = (err as { body?: { sameName?: boolean; name?: string; onTrip?: boolean; tripName?: string } }).body;
-      if (body?.sameName && body.name) setSameName({ name: body.name, onTrip: !!body.onTrip, tripName: body.tripName || tripName });
+      // (someone already on the trip can't also follow it from home: said plainly, nothing to choose)
+      if (asFollower && body?.onTrip && body.name) setAddError(`${body.name} is already on ${body.tripName || tripName}.`);
+      else if (body?.sameName && body.name) setSameName({ name: body.name, onTrip: !!body.onTrip, tripName: body.tripName || tripName });
       else setAddError(plainError(err, "No signal, so I can't make the invite yet. Try again when you have a bar or two."));
     } finally {
       setAddBusy(false);
@@ -234,7 +243,15 @@ export default function PeoplePage() {
                     className="mt-1 w-full min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-[16px] text-[#3a3128] placeholder-[#c8bba8] focus:outline-none focus:ring-1 focus:ring-[#a89880]"
                   />
                   {addHint && <p className="text-sm text-[#514636] mt-1.5">{addHint}</p>}
-                  {(addTripId || tripId) === tripId && notInvited.length > 0 && (
+                  {/* On the trip, or following it from home (Ken, Dec 18 2026: friends at home asked to follow) */}
+                  <div className="grid grid-cols-2 gap-2 mt-3" role="radiogroup" aria-label="How they take part">
+                    {([[false, "Coming on the trip"], [true, "Following from home"]] as const).map(([f, label]) => (
+                      <button key={label} type="button" role="radio" aria-checked={asFollower === f} data-as-follower={f ? "" : undefined}
+                        onClick={() => { setAsFollower(f); setSameName(null); setAddError(null); }}
+                        className={`min-h-[44px] px-2 rounded-lg text-sm border ${asFollower === f ? "bg-[#514636] text-white border-[#514636]" : "bg-white text-[#3a3128] border-[#e0d8cc]"}`}>{label}</button>
+                    ))}
+                  </div>
+                  {!asFollower && (addTripId || tripId) === tripId && notInvited.length > 0 && (
                     <>
                       <p className="text-xs text-[#6b5d4a] mt-2">On this trip's list, not added yet:</p>
                       <div className="flex flex-wrap gap-2 mt-1">
@@ -257,13 +274,15 @@ export default function PeoplePage() {
                     </>
                   )}
                   <p className="text-xs text-[#6b5d4a] mt-2">
-                    They'll see this trip only. You'll get a code to show their iPhone, or a message to send.
+                    {asFollower
+                      ? "They see your days, flights and hotels, and can't change anything. No bookings, papers or Budget. You'll get a message to send."
+                      : "They'll see this trip only. You'll get a code to show their iPhone, or a message to send."}
                   </p>
                   <div className="flex gap-2 mt-3">
                     <button onClick={() => addSomeone()} disabled={!newName.trim() || addBusy} className="min-h-[44px] px-4 rounded-lg bg-[#514636] text-white text-sm disabled:opacity-40">
                       {addBusy ? "Making it…" : "Make their invite"}
                     </button>
-                    <button onClick={() => { setAdding(false); setNewName(""); setAddError(null); }} className="min-h-[44px] px-4 text-sm text-[#514636]">Cancel</button>
+                    <button onClick={() => { setAdding(false); setNewName(""); setAddError(null); setAsFollower(false); }} className="min-h-[44px] px-4 text-sm text-[#514636]">Cancel</button>
                   </div>
                   {addError && <p className="text-sm text-[#8a3a2a] mt-2" role="alert">{addError}</p>}
                   {sameName && (
@@ -273,11 +292,13 @@ export default function PeoplePage() {
                       <p className="text-sm text-[#3a3128]">
                         {sameName.onTrip
                           ? `${sameName.name} is already on ${sameName.tripName}. Is this for ${sameName.name}'s new phone?`
+                          : asFollower
+                          ? `${sameName.name} already uses Wander. Is this the ${sameName.name} who'll follow ${sameName.tripName} from home?`
                           : `${sameName.name} already uses Wander but isn't on ${sameName.tripName} yet. Add ${sameName.name} to this trip?`}
                       </p>
                       <div className="flex flex-wrap gap-2 mt-2">
                         <button onClick={() => addSomeone(true)} disabled={addBusy} className="min-h-[44px] px-3 rounded-lg bg-[#514636] text-white text-sm disabled:opacity-40">
-                          {sameName.onTrip ? `Yes, ${sameName.name}'s new phone` : `Yes, add ${sameName.name}`}
+                          {sameName.onTrip ? `Yes, ${sameName.name}'s new phone` : asFollower ? `Yes, make ${sameName.name}'s link` : `Yes, add ${sameName.name}`}
                         </button>
                         <button
                           onClick={() => {
@@ -332,7 +353,7 @@ export default function PeoplePage() {
                     )}
                   </div>
                   {notes[p.travelerId] && <p className="text-sm text-[#6b5d4a] mt-2">{notes[p.travelerId]}</p>}
-                  {canSend && !p.isMe && p.role && (
+                  {canSend && !p.isMe && p.role && !p.following && (
                     resetAsk === p.travelerId ? (
                       <div className="flex items-center gap-3 mt-2 text-sm">
                         <span className="text-[#6b5d4a]">Clear {p.name}'s private documents PIN?</span>

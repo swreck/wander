@@ -110,10 +110,14 @@ describe("the link's first page", () => {
     expect(page).toMatch(/const ownCountries = tripInfo\.countries && tripInfo\.countries\.length > 0 \? namesInWords\(tripInfo\.countries\) : "";/);
     expect(page).toMatch(/const ownTrip = ownCountries \|\| tripInfo\.tripName;/);
     // the title, and the line a person reads when the link is already theirs
-    expect(page).toMatch(/<h1[^>]*data-invite-title>\s*\{ownTrip\}\s*<\/h1>/);
-    expect(page).toMatch(/This opens <span data-invite-title>\{ownTrip\}<\/span>/);
+    // (Batch 220: a link to follow from home is titled with the people followed; every other link as before)
+    expect(page).toMatch(/<h1[^>]*data-invite-title>\s*\{theirs \|\| ownTrip\}\s*<\/h1>/);
+    expect(page).toMatch(/const theirs = tripInfo\.following\?\.length \? /);
+    expect(page).toMatch(/This opens <span data-invite-title>\{theirs \|\| ownTrip\}<\/span>/);
     // each fact once: with the countries in the title, no line under the dates repeats them or counts every city
-    expect(page).not.toMatch(/data-invite-countries/);
+    // (Batch 220: a link to follow from home has the followed people in its title, so there alone the countries are a line)
+    expect(page.match(/data-invite-countries/g)?.length).toBe(1);
+    expect(page).toMatch(/\{theirs && ownCountries && <p data-invite-countries>\{ownCountries\}<\/p>\}/);
     expect(page).toMatch(/\{!ownCountries && \(tripInfo\.cityCount \?\? 0\) > 0 && \(/);
     // under their own countries, their own days alone; the whole trip's dates stay with the trip's name
     expect(page).toMatch(/const ownDates = ownCountries && tripInfo\.myDateRange \? tripInfo\.myDateRange : null;/);

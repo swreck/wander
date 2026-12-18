@@ -9,7 +9,22 @@ interface User {
   displayName: string;
   travelerId?: string;
   role?: string; // "planner" | "traveler"
+  /** Following their current trip from home (Batch 220, Dec 18 2026): the person they follow, that person and the
+   *  trip's other planners for the words, and whether Scout answers them yet. Absent for everyone on the trip. */
+  follows?: string;
+  /** the trip they follow (their current trip): lib/following.ts keeps the phone from asking for what it is never sent */
+  followsTripId?: string;
+  followsNames?: string[];
+  scout?: boolean;
 }
+
+/** Whose trip the screens are drawn for: the person this phone's person follows from home, else themselves */
+export const viewerOf = (u: { follows?: string; displayName?: string } | null | undefined): string | undefined => u?.follows || u?.displayName;
+/** Whose a line of the day is: "Yours · Ken & Larisa" to the people it is for, "For Ken & Larisa" to the others, and
+ *  the names alone to someone following from home, whose it is not */
+export const whoseWords = (mine: boolean, names: string, fromHome: boolean) => (!mine ? `For ${names}` : fromHome ? names : `Yours · ${names}`);
+/** "Ken and Larisa" */
+export const namesAnd = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
 interface AuthContextType {
   user: User | null;
@@ -71,7 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       api.get<User>("/auth/me").then((u) => { if (localStorage.getItem("wander_token") === token) setUser(u); }).catch(() => { /* keep */ });
     };
     window.addEventListener("wander:trip-switched", again);
-    return () => window.removeEventListener("wander:trip-switched", again);
+    // (and when the server says this person follows the trip from home and this phone didn't know: lib/api.ts)
+    window.addEventListener("wander:who-again", again);
+    return () => { window.removeEventListener("wander:trip-switched", again); window.removeEventListener("wander:who-again", again); };
   }, []);
 
   // Keep a copy of who's signed in on this device, so a failed check on a weak signal
@@ -172,4 +189,12 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
+}
+
+/** Following the current trip from home: whom, said as "Ken and Larisa", and whether Scout answers. null for everyone
+ *  on the trip. Someone following sees the plan and changes nothing: each screen hides what is not theirs. */
+export function useFollowing(): { name: string; they: string; scout: boolean } | null {
+  const u = useAuth().user;
+  if (!u?.follows) return null;
+  return { name: u.follows, they: namesAnd(u.followsNames?.length ? u.followsNames : [u.follows]), scout: u.scout === true };
 }

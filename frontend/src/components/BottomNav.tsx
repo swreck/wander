@@ -12,6 +12,7 @@ import useScoutDocked from "../hooks/useScoutDocked";
 import { api } from "../lib/api";
 // (the traveler's own today: lib/todayPath.ts since Dec 4 2026, so the old Next address opens the same page)
 import { todayPath } from "../lib/todayPath";
+import { useFollowing } from "../contexts/AuthContext";
 
 interface Props {
   pendingChanges?: number;
@@ -99,6 +100,12 @@ export default function BottomNav({ pendingChanges }: Props) {
   // Home tells us when its Actions panel is open, so the right tab is highlighted
   const [actionsOpen, setActionsOpen] = useState(false);
   const [scoutOpen, setScoutOpen] = useState(false);
+  // Someone following the trip from home (Batch 220): Home and Today, and Scout once it answers them. No Notes, Budget,
+  // Convert or Phrases, and Budget's badge is never asked for.
+  const following = useFollowing();
+  const followingNow = useRef(false);
+  followingNow.current = !!following;
+  const shownTabs = following ? tabs.filter((t) => t.path === "/" || t.path === "__today__" || (t.path === "__scout__" && following.scout)) : tabs;
   // Who pays next, for Budget's icon: "AJ" in orange or "KL" in purple — "so it can be done in a glance or tapped to see
   // the total" (Ken, Oct 15). From the phone's copy first; again when money changes or Wander comes back to the front.
   const tripIdNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
@@ -114,6 +121,7 @@ export default function BottomNav({ pendingChanges }: Props) {
     // (the trip from the phone's note of it, else asked — on a phone just signed in there's no note yet, and production
     // showed the plain coin while Julie & Andy paid next; Oct 16)
     const get = async () => {
+      if (followingNow.current) { showBar({ next: null, dollars: false }); return; }
       let t = tripIdNow();
       if (!t && localStorage.getItem("wander_token")) { try { t = (await api.get<{ id?: string } | null>("/trips/active"))?.id || null; } catch { t = null; } }
       if (!t || !live) return;
@@ -289,7 +297,7 @@ export default function BottomNav({ pendingChanges }: Props) {
           2026 (it opens from Today's Now button). Every item an equal slot (barSlot.ts), so a trip without Convert or
           Phrases has fewer, wider ones */}
       <div className="wander-bar-row">
-        {tabs.map((tab) => {
+        {shownTabs.map((tab) => {
           const isActive = tab.path === "__scout__"
             ? scoutOpen
             : scoutOpen
@@ -350,10 +358,10 @@ export default function BottomNav({ pendingChanges }: Props) {
           );
         })}
         {/* Convert, while the trip is under way or still to come (nothing once it's over) */}
-        <ConvertCard />
+        {!following && <ConvertCard />}
         {/* The phrases at the bar's end on every screen (Ken, Oct 13: "a clear convenient but subtle way to have phrase
             button always available"); its room kept while the trip is read */}
-        <PhraseCard mode="bar" />
+        {!following && <PhraseCard mode="bar" />}
       </div>
       </div>
     </nav>

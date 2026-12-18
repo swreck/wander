@@ -22,6 +22,7 @@ import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS } from "../services/planTrip.js";
+import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
 import { wrongWeekdays, withoutWrongWeekdays } from "../services/weekdays.js";
@@ -1749,7 +1750,16 @@ export function withoutUnaskedDraft(reply: string, message: string, history: unk
  *  phone or wait until a day: "I want the answers to be yes!") */
 const REMINDER_SAY = "One or two short lines: the to-do and when the reminder comes, as `reminder` gives it. Then, for the people in `phones`: phone true → it comes up on their phone then, even locked; phone false → their phone hasn't allowed Wander's notices, so it waits for them as a card the first time they open Wander after that time. Nothing shows before then, and it comes once (a card's Remind me brings it back the next day). Never say Wander can't reach a phone or can't wait until a day.";
 
-export async function executeTool(
+/** Every tool Scout runs comes through here. For someone following a trip from home (services/follower.ts) only the
+ *  tools that read the plan run, and what they read comes back without booking codes and prices. */
+export async function executeTool(...args: Parameters<typeof runTool>): ReturnType<typeof runTool> {
+  const [toolName, input, user] = args;
+  if (!(await followerAsking(user?.travelerId, typeof input?.tripId === "string" ? input.tripId : null))) return runTool(...args);
+  if (!FOLLOWER_TOOLS.has(toolName)) return { result: { error: FOLLOWER_TOOL_REFUSAL } };
+  const out = await runTool(...args);
+  return { ...out, result: withoutBookings(out.result), vault: undefined };
+}
+async function runTool(
   toolName: string,
   input: any,
   user: { code: string; displayName: string; travelerId?: string },
@@ -5533,6 +5543,14 @@ router.post("/", async (req: AuthRequest, res) => {
         return;
       }
     }
+    // Someone following this trip from home (services/follower.ts; Ken, Dec 18 2026: "Yes, but only about travel
+    // itinerary logistics for Larisa and Ken"): Scout answers them only once its rule has passed its check, and from
+    // here on every tool that changes, keeps or sends anything is refused to them.
+    const following = tripId && req.user?.travelerId ? await followingOf(tripId, req.user.travelerId) : null;
+    if (following) {
+      if (!followerScoutOn()) { res.status(403).json({ error: FOLLOWER_SCOUT_OFF, following: true }); return; }
+      markFollowing();
+    }
 
     // Fast-path: detect recommendation-like text and import directly
     // (bypasses Haiku chat loop to avoid timeout)
@@ -5604,6 +5622,7 @@ router.post("/", async (req: AuthRequest, res) => {
     // (membership was checked above)
     let userRole = "planner";
     if (memberRole && memberRole !== "unknown") userRole = memberRole;
+    if (following) userRole = "following from home, not on the trip";
 
     // Fetch relevant learnings to inject into context (planners only)
     let learningsContext = "";
@@ -5674,7 +5693,10 @@ router.post("/", async (req: AuthRequest, res) => {
       try {
         if (req.user?.displayName && req.user.travelerId) {
           const { ownDays } = await import("../services/abroad.js");
-          planAskerNow = await planAskerLine(tripId, req.user.displayName, await ownDays(tripId, req.user.travelerId), validDay ? clientTime.localDate : null);
+          // (someone following from home: what the plan holds for the person they follow, on the trip's own date;
+          // ownDays already gives that person's days)
+          const tripDate = following ? await (await import("../services/dayCountry.js")).tripToday(tripId) : null;
+          planAskerNow = await planAskerLine(tripId, following?.name || req.user.displayName, await ownDays(tripId, req.user.travelerId), following ? tripDate : validDay ? clientTime.localDate : null);
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }
@@ -5785,7 +5807,7 @@ router.post("/", async (req: AuthRequest, res) => {
         // (never holding the answer up: a copy up to an hour old at once, else at most 2.5 s — a first watch took 9 s;
         // verify45. get_weather waits for a full one when asked)
         const sw = await Promise.race([
-          stormWatch(tripId, req.user.displayName, new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10), new Date(), true),
+          stormWatch(tripId, following?.name || req.user.displayName, new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10), new Date(), true),
           new Promise<null>((r) => setTimeout(() => r(null), 2500)),
         ]);
         if (!sw) throw new Error("not ready in 2.5 s");
@@ -6050,9 +6072,19 @@ RULES:
       source: { type: "content", content: lines.map((l) => ({ type: "text", text: l.text })) },
       ...(cache ? { cache_control: HOUR } : {}),
     });
+    // Someone following from home is sent the itinerary's lines only: nothing of where their own phone is, and none of
+    // the trip's papers, photos, notes, messages or phrase card. Their rule goes with RIGHT NOW.
+    let followingLine = "";
+    if (following) {
+      nearLines = []; paperLinesNow = []; photoLinesNow = []; toldLines = []; notesLine = ""; keptLine = ""; phraseLine = ""; learningsContext = "";
+      const zone = planClock || "Asia/Tokyo";
+      const tripNow = `${new Date().toLocaleString("en-US", { timeZone: zone, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${planClock ? zoneWordsOf(planClock) : "in Japan"}`;
+      followingLine = followerScoutLine(req.user?.displayName || "This person", following.names, tripNow);
+    }
     const liveTail = [
       "RIGHT NOW (this question):",
       nowLine,
+      followingLine,
       ...(planAskerNow ? [planAskerNow] : []),
       liveLines.length ? `(What ${planTripNow ? "the plan's" : "her Guide's"} deadlines and flights stand at right now is in the document "${LIVE_TITLE}".)` : "",
       ...otherFreshness,
@@ -6238,6 +6270,12 @@ RULES:
       for (const block of toolUseBlocks) {
         const toolBlock = block as Anthropic.ToolUseBlock;
         console.log(`Chat tool call: ${toolBlock.name}`, JSON.stringify(toolBlock.input).slice(0, 200));
+        // (someone following from home: only the tools that read the plan; the ones this loop runs itself are refused here)
+        if (following && !FOLLOWER_TOOLS.has(toolBlock.name)) {
+          screenOnlyOk = false;
+          toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify({ error: FOLLOWER_TOOL_REFUSAL }) });
+          continue;
+        }
         // (the button only where tapping it can help: the phone sent no position and they haven't said no — with a
         // position it would ask for what Scout already has; after a no, the tap only fails)
         if (toolBlock.name === "offer_location") {
