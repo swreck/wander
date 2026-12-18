@@ -50,6 +50,12 @@ builds from it with no question left for me: what each person sees, the files, t
 deploy. The paste after a clear names the model Ken switches to (`/model opus`) before he pastes. A build that meets a
 question its plan doesn't answer stops and writes the question down; it never guesses. Design, wording Ken will judge
 and anything touching Scout's honesty stay with Fable.
+Ken (Dec 18 2026), after I turned his words on starting simple into a rule and nothing more: "But actually so something
+with the notes you "recorded!" If you understand the vision and dream I'm requesting do it. Do it well. Do it
+completely. Optimize and test the user experience. Document it all as a plan for action… Otherwise "recording" only
+seems lazy and useless, and maybe worse than useless because you imply understanding yet do nothing." (Claude) "so":
+"do". A request of his is answered the same day by a plan Opus can build: a design for each screen from what the
+product shows today, the tests, the order. A rule on its own is no answer.
 
 ## Tests
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
