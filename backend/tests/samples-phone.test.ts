@@ -215,25 +215,20 @@ describe("C11 words with the marker never leave the phone", () => {
     expect(noSampleText("A real thought")).toBe("A real thought");
     expect(noSampleText("")).toBe("");
   });
-  it("sendCopy, the moved tellGroup send and sendToGuideOwner call neither navigator.share nor the clipboard with marker text", async () => {
+  it("sendCopy and sendToGuideOwner call neither navigator.share nor the clipboard with marker text", async () => {
     const { sendCopy } = await import("../../frontend/src/lib/tripNotes.ts");
-    const { tellGroup } = await import("../../frontend/src/lib/tellGroup.ts");
     const { sendToGuideOwner } = await import("../../frontend/src/lib/tellGuideOwner.ts");
     const share = vi.fn(async () => {}), write = vi.fn(async () => {});
     nav({ share, clipboard: { writeText: write } });
     expect(await sendCopy(`A thought${M}`, "A note")).toBe("cancelled");
-    expect(await tellGroup("Ken", `The market${M}`, null, "City A")).toBeNull();
-    expect(await tellGroup("Ken", "The market", `https://example.com/${M}`, "City A", "the plan")).toBeNull();
     expect(await sendToGuideOwner("Larisa", `A plan${M}`)).toBeNull();
     expect(share).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
     // …and without the marker they work as before
     expect(await sendCopy("A real thought", "A note")).toBe("shared");
-    expect(await tellGroup("Ken", "The market", null, "City A")).toBeNull();
-    expect(share).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledTimes(1);
     nav({ share: undefined, clipboard: { writeText: write } });
-    expect(await tellGroup("Ken", "The market", null, "City A")).toBe("Copied. Paste it into your group text.");
     expect(await sendToGuideOwner("Larisa", "A plan")).toMatch(/^Copied/);
-    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenCalledTimes(1);
   });
 });

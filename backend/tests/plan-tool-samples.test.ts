@@ -93,7 +93,10 @@ describe.skipIf(!have)("samples from a file (S3a)", () => {
     const ken = await prisma.traveler.findUnique({ where: { displayName: names.a } });
     const lar = await prisma.traveler.findUnique({ where: { displayName: names.b } });
     const mine = await samplesFor(tripId, ken!.id);
-    expect(mine.map((x) => `${x.kind}|${x.slot}`).sort()).toEqual((await rows()).map((x) => `${x.kind}|${x.slot}`).sort());
+    // (Dec 17 2026: Maybes left Wander, so a maybe's sample stays in the plan's file and is given to nobody)
+    const all = await rows();
+    expect(all.filter((x) => x.kind === "maybe").length).toBe(2);
+    expect(mine.map((x) => `${x.kind}|${x.slot}`).sort()).toEqual(all.filter((x) => x.kind !== "maybe").map((x) => `${x.kind}|${x.slot}`).sort());
     expect(await samplesFor(tripId, lar!.id)).toEqual([]);
   });
 

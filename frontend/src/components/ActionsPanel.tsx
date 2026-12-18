@@ -114,7 +114,7 @@ function dueWords(due: string): string {
   return d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : due;
 }
 
-export default function ActionsPanel({ tripId, onClose, decisions, userCode, onNavigate }: Props) {
+export default function ActionsPanel({ tripId, onClose, onNavigate }: Props) {
   const { showToast } = useToast();
   // Who is looking — a deadline says whose to-do it is ("Larisa's to do …")
   const auth = useAuth();
@@ -328,37 +328,6 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   }, new Map<string, PlanningAction[]>())];
   const done = actions.filter(isDone);
 
-  // Decisions that need THIS user's input
-  const needsMyInput = (decisions || []).filter(dec => {
-    const myVotes = dec.votes.filter(v => v.userCode === userCode);
-    return myVotes.length === 0; // user hasn't voted at all
-  });
-
-  // Map action names to Wander destinations
-  // For hotel actions, the action name usually contains the city (e.g., "Hotel-Tokyo",
-  // "Tokyo hotel", "Kyoto hotel"). Extract the city name and route to the matching
-  // decision. Previously this matched ANY hotel decision and sent users to the wrong
-  // city — Hotel-Tokyo → Kyoto bug caught in Chrome UX testing.
-  const KNOWN_CITIES = ["tokyo", "kyoto", "osaka", "okayama", "nagoya", "nikko", "hakata", "karatsu", "shirakabeso"];
-  function getActionDestination(action: PlanningAction): string | null {
-    const name = action.action.toLowerCase();
-    if (name.includes("hotel")) {
-      // Try to find a city name in the action name first
-      const cityInAction = KNOWN_CITIES.find(c => name.includes(c));
-      if (cityInAction) {
-        const matchingDec = (decisions || []).find(d =>
-          d.title.toLowerCase().includes(cityInAction)
-        );
-        if (matchingDec) return `/ideas?city=${matchingDec.cityId}`;
-      }
-      return null;
-    }
-    if (name.includes("restaurant") || name.includes("food") || name.includes("activit")) {
-      return "/ideas";
-    }
-    return null;
-  }
-
   // Deadlines from the Guide in the next two weeks — the same list as Home, where people look for "things to do"
   const tz = guide?.trip.timeZone || "Asia/Tokyo";
   const todayYmd = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
@@ -416,7 +385,6 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
   // from; each item said it three more times: "Marked 'LT' in your sheet", "in your Guide", "In your 'LT actions' list";
   // user-larisa1, Oct 16)
   const renderTodo = (a: PlanningAction, firstEarlier = false, inGroup = false) => {
-                const dest = getActionDestination(a);
                 return (
                   <Fragment key={a.id}>
                   {firstEarlier && (
@@ -441,14 +409,6 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between">
                           <div className="text-sm font-medium text-[#3a3128]">{a.action}</div>
-                          {dest && (
-                            <button
-                              onClick={() => onNavigate?.(dest)}
-                              className="text-sm text-[#514636] shrink-0 ml-2 min-h-[44px] px-2"
-                            >
-                              Maybes ›
-                            </button>
-                          )}
                         </div>
                         <div className="text-xs text-[#6b5d4a] mt-1 flex items-center gap-2 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded bg-[#f0ece5] text-[#6b5d4a] font-medium">
@@ -671,35 +631,6 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
           );
         })()}
 
-        {/* ── Section 1: Needs your input ── */}
-        {needsMyInput.length > 0 && (
-          <div className="mb-6">
-            <div className="text-xs text-amber-700 uppercase tracking-wider font-medium mb-2">
-              {needsMyInput.length === 1 ? "Your thoughts?" : `${needsMyInput.length} things could use your input`}
-            </div>
-            <div className="space-y-2">
-              {needsMyInput.map(dec => {
-                const voterCount = new Set(dec.votes.map(v => v.userCode)).size;
-                const voterNames = [...new Set(dec.votes.map(v => v.displayName))];
-                return (
-                  <button
-                    key={dec.id}
-                    onClick={() => onNavigate?.(`/ideas?city=${dec.cityId}`)}
-                    className="w-full text-left p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-50 transition-colors"
-                  >
-                    <div className="text-sm font-medium text-[#3a3128]">{dec.title}</div>
-                    <div className="text-xs text-[#6b5d4a] mt-1">
-                      {dec.options.length} option{dec.options.length !== 1 ? "s" : ""}
-                      {voterCount > 0 && ` · ${voterNames.join(", ")} weighed in`}
-                    </div>
-                    <div className="text-xs text-amber-700 mt-1">Tap to weigh in →</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         {/* ── Section 2: your to-dos (and everyone's) first, then earlier ones the Guide still lists; then each other
             person's list as one quiet row, opened in place (Ken, Oct 9: "actions not for me") ── */}
         {(open.length > 0 || othersLists.length > 0) && (
@@ -784,7 +715,7 @@ export default function ActionsPanel({ tripId, onClose, decisions, userCode, onN
         {unreachable && (
           <p className="text-sm text-[#6b5d4a] text-center py-8">No signal, and this phone hasn't saved the to-dos yet. They'll show once you're back online.</p>
         )}
-        {!unreachable && actions.length === 0 && !adding && needsMyInput.length === 0 && deadlines.length === 0 && (
+        {!unreachable && actions.length === 0 && !adding && deadlines.length === 0 && (
           <p className="text-sm text-[#6b5d4a] text-center py-8">Nothing to do right now.</p>
         )}
 

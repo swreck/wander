@@ -1490,7 +1490,7 @@ session-tools/december/batch140-walk.mjs with the browser's own two-finger pinch
 
 Other screens: a day (tap any day on Home's calendar), the budget page, the story of the trip, the whole trip on one page, History ("What's changed in
 Wander"), People, Settings, Profile (travel documents), How Wander works, the ticket pickup page, and Ideas for Wander.
-The old Plan screen's address now opens Maybes.
+The old Plan screen's address now opens Maybes. *[Since Dec 17 2026 both addresses open Home: §8.]*
 
 ---
 
@@ -1535,7 +1535,7 @@ Home is the trip at a glance, with today first. From the top:
     something of you; "first" is the soonest date ahead (a deadline, a due date or a reminder). It opens the to-dos.
   - **Weather, day by day** (§6.9), so long as one of your own days is ahead.
   - **The whole trip on one page** (§4.6): "Every day: beds, booked meals, flights and trains".
-  - **Maybes**: "Ideas anyone on the trip can add, city by city".
+  - **Maybes**: "Ideas anyone on the trip can add, city by city". *[Removed Dec 17 2026: §8.]*
   - **The story so far**, during the trip.
   - **People on this trip**: the organizer reads "Who's in, and letting someone in"; others "Who's using Wander on this trip".
   - **Everyone's WanderMints today**, the organizer only.
@@ -1550,7 +1550,7 @@ Home is the trip at a glance, with today first. From the top:
 - **Recent activity**: what people did in Wander (maybes, shared notes, picks, plans added), in a card like Home's list. One person's quick changes
   of mind on one line within half an hour merge into the latest. Something added and taken back is left out (History
   keeps both). A private note never appears.
-- **A Maybes line** when there's something new: "Andy has a maybe for Tokyo: "…" · and 1 more ›". No phone alerts.
+- **A Maybes line** when there's something new: "Andy has a maybe for Tokyo: "…" · and 1 more ›". No phone alerts. *[Removed Dec 17 2026: §8.]*
 
 **The leaving card** (Oct 2). For anyone whose own first flight is after the trip begins (Andy and Julie), once a day
 before they leave: "You leave in 10 days", "You leave tomorrow", "You leave today · Safe travels." It shows their
@@ -1872,6 +1872,8 @@ of the lines.
 A screen opened from Next says "‹ What's next".
 
 ### 2.5 Search the trip (Batch 184, Dec 12 2026)
+
+*[Dec 17 2026: search finds no maybes and its opening words don't name them: §8.]*
 
 Ken (Dec 12 2026): "How hard would it be to add a universal search? … I realized I just wanted to search for upstairs
 and I couldn't do it". Then, on the plan: "analogous to what a modern Google search does, or it attempts to provide a
@@ -2899,7 +2901,7 @@ a plan, every country of the trip has Wander's forecast, and a town in any of th
 ### 7.9 What Scout can do, and what's withdrawn
 
 Scout's tools for Wander's own additions match the screens (§1.3 rule 11):
-- **Maybes**: add_maybe, im_in, take_back_maybe, remove_from_maybes, put_back_on_maybes; notes on ideas (add, take back).
+- **Maybes**: add_maybe, im_in, take_back_maybe, remove_from_maybes, put_back_on_maybes; notes on ideas (add, take back). *[Removed Dec 17 2026: §8.]*
 - **Plans for a day**: add, list, remove.
 - **Notes**: keep_in_my_notes (what you told Scout, or Scout's own answer kept "from Scout"), get_my_notes.
 - **Papers**: keep_paper (share: true to share it with everyone; on a plan trip, border: the country, for Home's papers for
@@ -2965,7 +2967,21 @@ interface." Exams are named with their rough question count before a run; full r
 
 ---
 
-## 8. Maybes
+## 8. Maybes (removed Dec 17 2026)
+
+**Removed in Batch 217.** Ken (Dec 17 2026): "Remove "maybes."  It was never well designed and never useful. And the
+pages are too busy and ugly and confusing." · "So kill maybes".
+- **On no screen of any trip.** Home has no Maybes row and no line of Maybes news. The Maybes screen is gone; its
+  address and the old Plan address open Home, so an old bookmark or a link Scout gave last week lands on a real screen.
+  Search the trip (§2.5) finds no maybes. The to-dos have no "Maybes ›" and no "Tap to weigh in" rows. How Wander
+  works has no Maybes part ("Your Own Notes" is that section's name), Show me around has no Maybes sentence, and Ken
+  is shown no sample maybes (§22.4). Her other tabs' card ends "For her Activities tab, ask Scout."
+- **Scout.** A plan trip's Scout is sent no Maybes tools and no Maybes rules. Japan's Scout keeps its prompt and tools
+  word for word (the hash test); there each Maybes tool, and "show the ideas screen", changes nothing and tells Scout
+  "Wander no longer has a Maybes list or "I'm in". Nothing was changed.", so Scout says that and claims no save.
+- **Kept.** What people added stays in the database, on no screen. The server's Maybes addresses still answer a phone
+  on an old copy of the app. Larisa's Activities ideas stay data Scout answers from (§25.5).
+- The rest of this section, and every mention of Maybes or "I'm in" elsewhere in this spec, is history.
 
 The group's shared list of "maybe we should…". Ken (Oct 2): "a shared list of maybes", light enough for "tea or ice
 cream?". No polls, votes or alerts.
@@ -4317,7 +4333,7 @@ The trip crosses Vietnam, Cambodia and Japan and is flown through Seoul and Bang
   the other country is one tap away. Budget's amount hint and its entry sheet's first row follow the same rule, and a
   payment dated that day, written on a later day, opens on the country left. A night in the air that ends on the next
   day (Jan 1 to Jan 2) is no crossing: Cambodia's phrases and money last until the phone's date is Jan 2.
-- Maybes has a tab for every city still ahead; "Next 2 days" shows once the trip has begun.
+- Maybes has a tab for every city still ahead; "Next 2 days" shows once the trip has begun. *[Removed Dec 17 2026: §8.]*
 - Japan's storm watch (§6.6) runs only on a plan trip's days in Japan.
 - Every city of a plan trip is part of the trip, whatever its country: each has its arrival photo and its band photo
   (§16), its place on the Home map and its count in the story, which names no single country. (A sheet trip still leaves
@@ -4360,6 +4376,8 @@ before their first day, else the trip's. Where a person's days are used:
 The day page's arrows and every other day stay open to everyone.
 
 ### 22.4 Samples: what only Ken sees
+
+*[Dec 17 2026: no sample maybes: §8.]*
 
 Ken (Nov 16): "larisa sees what is real only and I see what is real plus clearly designated placeholder text or images
 (e.g., grey/italic text; watermarked placeholders for "personal photos" ... or something like that)".
@@ -4439,7 +4457,7 @@ Her Guide's trip (Japan) has no list of people and keeps every city. Someone who
   before Japan.
 - **The phrase card** (§10): the languages of their own countries, in the order they reach them.
 - **Maybes** (§8): a tab for each of their own cities still ahead; Home's line of news leaves out a city that isn't
-  theirs. Maybes carries "‹ Back" above its title: back to the screen they came from, or Home when opened cold.
+  theirs. Maybes carries "‹ Back" above its title: back to the screen they came from, or Home when opened cold. *[Removed Dec 17 2026: §8.]*
 - **Help** (§17.1): no "In Japan there is **Train** as well." and "When do we fly to Hué?" in place of "When do we land
   in Tokyo?" for someone who never reaches Japan. Home's words, for everyone on a plan trip: "Before the trip, that's
   your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight,

@@ -10,7 +10,7 @@ const sheetSections = (mine: boolean, meName: string) => [
 
 **Home** opens on what matters now. Under the trip's dates is today's weather, and **Go to today ›** opens today's full page. Below that: today, where you sleep tonight, tomorrow, and any deadlines coming up. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, Play the day, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines, and **Maybes**, open from Home.`,
+Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, Play the day, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines open from Home.`,
   },
   {
     id: "getting-around",
@@ -82,10 +82,8 @@ Trains come from a second place: ${/^ken$/i.test(meName) ? "your rail sheet, whi
   },
   {
     id: "notes",
-    title: "Maybes and Your Own Notes",
-    body: `**Maybes** (on Home) is the group's shared list of "maybe we should…", city by city, starting with the city you're in. Write a few words in the box at the top (paste a link if there is one) and tap **Send**: everyone on the trip sees it, and **Tell the group** sends it to your group text too. ${mine ? "Your" : "Larisa's"} ideas from ${mine ? "your" : "her"} Activities tab are below the group's. On anything: **I'm in**, **Say something** (for everyone, or just for you), **Add to a day**, and Ask Scout. "Interested" shows everyone who's in, from ${mine ? "your" : "her"} X marks and from Wander together. A line on Home says when there's something new. ${mine ? "Your" : "Larisa's"} Guide stays as it is.
-
-**Notes** keeps what you want to remember of the trip, every word as you type or say it, on the day it's about. Only you see a note unless you share it with the trip. You can also tell Scout what happened ("we came here because our guide drove us, so we saw Arita too"), and it keeps your words in your Notes for that day.
+    title: "Your Own Notes",
+    body: `**Notes** keeps what you want to remember of the trip, every word as you type or say it, on the day it's about. Only you see a note unless you share it with the trip. You can also tell Scout what happened ("we came here because our guide drove us, so we saw Arita too"), and it keeps your words in your Notes for that day.
 
 To write about another day, choose it under **Day**, or tap **+ Add a note for this day** on that day's page, or tell Scout which day it's about.
 
@@ -142,7 +140,7 @@ const planSections = (mine: boolean, meName: string, sources: string[], japan: b
 
 **Home** opens on what matters now. Before the trip, that's your first day, and **See the day ›** opens its full page. Once you're traveling, it's today, where you sleep tonight, and tomorrow, and **Go to today ›** opens today's full page. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today by the clock, and on a day with times a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Convert** says what a local price is in dollars. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos and **Maybes** open from Home.
+Along the bottom: **Today** (all of today by the clock, and on a day with times a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what's been paid for the group, and who pays next), and **Scout**, which you can ask anything about the trip. **Convert** says what a local price is in dollars. **Phrases** at the right end opens a card of phrases for the country you're in. To-dos open from Home.
 
 To open Wander from your Home Screen, set up Face ID first: **Settings → Set up Face ID on this phone**. Home then shows the three steps.`,
     "getting-around": `A day shows everything the plan has for that date, in time order: flights, meetings, tours, meals, check-ins and check-outs, and where you sleep that night. Each line says where it came from, and the bottom says when the plan was last updated.
@@ -163,13 +161,12 @@ _"Anywhere for coffee near here?"_`,
 
 ${mine ? "If something in Wander looks different from your notes, your notes are right. Wander may not have your latest yet." : "If something in Wander looks different from what Larisa told you, trust Larisa. Wander may not have her latest yet."}`,
     notes: [
-      `**Maybes** (on Home) is the group's shared list of "maybe we should…", city by city, starting with the city you're in. Write a few words in the box at the top (paste a link if there is one) and tap **Send**: everyone on the trip sees it, and **Tell the group** sends it to your group text too. On anything: **I'm in**, **Say something** (for everyone, or just for you), **Add to a day**, and Ask Scout. "Interested" shows everyone who's in. A line on Home says when there's something new.`,
-      paragraphs("notes")[1].replace("we came here because our guide drove us, so we saw Arita too", "our guide took us to her family's noodle shop"),
-      paragraphs("notes")[2],
+      paragraphs("notes")[0].replace("we came here because our guide drove us, so we saw Arita too", "our guide took us to her family's noodle shop"),
+      paragraphs("notes")[1],
       // (where photos are added, Dec 17 2026: a day's notes and photos are one section, and Today and Notes each have
       // the button. A plan trip's only: a sheet trip's Help is held word for word by plan-words-phone.test.ts D6)
       "Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip.",
-      ...paragraphs("notes").slice(3),
+      ...paragraphs("notes").slice(2),
     ].join("\n\n"),
   };
   // (the phrase card is for the country you're in: its section is "Phrases", and the button has no 日)

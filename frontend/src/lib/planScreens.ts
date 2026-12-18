@@ -40,16 +40,3 @@ export function myDays(
   const joins = !lineFirst && !!from && from > tripFirst;
   return { first, last, joins, noFlight: joins || listFirst };
 }
-
-export interface CityForMaybes { id: string; name: string; hidden?: boolean | null }
-export interface DayForMaybes { date: string; cityId?: string | null }
-
-/**
- * Which cities get a tab on Maybes on a plan trip (S3 fix 12): every city that isn't hidden and has a day today or later,
- * in trip order, with or without maybes. A city today is in it. After the trip's last day: none (the caller keeps today's
- * behaviour then). `cities` are in trip order; `days` carry their city.
- */
-export function planMaybeCities<C extends CityForMaybes>(cities: C[], days: DayForMaybes[], today: string): C[] {
-  const ahead = new Set(days.filter((d) => d.date.slice(0, 10) >= today && d.cityId).map((d) => d.cityId as string));
-  return cities.filter((c) => !c.hidden && ahead.has(c.id));
-}

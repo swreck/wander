@@ -118,24 +118,14 @@ describe("C3 a filled slot hides its sample", () => {
       await prisma.guideItem.delete({ where: { id: item.id } });
     }
   });
-  it("maybe: one real maybe leaves it, two hide it; a removed one and one with a sheetRowRef don't count", async () => {
+  it("maybe: given to nobody, whatever the city holds (Dec 17 2026: Maybes left Wander, so it has no screen to show on)", async () => {
     clockAt("2026-11-17T18:00:00Z");
     await mk("maybe", "city-a|1", null, { title: `Try the market${M}` });
+    expect(await slots(ken)).toEqual([]);
     const cityA = plan.cities.get("city-a")!;
-    const maybe = (extra: Record<string, unknown> = {}) => prisma.experience.create({ data: { tripId: plan.tripId, cityId: cityA, name: "A real maybe", createdBy: "test", ...extra } as any });
-    await maybe();
-    expect(await slots(ken)).toEqual(["city-a|1"]);
-    await maybe({ removedAt: new Date(), removedBy: "test" });
-    await maybe({ sheetRowRef: "Tab:5" });
-    expect(await slots(ken)).toEqual(["city-a|1"]);
-    await maybe();
+    await prisma.experience.create({ data: { tripId: plan.tripId, cityId: cityA, name: "A real maybe", createdBy: "test" } as any });
     expect(await slots(ken)).toEqual([]);
     await prisma.experience.deleteMany({ where: { tripId: plan.tripId } });
-    // (another city's maybes don't hide this city's)
-    await maybe();
-    const cityB = plan.cities.get("city-b")!;
-    await prisma.experience.create({ data: { tripId: plan.tripId, cityId: cityB, name: "Elsewhere", createdBy: "test" } as any });
-    expect(await slots(ken)).toEqual(["city-a|1"]);
   });
   it("note: the asker's own real note for that date hides it; another person's doesn't", async () => {
     clockAt("2026-11-17T18:00:00Z");
@@ -229,7 +219,8 @@ describe("C5 no other route says a word of a sample", () => {
     const t = plan.tripId;
     const paths = [`/api/guide/items/${t}`, `/api/days/trip/${t}`, `/api/guide/day-summaries/${t}`, `/api/experiences/trip/${t}`, `/api/trip-notes/trip/${t}`, `/api/expenses/trip/${t}`,
       `/api/trip-photos/trip/${t}`, `/api/guide/status/${t}`, `/api/trips/${t}`, `/api/accommodations/trip/${t}`];
-    expect(await slots(ken)).toHaveLength(7);
+    // (Dec 17 2026: seven kinds are kept and six are given; a maybe's sample has no screen since Maybes left Wander)
+    expect(await slots(ken)).toHaveLength(6);
     const bodies: Record<string, [string, string]> = {};
     for (const p of paths) {
       const a = await request(app).get(p).set(as(ken));

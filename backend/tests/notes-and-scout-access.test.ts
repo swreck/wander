@@ -105,54 +105,34 @@ describe("Scout stays with your trips", () => {
   });
 });
 
-describe("Scout's note tools", () => {
+describe("Scout's idea-note tools (Dec 17 2026: Maybes left Wander, so they save and remove nothing)", () => {
   const as = (name: string) => ({ code: name, displayName: name });
+  const GONE = /no longer has a Maybes list/;
+  // Counted by this file's authors only — other test files write notes at the same time
+  const mine = () => ({ travelerId: { in: NAMES.map((n) => people[n].travelerId) } });
 
-  it("adds a note for the group, and History shows it", async () => {
-    const out = await executeTool("add_idea_note", { tripId, experienceId: ideaId, content: "cash only at the stalls" }, as("NAFriend"));
-    expect(out.result.saved).toBe(true);
-    expect(out.result.whoSees).toBe("everyone on the trip");
-    const note = await prisma.experienceNote.findFirst({ where: { experienceId: ideaId, content: "cash only at the stalls" } });
-    expect(note?.visibility).toBe("group");
-  });
-
-  it("adds a note just for the person asking", async () => {
-    const out = await executeTool("add_idea_note", { tripId, experienceId: ideaId, content: "buy knives here", justForMe: true }, as("NAFriend"));
-    expect(out.result.whoSees).toBe("only you");
-    const note = await prisma.experienceNote.findFirst({ where: { experienceId: ideaId, content: "buy knives here" } });
-    expect(note?.visibility).toBe("private");
-  });
-
-  it("an empty note or a made-up idea saves nothing", async () => {
-    // Counted by this file's authors only — other test files write notes at the same time
-    const mine = { travelerId: { in: NAMES.map((n) => people[n].travelerId) } };
-    const before = await prisma.experienceNote.count({ where: mine });
-    expect((await executeTool("add_idea_note", { tripId, experienceId: ideaId, content: "   " }, as("NAFriend"))).result.error).toBeTruthy();
-    expect((await executeTool("add_idea_note", { tripId, experienceId: "nope", content: "x" }, as("NAFriend"))).result.error).toBeTruthy();
-    expect(await prisma.experienceNote.count({ where: mine })).toBe(before);
-  });
-
-  it("an idea on someone else's trip is refused, even if Scout names that trip", async () => {
-    const out = await executeTool("add_idea_note", { tripId: otherTripId, experienceId: otherIdeaId, content: "sneaky" }, as("NAFriend"));
-    expect(out.result.error).toMatch(/isn't one of yours/);
+  it("add_idea_note saves nothing: for the group, just for the asker, or named on someone else's trip", async () => {
+    const before = await prisma.experienceNote.count({ where: mine() });
+    const asked = [
+      { tripId, experienceId: ideaId, content: "cash only at the stalls" },
+      { tripId, experienceId: ideaId, content: "buy knives here", justForMe: true },
+      { tripId: otherTripId, experienceId: otherIdeaId, content: "sneaky" },
+    ];
+    for (const input of asked) {
+      const out = await executeTool("add_idea_note", input, as("NAFriend"));
+      expect(out.result.error, input.content).toMatch(GONE);
+      expect(out.result.saved, input.content).toBeUndefined();
+    }
+    expect(await prisma.experienceNote.count({ where: mine() })).toBe(before);
     expect(await prisma.experienceNote.count({ where: { content: "sneaky" } })).toBe(0);
   });
 
-  it("can't take back someone else's note", async () => {
-    const out = await executeTool("take_back_idea_note", { tripId, experienceId: ideaId, text: "cash only" }, as("NAPlanner"));
-    expect(out.result.error).toBeTruthy();
-    expect(await prisma.experienceNote.count({ where: { content: "cash only at the stalls" } })).toBe(1);
-  });
-
-  it("takes back their own, by its words — and only that one", async () => {
-    const out = await executeTool("take_back_idea_note", { tripId, experienceId: ideaId, text: "CASH only" }, as("NAFriend"));
-    expect(out.result.removed).toBe(true);
-    expect(await prisma.experienceNote.count({ where: { content: "cash only at the stalls" } })).toBe(0);
-    expect(await prisma.experienceNote.count({ where: { content: "buy knives here" } })).toBe(1);
-  });
-
-  it("taking back again, with nothing left that matches, says so", async () => {
-    const out = await executeTool("take_back_idea_note", { tripId, experienceId: ideaId, text: "cash only" }, as("NAFriend"));
-    expect(out.result.error).toMatch(/match/);
+  it("take_back_idea_note removes nothing, the asker's own note included", async () => {
+    const note = await prisma.experienceNote.create({ data: { experienceId: ideaId, travelerId: people["NAFriend"].travelerId, content: "cash only at the stalls", visibility: "group" } });
+    for (const who of ["NAPlanner", "NAFriend"]) {
+      const out = await executeTool("take_back_idea_note", { tripId, experienceId: ideaId, text: "cash only" }, as(who));
+      expect(out.result.error, who).toMatch(GONE);
+    }
+    expect(await prisma.experienceNote.count({ where: { id: note.id } })).toBe(1);
   });
 });

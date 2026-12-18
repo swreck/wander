@@ -21,7 +21,7 @@ import { setDecisionVotes } from "../services/decisionVotes.js";
 import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
-import { isPlanTrip, planAskerLine, planSystemPrompt, planTools } from "../services/planTrip.js";
+import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS } from "../services/planTrip.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
 import { wrongWeekdays, withoutWrongWeekdays } from "../services/weekdays.js";
@@ -1768,6 +1768,12 @@ export async function executeTool(
 
   if (WITHDRAWN_TOOLS.has(toolName)) {
     return { result: { error: "Scout can't delete or restructure the trip. Changes to the plan happen in Larisa's Guide." } };
+  }
+  // Maybes left Wander (Ken, Dec 17 2026: "Remove maybes… So kill maybes"). Japan's Scout is still offered these tools
+  // (its prompt and tools are held word for word: scout-japan-unchanged.test.ts), so here they change nothing and say
+  // so; a plan trip's Scout is never sent them (services/planTrip.ts, MAYBES_TOOLS). Their code below stays, unreached.
+  if (MAYBES_TOOLS.includes(toolName) || toolName === "take_back_maybe") {
+    return { result: { error: "Wander no longer has a Maybes list or \"I'm in\". Nothing was changed. Say so in a few words. If they want it on a day, add_same_day_plan puts it there." } };
   }
   switch (toolName) {
     case "get_trip_summary": {
@@ -3950,26 +3956,8 @@ export async function executeTool(
         return { result: { opened: go, screen: label }, navigate: { path: `/day/${date}${hash}`, label, go, headline } };
       }
       if (input.target === "ideas") {
-        const want = String(input.city || "").trim().toLowerCase();
-        const cities = await prisma.city.findMany({ where: { tripId, hidden: false }, select: { id: true, name: true } });
-        const city = want ? cities.find((c) => c.name.toLowerCase() === want) || cities.find((c) => c.name.toLowerCase().includes(want) || want.includes(c.name.toLowerCase())) : null;
-        if (want && !city) return { result: { error: `${input.city} isn't a stop on this trip — nothing opened. Stops: ${cities.map((c) => c.name).join(", ")}.` } };
-        // "The Kyoto ideas I marked": the screen opens with that person's marks only — the words and the
-        // screen agree (it used to open on everyone's, 12 ideas, while Scout said three)
-        let by: string | null = null;
-        if (typeof input.markedBy === "string" && input.markedBy.trim()) {
-          const want = input.markedBy.trim().toLowerCase();
-          const marks = await prisma.experienceInterest.findMany({
-            where: { experience: { tripId, ...(city ? { cityId: city.id } : {}) } },
-            select: { displayName: true },
-          });
-          const names = Array.from(new Set(marks.map((m) => m.displayName.replace(/\s*\(maybe\)$/i, ""))));
-          by = names.find((n) => n.toLowerCase() === want) || names.find((n) => n.toLowerCase().startsWith(want)) || null;
-          if (!by) return { result: { error: `${input.markedBy} hasn't marked any ideas${city ? ` in ${city.name}` : ""} — nothing opened.` } };
-        }
-        const label = city ? `Open Maybes · ${city.name}${by ? ` · ${by} is in` : ""}` : "Open Maybes";
-        const query = [city ? `city=${city.id}` : null, by ? `by=${encodeURIComponent(by)}` : null].filter(Boolean).join("&");
-        return { result: { opened: go, screen: label }, navigate: { path: query ? `/ideas?${query}` : "/ideas", label, go, headline } };
+        // (Maybes left Wander, Dec 17 2026: nothing opens, and Scout is told so. A plan trip's Scout has no such target)
+        return { result: { error: "Wander no longer has a Maybes screen. Nothing opened. Answer about the ideas in words." } };
       }
       const f = fixed[input.target as string];
       if (!f) return { result: { error: "That isn't a screen in Wander." } };

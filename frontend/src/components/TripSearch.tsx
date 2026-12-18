@@ -7,7 +7,7 @@
  *
  * So: the answer comes first, as the words are typed — the day, the time, the line, where and for whom — and one tap
  * opens that day with the line ringed (DayPage's "#item-" link). Below it, everything else that holds the words: the
- * days' lines, the deadlines still to come (they open the to-do list), Maybes (they open that city's Maybes) and the
+ * days' lines, the deadlines still to come (they open the to-do list) and the
  * notes people shared (they open Notes, filtered to the same words). All of it is what the phone already holds, so a
  * search works with no signal and costs nothing; Scout is offered only when nothing on the trip says it.
  */
@@ -19,7 +19,6 @@ import { livedDay, zoneWords } from "../lib/dayZone";
 import useBackToClose from "../hooks/useBackToClose";
 import { useAuth } from "../contexts/AuthContext";
 import { isFor } from "../lib/guideDisplay";
-import type { Experience } from "../lib/types";
 import type { TripNote } from "../lib/tripNotes";
 import { fold, words, findAt, scoreOf, searchTrip, around, clock, dayWords, longDayWords, asksForPapers, type Hit } from "../lib/tripSearch";
 
@@ -58,14 +57,12 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
   // typing replaces them)
   const [q, setQ] = useState(() => { try { return sessionStorage.getItem("wander:search-words") || ""; } catch { return ""; } });
   const [guide, setGuide] = useState<TripGuideData | null>(() => savedGuideData(tripId));
-  const [maybes, setMaybes] = useState<Experience[]>([]);
   const [notes, setNotes] = useState<TripNote[]>([]);
   useBackToClose(true, onClose);
 
   useEffect(() => {
     let live = true;
     guideData(tripId).then((g) => { if (live) setGuide(g); }).catch(() => { /* the saved copy stands */ });
-    api.get<Experience[]>(`/experiences/trip/${tripId}`).then((x) => { if (live) setMaybes(x || []); }).catch(() => {});
     api.get<TripNote[]>(`/trip-notes/trip/${tripId}`).then((x) => { if (live) setNotes(x || []); }).catch(() => {});
     return () => { live = false; };
   }, [tripId]);
@@ -75,9 +72,8 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
   const today = useMemo(() => (guide ? livedDay(guide.days, guide.trip.timeZone || "Asia/Tokyo").date : new Date().toISOString().slice(0, 10)), [guide]);
   const hits = useMemo(() => {
     if (!guide) return [];
-    const cities = new Map((guide.trip.cities || []).map((c) => [c.id, c.name]));
-    return searchTrip(q, { items: guide.items || [], maybes, notes, today, me, cityName: (id) => cities.get(id) || null, tripDays: new Set(guide.days.map((d) => String(d.date).slice(0, 10))) });
-  }, [q, guide, maybes, notes, today, me]);
+    return searchTrip(q, { items: guide.items || [], notes, today, me, tripDays: new Set(guide.days.map((d) => String(d.date).slice(0, 10))) });
+  }, [q, guide, notes, today, me]);
 
   // Another panel opens only once this one's step is off the phone's history: opened at once, the step coming off a
   // moment later closed it again (Batch 184's walk: Scout opened and folded straight back with its box empty)
@@ -93,8 +89,6 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
     onClose();
     if (h.kind === "day") navigate(`/day/${h.date}`);
     else if (h.kind === "line") navigate(`/day/${h.date}#item-${h.item.id}`);
-    // (the one tapped is brought into view and ringed, as a day's line is; Dec 14 2026)
-    else if (h.kind === "maybe") navigate(`/ideas?city=${encodeURIComponent(h.exp.cityId)}#maybe-${h.exp.id}`);
     else navigate(`/notes?q=${encodeURIComponent(q.trim())}`);
   }
   const askScout = () => {
@@ -144,7 +138,7 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(env(safe-area-inset-bottom),24px)]" onTouchStart={() => input.current?.blur()}>
         {!typed && (
           <p className="mt-5 text-sm text-[#6b5d4a] leading-relaxed">
-            Every day of the trip, its bookings and hotels, the to-dos, Maybes and the notes people shared. Try a restaurant, a hotel, a town, someone's name or a day (Dec 19).
+            Every day of the trip, its bookings and hotels, the to-dos and the notes people shared. Try a restaurant, a hotel, a town, someone's name or a day (Dec 19).
           </p>
         )}
 
@@ -196,7 +190,6 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
                   className="w-full text-left min-h-[44px] py-2.5 border-b border-[#efe8dc] active:bg-[#f3eee6] flex gap-3">
                   <span className="w-[74px] shrink-0 text-xs text-[#6b5d4a] pt-0.5 leading-snug">
                     {h.kind === "line" ? (<>{h.todo ? <>Deadline<br /></> : null}{dayWords(h.date)}{timeOf(h.item, h.date) ? <><br />{timeOf(h.item, h.date)}</> : null}</>)
-                      : h.kind === "maybe" ? <>Maybe{h.city ? <><br />{h.city}</> : null}</>
                       : h.kind === "note" ? <>Note<br />{h.note.authorName}</> : <>{dayWords(h.date)}</>}
                   </span>
                   <span className="min-w-0 flex-1 text-sm text-[#3a3128] leading-snug">
@@ -206,7 +199,6 @@ export default function TripSearch({ tripId, onClose, onTodos }: { tripId: strin
                       {byDetail(h.item) && <span className="block text-xs text-[#6b5d4a] mt-0.5"><Marked text={around(h.item.detail!, q)} q={q} /></span>}
                       {whoWords(h.item) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{whoWords(h.item)}</span>}
                     </>)}
-                    {h.kind === "maybe" && <Marked text={h.exp.name} q={q} />}
                     {h.kind === "note" && <Marked text={around(h.note.tidied || h.note.text, q)} q={q} />}
                   </span>
                 </button>

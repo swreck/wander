@@ -2,6 +2,30 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-18 — Batch 217: Maybes is gone from Wander (every screen, every trip)
+
+- Ken (Dec 17): "Remove "maybes."  It was never well designed and never useful. And the pages are too busy and ugly and
+  confusing." · "So kill maybes".
+- Home: no Maybes row in its list and no line of Maybes news. The Maybes screen is gone. Its address and the old Plan
+  address open Home, so an old bookmark or a link Scout gave last week lands on a real screen.
+- Search the trip finds no maybes, and its opening words no longer name them.
+- To-dos and deadlines: no "Maybes ›" button and no "Needs your input · Tap to weigh in" rows. Those rows were April's
+  decisions; their tap opened a city's Maybes, and December's trip holds none.
+- How Wander works: the Maybes part is gone and "Maybes and Your Own Notes" is "Your Own Notes". Show me around's Today
+  step has no Maybes sentence. Her other tabs' card ends "For her Activities tab, ask Scout."
+- Samples, which only Ken sees: no sample maybes.
+- Scout on a plan trip is sent no Maybes tools and no Maybes rules. Japan's Scout keeps its prompt and tools word for
+  word; there each Maybes tool, and "show the ideas screen", changes nothing and tells Scout so, and Scout says it in
+  words and claims no save.
+- Kept: what people added stays in the database, on no screen. The server's Maybes addresses still answer a phone on an
+  old copy of the app. Larisa's Activities ideas stay data Scout answers from.
+- Gone from the phone's code: IdeasPage, MaybesLine, maybesNews, tellGroup (this commit's parent holds them).
+- Tests: eleven test files rewritten to hold the removal; the full suite is 2,992 passed, 12 skipped, 0 failed. Local
+  look as Ken and Larisa on December and Ken on Japan, at 402 and 375 points (trip-data's b217-look): 206 checks, 2
+  flagged, both the plain word "maybe" in How Wander works, which is about her open questions.
+- SPEC: §8 (marked removed), §1.4, §2.1, §2.5, §7.9, §22.2, §22.4, §22.8. Chat parity: the screens and a plan trip's
+  Scout tools left together.
+
 ## 2026-12-18 — Batch 215a: the day read at the moments of a flight (the day page's top cards)
 
 - After landing, the day's top card names the flight by its number: "VN 247 was due to land at Ho Chi Minh City (SGN)

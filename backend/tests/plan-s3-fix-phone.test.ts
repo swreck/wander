@@ -275,30 +275,28 @@ describe("8. the phrase card opens on the country you are in", () => {
   });
 });
 
-describe("12. every city ahead has its Maybes tab on a plan trip", () => {
-  const cities = [{ id: "c1", name: "Hanoi" }, { id: "c2", name: "Hué" }, { id: "c3", name: "Siem Reap", hidden: true }, { id: "c4", name: "Tokyo" }];
-  const days = [
-    { date: "2026-12-14", cityId: "c1" }, { date: "2026-12-25", cityId: "c1" }, { date: "2026-12-26", cityId: "c2" },
-    { date: "2026-12-31", cityId: "c3" }, { date: "2027-01-08", cityId: "c4" },
-  ];
-  const names = (list: { name: string }[]) => list.map((c) => c.name);
-  it("a plan trip with no maybes, before the trip: every city ahead, in order (a hidden one left out)", () => {
-    expect(names(S.planMaybeCities(cities, days, "2026-11-17"))).toEqual(["Hanoi", "Hué", "Tokyo"]);
-  });
-  it("mid-trip: past cities drop, today's stays", () => {
-    expect(names(S.planMaybeCities(cities, days, "2026-12-26"))).toEqual(["Hué", "Tokyo"]);
-    expect(names(S.planMaybeCities(cities, days, "2026-12-25"))).toEqual(["Hanoi", "Hué", "Tokyo"]);
-  });
-  it("after the last day: none", () => { expect(S.planMaybeCities(cities, days, "2027-02-01")).toEqual([]); });
-  it("a city with no day is not offered", () => { expect(names(S.planMaybeCities([...cities, { id: "c9", name: "Nowhere" }], days, "2026-11-17"))).not.toContain("Nowhere"); });
-});
 
-describe("12 (sheet trip). a sheet trip's Maybes still keeps a city only when it has ideas", () => {
-  it("IdeasPage chooses planMaybeCities only for a plan trip; the sheet branch is the old filter", async () => {
-    const { readFileSync } = await import("fs");
-    const src = readFileSync(new URL("../../frontend/src/pages/IdeasPage.tsx", import.meta.url), "utf8");
-    // (Batch 157: and of those, only the person's own cities)
-    expect(src).toContain("if (isPlanTrip()) return ownCitiesOf(guide, user?.displayName, planMaybeCities(");
-    expect(src).toContain("return inOrder.filter((c) => (((withIdeas.has(c.id) || sampled(c)) && ahead.has(c.id)) || c.id === here) && !c.hidden);");
+describe("12. Maybes left Wander (Ken, Dec 17 2026: \"Remove maybes… So kill maybes\")", () => {
+  const at = (p: string) => new URL(`../../frontend/src/${p}`, import.meta.url);
+  it("its screen, its line on Home, its news and its send are gone; its old link lands on Home", async () => {
+    const { readFileSync, existsSync } = await import("fs");
+    for (const p of ["pages/IdeasPage.tsx", "components/MaybesLine.tsx", "lib/maybesNews.ts", "lib/tellGroup.ts"]) expect(existsSync(at(p)), p).toBe(false);
+    expect((S as any).planMaybeCities).toBeUndefined();
+    const app = readFileSync(at("App.tsx"), "utf8");
+    expect(app).toContain(`<Route path="/ideas" element={<Navigate to="/" replace />} />`);
+    expect(app).not.toMatch(/IdeasPage/);
+  });
+  it("no screen says Maybes or \"I'm in\": outside its comments, the phone's code holds neither", async () => {
+    const { readFileSync, readdirSync } = await import("fs");
+    const files = (readdirSync(at(""), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f));
+    expect(files.length).toBeGreaterThan(100);
+    const said: string[] = [];
+    for (const f of files) {
+      // (comments out: a block, then what follows "//" at a line's start or after a space, so a link's "//" stays)
+      const code = readFileSync(at(f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "");
+      const m = code.match(/.{0,40}(\bMaybes\b|I'm in\b).{0,40}/);
+      if (m) said.push(`${f}: ${m[0]}`);
+    }
+    expect(said).toEqual([]);
   });
 });
