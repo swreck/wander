@@ -2820,9 +2820,17 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
 Ken (Oct 4): "User should just drag (Mac) or paste (iOS) anything and Scout should parse and make sense if it: picture
 with text, pdf, text, etc."
 
-- **Ways in**: the camera button; paste into the box (a picture shows as a small copy, a document by its name); drag a
-  file anywhere onto Wander on a Mac or iPad ("Drop it here — Scout will read it"); the paperclip, for PDFs, Word
-  documents, text, CSV, email and web pages. Up to 6 per question, 10 MB each. Photos are shrunk on the phone first.
+- **Ways in**: the camera button (Batch 218b, below); paste into the box (a picture shows as a small copy, a document
+  by its name); drag a file anywhere onto Wander on a Mac or iPad ("Drop it here — Scout will read it"); the paperclip,
+  for a photo already on the phone, PDFs, Word documents, text, CSV, email and web pages (on a phone its menu offers
+  the camera too). Up to 6 per question, 10 MB each. Photos are shrunk on the phone first.
+- **The camera button** (Batch 218b, Dec 18 2026; Ken: "Can that be one button to take a photo and have it not go into
+  my photo library?"): on a phone or iPad, while Scout's box holds no words and no file, the far-right place in the
+  row is a camera ("Take a photo") where the Send arrow otherwise sits. One tap opens the phone's camera (a file box
+  with `capture`, pictures only, one photo). The photo is handed to Wander alone, waits above the box as "Photo", and
+  is never saved to the photo library. With a word typed or a file waiting the place is the Send arrow; while Scout
+  answers it is Stop. The row never holds a fourth button, so the box keeps its width. A listening mic stops when the
+  camera is tapped. No signal: the camera can't be tapped. A computer with a mouse has no camera button.
 - **What Scout does**: pictures are read and translated (a menu or sign line by line, the Japanese beside the English);
   PDFs page by page; documents by their words. Sent with no question, Scout says what it is and what in it matters for
   this trip. Where a file and her Guide differ on a time, place or booking, it shows both. A file it can't open is named

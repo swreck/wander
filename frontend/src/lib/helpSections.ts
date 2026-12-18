@@ -59,7 +59,7 @@ _"Anywhere for coffee near here?"_
 
 You can type, tap a question, or tap the microphone and talk. Tap it again when you're done, and your words wait in the box until you send them.
 
-Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF: tap the paperclip, or paste it into the box. Ask it to keep a receipt or a ticket, and it goes in your Notes under the day it belongs to.
+Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF. On a phone, tap the camera beside the box to take a photo. It goes to Scout and stays out of your photo library. Tap the paperclip to choose a photo or a file you already have, or paste it into the box. Ask it to keep a receipt or a ticket, and it goes in your Notes under the day it belongs to.
 
 When Scout needs to know where you are, tap **Use my location** under its answer. Under every answer are **Copy** and **Read aloud**.
 
