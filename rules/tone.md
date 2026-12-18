@@ -98,6 +98,11 @@ because it's not a dependency graph — it's meaning. Look anyway.
   approach if I add anything else like this. That should be obvious to you!"
   A line to show a Japanese reader has "Show large", and its small English says what the Japanese says. Ken (Oct 14):
   "make sure the small type English always makes it clear to the user what they are giving to the Japanese reader".
+- A card shown to a stranger is short, and a local reader's version replaces mine. Ken (Dec 18 2026), with the card a
+  person at his hotel wrote: "You were right to ask about a local edit. The version was too elaborate, long and
+  actually hard for the local person at the hotel to read. They sent the following to replace it." (Claude) Mine was
+  a formal paragraph naming seventeen foods. Theirs: a title, the foods, three short notes, thanks. Their words go in
+  word for word; I change layout only, and say what their card leaves out.
 
 ### WanderMints are WanderMints
 Ken (Dec 10 2026): "What is a story "19 stories"? Are these WanderMints? Story is not a Wander word." (Claude) My Batch
