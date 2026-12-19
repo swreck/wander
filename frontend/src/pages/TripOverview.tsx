@@ -625,10 +625,10 @@ export default function TripOverview() {
           {/* (under the start-simple switch, a planner's only: for everyone else it is the list's last row, Batch 224) */}
           {(!simple || isPlanner) && <button
             onClick={() => navigate("/history")}
-            className="text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"
+            className={START_SIMPLE ? "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center whitespace-nowrap" : "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"}
           >
-            {/* (one name for it, Batch 230) */}
-            {START_SIMPLE ? "What changed in the plan" : "History"}
+            {/* (one name for it, Batch 230; "What changed", on one line, Batch 231) */}
+            {START_SIMPLE ? "What changed" : "History"}
           </button>}
           </>)}
           <button

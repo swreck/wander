@@ -5,7 +5,7 @@
  * - After a note is saved, its words are in sight where the person is. No "Show the saved words".
  * - A person's own lines come before other people's on their day page.
  * - "Recent activity" shows its line once.
- * - One name per thing: "What changed in the plan"; "Phrases" on the sheet as on the bar; whose-it-is said one way on
+ * - One name per thing: "What changed"; "Phrases" on the sheet as on the bar; whose-it-is said one way on
  *   Home and the day page; the tour's step 2 names the button by its words; plain words for "+ Add entry" and
  *   "Edit/Reorder"; the forecast line gives no brand name and no stale time.
  */
@@ -76,11 +76,11 @@ describe("a person's own lines come first on their day page", () => {
 });
 
 describe("one name per thing", () => {
-  it("\"What changed in the plan\" for History and Recent activity", () => {
+  it("\"What changed\" for History and Recent activity", () => {
     const h = src("components/HomeLinks.tsx");
-    expect(h).toMatch(/title: START_SIMPLE \? "What changed in the plan" : "Recent activity"/);
-    expect(src("pages/TripOverview.tsx")).toMatch(/\{START_SIMPLE \? "What changed in the plan" : "History"\}/);
-    expect(src("pages/HistoryPage.tsx")).toMatch(/START_SIMPLE \? "What changed in the plan" : "What's changed in Wander"/);
+    expect(h).toMatch(/title: START_SIMPLE \? "What changed" : "Recent activity"/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/\{START_SIMPLE \? "What changed" : "History"\}/);
+    expect(src("pages/HistoryPage.tsx")).toMatch(/START_SIMPLE \? "What changed" : "What's changed in Wander"/);
   });
   it("\"Recent activity\" shows its line once: the row's line goes while the list is open", () => {
     expect(src("components/HomeLinks.tsx")).toMatch(/sub: START_SIMPLE && activityOpen \? "" : oneLine\(activityWords\(feed\[0\]\)\)/);

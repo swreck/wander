@@ -154,7 +154,7 @@ export default function HistoryPage() {
         </div>
 
         {/* (one name for it on Home and here, behind the start-simple switch: Batch 230) */}
-        <h1 className="text-2xl font-light text-[#3a3128]">{START_SIMPLE ? "What changed in the plan" : "What's changed in Wander"}</h1>
+        <h1 className="text-2xl font-light text-[#3a3128]">{START_SIMPLE ? "What changed" : "What's changed in Wander"}</h1>
         <p className="text-sm text-[#6b5d4a] mb-4">
           Notes, plans and additions people made here{count > 0 ? ` (${count})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
         </p>
