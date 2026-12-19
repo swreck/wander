@@ -635,7 +635,11 @@ export function landingTitle(i: GuideItem, me: string | null | undefined, title:
   const past = !!i.date && !!i.time && Date.now() >= zonedMoment(ymd(i.date), mins(i.time) ?? 0, i.timeZone || tripZone).getTime();
   if (!i.forWhom || /^everyone$/i.test(i.forWhom)) return `${past ? "Landing was due" : "Landing"} at ${rest}`;
   // (someone following from home reads the screens of the person they follow: the names, never "You")
-  return `${me && hasName(i.forWhom, me) && !followingNow() ? "You" : i.forWhom} ${past ? "were due to land" : "land"} at ${rest}`;
+  const you = !!me && hasName(i.forWhom, me) && !followingNow();
+  // (one named person lands, and was due to land: Batch 215c, Dec 19 2026, a traveler's own landing row read "<name> land
+  // at …" on everyone else's phones. Several keep "land" and "were due to land")
+  const one = !you && i.forWhom.split(/\s*(?:&|,|\band\b)\s*/i).filter((n) => !!n.trim()).length === 1;
+  return `${you ? "You" : i.forWhom} ${past ? (one ? "was due to land" : "were due to land") : one ? "lands" : "land"} at ${rest}`;
 }
 
 const withoutTerminal = (a: string) => a.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim().toLowerCase();
