@@ -62,6 +62,13 @@ import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { opensItself, closedWhose, closedWhoseShows, DayWhoseShows } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
+import { noOwnHotelWords, othersNightWords } from "../lib/firstSteps";
+
+/** A night of this person's own days with no hotel or night away of theirs in the plan (Batch 229, behind the
+ *  start-simple switch). Their last day is said apart, as before. */
+function noneOfMineThatNight(night: { stays: { who: string | null }[]; away: { who: string }[] }, me: Parameters<typeof isFor>[1], date: string, own: { first: string; last: string }): boolean {
+  return date >= own.first && date < own.last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me));
+}
 
 /** How long a first open waits for the rest of the day (rail sheet, summaries…) after her Guide, when the phone has no
  *  copy of them yet — they're asked for together, so on a normal signal they come with the Guide and this is never hit */
@@ -1745,6 +1752,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     }
     setConfirmRemove(null);
   }
+
+  // (Batch 229, behind the start-simple switch: on a night of yours with no hotel of yours in the plan, the others' hotels
+  // fold under one row; the date it was opened on)
+  const othersNight = START_SIMPLE ? useState<string | null>(null) : null;
 
   if (state === "loading") {
     return <div className="min-h-[100dvh] bg-[#faf8f5] flex items-center justify-center text-sm text-[#6b5d4a]">Opening {date ? longDate(date) : "the day"}…</div>;
@@ -3510,7 +3521,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     {/* (Batch 160, the learning walk: on her first day one of the four read two other people's hotels and none of her
                         own, and took one of theirs for hers. Her first night in the plan is the next day's; her flights
                         aren't in Wander, so nothing is said about where she is that night.) */}
-                    {(() => {
+                    {/* (Batch 229, behind the start-simple switch: every night of theirs without a hotel of theirs, not only
+                        the first, says so in Home's words, with their next hotel; the others' hotels fold below) */}
+                    {START_SIMPLE ? (() => {
+                      if (!v.plan || !noneOfMineThatNight(night, me, date, own)) return null;
+                      const next = stays.filter((s) => s.checkInDate && ymd(s.checkInDate) > date && isFor({ forWhom: s.forWhom }, me))
+                        .sort((a, b) => ymd(a.checkInDate!).localeCompare(ymd(b.checkInDate!)))[0];
+                      return <p className="text-sm text-[#3a3128] mb-2" data-own-no-hotel>{noOwnHotelWords(isToday ? "tonight" : "that night", next ? { name: next.name, from: shortDate(ymd(next.checkInDate!)) } : null)}</p>;
+                    })() : (() => {
                       if (!v.plan || date !== own.first) return null;
                       if (night.stays.some((n) => isFor({ forWhom: n.who }, me)) || night.away.some((a) => isFor({ forWhom: a.who }, me))) return null;
                       const next = stays.filter((s) => s.checkInDate && ymd(s.checkInDate) > date && isFor({ forWhom: s.forWhom }, me))
@@ -3523,7 +3541,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     {v.plan && date === own.last && own.last !== last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me)) && (
                       <p className="text-sm text-[#3a3128] mb-2" data-own-last-night>Your trip ends {isToday ? "today" : "that day"}. The night below is for the people still travelling.</p>
                     )}
-                    <ul className="space-y-2">
+                    {START_SIMPLE && v.plan && noneOfMineThatNight(night, me, date, own) && othersNight![0] !== date ? (
+                      <button type="button" onClick={() => othersNight![1](date)} data-others-night
+                        className="w-full text-left min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                        {othersNightWords(isToday ? "tonight" : "that night")} ›
+                      </button>
+                    ) : <ul className="space-y-2">
                       {(() => {
                       // (the reader's own night first, then the others': the four who land in Hanoi read Ken and Larisa's two places
                       // before their own hotel; Batch 155, Fable's plan A1e). Her Guide's trip keeps its order.
@@ -3595,7 +3618,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       return [...night.away.filter((a) => mine(a.who)).map(awayLi), ...hotels.filter(mineH).map(stayLi),
                         ...night.away.filter((a) => !mine(a.who)).map(awayLi), ...hotels.filter((h) => !mineH(h)).map(stayLi)];
                       })()}
-                    </ul>
+                    </ul>}
                   </>
                 )}
               </section>

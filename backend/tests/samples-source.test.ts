@@ -22,14 +22,16 @@ describe("C6 source reads", () => {
   it("phone: the route's address '/samples/' is only in lib/samples.ts", () => {
     expect(filesWith("/samples/", "frontend/src")).toEqual(["frontend/src/lib/samples.ts"]);
   });
-  it("phone: mergeSamples( and sampleFor( are only in lib/samples.ts, DayPage, DayPhotos and NotesPage", () => {
+  // (Batch 225, behind the start-simple switch: the day page's notes-and-photos section, components/DayNotesPhotos, reads
+  // the day's sample too, to know whether it has anything to draw; it is a screen part, not a lib that keeps a copy)
+  it("phone: mergeSamples( and sampleFor( are only in lib/samples.ts, DayPage, DayPhotos, DayNotesPhotos and NotesPage", () => {
     const hits = filesWith("mergeSamples(<[^>]*>)?\\(|sampleFor(<[^>]*>)?\\(", "frontend/src");
     expect(hits).toEqual([
-      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
+      "frontend/src/components/DayNotesPhotos.tsx", "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
     ]);
-    // (and loadSamples is called only by the three screens, never by a lib that keeps a copy)
+    // (and loadSamples is called only by the screens, never by a lib that keeps a copy)
     expect(filesWith("loadSamples\\(", "frontend/src")).toEqual([
-      "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
+      "frontend/src/components/DayNotesPhotos.tsx", "frontend/src/components/DayPhotos.tsx", "frontend/src/lib/samples.ts", "frontend/src/pages/DayPage.tsx", "frontend/src/pages/NotesPage.tsx",
     ]);
   });
   it("phone: lib/samples.ts holds none of localStorage, sessionStorage, indexedDB, caches", () => {
@@ -45,7 +47,12 @@ describe("C6 source reads", () => {
   it("phone: Next draws no sample (the day screen draws its lines and summary only when it is not Next, and tells the photo strip the same)", () => {
     const day = read("frontend/src/pages/DayPage.tsx");
     expect(day).toMatch(/<DayPhotos [^>]*showSamples=\{!now\}/);
-    expect(day.match(/<DayPhotos /g)?.length).toBe(1);
+    // (Batch 225: the switch-on and switch-off branches each draw it once, both told showSamples={!now}; the switch-on
+    // section that shows samples itself, DayNotesPhotos, is drawn only when it is not Next)
+    const strips = day.match(/<DayPhotos [^>]*/g) || [];
+    expect(strips.length).toBe(2);
+    for (const s of strips) expect(s).toMatch(/showSamples=\{!now\}/);
+    expect(day).toMatch(/\(!now && date <= today\s*\n\s*\? <DayNotesPhotos /);
     expect(read("frontend/src/components/DayPhotos.tsx")).toMatch(/if \(!showSamples\) \{ setSamples\(\[\]\); return; \}/);
   });
   it("phone: the service worker never keeps /api/samples", () => {

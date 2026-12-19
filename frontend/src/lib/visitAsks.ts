@@ -64,6 +64,21 @@ export function onLeavingCardSettled(f: () => void): () => void {
   return () => { waiting.delete(f); };
 }
 
+/** Face ID's card is waiting for the tour's offer to be answered (Batch 229, behind the start-simple switch: the tour
+ *  comes first on a new person's first visit, and the card follows its answer). The tour hands the visit to it. */
+let faceIdAfterTour = false;
+export const faceIdWaitsForTour = () => faceIdAfterTour;
+export function setFaceIdWaitsForTour(on: boolean) { faceIdAfterTour = on; }
+/** Whether one of a new person's first steps has this visit or is owed it (lib/firstStepsHere `firstStepDueHere`, handed
+ *  in by components/EggCard: imported here directly it would reorder the switch-off build) */
+let firstStep: (me: string | null | undefined, id: string | null | undefined) => boolean = () => false;
+export const firstStepDue = (me: string | null | undefined, id: string | null | undefined) => firstStep(me, id);
+export function setFirstStepCheck(f: typeof firstStep) { firstStep = f; }
+/** …and whether Scout's nightly ask or a tip has this visit: the tour's second and third offers wait for them */
+let askOrTip: typeof firstStep = () => false;
+export const askOrTipDue = (me: string | null | undefined, id: string | null | undefined) => askOrTip(me, id);
+export function setAskOrTipCheck(f: typeof firstStep) { askOrTip = f; }
+
 /** The "Set up Face ID" card comes next, after the leaving card and before the tour offer: how they'll get in matters
  *  more than a tour (Oct 10 re-audit: in iPhone Safari the tour offer and the Face ID card showed together, and in the
  *  Home Screen app the Face ID card sat under the leaving card). It takes the visit's ask as "faceid" when it shows. */

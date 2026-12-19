@@ -19,10 +19,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { takeVisitAsk, passVisitAsk, visitAskPassedTo, VISIT_ASK_PASSED } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, visitAsk, visitAskPassedTo, VISIT_ASK_PASSED, setFirstStepCheck, setAskOrTipCheck } from "../lib/visitAsks";
+import { START_SIMPLE } from "../lib/startSimple";
+import { mintGivesWay, tourOwedHere } from "../lib/firstSteps";
+import { nudgeDueHere, firstStepDueHere, askOrTipDueHere } from "../lib/firstStepsHere";
+import { tipNow } from "./ScoutTip";
+import { usedNow } from "../lib/used";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
 import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, fadeAfterMs, FADE_AT_LEAST_MS, type EggCardData, type EggDayState } from "../lib/eggs";
+
+// (Face ID's card and the tour's offer ask these through lib/visitAsks: Batch 229, behind the start-simple switch.
+// Imported there directly they would reorder the switch-off build)
+if (START_SIMPLE) { setFirstStepCheck(firstStepDueHere); setAskOrTipCheck(askOrTipDueHere); }
 
 const SHOW_AFTER_MS = 1000;
 // (handed the visit by a card that has just closed, it waits for the next change of screen, or this long, whichever
@@ -84,7 +93,15 @@ export default function EggCard() {
     let egg = cachedCard(tripId, day);
     // (a new person's first visit: the tour's offer comes first and the mint follows its answer; this runs again then.
     // lib/tourOffer, Batch 162. The day's open is still recorded below.)
-    const waits = () => mintWaitsForTour(me);
+    // (Batch 229, behind the start-simple switch: on Home, it also gives way to Scout's nightly ask or a tip on a visit
+    // that is theirs, and follows their answer. lib/firstSteps; the first judge's new person met the phrases tip never)
+    const waits = START_SIMPLE
+      ? () => mintWaitsForTour(me) || (path.current === "/" && mintGivesWay({
+        tourOwed: tourOwedHere(me), nudgeDue: nudgeDueHere(me),
+        tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || "")),
+        mintsVisit: visitAsk() === "egg" || visitAskPassedTo() === "egg",
+      }))
+      : () => mintWaitsForTour(me);
     // (handed this visit by a card that has just closed: noted before the claim below, which takes the visit, and kept
     // for the looks already under way. Batch 223)
     if (handedRef.current && Date.now() - handedRef.current.at > HANDED_WAITS_MS) handedRef.current = null;
@@ -244,7 +261,7 @@ export default function EggCard() {
   };
   const letGo = () => { held.current = false; arm(); };
   return (
-    <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
+    <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
       <section ref={ref} data-egg-card data-floating-ask="egg" aria-live="polite"
         onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, a")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
         onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}

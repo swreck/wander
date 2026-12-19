@@ -55,6 +55,8 @@ import {
   airportWords,
   landsLine, briefFlight,
 } from "../lib/guideDisplay";
+import { START_SIMPLE } from "../lib/startSimple";
+import { HOME_NO_HOTEL } from "../lib/firstSteps";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
 
@@ -1288,7 +1290,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             })}
           </ul>
         )}
-        {night && (night.stays.length > 0 || night.away.length > 0) && (
+        {/* (Batch 229, behind the start-simple switch: a night of this person's own with no hotel of theirs in the plan
+            says so, as the day page does. The first judge's new person read nothing about where she slept) */}
+        {START_SIMPLE && v.plan && night && night.stays.length === 0 && night.away.length === 0 && !homeToday ? (
+          <p className="text-sm text-[#3a3128] mt-2" data-own-no-hotel><span className="text-[#6b5d4a]">Tonight · </span>{HOME_NO_HOTEL}</p>
+        ) : night && (night.stays.length > 0 || night.away.length > 0) && (
           night.away.length === 0 && night.stays.length === 1 ? (
             // One place tonight: tap it for Maps (found by name — a district address pinned the wrong spot)
             <a href={mapsLink(stayMapsQuery(night.stays[0].stay, cityOn(today), countryOfCity(data.trip.cities, night.stays[0].stay.cityId)))} className="flex items-center min-h-[44px] text-sm text-[#3a3128] mt-1">

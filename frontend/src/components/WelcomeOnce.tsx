@@ -11,9 +11,13 @@ import { useAuth } from "../contexts/AuthContext";
 import { voiceFor } from "../lib/guideDisplay";
 import { api } from "../lib/api";
 import { showMeAround } from "./ShowMeAround";
-import { takeVisitAsk, passVisitAsk, visitAskPassedTo, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, visitAsk, visitAskPassedTo, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED, faceIdWaitsForTour, askOrTipDue } from "../lib/visitAsks";
 import { tourChanged, tourKey, TOUR_OFFER_OPEN, offerUp, offerAnswered, offerLeftOpen, type Tour } from "../lib/tourOffer";
 import { START_SIMPLE } from "../lib/startSimple";
+import { stoppedHere, keepStopped, resumeWords, startFrom, type Stopped } from "../lib/firstSteps";
+
+// (Batch 229: a tour left midway, offered again where it stopped, once; kept for the rest of the visit it was offered in)
+const RESUME_OPEN = "wander:tour-resume-open";
 
 const MAX_OFFERS = 3;
 // (handed the visit by a card that just closed, the offer waits this long: Batch 223)
@@ -124,15 +128,24 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     if (!tour || tour.status || showing) return;
     let open = false;
     try { open = sessionStorage.getItem(SESSION) === "1"; } catch { /* private window */ }
-    if (open) { counted.current = true; setShowing(true); }
+    // (Batch 229, behind the start-simple switch: for the rest of its own visit only. An iPhone keeps the page's session
+    // for days, and the offer came back beside Scout's ask on a later visit)
+    if (START_SIMPLE ? open && visitAsk() === "tour" : open) { counted.current = true; setShowing(true); }
   }, [tour, showing]);
   useEffect(() => {
     // (an offer this phone put up and Wander closed on, in the last 12 hours: the same offer, back, not counted again.
     // lib/tourOffer `offerLeftOpen`; the walk of Batch 162, where a new person closed Safari on the offer and lost it for the day)
-    const left = !!id && !!tour && !tour.status && !due && offerLeftOpen(id);
+    // (Batch 229, behind the start-simple switch: in its own visit only. Made once, the offer has had its visit, and
+    // Scout's ask and the tips come next; "Next time" brings it back 12 hours on, as before)
+    const left = START_SIMPLE
+      ? !!id && !!tour && !tour.status && !due && offerLeftOpen(id) && visitAsk() === "tour"
+      : !!id && !!tour && !tour.status && !due && offerLeftOpen(id);
     if (!id || !tour || !(due || left) || !checked || !(heard || hadLocal) || !leavingDone || !faceIdDone || counted.current) return;
     const offer = () => {
       if (counted.current) return;
+      // (its second and third offers wait for a visit Scout's nightly ask and the tips don't have: they come after the
+      // first offer, in that order. Batch 229, behind the start-simple switch; lib/firstSteps)
+      if (START_SIMPLE && !left && tour.offers >= 1 && askOrTipDue(me, id)) return;
       // (the leaving card had this visit: not offered, not counted)
       if (!takeVisitAsk("tour")) return;
       counted.current = true;
@@ -151,6 +164,45 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     offer();
   }, [id, tour, due, checked, heard, hadLocal, leavingDone, faceIdDone, passed]);
 
+  // A tour left midway (the page reloaded or the app closed during it), offered again where it stopped, once: on the next
+  // visit it can have, and for the rest of that visit (Batch 229, behind the start-simple switch; the first judge's
+  // tour was lost to a reload at its first step)
+  const resumeOffer = START_SIMPLE ? useState<Stopped | null>(() => {
+    try { return visitAsk() === "tour" ? JSON.parse(sessionStorage.getItem(RESUME_OPEN) || "null") : null; } catch { return null; }
+  }) : null;
+  START_SIMPLE && useEffect(() => {
+    if (!id || !leavingDone || !faceIdDone || counted.current || resumeOffer![0] || document.documentElement.dataset.showAround === "1") return;
+    const s = stoppedHere(id);
+    if (!s || !takeVisitAsk("tour")) return;
+    counted.current = true;
+    keepStopped(null);
+    try { sessionStorage.setItem(RESUME_OPEN, JSON.stringify(s)); } catch { /* private window */ }
+    resumeOffer![1](s);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, leavingDone, faceIdDone, passed]);
+
+  if (START_SIMPLE && id && resumeOffer?.[0]) {
+    const s = resumeOffer[0];
+    const done = (pick: boolean) => {
+      resumeOffer[1](null);
+      try { sessionStorage.removeItem(RESUME_OPEN); } catch { /* private window */ }
+      passVisitAsk("tour", faceIdWaitsForTour() ? "faceid" : "egg");
+      if (pick) { startFrom(s); showMeAround(); }
+    };
+    return (
+      <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour-resume"
+        className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
+        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" }}>
+        <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
+          <p className="text-sm text-[#514636]">{resumeWords(s)}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button onClick={() => done(true)} className="min-h-[44px] px-3 rounded-lg bg-[#514636] text-white text-sm">Pick up there</button>
+            <button onClick={() => done(false)} className="min-h-[44px] px-2 text-sm text-[#6b5d4a]">No thanks</button>
+          </div>
+        </div>
+      </section>
+    );
+  }
   if (!me || !id || !tour || !showing) return null;
   const v = voiceFor(me, owner);
   const first = tour.offers <= 1;
@@ -171,7 +223,8 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     try { localStorage.setItem("wander:welcome-seen", "1"); } catch { /* private window */ }
     // (answered, it hands the rest of the visit to the day's mint, which waited for it. The mint follows the next change
     // of screen. Batch 223)
-    passVisitAsk("tour", "egg");
+    // (to Face ID's card when it waited for the tour: Batch 229, behind the start-simple switch)
+    passVisitAsk("tour", START_SIMPLE && faceIdWaitsForTour() ? "faceid" : "egg");
   };
   return (
     // Just above the tab bar, over Home rather than in it: it's decided a moment after Home draws (what Wander has saved
@@ -179,7 +232,7 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     // visit, layout shift 0.41). Same words and buttons; nothing under the reader moves.
     <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour"
       className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
+      style={{ bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
       {first ? (
         <>

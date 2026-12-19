@@ -14,7 +14,8 @@ import { MONEY_NAMES } from "../lib/rates";
 import { countriesInVisitOrder, openingCountry } from "../lib/phraseCountries";
 import { tipDue, ASK_TIP_QUESTION, type Tip } from "../lib/scoutTips";
 import { useUsed, usedNow, markTip, markUsed, SCOUT_DRAFT } from "../lib/used";
-import { takeVisitAsk, visitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled } from "../lib/visitAsks";
+import { tourOwedHere } from "../lib/firstSteps";
+import { takeVisitAsk, passVisitAsk, faceIdWaitsForTour, visitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled } from "../lib/visitAsks";
 import { phraseLanguage } from "./PhraseCard";
 import { OPEN_CONVERT, OPEN_PHRASES } from "./SimpleBar";
 
@@ -26,7 +27,7 @@ const daysFrom = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00
 const minutesOf = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 /** The tip due now for this person on this trip, from this phone's copies; null when none */
-function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>): { tip: Tip; date: string } | null {
+export function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>): { tip: Tip; date: string } | null {
   const copy = savedGuideData(tripId);
   const own = copy?.status?.mine;
   if (!copy || !own?.from) return null;
@@ -97,6 +98,8 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
       // (another card had this visit, or one is on the screen, or a planner's alert: no tip this visit)
       const taken = () => !!visitAsk() || !!document.querySelector("[data-floating-ask], [data-visit-ask], [data-trip-alert]");
       if (taken()) return;
+      // (the tour's offer comes first, on a new person's first visit: Batch 229, lib/firstSteps)
+      if (tourOwedHere(id)) return;
       const due = tipNow(tripId, me, usedNow(id));
       if (!due) return;
       // (Scout's own tip only for someone who has never asked it anything: their questions on this trip, read once)
@@ -114,7 +117,8 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
   }, [id, me, following, shown, leavingDone, faceIdDone, tripId, copied, used]);
 
   if (!shown) return null;
-  const close = () => setShown(null);
+  // (answered, it hands the rest of the visit to the day's mint, which gave way to it: Batch 229, lib/firstSteps)
+  const close = () => { setShown(null); passVisitAsk("tip", faceIdWaitsForTour() ? "faceid" : "egg"); };
   const yes = () => {
     close();
     if (shown.key === "convert") window.dispatchEvent(new Event(OPEN_CONVERT));
@@ -124,7 +128,7 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
   return (
     <section role="dialog" aria-label="A tip from Scout" data-visit-ask data-floating-ask="tip" data-scout-tip={shown.key}
       className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" }}>
       <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-[#3a3128]">
           <span className="w-6 h-[18px] rounded-[9px] bg-[#3a3128] text-white flex items-center justify-center" aria-hidden>

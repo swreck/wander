@@ -11,20 +11,27 @@
  */
 import { useEffect, useState } from "react";
 import { canOfferNudge, declineNudge, nudgeTomorrow, turnOnBuzz } from "../lib/buzz";
-import { passVisitAsk, takeVisitAsk, visitAsk } from "../lib/visitAsks";
+import { passVisitAsk, takeVisitAsk, visitAsk, visitAskPassedTo, faceIdWaitsForTour } from "../lib/visitAsks";
 import { askAfterSetup } from "../lib/tourOffer";
 import { useAuth } from "../contexts/AuthContext";
+import { START_SIMPLE } from "../lib/startSimple";
+import { nudgeMayShow, nudgeShownOn, markNudgeShown, tourOwedHere } from "../lib/firstSteps";
 
 export default function EveningNudgeOffer({ today, className = "" }: { today: string | null; className?: string }) {
   const { user } = useAuth();
   // (decided in the first drawing, so Home doesn't move under a finger; today is null outside the trip)
+  // (Batch 229, behind the start-simple switch: after the tour's offer has been made, and on one visit a day at most; left
+  // unanswered it stays for its visit and comes back the next day. lib/firstSteps; the first judge met it on every visit)
   const [state, setState] = useState<"offer" | "asking" | "on" | "off" | "failed" | "none">(() =>
-    today && canOfferNudge(today) && (!visitAsk() || visitAsk() === "nudge") ? "offer" : "none");
-  useEffect(() => { if (state === "offer") takeVisitAsk("nudge"); }, [state]);
+    today && (START_SIMPLE
+      ? nudgeMayShow({ canOffer: canOfferNudge(today), tourOwed: tourOwedHere(user?.travelerId), shownOn: nudgeShownOn(), today, heldByIt: visitAsk() === "nudge" && !visitAskPassedTo() })
+      : canOfferNudge(today)) && (!visitAsk() || visitAsk() === "nudge") ? "offer" : "none");
+  useEffect(() => { if (state === "offer") { takeVisitAsk("nudge"); if (START_SIMPLE && today) markNudgeShown(today); } }, [state]);
   // An answer hands the rest of the visit on: to the tour's offer while one is owed (Batch 165: a new person's first open
   // during the trip met this ask, and neither the tour's offer nor the day's WanderMint came that visit; the mint follows
   // the tour's answer), else straight to the day's mint (Batch 223b, as Face ID's card does)
-  const answered = () => { passVisitAsk("nudge", askAfterSetup(user?.travelerId)); };
+  // (Batch 229, behind the start-simple switch: to Face ID's card first when it gave way to this ask)
+  const answered = () => { passVisitAsk("nudge", START_SIMPLE && faceIdWaitsForTour() ? "faceid" : askAfterSetup(user?.travelerId)); };
   if (state === "none") return null;
   const btn = "min-h-[44px] px-4 rounded-xl text-sm disabled:opacity-60";
   return (
