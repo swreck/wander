@@ -9,6 +9,12 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Jan 1 2027 Railway check): Railway
   auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
   (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
+- After any plan change reaches production (a plan push, or a new reading of her sheet), and the new places' photos are
+  checked: write "About this place" for every place that has none, without asking. Ken (Dec 19 2026), to "may I write
+  those seven now… and new places after every import without asking?": "Yes on your request "about this place" and new
+  places." (Claude) `place-about-ahead.mts <date> --dry` (free), then `--ceiling <dollars> --max 3` per foreground call;
+  read each piece back from production word for word, check its times and prices against its own sources, and correct
+  with about-correct.mts after a backup. A run priced over $5 waits for his yes.
 
 ## Docs, every batch (moved here word for word from CLAUDE.md §8 on Dec 2 2026)
 - SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
