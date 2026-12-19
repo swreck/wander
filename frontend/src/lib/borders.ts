@@ -13,7 +13,7 @@
  * noon that day to 3 AM the next, on that country's clock.
  */
 import type { GuideItem, Stay } from "./guideData";
-import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy, landedAt, landingService, flightService } from "./guideDisplay";
+import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy, landedAt, landingService, landingHasTakeOff } from "./guideDisplay";
 import { myDays } from "./planScreens";
 
 export interface Border {
@@ -74,20 +74,9 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
   // landing time and no take-off time as one row at its landing; that traveler had no Vietnam papers card). It lands at
   // the row's own date, time and clock; it comes from its "From …" words; it has no take-off moment. A landing row with
   // no time is left out, as a take-off row with no time is. A person who also has the take-off row crosses once, by it.
-  const code = (airport: string) => (airport.match(/\(([A-Z]{3})\)/) || [])[1] || noTerminal(airport);
-  // (its take-off row: the same flight number, or the same airport by its route or its "Lands at …" words; leaving that
-  // day or up to two days before)
-  const hasTakeOff = (land: GuideItem) => {
-    const at = landedAt(land), svc = landingService(land.title), day = ymd(land.date);
-    return takeOffs.some((f) => {
-      const d = ymd(f.date);
-      if (d && (d > day || Date.parse(day) - Date.parse(d) > 2 * 24 * H)) return false;
-      const to = routeOf(f)?.to;
-      return (!!svc && flightService(f.title) === svc) || (!!to && code(to) === code(at)) || (f.detail || "").includes(`Lands at ${at}`);
-    });
-  };
+  // (its take-off row: one rule, lib/guideDisplay landingHasTakeOff, shared with firstFlightFromAfar; Batch 215d)
   const fromLandings: Leg[] = data.items
-    .filter((f) => isLanding(f) && !!f.date && /^\d{1,2}:\d{2}$/.test(f.time || "") && isFor(f, me) && !hasTakeOff(f))
+    .filter((f) => isLanding(f) && !!f.date && /^\d{1,2}:\d{2}$/.test(f.time || "") && isFor(f, me) && !landingHasTakeOff(f, takeOffs))
     .map((f) => {
       const zone = f.timeZone || tripZone;
       const at = zonedMoment(ymd(f.date), Number(f.time!.split(":")[0]) * 60 + Number(f.time!.split(":")[1]), zone);
