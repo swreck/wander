@@ -1,0 +1,63 @@
+/**
+ * Batch 225, the day page, each thing once (trip-data/december-plan/start-simple-plan.md; behind the start-simple switch,
+ * lib/startSimple). Ken (Dec 18 2026): "start simple, see value, then see more." The page's order does not change; these
+ * are its rules, pure and tested (backend/tests/start-simple-225-day.test.ts):
+ * - a closed timed line shows its time, its title and whose it is; Walk, Taxi, Maps, Share and the source wait for the tap;
+ * - today the line under way or next opens itself; on every other day all lines start closed;
+ * - "Notes and photos from the day" is drawn once the day has a note or a photo this person may see; until then the two
+ *   links under the summary are the way in;
+ * - the floating "Next · in …" strip shows only when the next thing is within two hours or under way.
+ */
+import { createContext } from "react";
+import { whoseWords } from "../contexts/AuthContext";
+
+/** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
+ *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
+export const DayHasNotes = /* @__PURE__ */ createContext<boolean>(true);
+
+/** The strip's window: the next thing starts within two hours, or is under way */
+export const STRIP_WITHIN_MIN = 120;
+
+/** Minutes until the line the day page lights, read from its own words (DayPage's nowWords: "Now", "Next · in 25 min",
+ *  "Then · in 1 hr 30 min"); null for words that are not a time (the strip then never promises one). */
+export function stripMinutes(label: string | null | undefined): number | null {
+  const w = (label || "").trim();
+  if (/^Now\b/.test(w)) return 0;
+  const m = w.match(/·\s*in\s+(?:(\d+)\s*hr)?\s*(?:(\d+)\s*min)?\s*$/);
+  if (!m || (m[1] === undefined && m[2] === undefined)) return null;
+  return Number(m[1] || 0) * 60 + Number(m[2] || 0);
+}
+
+/** Whether the strip may show for this line at all (the line also has to be off the screen: NowButton) */
+export function stripShows(label: string | null | undefined): boolean {
+  const n = stripMinutes(label);
+  return n !== null && n <= STRIP_WITHIN_MIN;
+}
+
+/** Today, the line under way or next opens itself; on every other day all lines start closed */
+export function opensItself({ isToday, isNowLine }: { isToday: boolean; isNowLine: boolean }): boolean {
+  return isToday && isNowLine;
+}
+
+/** "Yours · Ken & Larisa" on a closed line when it is a few people's (the open line's own words); null otherwise */
+export function closedWhose(forWhom: string | null | undefined, mine: boolean, fromHome: boolean): string | null {
+  const names = (forWhom || "").trim();
+  if (!names || /^everyone$/i.test(names)) return null;
+  return whoseWords(mine, names, fromHome);
+}
+
+/** What a closed line leaves for the open one: the way there (Walk, Train or Taxi), a bare Maps link, Share, the source */
+export const ON_OPEN_ONLY: ReadonlySet<"walk-taxi" | "maps" | "share" | "source"> = new Set(["walk-taxi", "maps", "share", "source"]);
+
+/** "Notes and photos from the day" is drawn when the day has a note or a photo this person may see (or Ken's sample),
+ *  and while photos are being added (they land there) */
+export function notesSectionShows({ notes, photos, sample, adding }: { notes: number; photos: number; sample: boolean; adding: boolean }): boolean {
+  return notes > 0 || photos > 0 || sample || adding;
+}
+
+/** "✎ Add a note" and "+ Add photos" under the summary: on today's page as before, and on a day that has come whose
+ *  section is not drawn (they are then its only way in). Never on a day ahead, to a follower, or on the old Now page. */
+export function addLinksShow({ date, today, now, fromHome, sectionShows }: { date: string; today: string; now: boolean; fromHome: boolean; sectionShows: boolean }): boolean {
+  if (now || fromHome || date > today) return false;
+  return date === today || !sectionShows;
+}
