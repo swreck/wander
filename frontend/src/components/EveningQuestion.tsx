@@ -104,7 +104,7 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
   // first open is an evening met this card and no tour; Batch 165's walk)
   const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); passVisitAsk("evening", "tour"); };
   return (
-    <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
+    <section data-floating-ask="evening" className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
       <p className="text-xs uppercase tracking-wide text-white/70">Scout asks</p>
       <p className="text-lg leading-snug mt-1">Anything worth remembering from today?</p>
       <p className="text-sm text-white/80 mt-1">A line or a page. Every word is kept exactly, just for you unless you share it.</p>

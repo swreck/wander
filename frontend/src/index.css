@@ -12,6 +12,12 @@
 .egg-leave { animation: eggOut .3s ease-in both; }
 @media (prefers-reduced-motion: reduce) { .egg-enter, .egg-leave { animation-duration: .01s; } }
 
+/* One ask on the screen at a time (Batch 223, Dec 18 2026). A planner's alert (components/TripAlerts) outranks every
+   floating ask: each hides while an alert shows, keeping its place so nothing moves, and comes back a moment after the
+   alert goes, so one card never swaps for another under a thumb. */
+[data-floating-ask] { transition: visibility 0s linear .7s; }
+body:has([data-trip-alert]) [data-floating-ask] { visibility: hidden; transition: none; }
+
 @keyframes greetingFadeIn {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }

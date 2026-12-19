@@ -11,10 +11,12 @@ import { useAuth } from "../contexts/AuthContext";
 import { voiceFor } from "../lib/guideDisplay";
 import { api } from "../lib/api";
 import { showMeAround } from "./ShowMeAround";
-import { takeVisitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, visitAskPassedTo, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED } from "../lib/visitAsks";
 import { tourChanged, tourKey, TOUR_OFFER_OPEN, offerUp, offerAnswered, offerLeftOpen, type Tour } from "../lib/tourOffer";
 
 const MAX_OFFERS = 3;
+// (handed the visit by a card that just closed, the offer waits this long: Batch 223)
+const HANDED_AFTER_MS = 1000;
 const AGAIN_AFTER = 12 * 60 * 60 * 1000;
 const localKey = tourKey;
 /** This phone's copy, and a word to the day's mint, which waits on it (lib/tourOffer) */
@@ -128,16 +130,24 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     // lib/tourOffer `offerLeftOpen`; the walk of Batch 162, where a new person closed Safari on the offer and lost it for the day)
     const left = !!id && !!tour && !tour.status && !due && offerLeftOpen(id);
     if (!id || !tour || !(due || left) || !checked || !(heard || hadLocal) || !leavingDone || !faceIdDone || counted.current) return;
-    // (the leaving card had this visit: not offered, not counted)
-    if (!takeVisitAsk("tour")) return;
-    counted.current = true;
-    try { sessionStorage.setItem(SESSION, "1"); } catch { /* private window */ }
-    if (left) { setShowing(true); return; }
-    offerUp(id);
-    const next = { ...tour, offers: tour.offers + 1, lastAt: new Date().toISOString() };
-    setTour(next);
-    setShowing(true);
-    save(id, next);
+    const offer = () => {
+      if (counted.current) return;
+      // (the leaving card had this visit: not offered, not counted)
+      if (!takeVisitAsk("tour")) return;
+      counted.current = true;
+      try { sessionStorage.setItem(SESSION, "1"); } catch { /* private window */ }
+      if (left) { setShowing(true); return; }
+      offerUp(id);
+      const next = { ...tour, offers: tour.offers + 1, lastAt: new Date().toISOString() };
+      setTour(next);
+      setShowing(true);
+      save(id, next);
+    };
+    // (handed the visit by a card that has just closed, in the same place: the offer comes a second later, so it never
+    // swaps for that card under a thumb. Leaving Home first, it isn't offered or counted. Batch 223's walk: "Not now" on
+    // Face ID brought the offer 41 ms later)
+    if (visitAskPassedTo() === "tour") { const t = setTimeout(offer, HANDED_AFTER_MS); return () => clearTimeout(t); }
+    offer();
   }, [id, tour, due, checked, heard, hadLocal, leavingDone, faceIdDone, passed]);
 
   if (!me || !id || !tour || !showing) return null;
@@ -155,12 +165,15 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     // ("Next time" is an answer too: the day's mint, which waited for one, may show. lib/tourOffer)
     else tourChanged();
     try { localStorage.setItem("wander:welcome-seen", "1"); } catch { /* private window */ }
+    // (answered, it hands the rest of the visit to the day's mint, which waited for it. The mint follows the next change
+    // of screen. Batch 223)
+    passVisitAsk("tour", "egg");
   };
   return (
     // Just above the tab bar, over Home rather than in it: it's decided a moment after Home draws (what Wander has saved
     // for this person), and arriving at the top it pushed the whole page down a third of a screen (re-audit 2: Andy's first
     // visit, layout shift 0.41). Same words and buttons; nothing under the reader moves.
-    <section role="dialog" aria-label="A quick look at Wander" data-visit-ask
+    <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour"
       className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">

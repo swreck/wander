@@ -19,12 +19,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, visitAskPassedTo, VISIT_ASK_PASSED } from "../lib/visitAsks";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
 import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, fadeAfterMs, FADE_AT_LEAST_MS, type EggCardData, type EggDayState } from "../lib/eggs";
 
 const SHOW_AFTER_MS = 1000;
+// (handed the visit by a card that has just closed, it waits for the next change of screen, or this long, whichever
+// comes first: one card never swaps for another under a thumb. Batch 223, Dec 18 2026)
+const HANDED_WAITS_MS = 20_000;
+// (and when something that covered it goes, it stays away a moment longer, for the same reason: a planner's alert or the
+// tour leaving uncovered it at once, in the same place. Batch 223)
+const UNCOVERED_FOR_MS = 1000;
 // (how long it stays: lib/eggs fadeAfterMs, Batch 165)
 // (long enough to read the word and reach "Undo": it was 3.5 s with no way back but Settings. Part C, Dec 9 2026)
 const STOPPED_WORD_MS = 6000;
@@ -40,10 +46,22 @@ const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scou
 const covered = () => scoutUp() || !!document.querySelector('[data-visit-ask], [role="dialog"][aria-label="A quick look around Wander"], [data-actions-panel], [data-border-papers="landing"]');
 const tripNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
+type Card = { tripId: string; egg: EggCardData; again: boolean; kept: boolean };
+
 export default function EggCard() {
   const { user } = useAuth();
   const location = useLocation();
-  const [card, setCard] = useState<{ tripId: string; egg: EggCardData; again: boolean; kept: boolean } | null>(null);
+  const [card, setCard] = useState<Card | null>(null);
+  // (a mint handed the visit, waiting for the screen to change: the card, the screen it was handed on, and when)
+  const [handed, setHanded] = useState<{ card: Card; path: string; at: number } | null>(null);
+  const handedRef = useRef<{ path: string; at: number } | null>(null);
+  const path = useRef(location.pathname);
+  useEffect(() => { path.current = location.pathname; }, [location.pathname]);
+  const coveredAt = useRef(0);
+  const coveredNow = useCallback(() => {
+    if (covered()) { coveredAt.current = Date.now(); return true; }
+    return Date.now() - coveredAt.current < UNCOVERED_FOR_MS;
+  }, []);
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
@@ -67,6 +85,10 @@ export default function EggCard() {
     // (a new person's first visit: the tour's offer comes first and the mint follows its answer; this runs again then.
     // lib/tourOffer, Batch 162. The day's open is still recorded below.)
     const waits = () => mintWaitsForTour(me);
+    // (handed this visit by a card that has just closed: noted before the claim below, which takes the visit, and kept
+    // for the looks already under way. Batch 223)
+    if (handedRef.current && Date.now() - handedRef.current.at > HANDED_WAITS_MS) handedRef.current = null;
+    if (visitAskPassedTo() === "egg" && !handedRef.current) handedRef.current = { path: path.current, at: Date.now() };
     if (egg && dueNow(eggDay(tripId, day)) && !waits()) takeVisitAsk("egg");
     const fresh = navigator.onLine === false ? null : await fetchEggs(tripId, day);
     // The day's first open goes in Ken's record only on a day that has a mint, or when the phone couldn't ask (then it
@@ -82,20 +104,26 @@ export default function EggCard() {
     }
     const now = eggDay(tripId, day);
     if (!egg || !dueNow(now) || waits()) return;
-    takeVisitAsk("egg");
+    // Only with this visit's ask. Another card has it (Face ID's, the tour's, the evening question, a planner's alert):
+    // the mint waits, and looks again when that card hands the visit on, when Wander comes back to the front, and on the
+    // next open. (Batch 223: it took the ask, ignored the "no", and showed over the Face ID card's place.)
+    if (!takeVisitAsk("egg")) return;
     // (again: the one return "Later" asked for. A mint cut short comes back as the day's first showing, with "Later"
     // still on it, and is not recorded as shown twice)
     const again = !!now.shown && !!now.laterAt;
     const kept = keptLineDue(tripId, day);
+    const next: Card = { tripId, egg, again, kept };
+    const h = handedRef.current;
+    if (h) { setHanded({ card: next, path: h.path, at: h.at }); return; }
     setTimeout(() => {
       if (document.visibilityState !== "visible") return;
       setLeaving(false);
       // (set under the tour, which a new person is now on when their first mint is due: hidden from its first frame,
       // so it isn't drawn over a step or recorded as shown before the tour ends. Batch 162)
-      setHidden(covered());
-      setCard((c) => c || { tripId, egg: egg!, again, kept });
+      setHidden(coveredNow());
+      setCard((c) => c || next);
     }, SHOW_AFTER_MS);
-  }, [blocked, me]);
+  }, [blocked, me, coveredNow]);
 
   useEffect(() => {
     look();
@@ -103,16 +131,34 @@ export default function EggCard() {
     document.addEventListener("visibilitychange", seen);
     window.addEventListener("online", flushEggEvents);
     window.addEventListener(TOUR_CHANGED, seen);
-    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", flushEggEvents); window.removeEventListener(TOUR_CHANGED, seen); };
+    window.addEventListener(VISIT_ASK_PASSED, seen);
+    return () => { document.removeEventListener("visibilitychange", seen); window.removeEventListener("online", flushEggEvents); window.removeEventListener(TOUR_CHANGED, seen); window.removeEventListener(VISIT_ASK_PASSED, seen); };
   }, [look]);
+
+  // Handed the visit: shown a second after the screen changes, or when the 20 seconds are up on the same screen
+  useEffect(() => {
+    if (!handed) return;
+    const show = () => {
+      if (document.visibilityState !== "visible") return;
+      handedRef.current = null;
+      setHanded(null);
+      if (!dueNow(eggDay(handed.card.tripId, handed.card.egg.day))) return;
+      setLeaving(false);
+      setHidden(coveredNow());
+      setCard((c) => c || handed.card);
+    };
+    const wait = location.pathname !== handed.path ? SHOW_AFTER_MS : Math.max(0, handed.at + HANDED_WAITS_MS - Date.now());
+    const t = setTimeout(show, wait);
+    return () => clearTimeout(t);
+  }, [handed, location.pathname, coveredNow]);
 
   // Shown: recorded once it's drawn and Scout isn't covering it
   useEffect(() => {
     if (!card) return;
-    const t = setInterval(() => setHidden(covered()), 700);
-    setHidden(covered());
+    const t = setInterval(() => setHidden(coveredNow()), 700);
+    setHidden(coveredNow());
     return () => clearInterval(t);
-  }, [card]);
+  }, [card, coveredNow]);
   const onScreen = !!card && !hidden && !blocked;
   useEffect(() => {
     if (!onScreen || !card) return;
@@ -199,7 +245,7 @@ export default function EggCard() {
   const letGo = () => { held.current = false; arm(); };
   return (
     <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
-      <section ref={ref} data-egg-card aria-live="polite"
+      <section ref={ref} data-egg-card data-floating-ask="egg" aria-live="polite"
         onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, a")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
         onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}
         onTouchMove={(e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}

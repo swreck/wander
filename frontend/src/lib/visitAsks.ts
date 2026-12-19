@@ -45,6 +45,12 @@ export function passVisitAsk(from: string, to: string, now = Date.now()): boolea
   try { window.dispatchEvent(new Event(VISIT_ASK_PASSED)); } catch { /* no window */ }
   return true;
 }
+/** The ask a finished card handed this visit to, while that ask hasn't taken it yet (Batch 223: a mint handed the
+ *  visit waits for the screen to change, so one card never swaps for another under a thumb) */
+export function visitAskPassedTo(now = Date.now()): string | null {
+  const h = held(now);
+  return h && h.then && h.then !== h.name ? h.then : null;
+}
 /** The leaving card has decided for this visit (shown or not) */
 export function leavingCardSettled() {
   leavingSettled = true;

@@ -24,7 +24,7 @@ export default function EveningNudgeOffer({ today, className = "" }: { today: st
   if (state === "none") return null;
   const btn = "min-h-[44px] px-4 rounded-xl text-sm disabled:opacity-60";
   return (
-    <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's nightly question">
+    <section data-floating-ask="nudge" className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's nightly question">
       {state === "on" ? (
         <p className="text-[15px] leading-snug">Thank you. At 9 each night, Scout will ask what's worth remembering from the day.</p>
       ) : state === "off" ? (
