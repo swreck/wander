@@ -1,0 +1,55 @@
+/**
+ * Home shows what's next first (Batch 224, start-simple-plan.md, behind lib/startSimple). Rule R-A: a thing is on a
+ * screen when the person needs it now, has used it, or it is the screen's one job. These are Home's pure rules; the page
+ * (pages/TripOverview.tsx, components/HomeLinks.tsx, components/TripGlance.tsx) draws them, and
+ * backend/tests/start-simple-224-phone.test.ts checks them.
+ */
+
+export type HomeRowKey = "papers" | "todos" | "whole" | "weather" | "story" | "people" | "mints" | "history" | "activity";
+
+export interface HomeRowPerson {
+  planner: boolean;
+  /** this person's open to-dos; null while not known (then a planner's row shows, and no one else's) */
+  openTodos: number | null;
+  /** a traveler with a border ahead and no paper kept (the papers walk-through's own rule) */
+  papersOwed: boolean;
+  /** Ken's: everyone's WanderMints today */
+  mints: boolean;
+  /** a planner, with the trip's recent activity to show */
+  activity: boolean;
+}
+
+/**
+ * The list's rows, in the plan's order. Someone following from home is not drawn by this rule: their Home stays as
+ * Batch 220 left it.
+ * @param show what Home already decides: the weather row, the whole trip's row, the story's row
+ */
+export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: boolean; story: boolean }): HomeRowKey[] {
+  const rows: HomeRowKey[] = [];
+  if (p.papersOwed) rows.push("papers");
+  if (p.planner || (p.openTodos ?? 0) > 0) rows.push("todos");
+  if (show.wholeTrip) rows.push("whole");
+  if (show.weather) rows.push("weather");
+  if (show.story) rows.push("story");
+  rows.push("people");
+  if (p.mints) rows.push("mints");
+  if (!p.planner) rows.push("history");
+  if (p.planner && p.activity) rows.push("activity");
+  return rows;
+}
+
+/** TOMORROW shows in Today's card from 5:00 PM on the trip's clock; before that it is not shown */
+export const TOMORROW_FROM = 17 * 60;
+export const tomorrowShows = (minutesOnTripClock: number) => minutesOnTripClock >= TOMORROW_FROM;
+
+/** NEXT holds up to two timed lines */
+export const NEXT_LINES = 2;
+
+/** A line cut to one line's worth of words, for the Recent activity row */
+export function oneLine(text: string, max = 60): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.·-]+$/, "")}…`;
+}

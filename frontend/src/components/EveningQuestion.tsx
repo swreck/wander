@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
 import { isFor, isLanding, homeOnJapanDate, mealUnderWay, arrivalHourUnknown } from "../lib/guideDisplay";
 import { visitAsk, takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
+import { askAfterSetup } from "../lib/tourOffer";
 import { savedCopy, keepCopy, type TripNote } from "../lib/tripNotes";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
@@ -100,11 +101,12 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
   }, [tripId, me]);
 
   if (!ask) return null;
-  // ("Not tonight" hands the rest of the visit to the tour's offer, as the nightly question's "No" does: a new person whose
-  // first open is an evening met this card and no tour; Batch 165's walk)
-  const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); passVisitAsk("evening", "tour"); };
+  // ("Not tonight" hands the rest of the visit on, as the nightly question's "No" does: to the tour's offer while one is
+  // owed (a new person whose first open is an evening met this card and no tour; Batch 165's walk), else to the day's
+  // mint (Batch 223b, as Face ID's card does)
+  const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); passVisitAsk("evening", askAfterSetup(user?.travelerId)); };
   return (
-    <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
+    <section data-floating-ask="evening" className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
       <p className="text-xs uppercase tracking-wide text-white/70">Scout asks</p>
       <p className="text-lg leading-snug mt-1">Anything worth remembering from today?</p>
       <p className="text-sm text-white/80 mt-1">A line or a page. Every word is kept exactly, just for you unless you share it.</p>

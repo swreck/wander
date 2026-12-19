@@ -24,6 +24,7 @@ import {
 } from "../lib/passkeys";
 import { takeVisitAsk, passVisitAsk, onLeavingCardSettled, faceIdCardSettled } from "../lib/visitAsks";
 import { homeScreenCardDue } from "./AddToHomeScreen";
+import { askAfterSetup } from "../lib/tourOffer";
 import { faceIdOfferHeld, faceIdOfferAfterNotNow } from "../lib/faceIdOffer";
 
 const DISMISS_KEY = "wander:faceid-card-dismissed";
@@ -60,7 +61,8 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
       setDoneShown(false);
       // (Face ID is set and no Home Screen steps follow here: the tour's offer may have the rest of this visit. With
       // the steps showing, the offer waits: it comes on the Home Screen app's first open. lib/visitAsks, Batch 162)
-      if (variant === "card" && !homeScreenCardDue()) passVisitAsk("faceid", "tour");
+      // (to the tour only while one is owed to this person, else to the day's mint: Batch 223)
+      if (variant === "card" && !homeScreenCardDue()) passVisitAsk("faceid", askAfterSetup(user?.travelerId));
     }, 4000);
     return () => clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,8 +121,9 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   function handleNotNow() {
     try { localStorage.setItem(DISMISS_KEY, faceIdOfferAfterNotNow(localStorage.getItem(DISMISS_KEY), Date.now())); } catch { /* storage unavailable */ }
     setDismissed(true);
-    // (this card is done for the visit: the tour's offer may follow in the same one, lib/visitAsks, Batch 162)
-    if (variant === "card") passVisitAsk("faceid", "tour");
+    // (this card is done for the visit: the tour's offer may follow in the same one, lib/visitAsks, Batch 162; or, with
+    // no tour owed, the day's mint, Batch 223. Ken, tour finished long ago: the visit went to a tour nobody offered)
+    if (variant === "card") passVisitAsk("faceid", askAfterSetup(user?.travelerId));
   }
 
   const text = STEP_TEXT[step];
@@ -133,7 +136,7 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
     // Face ID), and arriving at the top it pushed Andy's flight card down 170 pt (journeys check, Oct 10). One ask per
     // visit keeps it from ever sharing the place with the welcome.
     return (
-      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
+      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask data-floating-ask="faceid" className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="p-4 bg-white rounded-xl border border-[#e0d8cc] shadow-lg">
         {justFinished ? (

@@ -2,6 +2,69 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-19 — Batch 227: the note box's cursor
+
+- Notes, a saved note's **Edit**: on an iPhone a note longer than its box (more than 14 rows) opened with no cursor in
+  sight. The cursor now goes to the end once, as the box opens, and the box scrolls so it shows. A later tap in the
+  words leaves it where the person tapped. A shorter note behaves as before.
+- Notes, arriving from a day's "✎ Add a note" or "+ Add a note for this day", or the evening question's "Write a
+  note", with a half-written note kept: the cursor waits at the end of its words, once, on that arrival. It waited at
+  the start, so the next word went in front.
+- The note box's phone report ("notes-caret") also says whether the box held the focus, the selection's start and
+  end, whether the page held the focus, and how long since the page came back to the front and since Talk stopped.
+  Never a word of the note. It is there to find why a short typed note can show no cursor on an iPhone (not yet
+  explained).
+- Not behind any switch. Chat parity: no change (where a cursor sits, and a report Scout has no part in).
+- SPEC: §9.1 (a half-written note), §9.3 (Edit), §15.2 (Phone reports). Checked: the iPhone simulator, old build
+  against new (pictures); tests/notes-caret-report.test.ts 3 of 3 (2 failed on the old route); backend suite 3122
+  passed, 12 skipped; Scout's panel check 14 of 14 on Japan and December; the Notes screens old against new at 402
+  wide, 23 screens, none differ.
+
+## 2026-12-19 — Batch 224 and 224b: starting simple, built behind a switch, OFF
+
+- Built and switched off: nobody sees it. Production is built without VITE_START_SIMPLE, and the switch-off build was
+  compared with the build before it screen by screen at 393, 402 and 440 wide: same words, same taps.
+- With the switch on: a bar that starts with Home, Today and Scout and grows (Convert and Phrases from the day before
+  a person's first day, Notes once they have a note, Budget for planners and anyone who has paid or opened it), More
+  for the rest, one line when a button joins, a Home that leads with what's next, Scout's three tips, and a tour whose
+  last step names what More holds ("Your notes are under More. Open them and they stay on the bar." for notes alone).
+- Chat parity: none while off. With it on, every button and tip opens a screen Scout already covers; nothing new
+  changes Wander's data.
+- SPEC: new §28 "Starting Simple"; pointers in §1.4 and §2.1. Tests: tests/start-simple-224-phone.test.ts, 37.
+
+## 2026-12-19 — Batch 215d: "You leave in N days" for a day they don't leave
+
+- A person whose first flight is held as its landing alone (her sheet gives the landing and no take-off) read "YOU
+  LEAVE IN 2 DAYS" on Home and "You leave in 2 days. This is your first day." for a day they don't leave. They now read
+  what a person whose first flight leaves from far away reads: "You land Wed, Dec 23", "Your flight to Tokyo Narita
+  isn't in Wander.", and on that day "This is your first day. Your flight to Tokyo Narita isn't in Wander." Where:
+  Home's band and the line under it, and the first day's page.
+- The landing card someone following from home reads: one named traveler "lands at …"; several keep "land at …".
+- Chat parity: words only. SPEC: §2.1 (your own days), §18.4, §27. Tests:
+  tests/landing-only-first-flight-phone.test.ts, 12.
+
+## 2026-12-19 — Batch 215c: a flight held as its landing alone
+
+- A person whose flight the plan holds as one landing row, with no take-off row, had no papers card for the country
+  they land in. They now get the same card, on the same days, in the same words as everyone else, from the landing's
+  date, time and clock. Nobody with a take-off row sees a change; a person with both rows crosses once.
+- Someone else opening that row read "{name} land at …". One named person now "lands at …" and
+  "was due to land at …"; several keep "land".
+- Chat parity: words and a card only. SPEC: §9.6 (papers), §18.4. Tests: tests/landing-only-border-phone.test.ts, 20.
+
+## 2026-12-18 and 19 — Batch 223, 223b and 223c: one floating ask at a time
+
+- The leaving card, Face ID, the Home Screen steps, the tour's offer, a WanderMint and the evening cards never share
+  the screen. The Home Screen steps had shown in iPhone Safari beside whatever else asked; they now come only as Face
+  ID's next step. The tour's offer after Face ID's "Not now" comes one second later, so it no longer replaces that card
+  in the same place under the person's finger.
+- A planner's alert outranks them all: while it shows, every floating ask is hidden in place and comes back 0.7 s
+  after it goes. Answering the last alert hands the visit to the tour's offer while one is owed, else to the day's
+  WanderMint. The evening question's "Not tonight" and the nightly offer's answers do the same; with no tour owed,
+  no WanderMint came that visit.
+- Chat parity: when cards show, nothing Scout does. SPEC: §17.1 ("One floating ask on the screen at a time"). Tests:
+  tests/visit-asks-phone.test.ts.
+
 ## 2026-12-18 — Batch 220b: the button on a follower's link
 
 - Ken: "People say home don't really go anywhere so it's fun but not literal. At minimum, Put go in quotes like Let's

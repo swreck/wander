@@ -17,6 +17,8 @@ router.use(requireAuth);
 const oneOf = (...words: string[]) => (v: unknown) => typeof v === "string" && words.includes(v);
 const NUM = (v: unknown) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 100_000;
 const BOOL = (v: unknown) => typeof v === "boolean";
+// (a span of time in milliseconds: whole, not negative, under about 11 days)
+const MS = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 1e9;
 const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // (placed-for-moved-screen: iOS left the screen moved down the page after the keyboard, and the bar followed it —
   // "short" is then how far; Ken's Home, Oct 13 11:29)
@@ -45,7 +47,10 @@ const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // (the Notes box, tapped: where the phone thinks it is, and when Wander put the page back after iOS threw it — Ken,
   // Oct 13 10:56 PM: no cursor, the page jumped to its bottom at the first letter)
   "notes-caret": { when: oneOf("focus", "settled", "held"), sy: NUM, vvTop: NUM, vvH: NUM, inner: NUM, boxTop: NUM, boxBottom: NUM,
-    jump: NUM, holds: NUM },
+    jump: NUM, holds: NUM,
+    // (whether the box held the focus, its cursor as two numbers, whether the page had the focus, and the milliseconds
+    // since Wander came to the front and since Talk stopped: Ken's box with no cursor, Dec 19 2026)
+    active: BOOL, selStart: NUM, selEnd: NUM, docFocus: BOOL, sinceShown: MS, sinceTalk: MS },
   // (a paper's send that broke partway — Ken, Oct 13 10:01 JST: "Why? I have signal"; it worked the second time)
   paper: { result: oneOf("kept-after-retry", "failed-after-retries"), tries: NUM, kb: NUM, secs: NUM,
     online: (v) => typeof v === "boolean", hidden: (v) => typeof v === "boolean" },

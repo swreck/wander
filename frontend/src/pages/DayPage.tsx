@@ -26,7 +26,7 @@ import {
   leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, oneRowEachHotel, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
-  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle,
+  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
@@ -2688,7 +2688,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 ? ` (${at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`
                 : "";
               const yours = yourTime(zonedMoment(date, toMin(land.time!), land.timeZone || tripZone), land.timeZone || tripZone);
-              // (read from home: the travelers by name, "Ken & Larisa land at…"; Batch 220)
+              // (read from home: the travelers by name, "Ken & Larisa land at…"; Batch 220. One of them "lands", by the day's
+              // landing line's rule: Batch 215d, lib/guideDisplay landVerb)
               const landers = !fromHome ? "You" : land.forWhom && !/^everyone$/i.test(land.forWhom) ? land.forWhom : "They";
               const theFlight = fromHome ? "Their flight" : "Your flight";
               // The last flight's landing, on its own clock ("9:45 PM Vietnam time")
@@ -2706,11 +2707,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   {onward
                     ? finClock && (Date.now() >= fin!.lands!.at.getTime()
                       ? <>{landedFlightNumber(land, fin!.last) || theFlight} was due to land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)}.</>
-                      : <>{landers} land at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
+                      : <>{landers} {landVerb(landers)} at {fin!.airport} at {finClock} {zoneWords(fin!.lands!.zone)}{yourTime(fin!.lands!.at, fin!.lands!.zone)} today.</>)
                     : due
                     // (the number on the baggage board, where the plan gives it: Ken, Dec 18 2026, lib/guideDisplay landedFlightNumber)
                     ? <><span data-landed-flight>{landedFlightNumber(land) || theFlight}</span> was due to land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}.{others ? " Anything earlier on this day is the others' plan." : ""}</>
-                    : <>{landers} land at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
+                    : <>{landers} {landVerb(landers)} at {airport} at {clock(land.time)} {zoneWords(land.timeZone || tripZone)}{yours}{isToday ? " today" : ""}.{others ? " Anything earlier on this day is the others' plan." : ""}</>}
                   {chain.length > 0 && !onward && <> {fromHome ? "Their" : "Your"} next flight, {flightService(chain[0].title)}{/* (the number on the boards; Batch 199) */(() => { const op = operatedBy(chain[0].detail); return op?.number ? ` (${op.by} ${op.number})` : ""; })()} to {flightRoute(chain[0])!.to.replace(/,\s*Terminal\s*\w+\s*$/i, "")}, leaves here at {clock(chain[0].time)} {zoneWords(chain[0].timeZone || tripZone)}.</>}
                   {(() => {
                     // Her own words about it from her other tabs, when she wrote any — quoted, with the tab; never "doesn't say"

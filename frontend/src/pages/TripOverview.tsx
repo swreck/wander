@@ -32,6 +32,8 @@ import { namesInWords } from "../lib/papers";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
+import ScoutTip from "../components/ScoutTip";
+import { START_SIMPLE, SIMPLE_HOME } from "../lib/startSimple";
 import EveningQuestion from "../components/EveningQuestion";
 import EveningNudgeOffer from "../components/EveningNudgeOffer";
 import WelcomeOnce from "../components/WelcomeOnce";
@@ -130,6 +132,9 @@ export default function TripOverview() {
   const isPlanner = user?.role === "planner";
   // Following from home (Batch 220): Home is the followed person's, less what belongs to the people on the trip
   const fromHome = !!user?.follows;
+  // Home shows what's next first (Batch 224, behind the start-simple switch; off in production). Someone following from
+  // home keeps the Home Batch 220 gave them.
+  const simple = START_SIMPLE && !fromHome;
   const followed = namesAnd(user?.followsNames?.length ? user.followsNames : user?.follows ? [user.follows] : []);
 
   useKeyboardShortcuts();
@@ -531,11 +536,12 @@ export default function TripOverview() {
       {/* Hero map */}
       {hasMap && (
         <div>
-          {/* The trip's cities in order; a tap opens a city's first day (charm item C1) */}
-          <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
-            onOpenDay={(d) => navigate(`/day/${d}`)} />
+          {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch
+              (Batch 224) design A draws it under today's card instead, and design B keeps it here at 150 pt */}
+          {(!simple || SIMPLE_HOME === "B") && <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
+            onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? 150 : undefined} />}
           {/* The trip's name, below the map — over it, it hid the map's lower part and Google's logo and credit */}
-          <div className="px-4 pt-3">
+          <div className="px-4 pt-3" style={simple && SIMPLE_HOME === "A" ? { paddingTop: 20 } : undefined}>
             <div className="max-w-2xl mx-auto">
               <button
                 onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
@@ -616,12 +622,13 @@ export default function TripOverview() {
           </button>
           {/* Ideas for Wander — Ken and Andy only (components/IdeasLink.tsx) */}
           <IdeasLink tripId={trip?.id} />
-          <button
+          {/* (under the start-simple switch, a planner's only: for everyone else it is the list's last row, Batch 224) */}
+          {(!simple || isPlanner) && <button
             onClick={() => navigate("/history")}
             className="text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"
           >
             History
-          </button>
+          </button>}
           </>)}
           <button
             onClick={() => navigate("/settings")}
@@ -738,7 +745,15 @@ export default function TripOverview() {
         {!fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
         {/* Someone following from home: whose trip this is, said once, above their day */}
         {fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
-        <TripGlance tripId={trip.id} />
+        <TripGlance tripId={trip.id} simple={simple} />
+        {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
+        {simple && SIMPLE_HOME === "A" && hasMap && (
+          <div className="-mx-4 mt-4 mb-1" data-home-map-under-today>
+            <HomeTripMap tripId={trip!.id} cities={mapCities} allCities={cities} days={days} onOpenDay={(d) => navigate(`/day/${d}`)} />
+          </div>
+        )}
+        {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}
+        {simple && <ScoutTip tripId={trip!.id} />}
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
@@ -796,7 +811,7 @@ export default function TripOverview() {
             links={(show) => (
               <HomeLinks tripId={trip!.id} showWeather={show.weather} showWholeTrip={show.wholeTrip}
                 showStory={tripUnderway(trip!)} onTodos={() => setShowActions(true)}
-                budget={<WhoPaysNextLine tripId={trip!.id} />} />
+                budget={<WhoPaysNextLine tripId={trip!.id} />} simple={simple} />
             )}
           />
         ) : (
@@ -810,7 +825,7 @@ export default function TripOverview() {
             calendar, components/HomeLinks; Ken, Dec 11 2026) */}
         {trip?.datesKnown === false && (
           <HomeLinks tripId={trip!.id} showWeather={false} showWholeTrip={false} showStory={tripUnderway(trip!)}
-            onTodos={() => setShowActions(true)} budget={<WhoPaysNextLine tripId={trip!.id} />} />
+            onTodos={() => setShowActions(true)} budget={<WhoPaysNextLine tripId={trip!.id} />} simple={simple} />
         )}
         {/* Safety tips, Japan's warning app — a quiet note for Larisa, Andy and Julie from Ken (Oct 13 2026); after
             the day's own news (Andy's "You leave tomorrow" and his flight came second when it sat above) */}
@@ -823,8 +838,11 @@ export default function TripOverview() {
         {/* Larisa's original tabs — the Guide's own words, for anyone who wants the source */}
         {trip && <SheetNotesCard tripId={trip.id} />}
 
-        {/* Activity feed — recent actions from the group */}
-        {trip && <ActivityFeed tripId={trip.id} />}
+        {/* Activity feed — recent actions from the group (under the start-simple switch, a planner's last row of the list,
+            opening in place; Batch 224) */}
+        {trip && !simple && <ActivityFeed tripId={trip.id} />}
+        {/* "The plan was last updated …", last on the page and small (Batch 224; TripGlance draws it here) */}
+        {simple && <div data-plan-fresh-slot className="[&>p]:mt-0" />}
 
         {/* Past trips removed — accessible via CreateTrip screen if needed */}
       </div>

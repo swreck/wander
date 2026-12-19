@@ -10,7 +10,9 @@
  */
 
 import { useState } from "react";
-import { passVisitAsk } from "../lib/visitAsks";
+import { useAuth } from "../contexts/AuthContext";
+import { passVisitAsk, takeVisitAsk } from "../lib/visitAsks";
+import { askAfterSetup } from "../lib/tourOffer";
 
 export function isIPhoneSafari() {
   if (typeof navigator === "undefined") return false;
@@ -38,14 +40,19 @@ export function homeScreenCardDue() {
 }
 
 export default function AddToHomeScreen({ variant = "card" }: { variant?: "card" }) {
+  const { user } = useAuth();
   const [dismissed, setDismissed] = useState(() => {
     try { return variant === "card" && localStorage.getItem(DISMISS) === "1"; } catch { return false; }
   });
   const show = isIPhoneSafari() && !isHomeScreenApp() && !dismissed;
+  // One ask per visit (lib/visitAsks). The steps are the Face ID card's next step and hold the visit under its name,
+  // taken in the first drawing so Home never moves under a finger. Another ask has this visit: they wait for the next
+  // one. (Batch 223: they showed on every visit, beside whatever else was asking.)
+  const [myTurn] = useState(() => show && takeVisitAsk("faceid"));
 
-  if (!show) return null;
+  if (!show || !myTurn) return null;
   return (
-    <div className="rounded-xl border border-[#e0d8cc] bg-white p-4 text-left mb-4">
+    <div data-floating-ask="homescreen" className="rounded-xl border border-[#e0d8cc] bg-white p-4 text-left mb-4">
       <p className="text-base font-medium text-[#3a3128]">Put Wander on your Home Screen</p>
       <ol className="mt-2 space-y-1.5 text-sm text-[#3a3128] list-decimal pl-5">
         <li>Tap Share <span className="text-[#514636]"><ShareSymbol /></span> at the bottom of Safari.</li>
@@ -56,8 +63,9 @@ export default function AddToHomeScreen({ variant = "card" }: { variant?: "card"
         <button onClick={() => {
           setDismissed(true);
           try { localStorage.setItem(DISMISS, "1"); } catch { /* private mode */ }
-          // (setting up is over for this visit: the tour's offer may follow, lib/visitAsks)
-          passVisitAsk("faceid", "tour");
+          // (setting up is over for this visit: the tour's offer may follow while one is owed, else the day's mint;
+          // lib/visitAsks, Batch 223)
+          passVisitAsk("faceid", askAfterSetup(user?.travelerId));
         }} className="min-h-[44px] px-2 text-sm text-[#514636]">Not now</button>
       </div>
     </div>

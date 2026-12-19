@@ -13,7 +13,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
-import { takeVisitAsk } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk } from "../lib/visitAsks";
+import { askAfterSetup } from "../lib/tourOffer";
 import { MONEY_CHANGED } from "../lib/expenses";
 import { reportNudgeState } from "../lib/buzz";
 import { PaperViewer } from "./Papers";
@@ -89,8 +90,19 @@ export default function TripAlerts() {
     return () => { if (since.current?.id === id) { openMs.current[id] = (openMs.current[id] || 0) + Date.now() - since.current.at; since.current = null; } };
   }, [onScreen, a?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The last alert answered here hands the visit on, as Face ID's "Not now" does: to the tour while one is owed, else to
+  // the day's mint (Batch 223c, Dec 19 2026: after "Got it" on Larisa's reminder, the mint still comes that visit). It
+  // does nothing unless "alert" holds the visit (lib/visitAsks), so a card that held it under the alert keeps it.
+  const answered = useRef(false);
+  useEffect(() => {
+    if (alerts.length || !answered.current) return;
+    answered.current = false;
+    passVisitAsk("alert", askAfterSetup(user?.travelerId));
+  }, [alerts.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const answer = (a: Alert, state: "got" | "later", button?: "tell") => {
     setBusy(true);
+    answered.current = true;
     const live = since.current?.id === a.id ? Date.now() - since.current.at : 0;
     const openSeconds = a.toYou ? Math.round(((openMs.current[a.id] || 0) + live) / 1000) : undefined;
     api.post(`/alerts/${a.id}/seen`, { state, ...(openSeconds !== undefined ? { openSeconds } : {}), ...(button ? { button } : {}) }).catch(() => { /* not saved: it shows again at the next opening */ })

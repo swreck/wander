@@ -1475,6 +1475,8 @@ the traveler's own today's full day page and is lit there; Maybes opens from a r
 the main navigation menu, so you can replace that with budget"); to-dos and deadlines open from Home (§11). Budget's
 icon says who pays next (§9.9). Tapping Home while on Home closes any open panel and Scout and goes back to the top. A dot on a tab means
 something new there.
+**A bar that starts small** (Batch 224, Dec 19 2026) is built behind the start-simple switch and is OFF: everyone sees
+the bar described above. §28 says what the switch would show.
 
 **A screen opens at normal size** (Ken, Dec 3 2026: "When I enlarge the homepage and then tap on a day, that page to
 which the tap links comes in enlarged; it should not come in enlarged"). To the iPhone, Wander is one page, so a
@@ -1498,7 +1500,8 @@ The old Plan screen's address now opens Maybes. *[Since Dec 17 2026 both address
 
 ### 2.1 Home
 
-Home is the trip at a glance, with today first. From the top:
+Home is the trip at a glance, with today first. (A Home that leads with what's next, Batch 224, is built behind the
+start-simple switch and is OFF: §28.) From the top:
 
 - **The header** is one row: the trip's name with ▾ and its dates, then "🔍 ? History ⚙ <your name>" (Sep 30; the
   magnifying glass, search the trip, Dec 12 2026, §2.5). The ▾
@@ -1570,7 +1573,13 @@ check-in), their first day is the list's: "You leave in N days" counts to it, wi
 on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." A person whose first flight in the plan leaves from a clock more than three hours from their phone's (Batch 165, Dec 10
 2026: a flight from Seoul, read at home in the United States, said "You leave in 2 days" with Korea's time) reads "You
 land Wed, Dec 23" with no count of days, and "Your flight to Seoul Incheon isn't in Wander." under "See the day ›". With
-the phone on that airport's clock the flight's day is the day they leave, and neither is said. On a person's last day
+the phone on that airport's clock the flight's day is the day they leave, and neither is said. A person whose first
+flight is held as its landing alone, with no take-off row (§9.6; Batch 215d, Dec 19 2026: a landing in Hanoi from
+Tokyo Narita, read at home in California, said "You leave in 2 days" for a day they don't leave), reads the same: "You
+land Wed, Dec 23" on the landing's own date and clock, "Your flight to Tokyo Narita isn't in Wander." under it, and on
+that day "This is your first day. Your flight to Tokyo Narita isn't in Wander." With no "From …" in the row: "The
+flight before it isn't in Wander." With the phone within three hours of the landing's clock, neither is said (the
+rule is lib/guideDisplay.ts firstFlightFromAfar and landingHasTakeOff). On a person's last day
 with no flight of theirs on it or after it, Home says "Your flight home isn't in Wander." The calendar shows the
 days outside a person's own paler, each still one tap, with "The paler days are before you join and after you leave."
 under it. With the same days as the trip, nothing is paler and the line is absent. On a trip built from a plan, a square
@@ -3085,7 +3094,10 @@ Trip notes are kept word for word, the original always kept. The design for late
   add a note for this day". About follows the day's town unless chosen. Before 4 AM the night belongs to the evening, so
   notes about tonight's dinner written after midnight stay with tonight. A date Wander set itself moves on with the
   trip's clock; one picked by hand doesn't. After a save, the next note is today and where you are.
-- **A half-written note** survives closing Wander. A fast double tap saves once.
+- **A half-written note** survives closing Wander. A fast double tap saves once. Arriving from a day's "✎ Add a note"
+  or "+ Add a note for this day", or the evening question's "Write a note", with a half-written note kept, the cursor
+  waits at the end of its words, once, on that arrival (Batch 227, Dec 19 2026: on an iPhone it waited at the start,
+  so the next word went in front).
 
 ### 9.2 Reading notes
 
@@ -3102,7 +3114,9 @@ about ›".
 general note like the latest sake brewery note allowing me to add details during the visit… Edit is base requirement").
 Add to it puts your words under the note with the time ("3:05 PM — the brewer is the 14th generation"), the day too when
 it's another day, so a note grows through a visit; Scout does the same when asked to add to a note. **Edit** opens the
-whole note with the cursor at its end. Either keeps the words as first saved one tap away, and Edit can move it to
+whole note with the cursor at its end. On an iPhone a note longer than its box (more than 14 rows) opened with no
+cursor in sight; now the cursor goes to the end once, as the box opens, and the box scrolls so it shows. A later tap
+in the words leaves the cursor where the person tapped (Batch 227, Dec 19 2026). Either keeps the words as first saved one tap away, and Edit can move it to
 another day or place (Day and Place in its editor; Scout, asked, does the same). **Send a
 copy** goes to anyone (family at home). **Export mine** is a text file, led by place; with notes kept from Scout it asks
 **Just my words** or **With Scout's notes too** (Ken: notes are source material for a journal, "so exporting should allow
@@ -3208,6 +3222,11 @@ including showing the QR code in case they scan that at immigration".
   to three hours after (no time known: noon that day to 3 AM the next, on that country's clock), the papers lead Home's
   card in a dark-edged box, each with **Show it** and, when Wander found a code on it, **QR code**. The landing day's page
   shows the same until three hours after.
+- **A flight held as its landing alone** (Batch 215c, Dec 19 2026). Her sheet gives some people a landing time and no
+  take-off, so the plan holds that flight as one landing row. Those people had no papers card. Their border now comes
+  from that row: its date, time and clock, the airport in its title, "From …" in its detail. They get the same card, on
+  the same days, in the same words as everyone else. A person with both rows for one flight crosses once, and nobody
+  with a take-off row sees any change (lib/borders.ts bordersFor; tests/landing-only-border-phone.test.ts).
 - **The list** (tap the line, or "Add or change them"): full screen, each paper with Show it, QR code and "Take off
   the list" (the keeper's; it stays in Notes), "Only you see these. This phone keeps its own copy, so
   they open with no signal." A photo where Wander found no code says so under it: "No QR code found on this photo. If
@@ -3829,7 +3848,10 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   how to tell.
 - **Phone reports**: the phone tells Wander's server, in numbers and short words only, when its keyboard and screen
   repairs act, when Scout recovers a dropped answer, and how a paper's send went. Never anyone's words. At most 30 per
-  person in 10 minutes.
+  person in 10 minutes. The note box's report ("notes-caret") also says whether the box held the focus, where the
+  selection starts and ends, whether the page held the focus, and how long since the page came back to the front and
+  since Talk stopped, in milliseconds (Batch 227, Dec 19 2026: to find why a typed note can show no cursor on an
+  iPhone). Never a word of the note.
 
 ---
 
@@ -3964,6 +3986,17 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 - **One-time tips in Scout**, each shown once: under the first answer with Sources, and the paperclip tip.
 - **How Wander works** describes Wander as it is now, entry by entry, with "A New Phone, or Someone New" last. Ken (Oct
   13): "They are in now and can't read it unless they are in already!"
+- **One floating ask on the screen at a time** (Batch 223, Dec 18 and 19 2026). The leaving card, Face ID, the Home
+  Screen steps, the tour's offer, a WanderMint and the evening question or nightly offer never share the screen: each
+  shows only while it holds the visit (lib/visitAsks.ts takeVisitAsk). The Home Screen steps now take the visit as
+  Face ID's next step; they had shown in iPhone Safari beside whatever else asked. The tour's offer, handed the visit
+  by Face ID's "Not now", comes one second later rather than in the same place at once. A planner's alert outranks
+  them all: while it shows, every floating ask is hidden in place, so nothing moves, and comes back 0.7 s after the
+  alert goes; a WanderMint under it is not counted as seen. When the last alert is answered ("Got it", "Remind me",
+  "Tell Scout"), the visit goes to the tour's offer while one is owed, else to the day's WanderMint, after the next
+  change of screen or 20 seconds. The evening question's "Not tonight" and the nightly offer's answers hand it on the
+  same way (they handed it to the tour alone, so with no tour owed no WanderMint came that visit). Each floating ask
+  carries data-floating-ask (index.css). Tests: tests/visit-asks-phone.test.ts.
 - **One ask per visit**, in order: the leaving card, then Face ID, then the tour. A WanderMint waits while the Face ID
   card or the welcome is up (§26). An answer to "Scout asks" (the nightly question's Yes, No or "Ask me again tomorrow"; the
   evening question's "Not tonight") hands the rest of the visit to the tour's offer, and the day's WanderMint follows
@@ -4075,6 +4108,10 @@ Where a flight has one line (the Now button, Home's Tomorrow, a day's "Tomorrow 
 "VN 247 · Hanoi Noi Bai → Ho Chi Minh City": codes and terminals are on its own card. A landing line sets the airport
 apart from the day, "Lands at Ho Chi Minh City (SGN), Terminal 3 · Fri, Dec 18, 12:45 PM Vietnam time". The plan's
 words about the planner's own sheet or notes read "your sheet" to that person only (Batch 204).
+A landing row read by someone else names its people, and one named person "lands": "Julie lands at Hanoi Noi Bai
+(HAN) · …", then "Julie was due to land at …". A row naming several keeps "land" and "were due to land"
+(Batch 215c, Dec 19 2026; it read "Julie land at"). The landing card a follower reads takes the same rule (§27; one
+helper, lib/guideDisplay.ts landVerb).
 
 **A flight sold under one airline's number and flown by another** (Batch 199, Dec 14 2026). The plan's line says so in
 words: "DL 7807, operated by Korean Air as KE 447", or "operated by Korean Air" when no paper gives the second number.
@@ -5103,7 +5140,8 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
 - **What they see.** Home and every day as the person who sent the link sees them: that person's days, cities,
   flights, hotels by name, and weather. Home says once, above the day, "You're following {names} from home." The bar
   holds Home and Today (and Scout, once it answers them). Home's links are the weather and the whole trip.
-- **How it is worded.** Nothing is said to them as "you". A landing reads "{names} land at…", a flight "Their flight",
+- **How it is worded.** Nothing is said to them as "you". A landing reads "{names} land at…" ("{name} lands at…" for one
+  traveler, Batch 215d), a flight "Their flight",
   the forecast "where they sleep", a line's owner by name alone ("Ken & Larisa", never "Yours"). A day's summary is
   read about the travelers: "your" is "their", and a sentence that sends the reader to a booking is left out.
 - **What they never get.** Booking and confirmation codes, prices and who paid (dropped from every answer the server
@@ -5134,5 +5172,47 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
   per trip, both lists held alike, codes and prices, summaries, Scout off); trip-data b220-walk.mjs (a real browser:
   Ken makes the link, the invitation, Home, all 26 days, a flight day at three clock times, the server asked directly,
   the chooser, a stale Home Screen app, who is shown them; 393, 402 and 440).
+
+## 28. Starting Simple (Batch 224 and 224b, Dec 19 2026): BUILT, BEHIND A SWITCH, OFF
+
+Ken (Dec 18 2026): "look for ways to enhance wander's and/or scouts proactive ability help people to start simple, see
+value, then see more. It's analogous to an old technique in conventional s/w to start with a smaller set of menu
+options that increase over time."
+
+**Nobody sees any of this yet.** It shows only in a build made with VITE_START_SIMPLE=1 (frontend/src/lib/startSimple.ts);
+production is built without it, and its bar, Home, tour and tips are as §1.4, §2.1 and §17.1 say. The switch-off build
+was compared screen by screen with the build before it: same words, same taps.
+
+With the switch on:
+- **The bar grows.** Ken's order stands: Home, Today, Notes, Scout, Budget, Convert, Phrases. A person's bar shows the
+  ones they have, in that order. Home, Today and Scout always. Convert and Phrases from the day before the person's
+  own first day until the trip ends, or once opened (each only while the trip offers it, §23, §10). Notes once the
+  person has a note of their own on any trip, or once opened. Budget for a planner, anyone who has added a payment on
+  any trip, or anyone who has opened Budget. What a person already has in Wander counts, found on any open, read only.
+- **More**, last, while any of the four is off the bar: three dots over the word. Its sheet lists only what is off
+  the bar: "Notes · A line about your day, written or spoken", "Budget · Who pays next", "Convert · Turn a price into
+  dollars", "Phrases · Everyday lines to show someone". A tap opens it and puts it on the bar for good. Someone
+  following from home keeps the bar §27 gives them, with no More.
+- **A button that joins is said once**, in one line above the bar for six seconds of being seen: "Convert and Phrases
+  are on the bar now, for Vietnam.", "Your notes are on the bar now.", "Budget is on the bar now." (one of Convert or
+  Phrases alone: "Convert is on the bar now, for Vietnam."). A phone's first drawing says nothing, so nobody hears a
+  line at the switch's flip. The line waits while a card or sheet covers the bar's foot.
+- **Home leads with what's next**: the trip's name, the person's dates, today's weather; the row of controls (no "Go to
+  today ›"); today's card, its NEXT two lines at most, TOMORROW from 5:00 PM on the trip's clock; then the map, the
+  calendar, and one list whose rows show only when they apply ("A backup of your travel papers" first, to-dos, the
+  whole trip, weather, the story, people, WanderMints, then "What changed in the plan" for anyone not a planner, or
+  "Recent activity" for planners, opening in place).
+- **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
+  visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
+  turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,
+  has the everyday lines in Vietnamese. Each one can fill the screen to show someone."; from the second day, to
+  someone who has never asked Scout anything, "Ask me anything about the plan. A start: what's the plan for
+  tomorrow?" (Ask that puts the question in Scout's box, not sent). No model call.
+- **Show me around** has a step for each button on the person's bar, and More's step last, naming what More holds:
+  "Notes, Budget, Convert and Phrases are under More. Open any of them and it stays on the bar."; for notes alone,
+  "Your notes are under More. Open them and they stay on the bar." The offer's count follows ("Four short steps").
+- **What a person has used** is kept on Wander (preferences.used) and on the phone, merged both ways on each open.
+- Where: lib/startSimple.ts, barFor.ts, scoutTips.ts, homeSimple.ts, used.ts; components/SimpleBar.tsx, ScoutTip.tsx,
+  BottomNav, TripOverview, TripGlance, HomeLinks, ShowMeAround. Tests: tests/start-simple-224-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

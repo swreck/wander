@@ -9,6 +9,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { isPlanTrip } from "../lib/planTrip";
 import { BAR_SLOT_RADIUS } from "./barSlot";
 import { SHOW_AROUND_STATE } from "./NowButton";
+import { START_SIMPLE } from "../lib/startSimple";
+import { moreStepWords, type MoreKey } from "../lib/barFor";
 
 export const SHOW_AROUND = "wander:show-around";
 export const showMeAround = () => window.dispatchEvent(new Event(SHOW_AROUND));
@@ -37,6 +39,13 @@ const stepsFor = (mine: boolean, plan = false) => {
   ];
 };
 
+/** More's step (Batch 224): only while More is on the bar, naming what it holds for this person (Fable, Dec 19, Q3) */
+const moreStep = () => {
+  const held = document.querySelector<HTMLElement>(`nav [data-tour="More"]`)?.dataset.more || "";
+  const text = moreStepWords(held.split(",").filter(Boolean) as MoreKey[]);
+  return text ? [{ tab: "More", optional: true, text }] : [];
+};
+
 type Box = { left: number; top: number; width: number; height: number };
 const same = (a: Box | null, b: Box | null) => !!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height;
 
@@ -58,7 +67,11 @@ export default function ShowMeAround() {
     const start = () => {
       window.dispatchEvent(new Event("wander-put-chat-away"));
       // (asked now, not when this mounted: the trip's kind may only have arrived since)
-      setSteps(stepsFor(mine, isPlanTrip()).filter((s) => !("optional" in s && s.optional) || document.querySelector(`nav [data-tour="${s.tab}"]`)));
+      // (the bar grows, Batch 224 behind the start-simple switch: a step for each button on THIS person's bar, and More
+      // last while it shows; start-simple-plan.md Q3)
+      setSteps(START_SIMPLE
+        ? [...stepsFor(mine, isPlanTrip()), ...moreStep()].filter((s) => document.querySelector(`nav [data-tour="${s.tab}"]`))
+        : stepsFor(mine, isPlanTrip()).filter((s) => !("optional" in s && s.optional) || document.querySelector(`nav [data-tour="${s.tab}"]`)));
       setStep(0);
     };
     window.addEventListener(SHOW_AROUND, start);

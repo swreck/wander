@@ -53,7 +53,8 @@ export default function LeavingSoonCard({ tripId, hold = false }: { tripId: stri
     const touch = () => { touched = true; };
     window.addEventListener("pointerdown", touch, { capture: true });
     window.addEventListener("keydown", touch, { capture: true });
-    const busy = () => touched || Date.now() - openedAt > 2500 || !!document.querySelector("[data-chat-panel], [role='dialog']");
+    // (a planner's alert up counts too: it outranks every ask. Batch 223)
+    const busy = () => touched || Date.now() - openedAt > 2500 || !!document.querySelector("[data-chat-panel], [role='dialog'], [data-trip-alert]");
     (async () => {
       // (the phone's saved copy at once when there is one — flights and dates rarely change; else Wander's)
       let data: Awaited<ReturnType<typeof guideData>> | null = savedGuideData(tripId);
@@ -117,7 +118,7 @@ export default function LeavingSoonCard({ tripId, hold = false }: { tripId: stri
   const when = daysLeft === 0 ? "You leave today" : daysLeft === 1 ? "You leave tomorrow" : `You leave in ${daysLeft} days`;
   const time = leg?.time ? `${clock(leg.time)}${leg.timeZone ? ` ${zoneWords(leg.timeZone)}` : ""}` : "";
   return (
-    <div className="fixed inset-0 z-[65] flex items-center justify-center px-4" role="dialog" aria-modal="true"
+    <div data-floating-ask="leaving" className="fixed inset-0 z-[65] flex items-center justify-center px-4" role="dialog" aria-modal="true"
       aria-label={preview ? `What ${preview} will see today` : when}>
       <div aria-hidden className="absolute inset-0" style={{ background: "rgba(36, 29, 22, 0.7)" }} onClick={() => setShown(null)} />
       <div className="relative w-full max-w-sm">

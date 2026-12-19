@@ -12,19 +12,23 @@
 import { useEffect, useState } from "react";
 import { canOfferNudge, declineNudge, nudgeTomorrow, turnOnBuzz } from "../lib/buzz";
 import { passVisitAsk, takeVisitAsk, visitAsk } from "../lib/visitAsks";
+import { askAfterSetup } from "../lib/tourOffer";
+import { useAuth } from "../contexts/AuthContext";
 
 export default function EveningNudgeOffer({ today, className = "" }: { today: string | null; className?: string }) {
+  const { user } = useAuth();
   // (decided in the first drawing, so Home doesn't move under a finger; today is null outside the trip)
   const [state, setState] = useState<"offer" | "asking" | "on" | "off" | "failed" | "none">(() =>
     today && canOfferNudge(today) && (!visitAsk() || visitAsk() === "nudge") ? "offer" : "none");
   useEffect(() => { if (state === "offer") takeVisitAsk("nudge"); }, [state]);
-  // An answer hands the rest of the visit to the tour's offer (Batch 165: a new person's first open during the trip met
-  // this ask, and neither the tour's offer nor the day's WanderMint came that visit; the mint follows the tour's answer)
-  const answered = () => { passVisitAsk("nudge", "tour"); };
+  // An answer hands the rest of the visit on: to the tour's offer while one is owed (Batch 165: a new person's first open
+  // during the trip met this ask, and neither the tour's offer nor the day's WanderMint came that visit; the mint follows
+  // the tour's answer), else straight to the day's mint (Batch 223b, as Face ID's card does)
+  const answered = () => { passVisitAsk("nudge", askAfterSetup(user?.travelerId)); };
   if (state === "none") return null;
   const btn = "min-h-[44px] px-4 rounded-xl text-sm disabled:opacity-60";
   return (
-    <section className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's nightly question">
+    <section data-floating-ask="nudge" className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's nightly question">
       {state === "on" ? (
         <p className="text-[15px] leading-snug">Thank you. At 9 each night, Scout will ask what's worth remembering from the day.</p>
       ) : state === "off" ? (

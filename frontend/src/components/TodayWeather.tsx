@@ -11,7 +11,9 @@ import { useEffect, useState } from "react";
 import { dayForecastFor, savedDayForecast, rainDisputed, rainInches, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import { theHotel } from "./DayForecast";
 
-export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo", away = false }: { tripId: string; date: string; japanToday: string; onGo: () => void; zone?: string; away?: boolean }) {
+// (`onGo` left out: no "Go to today ›". Batch 224, behind the start-simple switch: "See all of today ›" in the card and
+// Today on the bar already open the day, each once)
+export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo", away = false }: { tripId: string; date: string; japanToday: string; onGo?: () => void; zone?: string; away?: boolean }) {
   // (a day already over where the trip is has no weather — the day page's own rule. Julie and Andy, flying on Oct 13 by
   // their own clock while Tokyo was on Oct 14, would have read Tokyo's finished Oct 13; verify28)
   // (`away`: a day lived away from its town, December's first, at home in California: not the town's forecast, and not
@@ -64,9 +66,9 @@ export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "A
         <p className="text-sm leading-5 text-[#514636] min-w-0">
           {lines[0] && <><span className="sr-only">{lines[0].label ? "Today's weather. " : `Today's weather${where}: `}</span>{lines[0].label && `${lines[0].label}: `}{words(lines[0].x)}</>}
         </p>
-        <button onClick={onGo} className="shrink-0 h-11 -mt-6 pt-6 px-1 text-sm leading-5 text-[#514636] underline underline-offset-2">
+        {onGo && <button onClick={onGo} className="shrink-0 h-11 -mt-6 pt-6 px-1 text-sm leading-5 text-[#514636] underline underline-offset-2">
           Go to today ›
-        </button>
+        </button>}
       </div>
       {lines[1] && (
         <p className="text-sm leading-5 text-[#514636] mt-1">

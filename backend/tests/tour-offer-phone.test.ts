@@ -164,7 +164,9 @@ describe("the cards read it (Batch 162)", () => {
     expect(egg).toMatch(/window\.removeEventListener\(TOUR_CHANGED, seen\)/);
   });
   it("a mint set while the tour is up is hidden from its first frame, so it is recorded as shown only once the tour ends", () => {
-    expect(egg).toMatch(/setHidden\(covered\(\)\);\n\s+setCard\(\(c\) => c \|\| \{ tripId, egg: egg!, again, kept \}\);/);
+    // (Batch 223: coveredNow() is covered() and a moment after, so the same hiding from the first frame)
+    expect(egg).toMatch(/setHidden\(coveredNow\(\)\);\n\s+setCard\(\(c\) => c \|\| next\);/);
+    expect(egg).toMatch(/const coveredNow = useCallback\(\(\) => \{\n\s+if \(covered\(\)\) \{/);
     expect(egg).toMatch(/const onScreen = !!card && !hidden && !blocked;/);
   });
   it("the offer marks itself up and answered, and comes back uncounted when Wander closed on it", () => {

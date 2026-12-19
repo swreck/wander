@@ -4,7 +4,8 @@
  * experience and use case of the person arriving and the timing of needing certain documents").
  *
  * A border is a landing in another country than the last: from the person's own flights, by each one's "Lands at …"
- * words, a change of planes (another of their flights leaving the same airport within 12 hours) crossing none; and where
+ * words (or, for a flight held as its landing row alone, that row's own time), a change of planes (another of their
+ * flights leaving the same airport within 12 hours) crossing none; and where
  * Wander holds no flight (Backroads' evening flight to Siem Reap), the first day the trip's days are in another country.
  *
  * When: from three days before, a line on Home to keep the papers while there's signal ("soon"); from two hours before
@@ -12,7 +13,7 @@
  * noon that day to 3 AM the next, on that country's clock.
  */
 import type { GuideItem, Stay } from "./guideData";
-import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy } from "./guideDisplay";
+import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy, landedAt, landingService, landingHasTakeOff } from "./guideDisplay";
 import { myDays } from "./planScreens";
 
 export interface Border {
@@ -54,47 +55,69 @@ type TripLike = { stays?: Stay[]; items: GuideItem[]; days: { date: string; city
 
 /** The borders this person crosses, in order */
 export function bordersFor(data: TripLike, me: string | null | undefined, tripZone: string): Border[] {
-  const mine = data.items
-    .filter((f) => f.kind === "flight" && !isLanding(f) && !!f.date && !!f.time && isFor(f, me))
+  const numberOf = (f: GuideItem) => { const parts = f.title.split(" · "); return parts.length > 1 ? parts[0].trim() : null; };
+  // (a line with no flight number before its route: "Seoul Incheon (ICN) → Hanoi Noi Bai (HAN)")
+  const routeOf = (f: GuideItem) => { const bare = f.title.split(" → "); return flightRoute(f) || (bare.length === 2 ? { from: bare[0].trim(), to: bare[1].trim() } : null); };
+  type Leg = { f: GuideItem; l: { at: Date; zone: string }; leaves: Date | null; route: { from: string; to: string } | null; to: string | null; number: string | null };
+  const takeOffs = data.items.filter((f) => f.kind === "flight" && !isLanding(f) && isFor(f, me));
+  const fromTakeOffs: Leg[] = takeOffs
+    .filter((f) => !!f.date && !!f.time)
     .map((f) => {
       const date = ymd(f.date);
       const l = scheduledLandingAt(f.detail, date.slice(0, 4), date);
       const leaves = zonedMoment(date, Number(f.time!.slice(0, 2)) * 60 + Number(f.time!.slice(3, 5)), f.timeZone || tripZone);
-      // (a line with no flight number before its route: "Seoul Incheon (ICN) → Hanoi Noi Bai (HAN)")
-      const bare = f.title.split(" → ");
-      const route = flightRoute(f) || (bare.length === 2 ? { from: bare[0].trim(), to: bare[1].trim() } : null);
-      return l ? { f, l, leaves, route } : null;
+      const route = routeOf(f);
+      return l ? { f, l, leaves, route, to: route ? route.to : null, number: numberOf(f) } : null;
     })
-    .filter((x): x is NonNullable<typeof x> => !!x)
-    .sort((a, b) => a.l.at.getTime() - b.l.at.getTime());
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  // A flight held as its landing row alone, with no take-off row (Batch 215c, Dec 19 2026: the plan holds a leg with a
+  // landing time and no take-off time as one row at its landing; that traveler had no Vietnam papers card). It lands at
+  // the row's own date, time and clock; it comes from its "From …" words; it has no take-off moment. A landing row with
+  // no time is left out, as a take-off row with no time is. A person who also has the take-off row crosses once, by it.
+  // (its take-off row: one rule, lib/guideDisplay landingHasTakeOff, shared with firstFlightFromAfar; Batch 215d)
+  const fromLandings: Leg[] = data.items
+    .filter((f) => isLanding(f) && !!f.date && /^\d{1,2}:\d{2}$/.test(f.time || "") && isFor(f, me) && !landingHasTakeOff(f, takeOffs))
+    .map((f) => {
+      const zone = f.timeZone || tripZone;
+      const at = zonedMoment(ymd(f.date), Number(f.time!.split(":")[0]) * 60 + Number(f.time!.split(":")[1]), zone);
+      const to = landedAt(f).trim();
+      const from = ((f.detail || "").match(/^From (.+)$/m)?.[1] || "").trim();
+      return { f, l: { at, zone }, leaves: null, route: from ? { from, to } : null, to, number: landingService(f.title) || null };
+    });
+  const mine = [...fromTakeOffs, ...fromLandings].sort((a, b) => a.l.at.getTime() - b.l.at.getTime());
   const out: Border[] = [];
   // (which flight made each border, and the flights that land back home: for the day they leave a country)
-  const madeBy = new Map<Border, (typeof mine)[number]>();
-  const homeward: (typeof mine)[number][] = [];
-  /** The first leg of the journey a flight ends: back through each change of planes (PG908 to Bangkok, before JL034) */
-  const firstLeg = (x: (typeof mine)[number]) => {
+  const madeBy = new Map<Border, Leg>();
+  const homeward: Leg[] = [];
+  /** The first leg of the journey a flight ends: back through each change of planes (PG908 to Bangkok, before JL034).
+   *  A leg with no take-off moment (a landing row alone) is as far back as it can go. */
+  const firstLeg = (x: Leg) => {
     let cur = x;
     for (let k = 0; k < 5; k++) {
+      const leaves = cur.leaves;
+      if (!leaves) break;
       const from = cur.route ? noTerminal(cur.route.from) : null;
-      const before = from ? mine.find((y) => y !== cur && y.route && noTerminal(y.route.to) === from && cur.leaves > y.l.at && cur.leaves.getTime() - y.l.at.getTime() <= 12 * H) : undefined;
+      const before = from ? mine.find((y) => y !== cur && y.route && noTerminal(y.route.to) === from && leaves > y.l.at && leaves.getTime() - y.l.at.getTime() <= 12 * H) : undefined;
       if (!before) break;
       cur = before;
     }
     return cur;
   };
-  const numberOf = (f: GuideItem) => { const parts = f.title.split(" · "); return parts.length > 1 ? parts[0].trim() : null; };
   let was = HOME;
   for (const x of mine) {
     const country = x.l.zone.startsWith("America/") || x.l.zone.startsWith("Pacific/") ? HOME : ZONE_COUNTRY[x.l.zone];
     if (!country) continue;
-    // (a change of planes: one of their flights leaves the airport it lands at within 12 hours — Seoul on the way to Hanoi)
-    const to = x.route ? noTerminal(x.route.to) : null;
-    const onward = to && mine.some((y) => y !== x && y.route && noTerminal(y.route.from) === to && y.leaves > x.l.at && y.leaves.getTime() - x.l.at.getTime() <= 12 * H);
+    // (a change of planes: one of their flights leaves the airport it lands at within 12 hours — Seoul on the way to Hanoi.
+    // A landing row alone has no take-off moment: it is the onward flight only when it lands within 12 hours, so it
+    // certainly left within them)
+    const to = x.to ? noTerminal(x.to) : null;
+    const onward = to && mine.some((y) => y !== x && y.route && noTerminal(y.route.from) === to
+      && (y.leaves ? y.leaves > x.l.at && y.leaves.getTime() - x.l.at.getTime() <= 12 * H : y.l.at > x.l.at && y.l.at.getTime() - x.l.at.getTime() <= 12 * H));
     if (onward) continue;
     if (country === HOME) homeward.push(x);
     if (country !== HOME && !same(country, was)) {
-      const b: Border = { country, airport: x.route ? x.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null, lands: x.l.at, zone: x.l.zone, date: dateOn(x.l.zone, x.l.at),
-        flight: x.route ? { number: numberOf(x.f), from: x.route.from.replace(/,\s*Terminal\s*\w+\s*$/i, ""), operated: operatedBy(x.f.detail) } : null };
+      const b: Border = { country, airport: x.to ? x.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null, lands: x.l.at, zone: x.l.zone, date: dateOn(x.l.zone, x.l.at),
+        flight: x.route ? { number: x.number, from: x.route.from.replace(/,\s*Terminal\s*\w+\s*$/i, ""), operated: operatedBy(x.f.detail) } : null };
       out.push(b);
       madeBy.set(b, x);
     }
@@ -121,9 +144,11 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
   // one, its first day. Only a leg that leaves from this country counts (its own clock says so); otherwise left unsaid.
   out.forEach((b, i) => {
     const next = out[i + 1];
-    const onFlight = (x: (typeof mine)[number] | undefined) => {
+    const onFlight = (x: Leg | undefined) => {
       if (!x) return null;
       const first = firstLeg(x);
+      // (a journey that starts with a landing row alone: no take-off moment, so the day they leave is left unsaid)
+      if (!first.leaves) return null;
       const date = ymd(first.f.date);
       if (!same(ZONE_COUNTRY[first.f.timeZone || ""], b.country) || date < b.date) return null;
       return { date, flight: numberOf(first.f), to: first.route ? first.route.to.replace(/,\s*Terminal\s*\w+\s*$/i, "") : null };
@@ -132,7 +157,7 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
       const x = madeBy.get(next);
       b.leaves = x ? onFlight(x) : next.date >= b.date ? { date: next.date, country: next.country } : null;
     } else {
-      b.leaves = onFlight(homeward.find((x) => x.leaves.getTime() > (b.lands?.getTime() ?? Date.parse(`${b.date}T00:00:00Z`))));
+      b.leaves = onFlight(homeward.find((x) => !!x.leaves && x.leaves.getTime() > (b.lands?.getTime() ?? Date.parse(`${b.date}T00:00:00Z`))));
     }
   });
   return out;

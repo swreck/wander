@@ -44,6 +44,7 @@ import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
 import { usePlanRowPhotos } from "../lib/planRowPhotos";
 import { zoneOfDay, countryOfDay, dayIsElsewhere, theCountry } from "../lib/dayZone";
 import { TentativeTag } from "./TentativeTag";
+import { NEXT_LINES, tomorrowShows } from "../lib/homeSimple";
 import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
@@ -227,7 +228,13 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
     : <li className={`flex gap-3 ${marks ? "py-2.5" : "py-1.5"}`}>{body}{!next && pic}</li>;
 }
 
-export default function TripGlance({ tripId }: { tripId: string }) {
+/**
+ * `simple` (Batch 224, behind the start-simple switch; Home passes it for everyone but a follower): NEXT holds up to two
+ * lines (lib/homeSimple NEXT_LINES) and "See all of today ›" leads to the rest; TOMORROW waits for 5:00 PM on the trip's
+ * clock; the papers walk-through offer becomes the first row of Home's list; and "The plan was last updated …" goes to
+ * the foot of Home ([data-plan-fresh-slot]). A border's own papers box stays here: it is a fact not to miss.
+ */
+export default function TripGlance({ tripId, simple = false }: { tripId: string; simple?: boolean }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const me = viewerOf(user) || null;
@@ -386,6 +393,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // (the line comes with the Today card, after "Opening today…": the ? row moves down 44 pt as Home opens — layout
   // shift 0.028 at 402 and 375, under the 0.1 bar; Oct 13)
   useEffect(() => { setWeatherSlot(document.querySelector("[data-today-weather-slot]")); }, []);
+  // (Batch 224: where Home keeps "The plan was last updated …", last on the page)
+  const [freshSlot, setFreshSlot] = useState<Element | null>(null);
+  useEffect(() => { if (simple) setFreshSlot(document.querySelector("[data-plan-fresh-slot]")); }, [simple]);
 
   // While it loads, hold its place: the calendar used to sit at the top for half a second, then drop ~500px when this
   // arrived, under a thumb about to tap a day (round 12). A calm card in its place keeps everything below still.
@@ -508,6 +518,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       {v.plan ? f.line : <>{v.mine ? f.text.replace(/^Larisa's Guide/, "Your Guide") : f.text}.{f.old && !v.mine ? " Larisa may have changed things since." : ""}</>}
     </p>
   );
+  // (Batch 224: at Home's foot, not in the card)
+  const placedFresh = !simple ? freshLine : freshLine && freshSlot ? createPortal(freshLine, freshSlot) : null;
 
   const DeadlineList = ({ list, title }: { list: GuideItem[]; title: string }) => list.length === 0 ? null : (
     <div className="mt-2 pt-3 border-t border-[#efe9df]">
@@ -648,8 +660,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {afar && <p className="text-xs text-[#6b5d4a]" data-flight-before>{flightBeforeWords(afar.from)}</p>}
         {/* Papers for immigration, from three days before the first border: kept while there's still signal at home */}
         <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
-        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200) */}
-        <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200; under the start-simple switch, the
+            first row of Home's list instead) */}
+        {!simple && <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />}
         {groupStarted && today < first && (
           <p className="text-xs text-[#6b5d4a]">The trip itself starts {dayLabel(first)}.</p>
         )}
@@ -666,7 +679,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {/* (charges that have started aren't "passed" — they're in effect; re-audit 2: Larisa's Home said "Just passed") */}
         <DeadlineList list={deadlinesAhead(today, 14).filter((i) => deadlineOver(i, tz) && !startsSomething(i))} title="Just passed" />
         <DeadlineList list={deadlinesAhead(today, 14).filter((i) => deadlineOver(i, tz) && startsSomething(i))} title="Now in effect" />
-        {freshLine}
+        {placedFresh}
       </section>
     );
   }
@@ -913,7 +926,12 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   // plan gets them to the HARUKA — was under "and 2 more ›" behind a morning of sights)
   const gettingThere = (r: Row) => !!r.guide && /\b(transfer|taxi|car|shuttle|bus|van)\b/i.test(r.guide.title)
     && /\b(station|airport|KIX|Narita|Haneda|Itami)\b/i.test(r.guide.title);
-  const shownRows = rows.filter((r, n) => n < 5 || undecided(r) || r.guide?.kind === "flight" || !!r.train || booked(r) || gettingThere(r));
+  // (Batch 224, behind the start-simple switch: NEXT holds two lines in all, a separate Next box counting as one; the
+  // rest is one tap away under "See all of today ›")
+  const nextBoxShown = trainIsNext || planIsNext || (!!next && !listNext && !(showLeave && next === flight));
+  const shownRows = simple
+    ? rows.slice(0, Math.max(0, NEXT_LINES - (nextBoxShown ? 1 : 0)))
+    : rows.filter((r, n) => n < 5 || undecided(r) || r.guide?.kind === "flight" || !!r.train || booked(r) || gettingThere(r));
   // A plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026)
   const timedBox = trainIsNext || planIsNext || !!unownedSoon || (!!next && !listNext && !(showLeave && next === flight) && !!next.time);
   const noClock = v.plan && !timedBox && !shownRows.some((r) => !!(r.guide?.time || r.choice?.time || r.train));
@@ -923,7 +941,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
   const firstHidden = rows.find((r) => !shownRows.includes(r));
   // When lines Home always shows (a booking, a train) come after the ones it left out, "and N more" sits at the gap,
   // with its time (round 15: on Oct 28 the list went 10:35 → 8:00 PM, and 11:35 to the 1:00 lunch read as free)
-  const gapBefore = firstHidden ? shownRows.find((r) => rows.indexOf(r) > rows.indexOf(firstHidden)) : undefined;
+  const gapBefore = firstHidden && !simple ? shownRows.find((r) => rows.indexOf(r) > rows.indexOf(firstHidden)) : undefined;
   const moreWords = `and ${rows.length - shownRows.length} more${gapBefore && firstHidden?.time ? ` from ${clock(firstHidden.time)}` : ""} ›`;
   const openHidden = () => navigate(`/day/${today}${firstHidden?.guide ? `#item-${firstHidden.guide.id}` : "#plan"}`);
   const tomorrow = addDays(today, 1);
@@ -979,7 +997,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {/* Your last day, with no flight of yours on it: said, so nobody looks for one (Batch 165) */}
         {isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last) && <p className="text-sm text-[#3a3128] mt-2" data-no-flight-home>Your flight home isn't in Wander.</p>}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
-        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={() => openDay(today)} />, weatherSlot)}
+        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={simple ? undefined : () => openDay(today)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}
         <TicketWarnings className="mt-2" list={untickedTickets(otherSources, today, me, (s) => railAudience(data.items, s.owner).ownerParty,
           (r, s) => { const a = railAudience(data.items, s.owner); return legIsFor(r, s, me, a.ownerParty, a.groupSize); },
@@ -987,8 +1005,9 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         {/* Papers for immigration: from three days before a border, and at the top from two hours before its landing
             (Ken, Dec 12 2026; components/BorderPapers.tsx) */}
         <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
-        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200) */}
-        <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200; under the start-simple switch, the
+            first row of Home's list instead) */}
+        {!simple && <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />}
         {/* Her open question about today, before "Next" (round 12: Oct 7's Home led with "8:30 AM Okayama → Bizen" and
             said nothing of "WHERE IS BIZEN TOUR STARTING") */}
         {openQuestionsOn(data.items, today, me).map((q) => (
@@ -1235,7 +1254,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
               )}</Fragment>)}
           </ul>
         )}
-        {rows.length > shownRows.length && !gapBefore && (
+        {rows.length > shownRows.length && !gapBefore && !simple && (
           <button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button>
         )}
         {todayDeadlines.length > 0 && (
@@ -1290,7 +1309,8 @@ export default function TripGlance({ tripId }: { tripId: string }) {
         <button onClick={() => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today))} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›"}</button>
       </div>
 
-      {tomorrow <= last && (
+      {/* (Batch 224, behind the start-simple switch: from 5:00 PM on the trip's clock only) */}
+      {tomorrow <= last && (!simple || tomorrowShows(tripNow)) && (
         <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px]">
           <span className="text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow · </span>
           <span className="text-sm text-[#3a3128]">
@@ -1329,7 +1349,7 @@ export default function TripGlance({ tripId }: { tripId: string }) {
       <DeadlineList list={deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && !deadlineOver(i, tz))} title="Deadlines in the next few days" />
       <DeadlineList list={deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && !startsSomething(i))} title="Just passed" />
       <DeadlineList list={deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && startsSomething(i))} title="Now in effect" />
-      {freshLine}
+      {placedFresh}
     </section>
   );
 }

@@ -68,6 +68,16 @@ export function mintWaitsForTour(id: string | null | undefined, now = Date.now()
   } catch { return false; }
 }
 
+/**
+ * Who has the rest of a visit when a setup card (Face ID, the Home Screen steps) finishes: the tour's offer while the
+ * mint still waits for it, else the day's mint (Batch 223, Dec 18 2026). Ken, tour finished long ago, said "Not now" to
+ * Face ID; the visit went to the tour, nobody took it, and the mint showed anyway over the card's place. The mint's own
+ * rule decides, so the two never disagree.
+ */
+export function askAfterSetup(id: string | null | undefined, now = Date.now()): "tour" | "egg" {
+  return mintWaitsForTour(id, now) ? "tour" : "egg";
+}
+
 export function tourChanged() {
   try { window.dispatchEvent(new Event(TOUR_CHANGED)); } catch { /* no window */ }
 }

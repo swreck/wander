@@ -17,7 +17,7 @@
  *    and its keeper can put it in their partner's Wander with one tap.
  * Where: Home's today card (TripGlance), and the landing day's page (DayPage).
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import PictureViewer from "./PictureViewer";
 import useBackToClose from "../hooks/useBackToClose";
@@ -900,6 +900,29 @@ export function PapersGuideOffer({ tripId, data, me, tz, className = "" }: { tri
       {open && <PapersGuide tripId={tripId} borders={ahead} onClose={() => { setOpen(false); setLater(guideMark(tripId).home === "later"); }} />}
     </>
   );
+}
+
+/**
+ * Home's list row into the walk-through (Batch 224, behind the start-simple switch): the offer's own rule (a border ahead
+ * and no paper kept), without its "Not now", since a row does not nag. Gone once a paper is kept. `sheet` is the
+ * walk-through, drawn by whoever draws the row.
+ */
+export function usePapersRow(tripId: string, on: boolean): { owed: boolean; open: () => void; sheet: ReactNode; countries: string[] } {
+  const { user } = useAuth();
+  const me = user?.displayName || null;
+  const [data, setData] = useState<TripGuideData | null>(() => (on ? savedGuideData(tripId) : null));
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
+    return () => { live = false; };
+  }, [tripId, on]);
+  const ahead = useMemo(() => (data ? bordersAhead(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
+  const { copies, offline } = useBorderCopies(tripId, on && ahead.length ? "*" : null);
+  const [shown, setShown] = useState(false);
+  const owed = on && ahead.length > 0 && !offline && copies !== null && copies.length === 0;
+  const sheet = shown && ahead.length ? <PapersGuide tripId={tripId} borders={ahead} onClose={() => setShown(false)} /> : null;
+  return { owed, open: () => setShown(true), sheet, countries: [...new Set(ahead.map((b) => b.country))] };
 }
 
 /** Profile's line into it, for anyone with a border ahead */

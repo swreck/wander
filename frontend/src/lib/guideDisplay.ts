@@ -635,7 +635,17 @@ export function landingTitle(i: GuideItem, me: string | null | undefined, title:
   const past = !!i.date && !!i.time && Date.now() >= zonedMoment(ymd(i.date), mins(i.time) ?? 0, i.timeZone || tripZone).getTime();
   if (!i.forWhom || /^everyone$/i.test(i.forWhom)) return `${past ? "Landing was due" : "Landing"} at ${rest}`;
   // (someone following from home reads the screens of the person they follow: the names, never "You")
-  return `${me && hasName(i.forWhom, me) && !followingNow() ? "You" : i.forWhom} ${past ? "were due to land" : "land"} at ${rest}`;
+  const you = !!me && hasName(i.forWhom, me) && !followingNow();
+  const who = you ? "You" : i.forWhom;
+  return `${who} ${landVerb(who, past)} at ${rest}`;
+}
+
+/** The verb after whoever lands: one named person "lands" and "was due to land"; several, "You" and "They" "land" and
+ * "were due to land" (Batch 215c, Dec 19 2026: a traveler's own landing row read "<name> land at …" on everyone else's
+ * phones; Batch 215d: the landing card a follower reads, by the same rule) */
+export function landVerb(who: string, past = false): string {
+  const one = !/^(you|they)$/i.test(who.trim()) && who.split(/\s*(?:&|,|\band\b)\s*/i).filter((n) => !!n.trim()).length === 1;
+  return past ? (one ? "was due to land" : "were due to land") : one ? "lands" : "land";
 }
 
 const withoutTerminal = (a: string) => a.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim().toLowerCase();
@@ -645,6 +655,24 @@ export const landedAt = (land: GuideItem): string => land.title.replace(/^Land a
 export function flightRoute(f: GuideItem): { from: string; to: string } | null {
   const [from, to] = f.title.split(" · ").slice(1).join(" · ").split(" → ").map((s) => s.trim());
   return from && to ? { from, to } : null;
+}
+/**
+ * A landing row's take-off row is among these flights (Batch 215c; shared with firstFlightFromAfar in Batch 215d). The
+ * plan holds a leg with a landing time and no take-off time as one row at its landing: that row, with no take-off row,
+ * is the whole flight. Its take-off row: the same flight number, or the same airport by its route or its "Lands at …"
+ * words; leaving that day or up to two days before. `takeOffs`: the person's own take-off rows.
+ */
+export function landingHasTakeOff(land: GuideItem, takeOffs: GuideItem[]): boolean {
+  const code = (airport: string) => (airport.match(/\(([A-Z]{3})\)/) || [])[1] || withoutTerminal(airport);
+  const at = landedAt(land), svc = landingService(land.title), day = ymd(land.date);
+  return takeOffs.some((f) => {
+    const d = ymd(f.date);
+    if (d && (d > day || Date.parse(day) - Date.parse(d) > 2 * 24 * 3600_000)) return false;
+    // (a line with no flight number before its route: "Seoul Incheon (ICN) → Hanoi Noi Bai (HAN)")
+    const bare = f.title.split(" → ");
+    const to = flightRoute(f)?.to ?? (bare.length === 2 ? bare[1].trim() : undefined);
+    return (!!svc && flightService(f.title) === svc) || (!!to && code(to) === code(at)) || (f.detail || "").includes(`Lands at ${at}`);
+  });
 }
 /**
  * A change of planes (S3 fix 1): the flights for this person that leave the airport they just landed at, later the same
@@ -849,11 +877,29 @@ export function phoneOnClock(zone: string, at: Date = new Date()): boolean {
  * clock and the flight's own clock are more than 3 hours apart at take-off. Once they are there, it is the day they leave,
  * and this answers null. `from`: where it leaves from, as its title says before "→", the airport code dropped; `lands`:
  * the day it lands on the clock it lands on ("Wed, Dec 23"), from its "Lands at" line. Either may be null.
+ * A first flight held as its landing row alone, with no take-off row (Batch 215d, Dec 19 2026: one traveler's only row
+ * is his landing in Hanoi from Tokyo Narita on Dec 23; at home on Dec 21 his Home read "You leave in 2 days", a day
+ * after the day he leaves home): the same answer from that row. Far: the two clocks at the landing; `from`: its
+ * "From …" line, the airport code dropped; `lands`: its own date on its own clock. A take-off row that day comes first.
  */
 export function firstFlightFromAfar(items: GuideItem[], me: string | null | undefined, firstDay: string, phone: string | null = phoneZone()): { from: string | null; lands: string | null } | null {
-  const out = items.filter((i) => i.kind === "flight" && !isLanding(i) && !!i.time && !!i.timeZone && ymd(i.date) === firstDay && !!i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me))
+  const own = (i: GuideItem) => i.kind === "flight" && !!i.time && !!i.timeZone && ymd(i.date) === firstDay && !!i.forWhom && !/^everyone$/i.test(i.forWhom) && isFor(i, me);
+  const out = items.filter((i) => own(i) && !isLanding(i))
     .sort((a, b) => hm(a.time!) - hm(b.time!))[0];
-  if (!out || !phone) return null;
+  if (!phone) return null;
+  if (!out) {
+    const takeOffs = items.filter((i) => i.kind === "flight" && !isLanding(i) && isFor(i, me));
+    const land = items.filter((i) => own(i) && isLanding(i) && /^\d{1,2}:\d{2}$/.test(i.time!) && !landingHasTakeOff(i, takeOffs))
+      .sort((a, b) => hm(a.time!) - hm(b.time!))[0];
+    if (!land) return null;
+    try {
+      const at = zonedMoment(firstDay, hm(land.time!), land.timeZone!);
+      if (Math.abs(zoneOffsetMinutes(phone, at) - zoneOffsetMinutes(land.timeZone!, at)) <= 180) return null;
+      const from = ((land.detail || "").match(/^From (.+)$/m)?.[1] || "").replace(/\s*\([A-Z]{3}\)\s*$/, "").trim() || null;
+      const lands = new Intl.DateTimeFormat("en-US", { timeZone: land.timeZone!, weekday: "short", month: "short", day: "numeric" }).format(at);
+      return { from, lands };
+    } catch { return null; }
+  }
   try {
     const leaves = zonedMoment(firstDay, hm(out.time!), out.timeZone!);
     if (Math.abs(zoneOffsetMinutes(phone, leaves) - zoneOffsetMinutes(out.timeZone!, leaves)) <= 180) return null;
