@@ -218,3 +218,67 @@ describe("Batch 223b: the evening cards, and a mint under an alert", () => {
     expect(egg).toMatch(/if \(!onScreen \|\| !card\) return;\n    arm\(\);/);
   });
 });
+
+// Batch 223c (Dec 19 2026): after a planner's alert, the day's mint still comes that visit. What happened on bb2ad94: an
+// alert up when Wander opens took the visit as "alert" and never handed it on, so after "Got it" the mint, which now
+// obeys, stayed away until the next open after the 20-minute visit (Larisa's reminder of Dec 24 is that alert).
+// Written before the change, from the lead's words: when the last alert on screen is answered ("Got it", "Remind me" or
+// "Tell Scout") and "alert" holds the visit, it is handed on through askAfterSetup, as Face ID's "Not now" does.
+describe("Batch 223c: the last alert answered hands the visit on", () => {
+  const store = (kv: Record<string, string> = {}) => {
+    const m = new Map(Object.entries(kv));
+    return { getItem: (k: string) => (m.has(k) ? m.get(k)! : null), setItem: (k: string, v: string) => { m.set(k, String(v)); }, removeItem: (k: string) => { m.delete(k); } };
+  };
+  const phone = (kept: Record<string, string> = {}) => { vi.stubGlobal("localStorage", store(kept)); vi.stubGlobal("sessionStorage", store()); };
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const ID = "traveler-1";
+  const tourOf = (t: object) => ({ [tourOffer.tourKey(ID)]: JSON.stringify(t) });
+  const alerts = () => read("../../frontend/src/components/TripAlerts.tsx");
+
+  it("Ken, tour finished: the alert held the visit; answered, the mint may take it and the tour may not", () => {
+    const t = T0 + 2000 * MIN;
+    phone(tourOf({ offers: 3, status: "taken", lastAt: "2026-10-08T04:37:58.512Z" }));
+    expect(takeVisitAsk("alert", t)).toBe(true);
+    expect(takeVisitAsk("egg", t + MIN)).toBe(false);
+    expect(passVisitAsk("alert", tourOffer.askAfterSetup(ID, t + 2 * MIN), t + 2 * MIN)).toBe(true);
+    expect(takeVisitAsk("tour", t + 2 * MIN)).toBe(false);
+    expect(takeVisitAsk("egg", t + 2 * MIN)).toBe(true);
+  });
+  it("a person still owed the tour: answered, the tour may take it and the mint may not", () => {
+    const t = T0 + 2100 * MIN;
+    phone();
+    expect(takeVisitAsk("alert", t)).toBe(true);
+    expect(passVisitAsk("alert", tourOffer.askAfterSetup(ID, t + MIN), t + MIN)).toBe(true);
+    expect(takeVisitAsk("egg", t + MIN)).toBe(false);
+    expect(takeVisitAsk("tour", t + MIN)).toBe(true);
+  });
+  it("Face ID's card held the visit under the alert: the pass does nothing, and Face ID keeps it", () => {
+    const t = T0 + 2200 * MIN;
+    phone();
+    expect(takeVisitAsk("faceid", t)).toBe(true);
+    expect(takeVisitAsk("alert", t + MIN)).toBe(false);
+    expect(passVisitAsk("alert", tourOffer.askAfterSetup(ID, t + 2 * MIN), t + 2 * MIN)).toBe(false);
+    expect(visitAsk(t + 2 * MIN)).toBe("faceid");
+    expect(takeVisitAsk("egg", t + 2 * MIN)).toBe(false);
+  });
+  it("TripAlerts hands the visit on through askAfterSetup once the last alert is answered", () => {
+    const s = alerts();
+    expect(s).toMatch(/import \{ takeVisitAsk, passVisitAsk \} from "\.\.\/lib\/visitAsks";/);
+    expect(s).toMatch(/import \{ askAfterSetup \} from "\.\.\/lib\/tourOffer";/);
+    expect(s).toMatch(/passVisitAsk\("alert", askAfterSetup\(user\?\.travelerId\)\);/);
+    // (only when none is left on screen, and only after one was answered here: a list that empties on its own passes nothing)
+    expect(s).toMatch(/if \(alerts\.length \|\| !answered\.current\) return;/);
+    expect(s).toMatch(/answered\.current = true;/);
+  });
+  it("the hand-on sits above the early return (every hook above every early return)", () => {
+    const s = alerts();
+    const pass = s.indexOf('passVisitAsk("alert"');
+    const early = s.indexOf("if (!a || hidden || !user");
+    expect(pass).toBeGreaterThan(0);
+    expect(early).toBeGreaterThan(pass);
+  });
+  it("the alert still shows whether or not it got the visit", () => {
+    expect(alerts()).toMatch(/if \(list\.length\) takeVisitAsk\("alert"\);/);
+    expect(alerts()).not.toMatch(/if \(!takeVisitAsk\("alert"\)\)/);
+  });
+});
