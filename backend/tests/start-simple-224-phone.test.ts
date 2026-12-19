@@ -140,6 +140,9 @@ describe("the tour's More step names what More holds (Q3)", () => {
     expect(moreStepWords(["phrases", "notes", "budget"])).toBe("Notes, Budget and Phrases are under More. Open any of them and it stays on the bar.");
     expect(moreStepWords(["notes", "budget", "convert", "phrases"])).toBe("Notes, Budget, Convert and Phrases are under More. Open any of them and it stays on the bar.");
   });
+  it("Notes alone reads as the person's notes, as the arrival line does", () => {
+    expect(moreStepWords(["notes"])).toBe("Your notes are under More. Open them and they stay on the bar.");
+  });
   it("no More, no step", () => {
     expect(moreStepWords([])).toBeNull();
   });

@@ -125,6 +125,8 @@ export function heldInWander(trips: (TripLists | null | undefined)[], me: string
 export function moreStepWords(more: MoreKey[]): string | null {
   const names = MORE_ORDER.filter((k) => more.includes(k)).map((k) => MORE_ROWS[k].name);
   if (!names.length) return null;
+  // (Notes alone are the person's own, as the arrival line says them: Fable, Dec 19)
+  if (names.length === 1 && more.includes("notes")) return "Your notes are under More. Open them and they stay on the bar.";
   if (names.length === 1) return `${names[0]} is under More. Open it and it stays on the bar.`;
   const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   return names.length === 2
