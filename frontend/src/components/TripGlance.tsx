@@ -197,7 +197,10 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
           const by = leaveBeforeCheckout(i, day);
           return <span className="block text-xs text-[#6b5d4a] mt-0.5">{by?.time ? `${checkOutBeforeWords(by, stays, date, day)}. The hotel's own check-out time is ${clock(i.time)}` : `The hotel's check-out time is ${clock(i.time)}`}</span>;
         })()}
-        {other && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>}
+        {/* (behind the start-simple switch, Batch 230: whose it is, said one way, as the day page says it: the line's own
+            title names them first ("Ken & Larisa · …"), and then they are not named again under it) */}
+        {START_SIMPLE && !followingNow() ? other && !landingTitle(i, me, itemTitle(i, stays, date)).startsWith(other) && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>
+          : other && <span className="block text-xs text-[#6b5d4a] mt-0.5">For {other}</span>}
         {!other && splitDay && i.forWhom && !/^everyone$/i.test(i.forWhom) && <span className="block text-xs text-[#514636] mt-0.5">{followingNow() ? i.forWhom : <>Yours · {i.forWhom}</>}</span>}
         {noGroup && <span className="block text-xs text-[#6b5d4a] mt-0.5">{noGroupWords(i, v, me)}</span>}
         {!v.plan && askedOf(i, me, phoneToday(), all, tz) && <span className="block text-xs text-[#8a5a1a] mt-0.5">A question for you in Larisa's Guide — tap to tell her your answer.</span>}

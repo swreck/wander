@@ -14,6 +14,7 @@ import { markUsed } from "../lib/used";
 import { OPEN_PHRASES } from "./SimpleBar";
 import { ownCitiesOf } from "../lib/cityFor";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
+import { START_SIMPLE } from "../lib/startSimple";
 
 // A trip built from a plan: the tabs in the order the trip visits its countries, the card open on today's (S3 fix 8)
 const phoneDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -740,7 +741,7 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-[#e5ddd0] shrink-0">
-          <span className="text-sm font-medium text-[#3a3128]">Quick Phrases</span>
+          <span className="text-sm font-medium text-[#3a3128]">{START_SIMPLE ? "Phrases" : "Quick Phrases"}</span>
           <span className="flex-1" />
           {/* Add (in the open tab's language) and Edit/Reorder: ↑ ↓ and Remove (dragging is unreliable in an iPhone web
               app). Each is Done while it's open. */}
@@ -758,7 +759,7 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
               onClick={() => { setEditing((e) => !e); setAskingRemove(null); }}
               className="min-h-[44px] px-2 text-sm text-[#514636] underline underline-offset-2"
             >
-              {editing ? "Done" : "Edit/Reorder"}
+              {editing ? "Done" : START_SIMPLE ? "Edit" : "Edit/Reorder"}
             </button>
           )}
           <button

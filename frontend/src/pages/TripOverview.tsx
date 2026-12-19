@@ -627,7 +627,8 @@ export default function TripOverview() {
             onClick={() => navigate("/history")}
             className="text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"
           >
-            History
+            {/* (one name for it, Batch 230) */}
+            {START_SIMPLE ? "What changed in the plan" : "History"}
           </button>}
           </>)}
           <button
@@ -746,6 +747,12 @@ export default function TripOverview() {
         {/* Someone following from home: whose trip this is, said once, above their day */}
         {fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
+        {/* The visit's one ask, in the page's flow just under today's card, never over the plan (Batch 230, behind the
+            start-simple switch; the second judge: the welcome card and a WanderMint floated over plan lines, the calendar
+            and the "Next" strip). Scout's tip is drawn here, and the day's WanderMint (components/EggCard MintPlace). The
+            tour's offer is in the flow at the top, where a new person starts reading. Written as the tip's line was, so the
+            switch-off build is unchanged. */}
+        {simple && <div data-ask-slot><ScoutTip tripId={trip!.id} /><div data-mint-slot /></div>}
         {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
         {simple && SIMPLE_HOME === "A" && hasMap && (
           <div className="-mx-4 mt-4 mb-1" data-home-map-under-today>
@@ -753,7 +760,7 @@ export default function TripOverview() {
           </div>
         )}
         {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}
-        {simple && <ScoutTip tripId={trip!.id} />}
+        {/* (Scout's tips: in the ask slot under today's card, Batch 230) */}
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}

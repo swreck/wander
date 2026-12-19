@@ -2,7 +2,9 @@
  * The bar grows (Batch 224, start-simple-plan.md). Ken's order stands (Nov 25, Dec 4 2026): Home, Today, Notes, Scout,
  * Budget, Convert, Phrases. A person's bar shows the ones they have, in that order:
  *   Home, Today, Scout: always.
- *   Convert, Phrases: from the day before the person's own first day until the trip ends, or once used.
+ *   Convert, Phrases: from the day before the person's own first day until the trip ends, or once used. The bar drawn
+ *   asks barOnFirstDay: from their first day abroad (Batch 230: the second judge's new person had both on her bar in
+ *   California; the lead, Dec 19: "on the person's first day abroad, not before").
  *   Notes: once the person has written a note (on any trip), or used Notes.
  *   Budget: a planner, anyone who has added a payment (on any trip), or anyone who has opened Budget.
  * While any of Notes, Budget, Convert or Phrases is not on the bar, the bar ends with More, which lists the rest. Someone
@@ -61,6 +63,18 @@ export function barFor(person: BarPerson, used: Used, today: string, tripDays: {
     phrases: offered.phrases && (traveling || !!used.phrases),
   };
   return BAR_ORDER.filter((k) => has[k]);
+}
+
+/** YYYY-MM-DD, one day later */
+export function dayAfter(ymd: string): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+/** The bar as barFor draws it, with Convert and Phrases joining on the person's own first day abroad rather than the day
+ *  before (Batch 230; SimpleBar asks this one: barFor itself is in the switch-off build, which stays as it was) */
+export function barOnFirstDay(person: BarPerson, used: Used, today: string, tripDays: { first: string | null; last: string | null }, offered: Offered = { convert: true, phrases: true }): BarKey[] {
+  return barFor(person, used, today, { first: tripDays.first ? dayAfter(tripDays.first) : null, last: tripDays.last }, offered);
 }
 
 /** What More lists: each of Notes, Budget, Convert and Phrases the trip offers that is not on the bar. Empty means no

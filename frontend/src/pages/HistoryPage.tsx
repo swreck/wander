@@ -9,6 +9,7 @@ import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
 import { deadlineNotMyParty } from "../lib/guideDisplay";
 import { deadlineKey } from "../lib/actionMarks";
+import { START_SIMPLE } from "../lib/startSimple";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -152,7 +153,8 @@ export default function HistoryPage() {
           </button>
         </div>
 
-        <h1 className="text-2xl font-light text-[#3a3128]">What's changed in Wander</h1>
+        {/* (one name for it on Home and here, behind the start-simple switch: Batch 230) */}
+        <h1 className="text-2xl font-light text-[#3a3128]">{START_SIMPLE ? "What changed in the plan" : "What's changed in Wander"}</h1>
         <p className="text-sm text-[#6b5d4a] mb-4">
           Notes, plans and additions people made here{count > 0 ? ` (${count})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
         </p>

@@ -215,7 +215,7 @@ describe("Batch 223b: the evening cards, and a mint under an alert", () => {
     expect(scoutUp + covered).toMatch(/\[data-trip-alert\]/);
     expect(covered).toMatch(/^scoutUp\(\) \|\|/);
     // (hidden while covered; "shown" is recorded and the fade armed only while on screen)
-    expect(egg).toMatch(/const onScreen = !!card && !hidden && !blocked;/);
+    expect(egg).toMatch(/const onScreen = START_SIMPLE \? [^\n]* : !!card && !hidden && !blocked;/);
     expect(egg).toMatch(/if \(!onScreen \|\| !card\) return;\n    const s = eggDay/);
     expect(egg).toMatch(/if \(!onScreen \|\| !card\) return;\n    arm\(\);/);
   });

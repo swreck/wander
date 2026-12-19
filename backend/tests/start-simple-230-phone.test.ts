@@ -1,0 +1,126 @@
+/**
+ * Batch 230, the second judge's findings (behind the start-simple switch). From the lead's sentences:
+ * - Nothing floats over content: the welcome card, a WanderMint and the tour offer sit in the page's flow.
+ * - Convert and Phrases join the bar on the person's first day abroad, not before.
+ * - After a note is saved, its words are in sight where the person is. No "Show the saved words".
+ * - A person's own lines come before other people's on their day page.
+ * - "Recent activity" shows its line once.
+ * - One name per thing: "What changed in the plan"; "Phrases" on the sheet as on the bar; whose-it-is said one way on
+ *   Home and the day page; the tour's step 2 names the button by its words; plain words for "+ Add entry" and
+ *   "Edit/Reorder"; the forecast line gives no brand name and no stale time.
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+
+const S = await import("../../frontend/src/lib/firstSteps.ts");
+const B = await import("../../frontend/src/lib/barFor.ts");
+const F = "../frontend/src";
+const src = (p: string) => fs.readFileSync(new URL(`../${F}/${p}`, import.meta.url), "utf-8");
+
+describe("A WanderMint does not use up a visit's one offer; the phrases tip comes by the third visit abroad (S5)", () => {
+  it("a tip that is due comes before the day's mint, even on a visit handed to the mint", () => {
+    expect(S.mintGivesWay({ tourOwed: false, nudgeDue: false, tipDue: true, mintsVisit: true })).toBe(true);
+    expect(S.mintGivesWay({ tourOwed: false, nudgeDue: true, tipDue: false, mintsVisit: true })).toBe(false);
+  });
+  it("the tip takes a visit the mint holds; Scout's ask keeps its own, one card at a time", () => {
+    const t = src("components/ScoutTip.tsx");
+    expect(t).toMatch(/const NOT_AN_OFFER = \["egg"\]/);
+    expect(t).toContain(`[data-floating-ask]:not([data-floating-ask='egg'])"`);
+    expect(t).toMatch(/if \(held && NOT_AN_OFFER\.includes\(held\)\) passVisitAsk\(held, "tip"\);/);
+  });
+});
+
+describe("Convert and Phrases join the bar on the person's first day abroad, not before", () => {
+  const traveler = { planner: false, following: null, hasNote: false };
+  const days = { first: "2026-12-21", last: "2027-01-01" };
+  it("not the day before", () => {
+    expect(B.barOnFirstDay(traveler, {}, "2026-12-20", days)).toEqual(["home", "today", "scout"]);
+  });
+  it("on the first day, and until the trip ends", () => {
+    expect(B.barOnFirstDay(traveler, {}, "2026-12-21", days)).toEqual(["home", "today", "scout", "convert", "phrases"]);
+    expect(B.barOnFirstDay(traveler, {}, "2027-01-01", days)).toEqual(["home", "today", "scout", "convert", "phrases"]);
+  });
+});
+
+describe("nothing floats over content", () => {
+  it("the tour's offer is in the page's flow under the switch", () => {
+    const w = src("components/WelcomeOnce.tsx");
+    expect(w).toMatch(/data-floating-ask="tour"\s+className=\{START_SIMPLE \? "mb-3" :/);
+    expect(w).toMatch(/data-floating-ask="tour-resume" className="mb-3"/);
+  });
+  it("Scout's tip is in the page's flow, in Home's slot under today's card", () => {
+    expect(src("components/ScoutTip.tsx")).toMatch(/data-floating-ask="tip" data-scout-tip=\{shown\.key\} className="mb-3"/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,900}\{simple && <div data-ask-slot><ScoutTip tripId=\{trip!\.id\} \/><div data-mint-slot \/><\/div>\}/);
+  });
+  it("a traveler's WanderMint is drawn in that slot, in the page's flow, on Home", () => {
+    const e = src("components/EggCard.tsx");
+    expect(e).toMatch(/className=\{START_SIMPLE && flow \? "mb-3" :/);
+    expect(e).toMatch(/createPortal\(<EggCard \/>, slot\)/);
+    expect(src("App.tsx")).toMatch(/\{START_SIMPLE \? <MintPlace \/> : <EggCard \/>\}/);
+  });
+});
+
+describe("a saved note's words are in sight", () => {
+  it("no \"Show the saved words\" under the switch", () => {
+    const n = src("pages/NotesPage.tsx");
+    expect(n).toMatch(/\{START_SIMPLE \? null : <button onClick=\{\(\) => setShowSaved/);
+    expect(n).toMatch(/\{\(START_SIMPLE \|\| showSaved\) && <p className/);
+  });
+});
+
+describe("a person's own lines come first on their day page", () => {
+  it("the others' lines fold under one row, after the person's own", () => {
+    expect(S.othersDayWords("today", 6)).toBe("What the others do today (6)");
+    expect(S.othersDayWords("this day", 1)).toBe("What the others do this day (1)");
+  });
+});
+
+describe("one name per thing", () => {
+  it("\"What changed in the plan\" for History and Recent activity", () => {
+    const h = src("components/HomeLinks.tsx");
+    expect(h).toMatch(/title: START_SIMPLE \? "What changed in the plan" : "Recent activity"/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/\{START_SIMPLE \? "What changed in the plan" : "History"\}/);
+    expect(src("pages/HistoryPage.tsx")).toMatch(/START_SIMPLE \? "What changed in the plan" : "What's changed in Wander"/);
+  });
+  it("\"Recent activity\" shows its line once: the row's line goes while the list is open", () => {
+    expect(src("components/HomeLinks.tsx")).toMatch(/sub: START_SIMPLE && activityOpen \? "" : oneLine\(activityWords\(feed\[0\]\)\)/);
+  });
+  it("Phrases, on the sheet as on the bar; Edit, the iPhone's own word", () => {
+    const p = src("components/PhraseCard.tsx");
+    expect(p).toMatch(/\{START_SIMPLE \? "Phrases" : "Quick Phrases"\}/);
+    expect(p).toMatch(/START_SIMPLE \? "Edit" : "Edit\/Reorder"/);
+  });
+  it("Budget's button says what it adds", () => {
+    expect(src("pages/FamilyBudget.tsx")).toMatch(/\{START_SIMPLE \? "\+ Add a payment" : "\+ Add entry"\}/);
+  });
+  it("the tour's step 2 names the Next button by its words, not its colour", () => {
+    for (const st of ["before", "during"] as const) {
+      const w = S.tourWords(st).today;
+      expect(w).not.toMatch(/maroon/i);
+      expect(w).toMatch(/the “Next” button just above the bar/);
+    }
+  });
+  it("the forecast line gives no brand name and no stale time", () => {
+    const d = src("components/DayForecast.tsx");
+    expect(d).toMatch(/START_SIMPLE \? \(Date\.now\(\) - new Date\(f\.at\)\.getTime\(\) > STALE_MS \? <span[^>]*>Forecast from \{fetched\}<\/span> : null\) : <span[^>]*>Open-Meteo, \{fetched\}<\/span>/);
+  });
+  it("whose it is, one way: Home names them once, as the day page's line does", () => {
+    expect(src("components/TripGlance.tsx")).toMatch(/\{START_SIMPLE && !followingNow\(\) \? other && !landingTitle\(i, me, itemTitle\(i, stays, date\)\)\.startsWith\(other\) && <span[^>]*>For \{other\}<\/span>\n\s*: other && <span/);
+  });
+  it("with the others' lines folded, whose it is is decided from the person's own; each of the others' says whose", async () => {
+    const D = await import("../../frontend/src/lib/daySimple.ts");
+    const kl = { forWhom: "Ken & Larisa", mine: true };
+    const julie = { forWhom: "Julie", mine: false };
+    expect(D.closedWhoseShowsMine([kl, kl, kl, julie], false, true)).toBe(false);
+    expect(D.closedWhoseShowsMine([kl, kl, kl, julie], false, false)).toBe(true);
+    expect(D.closedWhoseShowsMine([kl, { forWhom: "Everyone", mine: true }, julie], false, true)).toBe(true);
+    expect(src("pages/DayPage.tsx")).toContain("value={whoseShows || (!!v.plan && !fromHome && !isFor(i, me))}");
+  });
+  it("the mint looks again when something is marked used (a tip it gave way to may no longer be due)", () => {
+    const e = src("components/EggCard.tsx");
+    expect(e).toMatch(/START_SIMPLE && useEffect\(\(\) => \{\n\s*const again = \(\) => \{ if \(flow && path\.current === "\/"\) look\(\); \};\n\s*window\.addEventListener\(USED_CHANGED, again\);/);
+  });
+  it("someone following from home keeps every name, on Home and on the day page", () => {
+    expect(src("pages/DayPage.tsx")).toContain("whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(i.forWhom, isFor(i, me), fromHome)");
+  });
+});

@@ -60,14 +60,33 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { opensItself, closedWhose, closedWhoseShows, DayWhoseShows } from "../lib/daySimple";
+import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
-import { noOwnHotelWords, othersNightWords } from "../lib/firstSteps";
+import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
 /** A night of this person's own days with no hotel or night away of theirs in the plan (Batch 229, behind the
  *  start-simple switch). Their last day is said apart, as before. */
 function noneOfMineThatNight(night: { stays: { who: string | null }[]; away: { who: string }[] }, me: Parameters<typeof isFor>[1], date: string, own: { first: string; last: string }): boolean {
   return date >= own.first && date < own.last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me));
+}
+
+/** A day's lines that are other people's, taken out of the drawn list and put under one row after the person's own, in
+ *  the order they were drawn (Batch 230, behind the start-simple switch; the second judge's new person scrolled past six
+ *  lines that were all the others' to reach her own night). `out` is changed in place; nothing happens when none is. */
+function foldTheirs(out: ReactNode[], theirs: Set<string>, words: (n: number) => string, open: boolean, toggle: () => void) {
+  const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
+  const folded = out.filter((n) => theirs.has(keyOf(n)));
+  if (!folded.length) return;
+  const mine = out.filter((n) => !theirs.has(keyOf(n)));
+  out.splice(0, out.length, ...mine, (
+    <li key="others-day" data-others-day>
+      <button type="button" onClick={toggle} aria-expanded={open}
+        className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
+        {words(folded.length)} {open ? "‹" : "›"}
+      </button>
+      {open && <ol className="space-y-2 mt-2">{folded}</ol>}
+    </li>
+  ));
 }
 
 /** How long a first open waits for the rest of the day (rail sheet, summaries…) after her Guide, when the phone has no
@@ -1756,6 +1775,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (Batch 229, behind the start-simple switch: on a night of yours with no hotel of yours in the plan, the others' hotels
   // fold under one row; the date it was opened on)
   const othersNight = START_SIMPLE ? useState<string | null>(null) : null;
+  // (Batch 230, the same: the day's lines that are other people's, under one row after the person's own; the date it was
+  // opened on)
+  const othersDay = START_SIMPLE ? useState<string | null>(null) : null;
 
   if (state === "loading") {
     return <div className="min-h-[100dvh] bg-[#faf8f5] flex items-center justify-center text-sm text-[#6b5d4a]">Opening {date ? longDate(date) : "the day"}…</div>;
@@ -2030,7 +2052,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listItems = (headline ? alsoItems.filter((o) => o !== headline) : alsoItems).filter((o) => !(o.kind === "deadline" && doneMarks.has(deadlineKey(o))));
   // (Batch 225b, behind the start-simple switch: whose it is shows on the list's closed lines only when they are not all
   // the same people's — once for the page, from the lines its list draws: lib/daySimple closedWhoseShows)
-  const whoseShows = START_SIMPLE ? closedWhoseShows(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me) })), fromHome) : true;
+  // (Batch 230: on a plan trip, other people's lines fold under one row after the person's own; decided from their own,
+  // and each of the others' says whose it is: closedWhoseShowsMine)
+  const whoseShows = START_SIMPLE ? closedWhoseShowsMine(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me) })), fromHome, !!v.plan && !fromHome) : true;
   // A plan trip's guided day starts where its people meet: that itinerary's lines with no time follow the meeting, as a
   // landing day's follow the landing (S3d: Dec 25 listed the day's walks and its hotel check-in above "10:30 AM Meet the
   // Backroads leaders"). Only when the meeting is the day's first line with a time, and never on your landing day.
@@ -3323,7 +3347,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // Her line, with the leg that takes you there before it and the one that takes you away after it
                   const pushCard = (i: GuideItem) => {
                     (legsBeforeLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
-                    out.push(START_SIMPLE ? <DayWhoseShows.Provider key={i.id} value={whoseShows}>{card(i)}</DayWhoseShows.Provider> : card(i));
+                    out.push(START_SIMPLE ? <DayWhoseShows.Provider key={i.id} value={whoseShows || (!!v.plan && !fromHome && !isFor(i, me))}>{card(i)}</DayWhoseShows.Provider> : card(i));
                     (legsAfterLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
                   };
                   // A train, with the car or taxi that leads to it and any that follows, and her lines about where they go
@@ -3359,6 +3383,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // was already in Hakata at the hotel, and so … it would not tell me we were taking a local train to Hakata"):
                   // the check-out and the lines with no time that only got you here fold into one quiet "Earlier today" row
                   // A plan trip: what is behind me is what doneThrough says, nothing else is guessed (Nov 30 2026)
+                  // (Batch 230, behind the start-simple switch: a person's own lines first, the others' under one row after them)
+                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set(listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id)),
+                    (n) => othersDayWords(isToday ? "today" : "this day", n), othersDay![0] === date, () => othersDay![1]((d) => (d === date ? null : date)));
                   if (v.plan) {
                     const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
                     const doneLines = listItems.filter((i) => done.has(i.id));
@@ -3989,7 +4016,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 own words, lib/daySimple closedWhose. One ternary with the child below, so the switch-off build is unchanged) */}
             {START_SIMPLE ? (
               <>
-                {(() => { const whose = whoseShows && closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
+                {/* (not when the line's own title names them first, "Ken & Larisa · …" or "Andy … land at": said one way, as
+                    Home says it, Batch 230) */}
+                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
                 {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
                   : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
               </>

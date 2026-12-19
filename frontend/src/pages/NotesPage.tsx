@@ -784,8 +784,10 @@ export default function NotesPage() {
                     Saved{result.note.dayDate && result.note.dayDate !== today ? ` for ${dayWords(result.note.dayDate)}` : ""} — {result.note.wordCount} word{result.note.wordCount === 1 ? "" : "s"}, every one kept{result.note.visibility === "trip" ? ", shared with the trip" : ", just for you"}.
                     {result.note.wordCount !== result.sentWords && ` (This phone counted ${result.sentWords} — tap below and check the words.)`}
                   </p>
-                  <button onClick={() => setShowSaved((s) => !s)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{showSaved ? "Hide the saved words" : "Show the saved words"}</button>
-                  {showSaved && <p className="text-sm text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere] pb-1">{result.note.text}</p>}
+                  {/* (behind the start-simple switch, the words themselves, in sight where the person is: Batch 230, the
+                      second judge found them behind "Show the saved words") */}
+                  {START_SIMPLE ? null : <button onClick={() => setShowSaved((s) => !s)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{showSaved ? "Hide the saved words" : "Show the saved words"}</button>}
+                  {(START_SIMPLE || showSaved) && <p className="text-sm text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere] pb-1">{result.note.text}</p>}
                 </div>
               )}
               {result?.kind === "queued" && (

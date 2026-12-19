@@ -13,7 +13,7 @@ import { savedGuideData, guideData } from "../lib/guideData";
 import { savedCopy } from "../lib/tripNotes";
 import { ownCityDays } from "../lib/cityFor";
 import { savedLedger } from "../lib/expenses";
-import { barFor, moreFor, arrivalLine, heldInWander, MORE_ROWS, type BarKey, type MoreKey, type Offered, type TripLists } from "../lib/barFor";
+import { barFor, barOnFirstDay, moreFor, arrivalLine, heldInWander, MORE_ROWS, type BarKey, type MoreKey, type Offered, type TripLists } from "../lib/barFor";
 import { useUsed, usedNow, markUsed, markTold } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import useBackToClose from "../hooks/useBackToClose";
@@ -113,7 +113,8 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
   }, [id, tripId, following, used.notes, used.budget, planner, me, facts.noteSeen]);
 
   const person = { planner, following, hasNote: facts.noteSeen || !!used.notes };
-  const bar = barFor(person, used, facts.today, { first: facts.first, last: facts.last }, offered);
+  // (Batch 230: Convert and Phrases on the person's first day abroad, not the day before)
+  const bar = START_SIMPLE ? barOnFirstDay(person, used, facts.today, { first: facts.first, last: facts.last }, offered) : barFor(person, used, facts.today, { first: facts.first, last: facts.last }, offered);
   const more = moreFor(person, bar, offered);
   const barKey = bar.join(",");
 

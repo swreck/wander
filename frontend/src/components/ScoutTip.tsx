@@ -95,8 +95,12 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
     if (!id || !me || following || shown || !leavingDone || !faceIdDone) return;
     let live = true;
     const wait = setTimeout(async () => {
-      // (another card had this visit, or one is on the screen, or a planner's alert: no tip this visit)
-      const taken = () => !!visitAsk() || !!document.querySelector("[data-floating-ask], [data-visit-ask], [data-trip-alert]");
+      // (another card had this visit, or one is on the screen, or a planner's alert: no tip this visit. The day's WanderMint
+      // does not use the visit up: Batch 230, the lead, Dec 19 2026, after the second judge's new traveler met Scout's ask, then a
+      // mint, and never the phrases tip. Scout's nightly ask keeps its own visit, one card at a time: the tip comes on the
+      // next, still by the third visit abroad; the ask is shown on one visit a day at most)
+      const NOT_AN_OFFER = ["egg"];
+      const taken = () => { const h = visitAsk(); return (!!h && !NOT_AN_OFFER.includes(h)) || !!document.querySelector("[data-visit-ask], [data-trip-alert], [data-floating-ask]:not([data-floating-ask='egg'])"); };
       if (taken()) return;
       // (the tour's offer comes first, on a new person's first visit: Batch 229, lib/firstSteps)
       if (tourOwedHere(id)) return;
@@ -108,6 +112,8 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
         if (asked) { markUsed("scout"); return; }
         if (asked === null || !live || taken()) return;
       }
+      const held = visitAsk();
+      if (held && NOT_AN_OFFER.includes(held)) passVisitAsk(held, "tip");
       if (!takeVisitAsk("tip")) return;
       markTip(due.tip.key, due.date);
       setShown(due.tip);
@@ -126,10 +132,9 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
     else window.dispatchEvent(new CustomEvent(SCOUT_DRAFT, { detail: { question: ASK_TIP_QUESTION } }));
   };
   return (
-    <section role="dialog" aria-label="A tip from Scout" data-visit-ask data-floating-ask="tip" data-scout-tip={shown.key}
-      className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" }}>
-      <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
+    // (in the page's flow under today's card, pages/TripOverview's ask slot: Batch 230)
+    <section role="dialog" aria-label="A tip from Scout" data-visit-ask data-floating-ask="tip" data-scout-tip={shown.key} className="mb-3">
+      <div className="rounded-xl bg-white border border-[#e0d8cc] p-4">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-[#3a3128]">
           <span className="w-6 h-[18px] rounded-[9px] bg-[#3a3128] text-white flex items-center justify-center" aria-hidden>
             <svg width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H8.2l-4.4 3.8A.5.5 0 0 1 3 20.4V5.5A2.5 2.5 0 0 1 5.5 3z" /></svg>

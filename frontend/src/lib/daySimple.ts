@@ -55,6 +55,12 @@ export function closedWhoseShows(lines: ReadonlyArray<{ forWhom?: string | null;
   return new Set(lines.map((l) => closedWhose(l.forWhom, l.mine, fromHome))).size > 1;
 }
 
+/** The same, when other people's lines fold under one row after the person's own (Batch 230): decided from the person's
+ *  own lines, since the folded ones sit under a row that already says they are the others' */
+export function closedWhoseShowsMine(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean, folds: boolean): boolean {
+  return closedWhoseShows(folds && lines.some((l) => !l.mine) ? lines.filter((l) => l.mine) : lines, fromHome);
+}
+
 /** That answer, from DayPage to each closed line in its list. Anywhere else a line says whose it is, as Batch 225 built. */
 export const DayWhoseShows = /* @__PURE__ */ createContext<boolean>(true);
 

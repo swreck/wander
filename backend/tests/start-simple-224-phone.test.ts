@@ -17,6 +17,7 @@ describe("the bar: who has which button", () => {
     expect(bar).toEqual(["home", "today", "scout"]);
     expect(moreFor(traveler, bar)).toEqual(["notes", "budget", "convert", "phrases"]);
   });
+  // (barFor's own rule; the bar drawn behind the switch asks barOnFirstDay, from Batch 230: start-simple-230-phone.test.ts)
   it("Convert and Phrases join by themselves the day before the person's own first day, and stay until the trip ends", () => {
     expect(dayBefore("2026-12-23")).toBe("2026-12-22");
     expect(dayBefore("2027-01-01")).toBe("2026-12-31");

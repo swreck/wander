@@ -49,8 +49,11 @@ export interface MintNow {
 /** The day's WanderMint holds back on this visit */
 export function mintGivesWay(m: MintNow): boolean {
   if (m.tourOwed) return true;
+  // (a tip that is due comes first even on a visit handed to the mint: Batch 230, the second judge's new traveler answered Scout's
+  // ask, the ask handed the visit to the mint, and the phrases tip never came. Scout's ask and the mint are not offers)
+  if (m.tipDue) return true;
   if (m.mintsVisit) return false;
-  return m.nudgeDue || m.tipDue;
+  return m.nudgeDue;
 }
 
 /** Where this person is in their own part of the trip: "before" their first day, or "during" it */
@@ -63,11 +66,11 @@ export function tourWords(stage: "before" | "during"): { home: string; today: st
   return stage === "before"
     ? {
       home: "Until your trip begins, Home opens on your first day. Then it opens on today: what's next, and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan.",
-      today: "All of a day in one tap: the plan by the clock, with each place's photo, its map, and Play the day. Until your trip begins, it opens your first day. During the trip, on a day with times, a maroon button just above the bar says what's next and takes you to it, with the way there.",
+      today: "All of a day in one tap: the plan by the clock, with each place's photo, its map, and Play the day. Until your trip begins, it opens your first day. During the trip, on a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
     }
     : {
       home: "Home opens on today: what's next, and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan.",
-      today: "All of today in one tap: the plan by the clock, with each place's photo, its map, and Play the day. On a day with times, a maroon button just above the bar says what's next and takes you to it, with the way there.",
+      today: "All of today in one tap: the plan by the clock, with each place's photo, its map, and Play the day. On a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
     };
 }
 
@@ -79,6 +82,9 @@ export function noOwnHotelWords(when: "tonight" | "that night", next: { name: st
 }
 /** The fold over the others' hotels on such a night */
 export const othersNightWords = (when: "tonight" | "that night") => `Where the others sleep ${when}`;
+/** A day page's lines that are other people's, folded under one row after the person's own (Batch 230: the second
+ *  judge's new person scrolled past six lines that were all the others' to find her own night) */
+export const othersDayWords = (when: "today" | "this day", n: number) => `What the others do ${when} (${n})`;
 
 /** A tour left midway: the step it stopped on */
 export type Stopped = { who: string; step: number; of: number; tab: string };

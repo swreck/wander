@@ -190,10 +190,9 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
       if (pick) { startFrom(s); showMeAround(); }
     };
     return (
-      <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour-resume"
-        className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" }}>
-        <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
+      // (in the page's flow at the top of Home, Batch 230: the second judge found the cards floating over plan lines)
+      <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour-resume" className="mb-3">
+        <div className="rounded-xl bg-white border border-[#e0d8cc] p-4">
           <p className="text-sm text-[#514636]">{resumeWords(s)}</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button onClick={() => done(true)} className="min-h-[44px] px-3 rounded-lg bg-[#514636] text-white text-sm">Pick up there</button>
@@ -230,10 +229,12 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
     // Just above the tab bar, over Home rather than in it: it's decided a moment after Home draws (what Wander has saved
     // for this person), and arriving at the top it pushed the whole page down a third of a screen (re-audit 2: Andy's first
     // visit, layout shift 0.41). Same words and buttons; nothing under the reader moves.
+    // (Batch 230, behind the start-simple switch: in the page's flow, at the top of Home, the first thing a new person
+    // reads; the second judge found it floating over "Right now in Vietnam" and the calendar)
     <section role="dialog" aria-label="A quick look at Wander" data-visit-ask data-floating-ask="tour"
-      className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-      style={{ bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
-      <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
+      className={START_SIMPLE ? "mb-3" : "fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"}
+      style={START_SIMPLE ? undefined : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
+      <div className={START_SIMPLE ? "rounded-xl bg-white border border-[#e0d8cc] p-4" : "rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4"}>
       {first ? (
         <>
           <p className="text-base text-[#3a3128]">Hi {me}.</p>

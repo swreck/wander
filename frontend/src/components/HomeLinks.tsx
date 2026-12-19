@@ -14,6 +14,7 @@ import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary"
 import { homeRows, oneLine } from "../lib/homeSimple";
 import { usePapersRow } from "./BorderPapers";
 import ActivityFeed, { useActivity, activityWords } from "./ActivityFeed";
+import { START_SIMPLE } from "../lib/startSimple";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
@@ -127,7 +128,9 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const links: HomeLink[] = keys.map((k): HomeLink => {
     if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open, strong: true };
     if (k === "history") return { key: "history", title: "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
-    if (k === "activity") return { key: "activity", title: "Recent activity", sub: oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
+    // (Batch 230: one name for this, "What changed in the plan", and its newest line said once: in the row while closed,
+    // in the list once open. The second judge read three names for one thing, and the line twice)
+    if (k === "activity") return { key: "activity", title: START_SIMPLE ? "What changed in the plan" : "Recent activity", sub: START_SIMPLE && activityOpen ? "" : oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
     return byKey.get(k)!;
   });
   return { links, sheet: papers.sheet, activityOpen: activityOpen && feed.length > 0 };

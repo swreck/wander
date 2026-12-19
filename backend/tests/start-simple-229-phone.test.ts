@@ -67,7 +67,9 @@ describe("one offer a visit, in order: the tour, Scout's ask, then a tip", () =>
   it("the mint gives way to Scout's ask or a tip on a visit that is theirs, and follows their answer", () => {
     expect(S.mintGivesWay({ tourOwed: false, nudgeDue: true, tipDue: false, mintsVisit: false })).toBe(true);
     expect(S.mintGivesWay({ tourOwed: false, nudgeDue: false, tipDue: true, mintsVisit: false })).toBe(true);
-    expect(S.mintGivesWay({ tourOwed: false, nudgeDue: true, tipDue: true, mintsVisit: true })).toBe(false);
+    expect(S.mintGivesWay({ tourOwed: false, nudgeDue: true, tipDue: false, mintsVisit: true })).toBe(false);
+    // (a tip that is due comes first even then: Batch 230, start-simple-230-phone.test.ts)
+    expect(S.mintGivesWay({ tourOwed: false, nudgeDue: true, tipDue: true, mintsVisit: true })).toBe(true);
     expect(S.mintGivesWay({ tourOwed: false, nudgeDue: false, tipDue: false, mintsVisit: false })).toBe(false);
   });
 
