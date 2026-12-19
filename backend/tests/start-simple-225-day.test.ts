@@ -3,7 +3,7 @@
 // waits for the tap, when "Notes and photos from the day" is drawn and when the two links under the summary are the way
 // in, and when the floating "Next · in …" strip may show. Made-up people throughout.
 import { describe, it, expect } from "vitest";
-import { stripMinutes, stripShows, STRIP_WITHIN_MIN, opensItself, closedWhose, ON_OPEN_ONLY, notesSectionShows, addLinksShow } from "../../frontend/src/lib/daySimple";
+import { stripMinutes, stripShows, STRIP_WITHIN_MIN, opensItself, closedWhose, closedWhoseShows, ON_OPEN_ONLY, notesSectionShows, addLinksShow } from "../../frontend/src/lib/daySimple";
 
 describe("the floating strip shows only when the next thing is within two hours or under way", () => {
   it("reads the minutes from the words the day page lights", () => {
@@ -66,6 +66,34 @@ describe("a closed line", () => {
   });
   it("keeps Walk, Taxi, Maps, Share and the source for the open line", () => {
     expect([...ON_OPEN_ONLY].sort()).toEqual(["maps", "share", "source", "walk-taxi"]);
+  });
+});
+
+// Batch 225b (Fable, Dec 19 2026): a fact on every line tells nobody anything. Worked out once per day page from the
+// lines it draws for this person: whose it is shows on the closed lines only when those lines are not all the same.
+describe("whose it is, said on the closed lines only when the day's lines differ", () => {
+  const ken = (forWhom: string | null) => ({ forWhom, mine: true });
+  it("all the same people's: no closed line says it", () => {
+    expect(closedWhoseShows(Array.from({ length: 6 }, () => ken("Ken & Larisa")), false)).toBe(false);
+  });
+  it("all everyone's: nothing to say", () => {
+    expect(closedWhoseShows([ken("Everyone"), ken(null), ken("everyone")], false)).toBe(false);
+  });
+  it("different people's: each says its own", () => {
+    expect(closedWhoseShows([ken("Ken & Larisa"), { forWhom: "Andy & Julie", mine: false }], false)).toBe(true);
+    expect(closedWhoseShows([ken("Ken & Larisa"), ken("Ken, Larisa, Andy & Julie")], false)).toBe(true);
+  });
+  it("some everyone's and some a few people's: each says its own", () => {
+    expect(closedWhoseShows([ken("Everyone"), ken("Ken & Larisa"), ken("Ken & Larisa")], false)).toBe(true);
+    expect(closedWhoseShows([ken(null), ken("Ken & Larisa")], false)).toBe(true);
+  });
+  it("one line only, or none: no closed line says it", () => {
+    expect(closedWhoseShows([ken("Ken & Larisa")], false)).toBe(false);
+    expect(closedWhoseShows([], false)).toBe(false);
+  });
+  it("following from home: the same rule on the names alone", () => {
+    expect(closedWhoseShows([ken("Ken & Larisa"), ken("Ken & Larisa")], true)).toBe(false);
+    expect(closedWhoseShows([ken("Ken & Larisa"), ken("Everyone")], true)).toBe(true);
   });
 });
 

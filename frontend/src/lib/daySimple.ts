@@ -2,7 +2,8 @@
  * Batch 225, the day page, each thing once (trip-data/december-plan/start-simple-plan.md; behind the start-simple switch,
  * lib/startSimple). Ken (Dec 18 2026): "start simple, see value, then see more." The page's order does not change; these
  * are its rules, pure and tested (backend/tests/start-simple-225-day.test.ts):
- * - a closed timed line shows its time, its title and whose it is; Walk, Taxi, Maps, Share and the source wait for the tap;
+ * - a closed timed line shows its time, its title and whose it is (whose only when the day's lines differ: 225b); Walk,
+ *   Taxi, Maps, Share and the source wait for the tap;
  * - today the line under way or next opens itself; on every other day all lines start closed;
  * - "Notes and photos from the day" is drawn once the day has a note or a photo this person may see; until then the two
  *   links under the summary are the way in;
@@ -45,6 +46,17 @@ export function closedWhose(forWhom: string | null | undefined, mine: boolean, f
   if (!names || /^everyone$/i.test(names)) return null;
   return whoseWords(mine, names, fromHome);
 }
+
+/** Batch 225b (Fable, Dec 19 2026: "A fact on every line tells nobody anything"): whose it is shows on the closed lines
+ *  only when the day's lines are not all the same people's. Worked out once per day page from the lines it draws for
+ *  this person: two or more different words from closedWhose (an everyone's line counts as its own, saying nothing)
+ *  and each closed line says its own; all the same, or one line only, and none does. The open line always says whose. */
+export function closedWhoseShows(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean): boolean {
+  return new Set(lines.map((l) => closedWhose(l.forWhom, l.mine, fromHome))).size > 1;
+}
+
+/** That answer, from DayPage to each closed line in its list. Anywhere else a line says whose it is, as Batch 225 built. */
+export const DayWhoseShows = /* @__PURE__ */ createContext<boolean>(true);
 
 /** What a closed line leaves for the open one: the way there (Walk, Train or Taxi), a bare Maps link, Share, the source */
 export const ON_OPEN_ONLY: ReadonlySet<"walk-taxi" | "maps" | "share" | "source"> = new Set(["walk-taxi", "maps", "share", "source"]);

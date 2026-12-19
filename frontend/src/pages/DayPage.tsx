@@ -13,7 +13,7 @@
  * keep, so every day opens with no signal, and refreshes when the signal returns.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { queuedBodies, dropQueued } from "../lib/offlineStore";
@@ -60,7 +60,7 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { opensItself, closedWhose } from "../lib/daySimple";
+import { opensItself, closedWhose, closedWhoseShows, DayWhoseShows } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 
 /** How long a first open waits for the rest of the day (rail sheet, summaries…) after her Guide, when the phone has no
@@ -2017,6 +2017,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (a to-do marked done isn't shown — Ken, Oct 14: "if it is done or out of date, you don't show it"; the fresh photo
   // check, Oct 17: "Passed · Reconfirm the La Table… Done — you, Oct 14" sat on Oct 10 through 14)
   const listItems = (headline ? alsoItems.filter((o) => o !== headline) : alsoItems).filter((o) => !(o.kind === "deadline" && doneMarks.has(deadlineKey(o))));
+  // (Batch 225b, behind the start-simple switch: whose it is shows on the list's closed lines only when they are not all
+  // the same people's — once for the page, from the lines its list draws: lib/daySimple closedWhoseShows)
+  const whoseShows = START_SIMPLE ? closedWhoseShows(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me) })), fromHome) : true;
   // A plan trip's guided day starts where its people meet: that itinerary's lines with no time follow the meeting, as a
   // landing day's follow the landing (S3d: Dec 25 listed the day's walks and its hotel check-in above "10:30 AM Meet the
   // Backroads leaders"). Only when the meeting is the day's first line with a time, and never on your landing day.
@@ -3309,7 +3312,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // Her line, with the leg that takes you there before it and the one that takes you away after it
                   const pushCard = (i: GuideItem) => {
                     (legsBeforeLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
-                    out.push(card(i));
+                    out.push(START_SIMPLE ? <DayWhoseShows.Provider key={i.id} value={whoseShows}>{card(i)}</DayWhoseShows.Provider> : card(i));
                     (legsAfterLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
                   };
                   // A train, with the car or taxi that leads to it and any that follows, and her lines about where they go
@@ -3827,6 +3830,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // The day's photos (Beauty 2) and a row's photo that failed to load: both above every early return below
   const dayShared = useDayPhotos();
   const [thumbGone, setThumbGone] = useState(false);
+  // (Batch 225b, behind the start-simple switch: whether the closed line says whose it is, from DayPage once per page)
+  const whoseShows = START_SIMPLE ? useContext(DayWhoseShows) : true;
   // (on a Japan date you're still at home, a line naming no one isn't yours either — journeys check, Oct 10: Ken & Larisa's
   // 8 PM Tapas dinner stood at full strength on Julie's Oct 13, like her own flight)
   const named = !!i.forWhom && !/^everyone$/i.test(i.forWhom);
@@ -3961,7 +3966,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
                 own words, lib/daySimple closedWhose. One ternary with the child below, so the switch-off build is unchanged) */}
             {START_SIMPLE ? (
               <>
-                {(() => { const whose = closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
+                {(() => { const whose = whoseShows && closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
                 {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
                   : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
               </>
