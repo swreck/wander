@@ -4,7 +4,7 @@
  *   Home, Today, Scout: always.
  *   Convert, Phrases: from the day before the person's own first day until the trip ends, or once used.
  *   Notes: once the person has written a note (on any trip), or used Notes.
- *   Budget: a planner, or anyone who has opened Budget.
+ *   Budget: a planner, anyone who has added a payment (on any trip), or anyone who has opened Budget.
  * While any of Notes, Budget, Convert or Phrases is not on the bar, the bar ends with More, which lists the rest. Someone
  * following from home keeps the bar Batch 220 gave them: Home, Today, and Scout once it answers them; no More.
  * Pure: BottomNav calls it; backend/tests/start-simple-224-phone.test.ts checks it.
@@ -79,8 +79,9 @@ export const MORE_ROWS: Record<MoreKey, { name: string; line: string }> = {
 };
 
 /**
- * The one line said above the bar when buttons join it (once ever each, kept in used.told). `added`: the keys on this
- * bar that were not on this phone's last drawing of it; `told`: what has been said before. Null when there is nothing
+ * The one line said above the bar when buttons join it (once ever each, kept in used.told). `added`: the keys on the
+ * bar now (any not yet in `told` joined since the phone's first drawing, which marks what it holds as said); `told`:
+ * what has been said before. Null when there is nothing
  * new to say. The plan's words: "Convert and Phrases are on the bar now, for {country}." "Your notes are on the bar
  * now." "Budget is on the bar now." (One of Convert or Phrases alone: start-simple-plan.md, Q4.)
  */
@@ -94,6 +95,41 @@ export function arrivalLine(added: BarKey[], told: Used["told"], country: string
   if (fresh.includes("phrases")) return { keys: ["phrases"], words: `Phrases is on the bar now${forCountry}.` };
   if (fresh.includes("notes")) return { keys: ["notes"], words: "Your notes are on the bar now." };
   return { keys: ["budget"], words: "Budget is on the bar now." };
+}
+
+/** A list from one trip, as Wander gives it: that trip's notes (each says whether it is the reader's), and its Budget
+ *  (a couples' trip keeps its payments in `items`, a families' trip in `family.items`); either missing when not read */
+export type TripLists = {
+  notes?: ({ mine?: boolean } | null)[] | null;
+  ledger?: { items?: ({ addedByName?: string | null } | null)[] | null; family?: { items?: ({ addedByName?: string | null } | null)[] | null } | null } | null;
+};
+
+/**
+ * What a person already has in Wander counts as used (start-simple-plan.md Q1, Fable, Dec 19): Notes for anyone with a
+ * note of their own on any trip, Budget for anyone who has added a payment on any trip. The same rule on every open
+ * until it finds one (then the find is kept in `used`), so it is never a one-time step at the switch's flip.
+ * A payment is theirs when Wander stamped it with their name (the server writes addedByName from the name they sign
+ * in with). Pure: SimpleBar asks it; the 224 test checks it.
+ */
+export function heldInWander(trips: (TripLists | null | undefined)[], me: string | null | undefined): { notes: boolean; budget: boolean } {
+  const name = (me || "").trim().toLowerCase();
+  const paidBy = (l: TripLists["ledger"]) => [...(l?.items || []), ...(l?.family?.items || [])];
+  return {
+    notes: trips.some((t) => Array.isArray(t?.notes) && t!.notes!.some((n) => !!n?.mine)),
+    budget: !!name && trips.some((t) => paidBy(t?.ledger).some((p) => (p?.addedByName || "").trim().toLowerCase() === name)),
+  };
+}
+
+/** The tour's last step while More is on the bar (Fable, Dec 19, Q3): it names what is under More for this person, in
+ *  Ken's bar order. Null when More holds nothing. */
+export function moreStepWords(more: MoreKey[]): string | null {
+  const names = MORE_ORDER.filter((k) => more.includes(k)).map((k) => MORE_ROWS[k].name);
+  if (!names.length) return null;
+  if (names.length === 1) return `${names[0]} is under More. Open it and it stays on the bar.`;
+  const list = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return names.length === 2
+    ? `${list} are under More. Open either and it stays on the bar.`
+    : `${list} are under More. Open any of them and it stays on the bar.`;
 }
 
 /** Two copies of `used` together (the phone's and Wander's): the earliest date of each, and every line and tip said */

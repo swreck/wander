@@ -395,7 +395,7 @@ export default function BottomNav({ pendingChanges }: Props) {
             button always available"); its room kept while the trip is read */}
         {!following && (growing ? <PhraseCard mode="bar" onBar={onBar("phrases")} onOffered={simple.report.phrases} /> : <PhraseCard mode="bar" />)}
         {/* More, last, while anything is off this person's bar (Batch 224) */}
-        {growing && simple.more.length > 0 && <MoreButton open={moreOpen} onOpen={() => setMoreOpen(true)} />}
+        {growing && simple.more.length > 0 && <MoreButton open={moreOpen} onOpen={() => setMoreOpen(true)} rows={simple.more} />}
       </div>
       {/* The one line when a button joins the bar, above it for six seconds (Batch 224); higher on Today, over its Now button */}
       {growing && simple.said && <BarLine words={simple.said} high={location.pathname === todayAt} />}

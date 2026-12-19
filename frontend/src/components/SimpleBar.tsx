@@ -12,7 +12,8 @@ import { api } from "../lib/api";
 import { savedGuideData, guideData } from "../lib/guideData";
 import { savedCopy } from "../lib/tripNotes";
 import { ownCityDays } from "../lib/cityFor";
-import { barFor, moreFor, arrivalLine, MORE_ROWS, type BarKey, type MoreKey, type Offered } from "../lib/barFor";
+import { savedLedger } from "../lib/expenses";
+import { barFor, moreFor, arrivalLine, heldInWander, MORE_ROWS, type BarKey, type MoreKey, type Offered, type TripLists } from "../lib/barFor";
 import { useUsed, usedNow, markUsed, markTold } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import useBackToClose from "../hooks/useBackToClose";
@@ -25,6 +26,18 @@ export const OPEN_PHRASES = "wander:open-phrases-bar";
 const tripIdNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 // (the phone's own date, as Home's card counts "You join the trip in N days" and Convert opens on today's money)
 const phoneDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/** Whether a card or sheet fixed to the screen reaches the foot of the screen, where the bar's line would show */
+function footCovered(): boolean {
+  const foot = window.innerHeight - 220;
+  for (const el of document.querySelectorAll<HTMLElement>("[data-floating-ask], [data-visit-ask], [data-trip-alert], [role='dialog'], [role='alertdialog'], [data-more-sheet]")) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || r.bottom <= foot || r.top >= window.innerHeight) continue;
+    // (only what floats: an ask drawn in the page's own flow scrolls under the line)
+    for (let a: HTMLElement | null = el; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).position === "fixed") return true;
+  }
+  return false;
+}
 
 type Facts = { today: string; first: string | null; last: string | null; country: string | null; noteSeen: boolean };
 const NO_FACTS: Facts = { today: "", first: null, last: null, country: null, noteSeen: false };
@@ -67,32 +80,49 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
   }, [path, me]);
   // Budget is used on any visit to it
   useEffect(() => { if (START_SIMPLE && (path === "/money" || path.startsWith("/money/"))) markUsed("budget"); }, [path]);
-  // A note of theirs on any trip: from this phone's copy of the notes, else asked once per open, trip by trip, until one
-  // is found (read only; found once, it is kept as used and never asked again)
-  const askedNotes = useRef<string | null>(null);
+  // What they already have in Wander counts as used (lib/barFor heldInWander, Q1): a note of theirs on any trip, a payment
+  // they added on any trip. This phone's copies first; else asked once per open, trip by trip, read only, until found.
+  // A find is kept as used and never asked again. A planner's Budget is on the bar already, so it is never asked. What
+  // they already had is not news: it is marked as said, so the line above the bar never announces it (Q5: nothing is said
+  // at the switch's flip).
+  const asked = useRef<string | null>(null);
   useEffect(() => {
-    if (!START_SIMPLE || !id || !tripId || following || used.notes) return;
-    if (facts.noteSeen) { markUsed("notes"); return; }
-    if (askedNotes.current === id) return;
-    askedNotes.current = id;
+    if (!START_SIMPLE || !id || !tripId || following) return;
+    const need = { notes: !used.notes, budget: !used.budget && !planner };
+    if (!need.notes && !need.budget) return;
+    const found = { notes: false, budget: false };
+    const take = (h: { notes: boolean; budget: boolean }) => {
+      if (need.notes && h.notes && !found.notes) { found.notes = true; markTold(["notes"]); markUsed("notes"); }
+      if (need.budget && h.budget && !found.budget) { found.budget = true; markTold(["budget"]); markUsed("budget"); }
+      return (!need.notes || found.notes) && (!need.budget || found.budget);
+    };
+    if (take(heldInWander([{ notes: savedCopy(tripId)?.notes, ledger: savedLedger(tripId) }], me))) return;
+    if (asked.current === id) return;
+    asked.current = id;
     (async () => {
       const trips = await api.get<{ id?: string }[]>("/trips").catch(() => null);
       const order = [tripId, ...(Array.isArray(trips) ? trips.map((t) => t?.id).filter((t): t is string => !!t && t !== tripId) : [])];
       for (const t of order) {
-        const list = await api.get<{ mine?: boolean }[]>(`/trip-notes/trip/${t}`).catch(() => null);
-        if (Array.isArray(list) && list.some((n) => n?.mine)) { markUsed("notes"); return; }
+        const [notes, ledger] = await Promise.all([
+          need.notes && !found.notes ? api.get<{ mine?: boolean }[]>(`/trip-notes/trip/${t}`).catch(() => null) : null,
+          need.budget && !found.budget ? api.get<TripLists["ledger"]>(`/expenses/trip/${t}`).catch(() => null) : null,
+        ]);
+        if (take(heldInWander([{ notes, ledger }], me))) return;
       }
     })();
-  }, [id, tripId, following, used.notes, facts.noteSeen]);
+  }, [id, tripId, following, used.notes, used.budget, planner, me, facts.noteSeen]);
 
   const person = { planner, following, hasNote: facts.noteSeen || !!used.notes };
   const bar = barFor(person, used, facts.today, { first: facts.first, last: facts.last }, offered);
   const more = moreFor(person, bar, offered);
   const barKey = bar.join(",");
 
-  // The one line when a button joins: said when this phone's settled bar gains a button it was drawn without before,
-  // once ever (used.told). A phone's very first drawing says nothing, and marks what it holds as said.
+  // The one line when a button joins: said once ever (used.told) for a button on this phone's settled bar not yet said.
+  // A phone's very first drawing says nothing, and marks what it holds as said; so a button still unsaid after that
+  // joined the bar since. The line waits while a card sits over the foot of the screen (the day's WanderMint, Face ID, an alert, a
+  // sheet), counts as said only once it shows, and stays six seconds of being seen.
   const [said, setSaid] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ keys: BarKey[]; words: string } | null>(null);
   useEffect(() => {
     if (!START_SIMPLE || !id || following || !facts.first) return;
     const k = `wander:bar-drawn:${id}`;
@@ -102,19 +132,29 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
       try { localStorage.setItem(k, JSON.stringify(bar)); } catch { /* private window */ }
       const joinable = bar.filter((b) => b === "notes" || b === "budget" || b === "convert" || b === "phrases");
       if (!before) { markTold(joinable.filter((b) => !usedNow(id).told?.[b])); return; }
-      const line = arrivalLine(bar.filter((b) => !before!.includes(b)), usedNow(id).told, facts.country);
-      if (!line) return;
-      markTold(line.keys);
-      setSaid(line.words);
+      const line = arrivalLine(bar, usedNow(id).told, facts.country);
+      if (line) setPending((p) => (p?.words === line.words ? p : line));
     }, 1500);
     return () => clearTimeout(settle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, barKey, !!facts.first, !!following]);
   useEffect(() => {
-    if (!said) return;
-    const t = setTimeout(() => setSaid(null), 6000);
-    return () => clearTimeout(t);
-  }, [said]);
+    if (!pending) return;
+    let showing = false, seen = 0;
+    const tick = setInterval(() => {
+      const clear = !footCovered();
+      if (!showing) {
+        if (!clear) return;
+        showing = true;
+        markTold(pending.keys);
+        setSaid(pending.words);
+        return;
+      }
+      if (clear) seen += 400;
+      if (seen >= 6000) { setSaid(null); setPending(null); }
+    }, 400);
+    return () => clearInterval(tick);
+  }, [pending]);
 
   const report = useMemo(() => ({
     convert: (b: boolean) => setOffered((o) => (o.convert === b ? o : { ...o, convert: b })),
@@ -124,9 +164,10 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
 }
 
 /** More, the bar's last button while anything is off the bar: three dots over the word, as the iPhone's own apps have it */
-export function MoreButton({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+export function MoreButton({ open, onOpen, rows }: { open: boolean; onOpen: () => void; rows: MoreKey[] }) {
+  // (data-more: what More holds, for the tour's More step, ShowMeAround)
   return (
-    <button onClick={onOpen} data-tour="More" data-bar-more aria-haspopup="dialog" aria-expanded={open} className={`${BAR_SLOT} ${barTone(open)}`}>
+    <button onClick={onOpen} data-tour="More" data-bar-more data-more={rows.join(",")} aria-haspopup="dialog" aria-expanded={open} className={`${BAR_SLOT} ${barTone(open)}`}>
       <span className={BAR_ICON} aria-hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
       </span>

@@ -2,7 +2,7 @@
 // The phone's pure rules, behind the start-simple switch: who gets which button on the bar and what More lists, the one
 // line said when a button arrives, Scout's three tips, and Home's list rows. Made-up people throughout.
 import { describe, it, expect } from "vitest";
-import { barFor, moreFor, arrivalLine, mergeUsed, usedAhead, dayBefore, MORE_ROWS, type BarPerson } from "../../frontend/src/lib/barFor";
+import { barFor, moreFor, arrivalLine, mergeUsed, usedAhead, dayBefore, heldInWander, moreStepWords, MORE_ROWS, type BarPerson } from "../../frontend/src/lib/barFor";
 import { tipDue, type TipDay } from "../../frontend/src/lib/scoutTips";
 import { homeRows, tomorrowShows, oneLine, NEXT_LINES } from "../../frontend/src/lib/homeSimple";
 
@@ -105,6 +105,43 @@ describe("what a person has used, kept on the phone and on Wander", () => {
     expect(usedAhead({ budget: "2026-12-21" }, { budget: "2026-12-21" })).toBe(false);
     expect(usedAhead({ budget: "2026-12-22" }, { budget: "2026-12-21" })).toBe(false);
     expect(usedAhead({ tip: { ask: "2026-12-24" } }, { tip: { convert: "2026-12-23" } })).toBe(true);
+  });
+});
+
+describe("what a person already has in Wander counts as used (Q1)", () => {
+  const couples = { items: [{ addedByName: "Odile" }, { addedByName: "Mireille" }] };
+  const families = { items: [], family: { items: [{ addedByName: "Mireille" }] } };
+  it("a payment they added, on a couples' trip or a families' trip, counts as Budget used", () => {
+    expect(heldInWander([{ ledger: couples }], "Mireille").budget).toBe(true);
+    expect(heldInWander([{ ledger: families }], "mireille ").budget).toBe(true);
+    expect(heldInWander([{ ledger: couples }], "Bastien").budget).toBe(false);
+  });
+  it("a note of their own on any trip counts as Notes used; someone else's does not", () => {
+    expect(heldInWander([{ notes: [{ mine: false }] }, { notes: [{ mine: true }] }], "Mireille").notes).toBe(true);
+    expect(heldInWander([{ notes: [{ mine: false }, null] }], "Mireille").notes).toBe(false);
+  });
+  it("nothing read, nothing found: no name, empty or missing lists, and a Budget not set up", () => {
+    expect(heldInWander([], "Mireille")).toEqual({ notes: false, budget: false });
+    expect(heldInWander([null, undefined, { notes: null, ledger: null }], "Mireille")).toEqual({ notes: false, budget: false });
+    expect(heldInWander([{ ledger: { items: [{ addedByName: "" }] } }], "")).toEqual({ notes: false, budget: false });
+    expect(heldInWander([{ ledger: { items: [], family: null } }], "Mireille").budget).toBe(false);
+  });
+  it("once found and kept as used, the bar holds the button on every open after", () => {
+    const found = heldInWander([{ ledger: couples, notes: [{ mine: true }] }], "Mireille");
+    const used = { ...(found.budget ? { budget: "2026-12-21" } : {}), ...(found.notes ? { notes: "2026-12-21" } : {}) };
+    expect(barFor(traveler, used, "2026-12-10", days)).toEqual(["home", "today", "notes", "scout", "budget"]);
+  });
+});
+
+describe("the tour's More step names what More holds (Q3)", () => {
+  it("one, two, three and four, in Ken's bar order", () => {
+    expect(moreStepWords(["budget"])).toBe("Budget is under More. Open it and it stays on the bar.");
+    expect(moreStepWords(["budget", "notes"])).toBe("Notes and Budget are under More. Open either and it stays on the bar.");
+    expect(moreStepWords(["phrases", "notes", "budget"])).toBe("Notes, Budget and Phrases are under More. Open any of them and it stays on the bar.");
+    expect(moreStepWords(["notes", "budget", "convert", "phrases"])).toBe("Notes, Budget, Convert and Phrases are under More. Open any of them and it stays on the bar.");
+  });
+  it("no More, no step", () => {
+    expect(moreStepWords([])).toBeNull();
   });
 });
 
