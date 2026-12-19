@@ -7,6 +7,7 @@ import { api } from "./api";
 import { queuedBodies, whoIs, updateQueued } from "./offlineStore";
 import { noSampleText } from "./samples";
 import { isPlanTrip } from "./planTrip";
+import { markUsed } from "./used";
 
 export interface TripNote {
   id: string;
@@ -47,6 +48,8 @@ export type SaveBody = { clientId: string; text: string; source: TripNote["sourc
 /** Saved (the note, read back) or kept on the phone until there's signal */
 export async function saveNote(tripId: string, body: SaveBody): Promise<{ note: TripNote } | { queued: true }> {
   const res = await api.postRepeatable<{ note?: TripNote; _queued?: boolean }>(`/trip-notes/trip/${tripId}`, body, 8000);
+  // (Batch 224, behind the start-simple switch: a first note puts Notes on this person's bar)
+  markUsed("notes");
   if (res._queued) return { queued: true };
   return { note: res.note! };
 }

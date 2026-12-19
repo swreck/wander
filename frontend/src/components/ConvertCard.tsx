@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { markUsed } from "../lib/used";
+import { OPEN_CONVERT } from "./SimpleBar";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
@@ -40,7 +42,11 @@ const START: Pad = padStart("local");
 
 const wholeFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 
-export default function ConvertCard() {
+/**
+ * `onBar` false (Batch 224, behind the start-simple switch): the button is not on this person's bar yet, and the sheet
+ * still opens when More's row or Scout's tip asks (OPEN_CONVERT). `onOffered`: told whether the trip offers Convert now.
+ */
+export default function ConvertCard({ onBar = true, onOffered }: { onBar?: boolean; onOffered?: (offered: boolean) => void } = {}) {
   const location = useLocation();
   // The open trip, first from what this phone remembers of it, so on a second opening the button is in the bar's very
   // first drawing and the tabs never slide sideways under a thumb
@@ -124,6 +130,15 @@ export default function ConvertCard() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
   useEffect(() => { setOpen(false); }, [location.pathname]);
+  // (Batch 224: whether the trip offers it, for the bar; and the sheet opened from More or Scout's tip)
+  useLayoutEffect(() => { onOffered?.(shows); }, [shows, onOffered]);
+  const openRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!onOffered) return;
+    const ask = () => openRef.current?.();
+    window.addEventListener(OPEN_CONVERT, ask);
+    return () => window.removeEventListener(OPEN_CONVERT, ask);
+  }, [onOffered]);
 
   if (!shows || !trip) return null;
 
@@ -139,7 +154,9 @@ export default function ConvertCard() {
     else { setChosen(currency); setPad((p) => ({ ...p, fresh: true })); }
     refreshRates();
     setOpen(true);
+    markUsed("convert");
   };
+  openRef.current = openSheet;
 
   // One of the bar's equal slots, between Budget and Phrases (batch 115): a banknote outline with today's money's sign in
   // it, "Convert" under it. It stays in the bar while the sheet is open, so nothing on the bar moves.
@@ -158,7 +175,7 @@ export default function ConvertCard() {
       <span data-convert-word className={`${BAR_LABEL} ${barWeight(false)}`} aria-hidden>Convert</span>
     </button>
   );
-  if (!open) return barButton;
+  if (!open) return onBar ? barButton : null;
 
   // What each row holds: the typed row as typed, the other converted (MoneyPad draws them)
   const { amount: amountOf } = padFigures(pad, currency, rates);
@@ -183,7 +200,7 @@ export default function ConvertCard() {
   // (three notes a row; Cambodia's seven, four a row)
   const columns = NOTES[currency].length > 6 ? 4 : 3;
 
-  return <>{barButton}{createPortal(
+  return <>{onBar && barButton}{createPortal(
     <>
       <div className="fixed inset-0 bg-[rgba(36,31,26,.38)] z-[60]" style={footStyle} onClick={() => setOpen(false)} />
       {/* The sheet: the screen's full width (a phone's; an iPad's is the bar's width), over the bar, from the bottom.

@@ -21,6 +21,8 @@ import { isPlanTrip } from "../lib/planTrip";
 import { keepDayForecast } from "../lib/forecast";
 import VaultPaper, { type VaultPaperRef } from "./VaultPaper";
 import { NearBorderPapers } from "./BorderPapers";
+import { markUsed, SCOUT_DRAFT } from "../lib/used";
+import { START_SIMPLE } from "../lib/startSimple";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -1209,6 +1211,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const text = retryText || input.trim() || (sendFiles.length ? (onlyPictures ? "What does this say?" : sendFiles.length === 1 ? "What's in this?" : "What's in these?") : "");
     const sendPhoto = sendFiles.length > 0;
     if (!text || sending || sendingRef.current) return;
+    // (Batch 224, behind the start-simple switch: asked once, Scout's "ask me anything" tip never comes)
+    markUsed("scout");
     // Scout's first word: its question asked, it's done; something else asked first, it's put off for later
     if (helloRef.current) {
       if (text === helloRef.current.ask) { helloAnswered.current = true; setHello(null); }
@@ -1719,6 +1723,19 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     window.addEventListener("wander:ask-scout", ask);
     return () => window.removeEventListener("wander:ask-scout", ask);
   }, [sendMessage]);
+  // Scout's tip "Ask that" (Batch 224): Scout opens with the question waiting in the box, never sent
+  useEffect(() => {
+    if (!START_SIMPLE) return;
+    const draft = (e: Event) => {
+      const q = String((e as CustomEvent).detail?.question || "").trim();
+      if (!q) return;
+      setInput(q);
+      openPanel("type");
+    };
+    window.addEventListener(SCOUT_DRAFT, draft);
+    return () => window.removeEventListener(SCOUT_DRAFT, draft);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // "Scout answered" tapped (sw.ts): Scout opens on the answer — Wander opened by it (?scout=open, which leaves the address
   // at once), or already open (a message from the service worker)

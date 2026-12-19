@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { showMeAround } from "./ShowMeAround";
 import { takeVisitAsk, passVisitAsk, visitAskPassedTo, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled, VISIT_ASK_PASSED } from "../lib/visitAsks";
 import { tourChanged, tourKey, TOUR_OFFER_OPEN, offerUp, offerAnswered, offerLeftOpen, type Tour } from "../lib/tourOffer";
+import { START_SIMPLE } from "../lib/startSimple";
 
 const MAX_OFFERS = 3;
 // (handed the visit by a card that just closed, the offer waits this long: Batch 223)
@@ -156,7 +157,10 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
   const last = tour.offers >= MAX_OFFERS;
   // (the tour's own count: one step for each button on the bar now, five and the two that come and go. It said "Six"
   // over a tour of seven; Batch 156)
-  const stepWord = ["Five", "Six", "Seven"][["Convert", "Phrases"].filter((t) => document.querySelector(`nav [data-tour="${t}"]`)).length];
+  // (the bar grows, Batch 224 behind the start-simple switch: one step for each button on this person's bar, More's too)
+  const stepWord = START_SIMPLE
+    ? (["Three", "Four", "Five", "Six", "Seven"][["Home", "Today", "Notes", "Scout", "Budget", "Convert", "Phrases", "More"].filter((t) => document.querySelector(`nav [data-tour="${t}"]`)).length - 3] || "A few")
+    : ["Five", "Six", "Seven"][["Convert", "Phrases"].filter((t) => document.querySelector(`nav [data-tour="${t}"]`)).length];
   const answer = (status?: Tour["status"]) => {
     setShowing(false);
     try { sessionStorage.removeItem(TOUR_OFFER_OPEN); } catch { /* private window */ }

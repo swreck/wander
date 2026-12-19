@@ -139,8 +139,11 @@ function WatchKey({ onFail }: { onFail: (result: "auth-failure") => void }) {
 const shortDay = (d: string) => new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** `cities`: the cities the map shows (in Japan, located); `allCities`: the trip's whole list, for the calendar colors */
-export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay }: {
+export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay, capHeight }: {
   tripId: string; cities: City[]; allCities: City[]; days: Day[]; onOpenDay: (date: string) => void;
+  /** Home's design B under the start-simple switch (Batch 224): the map exactly this tall, never fitted taller. Only its
+   *  height changes; nothing else of the map does (Ken, Oct 3: "stop the map") */
+  capHeight?: number;
 }) {
   const [zone, setZone] = useState("Asia/Tokyo");
   useEffect(() => { guideData(tripId).then((g) => g?.trip.timeZone && setZone(g.trip.timeZone)).catch(() => { /* Japan time */ }); }, [tripId]);
@@ -234,7 +237,7 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // (opened at the view it settled on last time — passing through Google's default view first meant laying the map out
   // for a view nobody saw)
   const startView = settledView(viewKey);
-  const height = fitted ?? estimate;
+  const height = capHeight ?? fitted ?? estimate;
   // "Whole trip": back to the fitted view after a pinch or a drag (there was no way back but leaving Home — tester t4)
   const [refit, setRefit] = useState(0);
   // (when Home opened — the map may still change height in the first moment, before anyone is reading)
@@ -320,8 +323,8 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           <Fit stops={shown} again={refit} viewKey={viewKey} />
           <FullView stops={stops} full={full} onBack={back} />
           <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
-            stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={setFitted}
-            canResize={(want) => refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300}
+            stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={capHeight ? () => {} : setFitted}
+            canResize={(want) => !capHeight && (refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300)}
             again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey}
             part={part?.ids ?? null} backTo={part?.name ?? "Whole trip"} />
         </GoogleMap>

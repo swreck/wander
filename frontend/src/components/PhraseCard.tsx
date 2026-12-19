@@ -10,6 +10,8 @@ import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../l
 import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData } from "../lib/guideData";
+import { markUsed } from "../lib/used";
+import { OPEN_PHRASES } from "./SimpleBar";
 import { ownCitiesOf } from "../lib/cityFor";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 
@@ -150,7 +152,10 @@ function rememberCountries(tripId: string, countries: string[]) {
  *  the 日 means, is gone, so the bar's says it). "header" is kept, unused. Both ask the one sheet ("wander-open-phrases").
  *  trip: the trip the screen already has, so a button is there in its first drawing (Oct 10: it arrived 1.5 s after the
  *  Next tab drew, widened the header row and moved the whole day down) */
-export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "sheet" | "bar" | "header"; inHeader?: boolean; trip?: { name: string; endDate?: string | null; cities: CityForPhrases[] } | null } = {}) {
+/** The language a country's card is in ("vietnam" → "Vietnamese"); null when the card has none (Scout's tips, Batch 224) */
+export const phraseLanguage = (key: string | null | undefined): string | null => (key ? COUNTRY_PHRASES[key]?.language ?? null : null);
+
+export default function PhraseCard({ mode, inHeader = false, trip, onBar = true, onOffered }: { mode?: "sheet" | "bar" | "header"; inHeader?: boolean; trip?: { name: string; endDate?: string | null; cities: CityForPhrases[] } | null; onBar?: boolean; onOffered?: (offered: boolean) => void } = {}) {
   const kind = mode || (inHeader ? "header" : "sheet");
   const { user } = useAuth();
   const location = useLocation();
@@ -432,6 +437,8 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
       if (d?.tripId) setTripId((have) => have || d.tripId!);
       setShift(screenShift());
       setOpen(true);
+      // (Batch 224: opened once, Phrases is on this person's bar for good; nothing while the switch is off)
+      markUsed("phrases");
     };
     window.addEventListener("wander-open-phrases", onOpen);
     return () => window.removeEventListener("wander-open-phrases", onOpen);
@@ -500,7 +507,22 @@ export default function PhraseCard({ mode, inHeader = false, trip }: { mode?: "s
     return () => { clearTimeout(later); window.removeEventListener("wander:data-changed", handleSwitch); };
   }, [user, location.pathname]);
 
+  // (Batch 224, behind the start-simple switch: whether the trip offers phrases now, for the bar; and the one sheet
+  // opened from More's row or Scout's tip while the button is not on this person's bar)
+  const offeredNow = !!user && tripCountries.length > 0 && !!COUNTRY_PHRASES[activeCountry];
+  useLayoutEffect(() => { if (kind === "bar") onOffered?.(offeredNow); }, [kind, offeredNow, onOffered]);
+  const askRef = useRef<() => void>(() => {});
+  askRef.current = () => window.dispatchEvent(new CustomEvent("wander-open-phrases", { detail: { countries: tripCountries, tripId } }));
+  useEffect(() => {
+    if (kind !== "bar" || !onOffered) return;
+    const ask = () => askRef.current();
+    window.addEventListener(OPEN_PHRASES, ask);
+    return () => window.removeEventListener(OPEN_PHRASES, ask);
+  }, [kind, onOffered]);
+
   if (location.pathname === "/login" || location.pathname.startsWith("/join")) return null;
+  // (not on this person's bar yet: no button and no room kept)
+  if (kind === "bar" && !onBar) return null;
   // (the bar draws before Wander knows who's signed in on a first opening — the room is kept then too)
   if (!user) return kind === "bar" ? <span className={BAR_KEEP} aria-hidden /> : null;
   const activePhrases = tripCountries.length ? COUNTRY_PHRASES[activeCountry] : undefined;

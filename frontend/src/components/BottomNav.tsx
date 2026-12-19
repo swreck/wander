@@ -12,7 +12,22 @@ import useScoutDocked from "../hooks/useScoutDocked";
 import { api } from "../lib/api";
 // (the traveler's own today: lib/todayPath.ts since Dec 4 2026, so the old Next address opens the same page)
 import { todayPath } from "../lib/todayPath";
-import { useFollowing } from "../contexts/AuthContext";
+import { useFollowing, useAuth } from "../contexts/AuthContext";
+import { START_SIMPLE } from "../lib/startSimple";
+import { markUsed } from "../lib/used";
+import type { BarKey, MoreKey } from "../lib/barFor";
+import { useSimpleBar, MoreButton, MoreSheet, BarLine, OPEN_CONVERT, OPEN_PHRASES } from "./SimpleBar";
+
+/** Each tab's key in lib/barFor */
+const KEY_OF: Record<string, BarKey> = { "/": "home", __today__: "today", "/notes": "notes", __scout__: "scout", "/money": "budget" };
+/** Something to do once a sheet's own step in the phone's history has come off (useBackToClose takes it back when the
+ *  sheet closes another way): a page opened from More lands after that, so Back from it returns where they were */
+const afterClose = (fn: () => void) => {
+  let done = false;
+  const go = () => { if (done) return; done = true; window.removeEventListener("popstate", go); setTimeout(fn, 0); };
+  window.addEventListener("popstate", go);
+  setTimeout(go, 350);
+};
 
 interface Props {
   pendingChanges?: number;
@@ -105,7 +120,24 @@ export default function BottomNav({ pendingChanges }: Props) {
   const following = useFollowing();
   const followingNow = useRef(false);
   followingNow.current = !!following;
-  const shownTabs = following ? tabs.filter((t) => t.path === "/" || t.path === "__today__" || (t.path === "__scout__" && following.scout)) : tabs;
+  // The bar grows (Batch 224, behind the start-simple switch): this person's buttons in Ken's order, and More while any
+  // of Notes, Budget, Convert or Phrases is off the bar (components/SimpleBar, lib/barFor). Followers keep their bar.
+  const { user } = useAuth();
+  const simple = useSimpleBar({ id: user?.travelerId ?? null, me: user?.displayName, planner: user?.role === "planner", following: following ? { scout: !!following.scout } : null, path: location.pathname });
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
+  const growing = START_SIMPLE && !following;
+  const onBar = (k: BarKey) => !growing || simple.bar.includes(k);
+  const pick = (k: MoreKey) => {
+    markUsed(k);
+    setMoreOpen(false);
+    afterClose(() => {
+      if (k === "notes") navigate("/notes");
+      else if (k === "budget") navigate("/money");
+      else window.dispatchEvent(new Event(k === "convert" ? OPEN_CONVERT : OPEN_PHRASES));
+    });
+  };
+  const shownTabs = following ? tabs.filter((t) => t.path === "/" || t.path === "__today__" || (t.path === "__scout__" && following.scout)) : growing ? tabs.filter((t) => onBar(KEY_OF[t.path])) : tabs;
   // Who pays next, for Budget's icon: "AJ" in orange or "KL" in purple — "so it can be done in a glance or tapped to see
   // the total" (Ken, Oct 15). From the phone's copy first; again when money changes or Wander comes back to the front.
   const tripIdNow = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
@@ -358,12 +390,17 @@ export default function BottomNav({ pendingChanges }: Props) {
           );
         })}
         {/* Convert, while the trip is under way or still to come (nothing once it's over) */}
-        {!following && <ConvertCard />}
+        {!following && (growing ? <ConvertCard onBar={onBar("convert")} onOffered={simple.report.convert} /> : <ConvertCard />)}
         {/* The phrases at the bar's end on every screen (Ken, Oct 13: "a clear convenient but subtle way to have phrase
             button always available"); its room kept while the trip is read */}
-        {!following && <PhraseCard mode="bar" />}
+        {!following && (growing ? <PhraseCard mode="bar" onBar={onBar("phrases")} onOffered={simple.report.phrases} /> : <PhraseCard mode="bar" />)}
+        {/* More, last, while anything is off this person's bar (Batch 224) */}
+        {growing && simple.more.length > 0 && <MoreButton open={moreOpen} onOpen={() => setMoreOpen(true)} />}
       </div>
+      {/* The one line when a button joins the bar, above it for six seconds (Batch 224); higher on Today, over its Now button */}
+      {growing && simple.said && <BarLine words={simple.said} high={location.pathname === todayAt} />}
       </div>
+      {growing && moreOpen && simple.more.length > 0 && <MoreSheet rows={simple.more} onClose={() => setMoreOpen(false)} onPick={pick} />}
     </nav>
   );
 }

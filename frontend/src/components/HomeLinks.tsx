@@ -11,6 +11,9 @@ import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { loadMarks, savedMarks } from "../lib/actionMarks";
 import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary";
+import { homeRows, oneLine } from "../lib/homeSimple";
+import { usePapersRow } from "./BorderPapers";
+import ActivityFeed, { useActivity, activityWords } from "./ActivityFeed";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
@@ -76,9 +79,13 @@ export const ICONS = {
   people: <I><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><circle cx="17" cy="9" r="2.4" /><path d="M16.5 14.2c2.5 0 4 1.5 4.5 4.3" /></I>,
   mints: <I><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" /><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></I>,
   story: <I><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h10" /></I>,
+  // (Batch 224's rows: a passport, a clock turned back, and a list with its newest line)
+  papers: <I><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M8.5 17h7" /></I>,
+  history: <I><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3 4v4h4" /><path d="M12 7.5V12l3 2" /></I>,
+  activity: <I><path d="M4 6h16M4 12h10M4 18h7" /><circle cx="18.5" cy="16.5" r="2.5" /></I>,
 };
 
-export interface HomeLink { key: keyof typeof ICONS; title: string; sub: string; onOpen: () => void; strong?: boolean; quiet?: boolean }
+export interface HomeLink { key: keyof typeof ICONS; title: string; sub: string; onOpen: () => void; strong?: boolean; quiet?: boolean; open?: boolean }
 
 /** The rows Home offers, in the order people reach for them: what's yours to do, then the trip's pages, then people */
 export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos }: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void }) {
@@ -100,9 +107,55 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
   return { links, todos };
 }
 
+/**
+ * Home's list under the start-simple switch (Batch 224; lib/homeSimple homeRows): a row shows only when it is this
+ * person's now. The papers walk-through comes first for someone with a border ahead and nothing kept; to-dos for a
+ * planner always, for anyone else only with one open; "What changed in the plan" last for everyone who isn't a planner
+ * (History stays in a planner's row of controls); for a planner, "Recent activity" last, opening its list in place.
+ */
+function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos, on }: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; on: boolean }) {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const isPlanner = user?.role === "planner";
+  const papers = usePapersRow(tripId, on);
+  const feed = useActivity(tripId, on && isPlanner);
+  const [activityOpen, setActivityOpen] = useState(false);
+  const base = useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos });
+  const byKey = new Map(base.links.map((l) => [l.key, l] as const));
+  const keys = homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
+    { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") });
+  const links: HomeLink[] = keys.map((k): HomeLink => {
+    if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open, strong: true };
+    if (k === "history") return { key: "history", title: "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
+    if (k === "activity") return { key: "activity", title: "Recent activity", sub: oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
+    return byKey.get(k)!;
+  });
+  return { links, sheet: papers.sheet, activityOpen: activityOpen && feed.length > 0 };
+}
+
 /** One card, every row alike (Ken, Dec 11 2026: three layouts tried, a fresh judge picked this one: "the only trial where
  * every row looks and works the same, and the person gets a plain line about each page before tapping") */
-export default function HomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode }) {
+export default function HomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode; simple?: boolean }) {
+  if (props.simple) return <SimpleHomeLinks {...props} />;
+  return <PlainHomeLinks {...props} />;
+}
+
+function SimpleHomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode }) {
+  const { links, sheet, activityOpen } = useSimpleLinks({ ...props, on: true });
+  return (
+    <div data-home-links="list" data-home-links-simple className="mt-6 mb-6">
+      {props.budget}
+      <div className="rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
+        {links.map((l, i) => <Row key={l.key} l={l} last={i === links.length - 1} />)}
+      </div>
+      {/* (Recent activity, opened in place under the row that opened it) */}
+      {activityOpen && <div className="mt-2"><ActivityFeed tripId={props.tripId} inPlace /></div>}
+      {sheet}
+    </div>
+  );
+}
+
+function PlainHomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode }) {
   const { links } = useHomeLinks(props);
   return (
     // (clear of the "with Backroads" line above it, which otherwise read as the card's title)
@@ -117,7 +170,7 @@ export default function HomeLinks(props: { tripId: string; showWeather: boolean;
 
 function Row({ l, last }: { l: HomeLink; last: boolean }) {
   return (
-    <button type="button" onClick={l.onOpen} data-home-link={l.key}
+    <button type="button" onClick={l.onOpen} data-home-link={l.key} aria-expanded={l.open}
       className={`w-full min-h-[56px] flex items-center gap-3 pl-3.5 pr-3 py-2.5 text-left ${last ? "" : "border-b border-[#efe9df]"}`}>
       <span className="text-[#8a7a62] shrink-0">{ICONS[l.key]}</span>
       <span className="flex-1 min-w-0">

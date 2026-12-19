@@ -9,7 +9,7 @@ import { useState, useEffect } from "react";
 import { changeRest } from "../lib/changeWords";
 import { api } from "../lib/api";
 
-interface FeedItem {
+export interface FeedItem {
   id: string;
   type: "change" | "reaction" | "note";
   userDisplayName: string;
@@ -17,17 +17,20 @@ interface FeedItem {
   createdAt: string;
 }
 
-export default function ActivityFeed({ tripId }: { tripId: string }) {
+/** The trip's recent activity, newest first, as the feed shows it; Home's "Recent activity" row reads it too (Batch
+ *  224). `on` false: nothing is asked. */
+export function useActivity(tripId: string, on = true): FeedItem[] {
   const [feed, setFeed] = useState<FeedItem[]>([]);
-  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
+    if (!on) return;
     api.get<{ feed: FeedItem[] }>(`/activity-feed/trip/${tripId}?limit=20`)
       .then(res => setFeed(res?.feed || []))
       .catch(() => {});
-  }, [tripId]);
+  }, [tripId, on]);
 
   useEffect(() => {
+    if (!on) return;
     const handler = () => {
       api.get<{ feed: FeedItem[] }>(`/activity-feed/trip/${tripId}?limit=20`)
         .then(res => setFeed(res?.feed || []))
@@ -35,9 +38,20 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
     };
     window.addEventListener("wander:data-changed", handler);
     return () => window.removeEventListener("wander:data-changed", handler);
-  }, [tripId]);
+  }, [tripId, on]);
 
-  const shown = netMarks(latestPicksOnly(feed));
+  return netMarks(latestPicksOnly(feed));
+}
+
+/** One entry in words, as the feed writes it */
+export const activityWords = (item: FeedItem) => `${item.userDisplayName} ${changeRest(item.userDisplayName, item.description)}`;
+
+/** `inPlace` (Batch 224, behind the start-simple switch): opened from Home's "Recent activity" row, so no heading of its
+ *  own; the entries and "Show all" only */
+export default function ActivityFeed({ tripId, inPlace = false }: { tripId: string; inPlace?: boolean }) {
+  const shown = useActivity(tripId);
+  const [expanded, setExpanded] = useState(false);
+
   // (nothing left to show — only a tick and its Undo — no heading over nothing; re-audit 2)
   if (shown.length === 0) return null;
 
@@ -55,8 +69,8 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
   const visible = expanded ? shown : shown.slice(0, 4);
 
   return (
-    <div className="mb-4">
-      <button
+    <div className="mb-4" data-activity-feed={inPlace ? "in-place" : undefined}>
+      {!inPlace && <button
         onClick={() => setExpanded(!expanded)}
         className="w-full text-left min-h-[44px] flex items-end"
       >
@@ -68,7 +82,7 @@ export default function ActivityFeed({ tripId }: { tripId: string }) {
             </span>
           )}
         </h3>
-      </button>
+      </button>}
       {/* (rows in the same card as Home's list above it; Dec 11 2026, the judge: "Next to the card it now looks like a
           different app") */}
       <div className="rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
