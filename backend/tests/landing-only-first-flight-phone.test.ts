@@ -98,3 +98,30 @@ describe("one rule for \"has a take-off row\", shared with the papers card", () 
     expect(G.landingHasTakeOff(JULIE_LANDS, [JULIE_LEAVES])).toBe(true);
   });
 });
+
+// The landing card someone following from home reads (DayPage) names the travelers: one of them "lands", as the day's
+// landing line does (landingTitle); several, "You" and "They" keep "land". One rule in one place, landVerb, for both.
+describe("who lands: one traveler or several", () => {
+  it("one named traveler lands, and was due to land", () => {
+    expect(G.landVerb("Andy")).toBe("lands");
+    expect(G.landVerb("Andy", true)).toBe("was due to land");
+  });
+  it("several, You and They land, and were due to land", () => {
+    for (const who of ["Andy & Julie", "Pat, Sam, Lee & Kim", "Pat and Sam", "You", "They"]) {
+      expect(G.landVerb(who), who).toBe("land");
+      expect(G.landVerb(who, true), who).toBe("were due to land");
+    }
+  });
+  it("the day's landing line keeps its words", () => {
+    const both = { ...ANDY_LANDS, forWhom: "Andy & Julie" };
+    vi.useFakeTimers({ now: new Date("2026-12-20T00:00:00Z") });
+    expect(G.landingTitle(ANDY_LANDS, "Julie", ANDY_LANDS.title, VN)).toBe("Andy lands at Hanoi Noi Bai (HAN) · XA 101");
+    expect(G.landingTitle(ANDY_LANDS, "Andy", ANDY_LANDS.title, VN)).toBe("You land at Hanoi Noi Bai (HAN) · XA 101");
+    expect(G.landingTitle(both, "Pat", both.title, VN)).toBe("Andy & Julie land at Hanoi Noi Bai (HAN) · XA 101");
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: new Date("2026-12-24T00:00:00Z") });
+    expect(G.landingTitle(ANDY_LANDS, "Julie", ANDY_LANDS.title, VN)).toBe("Andy was due to land at Hanoi Noi Bai (HAN) · XA 101");
+    expect(G.landingTitle(ANDY_LANDS, "Andy", ANDY_LANDS.title, VN)).toBe("You were due to land at Hanoi Noi Bai (HAN) · XA 101");
+    expect(G.landingTitle(both, "Pat", both.title, VN)).toBe("Andy & Julie were due to land at Hanoi Noi Bai (HAN) · XA 101");
+  });
+});
