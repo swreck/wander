@@ -34,6 +34,11 @@ type DayOption = { date: string; city: string | null; guided: boolean };
 type PlaceOption = { name: string; first: string | null; last: string | null };
 type Result = { kind: "saved"; note: TripNote; sentWords: number } | { kind: "queued"; words: number } | { kind: "error"; message: string };
 
+// (when Wander was last brought to the front, for the notes-caret report: Ken's phone read vvH=0, as a page just brought
+// back does, the time his note's box showed no cursor; Dec 19 2026)
+let pageShownAt = Date.now();
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pageShownAt = Date.now(); });
+
 export default function NotesPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -90,6 +95,11 @@ export default function NotesPage() {
   // as a form; fresh notes audit, Oct 17)
   const [whenOpen, setWhenOpen] = useState(false);
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  // (when Talk last stopped, for the notes-caret report; and whether the cursor has been put at a kept draft's end on
+  // arriving to write)
+  const talkStoppedAt = useRef<number | null>(null);
+  const wasListening = useRef(false);
+  const arrivalCaret = useRef(false);
   const recognitionRef = useRef<VoiceHandlers | null>(null);
   const [voiceQuiet, setVoiceQuiet] = useState(false);
   const voiceLiveRef = useRef(false);
@@ -306,8 +316,13 @@ export default function NotesPage() {
       if (!el || sent >= 16) return;
       sent++;
       const r = el.getBoundingClientRect();
+      // (and whether the box holds the focus, where its cursor is as two numbers, whether the page has the focus, and how
+      // long since Wander came to the front and since Talk stopped: Ken's box with no cursor, Dec 19 2026. Never words)
+      const talked = talkStoppedAt.current;
       phoneReport("notes-caret", { when, sy: Math.round(window.scrollY), vvTop: Math.round(vv?.offsetTop ?? -1), vvH: Math.round(vv?.height ?? -1),
-        inner: window.innerHeight, boxTop: Math.round(r.top), boxBottom: Math.round(r.bottom), jump: Math.round(jump), holds });
+        inner: window.innerHeight, boxTop: Math.round(r.top), boxBottom: Math.round(r.bottom), jump: Math.round(jump), holds,
+        active: document.activeElement === el, selStart: el.selectionStart ?? -1, selEnd: el.selectionEnd ?? -1, docFocus: document.hasFocus(),
+        sinceShown: Math.max(0, Date.now() - pageShownAt), ...(talked !== null ? { sinceTalk: Math.max(0, Date.now() - talked) } : {}) });
     };
     const onFocus = (e: FocusEvent) => {
       if (e.target !== boxRef.current) return;
@@ -411,6 +426,10 @@ export default function NotesPage() {
     recognitionRef.current = handlers;
     if (startVoice(handlers)) { setListening(true); setResult(null); }
     else { recognitionRef.current = null; voiceLiveRef.current = false; }
+  }, [listening]);
+  useEffect(() => {
+    if (wasListening.current && !listening) talkStoppedAt.current = Date.now();
+    wasListening.current = listening;
   }, [listening]);
   // Leaving Notes hands the microphone back (it kept listening for a screen no longer there)
   useEffect(() => () => { if (recognitionRef.current) stopVoice(recognitionRef.current); }, []);
@@ -711,6 +730,14 @@ export default function NotesPage() {
                 aria-label="Your note"
                 // (answering Scout's evening question: ready to write — tester t4)
                 autoFocus={fromEvening || !!params.get("day")}
+                // (…and a kept draft's cursor at its end, once, on that arrival: it waited at the draft's start, where a
+                // person adding to it doesn't write; Dec 19 2026)
+                onFocus={(e) => {
+                  if (arrivalCaret.current || !(fromEvening || params.get("day"))) return;
+                  arrivalCaret.current = true;
+                  const end = e.currentTarget.value.length;
+                  try { e.currentTarget.setSelectionRange(end, end); } catch { /* ignore */ }
+                }}
                 className="mt-1 w-full min-h-[120px] bg-[#f0ebe3] rounded-xl px-3.5 py-2.5 text-[16px] leading-relaxed text-[#3a3128] placeholder:text-[#6b5d4a] outline-none focus:ring-2 focus:ring-[#514636]/20 resize-none" />
               {text.trim() && <p className="text-xs text-[#6b5d4a] mt-1">{wordCount(text)} word{wordCount(text) === 1 ? "" : "s"} · kept on this phone until you save</p>}
               {listening && voiceQuiet && <p role="status" className="text-[13px] text-[#6b5d4a] mt-1">I'm not hearing any words yet. Tap Stop, then try again — or type.</p>}
@@ -911,7 +938,13 @@ export default function NotesPage() {
                               {/* (the whole note in view, the cursor at its end — to add a line in the middle of a visit; Oct 18) */}
                               <textarea value={editing.text} onChange={(e) => setEditing({ ...editing, id: n.id, text: e.target.value })} aria-label="Edit the words"
                                 rows={Math.min(14, Math.max(4, editing.text.split("\n").length + Math.ceil(editing.text.length / 40)))} autoFocus
-                                onFocus={(e) => { const end = e.currentTarget.value.length; try { e.currentTarget.setSelectionRange(end, end); } catch { /* ignore */ } }}
+                                onFocus={(e) => {
+                                  const el = e.currentTarget, end = el.value.length;
+                                  try { el.setSelectionRange(end, end); } catch { /* ignore */ }
+                                  // (as the box opens, its end in sight: a note longer than its 14 rows opened at its top
+                                  // with the cursor out of sight below, and no cursor showed; Dec 19 2026)
+                                  if (!el.dataset.opened) { el.dataset.opened = "1"; el.scrollTop = el.scrollHeight; }
+                                }}
                                 className="mt-1 w-full bg-[#f0ebe3] rounded-xl px-3 py-2 text-[16px] text-[#3a3128] outline-none resize-y" />
                               <p className="text-xs text-[#6b5d4a]">The words as first saved are kept too.</p>
                               {days.length > 0 && (
