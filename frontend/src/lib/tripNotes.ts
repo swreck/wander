@@ -154,7 +154,8 @@ export async function sendCopy(words: string, title: string): Promise<"shared" |
   // (words that carry a sample's marker are never handed off the phone — S2c)
   if (noSampleText(words) === null) return "cancelled";
   try {
-    if (navigator.share) { await navigator.share({ title, text: words }); return "shared"; }
+    // (no title when there is none: a day's words already open with its date and city, and Messages showed them twice)
+    if (navigator.share) { await navigator.share(title ? { title, text: words } : { text: words }); return "shared"; }
   } catch (e) {
     if ((e as Error)?.name === "AbortError") return "cancelled";
   }

@@ -112,7 +112,62 @@ function keepAsking(tripId: string) {
   asking.set(tripId, stop);
 }
 
+// ── A plan that changed reaches an open Wander (Batch 232q, P2) ──
+// A reader walking as a traveler (Dec 20 2026): the 5:00 PM tour moved to 6:00 PM, and his open Wander read 5:00 PM on
+// the day page and Home half an hour later ("I would have herded my family to the lobby at 4:45"). The phone kept
+// the first copy it fetched for the whole life of the page. Now: when Wander comes back to the front (if it last asked
+// more than a minute ago) and every 5 minutes while it stays in front, it asks the plan's status; a newer plan replaces
+// the kept copy and PLAN_ARRIVED (detail { tripId, changed: true }) is said, so the screens redraw where the person is.
+// Offline or refused: what is shown stays, and it asks again at the next turn. Nothing is said on screen about asking.
+/** How often it asks while Wander stays in front, and how long away before coming back to the front asks */
+export const ASK_STATUS_EVERY_MS = 5 * 60_000;
+export const ASK_AFTER_AWAY_MS = 60_000;
+/** The plan's import time of the copy each trip's screens were handed */
+const heldAt = new Map<string, string>();
+let lastAsked = 0;
+let watching = false;
+const importedAtOf = (d: { status?: GuideStatus | null } | null | undefined) => d?.status?.current?.importedAt || null;
+const newer = (a: string | null | undefined, than: string) => !!a && Date.parse(a) > Date.parse(than);
+/** Ask whether a newer plan is on the server for each trip this page holds; fetch it, keep it, and say so */
+export async function checkForNewerPlan(): Promise<string[]> {
+  lastAsked = Date.now();
+  if (watching) nextTurn();
+  const changed: string[] = [];
+  for (const [tripId, held] of [...heldAt]) {
+    let status: GuideStatus | null = null;
+    try { status = await api.get<GuideStatus>(`/guide/status/${tripId}`); } catch { continue; }
+    if (!newer(importedAtOf({ status }), held)) continue;
+    try {
+      const fresh = await load(tripId);
+      if (fresh.fromSavedCopy) continue;
+      cache.set(tripId, Promise.resolve(fresh));
+      changed.push(tripId);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PLAN_ARRIVED, { detail: { tripId, changed: true } }));
+    } catch { /* asked again at the next turn */ }
+  }
+  return changed;
+}
+/** The next ask, 5 minutes after the last one; in the background it waits, and coming back to the front asks */
+let turn: ReturnType<typeof setTimeout> | null = null;
+function nextTurn() {
+  if (turn) clearTimeout(turn);
+  turn = setTimeout(() => {
+    if (document.visibilityState === "visible") checkForNewerPlan().catch(() => { /* next turn */ });
+    else nextTurn();
+  }, ASK_STATUS_EVERY_MS);
+}
+function watchForNewerPlan() {
+  if (watching || typeof window === "undefined" || typeof document === "undefined") return;
+  watching = true;
+  lastAsked = Date.now();
+  nextTurn();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lastAsked > ASK_AFTER_AWAY_MS) checkForNewerPlan().catch(() => { /* next turn */ });
+  });
+}
+
 async function load(tripId: string): Promise<TripGuideData> {
+  watchForNewerPlan();
   try {
     const [trip, days, items, stays, status] = await Promise.all([
       api.get<TripGuideData["trip"]>(`/trips/${tripId}`),
@@ -126,6 +181,7 @@ async function load(tripId: string): Promise<TripGuideData> {
     // Keep a copy on the phone: the plan must open with no signal
     try { localStorage.setItem(savedKey(tripId), JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* storage full */ }
     here.add(tripId);
+    { const at = importedAtOf(data); if (at && !newer(heldAt.get(tripId), at)) heldAt.set(tripId, at); }
     if (refused.delete(tripId)) {
       asking.get(tripId)?.();
       // (the promise is cached before anyone hears this, so each screen that asks again gets this same copy)
@@ -135,7 +191,12 @@ async function load(tripId: string): Promise<TripGuideData> {
   } catch (err) {
     try {
       const raw = localStorage.getItem(savedKey(tripId));
-      if (raw) { const copy = JSON.parse(raw) as TripGuideData; noteStatus(tripId, copy.status); return { ...copy, fromSavedCopy: true }; }
+      if (raw) {
+        const copy = JSON.parse(raw) as TripGuideData; noteStatus(tripId, copy.status);
+        // (the copy's import time: once the signal is back, a newer plan is fetched at the next turn)
+        const at = importedAtOf(copy); if (at && !heldAt.has(tripId)) heldAt.set(tripId, at);
+        return { ...copy, fromSavedCopy: true };
+      }
     } catch { /* unreadable copy */ }
     if (!here.has(tripId)) { refused.add(tripId); keepAsking(tripId); }
     throw err;

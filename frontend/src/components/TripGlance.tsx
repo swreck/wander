@@ -880,7 +880,12 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   const planIsNext = !trainIsNext && !!nextPlan && (!next?.time || toMin(nextPlan.time) < toMin(next.time));
   // A plan trip with lines to do before its next timed line (Nov 30 2026): the separate Next box and the check-outs list are
   // not drawn; the check-outs and the next timed line stay in the rows, in their place
-  const listNext = v.plan && T.lines.length > 0 && !trainIsNext && !planIsNext;
+  // (Batch 232q, Q3: a plan added in Wander is a line of the day like the plan's. While untimed lines come first it stays in
+  // its place among them, as on the day's page; it takes the Next box only when the box would hold the plan's next line.
+  // A reader walking as a traveler added a 2:30 PM plan: Home put it first, above the untimed morning the day page shows
+  // first)
+  const listNext = v.plan && T.lines.length > 0 && !trainIsNext;
+  const planBoxed = planIsNext && !listNext;
   // (on a plan trip, from 6:00 PM another party's untimed day lines are behind them too: Batch 171's walk: a person arriving at
   // 11:30 PM on the night they land read Ken and Larisa's "Bat Trang…" morning as still ahead)
   const theirDayDone = (i: GuideItem) => v.plan && tripNow >= 18 * 60 && !i.time && !!i.forWhom && !/^everyone$/i.test(i.forWhom) && !isFor(i, me)
@@ -914,7 +919,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     ...rest.filter((i) => !(itinBits.length > 1 && itinBits.includes(i))).map((i) => ({ key: i.id, time: rowTime(i), guide: i })),
     ...planRows.map((b) => ({ key: b.id, time: b.time, guide: b })),
     ...unownedRows.map((b) => ({ key: b.id, time: b.time, guide: b, noGroup: true })),
-    ...todayChoices.filter((c) => !(planIsNext && c === nextPlan)).map((c) => ({ key: c.id, time: c.time, choice: c })),
+    ...todayChoices.filter((c) => !(planBoxed && c === nextPlan)).map((c) => ({ key: c.id, time: c.time, choice: c })),
     // Your trains still to come today, from Ken's rail sheet, in time order with the rest (round 12: the 6:17 PM train
     // sat above the 2:50 PM landing)
     ...trainsOn(today).filter(({ r }) => tripClockMinutes({ time: colOf(r.cols, /^depart/) } as GuideItem, tz) >= tripNow)
@@ -922,7 +927,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       .filter((t) => !(trainIsNext && sameLeg(t, nextTrain)))
       .map(({ s, r }) => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
     // (her Guide's next line, when a plan added in Wander or a train took the Next spot, stays in the list)
-    ...((planIsNext || trainIsNext) && next ? [{ key: next.id, time: next.kind === "block" ? next.time : rowTime(next), guide: next }] : []),
+    ...((planBoxed || trainIsNext) && next ? [{ key: next.id, time: next.kind === "block" ? next.time : rowTime(next), guide: next }] : []),
   ];
   const rows: Row[] = v.plan ? inPlanOrder(rawRows) : rawRows.sort((a, b) => rank(a) - rank(b) || (a.time && b.time ? a.time.localeCompare(b.time) : 0)
     || (outvotedRow(a) ? 1 : 0) - (outvotedRow(b) ? 1 : 0)
@@ -957,12 +962,12 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     && /\b(station|airport|KIX|Narita|Haneda|Itami)\b/i.test(r.guide.title);
   // (Batch 224, behind the start-simple switch: NEXT holds two lines in all, a separate Next box counting as one; the
   // rest is one tap away under "See all of today ›")
-  const nextBoxShown = trainIsNext || planIsNext || (!!next && !listNext && !(showLeave && next === flight));
+  const nextBoxShown = trainIsNext || planBoxed || (!!next && !listNext && !(showLeave && next === flight));
   const shownRows = simple
     ? rows.slice(0, Math.max(0, NEXT_LINES - (nextBoxShown ? 1 : 0)))
     : rows.filter((r, n) => n < 5 || undecided(r) || r.guide?.kind === "flight" || !!r.train || booked(r) || gettingThere(r));
   // A plan trip's day with no clock anywhere in the card: the time column is left out (Nov 30 2026)
-  const timedBox = trainIsNext || planIsNext || !!unownedSoon || (!!next && !listNext && !(showLeave && next === flight) && !!next.time);
+  const timedBox = trainIsNext || planBoxed || !!unownedSoon || (!!next && !listNext && !(showLeave && next === flight) && !!next.time);
   const noClock = v.plan && !timedBox && !shownRows.some((r) => !!(r.guide?.time || r.choice?.time || r.train));
   // (the narrow mark column and its gap when no row has a time — Nov 30 2026)
   const rowIndent = noClock ? "ml-9" : "ml-[5.5rem]";
@@ -1045,7 +1050,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (what Home's card put above its list: the check-outs, then the Next box, which is a line of the day too)
     const outs: Row[] = checkouts.length > 0 && !listNext ? checkouts.map((i) => ({ key: i.id, time: i.time, guide: i })) : [];
     const box: Row[] = trainIsNext && nextTrain ? [{ key: `train-${nextTrain.s.id}-${nextTrain.r.row}`, time: null, train: nextTrain }]
-      : planIsNext && nextPlan ? [{ key: nextPlan.id, time: nextPlan.time, choice: nextPlan }]
+      : planBoxed && nextPlan ? [{ key: nextPlan.id, time: nextPlan.time, choice: nextPlan }]
       : next && !listNext ? [{ key: next.id, time: next.time, guide: next }] : [];
     const seenKeys = new Set<string>();
     // (tonight's check-in at that hotel is said by the row for tonight, not again as a line: on a landing day, Batch 232c;
@@ -1555,7 +1560,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
               </span>
             </button>
           </div>
-        ) : planIsNext ? (
+        ) : planBoxed ? (
           <div className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
             <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : "Next"}</p>
             <button onClick={() => openDay(today)} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">

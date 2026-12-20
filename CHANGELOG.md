@@ -2,6 +2,50 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 232q: what the four readers met first: the Home Screen icon, a plan that changed, Scout's tips, "Send this day ›" and one order for a day
+
+- **The Home Screen icon opens the person's own Wander.** The sign-in lives in page storage, and an iPhone gives a
+  Home Screen web app its own; an icon added after "Let's go" opened on "Sign in with Face ID" with nothing on it a
+  person could do. WebKit copies one thing into a new web app when "Add to Home Screen" is tapped: the site's cookies
+  ("WebKit Features in Safari 17.2", iOS 17.2 and later). While signed in, the page now also keeps the sign-in it
+  already holds in a first-party cookie (wander_key: Secure, SameSite=Strict, written again at each signed-in open,
+  since Safari keeps a page's own cookie 7 days at most). The icon's first open, with nothing in its own storage, takes
+  it before anything reads page storage (main.tsx imports lib/iconKey first), with the name it was made for, and opens
+  Home; the server records the sign-in as every sign-in is. A token already on the phone always wins, so no icon is
+  ever switched to another person, and Ken's, Larisa's, Andy's and Julie's icons, kept sign-ins and Face ID are as
+  they were. Signing out, or a sign-in the server turns away, clears the cookie, so a signed-out icon never signs
+  anyone back in. The server never reads the cookie. Only a real iPhone confirms the copy itself.
+- **The sign-in screen's words start from where the person is.** In the icon: "To open Wander here, go to Safari, where
+  Wander is open for you. Tap the gear at the top of Home, then Set up Face ID on this phone. Come back here and tap
+  Sign in with Face ID." and "Not signed in to Wander in Safari? Ask Ken to show you your invitation again." In Safari:
+  "First time on this phone? Ask Ken to show you your Wander invitation again, then tap Let's go." Face ID refused in
+  the icon: "Face ID didn't sign you in. If you haven't set up Face ID for Wander yet, the steps are just above."; in
+  Safari it names asking Ken. No "link or code you were sent". Behind it: the trip's first city's photo when the phone
+  holds one (Home notes the first city; lib/signInPhoto), else the plain warm ground; the four photos of Japan, Mount
+  Fuji among them, are gone. "Let’s “go!”" on JoinPage is Ken's Dec 18 ruling for someone following from home and is
+  unchanged.
+- **A plan that changed reaches an open Wander.** It asks the plan's status when Wander comes back to the front (if it
+  last asked more than a minute ago) and 5 minutes after its last ask while it stays in front. A newer import: the
+  plan is fetched, the kept copy replaced, and PLAN_ARRIVED said, so Home, the map, the card, the bar and the day page
+  (Today and Next with it) redraw in place: no reload, the scroll place and typed words as they were. Offline or
+  refused: what is shown stays, and the next turn tries again (lib/guideData checkForNewerPlan; DayPage listens).
+- **Scout's tips never sit over an answer.** A tip shows only at the welcome: the panel open, nothing asked and no
+  answer on the screen in this opening; one at a time, and closing one never brings the next in the same opening. The
+  camera's and Sources' tips, which sat under answers, are gone (the welcome says what the camera and the paperclip
+  do). "Want your phone to buzz…" is no longer offered under an answer on its way: a slow answer is noted, and the
+  offer is the welcome's tip at the next opening, after "Tell Ken" on that line's days. Every answer rests with its
+  first line at the top of the panel's list; a short one near the end shows whole. A finger on the answer moves the
+  answer, not the page behind (Chrome at 402 pt; only an iPhone confirms Safari), and at the panel's first size the
+  finger reaches the answer's last line and its buttons.
+- **"Send this day ›" sends the day the person sees**: the lines the day page draws as theirs, in its order, the
+  plan's timed and untimed lines and the plans people added ("2:30 PM  Egg coffee at Cafe Giang, Old Quarter (added by
+  Julie)"), the booked trains at their times, where they sleep. The others' lines stay out. The date and city once:
+  the share sheet is handed no title (lib/tripNotes sendCopy). "Tentative" stays where it was.
+- **One order for a day.** Home's card keeps a plan added in Wander in its place among the person's lines while the
+  plan's untimed lines come first (it had put a 2:30 PM plan above the untimed morning); it takes the Next box only
+  when the box would hold the plan's next line. On the day page, Next and Then are worked out over the one list with
+  added plans: an added plan that comes first carries "Then · in 1 hr 30 min", and the 4:00 PM class no longer does.
+
 ## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
 
 - **"Has opened Wander"**: a WanderMint counts only when a finger answered it ("held", "Later", "Want these to stop?",
