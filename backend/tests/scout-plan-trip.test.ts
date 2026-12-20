@@ -41,7 +41,7 @@ const { buildGuideContextParts } = await import("../src/services/guide/scoutCont
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine,
   REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW,
-  PLAN_NO_MAYBES, PLAN_IDEAS_RULE, MAYBES_TOOLS, MAYBES_READ_TOOL } = await import("../src/services/planTrip.js");
+  PLAN_NO_MAYBES, PLAN_IDEAS_RULE, MAYBES_TOOLS, MAYBES_READ_TOOL, PLAN_BLOCK } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -211,7 +211,8 @@ describe("S7 the plan trip's prompt", () => {
   whether or how they are booked. In an answer about anything else too (a route, a time, a day), a room or a stay that is
   someone else's is left out, unless they ask about that person or about everyone. RIGHT NOW also gives the
   person's own days and countries: the rest of the trip is not theirs. Of a stay marked tentative, the plan holds
-  no booking for those people, and that is all it holds. Asked why it says tentative: that, who put them there if
+  no booking for those people, and that is all it holds. It is "tentative" or "not confirmed", never with "yet",
+  "still" or any word that says a confirmation is coming. Asked why it says tentative: that, who put them there if
   the plan says, and who would know, by name ("Ken would know"), and stop. Never "where the booking stands", "the
   actual booking", "who booked it" or any words that suppose a booking exists.
 - Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
@@ -274,7 +275,10 @@ describe("S7 the plan trip's prompt", () => {
   and stop.
 - People by name. "Everyone" only when a line is for every person on the trip. Never "your parents", "your wife",
   "your kids" or any other relation: the plan holds no one's relation. The person asking is "you": never their own
-  name in a list of who is on a line ("you, Quinn and Rae", "your family and Sam, Tess and Uma").
+  name in a list of who is on a line. RIGHT NOW names the asker's family. "Your family" already holds every one of
+  them, so none of them is named beside "your family", and none is named as another family. A line for the asker's
+  family alone: "your family", or "you, Quinn and Rae". A line for them and other families' people: "your family and
+  Sam, Tess and Uma", where Sam, Tess and Uma are other families' people.
 - "Where is everyone?", "where is Ken?": first, in a clause, that Wander can't see where anyone is; then what the
   plan has for them now; a text to them finds out.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
@@ -324,6 +328,10 @@ describe("S7 the plan trip's prompt", () => {
   can't keep that currency yet, and keep nothing.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
+  A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
+  a timed line whose time is behind) is said as past ("this morning's plan had…") or left out: never as ahead,
+  never as worth saving, never as an idea for the free time. A line with no time and no part of the day in its
+  words is not called past.
   Say "today", "tonight" or "tomorrow" of something in the plan only when its date is that day on the calendar
   in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
   WHERE EVERYONE SLEEPS: never work one out.`;
@@ -642,12 +650,14 @@ describe("F1 two rooms in one hotel are two bookings, not an open question", () 
     await prisma.accommodation.update({ where: { id: sam!.id }, data: { tentative: true } });
     try {
       const text = (await buildGuideContextParts(plan.tripId, { phoneZone: PHONE, now: NOW })).stable;
-      expect(text).toMatch(/^- Stay D Hotel \(City A\); TENTATIVE: not confirmed yet; sleeping there the nights of 2026-12-27 \(Sun\);.*; for Sam$/m);
+      expect(text).toMatch(/^- Stay D Hotel \(City A\); TENTATIVE: not confirmed; sleeping there the nights of 2026-12-27 \(Sun\);.*; for Sam$/m);
       expect(text).toMatch(/^- Stay D Hotel \(City A\); sleeping there the nights of 2026-12-27 \(Sun\);.*; for Pat$/m);
       expect(text.match(/TENTATIVE/g)!.length).toBe(1);
       expect(text).not.toMatch(/OPEN QUESTION|SEPARATE BOOKINGS/);
       const ALL = { from: null, to: null };
-      expect(await planAskerLine(plan.tripId, "Sam", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Sam at Stay D Hotel (tentative: not confirmed yet).");
+      expect(await planAskerLine(plan.tripId, "Sam", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Sam at Stay D Hotel (tentative: not confirmed).");
+      expect(text).not.toMatch(/confirmed yet/);
+      expect(await planAskerLine(plan.tripId, "Sam", ALL, "2026-12-27")).not.toMatch(/yet|still/);
       expect(await planAskerLine(plan.tripId, "Pat", ALL, "2026-12-27")).toContain("tonight (Sun, Dec 27) the plan has Pat at Stay D Hotel.");
     } finally {
       await prisma.accommodation.update({ where: { id: sam!.id }, data: { tentative: false } });
@@ -1345,5 +1355,59 @@ describe("B209 when to leave for the airport on a flight within Vietnam (Batch 2
       await prisma.guideItem.deleteMany({ where: { id: { in: ids } } });
     }
     expect(await text()).toBe(before);
+  });
+});
+
+// Batch 234f (Dec 20 2026), after the six-call check: a person asking at 1 PM what is near the hotel read her own name
+// in a list beside "you", her husband and daughter as "your family and" them (another family, as she read it), this
+// morning's walk offered as worth saving, and her stay "tentative, not confirmed yet". Nothing said in one place who
+// the asker's family is: the trip's text sends Scout to money_so_far for the plan's list by family.
+describe("F11 the asker's family by name in RIGHT NOW (234f)", () => {
+  const ALL = { from: null, to: null };
+  const people: [string, number][] = [[NAMES.a, 1], [NAMES.b, 1], ["Uma", 2], ["Tess", 2], ["Lee", 3]];
+  beforeAll(async () => {
+    for (const [i, [name, family]] of people.entries())
+      await prisma.tripPerson.create({ data: { tripId: plan.tripId, name, family, familyLabel: `Family ${family}`, abroadFrom: "2026-12-14", abroadTo: "2027-01-02", sortOrder: i } });
+  });
+  afterAll(async () => { await prisma.tripPerson.deleteMany({ where: { tripId: plan.tripId } }); });
+  it("names the asker's family from the plan's list, the asker first and as \"you\"", async () => {
+    expect(await planAskerLine(plan.tripId, NAMES.a, ALL, "2026-12-15")).toContain(`${NAMES.a}'s family, from the plan's list by family: ${NAMES.a} and ${NAMES.b}. Speaking to ${NAMES.a}, they are "your family" and ${NAMES.a} is "you".`);
+    expect(await planAskerLine(plan.tripId, "Tess", ALL, "2026-12-15")).toContain(`Tess's family, from the plan's list by family: Tess and Uma. Speaking to Tess, they are "your family" and Tess is "you".`);
+    expect(await planAskerLine(plan.tripId, "Lee", ALL, "2026-12-15")).toContain("Lee has no one else in their family on the plan's list by family.");
+    // (another family's people are never in it)
+    expect(await planAskerLine(plan.tripId, "Uma", ALL, "2026-12-15")).not.toMatch(new RegExp(`list by family: [^.]*(${NAMES.a}|${NAMES.b}|Lee)`));
+  });
+  it("by a whole first name; nobody on the list, or someone following from home, gets no family line", async () => {
+    expect(await planAskerLine(plan.tripId, "Tessa Long", ALL, "2026-12-15")).not.toContain("list by family");
+    expect(await planAskerLine(plan.tripId, "Nobody Here", ALL, "2026-12-15")).not.toContain("list by family");
+    expect(await planAskerLine(plan.tripId, NAMES.a, ALL, "2026-12-15", false)).not.toContain("list by family");
+    expect(await planAskerLine(plan.tripId, "Tess Whole", ALL, "2026-12-15")).toContain(`Tess Whole's family, from the plan's list by family: Tess Whole and Uma.`);
+  });
+  it("one of the family whose own days don't cover the asker's has them said, and \"your family\" on a day is who is there", async () => {
+    await prisma.tripPerson.updateMany({ where: { tripId: plan.tripId, name: "Tess" }, data: { abroadFrom: "2026-12-23" } });
+    try {
+      expect(await planAskerLine(plan.tripId, "Uma", ALL, "2026-12-15")).toContain(`Uma's family, from the plan's list by family: Uma and Tess (Tess's own days: Wed, Dec 23 to Sat, Jan 2). Speaking to Uma, they are "your family" (on a day, those of them whose days include it) and Uma is "you".`);
+      // (days that cover the asker's need no word)
+      expect(await planAskerLine(plan.tripId, "Tess", ALL, "2026-12-23")).toContain(`Tess's family, from the plan's list by family: Tess and Uma. Speaking to Tess, they are "your family" and Tess is "you".`);
+    } finally {
+      await prisma.tripPerson.updateMany({ where: { tripId: plan.tripId, name: "Tess" }, data: { abroadFrom: "2026-12-14" } });
+    }
+  });
+  it("it goes to Scout with RIGHT NOW, never in the part kept for everyone", async () => {
+    sentToModel.length = 0;
+    await request(app).post("/api/chat").set("Authorization", `Bearer ${tok}`).send({
+      message: "whats near the hotel", context: { page: "Home", tripId: plan.tripId }, history: [],
+      clientTime: { iso: "2026-12-15T06:00:00Z", localDate: "2026-12-15", localTime: "1:00 PM", weekday: "Tuesday", timeZone: "Asia/Ho_Chi_Minh" },
+    });
+    const sent = JSON.stringify(sentToModel[0].messages);
+    expect(sent).toContain(`${NAMES.a}'s family, from the plan's list by family: ${NAMES.a} and ${NAMES.b}.`);
+    expect(sent.indexOf("RIGHT NOW for")).toBeLessThan(sent.indexOf("list by family:"));
+    expect(sentToModel[0].system[0].text).not.toContain("from the plan's list by family:");
+  });
+  it("the plan trip's prompt says who \"your family\" holds, what is over today, and a tentative stay with no \"yet\"", () => {
+    expect(PLAN_BLOCK).toContain("RIGHT NOW names the asker's family.");
+    expect(PLAN_BLOCK).toContain("is said as past (\"this morning's plan had…\") or left out");
+    expect(PLAN_BLOCK).toContain("never with \"yet\",\n  \"still\"");
+    expect(PLAN_BLOCK).not.toMatch(/not confirmed yet|still tentative/);
   });
 });

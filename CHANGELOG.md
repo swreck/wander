@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234f: Scout on a trip built from a plan: who "your family" is, what is over today, a tentative stay
+
+- Who "your family" is: RIGHT NOW now names the asker's family from the plan's list by family, the asker as "you",
+  and the own days of any of them whose days don't cover the asker's (on a day, "your family" is those of them there).
+  Before, nothing said it in one place: the trip's text sent Scout to money_so_far for the list. The rule on people by
+  name: "your family" already holds every one of them, so none is named beside it or as another family, and the
+  asker's own name is in no list ("your family and Sam, Tess and Uma" is for other families' people). The six-call
+  check had a person's own name in a list beside "you", and her own family named after "with your family and", as if
+  another family. Someone following from home gets no family line.
+- What is already over today: a line of today's plan whose time has passed by RIGHT NOW's clock is said as past
+  ("this morning's plan had…") or left out, never as ahead, worth saving or an idea for the free time; an untimed line
+  with no part of the day in its words is not called past. At 1 PM Scout had offered that morning's walk to save.
+- A tentative stay is "tentative" or "not confirmed", never with "yet" or "still". The stay's own words, in RIGHT NOW
+  and in WHERE EVERYONE SLEEPS on a plan trip, had said "not confirmed yet" (Japan's text unchanged).
+- Japan's prompt is unchanged (its hash). Test: scout-plan-trip (the block's word-for-word copy and F11, 5 tests;
+  7 failing on 4160f85). SPEC §25.5.
+
 ## 2026-12-20 — Batch 232m-4: the new Home's card: the rain caveat, the address every night, "and 1 more ›" (behind the start-simple switch)
 
 - The rain caveat: where the switch-off Home's weather line says "(other forecasts drier)" or "(forecasts differ)"

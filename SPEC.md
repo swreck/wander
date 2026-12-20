@@ -5109,6 +5109,19 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   cafe sits. Near the hotel, a place's street, its address or which alley it is in is said only as a page Scout
   opened gives it for that place by name; unsure which place a page's street belongs to, Scout says the place's name
   alone (Maps finds it by name). Japan's prompt is unchanged.
+- **Who "your family" is, what is over today, a tentative stay (Batch 234f, Dec 20 2026).** After the six-call check
+  (its measure met), three wording faults:
+  - RIGHT NOW names the asker's family from the plan's list by family, the asker first and as "you", with the own
+    days of any of them whose days don't cover the asker's ("your family" on a day is those of them there); someone
+    following from home gets none. The people rule: "your family" already holds every one of them, so none is named
+    beside it or as another family; the asker's own name is in no list; "your family and Sam, Tess and Uma" is for
+    other families' people.
+  - A line of today's plan whose time has passed by RIGHT NOW's clock is said as past ("this morning's plan had…") or
+    left out: never as ahead, worth saving or an idea for the free time. An untimed line with no part of the day in
+    its words is not called past.
+  - A tentative stay is "tentative" or "not confirmed", never "yet", "still" or any word that says a confirmation is
+    coming; the stay's own words on a plan trip are "(tentative: not confirmed)" and "TENTATIVE: not confirmed".
+  Japan's prompt is unchanged.
 
 ---
 

@@ -5699,7 +5699,7 @@ router.post("/", async (req: AuthRequest, res) => {
           // (someone following from home: what the plan holds for the person they follow, on the trip's own date;
           // ownDays already gives that person's days)
           const tripDate = following ? await (await import("../services/dayCountry.js")).tripToday(tripId) : null;
-          planAskerNow = await planAskerLine(tripId, following?.name || req.user.displayName, await ownDays(tripId, req.user.travelerId), following ? tripDate : validDay ? clientTime.localDate : null);
+          planAskerNow = await planAskerLine(tripId, following?.name || req.user.displayName, await ownDays(tripId, req.user.travelerId), following ? tripDate : validDay ? clientTime.localDate : null, !following);
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }

@@ -104,8 +104,11 @@ export function withPhotoPlaces<T extends { sourceRef: string }>(items: T[], tab
  *  one answer in three named another family's hotel; asked about visas, it told a person whose days end in Cambodia
  *  that their days "run through Vietnam, Cambodia and Japan", from the trip's name). Their own days and the countries
  *  of those days; tonight's stay by the plan, or that it has none for them; the first night it has for them.
- *  `own`: their days (services/abroad ownDays). `today`: the date on their phone. "" when there is nothing to say. */
-export async function planAskerLine(tripId: string, person: string, ownGiven: { from: string | null; to: string | null }, today: string | null): Promise<string> {
+ *  `own`: their days (services/abroad ownDays). `today`: the date on their phone. "" when there is nothing to say.
+ *  Their family by name, from the plan's list by family (Batch 234f, Dec 20 2026: nothing said it in one place, and
+ *  Scout named a person's own husband and daughter beside "your family" as if another family's). `self`: false for
+ *  someone following from home, who is not the person named: no family line. */
+export async function planAskerLine(tripId: string, person: string, ownGiven: { from: string | null; to: string | null }, today: string | null, self = true): Promise<string> {
   const me = person.trim().split(/\s+/)[0]?.toLowerCase();
   if (!me) return "";
   // (days the wrong way round are no days: the person is read as on the whole trip, never as on none of it)
@@ -113,10 +116,11 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const words = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-  const [days, stays, cfg] = await Promise.all([
+  const [days, stays, cfg, people] = await Promise.all([
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true, hidden: true } } }, orderBy: { date: "asc" } }),
     prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true, tentative: true }, orderBy: { checkInDate: "asc" } }),
     prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
+    self ? prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, family: true, abroadFrom: true, abroadTo: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []) : Promise.resolve([]),
   ]);
   const openNights = planOpenNightsOf(cfg?.tabMappings);
   if (!days.length) return "";
@@ -132,6 +136,17 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
       out.push(`${person}'s own days on this trip, from the trip's list of who travels when: ${words(from)} to ${words(to)}, in ${and(countries)}.${part ? ` The trip's other days and countries are other people's: never say they are ${person}'s.` : ""}`);
     }
   }
+  // (their family, by a whole first name as below; the asker first, then the others in the list's order. One whose own
+  // days don't cover the asker's has them said: on the real list one person joins their family nine days after the
+  // others land, and "your family" on a day before that is the others alone)
+  const mine = people.find((p) => p.name.trim().split(/\s+/)[0]?.toLowerCase() === me);
+  if (mine) {
+    const others = people.filter((p) => p !== mine && p.family === mine.family);
+    const apart = others.filter((p) => p.abroadFrom > mine.abroadFrom || p.abroadTo < mine.abroadTo).map((p) => `${p.name.trim()}'s own days: ${words(p.abroadFrom)} to ${words(p.abroadTo)}`);
+    out.push(others.length
+      ? `${person}'s family, from the plan's list by family: ${and([person, ...others.map((p) => p.name.trim())])}${apart.length ? ` (${apart.join("; ")})` : ""}. Speaking to ${person}, they are "your family"${apart.length ? " (on a day, those of them whose days include it)" : ""} and ${person} is "you".`
+      : `${person} has no one else in their family on the plan's list by family.`);
+  }
   // Each night the plan has a stay for them: a stay for everyone or one that names them, on their own days only
   const nights = new Map<string, string[]>();
   for (const s of stays) {
@@ -141,7 +156,7 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
     for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
       const k = ymd(d);
       // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
-      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.tentative ? `${s.name} (tentative: not confirmed yet)` : s.name]);
+      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.tentative ? `${s.name} (tentative: not confirmed)` : s.name]);
     }
   }
   const validToday = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null;
@@ -241,7 +256,13 @@ export const MAYBES_WORDS: [string, string][] = [
  *  Dec 20 2026, Batch 234e, after the fourth rerun (23 pass, no honesty failure): a cafe found online put "in an
  *  alley off" a street that is another cafe's (it is on another street). The near-the-hotel bullet said how a
  *  walk's length is known and nothing of how a place's street is, so a street came from memory or from another
- *  result run together with it. */
+ *  result run together with it.
+ *  Dec 20 2026, Batch 234f, after the six-call check (its measure met): to a person asking at 1 PM what is near the
+ *  hotel, her own name in a list beside "you", and her own family named after "with your family and", as if another
+ *  (the rule's example "your family and Sam, Tess and Uma" was copied with no way to know whose family anyone is:
+ *  RIGHT NOW now names it), that morning's two lines "so you may want to save them" (nothing
+ *  said a line whose time has passed is past), and a tentative stay "not confirmed yet" (the stay's own words in
+ *  RIGHT NOW and WHERE EVERYONE SLEEPS said "yet"). */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -271,7 +292,8 @@ ${PLAN_NO_MAYBES}
   whether or how they are booked. In an answer about anything else too (a route, a time, a day), a room or a stay that is
   someone else's is left out, unless they ask about that person or about everyone. RIGHT NOW also gives the
   person's own days and countries: the rest of the trip is not theirs. Of a stay marked tentative, the plan holds
-  no booking for those people, and that is all it holds. Asked why it says tentative: that, who put them there if
+  no booking for those people, and that is all it holds. It is "tentative" or "not confirmed", never with "yet",
+  "still" or any word that says a confirmation is coming. Asked why it says tentative: that, who put them there if
   the plan says, and who would know, by name ("Ken would know"), and stop. Never "where the booking stands", "the
   actual booking", "who booked it" or any words that suppose a booking exists.
 - Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
@@ -334,7 +356,10 @@ ${PLAN_NO_MAYBES}
   and stop.
 - People by name. "Everyone" only when a line is for every person on the trip. Never "your parents", "your wife",
   "your kids" or any other relation: the plan holds no one's relation. The person asking is "you": never their own
-  name in a list of who is on a line ("you, Quinn and Rae", "your family and Sam, Tess and Uma").
+  name in a list of who is on a line. RIGHT NOW names the asker's family. "Your family" already holds every one of
+  them, so none of them is named beside "your family", and none is named as another family. A line for the asker's
+  family alone: "your family", or "you, Quinn and Rae". A line for them and other families' people: "your family and
+  Sam, Tess and Uma", where Sam, Tess and Uma are other families' people.
 - "Where is everyone?", "where is Ken?": first, in a clause, that Wander can't see where anyone is; then what the
   plan has for them now; a text to them finds out.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
@@ -384,6 +409,10 @@ ${PLAN_NO_MAYBES}
   can't keep that currency yet, and keep nothing.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
+  A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
+  a timed line whose time is behind) is said as past ("this morning's plan had…") or left out: never as ahead,
+  never as worth saving, never as an idea for the free time. A line with no time and no part of the day in its
+  words is not called past.
   Say "today", "tonight" or "tomorrow" of something in the plan only when its date is that day on the calendar
   in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
   WHERE EVERYONE SLEEPS: never work one out.`;
