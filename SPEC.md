@@ -3904,7 +3904,9 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
 - **A newer plan** (Batch 232q, Dec 21 2026): Wander asks the plan's status when it comes back to the front (if it last
   asked more than a minute ago) and 5 minutes after its last ask while in front. A newer import replaces the kept copy
   and every screen that shows the plan redraws in place, with no reload, the scroll place and typed words kept.
-  Offline or refused, what is shown stays (lib/guideData checkForNewerPlan).
+  Offline or refused, what is shown stays (lib/guideData checkForNewerPlan). A line whose time moved shows "was 5:00 PM"
+  under its new time for 24 hours, on the day page and Home, when the phone held the old copy and the match is certain:
+  the same day, title and people, one such line before and after, a different time (lib/guideData movedFrom).
 - **A new version of Wander** loads by itself, but waits until no box on the screen holds unsent words (Oct 15). (Claude)
   The service worker's stale bundle is the main trap when checking a deploy; the global rule in ~/.claude/CLAUDE.md says
   how to tell.

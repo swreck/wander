@@ -19,7 +19,7 @@ import { api } from "../lib/api";
 import { queuedBodies, dropQueued } from "../lib/offlineStore";
 import type { Trip } from "../lib/types";
 import { useAuth, useFollowing, viewerOf, whoseWords } from "../contexts/AuthContext";
-import { guideData, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { guideData, movedFrom, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
@@ -3883,6 +3883,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
 }) {
   // To Larisa herself: "your Guide", "Your tabs differ", "Your travel note" (delight audit)
   const v = voiceFor(me, owner);
+  // (a time the plan moved, said for a day under the time: lib/guideData movedFrom, Batch 232q, P2b)
+  const was = tripId ? movedFrom(tripId, i) : null;
   // Checked out first on a morning with an earlier start: "Morning", and the hotel's own time below
   const earlyCheckout = checkoutBeforeFirst(i, day);
   const maybe = i.title.startsWith("Maybe:");
@@ -4057,6 +4059,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {i.time && !split && !deadline ? (
               <>
                 <span className={`block text-sm font-medium ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>{keepClock(timeLabel(i, day))}</span>
+                {was && <span className="block text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</span>}
                 {i.endTime && i.kind !== "flight" && <span className="block text-xs text-[#6b5d4a] whitespace-nowrap">{["travel", "train"].includes(i.kind) ? "→ " : "to "}{clock(i.endTime)}</span>}
                 {zone && <span className="block text-xs text-[#6b5d4a]">{zone}</span>}
               </>
@@ -4150,6 +4153,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               {/* (a time is never split from its AM/PM: in this narrow column "by 11:00 AM" broke as "by 11:00 / AM";
                   now it breaks as "by / 11:00 AM") */}
               <div className="text-sm font-medium text-[#3a3128]">{keepClock(timeLabel(i, day))}</div>
+              {/* (a time the plan moved: what it was, for a day; lib/guideData movedFrom, Batch 232q) */}
+              {was && <div className="text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</div>}
               {/* A travel line's second time is when you arrive (Okayama 8:30 → Bizen 9:30), not how long it lasts */}
               {i.endTime && i.kind !== "flight" && <div className="text-xs text-[#6b5d4a]">{["travel", "train"].includes(i.kind) ? "arrive" : "to"} {/end time is Larisa's estimate/i.test(i.detail || "") ? "about " : ""}{keepClock(clock(i.endTime))}</div>}
               {zone && <div className="text-xs text-[#6b5d4a]">{zone}</div>}

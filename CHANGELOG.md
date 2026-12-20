@@ -45,6 +45,12 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   plan's untimed lines come first (it had put a 2:30 PM plan above the untimed morning); it takes the Next box only
   when the box would hold the plan's next line. On the day page, Next and Then are worked out over the one list with
   added plans: an added plan that comes first carries "Then · in 1 hr 30 min", and the 4:00 PM class no longer does.
+- **A line whose time moved says so for a day** (its own commit): "was 5:00 PM" under "6:00 PM", in the line's own time
+  place, on the day page and both Homes, for 24 hours. Worked out on the phone at the moment a newer plan replaces the
+  copy it kept (lib/guideData noteMovedLines, movedFrom), and only when certain: the same day, the same title character
+  for character, the same people, exactly one such line in the old copy and one in the new, and a different time. A
+  rename, two lines with one title, other people, or a phone that never held the old time: nothing is said. Scout is
+  not told.
 
 ## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
 

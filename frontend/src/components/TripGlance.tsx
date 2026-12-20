@@ -19,7 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { followingNow } from "../lib/following";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, planRefused, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { guideData, planRefused, movedFrom, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { ownFirstLine } from "../lib/leavingSoon";
 import { myDays } from "../lib/planScreens";
@@ -106,7 +106,9 @@ function whose(i: GuideItem, me: string | null | undefined) {
   return isFor(i, me) ? (followingNow() ? i.forWhom : `Yours (${i.forWhom})`) : `For ${i.forWhom}`;
 }
 
-function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, photoN = 0, photoSoon = false, next, noTime = false, marks = false }: {
+function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt, railArrives, sources, noGroup, splitDay, photo, photoN = 0, photoSoon = false, next, noTime = false, marks = false, was = null }: {
+  /** the time the plan gave this line before it moved, said for a day (lib/guideData movedFrom, Batch 232q) */
+  was?: string | null;
   /** Today's list on Home: each row wears its kind's mark where its time would be, and the rows sit 10 pt apart
    *  (Nov 30 2026); the Next box, the before-trip card and the check-outs list leave it off */
   marks?: boolean;
@@ -174,6 +176,7 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
       {noTime && marks && <span data-row-mark aria-hidden className="w-6 shrink-0 text-center text-sm leading-snug">{markOf(i)}</span>}
       {!noTime && <span className={`w-[4.75rem] shrink-0 text-right text-sm ${quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"} tabular-nums`}>
         {timeLabel(i, day)}
+        {was && <span className="block text-xs text-[#8a3a1a]" data-was>was {was}</span>}
         {/* (a row with no time of its own, in a day that has times, wears its mark in the time column — never both) */}
         {marks && !timeLabel(i, day) && <span data-row-mark aria-hidden>{markOf(i)}</span>}
         {/* A time on another clock says whose (round 8: Julie's Home showed "12:00 PM" for a San Francisco take-off) */}
@@ -885,6 +888,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // A reader walking as a traveler added a 2:30 PM plan: Home put it first, above the untimed morning the day page shows
   // first)
   const listNext = v.plan && T.lines.length > 0 && !trainIsNext;
+  // (a line whose time the plan moved says what it was, for a day: lib/guideData movedFrom, Batch 232q, P2b)
+  const wasOf = (g: GuideItem) => { const w = movedFrom(tripId, g); return w ? clock(w) : null; };
   const planBoxed = planIsNext && !listNext;
   // (on a plan trip, from 6:00 PM another party's untimed day lines are behind them too: Batch 171's walk: a person arriving at
   // 11:30 PM on the night they land read Ken and Larisa's "Bat Trang…" morning as still ahead)
@@ -1031,7 +1036,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         const title = ownLandingLine(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
         const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
-        return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide),
+        return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
           passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide) };
       }
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
@@ -1574,7 +1579,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
             <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Now" : "Next"}</p>
-            <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next /></ul>
+            <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next was={wasOf(next)} /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (
           <p className="text-sm text-[#6b5d4a] mt-2">{v.Guide} has nothing set for today.</p>
@@ -1597,7 +1602,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                 <li><button onClick={openHidden} className={`min-h-[44px] ${rowIndent} text-sm text-[#514636] underline underline-offset-2`}>{moreWords}</button></li>
               )}
               {r.guide
-              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} marks onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} photoN={photoNOf(r.guide)} photoSoon={photoSoonOf(r.guide)} />
+              ? <ItemLine key={r.key} i={r.guide} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(r.guide)} railArrives={railArrives(r.guide)} sources={otherSources} noGroup={r.noGroup} splitDay={plan.noOwner.size > 0} noTime={noClock} marks onOpen={() => openDay(today, r.guide!.id)} photo={photoOf(r.guide)} photoN={photoNOf(r.guide)} photoSoon={photoSoonOf(r.guide)} was={wasOf(r.guide)} />
               : r.bits ? (
                 <li key={r.key}>
                   <button onClick={() => openDay(today)} className="w-full text-left py-2.5 min-h-[44px] text-[13px] text-[#514636] leading-snug">

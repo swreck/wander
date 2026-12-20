@@ -166,6 +166,42 @@ function watchForNewerPlan() {
   });
 }
 
+// ── A line whose time moved says so for a day (Batch 232q, P2b) ──
+// "6:00 PM · was 5:00 PM" in the line's own time place, on the day page and Home, for 24 hours. Worked out on this phone
+// at the moment a newer plan replaces the copy it kept, and only when it is certain: the same day, the same title
+// character for character, the same people, exactly one such line in the old copy and one in the new, and a different
+// time. Anything less certain says nothing; a phone that never held the old time sees nothing; Scout is not told.
+const movedKey = (tripId: string) => `wander:moved:${tripId}`;
+export const MOVED_SAID_FOR_MS = 24 * 3_600_000;
+type Moved = { date: string; title: string; who: string; from: string; to: string; at: number };
+const dayOf = (i: { date?: string | null }) => (i.date || "").slice(0, 10);
+const whoOf = (i: { forWhom?: string | null }) => (i.forWhom || "").trim().replace(/\s+/g, " ");
+function readMoved(tripId: string): Moved[] {
+  try { const v = JSON.parse(localStorage.getItem(movedKey(tripId)) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+/** The lines whose time moved between the copy this phone kept and the newer plan, kept with when they were seen */
+export function noteMovedLines(tripId: string, before: GuideItem[], after: GuideItem[], now = Date.now()) {
+  const sameName = (list: GuideItem[], i: GuideItem) => list.filter((x) => dayOf(x) === dayOf(i) && x.title === i.title);
+  const found: Moved[] = [];
+  for (const i of after) {
+    if (!i.time || !dayOf(i)) continue;
+    const olds = sameName(before, i), news = sameName(after, i);
+    if (olds.length !== 1 || news.length !== 1) continue;
+    const o = olds[0];
+    if (!o.time || o.time === i.time || whoOf(o) !== whoOf(i)) continue;
+    found.push({ date: dayOf(i), title: i.title, who: whoOf(i), from: o.time, to: i.time, at: now });
+  }
+  const kept = readMoved(tripId).filter((m) => now - m.at < MOVED_SAID_FOR_MS && !found.some((f) => f.date === m.date && f.title === m.title && f.who === m.who));
+  const all = [...kept, ...found];
+  try { if (all.length) localStorage.setItem(movedKey(tripId), JSON.stringify(all)); else localStorage.removeItem(movedKey(tripId)); } catch { /* full: nothing said */ }
+}
+/** The time a line had before the plan moved it, while that is under a day old and the line still has the new time */
+export function movedFrom(tripId: string, i: { date?: string | null; title: string; forWhom?: string | null; time?: string | null }, now = Date.now()): string | null {
+  if (!i.time) return null;
+  const m = readMoved(tripId).find((x) => x.date === dayOf(i) && x.title === i.title && x.who === whoOf(i) && x.to === i.time && now - x.at < MOVED_SAID_FOR_MS);
+  return m ? m.from : null;
+}
+
 async function load(tripId: string): Promise<TripGuideData> {
   watchForNewerPlan();
   try {
@@ -178,6 +214,12 @@ async function load(tripId: string): Promise<TripGuideData> {
     ]);
     const data = { trip, days, items, stays, status };
     noteStatus(tripId, status);
+    // (a newer plan than the copy this phone kept: what moved, before the copy is replaced; P2b, above)
+    try {
+      const kept = JSON.parse(localStorage.getItem(savedKey(tripId)) || "null") as TripGuideData | null;
+      const was = importedAtOf(kept), now = importedAtOf(data);
+      if (kept && Array.isArray(kept.items) && was && now && newer(now, was)) noteMovedLines(tripId, kept.items, items);
+    } catch { /* an unreadable copy: nothing said */ }
     // Keep a copy on the phone: the plan must open with no signal
     try { localStorage.setItem(savedKey(tripId), JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* storage full */ }
     here.add(tripId);
