@@ -50,6 +50,7 @@ import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
 import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
+import { noteFirstCity } from "../lib/signInPhoto";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -384,6 +385,9 @@ export default function TripOverview() {
     }
     return Array.from(cityMap.values());
   }, [days, cities]);
+  // (the trip's first city, for the photo behind the sign-in screen: lib/signInPhoto, Batch 232q)
+  const firstCityId = cityMarkers[0]?.city.id;
+  useEffect(() => { noteFirstCity(firstCityId); }, [firstCityId]);
 
   // Face ID set up on this phone (now or before) → the Home Screen step can follow
   const [faceIdHere, setFaceIdHere] = useState(signedInWithPasskeyHere);
