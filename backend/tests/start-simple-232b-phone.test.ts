@@ -50,7 +50,8 @@ describe("1. A person's own flight or train today stays in the card, passed or n
     expect(H.withOwnTravel([line("am", "9:00 AM"), line("noon", "11:00 AM")], [line("train", "10:00 AM")], place).map((l: L) => l.key)).toEqual(["am", "train", "noon"]);
   });
   it("the card's lines are the person's own flights and trains today, the rail sheet's trains, and the lines still ahead", () => {
-    expect(branch).toContain('mineToday.filter((i) => (i.kind === "flight" || i.kind === "train") && !theirs(i))');
+    // (Batch 232c: lib/homeFirst ownTravelLine, a flight or a train, and a line of the plan's own that names a flight)
+    expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
     expect(branch).toContain("...trainsOn(today).map(");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
     expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
@@ -62,19 +63,17 @@ describe("1. A person's own flight or train today stays in the card, passed or n
 });
 
 describe("2. The way from the airport to tonight's hotel comes back, under the flight line", () => {
-  // (the switch-off card's box, TripGlance's "Just landed", with its names as AirportWay calls them)
-  const offBox = glance.slice(glance.indexOf("// Her own hotel notes, quoted with their tab"), glance.indexOf("{showLeave && leave && ("))
-    .replace(/hotel\.name/g, "hotel").replace(/v\.herGuide/g, "herGuide").replace(/v\.her\b/g, "her");
-  it("the same words and the same tap as the switch-off card", () => {
-    const box = first.slice(first.indexOf("export function AirportWay"), first.indexOf("export interface FirstCardProps"));
-    for (const words of [
-      "Getting from {airport} to {hotel}: {herGuide} doesn't say.", "Getting from {airport} to {hotel}:</p>", "Getting from {airport} to {hotel} — {her} hotel notes say:",
-      'new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${airport} to ${hotel}?` } })', "Ask Scout the ways to go ›</button>",
-      "Directions in Maps ↗</a>", "Scout can answer once you have signal", 'className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2"',
-    ]) {
+  // (Batch 232c replaced 232b's box under the flight line with ONE box for tonight that holds the two ways on, with no
+  // "the plan doesn't say": its tests are start-simple-232c-phone.test.ts, item 2. What stays from 232b: the same tap and
+  // the same rule for when, and the plan's own line among the card's lines.)
+  const offBox = glance.slice(glance.indexOf("// Her own hotel notes, quoted with their tab"), glance.indexOf("{showLeave && leave && ("));
+  it("the same tap as the switch-off card", () => {
+    for (const words of ["Ask Scout the ways to go ›</button>", "Directions in Maps ↗</a>", "Scout can answer once you have signal"]) {
       expect(offBox).toContain(words);
-      expect(box).toContain(words);
+      expect(first).toContain(words);
     }
+    expect(offBox).toContain("question: `How do I get from ${airport} to ${hotel.name}?`");
+    expect(first).toContain("question: `How do I get from ${way.airport} to ${way.hotel}?`");
   });
   it("when the switch-off card would say it: the same rule, from the landing until four hours after, not before a connection has left", () => {
     for (const rule of [
@@ -87,10 +86,8 @@ describe("2. The way from the airport to tonight's hotel comes back, under the f
       expect(glance.slice(glance.indexOf("return (\n    <section className={card}>"))).toContain(rule);
     }
   });
-  it("under the day's last flight line; the plan's own line for it, when it names one, among the card's lines instead", () => {
-    expect(branch).toContain('under={way && "node" in way ? { key: lastFlight?.key || "", node: way.node } : null}');
-    expect(branch).toContain('...(way && "how" in way ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : [])');
-    expect(first).toContain("{placed && under!.key === l.key && under!.node}");
+  it("the plan's own line for it, when it names one, among the card's lines", () => {
+    expect(branch).toContain("...(way?.how ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : [])");
   });
 });
 

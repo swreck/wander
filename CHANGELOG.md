@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-19 — Batch 232c: the first screen after the fresh reader (behind the start-simple switch, OFF)
+
+- With the switch on, the card's heading reads "FOR YOU TODAY" once its first line has passed (a landed flight), and
+  "NEXT FOR YOU" while it is still ahead.
+- A day the person lands with one hotel tonight: under the landing line (and the plan's own ride line when it names
+  one), one box holds "Tonight · {hotel}", the address whole, "Show a driver the address", "Directions in Maps ↗" and
+  "Ask Scout the ways to go ›". No "the plan doesn't say", no check-in line for the same hotel, no second "Tonight" row.
+- Lines with no time that are behind the person are no longer shown as next: a check-out from noon, a line before a
+  timed line that has passed, and on a last evening everything of the day but the evening's.
+- On the border day, the plan's own "Flight to Siem Reap…" line (kind travel, no number or time in the plan) stays in
+  the card from the morning with the person's other flights.
+- After the trip, Scout's card has no questions and the same gap above it as between two cards.
+- "What changed" lists the plan's own lines first and leaves out lines about another person's documents.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it. Chat parity: none (no new data, no
+  new action). SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232c-phone.test.ts, 25 (all 25 fail on
+  Batch 232b's code); start-simple-232b-phone.test.ts item 2 now holds what stays of 232b's box.
+
 ## 2026-12-19 — Batch 232b: the first screen's fixes after the pictures (behind the start-simple switch, OFF)
 
 - With the switch on, a person's own flight or train today stays in today's card until the day ends, passed or not, in

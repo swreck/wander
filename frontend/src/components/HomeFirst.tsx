@@ -15,7 +15,7 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
   greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
-  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, type FirstLine, type NextForYou,
+  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -96,8 +96,10 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
   const day = livedDay(copy?.days || [], zone);
   const dates = (copy?.days || []).map((d) => String(d.date).slice(0, 10)).sort();
   const own = dates.length ? myDays(copy?.status?.mine, dates[0], dates[dates.length - 1]) : null;
-  // (the last evening: the flight home's two questions while a flight of theirs is still ahead, else none; Batch 232b)
-  const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone));
+  // (the last evening: the flight home's two questions while a flight of theirs is still ahead, else none; Batch 232b.
+  // After the trip, when "Welcome home" shows, none: Batch 232c)
+  const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone),
+    !!copy && welcomeHomeShows(copy, viewerOf(user)));
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
   return (
     <section data-scout-ask aria-label="Ask Scout" className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-2 pb-4">
@@ -157,33 +159,6 @@ function CardWeather({ words }: { words: string }) {
   );
 }
 
-/** "Getting from {airport} to {hotel}: the plan doesn't say. Ask Scout the ways to go ›", under the landing
- *  line: the switch-off card's own box, words and taps (components/TripGlance, "Just landed"), Batch 232b */
-export function AirportWay({ airport, hotel, ways, notesKnown, her, herGuide, mapsHref }: {
-  airport: string; hotel: string; ways: { tab: string; text: string }[]; notesKnown: boolean; her: string; herGuide: string; mapsHref: string;
-}) {
-  const online = typeof navigator === "undefined" || navigator.onLine !== false;
-  return (
-    <div className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2" data-airport-way>
-      {ways.length
-        ? <>
-            <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel} — {her} hotel notes say:</p>
-            {ways.map((w) => <p key={w.text} className="text-sm text-[#514636] mt-0.5">“{w.text}” <span className="text-xs text-[#6b5d4a]">({her} “{w.tab}” tab)</span></p>)}
-          </>
-        : notesKnown
-        ? <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel}: {herGuide} doesn't say.</p>
-        : <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel}:</p>}
-      <div className="flex flex-wrap gap-x-5">
-        {online
-          ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${airport} to ${hotel}?` } }))}
-              className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Ask Scout the ways to go ›</button>
-          : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]">Scout can answer once you have signal</span>}
-        <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
-      </div>
-    </div>
-  );
-}
-
 /** The sheet "Show a driver the address" opens over Home: the hotel's name, its address large enough to read at arm's
  *  length, and the three ways on (components/AddressCopy's copy and Grab buttons; Maps). */
 function DriverSheet({ name, address, country, mapsHref, onClose }: { name: string; address: string; country: string | null; mapsHref: string; onClose: () => void }) {
@@ -229,8 +204,10 @@ export interface FirstCardProps {
   forecast: { tripId: string; date: string; japanToday: string; away: boolean };
   /** the person's own lines, their own flights and trains today among them, passed or not (Batch 232b) */
   next: NextForYou;
-  /** under the day's last flight line: the way from the airport to tonight's hotel (AirportWay), Batch 232b */
-  under: { key: string; node: ReactNode } | null;
+  /** a day this person lands, with one hotel tonight (Batch 232c): tonight's row, its address and the driver's button
+   *  are ONE box under the lines, with the two ways on from the airport (`way`) while the switch-off card would show its
+   *  own "Getting from …" (from the landing until four hours after) */
+  landing: { way: { airport: string; hotel: string; mapsHref: string } | null } | null;
   /** on a day this person crosses a border with a paper kept: the papers row (components/BorderPapers), Batch 232b */
   papers: ReactNode;
   openLine: (l: FirstLine) => void;
@@ -246,17 +223,23 @@ export interface FirstCardProps {
 }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, under, papers, openLine, later, others, tonight, driver, seeAll, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, papers, openLine, later, others, tonight, driver, seeAll, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const timed = next.lines.some((l) => !!l.time);
-  const placed = !!under && next.lines.some((l) => l.key === under.key);
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
+  const way = landing?.way || null;
+  const driverButton = (box: boolean) => driver && (
+    <button type="button" onClick={() => setSheet(true)} data-driver-button
+      className={`min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] ${box ? "mt-2 bg-white" : "mt-1"}`}>{DRIVER_BUTTON}</button>
+  );
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weather.words ? <CardWeather words={weather.words} /> : null, weather.none)}
       {next.lines.length > 0 ? (
         <>
-          <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Next for you</h3>
+          {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
+          <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines)}</h3>
           <ul>
             {next.lines.map((l) => (
               <li key={l.key}>
@@ -267,7 +250,6 @@ export function FirstCard({ band, forecast, next, under, papers, openLine, later
                     {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
                   </span>
                 </button>
-                {placed && under!.key === l.key && under!.node}
               </li>
             ))}
           </ul>
@@ -278,13 +260,27 @@ export function FirstCard({ band, forecast, next, under, papers, openLine, later
           {later && <button type="button" onClick={later.open} data-next-later className="w-full text-left min-h-[44px] text-sm text-[#514636]">{later.words}</button>}
         </>
       )}
-      {under && !placed && under.node}
-      {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
-      {tonight}
-      {driver && (
-        <button type="button" onClick={() => setSheet(true)} data-driver-button
-          className="min-h-[44px] px-3 mt-1 rounded-lg border border-[#e0d8cc] text-sm text-[#514636]">{DRIVER_BUTTON}</button>
+      {/* A landing day (Batch 232c; the reader's worst finding, a traveler alone at the belts at 11:20 PM): tonight's hotel once,
+          its address whole for a driver, and the two ways on from the airport, in one box under the lines */}
+      {landing && (
+        <div className="mt-2 mb-1 rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2" data-tonight-box>
+          {tonight}
+          {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
+          {driverButton(true)}
+          {way && (
+            <div className="flex flex-wrap gap-x-4">
+              <a href={way.mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
+              {online
+                ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } }))}
+                    className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Ask Scout the ways to go ›</button>
+                : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]">Scout can answer once you have signal</span>}
+            </div>
+          )}
+        </div>
       )}
+      {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
+      {!landing && tonight}
+      {!landing && driver && driverButton(false)}
       {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
       {papers}
       <div>

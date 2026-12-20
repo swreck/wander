@@ -86,7 +86,47 @@ export function weatherWords(f: CardForecast | null | undefined): string | null 
 
 /** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
  *  person's own (a line only for other people is never drawn in the card) */
-export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean }
+export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean }
+
+/** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
+ *  today" once it has passed (a landed flight, which stays in the card all day) */
+export const NEXT_FOR_YOU = "Next for you";
+export const FOR_YOU_TODAY = "For you today";
+export const cardHeading = (lines: { passed?: boolean }[]): string => (lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+/** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
+ *  opens a window and a to-do's closes one: neither is a line that has passed. */
+export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
+  return at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+}
+
+/** A line of today's day, in the day page's order, anyone's: its kind, its minutes on the trip's clock (null with no
+ *  time), and whether it belongs to the evening (lib/guideDisplay isPlanEveningLine) */
+export interface DayLine { key: string; kind: string; at: number | null; evening: boolean }
+/**
+ * The untimed lines behind the person now (Batch 232c, the lead: "the way the day's page orders it"): a check-out from
+ * noon; any untimed line that sits before a timed line that has passed; and on the person's last day from 5:00 PM
+ * (`lastEvening`), every untimed line but the evening's ("On a last evening nothing of the morning shows as next"). A
+ * to-do is never behind. Returns the lines' keys.
+ */
+export function untimedBehind(day: DayLine[], nowMin: number, lastEvening: boolean): Set<string> {
+  let lastPassed = -1;
+  day.forEach((l, n) => { if (timedLinePassed(l.kind, l.at, nowMin)) lastPassed = n; });
+  const out = new Set<string>();
+  day.forEach((l, n) => {
+    if (l.at !== null || l.kind === "deadline") return;
+    if ((l.kind === "checkout" && nowMin >= 12 * 60) || n < lastPassed || (lastEvening && !l.evening)) out.add(l.key);
+  });
+  return out;
+}
+
+/** A person's own travel that stays in the card all day (Batch 232b): a flight or a train, and a line of the plan's own
+ *  that names a flight ("Flight to Siem Reap, 2 hours (the time can change)", kind "travel"; Batch 232c, the border day) */
+export const ownTravelLine = (i: { kind: string; title: string }) =>
+  i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
+
+/** Tonight's check-in at this hotel: on a landing day the box for tonight says the hotel once (Batch 232c) */
+export const checkinAt = (i: { kind: string; title: string }, hotel: string) =>
+  i.kind === "checkin" && !!hotel && i.title.toLowerCase().includes(hotel.toLowerCase());
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
@@ -170,9 +210,11 @@ export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get t
 /**
  * The three questions Scout's card offers, by the trip's clock (minutes since its midnight). On the person's last day
  * abroad no question names tomorrow: by day the two about today; from 5:00 PM the flight home's two while a flight of
- * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line).
+ * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line). After
+ * the trip (`afterTrip`: "Welcome home" shows), none (Batch 232c, the lead's ruling).
  */
-export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean, flightAhead = false): string[] {
+export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean, flightAhead = false, afterTrip = false): string[] {
+  if (afterTrip) return [];
   const evening = minutesOnTripClock >= EVENING_FROM;
   if (lastDay && evening) return flightAhead ? [...FLIGHT_HOME_QUESTIONS] : [];
   const set = evening ? EVENING_QUESTIONS : DAY_QUESTIONS;

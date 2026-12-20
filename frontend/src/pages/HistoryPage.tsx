@@ -10,6 +10,7 @@ import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData"
 import { deadlineNotMyParty } from "../lib/guideDisplay";
 import { deadlineKey } from "../lib/actionMarks";
 import { START_SIMPLE } from "../lib/startSimple";
+import { whatChangedFor } from "../lib/whatChanged";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -54,7 +55,9 @@ export default function HistoryPage() {
   const fetchLogs = useCallback(() => {
     if (!trip) return;
     setLoading(true);
-    const params = new URLSearchParams({ limit: "50" });
+    // (behind the start-simple switch, more lines: another person's documents are left out here, and 94 of them pushed
+    // everything else off a page of 50 on the walk copy; Batch 232c)
+    const params = new URLSearchParams({ limit: START_SIMPLE ? "200" : "50" });
     if (search.trim()) params.set("search", search.trim());
 
     api.get<{ logs: ChangeLogEntry[]; total: number }>(
@@ -91,7 +94,10 @@ export default function HistoryPage() {
     guideData(trip.id).then(from).catch(() => { /* the phone's copy, or every row */ });
     return () => { live = false; };
   }, [trip, user?.displayName]);
-  const shown = logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
+  // (behind the start-simple switch: the plan's lines first, another person's documents not at all; lib/whatChanged)
+  const shown = START_SIMPLE
+    ? whatChangedFor(logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId))), user?.displayName)
+    : logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
   const count = total - (logs.length - shown.length);
 
   async function handleRestore(log: ChangeLogEntry) {
