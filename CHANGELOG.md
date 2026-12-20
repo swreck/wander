@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232l-2: the dates in the row, and a landing with no number (behind the start-simple switch, OFF)
+
+- On a traveler's Home the trip's dates sit at the left of the row of controls ("Dec 20 – Jan 1"), and the day starts
+  24 pt higher. A planner's Home keeps production's two rows: "What changed" does not fit beside the dates at 402 pt.
+- A person's own landing that the plan gives no flight number for, once its time has passed: "10:25 PM  Landing at
+  Hanoi Noi Bai (HAN)". Before its time, "You land at …" as before.
+- "+ Add someone" with the name of a person on the trip who has never opened Wander, walked in the browser: it opens
+  that person's invite at once; a person who has signed in before gets the new-phone question; a new name its invite.
+- The switch-off build is byte for byte 232l's. SPEC §28.
+
 ## 2026-12-20 — Batch 234b: what Scout's rerun showed (a trip built from a plan)
 
 - Her short names for families are written as the people in the lines Scout reads: "(join PQR?)" becomes "(join
@@ -36,7 +46,8 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - With the switch on, the invite sheet ends at "taps Let's go" and the invitation no longer promises Face ID next.
 - "+ Add someone" with the name of a person on the trip who has never opened Wander opens that person's own invite;
   the new-phone question is only for someone who has signed in before. Not behind the switch.
-- Held: the dates beside the row of controls. "What changed" does not fit beside them at 402 pt (SPEC §28).
+- Held, then built for travelers only in 232l-2: the dates beside the row of controls. "What changed" does not fit
+  beside them at 402 pt (SPEC §28).
 
 ## 2026-12-20 — Batch 234: Scout answers a new person as a guide would (a trip built from a plan)
 

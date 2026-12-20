@@ -162,6 +162,19 @@ export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | 
  */
 export const dueToLand = (number: string, airport: string): string => `${number} was due to land · ${airport}`;
 
+/** The trip's dates at the left of the row of controls, on a traveler's Home (Batch 232l-2, the lead: one row less above
+ *  the day; a planner's Home keeps production's two rows, "What changed" does not fit beside the dates at 402 pt).
+ *  "Dec 14 – Jan 8", "Dec 20–24"; the years only when the trip ends twelve months or more after it starts. */
+export function rowDates(from: string, to: string): string {
+  const s = new Date(from), e = new Date(to);
+  const mon = (d: Date) => d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  const later = new Date(Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth(), s.getUTCDate()));
+  if (e.getTime() >= later.getTime()) return `${mon(s)} ${s.getUTCDate()}, ${s.getUTCFullYear()} – ${mon(e)} ${e.getUTCDate()}, ${e.getUTCFullYear()}`;
+  return mon(s) === mon(e) && s.getUTCFullYear() === e.getUTCFullYear()
+    ? `${mon(s)} ${s.getUTCDate()}–${e.getUTCDate()}`
+    : `${mon(s)} ${s.getUTCDate()} – ${mon(e)} ${e.getUTCDate()}`;
+}
+
 // ── what is next for this person ──
 
 /** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
@@ -244,10 +257,13 @@ export const checkinDayAddress = (checkInDate: string | null | undefined, today:
 export const ownLandingAsPlanned = (title: string): string => title.replace(/^You were due to land at /, "You land at ");
 /** The person's own landing line once its time has passed and the plan gives its flight's number (Batch 232l): the number
  *  first, as the flight's own line reads then ("ANA NH 897 was due to land · Hanoi Noi Bai (HAN)"). A landing the plan
- *  gives no number keeps "You land at …" (ownLandingAsPlanned): no words were given for it. */
+ *  gives no number reads "Landing at <the plan's airport words>" beside its time (Batch 232l-2, the lead's words); before
+ *  its time both read "You land at …" as before. Every other line is returned as it is. */
 export const ownLandingLine = (title: string): string => {
   const m = /^You were due to land at (.+?) · (.+)$/.exec(title);
-  return m ? dueToLand(m[2].trim(), m[1].trim()) : ownLandingAsPlanned(title);
+  if (m) return dueToLand(m[2].trim(), m[1].trim());
+  const bare = /^You were due to land at (.+)$/.exec(title);
+  return bare ? `Landing at ${bare[1].trim()}` : title;
 };
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";

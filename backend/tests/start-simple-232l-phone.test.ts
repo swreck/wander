@@ -108,8 +108,8 @@ describe("2. Ken at the belts, Sun Dec 20 9:30 PM: his flight's number leads, so
   it("a landing line of the plan's with a number, past its time: the number first (\"XX 123 was due to land · Example Airport (EXA)\")", () => {
     const own = fn("ownLandingLine")!;
     expect(own("You were due to land at Example Airport (EXA) · XX 123")).toBe("XX 123 was due to land · Example Airport (EXA)");
-    // (no number in the plan: the words 232e gave, no new ones)
-    expect(own("You were due to land at Example Airport (EXA)")).toBe("You land at Example Airport (EXA)");
+    // (no number in the plan: "Landing at …", the lead's words, Batch 232l-2: start-simple-232l2-phone.test.ts)
+    expect(own("You were due to land at Example Airport (EXA)")).toBe("Landing at Example Airport (EXA)");
     // (another person's landing, one ahead, and every other line, as they are)
     for (const t of ["Julie & Andy were due to land at Example Airport (EXA) · XX 9", "You land at Example Airport (EXA) · XX 123", "Check in · Hotel Example"]) expect(own(t)).toBe(t);
   });

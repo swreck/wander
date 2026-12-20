@@ -34,6 +34,7 @@ import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
 import ScoutTip from "../components/ScoutTip";
 import { START_SIMPLE, SIMPLE_HOME } from "../lib/startSimple";
+import { rowDates } from "../lib/homeFirst";
 import EveningQuestion from "../components/EveningQuestion";
 import EveningNudgeOffer from "../components/EveningNudgeOffer";
 import WelcomeOnce from "../components/WelcomeOnce";
@@ -507,6 +508,9 @@ export default function TripOverview() {
   // "Vietnam and Cambodia", joining in 16 days, the menu read "Vietnam, Cambodia and Japan · Showing · starts in 5 days").
   const ownHeading = trip ? ownTrip(savedGuideData(trip.id), viewerOf(user)) : null;
   const tripTitle = ownHeading?.countries ? namesInWords(ownHeading.countries) : trip?.name;
+  // (a traveler's Home under the start-simple switch: the dates at the left of the row of controls, one row less above
+  // the day, Batch 232l-2. A planner's keeps production's two rows: "What changed" does not fit beside the dates at 402 pt)
+  const datesInRow = START_SIMPLE && !fromHome && !isPlanner && !!hasMap && !!trip?.startDate && !!trip?.endDate;
 
   return (
     <div className="min-h-screen bg-[#faf8f5] pb-20">
@@ -563,7 +567,7 @@ export default function TripOverview() {
               </button>
               {/* (no line under the name: Ken, Dec 5 2026, on "The plan Larisa and Ken are building": "get rid of the
                   line… It's time to start looking at Wander as it will be used." The trip picker still names the source.) */}
-              <p className="text-sm text-[#6b5d4a] mt-1">
+              {!datesInRow && <p className="text-sm text-[#6b5d4a] mt-1">
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
                 {trip.startDate && trip.endDate ? (
@@ -571,7 +575,7 @@ export default function TripOverview() {
                 ) : (
                   <span>{days.length} days planned · Dates TBD</span>
                 )}
-              </p>
+              </p>}
               {/* A stop the map can't show, said plainly — Shirakabeso was simply missing while the calendar showed it
                   (tester t2) */}
               {cities.filter((c) => !c.hidden && inTripCountry(c) && (!c.latitude || !c.longitude) && days.some((d) => d.cityId === c.id)).map((c) => {
@@ -613,7 +617,9 @@ export default function TripOverview() {
               </span>
             </button>
           )}
-          {hasMap && <span className="mr-auto" />}
+          {hasMap && (datesInRow
+            ? <span className="mr-auto min-w-0 truncate text-sm text-[#6b5d4a]" data-dates-in-row>{rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!)}</span>
+            : <span className="mr-auto" />)}
           {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
           <button
             onClick={() => { flushSync(() => setShowSearch(true)); document.getElementById("trip-search-input")?.focus(); }}

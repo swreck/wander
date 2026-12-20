@@ -5295,7 +5295,8 @@ With the switch on:
   address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
   person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
   never "You were due to land" (Batch 232e); where the plan gives its flight's number, the number leads: "10:25 PM
-  XX 897 was due to land · Hanoi Noi Bai (HAN)" (Batch 232l). A person's own flight with
+  XX 897 was due to land · Hanoi Noi Bai (HAN)" (Batch 232l); where it gives none, "10:25 PM Landing at Hanoi Noi Bai
+  (HAN)" (Batch 232l-2, the lead's words). A person's own flight with
   both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, or "Lands 9:10 PM" alone when the line
   already names that airport and terminal (Batch 232i, each fact once), and from take-off to the day's end reads by the
   clock, "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f), and after its scheduled landing "9:10 PM
@@ -5368,10 +5369,12 @@ With the switch on:
 - **An invitation promises only what comes next** (Batch 232l). With the switch on, the invite sheet ends "Then {name}
   taps Let's go." and the invitation has no "Next, you'll set up Face ID, then put Wander on your Home Screen.": Face
   ID and the Home Screen are offered on a later visit. Switch off: production's words.
-- **Held (Batch 232l, item 3): the dates beside the row of controls.** At 402 pt with 16 pt gutters the row has 370 pt.
-  A planner's controls are search 44, ? 44, "What changed" 110, Settings 44 and the name 44 (286 pt); with 12 pt between
-  them, 334 pt; "Dec 14 – Jan 8" in the dates' type is 96 pt, and 12 pt more beside them: 442 pt, 72 too many (382 even
-  with no space at all). A traveler's row (no "What changed") would need 319 pt. Waits on the lead.
+- **The dates in the row of controls, on a traveler's Home** (Batch 232l-2, the lead's ruling). Under the trip's name a
+  traveler's Home has no dates line: the dates sit at the left of the row of controls, "Dec 20 – Jan 1" in the dates'
+  own type (14 pt), no years unless the trip ends twelve months or more after it starts, and everything below moves up
+  24 pt (a traveler, Dec 21 9:00 AM: the greeting at 304 pt from the top, was 328). A planner's Home (Ken, Larisa) keeps
+  production's two rows and dates: at 402 pt with 16 pt gutters the row has 370 pt, and a planner's controls with
+  "What changed" and the dates need 442 pt; a traveler's need 319.
 
 **People on this trip, "+ Add someone" (Batch 232l, production's own path, not behind the switch).** A name that
 matches one person already on the trip who has never opened Wander goes straight to that person's invite, the one their
