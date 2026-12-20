@@ -13,6 +13,7 @@
  * of Safari's cookie jar, as WebKit makes it. B232Q_SRC points at 01ab646's copy, to see it fail.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { createElement } from "../../frontend/node_modules/react/index.js";
 import { renderToStaticMarkup } from "../../frontend/node_modules/react-dom/server.js";
 import { MemoryRouter } from "../../frontend/node_modules/react-router-dom/dist/index.js";
@@ -58,9 +59,27 @@ const signIn = (name: string, id: string) => `${b64({ alg: "HS256", typ: "JWT" }
 const ANDY = signIn("Andy", "t-andy-0001");
 const KEN = signIn("Ken", "t-ken-0001");
 
+/** The server refusing every sign-in (its key changed): every request answers 401 */
 let status401 = false;
-/** Sign-ins the server turns away (it answers 401 "Invalid or expired token": middleware/auth.ts) */
-const refused = new Set<string>();
+/** The travelers Wander has now, by id, with their names as Wander has them. A sign-in for an id not here is still taken:
+ *  middleware/auth.ts verifies the token alone (jwt.verify: its key and its time) and, when the traveler is not found,
+ *  keeps the token's own name; it never refuses for that. /auth/me answers 200 with the token's code, name and id. */
+const travelers = new Map<string, string>([["t-andy-0001", "Andy"], ["t-ken-0001", "Ken"]]);
+/** Trip members: a person removed from the trip is still a traveler, on no trip */
+const onTrip = new Set<string>(["t-andy-0001", "t-ken-0001"]);
+const OUR_KEY = "c2lnbmF0dXJl";
+/** What jwt.verify does with our stand-in tokens: three parts, a header and a payload that are JSON, our key's signature,
+ *  and an exp (if any) still ahead. null = 401 "Invalid or expired token" */
+function verified(token: string): { code?: string; displayName?: string; travelerId?: string } | null {
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[2] !== OUR_KEY) return null;
+  try {
+    JSON.parse(Buffer.from(parts[0], "base64url").toString("utf-8"));
+    const body = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf-8"));
+    if (typeof body.exp === "number" && body.exp * 1000 <= Date.now()) return null;
+    return body;
+  } catch { return null; }
+}
 const asked: string[] = [];
 /** Everything the page sent: bodies, and every header but the sign-in's own */
 const sent: string[] = [];
@@ -70,11 +89,16 @@ const sent: string[] = [];
   const { Authorization: _a, authorization: _b, ...otherHeaders } = { ...(init?.headers || {}) };
   sent.push(url, JSON.stringify(otherHeaders), typeof init?.body === "string" ? init.body : "");
   const bearer = String(init?.headers?.Authorization || init?.headers?.authorization || "").replace(/^Bearer /, "");
-  if (status401 || refused.has(bearer)) return new Response(JSON.stringify({ error: "Invalid or expired token" }), { status: 401, headers: { "content-type": "application/json" } });
-  if (url.endsWith("/auth/me")) {
-    const t = String(init?.headers?.Authorization || init?.headers?.authorization || "").replace(/^Bearer /, "");
-    const who = t === KEN ? "Ken" : "Andy";
-    return new Response(JSON.stringify({ code: who, displayName: who, travelerId: `t-${who.toLowerCase()}-0001` }), { status: 200, headers: { "content-type": "application/json" } });
+  const me = bearer ? verified(bearer) : null;
+  if (status401 || (bearer && !me)) return new Response(JSON.stringify({ error: "Invalid or expired token" }), { status: 401, headers: { "content-type": "application/json" } });
+  if (url.endsWith("/auth/me") && me) {
+    // (the name as Wander has it now, or the token's own when the traveler is gone: middleware/auth.ts)
+    const name = (me.travelerId && travelers.get(me.travelerId)) || me.displayName;
+    return new Response(JSON.stringify({ code: me.code, displayName: name, travelerId: me.travelerId }), { status: 200, headers: { "content-type": "application/json" } });
+  }
+  if (/\/trips$/.test(url) && me) {
+    const trips = me.travelerId && onTrip.has(me.travelerId) ? [{ id: "trip-dec", name: "The trip" }] : [];
+    return new Response(JSON.stringify(trips), { status: 200, headers: { "content-type": "application/json" } });
   }
   if (url.includes("login-methods")) return new Response(JSON.stringify({ nameLogin: false }), { status: 200, headers: { "content-type": "application/json" } });
   return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
@@ -101,7 +125,9 @@ win.addEventListener("wander:session-expired", (e) => expiredEvents.push(e));
 
 beforeEach(() => {
   local = mapStore(); session = mapStore(); jar = new Map(); standalone = false; status401 = false; asked.length = 0; sent.length = 0;
-  refused.clear(); cookieReads = 0; expiredEvents.length = 0;
+  cookieReads = 0; expiredEvents.length = 0;
+  travelers.clear(); travelers.set("t-andy-0001", "Andy"); travelers.set("t-ken-0001", "Ken");
+  onTrip.clear(); onTrip.add("t-andy-0001"); onTrip.add("t-ken-0001");
 });
 
 describe("Safari: signing in keeps the sign-in where an iPhone copies it to a new icon", () => {
@@ -207,10 +233,10 @@ describe("signing out is the person's word", () => {
 const DONE = { displayName: "Andy" };
 /** A sign-in that ran out: its time passed */
 const EXPIRED = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ code: "Andy", displayName: "Andy", travelerId: "t-andy-0001", exp: 1_600_000_000 })}.c2lnbmF0dXJl`;
-/** Made for someone Wander no longer has */
-const GONE = signIn("Andy", "t-gone-0001");
 /** One the server will not take for any other reason (made with another key: forged, or from another copy of Wander) */
 const OTHER_KEY = `${b64({ alg: "HS256", typ: "JWT" })}.${b64(DONE)}.b3RoZXIta2V5`;
+/** Malformed: a sign-in's shape and a name the page can read, but its header is not what a sign-in's header is */
+const MALFORMED = `${Buffer.from("not a header").toString("base64url")}.${b64(DONE)}.${OUR_KEY}`;
 
 describe("1. a sign-in already in page storage always wins, and the cookie is then never read", () => {
   it("a kept sign-in opens as today: the person it holds, and Wander never looks at the cookie", async () => {
@@ -260,10 +286,12 @@ describe("1. a sign-in already in page storage always wins, and the cookie is th
   });
 });
 
-describe("2. a cookie the server refuses is deleted at once: the sign-in screen, no loop, no blank screen, no second try", () => {
-  for (const [what, token] of [["ran out (expired)", EXPIRED], ["made for someone Wander no longer has", GONE], ["refused for any other reason (signed out elsewhere, another key)", OTHER_KEY]] as const) {
-    it(`a sign-in that ${what}`, async () => {
-      refused.add(token);
+describe("2. the page deletes the cookie on any 401 from the server: the sign-in screen, one ask, no loop, no blank screen", () => {
+  // (the server answers 401 only when the token itself fails: its time ran out, another key made it, or it is malformed.
+  //  middleware/auth.ts; the stand-in server above answers as it does)
+  for (const [what, token] of [["ran out (expired)", EXPIRED], ["was made with another key", OTHER_KEY], ["is malformed", MALFORMED]] as const) {
+    it(`a cookie whose sign-in ${what}: 401, deleted at once, one ask`, async () => {
+      expect(verified(token)).toBeNull();
       jar.set("wander_key", { value: encodeURIComponent(token), attrs: "Path=/" });
       standalone = true;
       // the icon's first open takes it and asks the server who it is: "Finding your trip...", never a Home
@@ -272,6 +300,7 @@ describe("2. a cookie the server refuses is deleted at once: the sign-in screen,
       const api: any = await import(`${SRC}/lib/api.ts`);
       const answer = await api.api.get("/auth/me").then(() => "taken", (e: Error) => e.message);
       expect(answer).toBe("Unauthorized");
+      expect(asked.filter((a) => a.includes("/auth/me"))).toHaveLength(1);
       // gone at once, both copies; no "Please sign in again" (the person never was signed in here)
       expect(local.m.get("wander_token")).toBeUndefined();
       expect(keyCookie()).toBeUndefined();
@@ -296,10 +325,49 @@ describe("2. a cookie the server refuses is deleted at once: the sign-in screen,
     local.m.set("wander_token", ANDY);
     local.m.set("wander_me", JSON.stringify({ code: "Andy", displayName: "Andy", travelerId: "t-andy-0001" }));
     await load();
-    refused.add(ANDY);
+    status401 = true;
     const api: any = await import(`${SRC}/lib/api.ts`);
     await api.api.get("/trips").catch(() => null);
     expect(expiredEvents).toHaveLength(1);
+  });
+});
+
+describe("2b. what the real server does for a person Wander has no traveler row for, or who was removed from the trip", () => {
+  // The server takes these sign-ins (middleware/auth.ts verifies the token alone; a traveler not found keeps the token's
+  // own name; a removed member is still a traveler). So the icon opens as that person, exactly as that person's Safari
+  // does today with the sign-in it kept: the cookie adds nothing a kept sign-in did not already do.
+  async function icon(token: string) {
+    jar.set("wander_key", { value: encodeURIComponent(token), attrs: "Path=/" });
+    standalone = true;
+    const shown = (await load()).shown;
+    const api: any = await import(`${SRC}/lib/api.ts`);
+    const me = await api.api.get("/auth/me").then((r: any) => r.displayName, (e: Error) => `refused: ${e.message}`);
+    const trips = await api.api.get("/trips").then((r: any) => r.length, (e: Error) => `refused: ${e.message}`);
+    return { shown, me, trips, token: local.m.get("wander_token") === token, cookie: decodeURIComponent(keyCookie()?.value || "") === token, expired: expiredEvents.length };
+  }
+  async function safari(token: string) {
+    local = mapStore(); session = mapStore(); jar = new Map(); standalone = false; expiredEvents.length = 0;
+    local.m.set("wander_token", token);
+    local.m.set("wander_user", "Andy");
+    const shown = (await load()).shown;
+    const api: any = await import(`${SRC}/lib/api.ts`);
+    const me = await api.api.get("/auth/me").then((r: any) => r.displayName, (e: Error) => `refused: ${e.message}`);
+    const trips = await api.api.get("/trips").then((r: any) => r.length, (e: Error) => `refused: ${e.message}`);
+    return { shown, me, trips, token: local.m.get("wander_token") === token, cookie: decodeURIComponent(keyCookie()?.value || "") === token, expired: expiredEvents.length };
+  }
+  it("a person whose traveler row is gone: the server answers 200 with the token's own name, so the icon opens as them, as their Safari's kept sign-in does; the cookie adds nothing", async () => {
+    const GONE = signIn("Andy", "t-gone-0001");
+    const i = await icon(GONE);
+    expect(i).toEqual({ shown: "checking", me: "Andy", trips: 0, token: true, cookie: true, expired: 0 });
+    const s = await safari(GONE);
+    expect({ me: s.me, trips: s.trips, token: s.token, expired: s.expired }).toEqual({ me: i.me, trips: i.trips, token: i.token, expired: i.expired });
+  });
+  it("a person removed from the trip: still a traveler, the server answers 200 and lists no trip, so the icon opens as them with no trip, as their Safari's kept sign-in does; the cookie adds nothing", async () => {
+    onTrip.delete("t-andy-0001");
+    const i = await icon(ANDY);
+    expect(i).toEqual({ shown: "checking", me: "Andy", trips: 0, token: true, cookie: true, expired: 0 });
+    const s = await safari(ANDY);
+    expect({ me: s.me, trips: s.trips, token: s.token, expired: s.expired }).toEqual({ me: i.me, trips: i.trips, token: i.token, expired: i.expired });
   });
 });
 
@@ -340,7 +408,7 @@ describe("4. the cookie is written only where the sign-in is, and its value goes
       const first = await load();
       const api: any = await import(`${SRC}/lib/api.ts`);
       await api.api.post("/eggs/event", { kind: "held" }).catch(() => null);
-      refused.add(ANDY);
+      status401 = true;
       const err = await api.api.get("/auth/me").then(() => null, (e: Error) => `${e.message} ${(e as any).body ? JSON.stringify((e as any).body) : ""}`);
       first.ctx.logout();
       const words = await signInHtml();
@@ -384,6 +452,17 @@ describe("the sign-in screen's words start from where the person is", () => {
     expect(words).toContain("First time on this phone? Ask Ken to show you your Wander invitation again, then tap Let's go.");
     expect(words).not.toMatch(/link or code you were sent/i);
     expect(words).not.toMatch(/personal (Wander )?link/i);
+  });
+});
+
+describe("Face ID and sign-out words name the invitation Ken shows, never a link the person was never sent (232q-2)", () => {
+  const src = (f: string) => readFileSync(`${SRC}/${f}`, "utf-8");
+  it("Settings' Face ID card, its failure, the sign-out warning and the sign-in-again notice", () => {
+    expect(src("components/FaceIdSetup.tsx")).toContain('"Sign in to Wander with a glance."');
+    expect(src("components/FaceIdSetup.tsx")).toContain('"Face ID isn\'t working on this phone right now. Your invitation still gets you in, and you can try Face ID again later."');
+    expect(src("pages/SettingsPage.tsx")).toContain(': faceIdHere ? "After signing out, Face ID gets you back in." : "After signing out, you\'ll need Ken to show you your invitation again to get back in."');
+    expect(src("App.tsx")).toContain('"Please sign in again. Face ID or your invitation brings you back."');
+    for (const [f, old] of [["components/FaceIdSetup.tsx", "instead of your personal link"], ["components/FaceIdSetup.tsx", "Your link always gets you in"], ["pages/SettingsPage.tsx", "your link from Ken or Larisa"], ["App.tsx", "your link brings you back"]]) expect(src(f)).not.toContain(old);
   });
 });
 

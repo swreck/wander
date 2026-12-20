@@ -75,6 +75,17 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - One older test brought to the title rule above: city-for-phone (Batch 162) counted `{tripTitle}` twice in Home; it
   now asks that both layouts show `headingTitle`, which is the person's own title once their plan is on the phone. Its
   other checks (the own title and dates, People, Budget, the story) are unchanged.
+- **232q-2, after reader-15.** The People page names no country under its heading until the person's own plan is on the
+  phone (refused, with no copy, a traveler who never goes to Japan read "Vietnam, Cambodia and Japan" there); the line
+  keeps its height and becomes theirs when the plan comes ("Vietnam and Cambodia" for a traveler home before Japan).
+  Four sentences stop resting on a link the person was never sent: Settings' Face ID card "Sign in to Wander with a
+  glance."; its failure "Face ID isn't working on this phone right now. Your invitation still gets you in, and you can
+  try Face ID again later."; the sign-out warning for a traveler other than Ken and Larisa, "After signing out, Face ID
+  gets you back in." with Face ID on the phone and "After signing out, you'll need Ken to show you your invitation again
+  to get back in." without; the notice when a sign-in is turned away, "Please sign in again. Face ID or your invitation
+  brings you back." The icon test's stand-in server now answers as the real one: 401 only for a sign-in that ran out,
+  was made with another key, or is malformed; a person with no traveler row or removed from the trip is taken (200),
+  exactly as their Safari's kept sign-in is, so the icon opens as them as Safari does. No server change.
 
 ## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
 

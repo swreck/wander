@@ -3866,7 +3866,8 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   holds a kept copy draws from it, as before. Since Batch 232q (reader-14): no trip's name either until then (the trip's
   name names the whole group's countries; the line keeps its height, its trips-menu arrow comes with it), and "To-dos and
   deadlines" says "What needs doing, and by when" rather than that nothing is owed. Today, the story so far and the
-  to-dos' list say the same sentence, and Today and the story open by themselves when the plan comes.
+  to-dos' list say the same sentence, and Today and the story open by themselves when the plan comes. The People page's
+  line under its heading names no country until then either (Batch 232q-2), and is the person's own once it comes.
 - **What waits on the phone and goes later**: notes and their changes, maybes, picks, plans for a day, notes on ideas.
   Each is sent once, one at a time, under its writer's sign-in. A pick not answered within 6 seconds is kept on the phone
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a

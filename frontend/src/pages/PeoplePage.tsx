@@ -15,7 +15,7 @@ import type { Trip } from "../lib/types";
 import InviteSheet from "../components/InviteSheet";
 import { namesInWords } from "../lib/papers";
 import { useAuth } from "../contexts/AuthContext";
-import { savedGuideData } from "../lib/guideData";
+import { savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
 import { neverOpenedNamed } from "../lib/addSomeone";
 
@@ -59,6 +59,15 @@ export default function PeoplePage() {
   const myName = useAuth().user?.displayName ?? null;
   const [tripId, setTripId] = useState<string | null>(null);
   const [tripName, setTripName] = useState("");
+  // (the trip's countries only once the person's own plan is on the phone: refused, with no copy, a traveler who never
+  // goes to Japan read "Vietnam, Cambodia and Japan" here; Batch 232q-2, as Home's title. Redrawn when the plan comes)
+  const [, setPlanCame] = useState(0);
+  useEffect(() => {
+    const came = () => setPlanCame((n) => n + 1);
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => window.removeEventListener(PLAN_ARRIVED, came);
+  }, []);
+  const planHere = !!tripId && planInHand(tripId);
   const [people, setPeople] = useState<Person[]>([]);
   const [canSend, setCanSend] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "unreachable">("loading");
@@ -238,7 +247,7 @@ export default function PeoplePage() {
             )}
             {/* (the reader's own trip, as Home's heading names it: "Vietnam and Cambodia" for someone home before Japan;
                 Batch 162. The links a planner makes still name each person's own, below) */}
-            <p className="text-sm text-[#6b5d4a] mb-3">{(() => { const own = tripId ? ownTrip(savedGuideData(tripId), myName)?.countries : null; return own ? namesInWords(own) : tripName; })()}</p>
+            <p className="text-sm text-[#6b5d4a] mb-3">{(() => { const own = tripId ? ownTrip(savedGuideData(tripId), myName)?.countries : null; return own ? namesInWords(own) : planHere ? tripName : "\u00a0"; })()}</p>
 
             {/* Add someone — into Wander and onto a trip */}
             {canSend && (
