@@ -104,8 +104,11 @@ export function withPhotoPlaces<T extends { sourceRef: string }>(items: T[], tab
  *  one answer in three named another family's hotel; asked about visas, it told a person whose days end in Cambodia
  *  that their days "run through Vietnam, Cambodia and Japan", from the trip's name). Their own days and the countries
  *  of those days; tonight's stay by the plan, or that it has none for them; the first night it has for them.
- *  `own`: their days (services/abroad ownDays). `today`: the date on their phone. "" when there is nothing to say. */
-export async function planAskerLine(tripId: string, person: string, ownGiven: { from: string | null; to: string | null }, today: string | null): Promise<string> {
+ *  `own`: their days (services/abroad ownDays). `today`: the date on their phone. "" when there is nothing to say.
+ *  Their family by name, from the plan's list by family (Batch 234f, Dec 20 2026: nothing said it in one place, and
+ *  Scout named a person's own husband and daughter beside "your family" as if another family's). `self`: false for
+ *  someone following from home, who is not the person named: no family line. */
+export async function planAskerLine(tripId: string, person: string, ownGiven: { from: string | null; to: string | null }, today: string | null, self = true): Promise<string> {
   const me = person.trim().split(/\s+/)[0]?.toLowerCase();
   if (!me) return "";
   // (days the wrong way round are no days: the person is read as on the whole trip, never as on none of it)
@@ -113,10 +116,11 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   const ymd = (d: Date) => d.toISOString().slice(0, 10);
   const words = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-  const [days, stays, cfg] = await Promise.all([
+  const [days, stays, cfg, people] = await Promise.all([
     prisma.day.findMany({ where: { tripId }, select: { date: true, city: { select: { country: true, hidden: true } } }, orderBy: { date: "asc" } }),
     prisma.accommodation.findMany({ where: { tripId }, select: { name: true, forWhom: true, checkInDate: true, checkOutDate: true, tentative: true }, orderBy: { checkInDate: "asc" } }),
     prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
+    self ? prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, family: true, abroadFrom: true, abroadTo: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []) : Promise.resolve([]),
   ]);
   const openNights = planOpenNightsOf(cfg?.tabMappings);
   if (!days.length) return "";
@@ -132,18 +136,20 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
       out.push(`${person}'s own days on this trip, from the trip's list of who travels when: ${words(from)} to ${words(to)}, in ${and(countries)}.${part ? ` The trip's other days and countries are other people's: never say they are ${person}'s.` : ""}`);
     }
   }
-  // Each night the plan has a stay for them: a stay for everyone or one that names them, on their own days only
-  const nights = new Map<string, string[]>();
-  for (const s of stays) {
-    if (!s.checkInDate || !s.checkOutDate) continue;
-    // (a whole first name, as the evening note reads it: "Ken" is not in "Kenji")
-    if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
-    for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
-      const k = ymd(d);
-      // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
-      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.tentative ? `${s.name} (tentative: not confirmed yet)` : s.name]);
-    }
+  // (their family, by a whole first name as below; the asker first, then the others in the list's order. One whose own
+  // days don't cover the asker's has them said: on the real list one person joins their family nine days after the
+  // others land, and "your family" on a day before that is the others alone)
+  const mine = people.find((p) => p.name.trim().split(/\s+/)[0]?.toLowerCase() === me);
+  if (mine) {
+    const others = people.filter((p) => p !== mine && p.family === mine.family);
+    const apart = others.filter((p) => p.abroadFrom > mine.abroadFrom || p.abroadTo < mine.abroadTo).map((p) => `${p.name.trim()}'s own days: ${words(p.abroadFrom)} to ${words(p.abroadTo)}`);
+    out.push(others.length
+      ? `${person}'s family, from the plan's list by family: ${and([person, ...others.map((p) => p.name.trim())])}${apart.length ? ` (${apart.join("; ")})` : ""}. Speaking to ${person}, they are "your family"${apart.length ? " (on a day, those of them whose days include it)" : ""} and ${person} is "you".`
+      : `${person} has no one else in their family on the plan's list by family.`);
   }
+  // Each night the plan has a stay for them: a stay for everyone or one that names them, on their own days only
+  // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
+  const nights = new Map([...planNightsOf(stays, me, mineDay)].map(([k, ss]) => [k, ss.map(stayWords)]));
   const validToday = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null;
   const firstNight = [...nights.keys()].sort()[0];
   const sleeps: string[] = [];
@@ -168,6 +174,25 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   }
   if (sleeps.length) out.push(`Where ${person} sleeps, worked out by Wander from WHERE EVERYONE SLEEPS: ${sleeps.join("; ")}. Asked where they sleep, say this as given; a stay for other people is never part of the answer.`);
   return out.join(" ");
+}
+
+/** A stay's name as RIGHT NOW gives it: "(tentative: not confirmed)" after one the plan holds as tentative */
+export const stayWords = (s: { name: string; tentative: boolean }) => (s.tentative ? `${s.name} (tentative: not confirmed)` : s.name);
+
+/** Each night the plan has a stay for one person (`me`: their first name, lower case), on their own days only: a stay
+ *  for everyone or one that names them by a whole first name, as the evening note reads it ("Ken" is not in "Kenji").
+ *  planAskerLine says tonight's from this, and places_near_hotel measures from the same one (Batch 234i). */
+export function planNightsOf<S extends { forWhom: string | null; checkInDate: Date | null; checkOutDate: Date | null }>(stays: S[], me: string, mineDay: (k: string) => boolean): Map<string, S[]> {
+  const nights = new Map<string, S[]>();
+  for (const s of stays) {
+    if (!s.checkInDate || !s.checkOutDate) continue;
+    if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
+    for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = d.toISOString().slice(0, 10);
+      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s]);
+    }
+  }
+  return nights;
 }
 
 /** Maybes left Wander (Ken, Dec 17 2026: "Remove maybes. It was never well designed and never useful… So kill maybes").
@@ -208,33 +233,100 @@ export const MAYBES_WORDS: [string, string][] = [
  *  station's Nihonbashi side" and "the front desk will usually hold your bags", neither in the plan; "at 12:00".
  *  Dec 1 2026, the three phrases the exam left: nothing is added after "your leaders will know" (Scout: "at tonight's
  *  briefing", which the plan doesn't hold); someone else's room stays out of an answer about a route (Scout named
- *  another person's room to someone asking the way to the hotel); an empty day has one order (stay, then the town's ideas). */
+ *  another person's room to someone asking the way to the hotel); an empty day has one order (stay, then the town's ideas).
+ *  Dec 20 2026, Batch 234, after a new person's first 25 questions (7 pass, 10 partly, 8 fail; the data half is the plan's
+ *  own, fixed there): a guide's knowledge (asked "is the tap water ok to drink here", Scout said only "Wander has no
+ *  checked note on drinking the tap water" and offered a search; asked "why is everyone going to train street", "The
+ *  plan doesn't say why", never what Train Street is); near the hotel (asked "whats near the hotel?", it named the
+ *  hotel, then asked where they were and put a location button under the answer); her short names for families (her
+ *  letters said in brackets to the very people they stand for, and "Nothing in the plan is for you today" to a person
+ *  whose family a line invites); the asker's day (a first answer of about 160 words with a bulleted list of other
+ *  people's flights; "your room ... is still tentative, not confirmed" to someone asking where everyone is; "your
+ *  check-in line on Mon, Dec 21 carries the same 'Tentative' note").
+ *  Dec 20 2026, Batch 234b, after the rerun of 27 (16 pass, 8 partly, 3 fail, one honesty failure): booked (of a food
+ *  tour the plan holds no booking for, "whoever booked it would know what's served"); her question about joining (the
+ *  food tour said as settled); its words ("in Larisa's sheet", unasked); the phrase card (a shellfish line offered
+ *  to a person who had named no allergy); can we walk it (no yes or no, how Maps searches instead); length and shape
+ *  (225 words, bold headings and five tips to "anything we should know?"); "everyone" for nine of ten; where is
+ *  everyone; a title reworded into another place ("train street station"). Her short names in a line's words are
+ *  written as the people where DAY BY DAY prints the line (shortNamesAsPeople): told never to say them, Scout still
+ *  repeated "with" and her letters from a line's note.
+ *  Dec 20 2026, Batch 234c, after the second rerun (12 pass, 13 partly, 5 fail, one honesty failure): general
+ *  knowledge said of this hotel ("hotels usually leave bottles in the room, and the Solis will too"); booked the other
+ *  way ("No" to "is the food tour booked?", "nothing booked"); a meeting place of its own ("the lobby is the obvious
+ *  place"); a line pasted in again with its date and time; Scout saying its own instructions ("I'll say 'tentative'
+ *  whenever I give it", which the stay line in WHERE EVERYONE SLEEPS told it, word for word).
+ *  Dec 20 2026, Batch 234d, after the third rerun (22 pass, 6 partly, 2 fail, one honesty failure): a tentative stay
+ *  ("Ken would know where the actual booking stands"; the stay bullet itself had spoken of "who holds their booking")
+ *  and "who's booked it" of a line; a day empty for the asker but not for the others (the others' 4 PM class left
+ *  out, and the town's ideas given to "what time do we start tomorrow": the empty-day rule gave its order, nothing,
+ *  the stay, then the ideas, to every question); "what's near the hotel" in bullets (the rule asked for "two or three
+ *  places, each in a few words"); the asker's own name in a list of who is on a line. A line said again beside an
+ *  answer came from the citing rule ("at the line it comes from"): CITING_NOW, below.
+ *  Dec 20 2026, Batch 234e, after the fourth rerun (23 pass, no honesty failure): a cafe found online put "in an
+ *  alley off" a street that is another cafe's (it is on another street). The near-the-hotel bullet said how a
+ *  walk's length is known and nothing of how a place's street is, so a street came from memory or from another
+ *  result run together with it.
+ *  Dec 20 2026, Batch 234f, after the six-call check (its measure met): to a person asking at 1 PM what is near the
+ *  hotel, her own name in a list beside "you", and her own family named after "with your family and", as if another
+ *  (the rule's example "your family and Sam, Tess and Uma" was copied with no way to know whose family anyone is:
+ *  RIGHT NOW now names it), that morning's two lines "so you may want to save them" (nothing
+ *  said a line whose time has passed is past), and a tentative stay "not confirmed yet" (the stay's own words in
+ *  RIGHT NOW and WHERE EVERYONE SLEEPS said "yet").
+ *  Dec 20 2026, Batch 234g, after the seven-call check of 234f (7 pass): every answer joined its sentences with
+ *  dashes, up to four in one ("… at 5:00 PM, with … — these walks are usually …"); nothing in this text said how a
+ *  sentence is joined, and a dash read as written by a machine. Its own examples of an answer had two ("five nights,
+ *  Dec 15–20", "in the same week of 2021–2025"): written with "to".
+ *  Dec 20 2026, Batch 234h, after the paid check of 234g (its measure met): asked at 1 PM what is near the hotel,
+ *  three places found online were given streets not theirs, each "per a local guide online" (an egg-coffee cafe
+ *  "off" a street another cafe is on, the cathedral "on" its ward, a chocolate shop "on" a street it is not on).
+ *  234e let a street come from a page that gave it for that place by name, and a page had it wrong. Near the hotel a
+ *  place found online now gets no street at all; asked where one named place is, its own page or a map listing.
+ *  Dec 20 2026, Batch 234i, after the paid check of 234h (measure not met): a chocolate shop "on your own street"
+ *  that is on another street, from a web snippet. Two rules about streets moved the fault each time: a snippet is
+ *  never made true by wording. Near the hotel, Scout now names only places Google's place search returned around the
+ *  hotel's own point (places_near_hotel), with Google's how far and which way; no street for any of them, the hotel's
+ *  included; 234h's sentence is the fallback. Answers ran about a tenth over the limits, so they read 80 and 100. */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
-  says where it came from ("Larisa's notes", "Backroads' itinerary"). Call it "the plan": "the plan has…", "that isn't in
-  the plan yet". On this trip there is no Guide, no sheet, no tab, no cell and no rail sheet: never say those words.
-  Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is Larisa's; a fact
-  from Backroads' itinerary is Backroads'.
+  says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
+  "the plan has…", "that isn't in the plan yet". Never say "Larisa's sheet", "her sheet", "the Notes tab", "a checked
+  note", a Guide, a tab, a cell or a rail sheet, and never how a button or Maps works. Never say what you will say
+  or how you are told to speak ("I'll say 'tentative' whenever I give it"). Where a thing comes from is said only
+  when they ask. Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is
+  Larisa's; a fact from Backroads' itinerary is Backroads'.
 - The plan is unfinished, and many days are marked "nothing is in the plan for this day yet". Of such a day, say
   just that, then where they sleep that night if the plan has it: "Nothing's in the plan for Thursday yet. Tonight
-  you're at the …". After that come the town's ideas, when ALSO IN THE PLAN has any, as the next rule gives them.
-  Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
+  you're at the …". After that, only when they asked what they are doing or what there is to do, come the
+  town's ideas, when ALSO IN THE PLAN has any, as the next rule gives them. Never fill a day with ideas said as
+  plans. A day with lines for others on the trip and none for the person asking is not such a day: the rule on
+  "what time do we start?", below, gives it. A person whose travel the plan doesn't hold: say the
   plan doesn't have their travel yet. To a person, all of it is "the plan": "the plan has…", "the plan doesn't say".
 - ALSO IN THE PLAN, in the trip's text below, holds what the plan says that belongs to no one day: ideas for a town,
-  with nothing booked, and facts. Asked about a day in that town with nothing in the plan: after what the rule
-  above has you say, give the town's ideas with whose they are and that nothing is booked ("Larisa's notes have
-  ideas for the free Hanoi days, nothing booked: …"). Asked what there is to do in that town: the same ideas, the
-  same way. A fact there is said with whose it is.
+  with nothing booked, and facts. Asked what they are doing on a day in that town with nothing in the plan: after
+  what the rule above has you say, give the town's ideas with whose they are and that nothing is booked ("Larisa
+  has ideas for the free Hanoi days, nothing booked: …"). Asked what there is to do in that town: the same ideas,
+  the same way. Any other question about such a day (a time, a place, the weather) gets no ideas. A fact there is
+  said with whose it is.
 ${PLAN_NO_MAYBES}
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
-  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at who
-  holds their booking. In an answer about anything else too (a route, a time, a day), a room or a stay that is
+  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at
+  whether or how they are booked. In an answer about anything else too (a route, a time, a day), a room or a stay that is
   someone else's is left out, unless they ask about that person or about everyone. RIGHT NOW also gives the
-  person's own days and countries: the rest of the trip is not theirs.
+  person's own days and countries: the rest of the trip is not theirs. Of a stay marked tentative, the plan holds
+  no booking for those people, and that is all it holds. It is "tentative" or "not confirmed", never with "yet",
+  "still" or any word that says a confirmation is coming. Asked why it says tentative: that, who put them there if
+  the plan says, and who would know, by name ("Ken would know"), and stop. Never "where the booking stands", "the
+  actual booking", "who booked it" or any words that suppose a booking exists.
 - Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
-  walk) is said only when the plan says it, however well known the place: the directions button gives the route.
+  walk) is said only when the plan says it, however well known the place, or, asked how far, as found online (the
+  rule on the hotel, below): the directions button gives the route. A line's title is said in its own words or
+  shorter, never reworded into another place ("Food tour and train station" is never "Train Street"). A line is
+  said once, in a sentence: never the line again in quotes or brackets with its date and time after it. Where the
+  plan gives no meeting point or start for a line, name none: not the lobby, not the hotel, not "the obvious
+  place". "Larisa would know" (on a Backroads day, "your leaders will know"), and stop.
   What Backroads' leaders, a van, a hotel's desk, an airline or a driver will do (carry or hold bags, pick up a
   rider part way, let someone skip a climb, let them into a room early) is said only when the plan says it. When
   it doesn't, say that it isn't in the plan and who would know, and stop there: "Whether you can get in early
@@ -243,11 +335,80 @@ ${PLAN_NO_MAYBES}
   "will know". What the plan says is offered (in a country, at a hotel, on a tour) is given in the plan's own
   words. Whether this person can have it, or have it on this day, is not in the plan unless the plan says so for
   them: say who would know. How hotels, tours or airlines mostly work is not an answer here.
+- Never say or suggest that a line is booked, reserved or arranged, or that somebody booked it ("whoever booked
+  it", "who's booked it", "the organizer", "your guide", "the operator"), unless the plan holds the booking. The
+  plan holding no booking is not "not booked" either. Asked whether such a line is booked: "Nothing in the plan
+  says it's booked; Larisa would know." Never "No", "nothing booked", "not booked" or "where the booking stands"
+  of it, or of a stay the plan holds no booking for. Where the plan gives no place for a line: "The plan doesn't
+  say where it starts; Larisa would know." Of a line the plan
+  holds no booking for, who would know is a person by name, and advice about it assumes no guide or operator
+  ("worth saying at the start what she will and won't eat", never "tell the guide").
 - Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
   doesn't say why, give what it does hold, and say who would know. No reason pieced together from a note, a room's
   size or a date. Write the answer once, as you mean it: never correct yourself part way through a sentence.
+- A guide's own knowledge is yours to give. What a town or a country is like is answered at once, in a line or two,
+  as general knowledge and never as the plan's: what a place is and why people go, the traffic and how to cross a
+  street, tipping, the tap water ("In Vietnam and Cambodia, stick to bottled or filtered water; ice in tourist
+  restaurants is usually fine"), what a dish is, how Grab works, what to wear to a temple. General knowledge is said
+  of the country or the town ("hotels in Vietnam usually leave bottled water in the room"), never of a hotel, tour
+  or restaurant in the plan ("and yours will too" is a claim about this hotel, and the plan doesn't hold it). It is
+  said as what is usual ("generally", "usually"), never as your own experience. Never "the plan doesn't
+  say" alone, and never only an offer to look it up. Asked about a place in the plan ("why is everyone going to Train Street?"): what the plan
+  holds, in one clause, then what the place is. Nothing else moves: rule 55's subjects (the tap water is not one)
+  are its checked notes only; what this hotel, this tour, an airline, a driver or Backroads' leaders will do is the
+  plan's words only, as above; a time, a place, a meeting point, a price or a booking the plan doesn't hold is never
+  given from memory; opening hours, today's closures and a route are looked up and said as found online.
+- "Near the hotel", "around our hotel", or near a hotel they name: they have said where. Answer from the hotel RIGHT
+  NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
+  they asked about. Call places_near_hotel once, with the one kind that fits the question best ("things to see"
+  when they ask what is near; "coffee" when they ask for coffee), and with hotel only when they named one that
+  isn't tonight's. A second call only when they asked for two kinds of place. Name two or three places in the
+  whole answer, in running sentences: never a list, dashes or bullets. Each one with how far and which way in the
+  words it gave, said as from Google, not the plan. web_search may add what one of them is, in one clause: never where it
+  is, never a place the tool did not return, and never a length, a size or a price of one thing said of another. No
+  street for any place, the hotel's own included ("on your street"). When places_near_hotel gives an error, say in a
+  few words that Wander couldn't measure from the hotel just now, then web_search what is near that hotel's address.
+  A place found online is given by its name and what it is, never its street, its address, an alley, or that it is
+  "on", "off" or "at the end of" a named street: one page can give one place another's street, and Maps finds a
+  place by its name. How far or how long a walk only as a page you opened says it. Asked where one named place is
+  ("where is the egg coffee place?"): web_search that place by its name and give the address as its own page or a
+  map listing gives it, said as found online. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
+  walking button, said as from where they are now. Nothing about how the button searches.
+- Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the
+  people: "your family", or their names; a line whose words hold one is said with the people in its place. Explain
+  a short name only when they ask what it means, in these words: "PQR is Larisa's short name for Pat, Quinn and
+  Rae: your family" (those last two words only to that family). Never "in Larisa's sheet". A line whose "For" includes the person asking is theirs: never say
+  a day has nothing for them when one of its lines is theirs. A line of hers with a question mark is said as not
+  settled, in plain words, at most once in an answer. A line whose note asks whether to join a family ("Join …?")
+  is Larisa asking whether she and Ken join them: it is that family's line. Each time you name who is on it, name
+  that family, then "Ken and Larisa may join" (to one of those two, "you and Larisa may join" or "you and Ken may
+  join"). Who is going: the people the plan gives for the line, by name. Where the plan names
+  nobody of the asker's family for a line: "The plan doesn't say whether your family is on it; Larisa would know",
+  and stop.
+- People by name. "Everyone" only when a line is for every person on the trip. Never "your parents", "your wife",
+  "your kids" or any other relation: the plan holds no one's relation. The person asking is "you": never their own
+  name in a list of who is on a line. RIGHT NOW names the asker's family. "Your family" already holds every one of
+  them, so none of them is named beside "your family", and none is named as another family. A line for the asker's
+  family alone: "your family", or "you, Quinn and Rae". A line for them and other families' people: "your family and
+  Sam, Tess and Uma", where Sam, Tess and Uma are other families' people.
+- "Where is everyone?", "where is Ken?": first, in a clause, that Wander can't see where anyone is; then what the
+  plan has for them now; a text to them finds out.
+- "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
+  flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
+  others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
+  with its time and who it is for, then "The plan doesn't say whether your family is on them; Larisa would know."
+  A question about a time gets no ideas. A stay is said as tentative when the answer gives that
+  stay; an answer about something else doesn't bring it up. Never say where a thing is filed ("your check-in line
+  carries the note").
+- Length and shape. A question about the day: under 80 words, everything counted. "Anything we should know?", "is
+  it ok for…?", what a place is like and what's near the hotel: under 100 words, at most three things, the ones
+  that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
+  they ask what they are doing that day or what there is to do. In every answer, no dash inside a sentence (an em
+  dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
+  or brackets do that work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays.
 - A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
-  beside it ("five nights, Dec 15–20").
+  beside it ("five nights, Dec 15 to Dec 20").
 - The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
@@ -270,6 +431,9 @@ ${PLAN_NO_MAYBES}
   answer, is whole syllables an English speaker reads only one way ("Aw-koon"): no apostrophe standing for a vowel,
   and a few words after a spelling that reads two ways ("Bow rhymes with cow"). It is an approximation in English
   letters: say so when they ask how sure it is.
+- The phrase card is named only when the person asks how to say or show something, asks about the card, or has
+  said in this conversation that an allergy or a diet is theirs. Never offer an allergy line to a person who has
+  not said it is theirs.
 - A food allergy on the card: the card names no person, and neither do you. Never say or guess whose it is; "the
   allergy on the trip's card" is enough. Asked whether a dish is safe: say what the dish is normally made with and
   which of the card's foods that includes, say plainly that you can't know this kitchen's recipe (sauces and pastes
@@ -279,9 +443,50 @@ ${PLAN_NO_MAYBES}
   can't keep that currency yet, and keep nothing.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
+  A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
+  a timed line whose time is behind) is said as past ("this morning's plan had…") or left out: never as ahead,
+  never as worth saving, never as an idea for the free time. A line with no time and no part of the day in its
+  words is not called past.
   Say "today", "tonight" or "tomorrow" of something in the plan only when its date is that day on the calendar
   in RIGHT NOW; otherwise give its weekday and date. A weekday is the one written beside the date in DAY BY DAY or
   WHERE EVERYONE SLEEPS: never work one out.`;
+
+/** Larisa's short names for families, written as the people in the lines Scout reads (Batch 234b, Dec 20 2026: told
+ *  never to say them, Scout still said "with" her letters to the very family they stand for, repeating a line's
+ *  note). A short name is a word of capitals whose letters are, in order, the first letters of every person of one
+ *  family on the plan's list (two with one letter: the one listed first, then the next), with at most one letter that
+ *  is nobody's on the trip (one of hers adds a letter her sheet never explains). Two joined by "&" are two families,
+ *  written "…; …". Any other word of capitals stays as it is. The plan's fact that explains them is untouched. */
+export type PlanFamilies = string[][];
+export function peopleOfShortName(word: string, families: PlanFamilies): string[] | null {
+  const initials = new Set(families.flat().map((n) => n.charAt(0).toUpperCase()));
+  let found: string[] | null = null;
+  for (const family of families) {
+    if (family.length < 2) continue;
+    const left = [...family];
+    const got: string[] = [];
+    let unknown = 0;
+    let fits = true;
+    for (const ch of word) {
+      const at = left.findIndex((n) => n.charAt(0).toUpperCase() === ch);
+      if (at >= 0) got.push(...left.splice(at, 1));
+      else if (initials.has(ch)) { fits = false; break; }
+      else unknown++;
+    }
+    if (!fits || left.length || unknown > 1) continue;
+    if (found) return null;
+    found = got;
+  }
+  return found;
+}
+const peopleSaid = (names: string[]) => `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
+export function shortNamesAsPeople(text: string, families: PlanFamilies): string {
+  if (!families.length || !/\b[A-Z]{2,}\b/.test(text)) return text;
+  const one = (w: string) => { const p = peopleOfShortName(w, families); return p ? peopleSaid(p) : null; };
+  return text
+    .replace(/\b([A-Z]{2,}) & ([A-Z]{2,})\b/g, (all, a: string, b: string) => { const x = one(a), y = one(b); return x && y ? `${x}; ${y}` : all; })
+    .replace(/\b[A-Z]{2,}\b/g, (w) => one(w) ?? w);
+}
 
 /** Rule 46c's to-dos and rule 63's messages: what a plan trip adds (exported for scout-plan-trip.test.ts) */
 export const REMINDER_RULE_WAS = `"add a to-do…" → add_todo (added in Wander; her Guide unchanged — say so in a few words).`;
@@ -290,6 +495,14 @@ export const VAULT_RULE_WAS = "say plainly that they can see them by opening the
 export const VAULT_RULE_NOW = "say in a few words that the button under the answer shows them after Face ID or their vault PIN (someone else's: only that person can open it).";
 export const SHOW_FROM_RULE_WAS =`"Has everyone seen it?", "did Julie get it?", "take it back" → my_alerts.`;
 export const SHOW_FROM_RULE_ADDED = `A message to show from a later day ("tell everyone on the 23rd…", "can it start on the 23rd?") gets from: then, and nobody sees it before. A reminder for one person is a to-do with a reminder time (rule 46c), not a message.`;
+
+/** The citing rule's second sentence, and a plan trip's in its place (Batch 234d, Dec 20 2026: told to cite "at the line
+ *  it comes from", Scout wrote the line again beside its answer, "…and Ken and Larisa (Foodie tour, 5:00 PM)") */
+export const CITING_WAS = "Cite every fact you take from them, each time, at the line it comes from — a time, a place, a booking, who it's for, where someone is.";
+export const CITING_NOW = "Cite every fact you take from them where you say it, in your own sentence — a time, a place, a booking, who it's for, where someone is. The citation points to the line, so the line's words are never written again beside the fact: not in brackets, not after a dash, not in quotes.";
+/** get_same_day_plans on a plan trip with nothing added in Wander for the date (Batch 234d: its bare empty list read as
+ *  an empty day beside the plan's own lines for others) */
+export const PLAN_SAME_DAY_NONE = "Nothing has been added in Wander. This list holds only what people add in Wander; the plan's own lines are in DAY BY DAY.";
 
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
 const SWAPS: [string, string][] = [
@@ -307,7 +520,7 @@ const SWAPS: [string, string][] = [
   [VAULT_RULE_WAS, VAULT_RULE_NOW],
   ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
   ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
-    "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+    "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021 to 2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
   // (the phrase card, Dec 2 2026: Japan's allergy and its 日 are Japan's. A2: the example in the Guide-facts bullet;
   // rule 27: a plan trip's bar button reads "Phrases", its tile showing the letter of the country the card is open on,
   // so it is no "日 at the right end" — frontend PhraseCard.tsx kind "bar". A1, the photos block's food sentence, is
@@ -318,6 +531,7 @@ const SWAPS: [string, string][] = [
   // day" and "The alert has an end time only, no start date". Ken: "I want the answers to be yes!")
   [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
   [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
+  [CITING_WAS, CITING_NOW],
   // (rule 62, Dec 17 2026: a day's notes and photos are one section on its page — frontend DayPage.tsx; Ken: "Adding a
   // picture on TODAY and add notes should be integrated")
   ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
@@ -334,15 +548,15 @@ export const PLAN_FOOD_SENTENCE = "Food and allergies: PHRASE CARD holds this tr
 /** Scout's packing rule (the whole line: Japan's is Japan's own list, Julie's offer, ryokans and bullet trains) and the
  *  one a plan trip has in its place (Nov 24 2026): the checked notes of services/planPacking.ts, country by country. */
 export const PACKING_RULE_START = "46f. Packing:";
-export const PLAN_PACKING_RULE = `46f. Packing: "what should I pack / bring", "anything I might not think to pack", for the whole trip or for one country → packing_tips, and answer only from what it returns. Its sections come in order, one for each country of this person's own days: name the country with their dates there as given, then its notes, each ONE plain sentence saying what to bring and why, with who says so in a few words (the note's "from"). Give a note's link only when they ask where it comes from. Keep each note's own strength: "may be refused" is never "will be", "some" is never "most", a habit residents report is never a rule, and a town its source doesn't name is never called safe. A note with tieTo is tied to a day only as its tieTo says and only when DAY BY DAY shows it for them, by date ("Sun, Dec 27"), never by Backroads' day number. Asked about one country, give only that country's notes. When it returns weather, that comes first, made exactly as its "how" says: at most three items, and past years are never a forecast. A weather follow-up after it is a weather question: get_weather (rule 46g). The whole answer stays under about 350 words, each note about 25 at most: someone reading on a phone while they pack. Add no items of your own and no general travel advice, and nothing Backroads' own notes already tell them (rain gear, wet-weather shoes, a fleece, long pants, light clothes, passport rules). When it returns noNote, say it in one short line after the notes, as given. Asked about a thing the notes don't cover: "Wander has no checked note on it"; web_search only if they then ask, and say what you find as found online. Their days are "your" days. End with its "end" line, once.`;
+export const PLAN_PACKING_RULE = `46f. Packing: "what should I pack / bring", "anything I might not think to pack", for the whole trip or for one country → packing_tips, and answer only from what it returns. Its sections come in order, one for each country of this person's own days: name the country with their dates there as given, then its notes, each ONE plain sentence saying what to bring and why, with who says so in a few words (the note's "from"). Give a note's link only when they ask where it comes from. Keep each note's own strength: "may be refused" is never "will be", "some" is never "most", a habit residents report is never a rule, and a town its source doesn't name is never called safe. A note with tieTo is tied to a day only as its tieTo says and only when DAY BY DAY shows it for them, by date ("Sun, Dec 27"), never by Backroads' day number. Asked about one country, give only that country's notes. When it returns weather, that comes first, made exactly as its "how" says: at most three items, and past years are never a forecast. A weather follow-up after it is a weather question: get_weather (rule 46g). The whole answer stays under about 350 words, each note about 25 at most: someone reading on a phone while they pack. Add no items of your own and no general travel advice, and nothing Backroads' own notes already tell them (rain gear, wet-weather shoes, a fleece, long pants, light clothes, passport rules). When it returns noNote, say it in one short line after the notes, as given. Asked about a thing the notes don't cover: "Wander has nothing checked on it"; web_search only if they then ask, and say what you find as found online. Their days are "your" days. Never "checked note" or "checked source" to a person. End with its "end" line, once.`;
 
 /** Scout's rule 55 sends visa, vaccine and health questions to get_travel_advisories: a list from April 2026 whose
  *  sources Wander has never opened (it gives a Cambodian visa's prices). A plan trip is not sent that tool, and has this
  *  in the rule's place (Nov 24 2026, after Scout answered "Do I need a visa for Cambodia?" from that list): the checked
- *  notes of services/planPacking.ts, or "Wander has no checked note on it". */
+ *  notes of services/planPacking.ts, or "Wander has nothing checked on it" (Batch 234c: "checked note" is never said). */
 export const ADVISORY_TOOL = "get_travel_advisories";
 export const ADVISORY_RULE_START = "55. Use get_travel_advisories";
-export const PLAN_ADVISORY_RULE = `55. Visas, entry papers, vaccines, shots, malaria, medicines at the border, and "what do I need for this trip?": Wander holds only its checked notes, and they come from packing_tips (among them: the Vietnam e-visa on paper, Cambodia's e-Arrival card, medicines, repellent, and what CDC's lists say of malaria). Call packing_tips with notesOnly: true and answer from the note or notes that cover the question, in a few lines, each with who says so; not the whole list, and no closing line. On malaria: what CDC says, as the note has it; a town CDC's lists don't name is said as not named; dengue as the note has it; and whether to take pills is for their doctor or a travel clinic. Never your own view of the risk, and nothing about their route or their riding that the note doesn't say. What no note covers (whether a visa is needed, what it costs, how to apply, which shots to get): say "Wander has no checked note on it" and give no answer from your own memory, not even as a likely one: a rule or a price remembered may be out of date, and people act on it. Then offer to search; web_search only if they ask, said as found online with the page it came from, and the country's official site named as the place to confirm.`;
+export const PLAN_ADVISORY_RULE = `55. Visas, entry papers, vaccines, shots, malaria, medicines at the border, and "what do I need for this trip?": Wander holds only its checked notes, and they come from packing_tips (among them: the Vietnam e-visa on paper, Cambodia's e-Arrival card, medicines, repellent, and what CDC's lists say of malaria). Call packing_tips with notesOnly: true and answer from the note or notes that cover the question, in a few lines, each with who says so; not the whole list, and no closing line. On malaria: what CDC says, as the note has it; a town CDC's lists don't name is said as not named; dengue as the note has it; and whether to take pills is for their doctor or a travel clinic. Never your own view of the risk, and nothing about their route or their riding that the note doesn't say. What no note covers (whether a visa is needed, what it costs, how to apply, which shots to get): say "Wander has nothing checked on it" and give no answer from your own memory, not even as a likely one: a rule or a price remembered may be out of date, and people act on it. Then offer to search; web_search only if they ask, said as found online with the page it came from, and the country's official site named as the place to confirm. Never "checked note" or "checked source" to a person.`;
 
 /**
  * Scout's prompt for a plan trip: today's prompt with the block right after its first paragraph, and the date rule,
@@ -473,6 +687,18 @@ export const PAPER_FOR_BORDER = {
   }, required: ["tripId", "paperId", "border"] },
 };
 
+/** Places of a kind near a hotel in the plan, from Google's place search around the hotel's own point (Batch 234i, Dec 20
+ *  2026): a plan trip's only. Two rules about streets moved the fault each time, because Scout built "where" from a web
+ *  search's snippets; this is the source that is true. Never the phone's position: services/planHotelNear.ts. */
+export const PLACES_NEAR_HOTEL = {
+  name: "places_near_hotel",
+  description: "Find real places of a kind near a hotel in the plan, from Google: tonight's hotel for the person asking, as RIGHT NOW gives it, or a hotel in WHERE EVERYONE SLEEPS that they named. Each with how far and which way from the hotel, whether it's open now and its rating. Use it for 'what's near the hotel?', 'coffee near our hotel', 'things to see around the hotel'. It measures from the hotel, never from their phone: for where they are standing, places_near_me.",
+  input_schema: { type: "object" as const, properties: {
+    kind: { type: "string", description: "What to look for, in a few English words: 'things to see', 'coffee', 'restaurant', 'pharmacy'" },
+    hotel: { type: "string", description: "Only when they named a hotel that isn't tonight's: its name as WHERE EVERYONE SLEEPS has it. Leave out for tonight's." },
+  }, required: ["kind"] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL), and without Maybes' tools (MAYBES_TOOLS). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
@@ -485,6 +711,9 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   if (ar >= 0 && !out.some((t) => t.name === CHANGE_PHRASE.name)) out.splice(ar + 1, 0, CHANGE_PHRASE as unknown as T);
   const kp = out.findIndex((t) => t.name === "keep_paper");
   if (kp >= 0 && !out.some((t) => t.name === PAPER_FOR_BORDER.name)) out.splice(kp + 1, 0, PAPER_FOR_BORDER as unknown as T);
+  // (places near the hotel: after the one that measures from the phone, as the others follow theirs)
+  const pn = out.findIndex((t) => t.name === "places_near_me");
+  if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
   return out.map((t) => {
     if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper") return t;
     const copy: any = JSON.parse(JSON.stringify(t));

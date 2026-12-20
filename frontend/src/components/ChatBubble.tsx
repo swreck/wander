@@ -23,6 +23,7 @@ import VaultPaper, { type VaultPaperRef } from "./VaultPaper";
 import { NearBorderPapers } from "./BorderPapers";
 import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
+import { toolsShow, useOlderAnswer } from "../lib/answerTools";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -1016,6 +1017,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const unfresh = freshPress(box, { only: answer, typingBox: () => inputRef.current });
     return () => { unwatch(); unfresh(); };
   }, [open]);
+  // (Batch 226: Sources, Copy, Select and Read aloud under the latest answer; an older answer shows them once tapped,
+  // one at a time: lib/answerTools. Behind the start-simple switch.)
+  const olderOpen = START_SIMPLE ? useOlderAnswer(scrollRef, open, messages.map((m) => m.role)) : null;
   // The answer being read aloud (its first bubble), if any — one at a time; it stops when Scout closes
   const [reading, setReading] = useState<number | null>(null);
   useEffect(() => {
@@ -2175,7 +2179,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 )}
                 {/* Where the answer came from — a quiet link; nothing shows unless it's tapped — and Copy, the whole answer
                     as plain words, to paste anywhere */}
-                {msg.role === "assistant" && !msg.error && !msg.quiet && (
+                {msg.role === "assistant" && !msg.error && !(START_SIMPLE ? msg.quiet || !toolsShow(i, messages.map((m) => m.role), olderOpen) : msg.quiet) && (
                   <div className="-mb-1.5 flex flex-wrap gap-x-5">
                     {/* (not under a short "In your Notes for today — just you": there's nothing to source — fresh notes audit) */}
                     {hasSources(msg.sources) && !((msg.actions || []).some((a) => /^In your Notes/.test(a)) && msg.text.length < 200) && (
@@ -2233,7 +2237,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 )}
                 {/* (once, under the newest answer that quotes her Guide — it said "where in Larisa's Guide this answer came
                     from" under a note kept and the packing list, which aren't from it; Oct 10 audit) */}
-                {sourcesTip && msg.role === "assistant" && citesGuide(msg.sources) && i === messages.map((m) => m.role === "assistant" && citesGuide(m.sources)).lastIndexOf(true) && (
+                {(START_SIMPLE ? sourcesTip && toolsShow(i, messages.map((m) => m.role), olderOpen) : sourcesTip) && msg.role === "assistant" && citesGuide(msg.sources) && i === messages.map((m) => m.role === "assistant" && citesGuide(m.sources)).lastIndexOf(true) && (
                   <OnceTip onClose={sourcesTipDone} className="mt-2">
                     {isPlanTrip()
                       ? "Tap Sources to see where in the plan this answer came from."

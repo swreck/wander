@@ -14,7 +14,8 @@ import { MONEY_NAMES } from "../lib/rates";
 import { countriesInVisitOrder, openingCountry } from "../lib/phraseCountries";
 import { tipDue, ASK_TIP_QUESTION, type Tip } from "../lib/scoutTips";
 import { useUsed, usedNow, markTip, markUsed, SCOUT_DRAFT } from "../lib/used";
-import { takeVisitAsk, visitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled } from "../lib/visitAsks";
+import { tourOwedHere } from "../lib/firstSteps";
+import { takeVisitAsk, passVisitAsk, faceIdWaitsForTour, visitAsk, isLeavingCardSettled, onLeavingCardSettled, isFaceIdCardSettled, onFaceIdCardSettled } from "../lib/visitAsks";
 import { phraseLanguage } from "./PhraseCard";
 import { OPEN_CONVERT, OPEN_PHRASES } from "./SimpleBar";
 
@@ -26,7 +27,7 @@ const daysFrom = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00
 const minutesOf = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 /** The tip due now for this person on this trip, from this phone's copies; null when none */
-function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>): { tip: Tip; date: string } | null {
+export function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>, scoutCard = false): { tip: Tip; date: string } | null {
   const copy = savedGuideData(tripId);
   const own = copy?.status?.mine;
   if (!copy || !own?.from) return null;
@@ -46,7 +47,7 @@ function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>): {
   const hour = Math.floor(now / 60);
   const money = cities.length ? openingMoney(cities, date, last, hour) : null;
   const language = cities.length ? phraseLanguage(openingCountry(cities, date, last, hour) || countriesInVisitOrder(cities)[0]) : null;
-  const tip = tipDue({ askedScout: false }, used, now, { n, date, landsAt: landing ? minutesOf(landing.time!) : null, currency: money ? MONEY_NAMES[money] : null, language });
+  const tip = tipDue({ askedScout: false }, used, now, { n, date, landsAt: landing ? minutesOf(landing.time!) : null, currency: money ? MONEY_NAMES[money] : null, language }, scoutCard);
   return tip ? { tip, date } : null;
 }
 
@@ -62,7 +63,8 @@ async function askedBefore(tripId: string): Promise<boolean | null> {
   } catch { return null; }
 }
 
-export default function ScoutTip({ tripId }: { tripId: string }) {
+/** `scoutCard`: the screen carries Scout's own card (Home under the switch), so the "ask" tip is never shown (Batch 232f) */
+export default function ScoutTip({ tripId, scoutCard = false }: { tripId: string; scoutCard?: boolean }) {
   const { user } = useAuth();
   const following = useFollowing();
   const me = user?.displayName ?? null;
@@ -94,10 +96,16 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
     if (!id || !me || following || shown || !leavingDone || !faceIdDone) return;
     let live = true;
     const wait = setTimeout(async () => {
-      // (another card had this visit, or one is on the screen, or a planner's alert: no tip this visit)
-      const taken = () => !!visitAsk() || !!document.querySelector("[data-floating-ask], [data-visit-ask], [data-trip-alert]");
+      // (another card had this visit, or one is on the screen, or a planner's alert: no tip this visit. The day's WanderMint
+      // does not use the visit up: Batch 230, the lead, Dec 19 2026, after the second judge's new traveler met Scout's ask, then a
+      // mint, and never the phrases tip. Scout's nightly ask keeps its own visit, one card at a time: the tip comes on the
+      // next, still by the third visit abroad; the ask is shown on one visit a day at most)
+      const NOT_AN_OFFER = ["egg"];
+      const taken = () => { const h = visitAsk(); return (!!h && !NOT_AN_OFFER.includes(h)) || !!document.querySelector("[data-visit-ask], [data-trip-alert], [data-floating-ask]:not([data-floating-ask='egg'])"); };
       if (taken()) return;
-      const due = tipNow(tripId, me, usedNow(id));
+      // (the tour's offer comes first, on a new person's first visit: Batch 229, lib/firstSteps)
+      if (tourOwedHere(id)) return;
+      const due = tipNow(tripId, me, usedNow(id), scoutCard);
       if (!due) return;
       // (Scout's own tip only for someone who has never asked it anything: their questions on this trip, read once)
       if (due.tip.key === "ask") {
@@ -105,16 +113,19 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
         if (asked) { markUsed("scout"); return; }
         if (asked === null || !live || taken()) return;
       }
+      const held = visitAsk();
+      if (held && NOT_AN_OFFER.includes(held)) passVisitAsk(held, "tip");
       if (!takeVisitAsk("tip")) return;
       markTip(due.tip.key, due.date);
       setShown(due.tip);
     }, TIP_AFTER_MS);
     return () => { live = false; clearTimeout(wait); };
   // (used: a tip answered elsewhere, or a thing used since, is read again; copied: the trip's copy arrived)
-  }, [id, me, following, shown, leavingDone, faceIdDone, tripId, copied, used]);
+  }, [id, me, following, shown, leavingDone, faceIdDone, tripId, copied, used, scoutCard]);
 
   if (!shown) return null;
-  const close = () => setShown(null);
+  // (answered, it hands the rest of the visit to the day's mint, which gave way to it: Batch 229, lib/firstSteps)
+  const close = () => { setShown(null); passVisitAsk("tip", faceIdWaitsForTour() ? "faceid" : "egg"); };
   const yes = () => {
     close();
     if (shown.key === "convert") window.dispatchEvent(new Event(OPEN_CONVERT));
@@ -122,10 +133,9 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
     else window.dispatchEvent(new CustomEvent(SCOUT_DRAFT, { detail: { question: ASK_TIP_QUESTION } }));
   };
   return (
-    <section role="dialog" aria-label="A tip from Scout" data-visit-ask data-floating-ask="tip" data-scout-tip={shown.key}
-      className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
-      <div className="rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4">
+    // (in the page's flow under today's card, pages/TripOverview's ask slot: Batch 230)
+    <section role="dialog" aria-label="A tip from Scout" data-visit-ask data-floating-ask="tip" data-scout-tip={shown.key} className="mb-3">
+      <div className="rounded-xl bg-white border border-[#e0d8cc] p-4">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-[#3a3128]">
           <span className="w-6 h-[18px] rounded-[9px] bg-[#3a3128] text-white flex items-center justify-center" aria-hidden>
             <svg width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H8.2l-4.4 3.8A.5.5 0 0 1 3 20.4V5.5A2.5 2.5 0 0 1 5.5 3z" /></svg>

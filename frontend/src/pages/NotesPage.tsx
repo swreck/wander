@@ -28,6 +28,9 @@ import { phoneReport } from "../lib/phoneReport";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
 import DayPhotos from "../components/DayPhotos";
+import { START_SIMPLE } from "../lib/startSimple";
+import { usedNow } from "../lib/used";
+import { introShows, dayOfNote, openDays, newestByDay, foldRow, dayRowWords, phoneDay, useNotesFold } from "../lib/notesFold";
 
 type DayOption = { date: string; city: string | null; guided: boolean };
 /** A place a note can be about, with the trip days it covers (for its order and its heading) */
@@ -116,6 +119,9 @@ export default function NotesPage() {
   // details during the visit… a more creative way to think of the first note also hierarchically to add more")
   const [adding, setAdding] = useState<{ id: string; text: string } | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  // (Batch 226: a note's five buttons from one "⋯", and the older days folded to one row each; lib/notesFold. Behind
+  // the start-simple switch.)
+  const fold = START_SIMPLE ? useNotesFold(editing?.id ?? adding?.id ?? null) : null;
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [line, setLine] = useState<Record<string, string>>({});
@@ -620,7 +626,7 @@ export default function NotesPage() {
   // Newest first: one list, the newest note on top. Trip order: Japan overall first, then each place in the order the
   // trip reaches it, and within a place the notes in the order they were written — the trip read as it happened.
   const groups = useMemo<{ place: string | null; list: TripNote[] }[]>(() => {
-    if (view.order === "newest") return [{ place: null, list: [...shown].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }];
+    if (view.order === "newest") return [{ place: null, list: START_SIMPLE ? newestByDay(shown, phoneDay) : [...shown].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) }];
     const by = new Map<string, TripNote[]>();
     for (const n of shown) { const k = placeOf(n); by.set(k, [...(by.get(k) || []), n]); }
     const rank = (name: string) => { const i = places.findIndex((p) => p.name === name); return i < 0 ? places.length : i; };
@@ -637,6 +643,10 @@ export default function NotesPage() {
   const othersCount = notes.filter((n) => !n.mine).length;
 
   const myCount = notes.filter((n) => n.mine).length;
+  // (Batch 226: the two sentences under the heading until a first note; the days drawn open: the two newest with notes,
+  // the day this page was opened for, the day a note was just saved to, any day tapped open; a search opens all)
+  const intro = START_SIMPLE ? introShows(myCount, !!usedNow().notes) : true;
+  const openSet = START_SIMPLE ? openDays(shown.map((n) => dayOfNote(n, phoneDay)), [params.get("day"), result?.kind === "saved" ? result.note.dayDate : null, ...(fold?.opened || [])], !!query.trim(), today) : null;
   const myScoutCount = notes.filter((n) => n.mine && n.source === "scout-answer").length;
   const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   // (a note filed on a trip day that wasn't the phone's own date when it was written — at home, before the trip — says
@@ -680,12 +690,16 @@ export default function NotesPage() {
             {/* What the notes are for, first (Ken, Dec 3 2026: "I don't want a lot of new words on the notes page, but the
                 promise of the notes page should be more obvious at the top… it needs to be supported and true"). True of
                 "Export mine" below: a text file of every word. It names no photos: the export carries none yet. */}
-            <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p>
+            {START_SIMPLE
+              ? (intro ? <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p> : null)
+              : <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p>}
 
             {/* ── Write ── */}
             <section className="bg-white rounded-xl border border-[#e0d8cc] p-3">
               {fromEvening
                 ? <p className="text-[15px] text-[#3a3128]"><span className="text-[#6b5d4a]">Scout asks · </span>Anything worth remembering from today?</p>
+                : START_SIMPLE
+                ? (intro ? <p className="text-[13px] text-[#6b5d4a]">Every word you write or say is kept exactly as you put it. Only you see a note unless you share it.</p> : null)
                 : <p className="text-[13px] text-[#6b5d4a]">Every word you write or say is kept exactly as you put it. Only you see a note unless you share it.</p>}
 
               {/* What it's about: where you are (once you're in Japan), the Backroads week, another place, or the trip as a
@@ -770,8 +784,10 @@ export default function NotesPage() {
                     Saved{result.note.dayDate && result.note.dayDate !== today ? ` for ${dayWords(result.note.dayDate)}` : ""} — {result.note.wordCount} word{result.note.wordCount === 1 ? "" : "s"}, every one kept{result.note.visibility === "trip" ? ", shared with the trip" : ", just for you"}.
                     {result.note.wordCount !== result.sentWords && ` (This phone counted ${result.sentWords} — tap below and check the words.)`}
                   </p>
-                  <button onClick={() => setShowSaved((s) => !s)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{showSaved ? "Hide the saved words" : "Show the saved words"}</button>
-                  {showSaved && <p className="text-sm text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere] pb-1">{result.note.text}</p>}
+                  {/* (behind the start-simple switch, the words themselves, in sight where the person is: Batch 230, the
+                      second judge found them behind "Show the saved words") */}
+                  {START_SIMPLE ? null : <button onClick={() => setShowSaved((s) => !s)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{showSaved ? "Hide the saved words" : "Show the saved words"}</button>}
+                  {(START_SIMPLE || showSaved) && <p className="text-sm text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere] pb-1">{result.note.text}</p>}
                 </div>
               )}
               {result?.kind === "queued" && (
@@ -917,6 +933,22 @@ export default function NotesPage() {
                   )}
                   <ul className="space-y-2">
                     {list.map((n) => {
+                      // (Batch 226: a closed day draws one row at its first note, that opens it in place)
+                      if (START_SIMPLE && fold && openSet) {
+                        const f = foldRow(n, list, (x) => dayOfNote(x, phoneDay), openSet);
+                        if (f.kind === "hide") return null;
+                        if (f.kind === "row") {
+                          const city = view.order === "newest" ? (days.find((d) => d.date === f.day)?.city ?? placeOf(n)) : null;
+                          return (
+                            <li key={`day-${f.day}`} data-notes-day={f.day} className="bg-white rounded-xl border border-[#e0d8cc]">
+                              <button onClick={() => fold.openDay(f.day)} aria-expanded={false} className="w-full min-h-[44px] px-3 flex items-center justify-between gap-2 text-left text-sm text-[#514636]">
+                                <span>{dayRowWords(dayWords(f.day), city, f.count)}</span>
+                                <span aria-hidden className="text-[#6b5d4a]">›</span>
+                              </button>
+                            </li>
+                          );
+                        }
+                      }
                       const words = n.tidied || n.text;
                       const isEditing = editing?.id === n.id;
                       return (
@@ -924,7 +956,23 @@ export default function NotesPage() {
                           {/* who, about where, which day (the day itself one tap away), when — the place left out under its own
                               heading in trip order */}
                           <p className="text-xs text-[#6b5d4a]">
-                            {!n.mine && <span className="text-[#3a3128] font-medium">{n.authorName} · </span>}
+                            {START_SIMPLE
+                              ? (
+                                <>
+                                  {/* (Batch 226: the note's corner, beside its heading: "⋯" opens its buttons in place; a note
+                                      still "Just you" keeps a small "Share with the trip" beside it) */}
+                                  <span data-note-corner style={{ float: "right", display: "flex", alignItems: "center", margin: "-14px -8px -14px 8px" }}>
+                                    {n.mine && n.visibility !== "trip" && fold?.more !== n.id && (
+                                      <button onClick={() => changeNote(n, { visibility: "trip" })} disabled={busy === n.id}
+                                        className="min-h-[44px] px-2 text-[13px] text-[#514636] underline underline-offset-2 whitespace-nowrap">Share with the trip</button>
+                                    )}
+                                    <button onClick={() => fold?.toggleMore(n.id)} aria-label="More for this note" aria-expanded={fold?.more === n.id}
+                                      className="min-h-[44px] min-w-[44px] text-xl leading-none text-[#514636]">⋯</button>
+                                  </span>
+                                  {!n.mine && <span className="text-[#3a3128] font-medium">{n.authorName} · </span>}
+                                </>
+                              )
+                              : !n.mine && <span className="text-[#3a3128] font-medium">{n.authorName} · </span>}
                             {view.order === "newest" && `${placeOf(n)} · `}
                             {n.dayDate
                               ? <button onClick={() => navigate(`/day/${n.dayDate}`)} className="inline-block py-3.5 -my-3.5 underline underline-offset-2">{dayWords(n.dayDate)}</button>
@@ -1027,7 +1075,7 @@ export default function NotesPage() {
                               </div>
                             </div>
                           )}
-                          {n.mine && !isEditing && adding?.id !== n.id && (
+                          {n.mine && !isEditing && (START_SIMPLE ? adding?.id !== n.id && (fold?.more === n.id || confirmRemove === n.id) : adding?.id !== n.id) && (
                             confirmRemove === n.id ? (
                               // (the question, then both answers side by side — "Keep it" sat alone far below; tester t4)
                               <div className="mt-1">
@@ -1052,7 +1100,7 @@ export default function NotesPage() {
                               </div>
                             )
                           )}
-                          {!n.mine && (
+                          {(START_SIMPLE ? !n.mine && fold?.more === n.id : !n.mine) && (
                             <div className="-mb-1"><button onClick={() => copyOut(n)} className="min-h-[44px] text-sm text-[#514636]">Send a copy</button></div>
                           )}
                         </li>

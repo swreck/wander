@@ -11,22 +11,27 @@ import { BAR_SLOT_RADIUS } from "./barSlot";
 import { SHOW_AROUND_STATE } from "./NowButton";
 import { START_SIMPLE } from "../lib/startSimple";
 import { moreStepWords, type MoreKey } from "../lib/barFor";
+import { tourWords, keepStopped, resumeAt, takeStartFrom } from "../lib/firstSteps";
+import { stageHere } from "../lib/firstStepsHere";
+import { useFloatRoom } from "./FloatRoom";
 
 export const SHOW_AROUND = "wander:show-around";
 export const showMeAround = () => window.dispatchEvent(new Event(SHOW_AROUND));
 
 const stepsFor = (mine: boolean, plan = false) => {
   const her = mine ? "your" : "Larisa's";
+  // (Batch 229, behind the start-simple switch: Home's and Today's words true for where this person is in their own
+  // trip; the first judge's new person, on her second day, read "Before the trip, that's your first day")
   // (a phone has Scout's camera button; a computer has no camera button and pastes — Batch 218b)
   const give = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0 ? "Tap the camera to take a photo, or the paperclip to choose one." : "Paste one in, or tap the paperclip.";
   return [
     // (plain words, no word that could mean two things — "a place for notes" in a travel app reads as a location; Ken)
     // (a plan trip, Batch 159: the second walk's new people read "where you sleep tonight, and any deadlines" over a
     // Home that showed their first day, 17 days off, and neither of those)
-    { tab: "Home", text: plan ? "Home opens on what matters now. Before the trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan." : "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
+    { tab: "Home", text: START_SIMPLE && plan ? tourWords(stageHere()).home : plan ? "Home opens on what matters now. Before the trip, that's your first day. Once you're traveling, it's today and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan." : "Today at a glance: what's coming up, where you sleep tonight, and any deadlines. Below that is a calendar of the whole trip. Tap any day to see its plan." },
     // (Today, Oct 16 2026, where Maybes was — Ken: "Replace 'maybes' with 'full itinerary for today'"; Maybes is on Home)
     // (Next left the bar on Dec 4 2026: its step went, and Today's says where it is now — Ken, Dec 3)
-    { tab: "Today", text: `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day.${plan ? " Before the trip, it opens your first day." : ""} During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there.` },
+    { tab: "Today", text: START_SIMPLE && plan ? tourWords(stageHere()).today : `All of today in one tap: ${plan ? "the" : mine ? "your" : "Larisa's"} plan by the clock, with each place's photo, its map, and Play the day.${plan ? " Before the trip, it opens your first day." : ""} During the trip, ${plan ? "on a day with times, " : ""}a maroon button just above the bar says what's next and takes you to it, with the way there.` },
     { tab: "Notes", text: "Write down anything you want to remember from the trip. Type or speak, and every word is kept." },
     // (the bar's order: Scout stands out between Notes and Budget, Convert follows Budget)
     { tab: "Scout", text: plan ? `Ask Scout anything about the trip, typed or spoken. Scout answers from the plan and says where each answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. ${give}` : `Ask Scout anything about the trip, typed or spoken. Scout answers from ${her} Guide and shows which tab the answer came from. Scout reads photos and files too, like a menu, a sign or a PDF. ${give}` },
@@ -69,6 +74,14 @@ export default function ShowMeAround() {
       // (asked now, not when this mounted: the trip's kind may only have arrived since)
       // (the bar grows, Batch 224 behind the start-simple switch: a step for each button on THIS person's bar, and More
       // last while it shows; start-simple-plan.md Q3)
+      // (Batch 229: "Pick up there" starts it at the step it stopped on, lib/firstSteps)
+      if (START_SIMPLE) {
+        const list = [...stepsFor(mine, isPlanTrip()), ...moreStep()].filter((s) => document.querySelector(`nav [data-tour="${s.tab}"]`));
+        const from = takeStartFrom();
+        setSteps(list);
+        setStep(from ? resumeAt(from, list.map((s) => s.tab)) : 0);
+        return;
+      }
       setSteps(START_SIMPLE
         ? [...stepsFor(mine, isPlanTrip()), ...moreStep()].filter((s) => document.querySelector(`nav [data-tour="${s.tab}"]`))
         : stepsFor(mine, isPlanTrip()).filter((s) => !("optional" in s && s.optional) || document.querySelector(`nav [data-tour="${s.tab}"]`)));
@@ -98,6 +111,8 @@ export default function ShowMeAround() {
 
   const close = useCallback(() => {
     try { localStorage.setItem("wander:show-around-seen", "1"); } catch { /* private window */ }
+    // (Skip and Done finish it: nothing to pick up again. Batch 229)
+    if (START_SIMPLE) keepStopped(null);
     setStep(null);
   }, []);
   useEffect(() => {
@@ -118,6 +133,17 @@ export default function ShowMeAround() {
     document.documentElement.dataset.showAround = touring ? "1" : "0";
     window.dispatchEvent(new CustomEvent(SHOW_AROUND_STATE, { detail: { open: touring } }));
   }, [touring]);
+
+  // (each step reached is kept on this phone until Skip or Done: a tour cut short by a reload or a closed app is offered
+  // again where it stopped, once. Batch 229, behind the start-simple switch; lib/firstSteps)
+  const who = START_SIMPLE ? useAuth().user?.travelerId ?? null : null;
+  // (room at the page's foot under a floating card: components/FloatRoom, Batch 229)
+  START_SIMPLE && useFloatRoom();
+  START_SIMPLE && useEffect(() => {
+    if (step === null || !who || !steps[step]) return;
+    keepStopped({ who, step, of: steps.length, tab: steps[step].tab });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, who]);
 
   if (step === null) return null;
   const s = steps[step];

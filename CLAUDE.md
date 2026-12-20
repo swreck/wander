@@ -69,6 +69,8 @@ faithfulness at its core.' This optimization would be clear to a human."
   a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import (Oct 4, a sentence
   in her hotel column became a hotel): fix the reader, tested on her real cells.
 - Ken approved (Oct 11): all she wrote is data Wander holds and Scout answers from, with screen work in proportion. I work out her meaning from her cells and ask Ken only when two readings give a different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
+  Ken (Dec 20 2026), asked whose plan a morning in her sheet was: "Since I have the same source as you do of Larisa's spreadsheet and Larisa's  onenote, I have no way of knowing anything about what [that family] is doing tomorrow if the information is not in those files, but I think the value add of your recognizing the lack of clarity is simply that it is likely an option for them" (Claude) What
+  her sheet leaves unclear isn't his to settle: Wander shows it as an option. (Whole: KEN-ACTIONS.)
 - Airline emails: rules/airline-emails.md.
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
   which her cell ends "— DONE"): "You don't change her sheet. You add value to it. So
@@ -87,17 +89,11 @@ answer with its tab; the web when the Guide is silent, labelled as found online,
 unknown. (Claude) Links and website steps only from pages it has opened (Oct 4, JR West).
 - Sources. Ken (Sep 30): "make sure we're not trying to surface the sources unless they're requested." Ken (Oct 2): "be
   sure the source button goes to the right tab and right cells… a button to open it".
-- "What's near me?". Ken (Oct 11): "the two closest places that attracted Larisa are X about 4 blocks from you and Y a
-  1.5 mile walk in the direction of your hotel". Her pins first, blocks and miles, direction; straight-line only.
-- Exams are written from her text before building, never from Wander's output; a change to the reader,
-  Scout's context or its prompt reruns those it can affect. Read every answer word for word. When Scout passes
-  one, write a harder one. An honesty failure is a blocker.
+- "What's near me?" (Ken, Oct 11): rules/screens.md, its end, before changing it.
+- Scout's exams: rules/deploy-and-tests.md, "Scout's exams". An honesty failure is a blocker.
 - Spending. Ken (Sep 29): "use api when needed. Use synthetic Prisma data when checking bugs or plumbing or user
-  interface." Ken (Nov 30): "Don't rack up api charges without asking, personally when you test scout. When ready to
-  test scout, devise a set of questions, pre define a good answer, ask them in authentic clean fresh way, snd
-  evaluate. My first recommendation is a set of 25 questions arranged as five each what, where, when, why, and how
-  questions designed around actual real time traveling human use case requirements. Improve on this plan to have
-  confidence in scout and frugal use of models and api." (Claude) No paid Scout call without his yes.
+  interface." (Claude) No paid Scout call without his yes. His Nov 30 plan for testing Scout, whole:
+  rules/deploy-and-tests.md, "Tests".
 - Voice: a Backroads guide, knowledgeable and warm. Ken (Apr) on those guides: "some of the best employees in any job
   I've ever seen." The test: would a world-class trip guide say this, in this tone, at this moment?
 
@@ -110,8 +106,7 @@ read it before writing or auditing words people see.
 
 - Day screen (Oct 4, Oct 8): first the day in a few sentences, then what you can't get wrong today, then the day by the
   clock in ONE list in the order it's lived; reference last; never category sections. Chips may filter that list in
-  place. Each fact once. Detail: memory, project_day_screen_rule. Ken (Oct 8): "the general principle is an absolute yes to your ideas… create an agent that is an expert in user
-  experience and discuss options… you are the head of engineering, so you can sequence it"
+  place. Each fact once. Detail and Ken's Oct 8 yes: memory, project_day_screen_rule.
 - Next goes by the clock. Ken (Oct 10, Hakata): "given the time of day that you know, I would think you would realize
   that when I tapped on next, you would know that I was already in Hakata at the hotel, and so when I tapped on next,
   it would not tell me we were taking a local train to Hakata."
@@ -153,6 +148,14 @@ read it before writing or auditing words people see.
   But also look for ways to enhance wander's and/or scouts proactive ability help people to start simple, see value,
   then see more. It's analogous to an old technique in conventional s/w to start with a smaller set of menu options
   that increase over time." (Claude) Each screen judged also asks what a person sees first and what comes later.
+  Ken (Dec 19 2026): "10 nontechnical people would like their vacation to be better. Wander's job is to make their
+  vacation better. They will not be trained. They will not become technical geniuses. They should have the product
+  expose its functionality to them." · "you translated my direct request into some summarized form and then you follow
+  the summarized form, even though the summarized form loses all the spirit of my request." · on a first open: "their
+  thought is, how can it help me? "Should I ever open this again, or it's just a piece of shit…"" · a WanderMint is "a
+  quick Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." (Claude) I had
+  worked to counts and given travel papers the care of today's plan. A change is judged by walking a named person
+  through a real moment, the first open first: memory, project_standard_dec19.
 
 ## 7. Head of engineering: Wander specifics (Ken, Oct 11)
 

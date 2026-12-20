@@ -159,7 +159,10 @@ describe("the cards read it (Batch 162)", () => {
   const egg = read("../../frontend/src/components/EggCard.tsx");
   const welcome = read("../../frontend/src/components/WelcomeOnce.tsx");
   it("the day's mint asks whether to wait, for the person signed in, and looks again when the tour's record changes", () => {
-    expect(egg).toMatch(/const waits = \(\) => mintWaitsForTour\(me\);/);
+    // (Batch 229: behind the start-simple switch it also gives way to Scout's nightly ask or a tip; switch off, as it was)
+    // (Batch 232: and first, never on a person's first two visits to Home)
+    expect(egg).toMatch(/const waits = START_SIMPLE\n\s+\? \(\) => !mintMayShow\(homeVisitsSeen\(tripId, me \|\| user\?\.displayName\)\) \|\| \(flow && path\.current !== "\/"\) \|\| mintWaitsForTour\(me\) \|\| /);
+    expect(egg).toMatch(/\n\s+: \(\) => mintWaitsForTour\(me\);/);
     expect(egg).toMatch(/window\.addEventListener\(TOUR_CHANGED, seen\);/);
     expect(egg).toMatch(/window\.removeEventListener\(TOUR_CHANGED, seen\)/);
   });
@@ -167,13 +170,14 @@ describe("the cards read it (Batch 162)", () => {
     // (Batch 223: coveredNow() is covered() and a moment after, so the same hiding from the first frame)
     expect(egg).toMatch(/setHidden\(coveredNow\(\)\);\n\s+setCard\(\(c\) => c \|\| next\);/);
     expect(egg).toMatch(/const coveredNow = useCallback\(\(\) => \{\n\s+if \(covered\(\)\) \{/);
-    expect(egg).toMatch(/const onScreen = !!card && !hidden && !blocked;/);
+    expect(egg).toMatch(/const onScreen = START_SIMPLE \? [^\n]* : !!card && !hidden && !blocked;/);
   });
   it("the offer marks itself up and answered, and comes back uncounted when Wander closed on it", () => {
     const src = read("../../frontend/src/components/WelcomeOnce.tsx");
     expect(src).toMatch(/offerUp\(id\);/);
     expect(src).toMatch(/offerAnswered\(id\);/);
-    expect(src).toMatch(/const left = .*offerLeftOpen\(id\);/);
+    // (Batch 229, behind the start-simple switch: back in its own visit only; switch off, as it was)
+    expect(src).toMatch(/const left = START_SIMPLE\n\s+\? [^\n]*offerLeftOpen\(id\) && visitAsk\(\) === "tour"\n\s+: [^\n]*offerLeftOpen\(id\);/);
     expect(src).toMatch(/if \(left\) \{ setShowing\(true\); return; \}/);
   });
   it("the mint, once gone, hands the visit to the tour's offer", () => {

@@ -22,9 +22,12 @@ import {
   isAlreadyOnDevice,
   isUserCancel,
 } from "../lib/passkeys";
-import { takeVisitAsk, passVisitAsk, onLeavingCardSettled, faceIdCardSettled } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, onLeavingCardSettled, faceIdCardSettled, visitAskPassedTo, setFaceIdWaitsForTour, VISIT_ASK_PASSED, firstStepDue } from "../lib/visitAsks";
+import { START_SIMPLE } from "../lib/startSimple";
+// (NowButton's SHOW_AROUND_STATE, by its value: importing it would move that module ahead of this one in the switch-off build)
+const SHOW_AROUND_STATE = "wander:show-around-state";
 import { homeScreenCardDue } from "./AddToHomeScreen";
-import { askAfterSetup } from "../lib/tourOffer";
+import { askAfterSetup, TOUR_CHANGED } from "../lib/tourOffer";
 import { faceIdOfferHeld, faceIdOfferAfterNotNow } from "../lib/faceIdOffer";
 
 const DISMISS_KEY = "wander:faceid-card-dismissed";
@@ -75,9 +78,43 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   // On Home, one ask per visit (lib/visitAsks): after the "You leave in N days" card has decided, this card takes the
   // visit's ask — or waits for another visit; either way the tour offer then knows (Oct 10 re-audit: two asks at once)
   const [myTurn, setMyTurn] = useState(variant !== "card");
+  // (Batch 229, behind the start-simple switch: the tour's offer comes first on a new person's first visit, and this card
+  // follows its answer, a second later and never under the tour itself. lib/firstSteps)
+  const [touring, setTouring] = START_SIMPLE ? useState(() => document.documentElement.dataset.showAround === "1") : [false, () => {}];
+  START_SIMPLE && useEffect(() => {
+    const on = (e: Event) => setTouring(!!(e as CustomEvent).detail?.open);
+    window.addEventListener(SHOW_AROUND_STATE, on);
+    return () => window.removeEventListener(SHOW_AROUND_STATE, on);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (variant !== "card" || supported === null) return;
     if (!supported || dismissed || readyHere) { faceIdCardSettled(); return; }
+    // (…and to a tour left midway, Scout's nightly ask and a tip when one of them has this visit: each hands it on to this
+    // card when answered. lib/firstSteps; the first judge's new person met a setup card or an ask on every visit)
+    if (START_SIMPLE && firstStepDue(user?.displayName, user?.travelerId)) {
+      setFaceIdWaitsForTour(true);
+      faceIdCardSettled();
+      let t: ReturnType<typeof setTimeout> | undefined;
+      // (handed the visit: taken a second later, and only once the tour itself has ended — a tour cut short holds the
+      // visit for its own offer to pick up again)
+      const handed = () => {
+        if (visitAskPassedTo() !== "faceid") return;
+        clearTimeout(t);
+        t = setTimeout(() => {
+          if (document.documentElement.dataset.showAround === "1" || visitAskPassedTo() !== "faceid") return;
+          if (takeVisitAsk("faceid")) { setFaceIdWaitsForTour(false); setMyTurn(true); }
+        }, 1000);
+      };
+      const tourEnded = (e: Event) => { if (!(e as CustomEvent).detail?.open) handed(); };
+      window.addEventListener(SHOW_AROUND_STATE, tourEnded);
+      // (the tour's record arrived from Wander and nothing is owed: another phone had the offer. The card may have the
+      // visit if no one else has it)
+      const known = () => { if (!firstStepDue(user?.displayName, user?.travelerId) && visitAskPassedTo() !== "faceid" && takeVisitAsk("faceid")) { setFaceIdWaitsForTour(false); setMyTurn(true); } };
+      window.addEventListener(VISIT_ASK_PASSED, handed);
+      window.addEventListener(TOUR_CHANGED, known);
+      return () => { window.removeEventListener(VISIT_ASK_PASSED, handed); window.removeEventListener(TOUR_CHANGED, known); window.removeEventListener(SHOW_AROUND_STATE, tourEnded); clearTimeout(t); setFaceIdWaitsForTour(false); };
+    }
     return onLeavingCardSettled(() => {
       if (takeVisitAsk("faceid")) setMyTurn(true);
       faceIdCardSettled();
@@ -129,15 +166,17 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
   const text = STEP_TEXT[step];
 
   if (variant === "card") {
-    if (supported !== true || dismissed || !myTurn) return null;
+    if (START_SIMPLE ? supported !== true || dismissed || !myTurn || touring : supported !== true || dismissed || !myTurn) return null;
     if (readyHere && !justFinished) return null;
     if (justFinished && !doneShown) return null;
     // Just above the tab bar, over Home rather than in it: it's decided a moment after Home draws (whether this phone has
     // Face ID), and arriving at the top it pushed Andy's flight card down 170 pt (journeys check, Oct 10). One ask per
     // visit keeps it from ever sharing the place with the welcome.
     return (
-      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask data-floating-ask="faceid" className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-        style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
+      // (Batch 232, behind the start-simple switch: in the page's flow, in Home's one spot for the visit's offer under
+      // Scout's card, where it moves nothing a person is reading)
+      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask data-floating-ask="faceid" className={START_SIMPLE ? "mb-3" : "fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"}
+        style={START_SIMPLE ? undefined : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="p-4 bg-white rounded-xl border border-[#e0d8cc] shadow-lg">
         {justFinished ? (
           <p className="text-sm text-[#3a3128]">Face ID is ready. From now on, just look at your phone.</p>

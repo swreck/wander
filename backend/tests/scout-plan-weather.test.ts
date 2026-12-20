@@ -10,7 +10,7 @@ import { cleanFixtures, makePlan, makeJapan, NAMES_OF } from "./fixtures/scout-f
 
 process.env.JWT_SECRET = "test-secret-scout-plan-weather";
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { planTools, planSystemPrompt, REMINDER_RULE_WAS, SHOW_FROM_RULE_WAS, VAULT_RULE_WAS, MAYBES_WORDS, MAYBES_LINES } = await import("../src/services/planTrip.js");
+const { planTools, planSystemPrompt, REMINDER_RULE_WAS, SHOW_FROM_RULE_WAS, VAULT_RULE_WAS, CITING_WAS, MAYBES_WORDS, MAYBES_LINES } = await import("../src/services/planTrip.js");
 const { forgetTowns } = await import("../src/services/townSearch.js");
 const { forgetTypical } = await import("../src/services/typicalWeather.js");
 const prisma = new PrismaClient();
@@ -331,7 +331,7 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     ["(the service they named first; else Japan's weather agency or tenki.jp)", "(the service they named first; else, for a town in Japan, Japan's weather agency or tenki.jp)"],
     ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
     ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
-      "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+      "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021 to 2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
   ];
   // (the least of Scout's prompt that planSystemPrompt needs, with Japan's five sentences in it)
   const BASE = [
@@ -349,6 +349,8 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     `63b. ${SHOW_FROM_RULE_WAS}`,
     // (rule 18's locked papers, Dec 13 2026 — scout-vault-button.test.ts)
     `18. ${VAULT_RULE_WAS}`,
+    // (the citing rule's second sentence, Batch 234d — scout-plan-trip.test.ts)
+    `CITING (every answer): the documents. ${CITING_WAS} More.`,
     // (rule 62's name for the section a day's photos are under, Dec 17 2026 — scout-plan-trip.test.ts)
     `62. Photos: and say they're on that day's page under "Photos from the day" (and in Play the day), never a link.`,
     // (Maybes left Wander, Dec 17 2026: its words inside other rules, and its own lines — scout-plan-trip.test.ts)
@@ -389,7 +391,7 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
   it("rule 55 gives way whole too, and the rule after it is left alone", () => {
     const made = planSystemPrompt(BASE);
     expect(made).not.toMatch(/get_travel_advisories|the April list/);
-    expect(made).toMatch(/\n55\. Visas, entry papers[^\n]*Wander has no checked note on it[^\n]*\n56\. The last rule\.$/);
+    expect(made).toMatch(/\n55\. Visas, entry papers[^\n]*Wander has nothing checked on it[^\n]*\n56\. The last rule\.$/);
     // (the last rule of a prompt gives way the same)
     expect(planSystemPrompt(BASE.replace("\n56. The last rule.", ""))).toMatch(/\n55\. Visas, entry papers[^\n]*$/);
   });

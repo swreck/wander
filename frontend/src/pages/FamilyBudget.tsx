@@ -18,6 +18,7 @@ import MoneyPad, { Grabber, Segments, type Pad, type PadRow } from "../component
 import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
+import { START_SIMPLE } from "../lib/startSimple";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
@@ -207,7 +208,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
         {/* (what was just done wraps in the room beside the button, so the list below doesn't jump as it comes and goes:
             a row reached for just then would be missed) */}
         <div ref={saidRow} className="flex items-center gap-3 scroll-mt-4">
-          <button type="button" onClick={() => setSheet({ id: null })} className="shrink-0 min-h-[48px] px-6 rounded-xl bg-[#514636] text-white text-[15px] font-medium">+ Add entry</button>
+          <button type="button" onClick={() => setSheet({ id: null })} className="shrink-0 min-h-[48px] px-6 rounded-xl bg-[#514636] text-white text-[15px] font-medium">{START_SIMPLE ? "+ Add a payment" : "+ Add entry"}</button>
           {kept && <span className={`min-w-0 flex-1 text-[13px] leading-[1.3] ${/^Removed/.test(kept.said) ? "text-[#514636]" : "text-[#4a6a3a]"}`} role="status">{/^Removed/.test(kept.said) ? "" : "✓ "}{kept.said}</span>}
           {kept?.putBack && <button type="button" onClick={() => putBack(kept.putBack!, kept.said.replace(/^Removed/, "Put back"))} className="shrink-0 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Put it back</button>}
         </div>

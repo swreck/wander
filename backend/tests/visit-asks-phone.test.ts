@@ -166,7 +166,8 @@ describe("Batch 223: the cards obey the answer", () => {
     expect(egg).toMatch(/visitAskPassedTo\(\) === "egg"/);
   });
   it("the tour's offer, answered, hands the visit to the mint", () => {
-    expect(src("WelcomeOnce.tsx")).toMatch(/passVisitAsk\("tour", "egg"\);/);
+    // (Batch 229, behind the start-simple switch: to Face ID's card when it waited for the tour; the mint otherwise)
+    expect(src("WelcomeOnce.tsx")).toMatch(/passVisitAsk\("tour", START_SIMPLE && faceIdWaitsForTour\(\) \? "faceid" : "egg"\);/);
   });
   it("the tour's offer, handed the visit, comes a second later (the walk: 41 ms after Face ID's \"Not now\", in the same place)", () => {
     const w = src("WelcomeOnce.tsx");
@@ -203,7 +204,8 @@ describe("Batch 223b: the evening cards, and a mint under an alert", () => {
     const n = src("EveningNudgeOffer.tsx");
     expect(n).toMatch(/import \{ askAfterSetup \} from "\.\.\/lib\/tourOffer";/);
     expect(n).toMatch(/const \{ user \} = useAuth\(\);/);
-    expect(n).toMatch(/passVisitAsk\("nudge", askAfterSetup\(user\?\.travelerId\)\);/);
+    // (Batch 229, behind the start-simple switch: to Face ID's card first when it gave way to this ask)
+    expect(n).toMatch(/passVisitAsk\("nudge", START_SIMPLE && faceIdWaitsForTour\(\) \? "faceid" : askAfterSetup\(user\?\.travelerId\)\);/);
     expect(n).not.toMatch(/passVisitAsk\("nudge", "tour"\)/);
   });
   it("a planner's alert covers the mint: it hides, and is neither counted as shown nor fading, until the alert goes", () => {
@@ -213,7 +215,7 @@ describe("Batch 223b: the evening cards, and a mint under an alert", () => {
     expect(scoutUp + covered).toMatch(/\[data-trip-alert\]/);
     expect(covered).toMatch(/^scoutUp\(\) \|\|/);
     // (hidden while covered; "shown" is recorded and the fade armed only while on screen)
-    expect(egg).toMatch(/const onScreen = !!card && !hidden && !blocked;/);
+    expect(egg).toMatch(/const onScreen = START_SIMPLE \? [^\n]* : !!card && !hidden && !blocked;/);
     expect(egg).toMatch(/if \(!onScreen \|\| !card\) return;\n    const s = eggDay/);
     expect(egg).toMatch(/if \(!onScreen \|\| !card\) return;\n    arm\(\);/);
   });

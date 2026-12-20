@@ -13,7 +13,7 @@
  * keep, so every day opens with no signal, and refreshes when the signal returns.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { queuedBodies, dropQueued } from "../lib/offlineStore";
@@ -59,6 +59,35 @@ import { choicesOf, planMapHref, areaOf, TRAVEL, useLinePhotos, photoLineOf, pho
 import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
+import { START_SIMPLE } from "../lib/startSimple";
+import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows } from "../lib/daySimple";
+import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
+import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
+
+/** A night of this person's own days with no hotel or night away of theirs in the plan (Batch 229, behind the
+ *  start-simple switch). Their last day is said apart, as before. */
+function noneOfMineThatNight(night: { stays: { who: string | null }[]; away: { who: string }[] }, me: Parameters<typeof isFor>[1], date: string, own: { first: string; last: string }): boolean {
+  return date >= own.first && date < own.last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me));
+}
+
+/** A day's lines that are other people's, taken out of the drawn list and put under one row after the person's own, in
+ *  the order they were drawn (Batch 230, behind the start-simple switch; the second judge's new person scrolled past six
+ *  lines that were all the others' to reach her own night). `out` is changed in place; nothing happens when none is. */
+function foldTheirs(out: ReactNode[], theirs: Set<string>, words: (n: number) => string, open: boolean, toggle: () => void) {
+  const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
+  const folded = out.filter((n) => theirs.has(keyOf(n)));
+  if (!folded.length) return;
+  const mine = out.filter((n) => !theirs.has(keyOf(n)));
+  out.splice(0, out.length, ...mine, (
+    <li key="others-day" data-others-day>
+      <button type="button" onClick={toggle} aria-expanded={open}
+        className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
+        {words(folded.length)} {open ? "‹" : "›"}
+      </button>
+      {open && <ol className="space-y-2 mt-2">{folded}</ol>}
+    </li>
+  ));
+}
 
 /** How long a first open waits for the rest of the day (rail sheet, summaries…) after her Guide, when the phone has no
  *  copy of them yet — they're asked for together, so on a normal signal they come with the Guide and this is never hit */
@@ -1620,6 +1649,20 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Opened from a line on Home: bring that line into view and mark it briefly
   useEffect(() => {
     if (state !== "ready") return;
+    // (Batch 232, behind the start-simple switch: "What the others do today (n) ›" on Home opens the day with that row open,
+    // at its top)
+    if (START_SIMPLE && location.hash === "#others") {
+      if (scrolledFor.current === `${date}:others`) return;
+      scrolledFor.current = `${date}:others`;
+      othersDay![1](date);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>("[data-others-day]");
+        if (!el) return;
+        el.style.scrollMarginTop = `${dayPin() + 8}px`;
+        el.scrollIntoView({ block: "start" });
+      }));
+      return;
+    }
     // "See Larisa's full plan" from Home: straight to her plan
     if (location.hash === "#plan") {
       if (scrolledFor.current === `${date}:plan`) return;
@@ -1742,6 +1785,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     }
     setConfirmRemove(null);
   }
+
+  // (Batch 229, behind the start-simple switch: on a night of yours with no hotel of yours in the plan, the others' hotels
+  // fold under one row; the date it was opened on)
+  const othersNight = START_SIMPLE ? useState<string | null>(null) : null;
+  // (Batch 230, the same: the day's lines that are other people's, under one row after the person's own; the date it was
+  // opened on)
+  const othersDay = START_SIMPLE ? useState<string | null>(null) : null;
 
   if (state === "loading") {
     return <div className="min-h-[100dvh] bg-[#faf8f5] flex items-center justify-center text-sm text-[#6b5d4a]">Opening {date ? longDate(date) : "the day"}…</div>;
@@ -2014,6 +2064,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // (a to-do marked done isn't shown — Ken, Oct 14: "if it is done or out of date, you don't show it"; the fresh photo
   // check, Oct 17: "Passed · Reconfirm the La Table… Done — you, Oct 14" sat on Oct 10 through 14)
   const listItems = (headline ? alsoItems.filter((o) => o !== headline) : alsoItems).filter((o) => !(o.kind === "deadline" && doneMarks.has(deadlineKey(o))));
+  // (Batch 225b, behind the start-simple switch: whose it is shows on the list's closed lines only when they are not all
+  // the same people's — once for the page, from the lines its list draws: lib/daySimple closedWhoseShows)
+  // (Batch 230: on a plan trip, other people's lines fold under one row after the person's own; decided from their own,
+  // and each of the others' says whose it is: closedWhoseShowsMine)
+  const whoseShows = START_SIMPLE ? closedWhoseShowsMine(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me) })), fromHome, !!v.plan && !fromHome) : true;
   // A plan trip's guided day starts where its people meet: that itinerary's lines with no time follow the meeting, as a
   // landing day's follow the landing (S3d: Dec 25 listed the day's walks and its hotel check-in above "10:30 AM Meet the
   // Backroads leaders"). Only when the meeting is the day's first line with a time, and never on your landing day.
@@ -2241,7 +2296,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
   const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact phoneOnCard={phoneOnCard}
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
-    autoOpen={nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
+    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` }) : nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
     focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null}
@@ -2487,7 +2542,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     || (cityDates[0] === today && (arriveBy !== null ? tripNow < arriveBy : leaving.length > 0 && !arrivedForTonight(dayItems, me, tripNow, null))));
                   return <CityTitle cityId={cityId} cityName={cityName} title={onTheWay ? `On the way to ${cityName}` : routeInBand ? route : undefined} dateWords={longDate(date)} photo={away && !!cityId} onPhoto={!!bandPhoto} auto={away && date <= today && inCityNow && !notThereYet && !beforeMyLanding(items, me, tripZone) && !location.hash.startsWith("#item-")} />;
                 })()}
-                {!fromHome && (planBlocks.length > 0 || dayItems.length > 0) && (
+                {!START_SIMPLE && !fromHome && (planBlocks.length > 0 || dayItems.length > 0) && (
                   <div className="shrink-0 -mb-2">
                     <SendOut label="Send this day ›" title={`${longDate(date)} — ${cityName}`}
                       text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: sleepNames(night.stays), owner: owner || "Larisa", tripZone,
@@ -2628,7 +2683,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             })()}
             {/* The day you land in another country: its papers for immigration, until three hours after the landing (Ken, Dec
                 12 2026; components/BorderPapers.tsx) */}
-            {tripId && data && !fromHome && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
+            {tripId && data && !fromHome && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" simple={START_SIMPLE} />}
             {leaveLeads && leaveCard}
             {flightCard}
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's
@@ -2778,7 +2833,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             {/* …and photos beside it (Ken, Dec 17 2026: "Adding a picture on TODAY and add notes should be integrated"): the
                 photos' own section, four screens down, was the only way to add one. The tap opens the phone's photos; the
                 page then comes to "Notes and photos from the day", where they land. */}
-            {!now && isToday && !fromHome && (
+            {/* (Batch 225, behind the start-simple switch: on a day that has come with no note and no photo, these two links
+                are its way in, and the section near the foot is not drawn — components/DayNotesPhotos) */}
+            {START_SIMPLE ? (
+              <DayAddLinks tripId={tripId} date={date} today={today} now={now} fromHome={fromHome} me={me} canPhotos={!!(tripId && tripFirst && last)}
+                onNote={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} />
+            ) : !now && isToday && !fromHome && (
               <div data-today-add className="-mt-2 mb-2 flex flex-wrap items-center gap-x-6">
                 <button type="button" onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }}
                   className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
@@ -3301,7 +3361,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // Her line, with the leg that takes you there before it and the one that takes you away after it
                   const pushCard = (i: GuideItem) => {
                     (legsBeforeLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
-                    out.push(card(i));
+                    out.push(START_SIMPLE ? <DayWhoseShows.Provider key={i.id} value={whoseShows || (!!v.plan && !fromHome && !isFor(i, me))}>{card(i)}</DayWhoseShows.Provider> : card(i));
                     (legsAfterLine.get(i.id) || []).forEach((l) => out.push(legLine(l)));
                   };
                   // A train, with the car or taxi that leads to it and any that follows, and her lines about where they go
@@ -3337,6 +3397,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // was already in Hakata at the hotel, and so … it would not tell me we were taking a local train to Hakata"):
                   // the check-out and the lines with no time that only got you here fold into one quiet "Earlier today" row
                   // A plan trip: what is behind me is what doneThrough says, nothing else is guessed (Nov 30 2026)
+                  // (Batch 230, behind the start-simple switch: a person's own lines first, the others' under one row after them)
+                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set(listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id)),
+                    (n) => othersDayWords(isToday ? "today" : "this day", n), othersDay![0] === date, () => othersDay![1]((d) => (d === date ? null : date)));
                   if (v.plan) {
                     const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
                     const doneLines = listItems.filter((i) => done.has(i.id));
@@ -3396,7 +3459,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   }
                   function trainLine(x: { s: OtherSource; r: RailRow }) {
                     return <RailLeg key={`train-${railKey(x)}`} r={x.r} s={x.s} today={today} look="card" pickupBy={pickupByFor(x.s)} differs={differsFor(x)}
-                      autoOpen={nowLine?.key === `train-${railKey(x)}`} past={pastTrain(x)} />;
+                      autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `train-${railKey(x)}` }) : nowLine?.key === `train-${railKey(x)}`} past={pastTrain(x)} />;
                   }
                 })()}
               </ol>
@@ -3450,7 +3513,26 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   line: stacked, the two left a tall gap under a short day (Batch 204). On a day that has come it sits
                   with that day's notes and photos, near the foot (Dec 17 2026): here as well, Today asked for a note
                   three times */}
-              {date > today && !fromHome && (
+              {/* (Batch 225, behind the start-simple switch: "Send this day ›" moves from the photo band to here, beside
+                  "+ Add a plan for this day"; the band keeps the city and the day's facts. Written as one ternary with the
+                  note's button so the switch-off build is the old one byte for byte: a bare `START_SIMPLE && …` child
+                  leaves a `false` behind) */}
+              {START_SIMPLE ? (
+                <>
+                  {!fromHome && !!cityName && (planBlocks.length > 0 || dayItems.length > 0) && (
+                    <SendOut label="Send this day ›" title={`${longDate(date)} — ${cityName}`} className="inline-block mt-3 mr-6"
+                      text={() => dayText({ date, city: cityName, overview: itineraryLines, plan: planBlocks, others: otherItems.filter((o) => !planBlocks.some((b) => saidAgain(b, o))), sleep: sleepNames(night.stays), owner: owner || "Larisa", tripZone,
+                        trains: otherSources.flatMap((s) => { const a = railAudience(items, s.owner); return s.rail.filter((r) => r.date === date && isBookedTrain(r) && legIsFor(r, s, me, a.ownerParty, a.groupSize)); })
+                          .map((r) => ({ time: colOf(r.cols, /^depart/), text: [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/), colOf(r.cols, /^arrive/) ? `arrives ${twelveHour(colOf(r.cols, /^arrive/))}` : ""].filter(Boolean).join(" · ") }))
+                          .filter((t) => /^\d{1,2}:\d{2}$/.test(t.time)) })} />
+                  )}
+                  {date > today && !fromHome && (
+                    <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                      + Add a note for this day
+                    </button>
+                  )}
+                </>
+              ) : date > today && !fromHome && (
                 <button onClick={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   + Add a note for this day
                 </button>
@@ -3480,7 +3562,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     {/* (Batch 160, the learning walk: on her first day one of the four read two other people's hotels and none of her
                         own, and took one of theirs for hers. Her first night in the plan is the next day's; her flights
                         aren't in Wander, so nothing is said about where she is that night.) */}
-                    {(() => {
+                    {/* (Batch 229, behind the start-simple switch: every night of theirs without a hotel of theirs, not only
+                        the first, says so in Home's words, with their next hotel; the others' hotels fold below) */}
+                    {START_SIMPLE ? (() => {
+                      if (!v.plan || !noneOfMineThatNight(night, me, date, own)) return null;
+                      const next = stays.filter((s) => s.checkInDate && ymd(s.checkInDate) > date && isFor({ forWhom: s.forWhom }, me))
+                        .sort((a, b) => ymd(a.checkInDate!).localeCompare(ymd(b.checkInDate!)))[0];
+                      return <p className="text-sm text-[#3a3128] mb-2" data-own-no-hotel>{noOwnHotelWords(isToday ? "tonight" : "that night", next ? { name: next.name, from: shortDate(ymd(next.checkInDate!)) } : null)}</p>;
+                    })() : (() => {
                       if (!v.plan || date !== own.first) return null;
                       if (night.stays.some((n) => isFor({ forWhom: n.who }, me)) || night.away.some((a) => isFor({ forWhom: a.who }, me))) return null;
                       const next = stays.filter((s) => s.checkInDate && ymd(s.checkInDate) > date && isFor({ forWhom: s.forWhom }, me))
@@ -3493,7 +3582,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     {v.plan && date === own.last && own.last !== last && !night.stays.some((n) => isFor({ forWhom: n.who }, me)) && !night.away.some((a) => isFor({ forWhom: a.who }, me)) && (
                       <p className="text-sm text-[#3a3128] mb-2" data-own-last-night>Your trip ends {isToday ? "today" : "that day"}. The night below is for the people still travelling.</p>
                     )}
-                    <ul className="space-y-2">
+                    {START_SIMPLE && v.plan && noneOfMineThatNight(night, me, date, own) && othersNight![0] !== date ? (
+                      <button type="button" onClick={() => othersNight![1](date)} data-others-night
+                        className="w-full text-left min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                        {othersNightWords(isToday ? "tonight" : "that night")} ›
+                      </button>
+                    ) : <ul className="space-y-2">
                       {(() => {
                       // (the reader's own night first, then the others': the four who land in Hanoi read Ken and Larisa's two places
                       // before their own hotel; Batch 155, Fable's plan A1e). Her Guide's trip keeps its order.
@@ -3565,7 +3659,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                       return [...night.away.filter((a) => mine(a.who)).map(awayLi), ...hotels.filter(mineH).map(stayLi),
                         ...night.away.filter((a) => !mine(a.who)).map(awayLi), ...hotels.filter((h) => !mineH(h)).map(stayLi)];
                       })()}
-                    </ul>
+                    </ul>}
                   </>
                 )}
               </section>
@@ -3602,7 +3696,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 be a button on each day page that says, add a note for this day"). A day still ahead takes no photos, so
                 its notes stand alone and its button is under the day's list. */}
             {tripId && date && tripFirst && last && !now && date > today && !fromHome && <DayNotes tripId={tripId} date={date} me={me} />}
-            {tripId && date && tripFirst && last && !fromHome && (
+            {/* (Batch 225, behind the start-simple switch: on a day that has come, drawn only once it holds a note or a photo
+                this person may see — components/DayNotesPhotos) */}
+            {START_SIMPLE ? tripId && date && tripFirst && last && !fromHome && (!now && date <= today
+              ? <DayNotesPhotos tripId={tripId} date={date} me={me} trip={{ first: tripFirst, last }} onNote={() => { holdKeyboard(); navigate(`/notes?day=${date}`); }} />
+              : <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} />)
+            : tripId && date && tripFirst && last && !fromHome && (
               <DayPhotos tripId={tripId} date={date} canAdd={date <= today} trip={{ first: tripFirst, last }} showSamples={!now} heading={!now && date <= today ? "Notes and photos from the day" : undefined}>
                 {!now && date <= today && (
                   <>
@@ -3795,6 +3894,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // The day's photos (Beauty 2) and a row's photo that failed to load: both above every early return below
   const dayShared = useDayPhotos();
   const [thumbGone, setThumbGone] = useState(false);
+  // (Batch 225b, behind the start-simple switch: whether the closed line says whose it is, from DayPage once per page)
+  const whoseShows = START_SIMPLE ? useContext(DayWhoseShows) : true;
   // (on a Japan date you're still at home, a line naming no one isn't yours either — journeys check, Oct 10: Ken & Larisa's
   // 8 PM Tapas dinner stood at full strength on Julie's Oct 13, like her own flight)
   const named = !!i.forWhom && !/^everyone$/i.test(i.forWhom);
@@ -3882,7 +3983,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const stillOpen = shown.filter((l) => /^Still open/.test(l));
     const phone = deadline ? shown.find((l) => /^Phone:/.test(l)) : undefined;
     const booked = i.kind === "meal" ? shown.find((l) => /^(No reservation|Booked|Reserved)\b/i.test(l)) : undefined;
-    const mapAt = goHref;
+    // (Batch 225, behind the start-simple switch: Walk, Taxi and Maps wait for the open line — lib/daySimple ON_OPEN_ONLY)
+    const mapAt = START_SIMPLE ? null : goHref;
     // A hotel's address with a tap to copy it, in sight on its own check-in row, today and days ahead (Ken, Dec 17 2026,
     // looking at the next city's check-in the evening before the flight: "this is the next hotel and it has no quick
     // copy of address for grab"). It was on the landing card atop the day and inside the opened row; the row is where
@@ -3890,7 +3992,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     // Your own check-in only: someone else's arrival at a hotel you are already in needs no address from you.
     const rowAddress = i.kind === "checkin" && !!i.place && date >= today && isFor(i, me) ? i.place : null;
     // (a fact from a picture or a tab other than her Itinerary and Dining Resos says where, even short)
-    const elsewhereFrom = !/^Itinerary|^Dining Resos/.test(i.source) ? friendlySource(i.source, me) : null;
+    // (Batch 225, behind the start-simple switch: the source waits for the open line, where it opens her sheet)
+    const elsewhereFrom = START_SIMPLE ? null : !/^Itinerary|^Dining Resos/.test(i.source) ? friendlySource(i.source, me) : null;
     const timing = deadline && (over || windowWords || time)
       // (a passed "reconfirm" says Wander can't tell whether it was done, as the opened card does — re-audit 2: under
       // "Started · … charges" a bare "Ended." read as the booking being cancelled)
@@ -3923,7 +4026,17 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               {lineTitle}{booked ? ` · ${booked}` : ""}
               <span className="text-[#6b5d4a]">{"\u00a0"}›</span>
             </span>
-            {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
+            {/* (Batch 225, behind the start-simple switch: whose line it is, when it is a few people's — the open line's
+                own words, lib/daySimple closedWhose. One ternary with the child below, so the switch-off build is unchanged) */}
+            {START_SIMPLE ? (
+              <>
+                {/* (not when the line's own title names them first, "Ken & Larisa · …" or "Andy … land at": said one way, as
+                    Home says it, Batch 230) */}
+                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
+                {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
+                  : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
+              </>
+            ) : doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
               : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
             {/* (E1: the train's own row, until its booking is open and done: not booked; opened, the plan's own words say it) */}
             {!nested && notBookedYet(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) && <span className="block text-sm mt-0.5 text-[#8a5a1a]">Not booked yet{reservationsOpenNow(i, all || [], (o) => !!doneMarks?.has(deadlineKey(o)), tripZone) ? " · reservations are open" : ""}</span>}

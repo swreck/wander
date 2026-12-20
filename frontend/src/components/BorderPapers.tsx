@@ -23,7 +23,7 @@ import PictureViewer from "./PictureViewer";
 import useBackToClose from "../hooks/useBackToClose";
 import PaperEdit, { type Edited } from "./PaperEdit";
 import CopyButton from "./CopyButton";
-import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
+import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, deskRowWords, inLandingWindow, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
 import { savedBorderCopies, saveBorderCopies, copyAddress, pagePart, type BorderCopy } from "../lib/borderCopy";
 import { borderPapersOf, keepPaperFile, setPaperBorder, sharePaper, editPaper, paperOriginal, namesInWords } from "../lib/papers";
 import { pastedFile } from "../lib/pastePicture";
@@ -303,10 +303,13 @@ function OfficerCard({ answers }: { answers: DeskAnswer[] }) {
           <div key={a.ask} className="flex items-center gap-3 py-1.5">
             <div className="min-w-0 flex-1">
               <dt className="text-xs text-[#6b5d4a]">{a.ask}</dt>
-              <dd className="text-[15px] text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }}>{a.words}</dd>
+              {/* (the hotel's name on its own line and the address under it, each starting its own line, Batch 232m-8) */}
+              {(a.lines || [a.words]).map((w) => <dd key={w} className="text-[15px] text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }}>{w}</dd>)}
               {a.more && <dd className="text-[13px] text-[#514636]">{a.more}</dd>}
             </div>
-            {a.copy && <CopyButton text={a.copy} what={a.ask.toLowerCase()} />}
+            {/* (the button says what it copies: "Copy address" copies the address alone; it had read "Copy" and copied the
+                name and address as one, Batch 232m-8) */}
+            {a.copy && <CopyButton text={a.copy} what={a.copyLabel ? a.copyLabel.replace(/^Copy /, "") : a.ask.toLowerCase()} {...(a.copyLabel ? { label: a.copyLabel } : {})} />}
           </div>
         ))}
       </dl>
@@ -518,7 +521,7 @@ function arrivalWords(b: Border): string {
  * The line on Home (no `date`) or on a day's page (`date`: only on the day of a landing, before it's over). Nothing when
  * no border is within three days (Home), or the day has none.
  */
-export default function BorderPapers({ tripId, data, me, tz, date, className = "" }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date?: string; className?: string }) {
+export default function BorderPapers({ tripId, data, me, tz, date, className = "", simple = false }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date?: string; className?: string; simple?: boolean }) {
   const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
   // (the time moves on: looked at again each minute)
   const [tick, setTick] = useState(0);
@@ -541,6 +544,10 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
   const { desk, openDesk, closeDesk } = useDesk(copies);
   const answers = useMemo(() => (near ? deskAnswers(data, me, near.border) : []), [data, me, near]);
   if (!near || copies === null) return null;
+  // (under the start-simple switch, with nothing kept this card is only an ask to prepare, and it led the first screen of
+  // someone who had already landed. Ken, Dec 19 2026: "nobody will touch the application until they're already in
+  // country". It shows for someone who has kept a paper; the way in for everyone else is Home's list)
+  if (simple && copies.length === 0) return null;
   const { border, phase } = near;
   const sheet = open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} at={open === "answers" ? "answers" : undefined} onClose={() => setOpen(false)} />;
   const n = copies.length;
@@ -592,6 +599,69 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
       {n === 0 && answers.length > 0 && <button onClick={() => setOpen("answers")} className="min-h-[44px] mt-1 text-[15px] text-[#3a3128] underline underline-offset-2" data-officer-open>If the officer asks ›</button>}
       {sheet}
     </section>
+  );
+}
+
+/**
+ * Home's first screen (behind the start-simple switch): on a day this person crosses a border, one plain row in today's
+ * card. With a paper kept for it (Batch 232b), the papers row's own words, opening the papers kept. With nothing kept and
+ * at least one answer from the plan for the desk (Batch 232m-5, the lead: Ken, Dec 13 2026, "the arrival at a desk in
+ * front of a person who's going to ask certain questions… make sure that all of the information is available at a tap"),
+ * "Entering Cambodia today · If the officer asks ›", opening those answers alone (DeskSheet), nothing that asks for a
+ * paper. Nobody who does not cross that day sees either row. `children` places it: inside the border's landing window
+ * (inLandingWindow, looked at again each minute) `first` is true and the card draws it as its first row; else it sits
+ * right after today's own lines, above Tonight (Batch 232m-6).
+ */
+export function BorderPapersToday({ tripId, data, me, tz, date, children }: {
+  tripId: string; data: TripGuideData; me: string | null; tz: string; date: string;
+  children: (papers: { row: ReactNode; first: boolean }) => ReactNode;
+}) {
+  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const border = borders.find((b) => b.date === date) || null;
+  const { copies, offline, partner } = useBorderCopies(tripId, border?.country ?? null);
+  const thumbs = useThumbs(tripId, copies);
+  const vault = useMyVaultPapers(tripId, !!border);
+  const answers = useMemo(() => (border ? deskAnswers(data, me, border) : []), [data, me, border]);
+  const [open, setOpen] = useState(false);
+  // (the time moves on: the window looked at again each minute, on a border's day only)
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!border) return;
+    const t = setInterval(() => setTick((x) => x + 1), 60_000);
+    return () => clearInterval(t);
+  }, [border]);
+  const kept = !!border && !!copies && copies.length > 0;
+  const desk = !!border && !!copies && copies.length === 0 && answers.length > 0;
+  const row = kept
+    ? <button type="button" onClick={() => setOpen(true)} data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{GUIDE_TITLE} ›</button>
+    : desk
+    ? <button type="button" onClick={() => setOpen(true)} data-desk-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{deskRowWords(border!.country)}</button>
+    : null;
+  const first = !!row && inLandingWindow(border!);
+  return (
+    <>
+      {children({ row, first })}
+      {open && kept && <BorderSheet tripId={tripId} border={border!} copies={copies!} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} onClose={() => setOpen(false)} />}
+      {open && desk && <DeskSheet border={border!} answers={answers} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** What "Entering Cambodia today · If the officer asks ›" opens (Batch 232m-5): production's "If the officer asks" answers
+ *  alone, full screen, in their own card; nothing that asks for a paper */
+function DeskSheet({ border, answers, onClose }: { border: Border; answers: DeskAnswer[]; onClose: () => void }) {
+  useBackToClose(true, onClose);
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label="If the officer asks" data-desk-sheet>
+      <div className="flex items-center justify-between gap-2 px-4 border-b border-[#e0d8cc]" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        <h2 className="min-w-0 text-[17px] font-semibold text-[#3a3128] truncate">Entering {border.country} today</h2>
+        <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-[15px] font-medium text-[#3a3128]">Done</button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-8" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 32px)" }}>
+        <OfficerCard answers={answers} />
+      </div>
+    </div>,
+    document.body,
   );
 }
 

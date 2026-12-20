@@ -9,6 +9,12 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   trip-data/session-tools/deploy-merge.mjs, never a hand push (it holds the Jan 1 2027 Railway check): Railway
   auto-deploys main, so never `railway up` here [Overrides global: Railway procedure]; (4) wait-for-deploy.mjs <bundle>; (5) `npx tsx test-functional.ts` against production;
   (6) prod-walk.mjs; (7) update HANDOFF CURRENT and the LIVE line in memory.
+- After any plan change reaches production (a plan push, or a new reading of her sheet), and the new places' photos are
+  checked: write "About this place" for every place that has none, without asking. Ken (Dec 19 2026), to "may I write
+  those seven now… and new places after every import without asking?": "Yes on your request "about this place" and new
+  places." (Claude) `place-about-ahead.mts <date> --dry` (free), then `--ceiling <dollars> --max 3` per foreground call;
+  read each piece back from production word for word, check its times and prices against its own sources, and correct
+  with about-correct.mts after a backup. A run priced over $5 waits for his yes.
 
 ## Docs, every batch (moved here word for word from CLAUDE.md §8 on Dec 2 2026)
 - SPEC.md is the canonical product spec; where Ken's later decisions differ, his decisions win. Ken (Oct 13): "Product spec should be up to date!" and,
@@ -22,6 +28,11 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   receipts kept by Scout: "Good disciple ensuring scout can do any function".
 
 ## Fresh-agent walks
+Ken (Oct 10 2026; moved here word for word from rules/engineering.md on Dec 19 2026): "I'm going to sleep. But andy
+and Julie will wake soon and are going close to leaving. You are head of engineering. You are responsible for
+delivering the product's vision with free or no bugs and a product users can use fully with no training. You can
+deploy when ready. Test all features and every hot spot with fresh agents, predefined rubrics and realistic
+scenarios. Don't stop. Go."
 Ken (Dec 9 2026): "You are authorized for a fresh agent to walk all your recent progress. In future, you should
 estimate whether this is a $2, $20, or $200 decision. During the test with preplanned rubrics: Focus on a material
 number of real-world scenarios for the fresh agent to walk and remember your users are not tech focused as you review
@@ -71,6 +82,11 @@ one person, one moment, a caption that says where to look. I describe no screen 
 between designs to him. It goes live on his one tap.
 
 ## Tests
+- Testing Scout. Ken (Nov 30 2026; moved here word for word from CLAUDE.md §4 on Dec 19 2026): "Don't rack up api
+  charges without asking, personally when you test scout. When ready to test scout, devise a set of questions, pre
+  define a good answer, ask them in authentic clean fresh way, snd evaluate. My first recommendation is a set of 25
+  questions arranged as five each what, where, when, why, and how questions designed around actual real time traveling
+  human use case requirements. Improve on this plan to have confidence in scout and frugal use of models and api."
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
   Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
@@ -93,3 +109,8 @@ between designs to him. It goes live on his one tap.
 - Review sizes: 393, 402 and 440 pt wide plus iPad. The 375 SE must work, without polish.
 - Every map added or changed: a fresh agent reviews it against a rubric written first, at those sizes, on production
   data. (Claude) Oct 1: a test-copy review passed a map that production's real places covered.
+
+## Scout's exams (moved from CLAUDE.md section 4, Dec 20 2026)
+Exams are written from her text before building, never from Wander's output; a change to the reader, Scout's context
+or its prompt reruns those it can affect. Read every answer word for word. When Scout passes one, write a harder one.
+An honesty failure is a blocker.

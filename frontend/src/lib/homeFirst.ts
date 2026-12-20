@@ -1,0 +1,580 @@
+/**
+ * Home's first screen (Batch 232, behind lib/startSimple; trip-data's batch-232 plan). Ken (Dec 19 2026): "they've never
+ * seen the app before. They tapped on it for the first time, and their thought is, how can it help me?" A traveler's first
+ * screen is a greeting, today's card with what is next for them and where they sleep, and Scout with three questions they
+ * can tap. One offer a visit sits under Scout's card, none on a first visit, and a WanderMint waits for the third.
+ * These are the screen's pure rules; components/HomeFirst.tsx draws them, components/TripGlance.tsx hands them the day,
+ * and backend/tests/start-simple-232-phone.test.ts checks them.
+ */
+import { othersDayWords } from "./firstSteps";
+import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
+import { rainInches, rainDisputed, type ModelRain } from "./forecastWords";
+import { ownFirstLine } from "./leavingSoon";
+import { myDays } from "./planScreens";
+import { zoneOfDay } from "./dayZone";
+import type { GuideItem, TripGuideData } from "./guideData";
+
+// ── the greeting ──
+
+/** "Good morning" 5:00 to 11:59 AM, "Good afternoon" noon to 4:59 PM, "Good evening" 5:00 PM to 4:59 AM, by the phone's
+ *  own clock (hour 0 to 23) */
+export function greetingWord(hour: number): string {
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+export function greetingWords(name: string | null | undefined, hour: number): string {
+  const n = (name || "").trim();
+  return n ? `${greetingWord(hour)}, ${n}.` : `${greetingWord(hour)}.`;
+}
+/** The line under the greeting on a person's first two visits to this trip's Home */
+export const HOME_INTRO = "This is your trip, day by day. Ask Scout anything about it.";
+/** The same line where the "Ask Scout anything about the trip" row is on the same Home (Batch 232l, the lead: the two
+ *  said Scout twice, one above the other): the first sentence alone */
+export const HOME_INTRO_WITH_ASK_ROW = "This is your trip, day by day.";
+export const homeIntro = (askRow: boolean): string => (askRow ? HOME_INTRO_WITH_ASK_ROW : HOME_INTRO);
+/** The line shows on a new person's first two visits. Never to a person who opened Wander before the new Home (Batch
+ *  232m-3, the lead: she "never gets "This is your trip, day by day." on her first open of it. She gets what her next
+ *  visit would show"): `knewOld` is knewOldHome(), and she gets the greeting alone, as a later visit shows it. */
+export const introShows = (visit: number, knewOld = false) => !knewOld && visit >= 1 && visit <= 2;
+
+// ── visits to Home ──
+
+/** A visit is Home seen again after 20 minutes away, as lib/visitAsks counts one */
+export const HOME_VISIT_MS = 20 * 60_000;
+export type VisitRecord = { n: number; last: number };
+/** The record after Home is seen at `now`: the same visit within 20 minutes of the last sight, else the next one */
+export function nextVisit(rec: VisitRecord | null, now: number): VisitRecord {
+  if (rec && rec.n > 0 && now - rec.last < HOME_VISIT_MS && now >= rec.last) return { n: rec.n, last: now };
+  return { n: (rec?.n || 0) + 1, last: now };
+}
+/** Nothing is offered on a person's first visit: the first screen is the greeting, the card and Scout */
+export const offersMayShow = (visit: number) => visit >= 2;
+/** A WanderMint never shows on a person's first two visits to Home */
+export const mintMayShow = (visit: number) => visit >= 3;
+
+const VISITS = "wander:home-visits:";
+const visitKey = (tripId: string, who: string) => `${VISITS}${tripId}:${who}`;
+/** Fired when Home counts a visit (the day's WanderMint looks again) */
+export const HOME_VISIT = "wander:home-visit";
+/** Home is on the screen now: this person's visit number on this trip, kept on this phone. Called as often as Home draws;
+ *  the count moves only after 20 minutes away. 1 when the phone can keep nothing (a private window). */
+export function homeVisitNow(tripId: string | null | undefined, who: string | null | undefined, now = Date.now()): number {
+  if (!tripId || !who) return 1;
+  // (before the new Home counts its first visit on this phone: whether this is that first open, Batch 232m)
+  newHomeFirstOpen();
+  try {
+    const key = visitKey(tripId, who);
+    const was = JSON.parse(localStorage.getItem(key) || "null") as VisitRecord | null;
+    const rec = nextVisit(was && typeof was.n === "number" && typeof was.last === "number" ? was : null, now);
+    localStorage.setItem(key, JSON.stringify(rec));
+    if (!was || was.n !== rec.n) { try { window.dispatchEvent(new Event(HOME_VISIT)); } catch { /* no window */ } }
+    return rec.n;
+  } catch { return 1; }
+}
+/** The visits to this trip's Home this phone has counted for this person (0 when none), read only */
+export function homeVisitsSeen(tripId: string | null | undefined, who: string | null | undefined): number {
+  if (!tripId || !who) return 0;
+  try { const r = JSON.parse(localStorage.getItem(visitKey(tripId, who)) || "null") as VisitRecord | null; return r && typeof r.n === "number" ? r.n : 0; } catch { return 0; }
+}
+
+// ── the note for a person who knew the old Home (Batch 232m) ──
+
+/** Its words, the lead's (Dec 20 2026), after Ken's: "a lightweight "what changed" panel for her on the biggest changes
+ *  that might confuse her. First use. Easy to understand. Easy to dismiss." Never titled "What changed": that is History's
+ *  new name. No fourth change (the travel papers at the page's end: nobody has used them). */
+export const NEW_HOME_NOTE = {
+  title: "Home has a new look",
+  lines: [
+    "Your own plans for today come first. What the others are doing is right under them.",
+    "Ask Scout anything from the row near the top.",
+    "History is now called What changed.",
+    "The plan itself is the same.",
+  ],
+  button: "Got it",
+} as const;
+/** The visit's one ask while the note is up (lib/visitAsks): the day's mint, Scout's nightly ask, a tip and Face ID wait
+ *  for the next open */
+export const NEW_HOME_ASK = "new-home";
+const NOTE_SEEN = "wander:new-home-note-seen";
+/** Kept once this phone's first open of the new Home is found (Batch 232m-3): the next page load still knows */
+const KNEW_OLD = "wander:knew-old-home";
+let firstNewHome: boolean | null = null;
+/** This page load draws the new Home for the first time on this phone, and Home was drawn here before it. Production's Home
+ *  keeps a copy of the person's to-dos ("wander:actions-copy:<trip>", written only by Home's to-dos row and the to-dos
+ *  screen, after Home has been on the screen); the new Home counts its visits ("wander:home-visits:…"). Decided once a page
+ *  load, before the new Home counts its first visit (homeVisitNow asks first). A new person's first open has neither: an
+ *  invitation signs them in and opens Home before anything of Home is kept. */
+export function newHomeFirstOpen(): boolean {
+  if (firstNewHome === null) {
+    try {
+      const keys: string[] = [];
+      for (let k = 0; k < localStorage.length; k++) keys.push(localStorage.key(k) || "");
+      firstNewHome = firstOpenOfNewHome(keys);
+      if (firstNewHome) localStorage.setItem(KNEW_OLD, "1");
+    } catch { firstNewHome = false; }
+  }
+  return firstNewHome;
+}
+/** This phone opened Wander before the new Home: the note's own test (newHomeFirstOpen) on this page load, or kept on the
+ *  phone when it was true on an earlier one (Batch 232m-3). False where the phone can keep nothing. */
+export function knewOldHome(): boolean {
+  if (newHomeFirstOpen()) return true;
+  try { return localStorage.getItem(KNEW_OLD) === "1"; } catch { return false; }
+}
+/** The rule, from what the phone keeps: Home's to-dos copy for some trip, and no visit of the new Home's for any */
+export function firstOpenOfNewHome(keys: string[]): boolean {
+  return keys.some((k) => k.startsWith("wander:actions-copy:")) && !keys.some((k) => k.startsWith(VISITS));
+}
+/** The note shows now: the first open of the new Home for someone who knew the old one, and not closed yet */
+export function newHomeNoteDue(): boolean {
+  if (!newHomeFirstOpen()) return false;
+  try { return localStorage.getItem(NOTE_SEEN) !== "1"; } catch { return false; }
+}
+/** Closed ("Got it" or a tap outside it): never again on this phone */
+export function newHomeNoteClosed() {
+  try { localStorage.setItem(NOTE_SEEN, "1"); } catch { /* private window: the next open is not a first open */ }
+}
+
+// ── today's weather, in the card ──
+
+export interface CardForecast { lo: number; hi: number; rain: number | null; inches?: number | null; models?: ModelRain }
+/** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
+ *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
+ *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line). Where
+ *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the same words after it:
+ *  RAIN_CAVEAT (Batch 232m-4, the sixth reader: "(other forecasts drier)" beside Saigon's rain on Dec 20 was dropped) */
+export function weatherWords(f: CardForecast | null | undefined): string | null {
+  if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
+  const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
+  if (f.rain === null || f.rain === undefined || !Number.isFinite(f.rain)) return range;
+  if (f.rain <= 0) return `${range} · no rain forecast`;
+  const chance = Math.round(f.rain);
+  const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
+  const caveat = RAIN_CAVEAT[rainDisputed({ rain: f.rain, models: f.models }) ?? ""] ?? "";
+  return `${range} · rain ${chance}%${amount}${caveat}`;
+}
+/** Production's two caveats beside a city's rain, in its words (components/TodayWeather), by lib/forecastWords
+ *  rainDisputed */
+export const RAIN_CAVEAT: Record<string, string> = { drier: " (other forecasts drier)", split: " (forecasts differ)" };
+
+/** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
+ *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
+export interface BandForecast extends CardForecast { town?: string; place?: string; also?: (CardForecast & { place: string; when: "day" | "morning" }) | null }
+/**
+ * The weather lines of the card's band (Batch 232f). One city: its numbers alone. A day with two (Ken, Dec 20, Saigon to
+ * Hanoi): each city's name beside its numbers, the city the person is in now first. On a day that moves, the morning's
+ * town until the person's own flight or train today has left (`left`), then tonight's; with no travel of their own today
+ * (`left` null), production's rule: the morning's town until noon. A day trip's place first, as production has it.
+ */
+export function bandWeather(f: BandForecast | null | undefined, now: { left: boolean | null; noonPassed: boolean }): string[] {
+  const one = weatherWords(f);
+  if (!f || !one) return [];
+  const other = f.also ? weatherWords(f.also) : null;
+  if (!f.also || !other) return [one];
+  const night = `${f.town || f.place || ""}: ${one}`;
+  const away = `${f.also.place}: ${other}`;
+  const nightFirst = f.also.when === "morning" && (now.left ?? now.noonPassed);
+  return nightFirst ? [night, away] : [away, night];
+}
+
+// ── a person's own flight, both ends (Batch 232f) ──
+
+/** A flight of the plan's with its take-off and its landing: when each is, the landing's time on its own clock ("9:10 PM"),
+ *  its airport and terminal, the flight's number, and the plan's own landing words as production shows them. `sameClock`:
+ *  it lands today, on a clock that reads the same as the trip's today (Saigon to Hanoi), so its landing can stand in the
+ *  card's time column. */
+export interface FlightEnds { departs: Date; lands: Date; clock: string; airport: string; number: string; sameClock: boolean; words: string }
+export function flightEnds(f: { kind: string; title: string; date: string | null; time: string | null; timeZone?: string | null; detail?: string | null },
+  tripZone: string, today: string): FlightEnds | null {
+  if (f.kind !== "flight" || isLanding(f as GuideItem) || !f.time || !f.date) return null;
+  const said = (f.detail || "").match(/Lands at [^\n|]+/)?.[0]?.trim();
+  const left = ymd(f.date);
+  const l = said ? scheduledLandingAt(said, left.slice(0, 4), left) : null;
+  if (!said || !l) return null;
+  const airport = said.match(/^Lands at (.+?) (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, /)?.[1];
+  if (!airport) return null;
+  const departs = zonedMoment(left, Number(f.time.slice(0, 2)) * 60 + Number(f.time.slice(3, 5)), f.timeZone || tripZone);
+  const read = (zone: string) => l.at.toLocaleString("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit" });
+  // ("9:10 PM" with a plain space, as the card's other times are written)
+  const hm = new Intl.DateTimeFormat("en-US", { timeZone: l.zone, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(l.at);
+  const h = Number(hm.find((p) => p.type === "hour")?.value) % 24, m = hm.find((p) => p.type === "minute")?.value || "00";
+  const clock = `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  const landsToday = l.at.toLocaleDateString("en-CA", { timeZone: l.zone }) === today;
+  return { departs, lands: l.at, clock, airport, number: f.title.split(" · ")[0].trim(), sameClock: landsToday && read(l.zone) === read(tripZone), words: landsLine(said) };
+}
+/**
+ * A person's own flight line on the card, by the clock (Batch 232f; the third reader at 9:00 PM: "An airline app shows
+ * 'landing 9:10 PM'; this shows '7:00 PM' and the departure"). Before it leaves: the line as it is, and under it "Lands 9:10
+ * PM · <airport, terminal>", or "Lands 9:10 PM" alone when the line already names that airport and terminal (Batch 232i,
+ * the fourth reader: the landing airport and terminal twice in five lines). From take-off to the day's end: the landing by
+ * the clock, "9:10 PM  You land at <airport, terminal> · <number>", the form a landing line already has, passed once it has
+ * landed (Batch 232i: at 9:40 PM the row reads as it did in the air, never "Landed"). A flight landing on another day or
+ * another clock keeps its line until it lands, with the plan's own landing words under it, and then the line alone.
+ */
+export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | null, now: Date = new Date()): L | FirstLine {
+  if (!ends) return line;
+  const t = now.getTime();
+  if (t < ends.departs.getTime()) {
+    const named = [line.title, line.place].some((s) => !!s && s.includes(ends.airport));
+    return { ...line, lands: !ends.sameClock ? ends.words : named ? `Lands ${ends.clock}` : `Lands ${ends.clock} · ${ends.airport}` };
+  }
+  if (!ends.sameClock) return t >= ends.lands.getTime() ? line : { ...line, lands: ends.words };
+  // (after its scheduled landing, the flight's number leads: Batch 232l)
+  if (t >= ends.lands.getTime()) return { key: line.key, time: ends.clock, title: dueToLand(ends.number, ends.airport), place: null, mine: true, passed: true };
+  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: false };
+}
+/**
+ * A person's own flight after its scheduled landing (Batch 232l, the lead): "VN 258 was due to land · Hanoi Noi Bai (HAN),
+ * Terminal 1", never "You land at" and never "landed" (Wander does not know that it did). The number leads because it is
+ * how a person finds the belt on the board. Ken (Dec 17 2026), at Saigon's belts: "If you had simply put the flight
+ * number instead of the phrase your flight, I would know where to find my luggage by looking at the board."
+ */
+export const dueToLand = (number: string, airport: string): string => `${number} was due to land · ${airport}`;
+
+/** The trip's dates at the left of the row of controls, on a traveler's Home (Batch 232l-2, the lead: one row less above
+ *  the day; a planner's Home keeps production's two rows, "What changed" does not fit beside the dates at 402 pt).
+ *  "Dec 14 – Jan 8", "Dec 20–24"; the years only when the trip ends twelve months or more after it starts. */
+export function rowDates(from: string, to: string): string {
+  const s = new Date(from), e = new Date(to);
+  const mon = (d: Date) => d.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+  const later = new Date(Date.UTC(s.getUTCFullYear() + 1, s.getUTCMonth(), s.getUTCDate()));
+  if (e.getTime() >= later.getTime()) return `${mon(s)} ${s.getUTCDate()}, ${s.getUTCFullYear()} – ${mon(e)} ${e.getUTCDate()}, ${e.getUTCFullYear()}`;
+  return mon(s) === mon(e) && s.getUTCFullYear() === e.getUTCFullYear()
+    ? `${mon(s)} ${s.getUTCDate()}–${e.getUTCDate()}`
+    : `${mon(s)} ${s.getUTCDate()} – ${mon(e)} ${e.getUTCDate()}`;
+}
+
+// ── what is next for this person ──
+
+/** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
+ *  person's own (a line only for other people is never drawn in the card) */
+export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null;
+  /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
+  lands?: string | null }
+
+/** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
+ *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
+ *  at 6:00 PM on Dec 30 under "Next for you" over the morning's biking): "Next" goes by the clock, so it is said only
+ *  when every listed line has a clock time; when any has none ("Morning", "After landing", or no time at all, as on a
+ *  Backroads day), Wander cannot know whether it is over, and the heading is "Your day, in order". */
+export const NEXT_FOR_YOU = "Next for you";
+export const FOR_YOU_TODAY = "For you today";
+export const YOUR_DAY_IN_ORDER = "Your day, in order";
+/** a line's time is a clock time: it has the clock's digits ("9:00 AM", "by 12:00 PM"), never words alone */
+export const hasClockTime = (l: { time?: string | null }): boolean => !!l.time && /\d/.test(l.time);
+export const cardHeading = (lines: { passed?: boolean; time?: string | null }[]): string =>
+  (lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+/** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
+ *  opens a window and a to-do's closes one: neither is a line that has passed. */
+export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
+  return at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+}
+
+/** A line of today's day, in the day page's order, anyone's: its kind, its minutes on the trip's clock (null with no
+ *  time), and whether it belongs to the evening (lib/guideDisplay isPlanEveningLine) */
+export interface DayLine { key: string; kind: string; at: number | null; evening: boolean }
+/**
+ * The untimed lines behind the person now (Batch 232c, the lead: "the way the day's page orders it"): a check-out from
+ * noon; any untimed line that sits before a timed line that has passed; and on the person's last day from 5:00 PM
+ * (`lastEvening`), every untimed line but the evening's ("On a last evening nothing of the morning shows as next"). A
+ * to-do is never behind. Returns the lines' keys.
+ */
+export function untimedBehind(day: DayLine[], nowMin: number, lastEvening: boolean): Set<string> {
+  let lastPassed = -1;
+  day.forEach((l, n) => { if (timedLinePassed(l.kind, l.at, nowMin)) lastPassed = n; });
+  const out = new Set<string>();
+  day.forEach((l, n) => {
+    if (l.at !== null || l.kind === "deadline") return;
+    if ((l.kind === "checkout" && nowMin >= 12 * 60) || n < lastPassed || (lastEvening && !l.evening)) out.add(l.key);
+  });
+  return out;
+}
+
+/** A person's own travel that stays in the card all day (Batch 232b): a flight or a train, and a line of the plan's own
+ *  that names a flight ("Flight to Siem Reap, 2 hours (the time can change)", kind "travel"; Batch 232c, the border day) */
+export const ownTravelLine = (i: { kind: string; title: string }) =>
+  i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
+
+/** A flight the plan gives no time (Batch 232d; Dec 30's "Flight to Siem Reap, 2 hours (the time can change)", which
+ *  Backroads books): the plan's first field for it, whole, to show under it on the card. The plan writes such a flight's
+ *  fields one a line, its carrier first ("<airline> (Backroads books it)"), then its note; the note says again what
+ *  the line and the morning's other lines say ("1 hour", the 45-minute shuttle, the time change), so it waits on the day
+ *  page (Batch 232i: each fact once). Null for a timed line, a numbered flight (its number says it), a line that is not a
+ *  flight, or one with no words under it. */
+export function untimedFlightNote(i: { kind: string; title: string; time?: string | null; detail?: string | null }): string | null {
+  if (i.kind !== "travel" || !ownTravelLine(i) || i.time) return null;
+  const field = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
+  return field || null;
+}
+
+/** A person's last day with no flight of theirs leaving in the plan (Batch 232d): the words Home and the day page already
+ *  use (Batch 165) */
+export const NO_FLIGHT_HOME = "Your flight home isn't in Wander.";
+
+/** Tonight's two links on one row when their widths and the gap between fit the box's inner width (Batch 232d); else two
+ *  close rows */
+export const linksFit = (widths: number[], gap: number, inner: number): boolean =>
+  widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, widths.length - 1) <= inner + 0.5;
+
+/** Tonight's check-in at this hotel: the row for tonight says the hotel once (Batch 232c on a landing day; Batch 232d on
+ *  any day) */
+export const checkinAt = (i: { kind: string; title: string }, hotel: string) =>
+  i.kind === "checkin" && !!hotel && i.title.toLowerCase().includes(hotel.toLowerCase());
+
+/* (The address under the "Tonight" row, on the first day of a stay only, Batch 232e, is on every night since Batch
+   232m-4: one box that looks the same each night. components/HomeFirst draws it with the driver's button.) */
+
+/** The person's own landing on the card reads as it did before its time passed (Batch 232e; the second reader at the
+ *  belts read "You were due to land at …" as doubt): "You land at …", its time and the flight number the plan holds
+ *  beside it. Another person's landing, everyone's and every other line are returned as they are. */
+export const ownLandingAsPlanned = (title: string): string => title.replace(/^You were due to land at /, "You land at ");
+/** The person's own landing line once its time has passed and the plan gives its flight's number (Batch 232l): the number
+ *  first, as the flight's own line reads then ("ANA NH 897 was due to land · Hanoi Noi Bai (HAN)"). A landing the plan
+ *  gives no number reads "Landing at <the plan's airport words>" beside its time (Batch 232l-2, the lead's words); before
+ *  its time both read "You land at …" as before. Every other line is returned as it is. */
+export const ownLandingLine = (title: string): string => {
+  const m = /^You were due to land at (.+?) · (.+)$/.exec(title);
+  if (m) return dueToLand(m[2].trim(), m[1].trim());
+  const bare = /^You were due to land at (.+)$/.exec(title);
+  return bare ? `Landing at ${bare[1].trim()}` : title;
+};
+export const NOTHING_TODAY = "Nothing on the plan for you today.";
+export const NOTHING_MORE = "Nothing more on the plan for you today.";
+export interface NextForYou {
+  /** up to FIRST_CARD_LINES of the person's own lines still ahead, in the day's order */
+  lines: FirstLine[];
+  /** when there are none: NOTHING_TODAY (no line of their own today) or NOTHING_MORE (all of them past) */
+  empty: string | null;
+}
+/** The card's own lines (Batch 232g, the lead: Ken's one timed line on Dec 21, the 6:00 PM food tour, was off the card
+ *  under two untimed ones): three. Home's switch-off list keeps lib/homeSimple's NEXT_LINES. */
+export const FIRST_CARD_LINES = 3;
+/**
+ * The person's next own lines, in the order lived. The next timed one today is always among them (Batch 232g): when none
+ * of the first `n` has a time and a later own line today has one, that line takes the last place.
+ * @param ahead today's lines still ahead by the clock, in the order Home lists them (TripGlance's own rule), anyone's
+ * @param ownToday how many of today's lines are this person's own, past ones included
+ */
+export function nextForYou(ahead: FirstLine[], ownToday: number, n = FIRST_CARD_LINES): NextForYou {
+  const mine = ahead.filter((l) => l.mine);
+  const lines = mine.slice(0, Math.max(0, n));
+  if (lines.length === n && n > 0 && !lines.some((l) => l.time)) {
+    const timed = mine.slice(n).find((l) => l.time);
+    if (timed) lines[n - 1] = timed;
+  }
+  if (lines.length) return { lines, empty: null };
+  return { lines, empty: ownToday > 0 || ahead.some((l) => l.mine) ? NOTHING_MORE : NOTHING_TODAY };
+}
+
+/** The card lists every own line left today up to this many (Batch 232i, the fourth reader: Dec 26's bike fitting and
+ *  29-mile ride, the day's main event, were off Home); with more, this many and one row, "and N more today ›" (232m-5) */
+export const OWN_LINES_ALL = 5;
+export const OWN_LINES_SHOWN = 5;
+export interface OwnLinesToday extends NextForYou {
+  /** more own lines left today than listed (Batch 232m-5): how many are not listed, and the first of them in the order
+   *  lived, where "and N more today ›" opens the day page */
+  rest: { first: FirstLine; n: number } | null;
+}
+/**
+ * The person's own lines left today on the card (Batch 232i). Five or fewer: all of them, in the order lived. More: the
+ * first OWN_LINES_SHOWN by 232g's rule (nextForYou: the next timed one always among them), and `rest`, every own line
+ * left today that is not listed: one row under them, "and N more today ›" (moreTodayWords). Batch 232m-5 (the lead: two
+ * readers found "Later today · … ›" over a list that is all today, and three ways to the day page in three styles): it
+ * replaces 232i's "Later today" row and 232m-4's "and N more ›" under it.
+ */
+export function ownLinesToday(ahead: FirstLine[], ownToday: number): OwnLinesToday {
+  const mine = ahead.filter((l) => l.mine);
+  if (mine.length <= OWN_LINES_ALL) return { ...nextForYou(ahead, ownToday, OWN_LINES_ALL), rest: null };
+  const r = nextForYou(ahead, ownToday, OWN_LINES_SHOWN);
+  const hidden = mine.filter((l) => !r.lines.includes(l));
+  return { ...r, rest: hidden.length ? { first: hidden[0], n: hidden.length } : null };
+}
+/** "and 2 more today ›": the row under today's lines when some are not listed (Batch 232m-5), in the rows' colour and
+ *  size, 44 pt to tap */
+export function moreTodayWords(n: number): string {
+  return `and ${n} more today ›`;
+}
+
+/**
+ * A person's own flights and trains today stay among the card's lines until the day ends, passed or not (Batch 232b). Ken
+ * (Dec 17 2026), at Saigon's baggage belts: "If you had simply put the flight number instead of the phrase your flight, I
+ * would know where to find my luggage by looking at the board." Each is put in its place in the day: before the first line
+ * that comes after it in the day's order (`pos`, -1 when the line has none), else by the trip's clock (`at`, minutes,
+ * null when it has no time); with neither, after the rest. `lines` is in the day's order already.
+ */
+export interface DayPlace { pos: number; at: number | null }
+export function withOwnTravel<T extends { key: string }>(lines: T[], travel: T[], place: (l: T) => DayPlace): T[] {
+  const out = [...lines];
+  for (const t of travel) {
+    if (out.some((l) => l.key === t.key)) continue;
+    const o = place(t);
+    const k = out.findIndex((l) => {
+      const p = place(l);
+      return p.pos >= 0 && o.pos >= 0 ? p.pos > o.pos : p.at !== null && o.at !== null ? p.at > o.at : false;
+    });
+    out.splice(k < 0 ? out.length : k, 0, t);
+  }
+  return out;
+}
+
+/** The first later day of the person's own that holds a line of theirs, and that line (the first in the day's order) */
+export function firstLaterDay(days: { date: string; lines: FirstLine[] }[], today: string, lastOwn: string): { date: string; line: FirstLine } | null {
+  for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (d.date <= today || d.date > lastOwn) continue;
+    const line = d.lines.find((l) => l.mine);
+    if (line) return { date: d.date, line };
+  }
+  return null;
+}
+/** "Thu, Dec 24" */
+export function shortDay(date: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
+/** "Next for you: Thu, Dec 24 · 6:00 PM · Welcome dinner ›" (no time when the line has none) */
+export function laterWords(date: string, line: FirstLine): string {
+  return `Next for you: ${[shortDay(date), line.time, line.title].filter(Boolean).join(" · ")} ›`;
+}
+
+// ── tomorrow on an evening card (Batch 232h) ──
+
+/** "Tuesday, Dec 22": the form the card's "Today · Monday, Dec 21" label uses (TripGlance dayLabel) */
+export function longDay(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+}
+/** Over tomorrow's lines, in the "Next for you" heading's style: "Tomorrow · Tuesday, Dec 22" */
+export const tomorrowLabel = (date: string): string => `Tomorrow · ${longDay(date)}`;
+/** Under tomorrow's lines, only when more of them remain than the card shows */
+export const SEE_ALL_TOMORROW = "See all of tomorrow ›";
+export interface TomorrowGroup { date: string; label: string; lines: FirstLine[]; more: boolean }
+/**
+ * Tomorrow said once on the card (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, "Next for
+ * you: Tue, Dec 22 · City exploration …" near the top and "Tomorrow · 4:00 PM · Cooking class and 1 more" at its foot). When
+ * the card shows no own line today (`cardEmpty`) and the person's next own line is tomorrow (`later`, firstLaterDay's
+ * answer), tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always
+ * among them) under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you:
+ * <day> · … ›" row, and a card with own lines today keeps the bottom Tomorrow row.
+ * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn)
+ */
+export function tomorrowGroup(later: { date: string } | null, today: string, cardEmpty: boolean, tomorrowLines: FirstLine[]): TomorrowGroup | null {
+  const next = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  if (!cardEmpty || !later || later.date !== next) return null;
+  const mine = tomorrowLines.filter((l) => l.mine);
+  const { lines } = nextForYou(mine, mine.length);
+  if (!lines.length) return null;
+  return { date: next, label: tomorrowLabel(next), lines, more: mine.length > lines.length };
+}
+/**
+ * Wander's leave time for tomorrow's flight, which the bottom Tomorrow row carried (Batch 232h: that row is not drawn with
+ * tomorrow's lines, and its fact stays on the card): the row's own words ("Leave about 7:45 AM (Wander's estimate)", or the
+ * plan's ride to the airport and its time) to go under the flight's row. Null with none, or when the ride is one of the
+ * lines shown already (each fact once).
+ */
+export function tomorrowLeaveNote(words: string, shown: FirstLine[]): string | null {
+  const note = words.replace(/^\.\s*/, "").trim();
+  if (!note) return null;
+  return shown.some((l) => note.startsWith(`${l.title} at `)) ? null : note;
+}
+
+/** The others' lines on the card (Batch 232f): one or two of them are drawn themselves where the count row was ("10:25 PM
+ *  Andy & Julie land at …"); three or more, the row with its count */
+export const OTHERS_LINES_MAX = 2;
+export const othersAsLines = (n: number): boolean => n > 0 && n <= OTHERS_LINES_MAX;
+/** Over the others' one or two lines (Batch 232g), in the "Next for you" heading's style */
+export const THE_OTHERS_TODAY = "The others today";
+/**
+ * Another person's line on the card (Batch 232g): one row laid out as an own line, the names first, the plan's own words
+ * for the rest, no address and no "For …" under it. A line that starts with the names already stays as it is ("Andy &
+ * Julie land at …"); Wander's own "Check in · <hotel>" and "Check out · <hotel>" read "Andy & Julie check in · <hotel>";
+ * any other line, "Andy & Julie · <the plan's words>".
+ */
+export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
+  const title = !names || l.title.startsWith(names) ? l.title
+    : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
+    : `${names} · ${l.title}`;
+  return { key: l.key, time: l.time, title, place: null, mine: false, passed: l.passed };
+}
+
+/** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
+ *  above and below each row's words (one line of words, 19.25 pt, is then 44 pt to tap), and the space between two parts
+ *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next */
+export const ROW_PAD = 12.5;
+export const PART_GAP = 32;
+/** The margin above a part: the part gap, less the empty space the part before leaves under its last words (`below`) and
+ *  the empty space this part has above its first (`above`) */
+export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
+
+/** The one row that says other people have lines today, in the day page's own words and count; null with none */
+export function othersRowWords(n: number): string | null {
+  return n > 0 ? `${othersDayWords("today", n)} ›` : null;
+}
+
+/** Where a tapped line opens: its day, at the line when the day still holds it (a line taken out of the plan since
+ *  opens its day at the top) */
+export function lineHref(date: string, id: string | null | undefined, ids: Iterable<string>): string {
+  const known = !!id && new Set(ids).has(id);
+  return `/day/${date}${known ? `#item-${id}` : ""}`;
+}
+
+// ── Scout's card ──
+
+/** The row under the greeting (Batch 232j): Scout one tap from the first screen, the map now above the card */
+export const ASK_SCOUT_ROW = "Ask Scout anything about the trip";
+/** Scout's card's heading over its three questions (Batch 232j; the row above opens Scout with its box empty) */
+export const TRY_ASKING_SCOUT = "Try asking Scout";
+const DAY_QUESTIONS = ["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"];
+const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
+/** From 5:00 PM on the trip's clock, the evening's questions */
+export const EVENING_FROM = 17 * 60;
+/** A person's last evening abroad with a flight of theirs still ahead in the plan (Batch 232b, the lead's ruling) */
+export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get to the airport?"];
+/**
+ * The three questions Scout's card offers, by the trip's clock (minutes since its midnight). On the person's last day
+ * abroad no question names tomorrow: by day the two about today; from 5:00 PM the flight home's two while a flight of
+ * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line). After
+ * the trip (`afterTrip`: "Welcome home" shows), none (Batch 232c, the lead's ruling).
+ */
+export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean, flightAhead = false, afterTrip = false): string[] {
+  if (afterTrip) return [];
+  const evening = minutesOnTripClock >= EVENING_FROM;
+  if (lastDay && evening) return flightAhead ? [...FLIGHT_HOME_QUESTIONS] : [];
+  const set = evening ? EVENING_QUESTIONS : DAY_QUESTIONS;
+  return lastDay ? set.filter((q) => !/\btomorrow\b/i.test(q)) : [...set];
+}
+/** A flight of this person's that has not taken off yet, by its own clock (a landing line is not a flight to take) */
+export function flightStillAhead(items: GuideItem[], me: string | null | undefined, tripZone: string, now: Date = new Date()): boolean {
+  return items.some((i) => i.kind === "flight" && !isLanding(i) && !!i.time && isFor(i, me)
+    && zonedMoment(String(i.date).slice(0, 10), Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)), i.timeZone || tripZone).getTime() > now.getTime());
+}
+
+// ── after the trip ──
+
+/**
+ * Whether Home's card says "Welcome home, Ken." now: components/TripGlance's own rule, read the same way (the person's
+ * own last day is over, or it is that day and the flight home has landed by its schedule; while it is still in the air
+ * the card says so instead). The greeting is not drawn above "Welcome home" (Batch 232b, the lead's ruling).
+ */
+export function welcomeHomeShows(data: TripGuideData, me: string | null | undefined, now: Date = new Date()): boolean {
+  const tripWide = data.trip.timeZone || "Asia/Tokyo";
+  const phoneDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = travelerToday(data.items, me, tripWide, phoneDay, now);
+  const own = myDays(data.status?.mine, ymd(data.trip.startDate), ymd(data.trip.endDate), ownFirstLine(data.items, partyOf(data.items, me)));
+  const last = own.last;
+  if (today < last) return false;
+  const tz = zoneOfDay(data.days, today, tripWide);
+  const home = data.items.find((i) => i.kind === "flight" && !isLanding(i) && !!i.time && ymd(i.date) === last && isFor(i, me));
+  const departs = home ? zonedMoment(last, Number(home.time!.slice(0, 2)) * 60 + Number(home.time!.slice(3, 5)), home.timeZone || tz) : null;
+  const landsAt = scheduledLanding(home?.detail, last.slice(0, 4));
+  const stillFlying = !!departs && now.getTime() < (landsAt ? landsAt.getTime() + 30 * 60_000 : departs.getTime() + 11 * 3600_000);
+  const landedHome = !!departs && !stillFlying && now.getTime() > departs.getTime();
+  return (today > last || (today === last && landedHome)) && !stillFlying;
+}
+
+// ── tonight's hotel ──
+
+export const DRIVER_BUTTON = "Show a driver the address";
+/** "Directions in Maps ↗" to tonight's hotel from where the phone is (Batch 232f): Google Maps directions with no start, the
+ *  hotel found by the same words the Maps link finds it by (lib/directions directionsHref's form, written here so the
+ *  switch-off build's modules keep their order) */
+export const hotelDirectionsHref = (query: string): string =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;

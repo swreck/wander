@@ -302,7 +302,7 @@ describe("P4 the weather in the answer", () => {
 // (Nov 24 2026: "Do I need a visa for Cambodia?" and "Is there malaria?" are answered from these notes, and from nothing else)
 describe("P4b notesOnly: a visa, vaccine or malaria question gets the notes alone", () => {
   const only = async (as = pat, extra: any = { notesOnly: true }) => (await executeTool("packing_tips", { tripId: plan.tripId, ...extra }, as)).result as any;
-  it("the same notes and the same 'no checked note' line, with no weather read and no closing line", async () => {
+  it("the same notes and the same 'nothing checked' line, with no weather read and no closing line", async () => {
     clockAt(ON_TRIP);
     const whole = await packing(pat);
     asked = [];
@@ -310,7 +310,9 @@ describe("P4b notesOnly: a visa, vaccine or malaria question gets the notes alon
     expect(Object.keys(r).sort()).toEqual(["about", "noNote", "sections"]);
     expect(r.sections).toEqual(whole.sections);
     expect(r.noNote).toEqual(whole.noNote);
-    expect(r.noNote.join(" ")).toMatch(/The Cambodian visa: Wander has no checked note on it\./);
+    expect(r.noNote.join(" ")).toMatch(/The Cambodian visa: Wander has nothing checked on it\./);
+    // (Batch 234c: what Scout says as given never says "checked note" or "checked source")
+    expect(JSON.stringify([r.noNote, r.sections])).not.toMatch(/checked (note|source)/);
     expect(to(FORECAST)).toEqual([]);
     expect(to(ARCHIVE)).toEqual([]);
     expect(r.about).not.toMatch(/weather|forecast|how you like to travel/i);
@@ -362,6 +364,7 @@ describe("P6 what a plan trip is told about packing_tips", () => {
     expect(PLAN_PACKING_RULE).not.toMatch(/Julie|ryokan|bullet train|Izu|Nikko|\bGuide\b|\bsheet\b|\btab\b|\bcell\b/);
     expect(PLAN_PACKING_RULE).toMatch(/answer only from what it returns/);
     expect(PLAN_PACKING_RULE).toMatch(/"may be refused" is never "will be"/);
-    expect(PLAN_PACKING_RULE).toMatch(/Wander has no checked note on it/);
+    expect(PLAN_PACKING_RULE).toMatch(/"Wander has nothing checked on it"/);
+    expect(PLAN_PACKING_RULE.replace('Never "checked note" or "checked source" to a person.', "")).not.toMatch(/checked (note|source)\b/);
   });
 });

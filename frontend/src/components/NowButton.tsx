@@ -3,6 +3,8 @@ import { useLocation } from "react-router-dom";
 import useNowLine from "../hooks/useNowLine";
 import { NOW_MAROON } from "../lib/lineMarks";
 import { briefFlight } from "../lib/guideDisplay";
+import { START_SIMPLE } from "../lib/startSimple";
+import { stripShows } from "../lib/daySimple";
 
 /** Set while "Show me around" is running (ShowMeAround), so the button steps aside for the tour */
 export const SHOW_AROUND_STATE = "wander:show-around-state";
@@ -57,7 +59,10 @@ export default function NowButton({ onToday, path, scoutUp }: { onToday: boolean
   // (the page drawn must be the very day the bar's Today opens, and today)
   const pathDay = path.match(/^\/day\/(\d{4}-\d{2}-\d{2})/)?.[1] ?? null;
   const drawn = onToday && !!pathDay && day === pathDay && today;
-  const goesTo = !drawn ? null : line ? "line" : evening && (tonight || tomorrow) ? "evening" : null;
+  // (Batch 225, behind the start-simple switch: only for a line under way or starting within two hours — lib/daySimple
+  // stripShows; at twelve hours out, or in the evening with nothing timed left, it is not shown. It still steps aside
+  // while its line is in sight, below)
+  const goesTo = START_SIMPLE ? (!drawn || !line || !stripShows(line.label) ? null : "line") : !drawn ? null : line ? "line" : evening && (tonight || tomorrow) ? "evening" : null;
   const visible = !!goesTo && !typing && !scoutUp && !touring;
 
   // Where it takes you: the lit row, or tonight's section (tomorrow's when tonight has none)

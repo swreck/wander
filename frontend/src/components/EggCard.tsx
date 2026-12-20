@@ -19,10 +19,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { takeVisitAsk, passVisitAsk, visitAskPassedTo, VISIT_ASK_PASSED } from "../lib/visitAsks";
+import { takeVisitAsk, passVisitAsk, visitAsk, visitAskPassedTo, VISIT_ASK_PASSED, setFirstStepCheck, setAskOrTipCheck } from "../lib/visitAsks";
+import { START_SIMPLE } from "../lib/startSimple";
+import { mintGivesWay, tourOwedHere } from "../lib/firstSteps";
+import { nudgeDueHere, firstStepDueHere, askOrTipDueHere } from "../lib/firstStepsHere";
+import { tipNow } from "./ScoutTip";
+import { usedNow, USED_CHANGED } from "../lib/used";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
+import { mintMayShow, homeVisitsSeen, HOME_VISIT } from "../lib/homeFirst";
 import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, fadeAfterMs, FADE_AT_LEAST_MS, type EggCardData, type EggDayState } from "../lib/eggs";
+
+// (Face ID's card and the tour's offer ask these through lib/visitAsks: Batch 229, behind the start-simple switch.
+// Imported there directly they would reorder the switch-off build)
+if (START_SIMPLE) { setFirstStepCheck(firstStepDueHere); setAskOrTipCheck(askOrTipDueHere); }
 
 const SHOW_AFTER_MS = 1000;
 // (handed the visit by a card that has just closed, it waits for the next change of screen, or this long, whichever
@@ -51,6 +61,11 @@ type Card = { tripId: string; egg: EggCardData; again: boolean; kept: boolean };
 export default function EggCard() {
   const { user } = useAuth();
   const location = useLocation();
+  // (Batch 230 put a traveler's mint in Home's flow, in a slot under today's card. Batch 232 takes that back, behind the
+  // switch: it floats as it does with the switch off, for everyone. Ken, Dec 19 2026: "their original concept as a quick
+  // Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." The flow's code stays
+  // switched off by this one line.)
+  const flow: boolean = false;
   const [card, setCard] = useState<Card | null>(null);
   // (a mint handed the visit, waiting for the screen to change: the card, the screen it was handed on, and when)
   const [handed, setHanded] = useState<{ card: Card; path: string; at: number } | null>(null);
@@ -84,7 +99,19 @@ export default function EggCard() {
     let egg = cachedCard(tripId, day);
     // (a new person's first visit: the tour's offer comes first and the mint follows its answer; this runs again then.
     // lib/tourOffer, Batch 162. The day's open is still recorded below.)
-    const waits = () => mintWaitsForTour(me);
+    // (Batch 229, behind the start-simple switch: on Home, it also gives way to Scout's nightly ask or a tip on a visit
+    // that is theirs, and follows their answer. lib/firstSteps; the first judge's new person met the phrases tip never)
+    // (Batch 230: and it shows on Home only, in the page's flow under today's card; it looks again when Home opens)
+    // (Batch 232: never on a person's first two visits to this trip's Home, lib/homeFirst)
+    const waits = START_SIMPLE
+      ? () => !mintMayShow(homeVisitsSeen(tripId, me || user?.displayName)) || (flow && path.current !== "/") || mintWaitsForTour(me) || (path.current === "/" && mintGivesWay({
+        tourOwed: tourOwedHere(me), nudgeDue: nudgeDueHere(me),
+        // (as ScoutTip decides it on Home, whose Scout card means the "ask" tip never shows there: Batch 232m found the mint
+        // giving way, on every visit, to that tip, which never came)
+        tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || ""), true),
+        mintsVisit: visitAsk() === "egg" || visitAskPassedTo() === "egg",
+      }))
+      : () => mintWaitsForTour(me);
     // (handed this visit by a card that has just closed: noted before the claim below, which takes the visit, and kept
     // for the looks already under way. Batch 223)
     if (handedRef.current && Date.now() - handedRef.current.at > HANDED_WAITS_MS) handedRef.current = null;
@@ -159,7 +186,8 @@ export default function EggCard() {
     setHidden(coveredNow());
     return () => clearInterval(t);
   }, [card, coveredNow]);
-  const onScreen = !!card && !hidden && !blocked;
+  // (Batch 230, behind the switch: on Home only, where its place in the page's flow is)
+  const onScreen = START_SIMPLE ? !!card && !hidden && !blocked && (!flow || location.pathname === "/") : !!card && !hidden && !blocked;
   useEffect(() => {
     if (!onScreen || !card) return;
     const s = eggDay(card.tripId, card.egg.day);
@@ -187,6 +215,14 @@ export default function EggCard() {
     if (fade.current) clearTimeout(fade.current);
     // (the stopped word is up: a tap anywhere only puts it away, and nothing more is recorded)
     if (stopped) { leave(); return; }
+    // (Batch 230, behind the switch, in Home's flow: its time to read is up, so it is recorded as faded, once, and stays
+    // where it is, covering nothing, until the person leaves Home or Wander)
+    if (START_SIMPLE && flow && kind === "faded") {
+      const was = eggDay(card.tripId, card.egg.day);
+      if (!was.done) { setEggDay(card.tripId, card.egg.day, { ...was, done: true }); eggEvent(card.tripId, card.egg.day, "faded", card.egg.id); }
+      if (path.current !== "/" || document.visibilityState !== "visible") leave();
+      return;
+    }
     const s = eggDay(card.tripId, card.egg.day);
     setEggDay(card.tripId, card.egg.day, kind === "later" && !card.again ? { ...s, laterAt: Date.now() } : { ...s, done: true });
     if (kind === "stopped") {
@@ -209,6 +245,29 @@ export default function EggCard() {
     setStopped(false);
   }, [card, stopped]);
 
+  // (Batch 230, behind the switch: in the page's flow it covers nothing, so it stays while Home is on the screen. Coming
+  // to Home it looks again; shown there and then left, for another screen or another app, it has had its turn, kept in
+  // Ken's record as the fade was)
+  const shownHere = START_SIMPLE ? useRef(false) : null;
+  START_SIMPLE && useEffect(() => { if (flow && location.pathname === "/") look(); }, [flow, location.pathname, look]);
+  // (and when something is marked used: a tip it gave way to may no longer be due. Scout's own tip is due until the
+  // person's saved questions are read; found asked, nothing came that visit: Ken's Home in the Batch 230 walk)
+  START_SIMPLE && useEffect(() => {
+    const again = () => { if (flow && path.current === "/") look(); };
+    window.addEventListener(USED_CHANGED, again);
+    return () => window.removeEventListener(USED_CHANGED, again);
+  }, [flow, look]);
+  START_SIMPLE && useEffect(() => { if (onScreen) shownHere!.current = true; }, [onScreen]);
+  START_SIMPLE && useEffect(() => {
+    if (!flow) return;
+    if (!card) { shownHere!.current = false; return; }
+    if (!shownHere!.current) return;
+    if (location.pathname !== "/") { close("faded"); return; }
+    const away = () => { if (document.visibilityState !== "visible") close("faded"); };
+    document.addEventListener("visibilitychange", away);
+    return () => document.removeEventListener("visibilitychange", away);
+  }, [flow, card, onScreen, location.pathname, close]);
+
   // Its time to read on screen, then it fades; a finger on it holds it
   const readMs = card ? fadeAfterMs(card.egg.text, card.kept) : FADE_AT_LEAST_MS;
   const arm = useCallback(() => {
@@ -230,12 +289,27 @@ export default function EggCard() {
   }, [onScreen, arm, card]);
 
   // A tap anywhere else closes it (and still does what it was for)
+  // (not in the page's flow, Batch 230: there a finger that starts a scroll would close it)
   useEffect(() => {
-    if (!onScreen) return;
+    if ((START_SIMPLE && flow) || !onScreen) return;
     const away = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close("closed"); };
     document.addEventListener("pointerdown", away, true);
     return () => document.removeEventListener("pointerdown", away, true);
   }, [onScreen, close]);
+  // (Batch 232, behind the switch: the first scroll closes it too. With the switch off a finger that starts a scroll
+  // outside it closes it, as any tap there does, and a scroll by wheel, trackpad or keys leaves it up. Armed a moment after
+  // it shows, so a page's own scroll as it opens, to a line tapped on Home, never closes it unseen)
+  START_SIMPLE && useEffect(() => {
+    if (!onScreen) return;
+    const away = () => close("closed");
+    const arm = setTimeout(() => window.addEventListener("scroll", away, { once: true, passive: true }), 600);
+    return () => { clearTimeout(arm); window.removeEventListener("scroll", away); };
+  }, [onScreen, close]);
+  // (Batch 232: Home counting a visit may make the day's mint due: it looks again)
+  START_SIMPLE && useEffect(() => {
+    window.addEventListener(HOME_VISIT, look);
+    return () => window.removeEventListener(HOME_VISIT, look);
+  }, [look]);
 
   if (!card || !onScreen) return null;
   const hold = () => {
@@ -243,12 +317,13 @@ export default function EggCard() {
     if (!heldSaid.current) { heldSaid.current = true; eggEvent(card.tripId, card.egg.day, "held", card.egg.id); }
   };
   const letGo = () => { held.current = false; arm(); };
+  // (Batch 230, behind the switch: a traveler's is drawn in pages/TripOverview's slot under today's card, App's MintPlace)
   return (
-    <div className="fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
+    <div className={START_SIMPLE && flow ? "mb-3" : "fixed inset-x-0 z-[55] flex justify-center px-3 pointer-events-none"} style={START_SIMPLE && flow ? undefined : { bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
       <section ref={ref} data-egg-card data-floating-ask="egg" aria-live="polite"
         onPointerDown={(e) => { if (!(e.target as HTMLElement).closest("button, a")) hold(); }} onPointerUp={letGo} onPointerCancel={letGo}
         onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }}
-        onTouchMove={(e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}
+        onTouchMove={START_SIMPLE && flow ? undefined : (e) => { const y = e.touches[0]?.clientY; if (touchY.current != null && y != null && y - touchY.current > 40) { touchY.current = null; close("closed"); } }}
         className={`relative pointer-events-auto w-full max-w-md rounded-2xl bg-[#e6e8fd] border border-[#c9cdf5] shadow-[0_10px_30px_rgba(38,42,82,.24)] p-3 pb-4 flex gap-3 ${leaving ? "egg-leave" : "egg-enter"}`}>
         {photo?.src
           ? <img src={photo.src} alt="" className="shrink-0 w-[76px] h-[96px] rounded-xl object-cover" />

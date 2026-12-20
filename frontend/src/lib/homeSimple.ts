@@ -26,12 +26,16 @@ export interface HomeRowPerson {
  */
 export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: boolean; story: boolean }): HomeRowKey[] {
   const rows: HomeRowKey[] = [];
-  if (p.papersOwed) rows.push("papers");
   if (p.planner || (p.openTodos ?? 0) > 0) rows.push("todos");
-  if (show.wholeTrip) rows.push("whole");
+  // (weather above the whole trip, the order Home has today: nobody asked for these two to swap)
   if (show.weather) rows.push("weather");
+  if (show.wholeTrip) rows.push("whole");
   if (show.story) rows.push("story");
   rows.push("people");
+  // (Ken, Dec 19 2026: "nobody will touch the application until they're already in country, so all of the preparation
+  // documents to get into Vietnam are wasted" · "That doesn't mean it should go away". The papers row was first; it is
+  // now a plain row under the ones a person in country reaches for)
+  if (p.papersOwed) rows.push("papers");
   if (p.mints) rows.push("mints");
   if (!p.planner) rows.push("history");
   if (p.planner && p.activity) rows.push("activity");

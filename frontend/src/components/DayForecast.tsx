@@ -13,7 +13,10 @@ import { forecastLines, theHotel, type Sky } from "../lib/forecastWords";
 import { followingNow } from "../lib/following";
 import SkyIcon from "./SkyIcon";
 import { usualHigh } from "../lib/usualHighs";
+import { START_SIMPLE } from "../lib/startSimple";
 export { theHotel };
+// (a forecast fetched longer ago than this says when it is from: Wander asks again every half hour while it is open)
+const STALE_MS = 3 * 3600_000;
 
 export default function DayForecast({ tripId, lat, lon, date, zone, place, herLine, her }: {
   /** with the trip: the forecast where this person sleeps that night, from Wander's server (lib/forecast dayForecastFor) */
@@ -75,7 +78,9 @@ export default function DayForecast({ tripId, lat, lon, date, zone, place, herLi
             {icon(l.icon)}
             <span>
               {l.text}
-              {i === lines.length - 1 && <span className="block text-xs text-[#6b5d4a]">Open-Meteo, {fetched}</span>}
+              {/* (behind the start-simple switch, Batch 230: no brand name, and a time only when the forecast is old enough
+                  to matter; the second judge read "Open-Meteo, Sun 11:00 PM your time" on a Tuesday) */}
+              {i === lines.length - 1 && (START_SIMPLE ? (Date.now() - new Date(f.at).getTime() > STALE_MS ? <span className="block text-xs text-[#6b5d4a]">Forecast from {fetched}</span> : null) : <span className="block text-xs text-[#6b5d4a]">Open-Meteo, {fetched}</span>)}
             </span>
           </p>
         ))}

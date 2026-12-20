@@ -34,6 +34,7 @@ import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
 import ScoutTip from "../components/ScoutTip";
 import { START_SIMPLE, SIMPLE_HOME } from "../lib/startSimple";
+import { rowDates } from "../lib/homeFirst";
 import EveningQuestion from "../components/EveningQuestion";
 import EveningNudgeOffer from "../components/EveningNudgeOffer";
 import WelcomeOnce from "../components/WelcomeOnce";
@@ -48,6 +49,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
+import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -64,6 +66,9 @@ const sameAs = (a: unknown, b: unknown) => { try { return JSON.stringify(a) === 
 // on screen with no signal. Labelled with whose it is, so a phone switched to another person
 // never shows the previous person's trip.
 const SAVED_HOME_KEY = "wander:home-copy";
+/** Under the start-simple switch, the room under Home's last line (Batch 232f): with the page's own 80 pt, 8 pt more than the
+ *  phone's home strip, so the last line ends about 30 pt above the bar (57 pt plus that strip) on every phone */
+const FOOT_ROOM = "pb-[calc(env(safe-area-inset-bottom,0px)+8px)]";
 interface SavedHome { owner: string; savedAt: string; trip: Trip; days: Day[]; allTrips: Trip[] }
 
 function homeOwner(): string {
@@ -503,6 +508,9 @@ export default function TripOverview() {
   // "Vietnam and Cambodia", joining in 16 days, the menu read "Vietnam, Cambodia and Japan · Showing · starts in 5 days").
   const ownHeading = trip ? ownTrip(savedGuideData(trip.id), viewerOf(user)) : null;
   const tripTitle = ownHeading?.countries ? namesInWords(ownHeading.countries) : trip?.name;
+  // (a traveler's Home under the start-simple switch: the dates at the left of the row of controls, one row less above
+  // the day, Batch 232l-2. A planner's keeps production's two rows: "What changed" does not fit beside the dates at 402 pt)
+  const datesInRow = START_SIMPLE && !fromHome && !isPlanner && !!hasMap && !!trip?.startDate && !!trip?.endDate;
 
   return (
     <div className="min-h-screen bg-[#faf8f5] pb-20">
@@ -536,12 +544,15 @@ export default function TripOverview() {
       {/* Hero map */}
       {hasMap && (
         <div>
-          {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch
-              (Batch 224) design A draws it under today's card instead, and design B keeps it here at 150 pt */}
-          {(!simple || SIMPLE_HOME === "B") && <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
-            onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? 150 : undefined} />}
+          {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch it
+              stays the first thing on Home, 180 pt tall (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's
+              hard for me to do anything that makes it secondary"), and design B keeps its 150 pt */}
+          <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
+            onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? (SIMPLE_HOME === "B" ? 150 : 180) : undefined} />
           {/* The trip's name, below the map — over it, it hid the map's lower part and Google's logo and credit */}
-          <div className="px-4 pt-3" style={simple && SIMPLE_HOME === "A" ? { paddingTop: 20 } : undefined}>
+          {/* (under the switch, production's 12 pt under the map, Batch 232j; written as a style so the switch-off build is
+              unchanged) */}
+          <div className="px-4 pt-3" style={simple ? { paddingTop: 12 } : undefined}>
             <div className="max-w-2xl mx-auto">
               <button
                 onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
@@ -556,7 +567,7 @@ export default function TripOverview() {
               </button>
               {/* (no line under the name: Ken, Dec 5 2026, on "The plan Larisa and Ken are building": "get rid of the
                   line… It's time to start looking at Wander as it will be used." The trip picker still names the source.) */}
-              <p className="text-sm text-[#6b5d4a] mt-1">
+              {!datesInRow && <p className="text-sm text-[#6b5d4a] mt-1">
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
                 {trip.startDate && trip.endDate ? (
@@ -564,7 +575,7 @@ export default function TripOverview() {
                 ) : (
                   <span>{days.length} days planned · Dates TBD</span>
                 )}
-              </p>
+              </p>}
               {/* A stop the map can't show, said plainly — Shirakabeso was simply missing while the calendar showed it
                   (tester t2) */}
               {cities.filter((c) => !c.hidden && inTripCountry(c) && (!c.latitude || !c.longitude) && days.some((d) => d.cityId === c.id)).map((c) => {
@@ -581,7 +592,11 @@ export default function TripOverview() {
         </div>
       )}
 
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-36">{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
+      {/* (a traveler's first screen under the start-simple switch, Batch 232: 12 pt less above the row of controls, so the
+          greeting, today's card and Scout's three questions fit above the bar at 393 pt) */}
+      {/* (and under it, Batch 232f, the foot: the page's last line ends a little above the bar on every phone, FOOT_ROOM; the
+          switch's bar has Scout in it, so no bubble floats there. 144 pt under it read as about 150 pt of empty page) */}
+      <div className={simple ? `max-w-2xl mx-auto px-4 pt-3 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
         {/* Header and controls in one row, so Today starts near the top (delight audit: the trip's name, its source and
             its dates took a third of a small screen before Today; the designer and Andy both flagged it) */}
         {/* The day's weather and "Go to today ›", one line under the trip's dates — filled by the Today card
@@ -602,7 +617,9 @@ export default function TripOverview() {
               </span>
             </button>
           )}
-          {hasMap && <span className="mr-auto" />}
+          {hasMap && (datesInRow
+            ? <span className="mr-auto min-w-0 truncate text-sm text-[#6b5d4a]" data-dates-in-row>{rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!)}</span>
+            : <span className="mr-auto" />)}
           {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
           <button
             onClick={() => { flushSync(() => setShowSearch(true)); document.getElementById("trip-search-input")?.focus(); }}
@@ -625,9 +642,10 @@ export default function TripOverview() {
           {/* (under the start-simple switch, a planner's only: for everyone else it is the list's last row, Batch 224) */}
           {(!simple || isPlanner) && <button
             onClick={() => navigate("/history")}
-            className="text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"
+            className={START_SIMPLE ? "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center whitespace-nowrap" : "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"}
           >
-            History
+            {/* (one name for it, Batch 230; "What changed", on one line, Batch 231) */}
+            {START_SIMPLE ? "What changed" : "History"}
           </button>}
           </>)}
           <button
@@ -732,32 +750,56 @@ export default function TripOverview() {
             No signal — showing what this phone saved {savedAtWords(unreachableSince)}.
           </p>
         )}
-        <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />
+        {/* (a traveler's first screen under the start-simple switch, Batch 232: the tour's offer, Face ID's card and the evening
+            question draw in the one spot under Scout's card instead. Each written as a ternary on the child that was here,
+            so the switch-off build is unchanged) */}
+        {simple ? null : <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />}
         {/* Before Julie and Andy leave home: the days left and a fact a day (and Ken's preview of it) — not while
             someone new is setting up Face ID, the step that matters more */}
         {trip && <LeavingSoonCard tripId={trip.id} hold={settingUpHere} />}
         {/* Someone new, in iPhone Safari from their invite: Face ID first, then the Home Screen icon — at the top,
             where it can't be missed (Oct 2: Larisa's icon, added first, opened signed out with no Face ID to use; a
             Face ID key made here in Safari is the one the Home Screen app signs in with — proven on her iPhone) */}
-        {settingUpHere && <FaceIdSetup variant="card" />}
-        {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
+        {simple ? null : settingUpHere && <FaceIdSetup variant="card" />}
+        {simple ? null : settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
-        {!fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
-        {/* Someone following from home: whose trip this is, said once, above their day */}
-        {fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+        {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
+        {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch:
+            "Good morning, Andy.", Batch 232) */}
+        {/* (and under the greeting, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the
+            first screen) */}
+        {simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
-        {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
-        {simple && SIMPLE_HOME === "A" && hasMap && (
-          <div className="-mx-4 mt-4 mb-1" data-home-map-under-today>
-            <HomeTripMap tripId={trip!.id} cities={mapCities} allCities={cities} days={days} onOpenDay={(d) => navigate(`/day/${d}`)} />
-          </div>
-        )}
+        {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
+            card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,
+            one a visit (lib/visitAsks), none on a person's first visit (Batch 232, behind the start-simple switch). The day's
+            WanderMint floats, as it does with the switch off (components/EggCard). Written as the tip's line was, so the
+            switch-off build is unchanged. */}
+        {simple && <ScoutAsk tripId={trip!.id} />}
+        {/* (the map under today's card, Batch 224's design A, is gone: one map on the page, at its top; Batch 232j. The offer
+            took its place among the page's children, so the switch-off build is unchanged) */}
+        {simple && <OfferSpot tripId={trip!.id}>
+            <WelcomeOnce owner={guideOwnerOf(trip!.tagline)} />
+            <FaceIdSetup variant="card" />
+            {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
+            <EveningQuestion tripId={trip!.id} className="mb-3" />
+            <EveningNudgeOffer className="mb-3" today={trip!.startDate && trip!.endDate ? (() => {
+              // (as below: the date on the trip's own clock, on the person's own days, from this phone's copy)
+              const copy = savedGuideData(trip!.id);
+              if (!copy) return null;
+              const d = livedDay(copy.days, copy.trip.timeZone || "Asia/Tokyo").date;
+              const own = myDays(copy.status?.mine, String(trip!.startDate).slice(0, 10), String(trip!.endDate).slice(0, 10));
+              return d >= own.first && d < own.last ? d : null;
+            })() : null} />
+            {/* (Scout's card is right above: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
+            <ScoutTip tripId={trip!.id} scoutCard />
+          </OfferSpot>}
         {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}
-        {simple && <ScoutTip tripId={trip!.id} />}
+        {/* (Scout's tips: in the ask slot under today's card, Batch 230) */}
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
-        <EveningNudgeOffer className="mb-3" today={!fromHome && trip?.startDate && trip?.endDate ? (() => {
+        {simple ? null : <EveningNudgeOffer className="mb-3" today={!fromHome && trip?.startDate && trip?.endDate ? (() => {
           // (the date on the trip's own clock, as the evening question reads it: on Japan's clock a "tomorrow" tapped after
           // 10 PM in Vietnam waited two days. And your own days when you're on part of the trip: the 9 PM question is sent
           // on those only, and five days before joining this asked about days that weren't yours; Nov 30 2026)
@@ -768,7 +810,7 @@ export default function TripOverview() {
           const d = livedDay(copy.days, copy.trip.timeZone || "Asia/Tokyo").date;
           const own = myDays(copy.status?.mine, String(trip.startDate).slice(0, 10), String(trip.endDate).slice(0, 10));
           return d >= own.first && d < own.last ? d : null;
-        })() : null} />
+        })() : null} />}
         {/* The calendar sits just above the Budget line (Ken, Dec 3 2026: "the overview is very important, so I hate
             to see it buried"): the map and photo, then today, then the whole trip at a glance */}
         {/* Calendar / At-a-Glance toggle — after the trip too: it's how anyone finds "that place on the 16th"
@@ -833,7 +875,7 @@ export default function TripOverview() {
 
         {/* Elsewhere, the Face ID offer sits right under Today — it only shows until it's set up or dismissed. Above
             Today it arrived a moment late and shoved the day's plan half a screen down (round 6). */}
-        {!settingUpHere && <FaceIdSetup variant="card" />}
+        {simple ? null : !settingUpHere && <FaceIdSetup variant="card" />}
 
         {/* Larisa's original tabs — the Guide's own words, for anyone who wants the source */}
         {trip && <SheetNotesCard tripId={trip.id} />}

@@ -4,10 +4,6 @@
 Ken (Sep 28 2026): "You're authorized to deploy Wander to production whenever ready." It covers schema pushes, merges
 to main, imports from trip-data snapshots and invite links. It never covers anything touching Larisa's sheet or a
 destructive delete of production data. [Overrides global: commits and pushes inside this authorization are mine.]
-Ken (Oct 10): "I'm going to sleep. But andy and Julie will wake soon and are going close to leaving. You are head of
-engineering. You are responsible for delivering the product's vision with free or no bugs and a product users can use
-fully with no training. You can deploy when ready. Test all features and every hot spot with fresh agents, predefined
-rubrics and realistic scenarios. Don't stop. Go."
 Ken (Oct 3): "'the goal' hasn't changed. The only change is Wander is in the hands of a user, so it can never be left
 unstable." Ken (Oct 4): "be double careful, ask yourself what bad thing can happen with each change since someone else
 is in the product."

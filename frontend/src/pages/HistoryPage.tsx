@@ -9,6 +9,9 @@ import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
 import { deadlineNotMyParty } from "../lib/guideDisplay";
 import { deadlineKey } from "../lib/actionMarks";
+import { START_SIMPLE } from "../lib/startSimple";
+import { whatChangedFor } from "../lib/whatChanged";
+import { useWhoseTodos } from "../lib/whoseTodos";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -53,7 +56,9 @@ export default function HistoryPage() {
   const fetchLogs = useCallback(() => {
     if (!trip) return;
     setLoading(true);
-    const params = new URLSearchParams({ limit: "50" });
+    // (behind the start-simple switch, more lines: another person's documents are left out here, and 94 of them pushed
+    // everything else off a page of 50 on the walk copy; Batch 232c)
+    const params = new URLSearchParams({ limit: START_SIMPLE ? "200" : "50" });
     if (search.trim()) params.set("search", search.trim());
 
     api.get<{ logs: ChangeLogEntry[]; total: number }>(
@@ -90,7 +95,14 @@ export default function HistoryPage() {
     guideData(trip.id).then(from).catch(() => { /* the phone's copy, or every row */ });
     return () => { live = false; };
   }, [trip, user?.displayName]);
-  const shown = logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
+  // (behind the start-simple switch: whose each to-do and deadline is, so another person's shows only when it is for this
+  // person or for everyone; Batch 232d)
+  const whose = START_SIMPLE ? useWhoseTodos(trip?.id) : null;
+  // (behind the start-simple switch: the plan's lines first, another person's documents not at all, another person's
+  // to-dos only when for this person or everyone, no maybes; lib/whatChanged)
+  const shown = START_SIMPLE
+    ? whatChangedFor(logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId))), user?.displayName, whose)
+    : logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
   const count = total - (logs.length - shown.length);
 
   async function handleRestore(log: ChangeLogEntry) {
@@ -152,7 +164,8 @@ export default function HistoryPage() {
           </button>
         </div>
 
-        <h1 className="text-2xl font-light text-[#3a3128]">What's changed in Wander</h1>
+        {/* (one name for it on Home and here, behind the start-simple switch: Batch 230) */}
+        <h1 className="text-2xl font-light text-[#3a3128]">{START_SIMPLE ? "What changed" : "What's changed in Wander"}</h1>
         <p className="text-sm text-[#6b5d4a] mb-4">
           Notes, plans and additions people made here{count > 0 ? ` (${count})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
         </p>

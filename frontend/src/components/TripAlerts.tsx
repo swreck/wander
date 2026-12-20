@@ -18,6 +18,7 @@ import { askAfterSetup } from "../lib/tourOffer";
 import { MONEY_CHANGED } from "../lib/expenses";
 import { reportNudgeState } from "../lib/buzz";
 import { PaperViewer } from "./Papers";
+import { START_SIMPLE } from "../lib/startSimple";
 
 // (a paper shared with everyone — Ken, Oct 25: "alert each person on next login that the doc is available with a small
 // picture that can expand")
@@ -112,7 +113,7 @@ export default function TripAlerts() {
   if (!a || hidden || !user || location.pathname === "/login" || location.pathname.startsWith("/join")) return null;
   const btn = "min-h-[44px] px-4 rounded-xl text-[15px] disabled:opacity-60";
   return (
-    <div className="fixed inset-x-0 z-[56] flex justify-center px-3 pointer-events-none" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
+    <div className="fixed inset-x-0 z-[56] flex justify-center px-3 pointer-events-none" style={{ bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 76px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 76px)" }}>
       <section role="alertdialog" aria-label={a.reminder ? "Reminder" : `From ${a.from}`} data-trip-alert
         className="pointer-events-auto w-full max-w-md rounded-2xl bg-[#3a3128] text-white shadow-xl p-4">
         <p className="text-xs uppercase tracking-wide text-white/70">

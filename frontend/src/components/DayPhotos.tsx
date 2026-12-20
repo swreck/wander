@@ -4,7 +4,9 @@
  * photo is yours alone unless "Share with the trip" is on — that switch starts where you left it last time. A tap opens
  * the day's photos full screen, a swipe for the next; on your own, share or not, or delete (gone for real).
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { START_SIMPLE } from "../lib/startSimple";
+import { DayHasNotes, notesSectionShows } from "../lib/daySimple";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
@@ -140,6 +142,10 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     setNewest(null);
   }, [newest, listed]);
 
+  // (Batch 225, behind the start-simple switch: whether the day has a note, from "Notes and photos from the day" —
+  // components/DayNotesPhotos. Read above every early return; the switch-off build has none of it)
+  const notesHere = START_SIMPLE ? useContext(DayHasNotes) : true;
+
   // (called only here, where the strip is DRAWN, after the real photos' own copy was kept)
   const sampleTile = sampleFor("trip_photo", date, samples);
   if (!photos.length && !canAdd && !sampleTile) return null;
@@ -153,7 +159,8 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     setFlip(null);
     setAdding({ done: 0, total: list.length });
     // (asked for from the top of Today: the page comes to where they land, so the count and then the photos are seen)
-    if (cameFromTop) section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // (Batch 225: on a day with nothing yet the section is drawn only now, so the page comes to it a frame later)
+    if (cameFromTop) START_SIMPLE ? requestAnimationFrame(() => section.current?.scrollIntoView({ behavior: "smooth", block: "center" })) : section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     const had = new Set(listed.map((p) => p.id));
     const r = await keepPhotos(tripId, list, date, share, trip, (done, total) => setAdding({ done, total }));
     // (the new ones in the strip before "added" is said — the note and the photos arrive together)
@@ -181,6 +188,12 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     setBad(!done.every(Boolean));
     setNote(done.every(Boolean) ? (flip.to ? "Shared with the trip." : "Kept just for you.") : "That didn't go through. The signal may be weak. Open a photo to change who sees it.");
   };
+  // (Batch 225, behind the start-simple switch: a day with no note and no photo this person may see draws no section —
+  // no heading, no empty box, no tick. The links under the summary are the way in; the hidden picker stays for them, and
+  // the section is drawn the moment photos are on their way)
+  if (START_SIMPLE && canAdd && !notesSectionShows({ notes: notesHere ? 1 : 0, photos: photos.length, sample: !!sampleTile, adding: !!adding || !!note })) {
+    return <input ref={input} type="file" accept="image/*" multiple className="hidden" data-day-photos-quiet onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />;
+  }
   return (
     <section ref={section} aria-label={heading} data-day-photos className="mt-6">
       {/* (a longer heading: the box goes to its own line under it, never squeezed beside it) */}

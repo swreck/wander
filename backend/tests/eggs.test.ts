@@ -150,8 +150,9 @@ describe("the stories themselves", () => {
 describe("the guard Japan lacked: the card is drawn by a screen", () => {
   it("App.tsx renders <EggCard /> app-wide, beside the bottom bar", () => {
     const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");
+    // (Batch 230 drew it in Home's flow behind the start-simple switch; Batch 232 took that back: it floats, switch on or off)
     expect(app).toMatch(/import EggCard from "\.\/components\/EggCard"/);
-    expect(app).toMatch(/<EggCard \/>/);
+    expect(app).toMatch(/\n\s+<EggCard \/>\n/);
   });
   it("Ken's page has its route", () => {
     const app = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/App.tsx"), "utf-8");

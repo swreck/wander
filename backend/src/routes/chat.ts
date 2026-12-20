@@ -21,7 +21,7 @@ import { setDecisionVotes } from "../services/decisionVotes.js";
 import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
-import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS } from "../services/planTrip.js";
+import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS, PLAN_SAME_DAY_NONE } from "../services/planTrip.js";
 import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
@@ -4045,7 +4045,10 @@ async function runTool(
     }
 
     case "get_same_day_plans": {
-      return { result: { choices: await listDayChoices(input.tripId, input.date || undefined) } };
+      const choices = await listDayChoices(input.tripId, input.date || undefined);
+      // (a plan trip, Batch 234d: a bare empty list read as an empty day beside the plan's own lines for others)
+      if (!choices.length && (await isPlanTrip(input.tripId))) return { result: { choices, note: PLAN_SAME_DAY_NONE } };
+      return { result: { choices } };
     }
 
     // To-dos on the Actions screen (Sep 30 2026 — the same rules as the screen: anything can be ticked off; only a
@@ -5335,7 +5338,7 @@ async function runTool(
       // (a trip built from a plan is never sent this tool: this list's sources were never opened — services/planTrip.ts
       // ADVISORY_TOOL. Called anyway, it says so and gives none of the list.)
       if (await isPlanTrip(String(input.tripId || ""))) {
-        return { result: { noNote: "Wander has no checked note on it. Its checked notes for this trip come from packing_tips (notesOnly: true)." } };
+        return { result: { noNote: "Wander has nothing checked on it. What Wander has checked for this trip comes from packing_tips (notesOnly: true)." } };
       }
       // Derive countries from trip cities if not provided
       let countries = input.countries as string[] | undefined;
@@ -5685,6 +5688,8 @@ router.post("/", async (req: AuthRequest, res) => {
     // …and what the plan holds for the person asking (their own days and countries, tonight's stay or that it has none),
     // worked out by Wander and sent with RIGHT NOW. "" on every other trip, and nothing is added to its text.
     let planAskerNow = "";
+    // (the same person, days and date, for places_near_hotel: tonight's hotel is the one RIGHT NOW gives. Batch 234i)
+    let planHotelAsker: { person: string; own: { from: string | null; to: string | null }; today: string | null } | null = null;
     if (tripId && (await isPlanTrip(tripId))) {
       try {
         const { dayZone: zoneOfDay, tripToday: todayOfTrip } = await import("../services/dayCountry.js");
@@ -5696,7 +5701,8 @@ router.post("/", async (req: AuthRequest, res) => {
           // (someone following from home: what the plan holds for the person they follow, on the trip's own date;
           // ownDays already gives that person's days)
           const tripDate = following ? await (await import("../services/dayCountry.js")).tripToday(tripId) : null;
-          planAskerNow = await planAskerLine(tripId, following?.name || req.user.displayName, await ownDays(tripId, req.user.travelerId), following ? tripDate : validDay ? clientTime.localDate : null);
+          planHotelAsker = { person: following?.name || req.user.displayName, own: await ownDays(tripId, req.user.travelerId), today: following ? tripDate : validDay ? clientTime.localDate : null };
+          planAskerNow = await planAskerLine(tripId, planHotelAsker.person, planHotelAsker.own, planHotelAsker.today, !following);
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }
@@ -6315,6 +6321,21 @@ RULES:
             }
           }
           if ((out as any)?.error) screenOnlyOk = false;
+          toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify(out) });
+          continue;
+        }
+        // Places of a kind near a hotel in the plan, from Google around the hotel's own point (services/planHotelNear.ts,
+        // Batch 234i): a plan trip's only, and never the phone's position. Directions to one go to Google's own point.
+        if (toolBlock.name === "places_near_hotel") {
+          let out: Record<string, unknown>;
+          if (!tripId || !planTripNow) out = { error: "Not on this trip: use places_near_me or web_search." };
+          else {
+            const asker = planHotelAsker ?? { person: req.user?.displayName || "", own: { from: null, to: null }, today: null };
+            const today = asker.today ?? await (await import("../services/dayCountry.js")).tripToday(tripId);
+            const { placesNearHotel } = await import("../services/planHotelNear.js");
+            out = await placesNearHotel(tripId, { ...asker, today }, (toolBlock.input || {}) as Record<string, unknown>, (p) => nearFound.set(flatName(p.name), p));
+          }
+          if (out.error) screenOnlyOk = false;
           toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify(out) });
           continue;
         }

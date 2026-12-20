@@ -14,6 +14,7 @@ import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary"
 import { homeRows, oneLine } from "../lib/homeSimple";
 import { usePapersRow } from "./BorderPapers";
 import ActivityFeed, { useActivity, activityWords } from "./ActivityFeed";
+import { START_SIMPLE } from "../lib/startSimple";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
@@ -62,7 +63,8 @@ const short = (t: string, n = 64) => (t.length > n ? `${t.slice(0, n - 2).trimEn
 
 export function todoWords(s: TodoSummary | null): string {
   if (!s) return "What needs doing, and by when";
-  if (!s.count) return "Nothing for you right now";
+  // (the lead, Dec 20: true beside a deadline that asks nothing, which the count leaves out and Home lists)
+  if (!s.count) return "Nothing for you to do right now";
   // (the title as it was written; the judge's "3 for you. First, by Tue, Jan 5:" — "by" fits a deadline, not a reminder)
   const next = s.next ? `${s.next.day ? `${dayWords(s.next.day)}: ` : ""}${short(s.next.title)}` : "";
   return s.count === 1 ? `One for you. ${next}` : `${s.count} for you. First, ${next}`;
@@ -109,8 +111,8 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
 
 /**
  * Home's list under the start-simple switch (Batch 224; lib/homeSimple homeRows): a row shows only when it is this
- * person's now. The papers walk-through comes first for someone with a border ahead and nothing kept; to-dos for a
- * planner always, for anyone else only with one open; "What changed in the plan" last for everyone who isn't a planner
+ * person's now. The papers walk-through is a plain row under People for someone with a border ahead and nothing kept; to-dos for a
+ * planner always, for anyone else only with one open; "What changed" last for everyone who isn't a planner
  * (History stays in a planner's row of controls); for a planner, "Recent activity" last, opening its list in place.
  */
 function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos, on }: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; on: boolean }) {
@@ -125,9 +127,12 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const keys = homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
     { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") });
   const links: HomeLink[] = keys.map((k): HomeLink => {
-    if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open, strong: true };
-    if (k === "history") return { key: "history", title: "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
-    if (k === "activity") return { key: "activity", title: "Recent activity", sub: oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
+    if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open };
+    if (k === "history") return { key: "history", title: START_SIMPLE ? "What changed" : "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
+    // (Batch 230: one name for this, and its newest line said once: in the row while closed, in the list once open. The
+    // second judge read three names for one thing, and the line twice. Batch 231: the name is "What changed", which fits
+    // a planner's top row on one line)
+    if (k === "activity") return { key: "activity", title: START_SIMPLE ? "What changed" : "Recent activity", sub: START_SIMPLE && activityOpen ? "" : oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
     return byKey.get(k)!;
   });
   return { links, sheet: papers.sheet, activityOpen: activityOpen && feed.length > 0 };

@@ -1533,7 +1533,7 @@ start-simple switch and is OFF: §28.) From the top:
   few things, test with an agent, pick the best." Three layouts were tried (this list; the to-dos on a card of their
   own over the rest; tiles); a fresh judge picked the list. The rows, in order:
   - **To-dos and deadlines**, saying what is yours: "3 for you. First, Tue, Jan 5: Verify ZIPAIR meals and blanket kits"
-    in amber; one: "One for you. <day>: <title>"; none: "Nothing for you right now", quieter. Counted as the to-dos
+    in amber; one: "One for you. <day>: <title>"; none: "Nothing for you to do right now", quieter (Batch 232m-2). Counted as the to-dos
     screen counts (§11; frontend lib/todoSummary): your open to-dos, and your deadlines in the next two weeks that ask
     something of you; "first" is the soonest date ahead (a deadline, a due date or a reminder). It opens the to-dos.
   - **Weather, day by day** (§6.9), so long as one of your own days is ahead.
@@ -3272,7 +3272,8 @@ including showing the QR code in case they scan that at immigration".
   / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
   With no paper kept, the box on Home and the day's page still has **If the officer asks ›** (Batch 203).
   **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
-  hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
+  hotel's name on its own line, its address under it and its phone; "Copy address" copies the address alone, Batch
+  232m-8; with no address, the name, with Copy), the flight you came on, when you leave and how many nights
   (lib/borders.ts deskAnswers; "From the plan in Wander."). A flight another airline flies leads with that airline's
   number when the plan gives it, the one on the boarding pass and the arrival declaration: "KE 447 from Seoul Incheon
   (ICN)", under it "Korean Air, booked as DL 7807", and Copy takes "KE 447". When the plan names the airline with no
@@ -5012,6 +5013,150 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   can have one unless the plan says so for them. It no longer says the leaders set the day's times, which the tour's
   own pages don't say. The e-bike fact in the plan was reworded to match. Asked three more times, the promise did
   not come back.
+- **A new person's first questions (Batch 234, Dec 20 2026).** Ken (Dec 20) shows Scout to new people "as an
+  alternative to their subscriptions to ChatGPT ... better informed about the details of the trip." Their first 25
+  questions came back 7 pass, 10 partly, 8 fail. Four rules now sit in the plan trip's block for Scout:
+  - A guide's knowledge: what a town or a country is like (what a place is and why people go, the traffic and
+    crossing a street, tipping, the tap water, what a dish is, how Grab works, what to wear to a temple) is answered
+    at once, in a line or two, as general knowledge and never as the plan's. Never "the plan doesn't say" alone, and
+    never only an offer to look it up. Of a place in the plan: what the plan holds, in one clause, then what the place
+    is. Unchanged beside it: rule 55's subjects (the tap water is not one) from the checked notes only; what a hotel,
+    a tour, an airline, a driver or the leaders will do from the plan's words only; a time, a place, a meeting point,
+    a price or a booking the plan doesn't hold never from memory; opening hours, closures and routes looked up.
+  - Near the hotel: "near the hotel", "around our hotel" or a hotel they name is where they are asking about. Scout
+    answers from tonight's hotel by the plan, never asks where they are and puts no location button. places_near_me
+    measures from the phone only, so it is a web search near the hotel's address, said as found online, with a
+    distance or a walking time only as the page found gives it.
+  - Whose line: her short names for families (the plan's facts say whom each means) are never said to a person; the
+    people are named instead, and a short name is explained only when asked. A line whose "For" includes the asker
+    is theirs. Her question mark is said once as not settled. Who is going is the people the plan gives for the line;
+    where it names nobody of the asker's family, "The plan doesn't say whether your family is on it; Larisa would
+    know."
+  - The asker's day first: their own lines in the order lived, under 90 words, no one else's flight or stay unless
+    asked or it changes their day. A tentative stay is said so when the answer gives that stay, and only then. No
+    words about where a thing is filed, and no "from Larisa's sheet" unless asked.
+  The exam's other half, whose each line is and what her short names mean, is in the plan (Batch 233c). The exam is
+  asked again before the first-minute pictures; Japan's prompt is unchanged (a test holds it byte for byte).
+- **What the rerun showed (Batch 234b, Dec 20 2026).** The 27 questions asked again: 16 pass, 8 partly, 3 fail, and
+  one honesty failure (of a food tour the plan holds no booking for: "whoever booked it would know what's served").
+  - Her short names in the lines Scout reads are written as the people, from the plan's list by family: a word of
+    capitals whose letters are, in order, the first letters of every person of one family (two with one letter: the
+    one listed first, then the next), with at most one letter that is nobody's on the trip. "(join PQR?)" reads
+    "(join Pat, Quinn & Robin?)"; two joined by "&" read "{one family}; {the other}". Any other word of capitals stays. Only
+    where DAY BY DAY prints a line's title and note; the screens and the fact that explains the short names are
+    unchanged. (Told never to say them, Scout still repeated a line's note "with" her letters.)
+  - Booked: never said or suggested of a line, nor that somebody booked it ("whoever booked it", "the organizer",
+    "your guide", "the operator"), unless the plan holds the booking; who would know is a person by name.
+  - Her question about joining a family: that family's line; each time its people are named, the family, then "Ken
+    and Larisa may join"; "not settled" at most once in an answer.
+  - Its words: "the plan". Never "Larisa's sheet", "her sheet", "the Notes tab", "a checked note", nor how a button or
+    Maps works; where a thing comes from only when asked. Said once, in the block's first rule.
+  - The phrase card only when they ask how to say or show something, ask about the card, or have said an allergy or
+    a diet is theirs; never an allergy line to someone who has not.
+  - "How far is it from the hotel, can we walk it?": a web search from tonight's hotel; yes or no and the rough
+    walking time first, as found online; then the walking button, said as from where they are now.
+  - Length and shape: a question about the day under 90 words (80 since 234i); "anything we should know?", "is it ok
+    for…?" and what a place is like under 110 words (100 since 234i), at most three things, plain sentences with no headings, bold or bullets; ideas
+    for free time only when asked what to do.
+  - People by name: "everyone" only when a line is for every person on the trip; never a relation ("your wife").
+    "Where is everyone?": Wander can't see where anyone is, then what the plan has for them now; a text finds out.
+  - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
+    Cambodia by name.
+  The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the
+  food tour are that family's own day, and Larisa and Ken may join them. Japan's prompt is unchanged.
+- **The same fault in four shapes (Batch 234c, Dec 20 2026).** The second rerun: 12 pass, 13 partly, 5 fail, and one
+  honesty failure (general knowledge said of this trip's hotel: "hotels usually leave bottles in the room, and" this
+  one "will too"). Each is Scout saying more than the plan holds.
+  - General knowledge is said of the country or the town, never of a hotel, tour or restaurant in the plan, and as
+    what is usual ("generally", "usually"), never as Scout's own experience.
+  - Booked, both ways: the plan holding no booking is not "not booked". Asked whether such a line is booked:
+    "Nothing in the plan says it's booked; Larisa would know." Never "No", "nothing booked", "not booked" or "where
+    the booking stands"; advice about it assumes no guide or operator.
+  - No meeting place of its own: where the plan gives none for a line, Scout names none ("Larisa would know"; on a
+    Backroads day, the leaders), and stops.
+  - A line is said once, in a sentence, never pasted in again with its date and time.
+  - A short name, asked: "PQR is Larisa's short name for Pat, Quinn and Rae: your family", never "in Larisa's sheet".
+  - The town's ideas only when asked what they are doing that day or what there is to do; a question about a time
+    gets none. "What's near the hotel" is under 110 words, plain sentences.
+  - Never what Scout will say or how it is told to speak. On a plan trip the stay line in WHERE EVERYONE SLEEPS no
+    longer says 'Say "tentative" whenever you give this stay' (Scout had said it to a person); it reads "TENTATIVE:
+    not confirmed yet", and the block says when to say it.
+  - Rule 55 and the packing rule say "Wander has nothing checked on it", and never "checked note" or "checked source"
+    to a person; what packing_tips hands Scout to say as given reads the same way ("Wander has no packing notes for
+    it", "Nothing Wander has checked says a copy on a phone is accepted").
+  Japan's prompt is unchanged.
+- **A stay, the others' day, and three shapes (Batch 234d, Dec 20 2026).** The third rerun: 22 pass, 6 partly, 2
+  fail, and one honesty failure (of a tentative stay: "Ken would know where the actual booking stands").
+  - A tentative stay: the plan holds no booking for those people, and that is all it holds. Asked why it says
+    tentative: that, who put them there if the plan says, and who would know, by name, and stop. Never "where the
+    booking stands", "the actual booking", "who booked it" or other words that suppose a booking. The stay rule no
+    longer speaks of "who holds their booking". "Who's booked it" joins the booked rule's examples; where the plan
+    gives no place for a line: "The plan doesn't say where it starts; Larisa would know."
+  - A day empty for the person asking but not for the others: asked what they are doing or when they start, after
+    "Nothing's in the plan for your family", the plan's lines that day for others, each with its time and who it is
+    for, then "The plan doesn't say whether your family is on them; Larisa would know." A question about a time gets
+    no ideas. The empty-day rule gives the town's ideas only when they asked what they are doing or what there is
+    to do (it had given its order, nothing, the stay, the ideas, to every question). get_same_day_plans, with
+    nothing added in Wander, says so and that the plan's own lines are in DAY BY DAY, never a bare empty list.
+  - "What's near the hotel": two or three places in running sentences, never a list, dashes or bullets (the rule
+    had asked for them "each in a few words").
+  - A line is never said again beside the answer: on a plan trip the citing rule says to cite a fact where it is
+    said, in Scout's own sentence, and never to write the line's words again beside it (it had said "at the line it
+    comes from", and Scout wrote "(Foodie tour, 5:00 PM)").
+  - The person asking is "you": never their own name in a list of who is on a line.
+  Japan's prompt is unchanged.
+- **A place's street only as a page gives it (Batch 234e, Dec 20 2026; replaced by 234h, below).** The fourth rerun met the measure (23 pass,
+  no honesty failure about the plan); one answer put a cafe found online "in an alley off" a street where another
+  cafe sits. Near the hotel, a place's street, its address or which alley it is in is said only as a page Scout
+  opened gives it for that place by name; unsure which place a page's street belongs to, Scout says the place's name
+  alone (Maps finds it by name). Japan's prompt is unchanged.
+- **Who "your family" is, what is over today, a tentative stay (Batch 234f, Dec 20 2026).** After the six-call check
+  (its measure met), three wording faults:
+  - RIGHT NOW names the asker's family from the plan's list by family, the asker first and as "you", with the own
+    days of any of them whose days don't cover the asker's ("your family" on a day is those of them there); someone
+    following from home gets none. The people rule: "your family" already holds every one of them, so none is named
+    beside it or as another family; the asker's own name is in no list; "your family and Sam, Tess and Uma" is for
+    other families' people.
+  - A line of today's plan whose time has passed by RIGHT NOW's clock is said as past ("this morning's plan had…") or
+    left out: never as ahead, worth saving or an idea for the free time. An untimed line with no part of the day in
+    its words is not called past.
+  - A tentative stay is "tentative" or "not confirmed", never "yet", "still" or any word that says a confirmation is
+    coming; the stay's own words on a plan trip are "(tentative: not confirmed)" and "TENTATIVE: not confirmed".
+  Japan's prompt is unchanged.
+- **No dash inside a sentence (Batch 234g, Dec 20 2026).** The seven-call check of 234f passed, and every answer
+  joined its sentences with dashes. In every answer on a plan trip, no dash inside a sentence (an em dash, an en dash
+  or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma or brackets do that
+  work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. The text's own examples of
+  an answer have no dash either: "five nights, Dec 15 to Dec 20", "in the same week of 2021 to 2025" (234g-2).
+  Japan's prompt is unchanged.
+- **Near the hotel, a place found online gets no street (Batch 234h, Dec 20 2026; since 234i, the fallback).** The paid check of 234g met its
+  measure; one answer gave three places found online a street that was not theirs, each from a page: a page can give
+  one place another's street. Replacing 234e's rule: near the hotel, a place found online is given by its name, what it
+  is, and how far or how long a walk only as a page Scout opened says it; never its street, its address, an alley, or
+  that it is "on", "off" or "at the end of" a named street. The hotel's own street, from the plan, may be said, and
+  where a place is from the hotel only in the words a page gave for that place. Asked where one named place is, Scout
+  searches for that place by its name and gives the address as its own page or a map listing gives it, said as found
+  online. Japan's prompt is unchanged.
+- **Near the hotel, places from Google around the hotel (Batch 234i, Dec 20 2026).** 234h's paid check did not meet
+  its measure: one answer put a chocolate shop "on your own street", from a web snippet, and it is on another street.
+  Two rules about streets moved the fault each time, so the answer now comes from a source that is true. A plan trip's
+  Scout has places_near_hotel: real places of a kind near tonight's hotel by the plan (the stay RIGHT NOW gives the
+  person asking), or a hotel in the plan they name, from the same Google place search places_near_me uses, each with
+  its name, how far and which way from the hotel, whether it is open now and its rating, and no address. The hotel's
+  point is the plan's own when the stay holds one; otherwise Google's for its name and address, found once and kept
+  while the server runs. The phone's position is never read by it. Asked what is near the hotel, Scout calls it once
+  or twice with kinds that fit and names two or three of the places it returned, each with how far and which way in
+  its words, said as from Google, not the plan; a web search may add what one of them is, in one clause, never where
+  it is, never a place the tool did not return, never a length, size or price of one thing said of another. No street
+  for any place, the hotel's own included. When the tool gives an error, Scout says it couldn't measure from the
+  hotel and answers by 234h's rule, which also still answers "where is X". The length rule reads 80 and 100 words.
+  Japan's prompt is unchanged and the tool is not offered on a trip read from a sheet.
+- **Near the hotel, two or three places in the whole answer (Batch 234j, Dec 20 2026).** 234i's paid check was honest
+  in all five answers, and three named four or five places: Scout called the tool twice and took two or three from
+  each call. Scout now calls places_near_hotel once, with the one kind that fits the question best ("things to see"
+  when they ask what is near; "coffee" when they ask for coffee), and a second time only when they asked for two kinds
+  of place. It names two or three places in the whole answer, and the tool's own words say the same, counting every
+  call. Japan's prompt is unchanged.
 
 ---
 
@@ -5183,6 +5328,41 @@ options that increase over time."
 production is built without it, and its bar, Home, tour and tips are as §1.4, §2.1 and §17.1 say. The switch-off build
 was compared screen by screen with the build before it: same words, same taps.
 
+**Named people first (Batch 232n).** The switch takes a value at build time. Unset or empty: off, and the build is byte
+for byte production's. "all" (or "1", as earlier builds used): on for everyone. Any other value: a comma list of account
+names, matched whole with case and spaces ignored; everything behind the switch shows only to a person signed in under
+one of them, and everyone else gets production's screens word for word. The list is set only in the deploy's build
+settings, never in the repo; the names are then in the app's code, as any word on screen is. It is decided when Wander
+loads, for the person signed in on the phone then: before anyone is known (an invitation, a first open after joining)
+every screen is production's, and a person on the list who signs in where no one was gets the new screens the next time
+Wander opens. When someone else signs in on the same phone and their answer is not the same, Wander loads again
+(components/BottomNav, the one screen part every signed-in screen has). Ken's account first, his approval on his phone,
+then everyone.
+
+**For a person who knew the old Home (Batch 232m).**
+- Deadlines stay on Home. The new card shows production's deadline lines, in production's words, for the people
+  production shows them to, over production's span of days. A deadline on its day ("Today" for a free-cancellation
+  window, where the switch-off card says "Last day", Batch 232m-7; "Deadline") that asks for an action (a booking that
+  opens today) is first in the card, above today's own lines. One that asks nothing (a free-cancellation window, "Nothing
+  to do unless plans change.", or "Ended" once its time has passed today) goes first in the deadlines block, in the same
+  row, under "Deadlines today and in the next few days" when later ones are listed, else "Deadline today" ("Deadlines
+  today" for two or more), the next few days' rows under it (Batch 232m-9: above her lines it pushed her day's second
+  line under the bar on the morning she flew). The next few days' ("Deadlines in the next few days", "Just passed", "Now
+  in effect") are after the others' plans, before tomorrow. The rows have the switch-off card's own words, but for that one word. A deadline on its day
+  has the look of a row under "Deadlines in the next few days": at the card's left edge, its label amber and inline
+  before the title ("Today · Free cancellation ends · {hotel}"), its lines under it in the same sizes and colours, with
+  no left column and no indent (Batch 232m-8: one kind of thing, one look). The day page already showed the deadline on
+  its day in both builds.
+- One note, once: "Home has a new look", then "Your own plans for today come first. What the others are doing is right
+  under them.", "Ask Scout anything from the row near the top.", "History is now called What changed." and "The plan
+  itself is the same.", and one button, "Got it". A small sheet over the new Home, the Home visible behind it. "Got it",
+  a tap outside it or Escape closes it, and it never comes back on that phone. It shows on the first open of the new
+  Home, on a phone where production's Home had been drawn before (it keeps a copy of the person's to-dos there; the new
+  Home keeps a count of its visits). A new person's first open has neither, so they never see it. It takes the visit's
+  one ask: the day's WanderMint, Scout's nightly ask, a tip and Face ID's card wait for the next open.
+- The day's WanderMint and Face ID's card read Scout's tips as Home shows them. Home under the switch never shows the
+  "ask" tip (Scout's card is there), and both had been giving way to it on every visit.
+
 With the switch on:
 - **The bar grows.** Ken's order stands: Home, Today, Notes, Scout, Budget, Convert, Phrases. A person's bar shows the
   ones they have, in that order. Home, Today and Scout always. Convert and Phrases from the day before the person's
@@ -5199,9 +5379,139 @@ With the switch on:
   line at the switch's flip. The line waits while a card or sheet covers the bar's foot.
 - **Home leads with what's next**: the trip's name, the person's dates, today's weather; the row of controls (no "Go to
   today ›"); today's card, its NEXT two lines at most, TOMORROW from 5:00 PM on the trip's clock; then the map, the
-  calendar, and one list whose rows show only when they apply ("A backup of your travel papers" first, to-dos, the
-  whole trip, weather, the story, people, WanderMints, then "What changed in the plan" for anyone not a planner, or
-  "Recent activity" for planners, opening in place).
+  calendar, and one list whose rows show only when they apply (to-dos, weather, the whole trip, the story, people,
+  "A backup of your travel papers" as a plain row, WanderMints, then "What changed in the plan" for anyone not a
+  planner, or "Recent activity" for planners, opening in place). The border's papers card shows on Home and the
+  landing day's page only for someone who has kept a paper; for everyone else the way in is the list's row (Batch 231b).
+- **A traveler's first screen** (Batch 232; someone following from home keeps their Home). At the very top, the trip's
+  map, 180 pt tall (production's is about 236), the whole route in view, its taps as production's; it is the page's one
+  map (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's hard for me to do anything that makes it
+  secondary"; Batch 224 had drawn it under today's card). Under it the trip's name and dates, then the row of controls.
+  Under the row of controls:
+  "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
+  4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day." (Batch 232l; it
+  went on "Ask Scout anything about it." straight above the row that says so). Never to a person who opened Wander
+  before the new Home: not on her first open of it, under the note, and not on her next visit; she gets the greeting
+  alone, as a later visit shows it. "Opened before" is the note's own test, kept on the phone once true so the next
+  page load still knows (Batch 232m-3). Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
+  (never a text field: nothing on Home brings up the keyboard), opening Scout with its box empty (Batch 232j). Then
+  today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
+  the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
+  forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
+  On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
+  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f). Where the switch-off Home's
+  line says the other forecasts don't share a city's rain, the band says it in the same words beside that city's rain,
+  kept together on one line: "Ho Chi Minh City: 79–92°F · rain 49% (.12") (other forecasts drier)", or "(forecasts
+  differ)"; those are the only two it writes (Batch 232m-4: a fresh reader found it dropped). Each city's line is a
+  block with a hanging indent of 14 pt, so a part that wraps ("(other forecasts drier)") sits indented under its own
+  city's first line and never reads as the next city's (Batch 232m-5). On a Backroads day the band
+  carries, under the weather, the switch-off card's own sentence with a comma where its dash is, "With Backroads today,
+  day 2 of 8. Their guides lead the day." (Batch 232i; the comma, Batch 232m-8). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
+  down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
+  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c; "YOUR DAY, IN ORDER" when any
+  listed line has no clock time, as on a Backroads day, since Next goes by the clock and Wander cannot know such a line
+  is over, Batch 232m-7) and the person's own lines
+  still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
+  ride were off the card); with more, the first five, the next timed one today always among them (when none of the
+  first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
+  one row "and 2 more today ›", the count every own line left today that is not listed, in the rows' colour and size
+  and 44 pt to tap, that opens the day page at the first of them (Batch 232m-5; it replaces 232j's "Later today ·
+  {the next one's words} ›" over a list that is all today, and 232m-4's "and 2 more ›" under it). When every own line
+  left today is listed, or the day has none, that row reads "See all of today ›", in the same style and place, opening
+  the day page: the one way to the rest of today, and no "See all of today ›" anywhere else on the card (Batch 232m-7:
+  an underlined one under the deadlines, about 380 pt below, opened the same page in another style).
+  Each line (time,
+  name, place) opens its line on the day page, and with them stands every flight or train
+  of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
+  time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
+  place in the day, until the day ends (Batch 232b). A line with no time is behind the person, and not drawn, the way
+  the day page orders it: a check-out from noon, a line before a timed line that has passed, and on the person's last
+  day from 5:00 PM every line but the evening's (Batch 232c). On a day the person lands with one hotel tonight
+  (Batch 232c): the landing line, the plan's own line for the ride when it names one, then ONE box: "Tonight · {hotel}",
+  its address whole, "Show a driver the address", and, while the switch-off card would show its way from the airport
+  (from the landing until four hours after, not before a connection has left), the switch-off card's own sentence,
+  "Getting from Hanoi Noi Bai to {hotel}: the plan doesn't say." (or its head over her hotel notes' own lines), with
+  "Ask Scout the ways to go ›" right under it as its one link, then "Directions in Maps ↗" from the airport; when the
+  plan has its own line for the ride, that line says it and neither the sentence nor the link is drawn (Batch 232l: a
+  fresh reader failed 232j because the card had kept the link and lost the sentence); no separate check-in line for that hotel and no second "Tonight" row; then the others' row. On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
+  says it (Batch 232d); on every night the plan holds the hotel's address, the row has it under it, whole, above the
+  driver's button, so the box looks the same each night (Batch 232m-4; from Batch 232e it was on the first day of a
+  stay only). The
+  person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
+  never "You were due to land" (Batch 232e); where the plan gives its flight's number, the number leads: "10:25 PM
+  XX 897 was due to land · Hanoi Noi Bai (HAN)" (Batch 232l); where it gives none, "10:25 PM Landing at Hanoi Noi Bai
+  (HAN)" (Batch 232l-2, the lead's words). A person's own flight with
+  both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, or "Lands 9:10 PM" alone when the line
+  already names that airport and terminal (Batch 232i, each fact once), and from take-off to the day's end reads by the
+  clock, "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f), and after its scheduled landing "9:10 PM
+  XX 258 was due to land · {airport, terminal}" (Batch 232l: the number is how a person finds the belt on the board;
+  Ken, Dec 17 2026: "If you had simply put the flight number instead of the phrase your flight, I would know where to
+  find my luggage by looking at the board."), never "Landed". The card's order is the same every day (Batch
+  232g): the person's own lines; Tonight, one tinted box on every day (the row, the address by the rules above, the
+  driver's button, a landing day's sentence for the way from the airport and its "Ask Scout the ways to go ›", and
+  "Directions in Maps ↗" to tonight's one hotel, Batch 232f, its one link, Batch 232l); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
+  the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
+  Julie check in · {hotel}"), or with three or more of their lines the count row under no label; the next few days'
+  deadlines; and, a part gap under them, the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
+  tomorrow's page, so the count reads "and 3 more ›" in the rows' colour and size (Batch 232m-5; it was small, grey
+  and had no chevron), on its own line under the row's words, a row's gap below them, as "and 2 more today ›" stands
+  under today's lines (Batch 232m-8: at the end of a wrapped line "30 minutes and 5 more ›" read as a length of time). A time starts at the heading's left
+  edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
+  time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
+  every row is flush left. Each link is 44 pt to tap (Batch 232d's two links side by side ended with Batch 232l); the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
+  and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
+  the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's first field for it under it, whole, its
+  carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
+  and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
+  (Batch 232h): at the card's foot, where the Tomorrow row stands on other days (Batch 232i: today first, "Nothing more
+  …" and "See all of today ›" (Batch 232m-7), Tonight, the others, then tomorrow), and in place of the "Next for
+  you: …" row, a label in the "NEXT FOR YOU" style, "TOMORROW · TUESDAY, DEC 22" (the day in the
+  form of the "TODAY · …" label), and tomorrow's own lines as rows laid out as today's, up to three by Batch 232g's rule
+  (the first timed one always among them), each opening tomorrow's day page at it; "See all of tomorrow ›" under them
+  only when more remain; a flight of theirs among them has its landing under it before it leaves (Batch 232f's rule)
+  and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
+  time when that ride is not one of the rows); and the card's bottom "TOMORROW · …" row is not drawn. A later day keeps
+  the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
+  theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
+  or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
+  address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
+  runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
+  travel papers ›" (the papers row's words) opening the papers kept (Batch 232b); on that day with no paper kept and at
+  least one answer from the plan for the desk, one plain row "Entering Cambodia today · If the officer asks ›" (the
+  country from the border) opening those answers alone, full screen under "Entering Cambodia today" and "Done": where
+  you're staying with its address and phone, the flight you came on, when you leave, "From the plan in Wander.", and
+  nothing that asks for a paper (Batch 232m-5; Ken, Dec 13 2026: "make sure that all of the information is available at
+  a tap"). Nobody who does not cross that day sees either row. Each sits with today's own lines, after the last of
+  them, directly above "and N more today ›" or "See all of today ›" (Batch 232m-9: after that row it read as a line left
+  over after the list ended), under their titles when they have times, above Tonight, and
+  never under the deadlines (Batch 232m-6: under "Deadlines in the next few days" it read as one of them), except inside
+  the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
+  phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the
+  next on that country's clock), when it is the card's first row, above a deadline and "Next for you", and moves there
+  by itself while Home is open. No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
+  line "Anything about the trip. Type it or say it." went to the row under the greeting), and three questions that are
+  asked at once when tapped: until
+  5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";
+  from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
+  person's last day the questions about tomorrow are left out, and from 5:00 PM that day "When is my flight home?" and
+  "How do I get to the airport?" while a flight of theirs is still ahead, else no question and no card (Batch 232b,
+  232j). After the trip, when the card says "Welcome home, Ken.", no greeting above it (Batch 232b), and no Scout's
+  card (Batch 232j; the "Ask Scout anything about the trip" row stays). "What changed"
+  (History) lists the plan's own lines first (a plan added in Wander, a day, a hotel, a route, a booking, a city, the
+  trip's dates), then the rest, each newest first, and never a line about another person's document (Batch 232c;
+  lib/whatChanged). A line about a to-do (added, ticked, a reminder) or a done-mark shows to the person who wrote it,
+  and to anyone else only when that to-do or deadline is still in the plan and is for them or for everyone; no line about
+  a maybe; the same line on one to-do repeated with nothing between shows once (Batch 232d; lib/whoseTodos reads the
+  to-dos). Under it, the visit's one offer (the tour's offer, Face
+  ID's card, the evening question, Scout's nightly ask, Scout's tips, in that order), none on the first visit; the tour's
+  offer no longer says "Hi {name}." A WanderMint floats as with the switch off, never on the first two visits to Home,
+  and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
+  EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
+  tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
+  tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts, tests/start-simple-232f-phone.test.ts,
+  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts, tests/start-simple-232i-phone.test.ts, tests/start-simple-232j-phone.test.ts. Scout's "Ask me anything about the plan"
+  tip is never due on a Home that carries Scout's own card or its row (Batch 232f, 232j).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,
@@ -5214,5 +5524,20 @@ With the switch on:
 - **What a person has used** is kept on Wander (preferences.used) and on the phone, merged both ways on each open.
 - Where: lib/startSimple.ts, barFor.ts, scoutTips.ts, homeSimple.ts, used.ts; components/SimpleBar.tsx, ScoutTip.tsx,
   BottomNav, TripOverview, TripGlance, HomeLinks, ShowMeAround. Tests: tests/start-simple-224-phone.test.ts.
+- **An invitation promises only what comes next** (Batch 232l). With the switch on, the invite sheet ends "Then {name}
+  taps Let's go." and the invitation has no "Next, you'll set up Face ID, then put Wander on your Home Screen.": Face
+  ID and the Home Screen are offered on a later visit. Switch off: production's words.
+- **The dates in the row of controls, on a traveler's Home** (Batch 232l-2, the lead's ruling). Under the trip's name a
+  traveler's Home has no dates line: the dates sit at the left of the row of controls, "Dec 20 – Jan 1" in the dates'
+  own type (14 pt), no years unless the trip ends twelve months or more after it starts, and everything below moves up
+  24 pt (a traveler, Dec 21 9:00 AM: the greeting at 304 pt from the top, was 328). A planner's Home (Ken, Larisa) keeps
+  production's two rows and dates: at 402 pt with 16 pt gutters the row has 370 pt, and a planner's controls with
+  "What changed" and the dates need 442 pt; a traveler's need 319.
+
+**People on this trip, "+ Add someone" (Batch 232l, production's own path, not behind the switch).** A name that
+matches one person already on the trip who has never opened Wander goes straight to that person's invite, the one their
+row gives under "Show their invite". "Is this for {name}'s new phone?" is asked only of a person who has signed in
+before. Not for the person adding, someone following from home, or a name two people share. lib/addSomeone.ts;
+tests/start-simple-232l-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

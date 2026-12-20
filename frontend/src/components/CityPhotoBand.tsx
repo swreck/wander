@@ -4,6 +4,7 @@ import { getCityPastel, cityInTrip } from "../lib/cityColors";
 import { useCityBandPhoto, cityPhotoKept } from "./CityArrival";
 import CityBandStrip, { bandCaption, OVER_STRIP } from "./CityBandStrip";
 import type { GalleryStop } from "./PlaceGallery";
+import { START_SIMPLE } from "../lib/startSimple";
 
 /** The city's kept photo across the top of a Home card, with the card's own heading and the city's name on it
  *  (Nov 30 2026). It is its own component so the card that holds it gains no hook of its own: the photo's hook lives
@@ -22,10 +23,17 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
   if (photoOnly && !photo?.src && !cityPhotoKept(city.id)) return null;
   // (`plain`: a band on its own, not across the top of a card — Whole trip and Maybes, Dec 1 2026; no negative margins,
   // its own rounded corners, its own height, and `data-city-band` for the checks)
-  const shape = plain ? `relative overflow-hidden rounded-xl flex items-end${className ? ` ${className}` : ""}` : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
+  // (`height` across a card's top, under the start-simple switch: Home's first card. Its words start 30 pt from the band's
+  // top on every day, where a one-city day's words sat in the 104 pt band (Batch 232i, the fourth reader: the label stood
+  // at 204 pt on a two-city day and 224 pt on a one-city day), and the band grows down for a second city's weather or a
+  // Backroads line; at least `height` tall, 104, or 0 when no forecast for today is to be had (no taller than its words,
+  // Batch 232b))
+  const shape = plain ? `relative overflow-hidden rounded-xl flex items-end${className ? ` ${className}` : ""}`
+    : START_SIMPLE && !plain && height !== undefined ? "relative overflow-hidden -mx-4 -mt-4 mb-3 rounded-t-[11px]"
+    : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
   const cap = photo ? bandCaption(photo, frame) : null;
   return (
-    <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={`${shape}${photo?.src ? " cursor-pointer" : ""}`} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : {}) }}>
+    <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={`${shape}${photo?.src ? " cursor-pointer" : ""}`} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : START_SIMPLE && !plain && height !== undefined ? { paddingTop: 30, minHeight: height } : {}) }}>
       {photo?.src && cap && <>
         <CityBandStrip key={city.id} city={city} photo={photo} places={places} onFrame={setFrame} />
         {/* (dark enough behind the words on any photo: the small heading was lost on Hoi An's lantern rail and on
