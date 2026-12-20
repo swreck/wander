@@ -145,6 +145,17 @@ export const linksFit = (widths: number[], gap: number, inner: number): boolean 
  *  any day) */
 export const checkinAt = (i: { kind: string; title: string }, hotel: string) =>
   i.kind === "checkin" && !!hotel && i.title.toLowerCase().includes(hotel.toLowerCase());
+
+/** The day the person's stay at tonight's hotel begins, and not a landing day (whose box for tonight gives the address
+ *  already): the "Tonight" row carries the hotel's address under it (Batch 232e). On the later nights of the same stay the
+ *  driver's button has it. */
+export const checkinDayAddress = (checkInDate: string | null | undefined, today: string, landingDay: boolean): boolean =>
+  !landingDay && !!checkInDate && ymd(checkInDate) === today;
+
+/** The person's own landing on the card reads as it did before its time passed (Batch 232e; the second reader at the
+ *  belts read "You were due to land at …" as doubt): "You land at …", its time and the flight number the plan holds
+ *  beside it. Another person's landing, everyone's and every other line are returned as they are. */
+export const ownLandingAsPlanned = (title: string): string => title.replace(/^You were due to land at /, "You land at ");
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {

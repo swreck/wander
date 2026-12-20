@@ -56,8 +56,8 @@ describe("1. A person's own flight or train today stays in the card, passed or n
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
     expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
   });
-  it("in the day page's words: the same title rule as the day page's list (landingTitle over itemTitle)", () => {
-    expect(branch).toContain("const title = landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today));");
+  it("in the day page's words: the same title rule as the day page's list (landingTitle over itemTitle; a passed own landing keeps its words from before, Batch 232e)", () => {
+    expect(branch).toContain("const title = ownLandingAsPlanned(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));");
     expect(src("pages/DayPage.tsx")).toContain("const t = landingTitle(i, me, own)");
   });
 });

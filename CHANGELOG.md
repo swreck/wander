@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232e: three small changes to the first screen (behind the start-simple switch, OFF)
+
+- With the switch on, on the day a person's stay at tonight's hotel begins and it is not a landing day, the "Tonight"
+  row has the hotel's address under it, as the landing day's box does. Later nights of the same stay do not.
+- On the last evening, "Your flight home isn't in Wander." stays and its "Ask Scout ›" goes: Scout's own card sits right
+  under the card, and Scout cannot know the flight either.
+- A person's own landing whose time has passed reads on the card as it did before: "10:25 PM You land at Hanoi Noi Bai
+  (HAN)", the flight number kept where the plan holds one. "You were due to land at …" read as doubt at the belts. Every
+  other "due to" line stays as it is.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it (index-JOftRNkS.js). Chat parity: none
+  (no new data, no new action). SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232e-phone.test.ts, 10
+  (all 10 fail on Batch 232d's code); start-simple-232d-phone.test.ts item 4 and start-simple-232b-phone.test.ts's title
+  rule now hold 232e's rules.
+
 ## 2026-12-20 — Batch 232d: the first screen after the second fresh reader (behind the start-simple switch, OFF)
 
 - With the switch on, a check-in line at tonight's one hotel is left out on any day, not only a landing day: the

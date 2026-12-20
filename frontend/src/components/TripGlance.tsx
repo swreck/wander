@@ -59,7 +59,7 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
-  nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, EVENING_FROM,
+  nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1003,7 +1003,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (each line says whether its time has passed: the heading reads "For you today" over a first line that has, Batch 232c)
     const lineOf = (r: Row): FirstLine | null => {
       if (r.guide) {
-        const title = landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today));
+        // (the person's own landing reads as it did before its time, never "You were due to land", Batch 232e)
+        const title = ownLandingAsPlanned(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
         const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide),
@@ -1110,6 +1111,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         tonight={tonight}
+        tonightAddress={!!one && checkinDayAddress(one.checkInDate, today, landingDay)}
         driver={one && one.address ? { name: one.name, address: one.address, country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
         fresh={placedFresh}

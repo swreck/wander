@@ -5,8 +5,8 @@
  * 2. Spacing: tonight's two links as one close pair (one row where they fit, two close rows where they do not); the
  *    card's lines evenly spaced, one line or two.
  * 3. An untimed flight (kind "travel", no time): the plan's own note for it shows under it, in the plan's words.
- * 4. A person's last day with no flight home in the plan: the card says "Your flight home isn't in Wander." and offers
- *    "Ask Scout".
+ * 4. A person's last day with no flight home in the plan: the card says "Your flight home isn't in Wander." (it offered
+ *    "Ask Scout" under it until Batch 232e).
  * 5. "What changed": another person's to-do only when it is for them or for everyone; no line about maybes; the same line
  *    repeated on one to-do with nothing between, once.
  * Names are Ken, Larisa, Andy, Julie or made up; hotels and flights are made up.
@@ -91,13 +91,10 @@ describe("4. A last day with no flight home in the plan", () => {
     expect(H.NO_FLIGHT_HOME).toBe("Your flight home isn't in Wander.");
     expect(glance).toContain("Your flight home isn't in Wander.");
   });
-  it("on the person's own last day, when the plan holds no flight of theirs leaving: the line, then \"Ask Scout ›\"", () => {
+  it("on the person's own last day, when the plan holds no flight of theirs leaving: the line (its \"Ask Scout ›\" gone in Batch 232e)", () => {
     expect(branch).toContain("noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}");
     expect(card).toContain("data-no-flight-home");
     expect(card).toContain("{NO_FLIGHT_HOME}");
-    const at = card.indexOf("data-no-flight-home");
-    expect(card.slice(at, at + 700)).toContain("{ASK_SCOUT} ›");
-    expect(card.slice(at, at + 700)).toContain('new CustomEvent("wander-open-chat")');
   });
   it("after the card's lines (or its \"Nothing more\"), before the others' row", () => {
     expect(card.indexOf("data-next-empty")).toBeLessThan(card.indexOf("data-no-flight-home"));

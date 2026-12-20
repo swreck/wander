@@ -5221,12 +5221,15 @@ With the switch on:
   (from the landing until four hours after, not before a connection has left), "Directions in Maps ↗" and "Ask Scout
   the ways to go ›"; no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
   "See all of today ›". On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
-  says it (Batch 232d). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
+  says it (Batch 232d); on the day the person's stay there begins, and not a landing day, the row has the hotel's
+  address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
+  person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
+  the flight number kept where the plan holds one, never "You were due to land" (Batch 232e). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
   still 44 pt to tap; the card's lines have 12 pt above and below their words, one line or two (Batch 232d). A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's own note under it, whole, its line breaks
   kept (Batch 232d). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; on the person's own last day, when the plan holds no flight of
-  theirs leaving, "Your flight home isn't in Wander." and "Ask Scout ›", which opens Scout (Batch 232d); one row "What
+  theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); one row "What
   the others do today (n) ›", the only sign of
   others' plans, opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
@@ -5251,7 +5254,7 @@ With the switch on:
   and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
   EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
   tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
-  tests/start-simple-232d-phone.test.ts.
+  tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts.
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

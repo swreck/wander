@@ -208,8 +208,8 @@ export interface FirstCardProps {
    *  are ONE box under the lines, with the two ways on from the airport (`way`) while the switch-off card would show its
    *  own "Getting from …" (from the landing until four hours after) */
   landing: { way: { airport: string; hotel: string; mapsHref: string } | null } | null;
-  /** the person's own last day, and the plan holds no flight of theirs leaving (Batch 232d): one line saying so, and
-   *  "Ask Scout" */
+  /** the person's own last day, and the plan holds no flight of theirs leaving (Batch 232d): one line saying so (with
+   *  nothing to tap, Batch 232e) */
   noFlightHome?: boolean;
   /** on a day this person crosses a border with a paper kept: the papers row (components/BorderPapers), Batch 232b */
   papers: ReactNode;
@@ -218,6 +218,8 @@ export interface FirstCardProps {
   others: { words: string; open: () => void } | null;
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
+  /** the day the person's stay at tonight's hotel begins, not a landing day: the address under the row (Batch 232e) */
+  tonightAddress?: boolean;
   /** tonight's one hotel with an address: the button and its sheet */
   driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
   seeAll: { words: string; open: () => void };
@@ -246,7 +248,7 @@ function useLinksOneRow(shown: boolean) {
 }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, others, tonight, driver, seeAll, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, others, tonight, tonightAddress, driver, seeAll, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const [linksRef, linksOneRow] = useLinksOneRow(!!landing?.way);
@@ -291,14 +293,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         </>
       )}
       {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
-          at 6:00 PM on her last evening): say so plainly, and Scout one tap away */}
-      {noFlightHome && (
-        <div className="mt-1" data-no-flight-home>
-          <p className="text-sm text-[#3a3128]">{NO_FLIGHT_HOME}</p>
-          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))}
-            className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{ASK_SCOUT} ›</button>
-        </div>
-      )}
+          at 6:00 PM on her last evening): say so plainly. Nothing to tap under it (Batch 232e): Scout's own card sits right
+          under this one, and Scout cannot know the flight either. */}
+      {noFlightHome && <p className="text-sm text-[#3a3128] mt-1 mb-1" data-no-flight-home>{NO_FLIGHT_HOME}</p>}
       {/* A landing day (Batch 232c; the reader's worst finding, a traveler alone at the belts at 11:20 PM): tonight's hotel once,
           its address whole for a driver, and the two ways on from the airport, in one box under the lines */}
       {landing && (
@@ -325,6 +322,10 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       )}
       {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
       {!landing && tonight}
+      {/* (the day the stay begins, not a landing day: the address under the row, as the landing day's box gives it, Batch 232e) */}
+      {!landing && tonightAddress && driver && (
+        <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>
+      )}
       {!landing && driver && driverButton(false)}
       {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
       {papers}
