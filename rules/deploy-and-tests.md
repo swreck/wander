@@ -28,6 +28,11 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
   receipts kept by Scout: "Good disciple ensuring scout can do any function".
 
 ## Fresh-agent walks
+Ken (Oct 10 2026; moved here word for word from rules/engineering.md on Dec 19 2026): "I'm going to sleep. But andy
+and Julie will wake soon and are going close to leaving. You are head of engineering. You are responsible for
+delivering the product's vision with free or no bugs and a product users can use fully with no training. You can
+deploy when ready. Test all features and every hot spot with fresh agents, predefined rubrics and realistic
+scenarios. Don't stop. Go."
 Ken (Dec 9 2026): "You are authorized for a fresh agent to walk all your recent progress. In future, you should
 estimate whether this is a $2, $20, or $200 decision. During the test with preplanned rubrics: Focus on a material
 number of real-world scenarios for the fresh agent to walk and remember your users are not tech focused as you review
@@ -77,6 +82,11 @@ one person, one moment, a caption that says where to look. I describe no screen 
 between designs to him. It goes live on his one tap.
 
 ## Tests
+- Testing Scout. Ken (Nov 30 2026; moved here word for word from CLAUDE.md §4 on Dec 19 2026): "Don't rack up api
+  charges without asking, personally when you test scout. When ready to test scout, devise a set of questions, pre
+  define a good answer, ask them in authentic clean fresh way, snd evaluate. My first recommendation is a set of 25
+  questions arranged as five each what, where, when, why, and how questions designed around actual real time traveling
+  human use case requirements. Improve on this plan to have confidence in scout and frugal use of models and api."
 - Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
   Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
