@@ -60,7 +60,7 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows } from "../lib/daySimple";
+import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -496,7 +496,7 @@ function DayPlay({ tripId, cityId, date, moments: built, places, heading, outlin
       <button type="button" onClick={() => { setPlayFromAt(null); setPlaying(true); }}
         className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 pl-3 pr-4 rounded-full bg-[#3a3128] text-white text-sm font-medium">
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 1.5v9l8-4.5z" fill="currentColor" /></svg>
-        Play the day
+        Step through the day
       </button>
       {playing && <PlayTheDay moments={moments} dayWords={playWords} start={playFromAt ?? playFrom} onClose={() => { setPlaying(false); setPlayFromAt(null); }}
         cover={fullCover} nowAt={nowAt} tomorrow={playTomorrow && goTomorrow ? { words: playTomorrow.words, play: playTomorrow.play, go: goTomorrow } : null} />}
@@ -782,7 +782,7 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
           <button type="button" onClick={() => setPlaying(true)}
             className="shrink-0 min-h-[44px] inline-flex items-center gap-1.5 pl-3 pr-4 rounded-full bg-[#3a3128] text-white text-sm font-medium">
             <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 1.5v9l8-4.5z" fill="currentColor" /></svg>
-            Play the day
+            Step through the day
           </button>
         )}
       </div>
@@ -2148,6 +2148,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   }
   const nestedTrains = new Set([...trainsUnder.values()].flat().map(railKey));
   const listDrawn = !(dayItems.length === 0 && choices.length === 0 && planBlocks.length === 0);
+  // (Batch 232r, Q4: a plan day with no line of this person's and no plan they added: the page says so where the list
+  // starts, has no button to step through the day, and the others' lines sit under their own heading. lib/daySimple)
+  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && c.addedBy === me).length }) && !planBlocks.length;
   // "Play the day" on a day her Guide gives no timed plan (Oct 15 2026 — Ken: "Create play every day. Use what you have
   // from the backroads content."): a Backroads day is their itinerary's moments in its order, in their words, with her
   // own lines where they are those moments (the 8:30 meeting, her dinner, the check-out); any other day is her lines in
@@ -3331,14 +3334,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">{timelineTrains.length ? "Also today" : `Also in ${v.herGuide} for today`}</h2>
             )}
             {/* (every day plays — a Backroads day from their itinerary, any other from her lines; Ken, Oct 15) */}
-            {!planBlocks.length && docAsked && dayPlay.moments.length > 0 && (
+            {!planBlocks.length && docAsked && dayPlay.moments.length > 0 && !noneMine && (
               <DayPlay tripId={tripId} cityId={bandCity?.id} date={date} moments={dayPlay.moments} places={dayPlay.places}
-                stops={docDay && dayPlay.stops.length ? { ids: dayPlay.stops, head: `${docDay.from}' general itinerary for their Day ${docDay.day} — Play the day shows each, in their words.` } : null}
+                stops={docDay && dayPlay.stops.length ? { ids: dayPlay.stops, head: `${docDay.from}' general itinerary for their Day ${docDay.day}. “Step through the day” shows each, in their words.` } : null}
                 heading={docDay ? "The day with Backroads" : v.plan ? "The day's plan" : `The day in ${v.herGuide}`}
                 outline={docDay ? (() => {
                   // (their own moments, by their titles and lengths; her check-out, meeting and dinner are in the list below)
                   const theirs = docDay.moments.filter((d) => !d.her).map((d) => `${d.title}${d.length ? ` (${d.length})` : ""}`);
-                  return theirs.length ? `${docDay.from}' general itinerary for their Day ${docDay.day}: ${theirs.join(" · ")}. Play the day shows each, in their words.` : null;
+                  return theirs.length ? `${docDay.from}' general itinerary for their Day ${docDay.day}: ${theirs.join(" · ")}. “Step through the day” shows each, in their words.` : null;
                 })() : null}
                 playWords={`${longDate(date)}${cityName ? ` · ${cityName}` : ""}`}
                 cover={{ summary: summariesByDay[date] ? v.say(summariesByDay[date]) : null, photo: bandPhoto?.src ? { src: bandPhoto.src, credit: bandPhoto.credit, place: bandPhoto.place } : null,
@@ -3363,6 +3366,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               {sampleLines.length > 0 && <ol className="space-y-2 mt-2">{sampleLines.map((x) => x.node)}</ol>}
               </>
             ) : (
+              <>
+              {/* (Batch 232r, Q4: nothing of theirs this day, said where their list would start; with the switch off the
+                  others' lines follow under their own heading, with it on they fold under "What the others do…" as before) */}
+              {noneMine && <p data-none-mine className="text-[15px] text-[#3a3128] mb-3">{nothingForYouWords(isToday ? "today" : "this day")}</p>}
+              {noneMine && !START_SIMPLE && <h2 data-others-heading className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">{othersDayHeading(isToday ? "today" : "this day")}</h2>}
               <ol className="space-y-2">
                 {headline && (
                   <li id={`item-${headline.id}`} className="text-[13px] text-[#514636] day-stop">
@@ -3536,6 +3544,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   }
                 })()}
               </ol>
+              </>
             )}
 
             {/* Same-day plans added in Wander — the group's own, beside the Guide */}

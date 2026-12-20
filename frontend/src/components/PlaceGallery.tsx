@@ -162,7 +162,7 @@ export default function PlaceGallery({ hit, title, time, map, start = 0, onClose
             thumb can't reach — the fresh look, Dec 1 2026) */}
         {stops && onPlay && (
           <button type="button" data-gallery-play onClick={() => onPlay(frame.si)} className="mt-3 flex items-center gap-2 min-h-[44px] px-5 rounded-full bg-white text-[#2f271f] text-[15px] font-medium">
-            <span aria-hidden className="text-xs">▶</span>Play the day
+            <span aria-hidden className="text-xs">▶</span>Step through the day
           </button>
         )}
       </div>

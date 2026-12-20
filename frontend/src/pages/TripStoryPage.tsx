@@ -269,7 +269,7 @@ export default function TripStoryPage() {
                   </blockquote>
                 ))}
                 <div className="flex gap-4 mt-2">
-                  {d.planCount >= 2 && <button type="button" onClick={() => navigate(`/day/${d.date}#play-${d.date}`)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">▶ Play the day</button>}
+                  {d.planCount >= 2 && <button type="button" onClick={() => navigate(`/day/${d.date}#play-${d.date}`)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">▶ Step through the day</button>}
                   <button type="button" onClick={() => navigate(`/day/${d.date}`)} className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Open the day ›</button>
                 </div>
               </article>

@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1037,10 +1037,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
-          passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide) };
+          passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide),
+          // (begun, with no end: "Started" over its time, Batch 232r)
+          started: startedLine({ passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), endTime: r.guide.endTime, kind: r.guide.kind, title: r.guide.title }) };
       }
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
-        passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow) };
+        passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow),
+        started: startedLine({ passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow), endTime: null, kind: "plan", title: r.choice.text }) };
       if (r.train) return { key: `train-${r.train.s.id}-${r.train.r.row}`, time: twelveHour(colOf(r.train.r.cols, /^depart/)), title: `${colOf(r.train.r.cols, /^train$/)} · ${colOf(r.train.r.cols, /^route$/)}`, place: null, mine: true,
         passed: timedLinePassed("train", toMin(colOf(r.train.r.cols, /^depart/).padStart(5, "0")), tripNow) };
       return null;

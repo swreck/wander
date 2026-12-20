@@ -66,11 +66,11 @@ export function tourWords(stage: "before" | "during"): { home: string; today: st
   return stage === "before"
     ? {
       home: "Until your trip begins, Home opens on your first day. Then it opens on today: what's next, and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan.",
-      today: "All of a day in one tap: the plan by the clock, with each place's photo, its map, and Play the day. Until your trip begins, it opens your first day. During the trip, on a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
+      today: "All of a day in one tap: the plan by the clock, with each place's photo, its map, and “Step through the day”, one stop at a time. Until your trip begins, it opens your first day. During the trip, on a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
     }
     : {
       home: "Home opens on today: what's next, and where you sleep tonight. Below that is a calendar of the whole trip. Tap any day to see its plan.",
-      today: "All of today in one tap: the plan by the clock, with each place's photo, its map, and Play the day. On a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
+      today: "All of today in one tap: the plan by the clock, with each place's photo, its map, and “Step through the day”, one stop at a time. On a day with times, the “Next” button just above the bar says what's coming and takes you to it, with the way there.",
     };
 }
 

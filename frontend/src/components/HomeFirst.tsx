@@ -229,7 +229,8 @@ function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; ope
     <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3"
       style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>
       {/* (the time on the words' own line height, so a timed row is no taller than an untimed one) */}
-      {(l.time || timed) && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.time}
+      {/* (a line that has begun and has no end: "Started" over its time, Batch 232r) */}
+      {(l.time || timed) && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}{l.time}
         {/* (a time the plan moved: what it was, for a day; Batch 232q) */}
         {l.was && <span className="block text-xs text-[#8a3a1a]" data-was>was {l.was}</span>}</span>}
       <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">

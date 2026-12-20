@@ -360,7 +360,7 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
   };
 
   return (
-    <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Play the day: ${dayWords}`} className="fixed inset-0 z-[300] bg-[#1d1813] text-white select-none overflow-hidden outline-none"
+    <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Step through the day: ${dayWords}`} className="fixed inset-0 z-[300] bg-[#1d1813] text-white select-none overflow-hidden outline-none"
       onTouchStart={(e) => {
         if ((e.target as Element).closest("[data-scroll]")) { touch.current = null; return; }
         touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
@@ -411,7 +411,7 @@ export default function PlayTheDay({ moments, dayWords, start, onClose, cover, n
           style={{ maxHeight: `calc(100dvh - ${room ? Math.round(room.top) : 90}px - 100px - env(safe-area-inset-bottom, 0px))`, transform: drag ? `translateX(${drag}px)` : undefined, transition: drag ? "none" : "transform .25s ease-out" }}>
           {slide.kind === "cover" && (
             <div className="pb-3">
-              <p className="text-[13px] uppercase tracking-[.14em] text-white/75">Play the day</p>
+              <p className="text-[13px] uppercase tracking-[.14em] text-white/75">Step through the day</p>
               <p className="text-[34px] font-light leading-[1.1] mt-1 [text-shadow:0_1px_8px_rgba(0,0,0,.6)]">{dayWords}</p>
               {summary && (
                 <div data-scroll className={`pointer-events-auto mt-2 ${full ? "max-h-[38vh] overflow-y-auto overscroll-contain" : ""}`}>

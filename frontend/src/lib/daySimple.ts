@@ -61,6 +61,20 @@ export function closedWhoseShowsMine(lines: ReadonlyArray<{ forWhom?: string | n
   return closedWhoseShows(folds && lines.some((l) => !l.mine) ? lines.filter((l) => l.mine) : lines, fromHome);
 }
 
+/** A plan trip's day with no line of this person's own and no plan they added (Batch 232r, Q4; both Homes). A fresh
+ *  reader, a joining traveler on a Tuesday that was all the others', met "The day's plan" over a big button that played
+ *  the day, with no plan of his under it, and the others' lines opening under that heading as if they were his. On such a
+ *  day the page says so where the list starts, offers no way to play it, and the others' lines sit under their own
+ *  heading. Never for someone following from home (every line is "the others'" to them), a day with no lines, or a day
+ *  of Larisa's Japan Guide, whose lines are the group's. */
+export function noneMineThisDay({ plan, following, lines, addedByMe }: { plan: boolean; following: boolean; lines: ReadonlyArray<{ mine: boolean }>; addedByMe: number }): boolean {
+  return plan && !following && lines.length > 0 && addedByMe === 0 && !lines.some((l) => l.mine);
+}
+/** The sentence where the list would be ("Nothing on the plan for you this day."), Home's own words for today */
+export const nothingForYouWords = (when: "today" | "this day") => `Nothing on the plan for you ${when}.`;
+/** The others' heading on such a day when no row folds them (the switch off): the row's words without its count */
+export const othersDayHeading = (when: "today" | "this day") => `What the others do ${when}`;
+
 /** That answer, from DayPage to each closed line in its list. Anywhere else a line says whose it is, as Batch 225 built. */
 export const DayWhoseShows = /* @__PURE__ */ createContext<boolean>(true);
 
