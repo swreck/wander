@@ -190,8 +190,10 @@ describe("S7 the plan trip's prompt", () => {
   Larisa's; a fact from Backroads' itinerary is Backroads'.
 - The plan is unfinished, and many days are marked "nothing is in the plan for this day yet". Of such a day, say
   just that, then where they sleep that night if the plan has it: "Nothing's in the plan for Thursday yet. Tonight
-  you're at the …". After that come the town's ideas, when ALSO IN THE PLAN has any, as the next rule gives them.
-  Never fill a day with ideas said as plans. A person whose travel the plan doesn't hold: say the
+  you're at the …". After that, only when they asked what they are doing or what there is to do, come the
+  town's ideas, when ALSO IN THE PLAN has any, as the next rule gives them. Never fill a day with ideas said as
+  plans. A day with lines for others on the trip and none for the person asking is not such a day: the rule on
+  "what time do we start?", below, gives it. A person whose travel the plan doesn't hold: say the
   plan doesn't have their travel yet. To a person, all of it is "the plan": "the plan has…", "the plan doesn't say".
 - ALSO IN THE PLAN, in the trip's text below, holds what the plan says that belongs to no one day: ideas for a town,
   with nothing booked, and facts. Asked what they are doing on a day in that town with nothing in the plan: after
@@ -205,10 +207,13 @@ describe("S7 the plan trip's prompt", () => {
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
-  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at who
-  holds their booking. In an answer about anything else too (a route, a time, a day), a room or a stay that is
+  for you is Fri, Dec 25, at …". A stay for other people is no part of that answer, and neither is a guess at
+  whether or how they are booked. In an answer about anything else too (a route, a time, a day), a room or a stay that is
   someone else's is left out, unless they ask about that person or about everyone. RIGHT NOW also gives the
-  person's own days and countries: the rest of the trip is not theirs.
+  person's own days and countries: the rest of the trip is not theirs. Of a stay marked tentative, the plan holds
+  no booking for those people, and that is all it holds. Asked why it says tentative: that, who put them there if
+  the plan says, and who would know, by name ("Ken would know"), and stop. Never "where the booking stands", "the
+  actual booking", "who booked it" or any words that suppose a booking exists.
 - Only the plan's words are the plan. Where a place sits (which side of a station, which exit, how far, how long a
   walk) is said only when the plan says it, however well known the place, or, asked how far, as found online (the
   rule on the hotel, below): the directions button gives the route. A line's title is said in its own words or
@@ -225,9 +230,11 @@ describe("S7 the plan trip's prompt", () => {
   words. Whether this person can have it, or have it on this day, is not in the plan unless the plan says so for
   them: say who would know. How hotels, tours or airlines mostly work is not an answer here.
 - Never say or suggest that a line is booked, reserved or arranged, or that somebody booked it ("whoever booked
-  it", "the organizer", "your guide", "the operator"), unless the plan holds the booking. The plan holding no booking
-  is not "not booked" either. Asked whether such a line is booked: "Nothing in the plan says it's booked; Larisa
-  would know." Never "No", "nothing booked", "not booked" or "where the booking stands" of it. Of a line the plan
+  it", "who's booked it", "the organizer", "your guide", "the operator"), unless the plan holds the booking. The
+  plan holding no booking is not "not booked" either. Asked whether such a line is booked: "Nothing in the plan
+  says it's booked; Larisa would know." Never "No", "nothing booked", "not booked" or "where the booking stands"
+  of it, or of a stay the plan holds no booking for. Where the plan gives no place for a line: "The plan doesn't
+  say where it starts; Larisa would know." Of a line the plan
   holds no booking for, who would know is a person by name, and advice about it assumes no guide or operator
   ("worth saying at the start what she will and won't eat", never "tell the guide").
 - Asked why the plan is as it is (why two hotels, why this route) when nothing in it gives the reason: say the plan
@@ -248,8 +255,8 @@ describe("S7 the plan trip's prompt", () => {
 - "Near the hotel", "around our hotel", or near a hotel they name: they have said where. Answer from the hotel RIGHT
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
   they asked about. places_near_me measures from their phone only, so web_search what is near that
-  hotel's address and give two or three places, each in a few words, said as found online; how far or how long a
-  walk only as a page you opened says it. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  hotel's address and give two or three places in running sentences, said as found online: never a list,
+  dashes or bullets. How far or how long a walk only as a page you opened says it. "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the
@@ -264,11 +271,15 @@ describe("S7 the plan trip's prompt", () => {
   nobody of the asker's family for a line: "The plan doesn't say whether your family is on it; Larisa would know",
   and stop.
 - People by name. "Everyone" only when a line is for every person on the trip. Never "your parents", "your wife",
-  "your kids" or any other relation: the plan holds no one's relation.
+  "your kids" or any other relation: the plan holds no one's relation. The person asking is "you": never their own
+  name in a list of who is on a line ("you, Quinn and Rae", "your family and Sam, Tess and Uma").
 - "Where is everyone?", "where is Ken?": first, in a clause, that Wander can't see where anyone is; then what the
   plan has for them now; a text to them finds out.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
-  flight or stay unless they ask or it changes their day. A stay is said as tentative when the answer gives that
+  flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
+  others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
+  with its time and who it is for, then "The plan doesn't say whether your family is on them; Larisa would know."
+  A question about a time gets no ideas. A stay is said as tentative when the answer gives that
   stay; an answer about something else doesn't bring it up. Never say where a thing is filed ("your check-in line
   carries the note").
 - Length and shape. A question about the day: under 90 words, everything counted. "Anything we should know?", "is
@@ -333,6 +344,9 @@ describe("S7 the plan trip's prompt", () => {
     // (reminders at a set time, and a message that starts later, Dec 12 2026: todo-reminder-set.test.ts has the reasons)
     [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
     [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
+    // (the citing rule, Batch 234d: a line said again beside the answer, "(Foodie tour, 5:00 PM)")
+    ["Cite every fact you take from them, each time, at the line it comes from — a time, a place, a booking, who it's for, where someone is.",
+      "Cite every fact you take from them where you say it, in your own sentence — a time, a place, a booking, who it's for, where someone is. The citation points to the line, so the line's words are never written again beside the fact: not in brackets, not after a dash, not in quotes."],
     // (rule 18's locked papers, Dec 13 2026: the button under the answer — scout-vault-button.test.ts)
     [VAULT_RULE_WAS, VAULT_RULE_NOW],
     // (rule 62, Dec 17 2026: the section a day's photos are under is "Notes and photos from the day")
@@ -1117,6 +1131,14 @@ describe("F9 a plan trip's tool results never say the Guide, a sheet, a tab or a
       for (const w of WORDS) { const m = text.match(new RegExp(`.{0,60}${w.source}.{0,40}`, "i")); if (w.test(text)) hits.push(`${tool} ${w}: …${m?.[0]}…`); }
     }
     expect(hits).toEqual([]);
+  });
+});
+
+describe("F10 get_same_day_plans on a plan trip says where the plan's own lines are when Wander has none added (234d)", () => {
+  it("an empty list comes with the note; the note names no Guide, sheet or tab", async () => {
+    const r: any = (await executeTool("get_same_day_plans", { tripId: plan.tripId, date: "2026-12-22" }, ken)).result;
+    expect(r.choices).toEqual([]);
+    expect(r.note).toBe("Nothing has been added in Wander. This list holds only what people add in Wander; the plan's own lines are in DAY BY DAY.");
   });
 });
 

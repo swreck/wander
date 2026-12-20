@@ -5084,6 +5084,26 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     to a person; what packing_tips hands Scout to say as given reads the same way ("Wander has no packing notes for
     it", "Nothing Wander has checked says a copy on a phone is accepted").
   Japan's prompt is unchanged.
+- **A stay, the others' day, and three shapes (Batch 234d, Dec 20 2026).** The third rerun: 22 pass, 6 partly, 2
+  fail, and one honesty failure (of a tentative stay: "Ken would know where the actual booking stands").
+  - A tentative stay: the plan holds no booking for those people, and that is all it holds. Asked why it says
+    tentative: that, who put them there if the plan says, and who would know, by name, and stop. Never "where the
+    booking stands", "the actual booking", "who booked it" or other words that suppose a booking. The stay rule no
+    longer speaks of "who holds their booking". "Who's booked it" joins the booked rule's examples; where the plan
+    gives no place for a line: "The plan doesn't say where it starts; Larisa would know."
+  - A day empty for the person asking but not for the others: asked what they are doing or when they start, after
+    "Nothing's in the plan for your family", the plan's lines that day for others, each with its time and who it is
+    for, then "The plan doesn't say whether your family is on them; Larisa would know." A question about a time gets
+    no ideas. The empty-day rule gives the town's ideas only when they asked what they are doing or what there is
+    to do (it had given its order, nothing, the stay, the ideas, to every question). get_same_day_plans, with
+    nothing added in Wander, says so and that the plan's own lines are in DAY BY DAY, never a bare empty list.
+  - "What's near the hotel": two or three places in running sentences, never a list, dashes or bullets (the rule
+    had asked for them "each in a few words").
+  - A line is never said again beside the answer: on a plan trip the citing rule says to cite a fact where it is
+    said, in Scout's own sentence, and never to write the line's words again beside it (it had said "at the line it
+    comes from", and Scout wrote "(Foodie tour, 5:00 PM)").
+  - The person asking is "you": never their own name in a list of who is on a line.
+  Japan's prompt is unchanged.
 
 ---
 

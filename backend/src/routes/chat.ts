@@ -21,7 +21,7 @@ import { setDecisionVotes } from "../services/decisionVotes.js";
 import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
-import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS } from "../services/planTrip.js";
+import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS, PLAN_SAME_DAY_NONE } from "../services/planTrip.js";
 import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
@@ -4045,7 +4045,10 @@ async function runTool(
     }
 
     case "get_same_day_plans": {
-      return { result: { choices: await listDayChoices(input.tripId, input.date || undefined) } };
+      const choices = await listDayChoices(input.tripId, input.date || undefined);
+      // (a plan trip, Batch 234d: a bare empty list read as an empty day beside the plan's own lines for others)
+      if (!choices.length && (await isPlanTrip(input.tripId))) return { result: { choices, note: PLAN_SAME_DAY_NONE } };
+      return { result: { choices } };
     }
 
     // To-dos on the Actions screen (Sep 30 2026 — the same rules as the screen: anything can be ticked off; only a

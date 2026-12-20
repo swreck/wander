@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234d: Scout on a trip built from a plan: a stay, the others' day, and three shapes
+
+- A tentative stay never supposes a booking: the plan holds none for those people, and that is all it holds. Asked
+  why it says tentative, Scout says that, who put them there if the plan says, and who would know, and stops. The
+  stay rule's "who holds their booking" is gone; "who's booked it" joins the booked rule's examples, and a line the
+  plan gives no place for reads "The plan doesn't say where it starts; Larisa would know."
+- A day empty for the person asking but not for the others: the plan's lines for others that day, each with its
+  time and who it is for, then "The plan doesn't say whether your family is on them; Larisa would know." No ideas to
+  a question about a time; the empty-day rule gives the town's ideas only when asked what they are doing or what
+  there is to do. get_same_day_plans with nothing added in Wander says where the plan's own lines are.
+- "What's near the hotel" in running sentences, never a list. A line is never said again beside the answer: on a
+  plan trip the citing rule says to cite where the fact is said. The person asking is "you", never their own name
+  in a list of who is on a line.
+- Japan's prompt is unchanged (its hash). Tests: scout-plan-trip (the block's word-for-word copy, the citing swap,
+  F10), scout-plan-weather W8. SPEC §25.5.
+
 ## 2026-12-20 — Batch 232m-2: the To-dos and deadlines row's words (both builds)
 
 - With nothing that asks something of you, Home's To-dos and deadlines row says "Nothing for you to do right now"

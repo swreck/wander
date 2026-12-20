@@ -10,7 +10,7 @@ import { cleanFixtures, makePlan, makeJapan, NAMES_OF } from "./fixtures/scout-f
 
 process.env.JWT_SECRET = "test-secret-scout-plan-weather";
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
-const { planTools, planSystemPrompt, REMINDER_RULE_WAS, SHOW_FROM_RULE_WAS, VAULT_RULE_WAS, MAYBES_WORDS, MAYBES_LINES } = await import("../src/services/planTrip.js");
+const { planTools, planSystemPrompt, REMINDER_RULE_WAS, SHOW_FROM_RULE_WAS, VAULT_RULE_WAS, CITING_WAS, MAYBES_WORDS, MAYBES_LINES } = await import("../src/services/planTrip.js");
 const { forgetTowns } = await import("../src/services/townSearch.js");
 const { forgetTypical } = await import("../src/services/typicalWeather.js");
 const prisma = new PrismaClient();
@@ -349,6 +349,8 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     `63b. ${SHOW_FROM_RULE_WAS}`,
     // (rule 18's locked papers, Dec 13 2026 — scout-vault-button.test.ts)
     `18. ${VAULT_RULE_WAS}`,
+    // (the citing rule's second sentence, Batch 234d — scout-plan-trip.test.ts)
+    `CITING (every answer): the documents. ${CITING_WAS} More.`,
     // (rule 62's name for the section a day's photos are under, Dec 17 2026 — scout-plan-trip.test.ts)
     `62. Photos: and say they're on that day's page under "Photos from the day" (and in Play the day), never a link.`,
     // (Maybes left Wander, Dec 17 2026: its words inside other rules, and its own lines — scout-plan-trip.test.ts)
