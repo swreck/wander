@@ -254,6 +254,8 @@ export function rowDates(from: string, to: string): string {
 /** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
  *  person's own (a line only for other people is never drawn in the card) */
 export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null;
+  /** the time the plan gave this line before it moved, said for a day under its time (lib/guideData movedFrom, Batch 232q) */
+  was?: string | null;
   /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
   lands?: string | null }
 

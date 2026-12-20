@@ -112,7 +112,98 @@ function keepAsking(tripId: string) {
   asking.set(tripId, stop);
 }
 
+// ── A plan that changed reaches an open Wander (Batch 232q, P2) ──
+// A reader walking as a traveler (Dec 20 2026): the 5:00 PM tour moved to 6:00 PM, and his open Wander read 5:00 PM on
+// the day page and Home half an hour later ("I would have herded my family to the lobby at 4:45"). The phone kept
+// the first copy it fetched for the whole life of the page. Now: when Wander comes back to the front (if it last asked
+// more than a minute ago) and every 5 minutes while it stays in front, it asks the plan's status; a newer plan replaces
+// the kept copy and PLAN_ARRIVED (detail { tripId, changed: true }) is said, so the screens redraw where the person is.
+// Offline or refused: what is shown stays, and it asks again at the next turn. Nothing is said on screen about asking.
+/** How often it asks while Wander stays in front, and how long away before coming back to the front asks */
+export const ASK_STATUS_EVERY_MS = 5 * 60_000;
+export const ASK_AFTER_AWAY_MS = 60_000;
+/** The plan's import time of the copy each trip's screens were handed */
+const heldAt = new Map<string, string>();
+let lastAsked = 0;
+let watching = false;
+const importedAtOf = (d: { status?: GuideStatus | null } | null | undefined) => d?.status?.current?.importedAt || null;
+const newer = (a: string | null | undefined, than: string) => !!a && Date.parse(a) > Date.parse(than);
+/** Ask whether a newer plan is on the server for each trip this page holds; fetch it, keep it, and say so */
+export async function checkForNewerPlan(): Promise<string[]> {
+  lastAsked = Date.now();
+  if (watching) nextTurn();
+  const changed: string[] = [];
+  for (const [tripId, held] of [...heldAt]) {
+    let status: GuideStatus | null = null;
+    try { status = await api.get<GuideStatus>(`/guide/status/${tripId}`); } catch { continue; }
+    if (!newer(importedAtOf({ status }), held)) continue;
+    try {
+      const fresh = await load(tripId);
+      if (fresh.fromSavedCopy) continue;
+      cache.set(tripId, Promise.resolve(fresh));
+      changed.push(tripId);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PLAN_ARRIVED, { detail: { tripId, changed: true } }));
+    } catch { /* asked again at the next turn */ }
+  }
+  return changed;
+}
+/** The next ask, 5 minutes after the last one; in the background it waits, and coming back to the front asks */
+let turn: ReturnType<typeof setTimeout> | null = null;
+function nextTurn() {
+  if (turn) clearTimeout(turn);
+  turn = setTimeout(() => {
+    if (document.visibilityState === "visible") checkForNewerPlan().catch(() => { /* next turn */ });
+    else nextTurn();
+  }, ASK_STATUS_EVERY_MS);
+}
+function watchForNewerPlan() {
+  if (watching || typeof window === "undefined" || typeof document === "undefined") return;
+  watching = true;
+  lastAsked = Date.now();
+  nextTurn();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - lastAsked > ASK_AFTER_AWAY_MS) checkForNewerPlan().catch(() => { /* next turn */ });
+  });
+}
+
+// ── A line whose time moved says so for a day (Batch 232q, P2b) ──
+// "6:00 PM · was 5:00 PM" in the line's own time place, on the day page and Home, for 24 hours. Worked out on this phone
+// at the moment a newer plan replaces the copy it kept, and only when it is certain: the same day, the same title
+// character for character, the same people, exactly one such line in the old copy and one in the new, and a different
+// time. Anything less certain says nothing; a phone that never held the old time sees nothing; Scout is not told.
+const movedKey = (tripId: string) => `wander:moved:${tripId}`;
+export const MOVED_SAID_FOR_MS = 24 * 3_600_000;
+type Moved = { date: string; title: string; who: string; from: string; to: string; at: number };
+const dayOf = (i: { date?: string | null }) => (i.date || "").slice(0, 10);
+const whoOf = (i: { forWhom?: string | null }) => (i.forWhom || "").trim().replace(/\s+/g, " ");
+function readMoved(tripId: string): Moved[] {
+  try { const v = JSON.parse(localStorage.getItem(movedKey(tripId)) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+/** The lines whose time moved between the copy this phone kept and the newer plan, kept with when they were seen */
+export function noteMovedLines(tripId: string, before: GuideItem[], after: GuideItem[], now = Date.now()) {
+  const sameName = (list: GuideItem[], i: GuideItem) => list.filter((x) => dayOf(x) === dayOf(i) && x.title === i.title);
+  const found: Moved[] = [];
+  for (const i of after) {
+    if (!i.time || !dayOf(i)) continue;
+    const olds = sameName(before, i), news = sameName(after, i);
+    if (olds.length !== 1 || news.length !== 1) continue;
+    const o = olds[0];
+    if (!o.time || o.time === i.time || whoOf(o) !== whoOf(i)) continue;
+    found.push({ date: dayOf(i), title: i.title, who: whoOf(i), from: o.time, to: i.time, at: now });
+  }
+  const kept = readMoved(tripId).filter((m) => now - m.at < MOVED_SAID_FOR_MS && !found.some((f) => f.date === m.date && f.title === m.title && f.who === m.who));
+  const all = [...kept, ...found];
+  try { if (all.length) localStorage.setItem(movedKey(tripId), JSON.stringify(all)); else localStorage.removeItem(movedKey(tripId)); } catch { /* full: nothing said */ }
+}
+/** The time a line had before the plan moved it, while that is under a day old and the line still has the new time */
+export function movedFrom(tripId: string, i: { date?: string | null; title: string; forWhom?: string | null; time?: string | null }, now = Date.now()): string | null {
+  if (!i.time) return null;
+  const m = readMoved(tripId).find((x) => x.date === dayOf(i) && x.title === i.title && x.who === whoOf(i) && x.to === i.time && now - x.at < MOVED_SAID_FOR_MS);
+  return m ? m.from : null;
+}
+
 async function load(tripId: string): Promise<TripGuideData> {
+  watchForNewerPlan();
   try {
     const [trip, days, items, stays, status] = await Promise.all([
       api.get<TripGuideData["trip"]>(`/trips/${tripId}`),
@@ -123,9 +214,16 @@ async function load(tripId: string): Promise<TripGuideData> {
     ]);
     const data = { trip, days, items, stays, status };
     noteStatus(tripId, status);
+    // (a newer plan than the copy this phone kept: what moved, before the copy is replaced; P2b, above)
+    try {
+      const kept = JSON.parse(localStorage.getItem(savedKey(tripId)) || "null") as TripGuideData | null;
+      const was = importedAtOf(kept), now = importedAtOf(data);
+      if (kept && Array.isArray(kept.items) && was && now && newer(now, was)) noteMovedLines(tripId, kept.items, items);
+    } catch { /* an unreadable copy: nothing said */ }
     // Keep a copy on the phone: the plan must open with no signal
     try { localStorage.setItem(savedKey(tripId), JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* storage full */ }
     here.add(tripId);
+    { const at = importedAtOf(data); if (at && !newer(heldAt.get(tripId), at)) heldAt.set(tripId, at); }
     if (refused.delete(tripId)) {
       asking.get(tripId)?.();
       // (the promise is cached before anyone hears this, so each screen that asks again gets this same copy)
@@ -135,7 +233,12 @@ async function load(tripId: string): Promise<TripGuideData> {
   } catch (err) {
     try {
       const raw = localStorage.getItem(savedKey(tripId));
-      if (raw) { const copy = JSON.parse(raw) as TripGuideData; noteStatus(tripId, copy.status); return { ...copy, fromSavedCopy: true }; }
+      if (raw) {
+        const copy = JSON.parse(raw) as TripGuideData; noteStatus(tripId, copy.status);
+        // (the copy's import time: once the signal is back, a newer plan is fetched at the next turn)
+        const at = importedAtOf(copy); if (at && !heldAt.has(tripId)) heldAt.set(tripId, at);
+        return { ...copy, fromSavedCopy: true };
+      }
     } catch { /* unreadable copy */ }
     if (!here.has(tripId)) { refused.add(tripId); keepAsking(tripId); }
     throw err;

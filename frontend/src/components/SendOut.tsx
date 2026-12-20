@@ -31,6 +31,41 @@ export function sleepNames(stays: { stay: { name: string; tentative?: boolean };
   });
 }
 
+/** A line of the day a person sends: one of the plan's lines, or a plan someone added in Wander */
+export type SendLine = { item: GuideItem } | { added: { text: string; time?: string | null; addedBy: string } };
+
+/** "Send this day ›" (Batch 232q, Q2): every line the sender's day page shows as theirs, in the page's order: the plan's
+ *  timed and untimed lines and the plans people added ("added by Julie"); the booked trains at their times; where they
+ *  sleep. The date and the city once (the share sheet is handed no title: it said them twice). A reader walking as a
+ *  traveler added "2:30 PM Egg coffee at Cafe Giang" and sent the day: it was left out, and so was the morning's line. */
+export function dayMessage({ date, city, lines, sleep, owner, trains = [], tripZone = "Asia/Tokyo", fromPlan = isPlanTrip() }: {
+  date: string; city: string; lines: SendLine[]; sleep: string[]; owner: string; tripZone?: string; fromPlan?: boolean;
+  trains?: { time: string; text: string }[];
+}): string {
+  const elsewhere = (i: GuideItem) => !!i.time && !!i.timeZone && i.timeZone !== tripZone;
+  const line = (i: GuideItem) => {
+    const t = elsewhere(i) ? `${clock(i.time!)} ${zoneWords(i.timeZone!)}` : i.timeText || (i.time ? clock(i.time) : "");
+    const who = i.forWhom && !/^everyone$/i.test(i.forWhom) ? ` (${i.forWhom})` : "";
+    const doubt = !fromPlan && tabsDiffer(i).length ? " (her tabs differ on this; check before relying on it)" : "";
+    return `${t ? `${t}  ` : ""}${i.title}${who}${doubt}`;
+  };
+  const firstName = (n: string) => n.trim().split(/\s+/)[0] || n;
+  // (the page's order; a booked train joins at its time, and a line with no time keeps its place after the one before)
+  let carry = "";
+  const keyed = [
+    ...lines.map((l) => ("item" in l
+      ? { key: elsewhere(l.item) ? "99:99" : (carry = l.item.time || carry), text: line(l.item) }
+      : { key: (carry = l.added.time || carry), text: `${l.added.time ? `${clock(l.added.time)}  ` : ""}${l.added.text} (added by ${firstName(l.added.addedBy)})` })),
+    ...trains.map((t) => ({ key: t.time.padStart(5, "0"), text: `${clock(t.time.padStart(5, "0"))}  ${t.text}` })),
+  ];
+  const ordered = !trains.length && !lines.some((l) => "item" in l && elsewhere(l.item)) ? keyed : keyed.map((k, n) => ({ ...k, n })).sort((a, b) => a.key.localeCompare(b.key) || a.n - b.n);
+  const out = [`${longDay(date)}: ${city}`];
+  if (ordered.length) out.push("", ...ordered.map((k) => k.text));
+  if (sleep.length) out.push("", `Sleeping at: ${sleep.join(" / ")}`);
+  out.push("", fromPlan ? "— from the plan for the trip" : `— from ${owner}'s plan for the trip`);
+  return out.join("\n");
+}
+
 export function dayText({ date, city, overview, plan, others, sleep, owner, trains = [], tripZone = "Asia/Tokyo", fromPlan = isPlanTrip() }: {
   date: string; city: string; overview: GuideItem[]; plan: GuideItem[]; others: GuideItem[]; sleep: string[]; owner: string;
   tripZone?: string;

@@ -41,7 +41,8 @@ describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, n
   });
   it("in the rows' spacing: under the lines' titles when they have times, as \"and N more today ›\" is, 44 pt to tap", () => {
     expect(card).toContain('{next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}');
-    expect(first).toContain('<span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.time}</span>');
+    // (Batch 232q, P2b: a time the plan moved says what it was under it, inside the same column)
+    expect(first).toContain('<span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.time}');
     expect(today).toContain('data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]"');
     expect(today).toContain('data-desk-today className="w-full text-left min-h-[44px] text-sm text-[#514636]"');
   });

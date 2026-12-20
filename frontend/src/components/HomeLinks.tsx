@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { loadMarks, savedMarks } from "../lib/actionMarks";
 import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary";
 import { homeRows, oneLine } from "../lib/homeSimple";
@@ -23,6 +23,9 @@ function useTodoSummary(tripId: string): TodoSummary | null {
   const work = (rows: TodoRow[] | null, marks = savedMarks(tripId)) => {
     const g = savedGuideData(tripId);
     if (!rows) return null;
+    // (the plan's own deadlines are counted too: until it is on the phone, "Nothing for you to do right now" was said
+    // before anyone knew. Reader-14, Batch 232p's 1d: refused, production's Home said it at 3 seconds)
+    if (!g && !planInHand(tripId)) return null;
     return todoSummary(rows, g?.items || [], marks, me, g?.trip.timeZone || "Asia/Tokyo");
   };
   const savedRows = (): TodoRow[] | null => { try { const raw = localStorage.getItem(`wander:actions-copy:${tripId}`); return raw ? JSON.parse(raw).list : null; } catch { return null; } };
@@ -39,7 +42,9 @@ function useTodoSummary(tripId: string): TodoSummary | null {
     window.addEventListener("wander:marks-changed", get);
     window.addEventListener("wander:actions-changed", get);
     window.addEventListener("focus", get);
-    return () => { live = false; window.removeEventListener("wander:marks-changed", get); window.removeEventListener("wander:actions-changed", get); window.removeEventListener("focus", get); };
+    // (and when the plan reaches a phone that had been refused it, with no tap: lib/guideData)
+    window.addEventListener(PLAN_ARRIVED, get);
+    return () => { live = false; window.removeEventListener("wander:marks-changed", get); window.removeEventListener("wander:actions-changed", get); window.removeEventListener("focus", get); window.removeEventListener(PLAN_ARRIVED, get); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tripId, me]);
   return s;

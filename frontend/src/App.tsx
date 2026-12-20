@@ -271,7 +271,7 @@ function SessionExpiredHandler() {
 
   useEffect(() => {
     const handler = () => {
-      showToast("Please sign in again — Face ID or your link brings you back", "info");
+      showToast("Please sign in again. Face ID or your invitation brings you back.", "info");
       navigate("/login", { replace: true });
     };
     window.addEventListener("wander:session-expired", handler);

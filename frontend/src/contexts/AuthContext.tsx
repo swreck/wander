@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { signInWithPasskey, markSignedInWith } from "../lib/passkeys";
 import { whoIs } from "../lib/offlineStore";
 import { forgetSamples } from "../lib/samples";
+import { ADOPTED_AT_LOAD, writeIconKey, clearIconKey, confirmIconKey } from "../lib/iconKey";
 
 interface User {
   code: string;
@@ -59,7 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // person back, half signed in, on a screen with no way forward — tourist76, Oct 15 2026)
       const still = () => localStorage.getItem("wander_token") === token;
       api.get<User>("/auth/me")
-        .then((u) => { if (still()) setUser(u); })
+        .then((u) => {
+          if (!still()) return;
+          setUser(u);
+          // (a Home Screen icon's first open took the sign-in Safari's cookie carried in, as Wander loaded, before anything
+          // read page storage: lib/iconKey, Batch 232q. Once the server has said who it is, it has signed in on this
+          // phone, said as every sign-in is)
+          if (ADOPTED_AT_LOAD) { confirmIconKey(); api.post("/auth/login-event", {}).catch(() => {}); }
+        })
         .catch((err: Error) => {
           if (!still()) return;
           // Only a real "not authorized" answer signs someone out (api.ts has already
@@ -96,6 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return;
     try { localStorage.setItem("wander_me", JSON.stringify(user)); } catch { /* storage unavailable */ }
+    // (…and the sign-in in the cookie an iPhone copies to a Home Screen icon when it is added: lib/iconKey)
+    try { writeIconKey(localStorage.getItem("wander_token")); } catch { /* storage unavailable */ }
     // …and the name as Wander has it now (Oct 10: "Andy B" became "Andy" — a phone kept the old name, and the Maybes
     // dot counted his own additions as someone else's)
     try { if (user.displayName && localStorage.getItem("wander_user") !== user.displayName) localStorage.setItem("wander_user", user.displayName); } catch { /* storage unavailable */ }
@@ -132,6 +142,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const before = whoIs(localStorage.getItem("wander_token"));
     if (before && before !== whoIs(token)) forgetPhoneCopies([before, savedMe()?.travelerId]);
     localStorage.setItem("wander_token", token);
+    // (at once: an icon added straight after "Let's go" carries it in; lib/iconKey)
+    writeIconKey(token);
   }
 
   async function login(code: string) {
@@ -174,6 +186,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("wander_token");
     localStorage.removeItem("wander_user");
     localStorage.removeItem("wander_me");
+    // (signing out is the person's word: an icon added after this opens on the sign-in screen)
+    clearIconKey();
     forgetPhoneCopies(leaving);
     setUser(null);
   }

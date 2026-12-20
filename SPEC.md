@@ -2200,7 +2200,9 @@ becomes a sentence after the sounds, "Sin dung chaw dow fawng ah. Dung rhymes wi
 
 **Send this day ›** opens the phone's share sheet (or copies) for someone outside the four: her plan in her order with
 her times and whose each line is, her Itinerary line, the booked trains, where they sleep, and "— from Larisa's plan for
-the trip". No confirmation numbers. A time her tabs dispute goes out marked "her tabs differ on this; check before
+the trip". Since Batch 232q (Dec 21 2026) it holds exactly the lines the day page draws as the sender's, in its order,
+untimed lines and plans people added among them ("(added by Julie)"); the others' lines stay out; the date and city
+are said once (no share title). No confirmation numbers. A time her tabs dispute goes out marked "her tabs differ on this; check before
 relying on it". A time on another clock goes with its clock. **Share ›** (was "Send ›" until Dec 4 2026: the word every phone uses;
 rules/tone.md) on a booked meal, check-in or tour sends its
 name, day, time, address and confirmation, for a concierge. A hotel two families booked is named once under where they
@@ -2830,7 +2832,10 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
 - **Ask from a link**: Wander's address with "?ask=<question>" opens Scout asking it, for a Siri Shortcut (Oct 5). The
   question leaves the address at once, so a reload never asks twice.
 - **Offers and tips**, one at a time, in order: a one-time packing offer for Julie, a weather packing offer for Andy and
-  Julie before they flew (each with Later and No thanks), the Tell Ken line (§13), the paperclip tip, the Sources tip.
+  Julie before they flew (each with Later and No thanks), the Tell Ken line (§13), the buzz offer. Since Batch 232q (Dec
+  21 2026) a tip shows only at the welcome, nothing asked and no answer on the screen in this opening, and closing one
+  never brings the next in the same opening; the paperclip and Sources tips are gone; the buzz offer waits for the
+  welcome after a slow answer. Every answer rests with its first line at the top of the list.
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
   On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
@@ -3764,9 +3769,20 @@ will become a message to Ken to try to fix. It cannot be a nuisance, and it shou
 - **A new iPhone** (Oct 2, after Larisa's phone hit a dead end): the invite opens in Safari; **Let's go**, with "Next,
   you'll set up Face ID, then put Wander on your Home Screen." On Home in Safari, **Set up Face ID**, then **Put Wander on
   your Home Screen**, whose last step is "Open Wander from your Home Screen and tap Sign in with Face ID." A Face ID key
-  made in Safari works in the Home Screen app. Inside the app, the sign-in screen says: "First time on this phone? Open
-  the link or code you were sent. It opens in Safari: tap Let's go, then Set up Face ID. After that, Face ID works here
-  too."
+  made in Safari works in the Home Screen app.
+- **The Home Screen icon carries the sign-in in** (Batch 232q, Dec 21 2026). While signed in, the page keeps the sign-in
+  it holds in a first-party cookie too (wander_key; Secure, SameSite=Strict; written again at each signed-in open). An
+  iPhone copies a site's cookies, and nothing else, into a web app when "Add to Home Screen" is tapped (iOS 17.2 and
+  later), so the icon's first open takes it, with the name it was made for, and opens the person's Home with no Face ID
+  and no code. A token already on the phone always wins, and the cookie is then never read; signing out, or a sign-in
+  the server turns away, clears it. A cookie that is not a sign-in is deleted as Wander loads; one the server turns away
+  at the icon's first open is deleted at that first answer, and the icon's sign-in screen shows with no "sign in
+  again". The server never reads it (lib/iconKey).
+- **The sign-in screen** (Batch 232q). In the icon: "To open Wander here, go to Safari, where Wander is open for you. Tap
+  the gear at the top of Home, then Set up Face ID on this phone. Come back here and tap Sign in with Face ID." and "Not
+  signed in to Wander in Safari? Ask Ken to show you your invitation again." In Safari: "First time on this phone? Ask
+  Ken to show you your Wander invitation again, then tap Let's go." Behind it, the trip's first city's photo when the
+  phone holds one, else a plain warm ground.
 - Signing out lives in Settings only, and warns when the phone has no Face ID to get back in.
 
 ### 14.2 Letting someone in
@@ -3847,7 +3863,11 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   2, 5 and 15 seconds after, then every half minute while it is in front, and at once when the phone comes back online or
   Wander comes back to the front; when the plan arrives the map, today's card, the heading, the calendar and the bar
   (Convert and Phrases with them) become the person's own, with no reload (lib/guideData PLAN_ARRIVED). A phone that
-  holds a kept copy draws from it, as before.
+  holds a kept copy draws from it, as before. Since Batch 232q (reader-14): no trip's name either until then (the trip's
+  name names the whole group's countries; the line keeps its height, its trips-menu arrow comes with it), and "To-dos and
+  deadlines" says "What needs doing, and by when" rather than that nothing is owed. Today, the story so far and the
+  to-dos' list say the same sentence, and Today and the story open by themselves when the plan comes. The People page's
+  line under its heading names no country until then either (Batch 232q-2), and is the person's own once it comes.
 - **What waits on the phone and goes later**: notes and their changes, maybes, picks, plans for a day, notes on ideas.
   Each is sent once, one at a time, under its writer's sign-in. A pick not answered within 6 seconds is kept on the phone
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a
@@ -3887,6 +3907,12 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   photo made private or deleted, reach every open screen quietly (the Budget icon turns; the photo drops within
   seconds), and photos are looked at again whenever Wander comes back to the front.
 - **The day turning**: the day and Home screens update at midnight and whenever the phone is unlocked.
+- **A newer plan** (Batch 232q, Dec 21 2026): Wander asks the plan's status when it comes back to the front (if it last
+  asked more than a minute ago) and 5 minutes after its last ask while in front. A newer import replaces the kept copy
+  and every screen that shows the plan redraws in place, with no reload, the scroll place and typed words kept.
+  Offline or refused, what is shown stays (lib/guideData checkForNewerPlan). A line whose time moved shows "was 5:00 PM"
+  under its new time for 24 hours, on the day page and Home, when the phone held the old copy and the match is certain:
+  the same day, title and people, one such line before and after, a different time (lib/guideData movedFrom).
 - **A new version of Wander** loads by itself, but waits until no box on the screen holds unsent words (Oct 15). (Claude)
   The service worker's stale bundle is the main trap when checking a deploy; the global rule in ~/.claude/CLAUDE.md says
   how to tell.

@@ -1,3 +1,6 @@
+// (first: a Home Screen icon's first open takes the sign-in Safari's cookie carried in, before any module reads page
+// storage; lib/iconKey, Batch 232q)
+import './lib/iconKey'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

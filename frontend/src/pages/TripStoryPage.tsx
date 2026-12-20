@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useToast } from "../contexts/ToastContext";
-import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { guideData, planRefused, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
 import { daySummaries } from "../lib/daySummaries";
 import { placePhotoUrl, type PlaceHit } from "../lib/placePhotos";
 import type { TripNote } from "../lib/tripNotes";
@@ -77,6 +77,9 @@ export default function TripStoryPage() {
   const [notes, setNotes] = useState<TripNote[]>([]);
   const [me, setMe] = useState<string | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "none">("loading");
+  // (the plan refused with no copy on the phone: Home's sentence, and the story gathers by itself when the plan comes.
+  // The lead's addition B to Batch 232q: it said "needs a moment of signal" to a person who had signal)
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
   // your photos and the ones shared, every day — each day leads with them (Oct 15: "Value, delight. Not gimmicks")
   const [listedPhotos, setPhotos] = useState<TripPhoto[]>([]);
   const photos = useShowable(listedPhotos);
@@ -86,13 +89,16 @@ export default function TripStoryPage() {
 
   useEffect(() => {
     let live = true;
-    (async () => {
+    let failedFor: string | null = null;
+    const gather = async () => {
+      let tid0: string | null = null;
       try {
         let id: string | null = null;
         try { id = localStorage.getItem("wander:last-trip-id"); } catch { /* none */ }
         if (!id) id = (await api.get<{ id?: string } | null>("/trips/active"))?.id || null;
         if (!id) { if (live) setState("none"); return; }
         const tid = id;
+        tid0 = tid;
         const [d, s, p, n] = await Promise.all([
           guideData(tid),
           daySummaries(tid).catch(() => ({} as Record<string, string>)),
@@ -102,10 +108,23 @@ export default function TripStoryPage() {
         ]);
         if (!live) return;
         setData(d); setSummaries(s || {}); setPlaces(p?.places || []); setNotes(Array.isArray(n) ? n : []);        try { setMe(JSON.parse(localStorage.getItem("wander_me") || "null")?.travelerId || null); } catch { /* none */ }
+        setWaitingFor(null);
         setState("ready");
-      } catch { if (live) setState("none"); }
-    })();
-    return () => { live = false; };
+      } catch {
+        if (!live) return;
+        failedFor = tid0;
+        setWaitingFor(tid0 && planRefused(tid0) ? tid0 : null);
+        setState("none");
+      }
+    };
+    const arrived = (e: Event) => {
+      if (!failedFor || (e as CustomEvent<{ tripId: string }>).detail?.tripId !== failedFor) return;
+      failedFor = null;
+      gather();
+    };
+    gather();
+    window.addEventListener(PLAN_ARRIVED, arrived);
+    return () => { live = false; window.removeEventListener(PLAN_ARRIVED, arrived); };
   }, []);
 
   // (the day's photos, and again when someone adds or shares one)
@@ -161,6 +180,7 @@ export default function TripStoryPage() {
   }, [data, summaries, places, notes, me, today]);
 
   if (state === "loading") return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5]">Gathering your story…</div>;
+  if ((!data || !story) && waitingFor) return <div className="min-h-screen flex items-center justify-center text-[#3a3128] bg-[#faf8f5] px-6 text-center" data-plan-waiting>Your plan hasn't reached this phone yet, and Wander keeps trying.</div>;
   if (!data || !story) return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5] px-6 text-center">Your trip's story needs a moment of signal to gather.</div>;
 
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));

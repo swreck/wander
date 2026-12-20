@@ -109,7 +109,7 @@ export default function SettingsPage() {
             <div ref={confirmRef} className="rounded-xl border border-[#e0d8cc] bg-white p-4 scroll-mb-28">
               {noteWaiting && <p className="text-sm text-[#3a3128]">{noteWaiting}</p>}
               {!faceIdHere && <p className={`text-sm text-[#3a3128] ${noteWaiting ? "mt-1" : ""}`}>This phone doesn't have Face ID set up for Wander.</p>}
-              <p className="text-sm text-[#6b5d4a] mt-1">{/^(ken|larisa)\b/i.test(authUser?.displayName || "") ? (faceIdHere ? "After signing out, you'll need Face ID, or your personal Wander link (the one you first opened Wander with), to get back in." : "After signing out, you'll need your personal Wander link, the one you first opened Wander with, to get back in.") : "After signing out, you'll need your link from Ken or Larisa to get back in."}</p>
+              <p className="text-sm text-[#6b5d4a] mt-1">{/^(ken|larisa)\b/i.test(authUser?.displayName || "") ? (faceIdHere ? "After signing out, you'll need Face ID, or your personal Wander link (the one you first opened Wander with), to get back in." : "After signing out, you'll need your personal Wander link, the one you first opened Wander with, to get back in.") : faceIdHere ? "After signing out, Face ID gets you back in." : "After signing out, you'll need Ken to show you your invitation again to get back in."}</p>
               <div className="flex gap-2 mt-3">
                 <button onClick={() => setConfirmSignOut(false)} className="min-h-[44px] flex-1 rounded-lg bg-[#514636] text-white text-sm">Stay signed in</button>
                 <button onClick={signOut} className="min-h-[44px] flex-1 rounded-lg border border-[#d6ccbc] text-[#8a3a2a] text-sm">Sign out anyway</button>

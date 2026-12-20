@@ -148,7 +148,7 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
         setFailures(n);
         setMessage(n < 2
           ? "That didn't finish. Try again?"
-          : "Face ID isn't working on this phone right now. Your link always gets you in — you can try Face ID again later.");
+          : "Face ID isn't working on this phone right now. Your invitation still gets you in, and you can try Face ID again later.");
       }
     } finally {
       setBusy(false);
@@ -219,7 +219,7 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
       ) : (
         <>
           <p className="text-xs text-[#6b5d4a] mb-3">
-            {step === "offer" ? "Sign in with a glance instead of your personal link." : `${text.title}. ${text.body}`}
+            {step === "offer" ? "Sign in to Wander with a glance." : `${text.title}. ${text.body}`}
           </p>
           <button
             onClick={handleTap}

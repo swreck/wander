@@ -2,6 +2,91 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 232q: what the four readers met first: the Home Screen icon, a plan that changed, Scout's tips, "Send this day ›" and one order for a day
+
+- **The Home Screen icon opens the person's own Wander.** The sign-in lives in page storage, and an iPhone gives a
+  Home Screen web app its own; an icon added after "Let's go" opened on "Sign in with Face ID" with nothing on it a
+  person could do. WebKit copies one thing into a new web app when "Add to Home Screen" is tapped: the site's cookies
+  ("WebKit Features in Safari 17.2", iOS 17.2 and later). While signed in, the page now also keeps the sign-in it
+  already holds in a first-party cookie (wander_key: Secure, SameSite=Strict, written again at each signed-in open,
+  since Safari keeps a page's own cookie 7 days at most). The icon's first open, with nothing in its own storage, takes
+  it before anything reads page storage (main.tsx imports lib/iconKey first), with the name it was made for, and opens
+  Home; the server records the sign-in as every sign-in is. A token already on the phone always wins, so no icon is
+  ever switched to another person, and Ken's, Larisa's, Andy's and Julie's icons, kept sign-ins and Face ID are as
+  they were. Signing out, or a sign-in the server turns away, clears the cookie, so a signed-out icon never signs
+  anyone back in. The server never reads the cookie. Only a real iPhone confirms the copy itself.
+- **The sign-in screen's words start from where the person is.** In the icon: "To open Wander here, go to Safari, where
+  Wander is open for you. Tap the gear at the top of Home, then Set up Face ID on this phone. Come back here and tap
+  Sign in with Face ID." and "Not signed in to Wander in Safari? Ask Ken to show you your invitation again." In Safari:
+  "First time on this phone? Ask Ken to show you your Wander invitation again, then tap Let's go." Face ID refused in
+  the icon: "Face ID didn't sign you in. If you haven't set up Face ID for Wander yet, the steps are just above."; in
+  Safari it names asking Ken. No "link or code you were sent". Behind it: the trip's first city's photo when the phone
+  holds one (Home notes the first city; lib/signInPhoto), else the plain warm ground; the four photos of Japan, Mount
+  Fuji among them, are gone. "Let’s “go!”" on JoinPage is Ken's Dec 18 ruling for someone following from home and is
+  unchanged.
+- **A plan that changed reaches an open Wander.** It asks the plan's status when Wander comes back to the front (if it
+  last asked more than a minute ago) and 5 minutes after its last ask while it stays in front. A newer import: the
+  plan is fetched, the kept copy replaced, and PLAN_ARRIVED said, so Home, the map, the card, the bar and the day page
+  (Today and Next with it) redraw in place: no reload, the scroll place and typed words as they were. Offline or
+  refused: what is shown stays, and the next turn tries again (lib/guideData checkForNewerPlan; DayPage listens).
+- **Scout's tips never sit over an answer.** A tip shows only at the welcome: the panel open, nothing asked and no
+  answer on the screen in this opening; one at a time, and closing one never brings the next in the same opening. The
+  camera's and Sources' tips, which sat under answers, are gone (the welcome says what the camera and the paperclip
+  do). "Want your phone to buzz…" is no longer offered under an answer on its way: a slow answer is noted, and the
+  offer is the welcome's tip at the next opening, after "Tell Ken" on that line's days. Every answer rests with its
+  first line at the top of the panel's list; a short one near the end shows whole. A finger on the answer moves the
+  answer, not the page behind (Chrome at 402 pt; only an iPhone confirms Safari), and at the panel's first size the
+  finger reaches the answer's last line and its buttons.
+- **"Send this day ›" sends the day the person sees**: the lines the day page draws as theirs, in its order, the
+  plan's timed and untimed lines and the plans people added ("2:30 PM  Egg coffee at Cafe Giang, Old Quarter (added by
+  Julie)"), the booked trains at their times, where they sleep. The others' lines stay out. The date and city once:
+  the share sheet is handed no title (lib/tripNotes sendCopy). "Tentative" stays where it was.
+- **One order for a day.** Home's card keeps a plan added in Wander in its place among the person's lines while the
+  plan's untimed lines come first (it had put a 2:30 PM plan above the untimed morning); it takes the Next box only
+  when the box would hold the plan's next line. On the day page, Next and Then are worked out over the one list with
+  added plans: an added plan that comes first carries "Then · in 1 hr 30 min", and the 4:00 PM class no longer does.
+- **A line whose time moved says so for a day** (its own commit): "was 5:00 PM" under "6:00 PM", in the line's own time
+  place, on the day page and both Homes, for 24 hours. Worked out on the phone at the moment a newer plan replaces the
+  copy it kept (lib/guideData noteMovedLines, movedFrom), and only when certain: the same day, the same title character
+  for character, the same people, exactly one such line in the old copy and one in the new, and a different time. A
+  rename, two lines with one title, other people, or a phone that never held the old time: nothing is said. Scout is
+  not told.
+- **The icon's cookie, held to the lead's five conditions** (its own commit, with the three below). A sign-in already
+  in page storage always wins and the cookie is then never read. A cookie that is not a sign-in (or names no one) is
+  deleted as Wander loads. A sign-in the cookie carried in that the server turns away is deleted, both copies, at the
+  first answer: the icon's sign-in screen with its own words, no "Please sign in again" (the person never was signed in
+  there), no second ask, no loop; "has signed in on this phone" is said only once the server has said who it is.
+  Sign-out and both 401 paths (a request, an upload) clear it in the same step. Nothing writes it but the places that
+  write or confirm the sign-in, never from the address, and its value reaches no log, error, page text or request body.
+- **Until the person's own plan is on the phone, Home's title names no country**: refused, a traveler who never goes to
+  Japan read "Vietnam, Cambodia and Japan" until the plan came (reader-14, 232p's 1d). The title line keeps its height,
+  empty, and its trips-menu arrow comes with the title; both Homes. "To-dos and deadlines" says "What needs doing, and
+  by when" rather than "Nothing for you to do right now" until the plan, whose deadlines it counts, is on the phone, and
+  counts again when it comes.
+- **Every tap from Home while the plan is refused works or says the same sentence.** Today, the story so far and the
+  to-dos' list said "Wander can't reach the trip right now… once you're back online", "needs a moment of signal" and
+  "Nothing named for you right now" to a person who was online: each now says "Your plan hasn't reached this phone yet,
+  and Wander keeps trying." (Today keeps "Back to the trip"), and Today and the story open by themselves when the plan
+  comes. Scout, Notes, Budget, Convert, Phrases, People, What changed and the WanderMints page work as they are.
+- **The crop's standing test drives real touches** (tests/crop-touch-232q-phone): Wander's own PaperEdit, drawn by Vite
+  with the app's styles in Chrome at 402 pt, touched through touch events: all four corners (30 and 50 pt along each
+  edge, on the diagonal, 4 pt off centre) and all four sides, upright and turned, and the box at its smallest. 32 of its
+  touches fail on the code before Batch 232p. The pickHandle test stays beside it.
+- One older test brought to the title rule above: city-for-phone (Batch 162) counted `{tripTitle}` twice in Home; it
+  now asks that both layouts show `headingTitle`, which is the person's own title once their plan is on the phone. Its
+  other checks (the own title and dates, People, Budget, the story) are unchanged.
+- **232q-2, after reader-15.** The People page names no country under its heading until the person's own plan is on the
+  phone (refused, with no copy, a traveler who never goes to Japan read "Vietnam, Cambodia and Japan" there); the line
+  keeps its height and becomes theirs when the plan comes ("Vietnam and Cambodia" for a traveler home before Japan).
+  Four sentences stop resting on a link the person was never sent: Settings' Face ID card "Sign in to Wander with a
+  glance."; its failure "Face ID isn't working on this phone right now. Your invitation still gets you in, and you can
+  try Face ID again later."; the sign-out warning for a traveler other than Ken and Larisa, "After signing out, Face ID
+  gets you back in." with Face ID on the phone and "After signing out, you'll need Ken to show you your invitation again
+  to get back in." without; the notice when a sign-in is turned away, "Please sign in again. Face ID or your invitation
+  brings you back." The icon test's stand-in server now answers as the real one: 401 only for a sign-in that ran out,
+  was made with another key, or is malformed; a person with no traveler row or removed from the trip is taken (200),
+  exactly as their Safari's kept sign-in is, so the icon opens as them as Safari does. No server change.
+
 ## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
 
 - **"Has opened Wander"**: a WanderMint counts only when a finger answered it ("held", "Later", "Want these to stop?",

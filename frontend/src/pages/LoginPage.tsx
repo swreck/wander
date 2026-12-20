@@ -8,20 +8,16 @@ import { isPlanTrip, phoneHasOpenedATrip } from "../lib/planTrip";
 // in then. Signing in here, where no one or someone else was, Wander loads again when the answer is not the same for the
 // person now signed in, so their first Home is the right one; lib/startSimple. A build without a list has none of it)
 import { START_SIMPLE, SWITCH_LIST, simpleFor, signingInHere } from "../lib/startSimple";
+import { signInPhoto } from "../lib/signInPhoto";
 
 interface TravelerOption {
   id: string;
   displayName: string;
 }
 
-// Pick a stable photo per day (not random per render)
-const PHOTOS = [
-  "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1200&q=80",
-  "https://images.unsplash.com/photo-1528164344705-47542687000d?w=1200&q=80",
-  "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=1200&q=80",
-  "https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?w=1200&q=80",
-];
-const PHOTO_URL = PHOTOS[new Date().getDate() % PHOTOS.length];
+// Who to ask for the invitation again (Batch 232q: a reader walking as a traveler, shown the invitation on Ken's phone, was told to
+// open "the link or code you were sent"; he was sent nothing)
+const ASK_AGAIN = "ask Ken to show you your Wander invitation again";
 
 export default function LoginPage() {
   const { login, loginWithPasskey } = useAuth();
@@ -33,6 +29,9 @@ export default function LoginPage() {
   const [travelers, setTravelers] = useState<TravelerOption[]>([]);
   const [canUseFaceId, setCanUseFaceId] = useState(true);
   const [inHomeScreenApp] = useState(isHomeScreenApp);
+  // (this trip's first city's photo when the phone holds one, a plain warm ground when it holds none; never four photos of
+  // Japan on every trip: lib/signInPhoto, Batch 232q)
+  const [photo] = useState(signInPhoto);
 
   useEffect(() => {
     deviceSupportsPasskeys().then(setCanUseFaceId);
@@ -65,14 +64,15 @@ export default function LoginPage() {
       if (isUserCancel(err)) {
         // iPhones report "closed" and "no Wander Face ID on this phone" the same way — cover both
         // (in the Home Screen app the steps are already on the screen, just above — not said twice)
+        // (Batch 232q: each names a step the person can take now. In the Home Screen app the steps are just above)
         setError(inHomeScreenApp
-          ? "Face ID didn't sign you in. If this phone hasn't used Wander before, set it up in Safari first, as above."
-          : "Face ID didn't sign you in. If this phone hasn't used Wander before, open the link Ken or Larisa sent you.");
+          ? "Face ID didn't sign you in. If you haven't set up Face ID for Wander yet, the steps are just above."
+          : `Face ID didn't sign you in. If you haven't set up Face ID for Wander on this phone, ${ASK_AGAIN}.`);
       } else {
         reportPasskeyProblem("sign-in", err);
         // Wander's own messages are written for people; the phone's are not (they carry a code)
         const fromWander = !(err as { code?: string }).code && (err as Error).message;
-        setError(fromWander || "Face ID didn't work on this phone. Try again, or open your personal link.");
+        setError(fromWander || `Face ID didn't work on this phone. Try again, or ${ASK_AGAIN}.`);
       }
     } finally {
       setSigning(null);
@@ -101,18 +101,19 @@ export default function LoginPage() {
       className="min-h-[100dvh] relative flex flex-col items-center justify-end overflow-hidden bg-[#3a3128]"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 64px)" }}
     >
-      {/* Background photo — always in DOM, no JS loading, no transitions.
-          Browser handles loading natively; dark bg shows until image arrives. */}
-      <div
+      {/* Background photo, when the phone holds one: no JS loading, no transitions. The browser loads it; the warm ground
+          shows until it arrives, and alone when there is none. */}
+      {photo && <div
         className="absolute inset-0"
+        data-signin-photo
         style={{
-          backgroundImage: `url(${PHOTO_URL})`,
+          backgroundImage: `url(${photo})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
-      />
+      />}
       {/* Gradient overlay for text legibility */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+      {photo && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />}
 
       <div className="relative z-10 w-full max-w-xs text-center px-4">
         <h1 className="text-4xl font-light tracking-tight text-white mb-1 drop-shadow-lg">
@@ -133,16 +134,27 @@ export default function LoginPage() {
           </button>
         ) : (
           <p className="text-sm text-white/85 leading-relaxed">
-            This browser can't use Face ID. Open your personal Wander link instead.
+            This browser can't use Face ID. To sign in, {ASK_AGAIN}.
           </p>
         )}
 
-        {/* (in the Home Screen app a link opens Safari, not here — so say where setting up happens; Oct 2, Larisa) */}
-        <p className="text-sm text-white/70 mt-4 leading-relaxed">
-          {inHomeScreenApp
-            ? "First time on this phone? Open the link or code you were sent. It opens in Safari: tap Let's go, then Set up Face ID. After that, Face ID works here too."
-            : "First time on this phone? Open your personal Wander link, then set up Face ID."}
-        </p>
+        {/* (in the Home Screen app a link opens Safari, not here — so say where setting up happens; Oct 2, Larisa. Batch
+            232q: from where the person is. Wander is open for them in Safari, where they added this icon; the gear at the
+            top of Home is on both Homes from the first visit, and Settings' "Set up Face ID on this phone" is the step) */}
+        {inHomeScreenApp ? (
+          <div className="text-sm text-white/80 mt-4 leading-relaxed space-y-2" data-signin-steps>
+            <p>
+              To open Wander here, go to Safari, where Wander is open for you. Tap the gear at the top of Home, then{" "}
+              <span className="font-medium text-white">Set up Face ID on this phone</span>. Come back here and tap{" "}
+              <span className="font-medium text-white">Sign in with Face ID</span>.
+            </p>
+            <p>Not signed in to Wander in Safari? Ask Ken to show you your invitation again.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-white/80 mt-4 leading-relaxed" data-signin-steps>
+            First time on this phone? Ask Ken to show you your Wander invitation again, then tap Let's go.
+          </p>
+        )}
 
         {nameLogin && travelers.length > 0 && (
           <div className="mt-6">
