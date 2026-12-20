@@ -2069,9 +2069,16 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* A first word for this person comes before the introduction, with its question right under it — the
                   question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
               {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
+                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
+                  questions under them are only those that fit whole (chipsFit, below) */}
+              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
+              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
+              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
-              {/* Tap one to ask it (right under the first line, where they are whole at the panel's first size: Batch 232r) */}
+              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
               {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
                 {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
                   <button
@@ -2086,10 +2093,6 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   </button>
                 ))}
               </div>}
-              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
-              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
-              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-4">{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
             </div>
           )}
           {messages.map((msg, i) => (

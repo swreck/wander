@@ -26,9 +26,12 @@ describe("Scout's welcome before the plan is on the phone", () => {
     expect(c).toMatch(/const typing = input\.trim\(\)\.length > 0;/);
     expect(c).toMatch(/style=\{i < chipsFit \? undefined : \{ display: "none" \}\}/);
     expect(c).toMatch(/const whole = chips\.filter\(\(c\) => c\.getBoundingClientRect\(\)\.bottom <= bottom \+ 0\.5\)\.length;/);
-    // (right under the welcome's first line, above the paragraph: below it, none of the four fit whole at 402 by 874)
+    // (round two, the lead's ruling: Scout's opening words first, whole, then as many questions as fit whole; they had
+    // sat above the opening paragraph, which the box's edge then cut)
     expect(c.indexOf("data-scout-suggestions")).toBeGreaterThan(c.indexOf("<p>I'm Scout, your travel companion.</p>"));
-    expect(c.indexOf("data-scout-suggestions")).toBeLessThan(c.indexOf('"I can look things up online"'));
+    expect(c.indexOf("data-scout-opening")).toBeGreaterThan(c.indexOf("<p>I'm Scout, your travel companion.</p>"));
+    expect(c.indexOf('"I can look things up online"')).toBeGreaterThan(c.indexOf("data-scout-opening"));
+    expect(c.indexOf("data-scout-suggestions")).toBeGreaterThan(c.indexOf('"Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."'));
   });
   it("its hooks sit above the panel's early return; nothing listens to touches or scrolling outside the panel", () => {
     expect(c.indexOf("const planHere = ")).toBeLessThan(c.indexOf("  if (!open) {"));
