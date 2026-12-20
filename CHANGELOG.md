@@ -9,8 +9,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   now says: in every answer, no dash inside a sentence (an em dash, an en dash or a hyphen with spaces round it)
   joins two thoughts or sets off an aside; a full stop, a comma or brackets do that work, a date range is "Mon, Dec 21
   to Fri, Dec 25", and a hyphen inside a word stays.
+- The text's own examples of an answer no longer model a dash (234g-2): "five nights, Dec 15 to Dec 20" (was "Dec
+  15–20") and, in the weather rule, "in the same week of 2021 to 2025 it rained on 32 of those 35 days" (was
+  "2021–2025"). Two examples changed; the instructions' own prose keeps its dashes.
 - Japan's prompt is unchanged (its hash). Test: scout-plan-trip (the block's word-for-word copy and F12; 3 failing on
-  66890a6). SPEC §25.5.
+  66890a6; the examples, 5 failing on bfabad5 with scout-plan-weather's copy). SPEC §25.5.
 
 ## 2026-12-20 — Batch 232m-5: the new Home's card: the desk answers on a border day, the rain caveat under its city, one row to the rest of today (behind the start-simple switch)
 

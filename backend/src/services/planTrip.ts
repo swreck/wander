@@ -265,7 +265,8 @@ export const MAYBES_WORDS: [string, string][] = [
  *  RIGHT NOW and WHERE EVERYONE SLEEPS said "yet").
  *  Dec 20 2026, Batch 234g, after the seven-call check of 234f (7 pass): every answer joined its sentences with
  *  dashes, up to four in one ("… at 5:00 PM, with … — these walks are usually …"); nothing in this text said how a
- *  sentence is joined, and a dash read as written by a machine. */
+ *  sentence is joined, and a dash read as written by a machine. Its own examples of an answer had two ("five nights,
+ *  Dec 15–20", "in the same week of 2021–2025"): written with "to". */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -379,7 +380,7 @@ ${PLAN_NO_MAYBES}
   dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
   or brackets do that work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays.
 - A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
-  beside it ("five nights, Dec 15–20").
+  beside it ("five nights, Dec 15 to Dec 20").
 - The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
@@ -491,7 +492,7 @@ const SWAPS: [string, string][] = [
   [VAULT_RULE_WAS, VAULT_RULE_NOW],
   ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
   ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
-    "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+    "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021 to 2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
   // (the phrase card, Dec 2 2026: Japan's allergy and its 日 are Japan's. A2: the example in the Guide-facts bullet;
   // rule 27: a plan trip's bar button reads "Phrases", its tile showing the letter of the country the card is open on,
   // so it is no "日 at the right end" — frontend PhraseCard.tsx kind "bar". A1, the photos block's food sentence, is

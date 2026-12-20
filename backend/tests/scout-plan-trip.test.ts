@@ -295,7 +295,7 @@ describe("S7 the plan trip's prompt", () => {
   dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
   or brackets do that work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays.
 - A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
-  beside it ("five nights, Dec 15–20").
+  beside it ("five nights, Dec 15 to Dec 20").
 - The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
   says so in brackets. A date is the date where the people are that day: the day they leave home is the date at
   home. Every time you give names its clock ("9:45 PM Vietnam time", "11:45 AM California time"). Never say "Japan
@@ -348,7 +348,7 @@ describe("S7 the plan trip's prompt", () => {
     ["(the service they named first; else Japan's weather agency or tenki.jp)", "(the service they named first; else, for a town in Japan, Japan's weather agency or tenki.jp)"],
     ["Unasked, never a weather site's numbers in Japan. Outside Japan, web_search, said as found online.", "Unasked, never a weather site's numbers, in any country of the trip: the weather is get_weather's."],
     ["When get_weather has no forecast for a day (over, or more than 16 days ahead), say so; her pre-trip forecast in the Guide may be given then, said as hers, written before the trip.",
-      "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021–2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
+      "When get_weather has no forecast for a day (over, or more than 16 days ahead), say so. A day too far ahead may come with \"typical\": what that week was like there in past years. Say first that there's no forecast yet, then give it as past years, with its years and its counts as they are (\"in the same week of 2021 to 2025 it rained on 32 of those 35 days\"); never as a forecast, a chance or what to expect, and never a percentage worked out from the counts."],
     // (the phrase card, Dec 2 2026: scout-card-step.test.ts T2 has the reasons; the photos block's food sentence is
     // japanFood, below)
     ["(\"one guest has an allium allergy\", not \"your allergy\")", "(\"one traveler has a food allergy\", not \"your allergy\")"],
@@ -374,6 +374,14 @@ describe("S7 the plan trip's prompt", () => {
       clientTime: { iso: NOW.toISOString(), localDate: "2026-12-20", localTime: "9:00 AM", weekday: "Sunday", timeZone: PHONE },
     });
     system = sentToModel[0].system[0].text;
+  });
+  it("its own examples of an answer have no dash: a date range and years with \"to\" (234g)", () => {
+    expect(system).toContain('("five nights, Dec 15 to Dec 20")');
+    expect(system).toContain('("in the same week of 2021 to 2025 it rained on 32 of those 35 days")');
+    expect(system).not.toContain("Dec 15–20");
+    expect(system).not.toContain("week of 2021–2025");
+    // (no example in the block itself, in quotes inside brackets, with a dash inside a sentence or a range)
+    expect(PLAN_BLOCK).not.toMatch(/\("[^"]*([–—]| - )[^"]*"\)/);
   });
   it("holds the block word for word right after the first paragraph", () => {
     const firstEnd = system.indexOf("\n\n");

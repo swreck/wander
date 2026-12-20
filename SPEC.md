@@ -5125,7 +5125,9 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
 - **No dash inside a sentence (Batch 234g, Dec 20 2026).** The seven-call check of 234f passed, and every answer
   joined its sentences with dashes. In every answer on a plan trip, no dash inside a sentence (an em dash, an en dash
   or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma or brackets do that
-  work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. Japan's prompt is unchanged.
+  work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. The text's own examples of
+  an answer have no dash either: "five nights, Dec 15 to Dec 20", "in the same week of 2021 to 2025" (234g-2).
+  Japan's prompt is unchanged.
 
 ---
 
