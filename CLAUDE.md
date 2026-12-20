@@ -69,6 +69,8 @@ faithfulness at its core.' This optimization would be clear to a human."
   a legitimate forecast has it? If it is real, use it. If not, don't. Scout does not lie." Never trust "accepted" on an import (Oct 4, a sentence
   in her hotel column became a hotel): fix the reader, tested on her real cells.
 - Ken approved (Oct 11): all she wrote is data Wander holds and Scout answers from, with screen work in proportion. I work out her meaning from her cells and ask Ken only when two readings give a different time, place or booking. Conflicts between sources go to the organizers first (Ken, Nov 16: "yes"), never silently resolved.
+  Ken (Dec 20 2026), asked whose plan a morning in her sheet was: "Since I have the same source as you do of Larisa's spreadsheet and Larisa's  onenote, I have no way of knowing anything about what [that family] is doing tomorrow if the information is not in those files, but I think the value add of your recognizing the lack of clarity is simply that it is likely an option for them" (Claude) What
+  her sheet leaves unclear isn't his to settle: Wander shows it as an option. (Whole: KEN-ACTIONS.)
 - Airline emails: rules/airline-emails.md.
 - Done or out of date isn't shown. Ken (Oct 14, on "Still open in her Guide: ASK KENJI TO INTEGRATE THE 2 TOURS…",
   which her cell ends "— DONE"): "You don't change her sheet. You add value to it. So
@@ -87,11 +89,8 @@ answer with its tab; the web when the Guide is silent, labelled as found online,
 unknown. (Claude) Links and website steps only from pages it has opened (Oct 4, JR West).
 - Sources. Ken (Sep 30): "make sure we're not trying to surface the sources unless they're requested." Ken (Oct 2): "be
   sure the source button goes to the right tab and right cells… a button to open it".
-- "What's near me?". Ken (Oct 11): "the two closest places that attracted Larisa are X about 4 blocks from you and Y a
-  1.5 mile walk in the direction of your hotel". Her pins first, blocks and miles, direction; straight-line only.
-- Exams are written from her text before building, never from Wander's output; a change to the reader,
-  Scout's context or its prompt reruns those it can affect. Read every answer word for word. When Scout passes
-  one, write a harder one. An honesty failure is a blocker.
+- "What's near me?" (Ken, Oct 11): rules/screens.md, its end, before changing it.
+- Scout's exams: rules/deploy-and-tests.md, "Scout's exams". An honesty failure is a blocker.
 - Spending. Ken (Sep 29): "use api when needed. Use synthetic Prisma data when checking bugs or plumbing or user
   interface." (Claude) No paid Scout call without his yes. His Nov 30 plan for testing Scout, whole:
   rules/deploy-and-tests.md, "Tests".

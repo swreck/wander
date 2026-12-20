@@ -16,3 +16,7 @@ Ken changes it. Read before changing place photos or how a day's list is chosen.
   (Both moved here word for word from CLAUDE.md §6 on Dec 18 2026, at its size alarm.)
 - A day can follow another list of hers. Ken (Oct 17), sending her "Tokyo Day 3" map list: "Remove existing wander
   places not on the Google map. (Ie, treat as a replacement set)". (Claude) Her tab's lines hide, never deleted.
+
+## "What's near me?" (moved from CLAUDE.md section 4, Dec 20 2026)
+Ken (Oct 11): "the two closest places that attracted Larisa are X about 4 blocks from you and Y a 1.5 mile walk in the
+direction of your hotel". Her pins first, blocks and miles, direction; straight-line only.

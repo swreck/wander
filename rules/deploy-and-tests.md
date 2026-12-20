@@ -109,3 +109,8 @@ between designs to him. It goes live on his one tap.
 - Review sizes: 393, 402 and 440 pt wide plus iPad. The 375 SE must work, without polish.
 - Every map added or changed: a fresh agent reviews it against a rubric written first, at those sizes, on production
   data. (Claude) Oct 1: a test-copy review passed a map that production's real places covered.
+
+## Scout's exams (moved from CLAUDE.md section 4, Dec 20 2026)
+Exams are written from her text before building, never from Wander's output; a change to the reader, Scout's context
+or its prompt reruns those it can affect. Read every answer word for word. When Scout passes one, write a harder one.
+An honesty failure is a blocker.
