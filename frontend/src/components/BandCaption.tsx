@@ -1,38 +1,15 @@
 /**
- * A city photo's caption, in two lines at most, cut only between whole words of the place (lib/bandCaption; Batch 232r).
- * The words are tried in a copy of the caption that nobody sees, placed where the caption is, with its width and its
- * letters; measured again when the band's width changes. The caption itself only ever holds the words that fit.
+ * A city photo's caption: the place and the photographer, on a row of its own under the band's words, small and to the
+ * right (the lead's ruling, Batch 232r round two). It is never laid over other words: over the photo it lay on "TODAY ·
+ * MONDAY, DEC 21" on Home and on the forecast line on the day page. A long caption wraps at whole words onto more lines;
+ * nothing is cut and no ellipsis is added. The row holds one line's height from the first frame, with no words until the
+ * photo is drawn, so a usual caption arriving moves nothing.
  */
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { captionWords } from "../lib/bandCaption";
-
-export default function BandCaption({ place, credit, className, style }: { place: string | null; credit: string | null; className: string; style?: CSSProperties }) {
-  const ref = useRef<HTMLParagraphElement | null>(null);
-  const [words, setWords] = useState(() => captionWords(place, credit, () => true));
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const box = el?.parentElement;
-    if (!el || !box) return;
-    const fit = () => {
-      const probe = el.cloneNode(false) as HTMLParagraphElement;
-      probe.removeAttribute("data-band-caption");
-      probe.setAttribute("aria-hidden", "true");
-      probe.style.visibility = "hidden";
-      box.appendChild(probe);
-      try {
-        probe.textContent = "A";
-        const one = probe.getBoundingClientRect().height;
-        const line = parseFloat(getComputedStyle(probe).lineHeight) || one;
-        const fits = (t: string) => { probe.textContent = t; return probe.getBoundingClientRect().height <= one + line + 0.5; };
-        setWords(captionWords(place, credit, fits));
-      } finally { probe.remove(); }
-    };
-    fit();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(fit);
-    watch.observe(box);
-    const stop = () => watch.disconnect();
-    return stop;
-  }, [place, credit]);
-  return <p ref={ref} className={className} style={style} data-band-caption>{words}</p>;
+export default function BandCaption({ place, credit }: { place: string | null | undefined; credit: string | null | undefined }) {
+  const words = [place, credit].map((s) => (s || "").trim()).filter(Boolean).join(" · ");
+  return (
+    <p data-band-caption className="ml-auto mt-1 max-w-[85%] min-h-[14px] text-right text-[10px] leading-[14px] text-white [overflow-wrap:normal] pointer-events-none">
+      {words}
+    </p>
+  );
 }

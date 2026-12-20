@@ -1663,7 +1663,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const bandCity = trip?.cities.find((c) => c.id === (ownCity?.id || day?.cityId || night.stays[0]?.stay.cityId));
   // (another day's city for this person, for "Play tomorrow")
   const cityOnDay = (d: string) => cityRowFor(data, me, d)?.name ?? trip?.cities.find((c) => c.id === days.find((x) => ymd(x.date) === d)?.cityId)?.name;
-  const bandPhoto = useCityBandPhoto(bandCity?.id, !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id)));
+  const bandMayPhoto = !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id));
+  const bandPhoto = useCityBandPhoto(bandCity?.id, bandMayPhoto);
   // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
   // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
   const [bandFrame, setBandFrame] = useState<GalleryStop | null>(null);
@@ -2577,19 +2578,6 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   ? <CityBandStrip key={`${bandCity.id}:${date}`} city={bandCity} photo={bandPhoto} places={data ? () => cityGalleryStops(data, me, bandCity.id) : undefined} onFrame={setBandFrame} dots="top" />
                   : <img src={bandPhoto.src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
                 <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(180deg, rgba(24,16,8,.30) 0%, rgba(24,16,8,.48) 55%, rgba(24,16,8,.66) 100%)" }} aria-hidden />
-                {(cap.place || cap.credit) && (
-                  // (one line; a long sight's name gives way, never the photographer's: on a phone Tokyo's read
-                  // "North Observation Deck, Tokyo Metropolitan G…" with no credit at all — fresh judge, Nov 17)
-                  // The photographer's span never shrinks (a shrink of a tenth of a pixel is enough to cost it its last
-                  // letters); a credit longer than the caption's 60% runs on to the left, up to the band's width.
-                  // The "·" ends the sight's name, so when a long credit leaves the name no room the dot goes with it (it began the
-                  // caption, "· Photo: …", Nov 17 later list). A soft shadow keeps the small words readable over a bright photo
-                  // (Hanoi's flowers at 402, fresh judge, Nov 17).
-                  // (Batch 232r: two lines before anything is cut, and then only the sight's last whole words, marked "…"; it
-                  // read "I…" beside a long credit. components/BandCaption)
-                  <BandCaption place={cap.place} credit={cap.credit}
-                    className="absolute right-3 bottom-0.5 text-[10px] leading-[13px] text-white/85 text-right [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] pointer-events-none" />
-                )}
               </>
             )}
             {/* Just the city: the date and the way here ("Tokyo → Nikko") are in the bar above, and Backroads in the
@@ -2632,6 +2620,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               </div>
               {backroadsDay > 0 && <p className="text-sm text-[#514636] mt-1">With Backroads · day {backroadsDay} of {guidedDays.length}</p>}
               {weather}
+              {/* The photo's caption, place and photographer, on its own row under the band's words and held from the first
+                  frame (Batch 232r round two: laid over the photo, it printed over the forecast line; components/BandCaption).
+                  The photographer's credit is always there in full (fresh judge, Nov 17 2026). */}
+              {bandMayPhoto && <BandCaption place={bandPhoto?.src ? cap.place : null} credit={bandPhoto?.src ? cap.credit : null} />}
             </div>
           </div>
         );

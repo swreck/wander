@@ -15,7 +15,8 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
   /** the places planned in this city that the phone already holds: a swipe on from the photo, in the band and full
    *  screen (Dec 3 2026) */
   places?: () => GalleryStop[] }) {
-  const photo = useCityBandPhoto(city.id, cityInTrip(city, cities, planTrip));
+  const mayPhoto = cityInTrip(city, cities, planTrip);
+  const photo = useCityBandPhoto(city.id, mayPhoto);
   // The photo swipes where it sits, and a tap on it opens it full screen (Ken, Dec 3 2026; components/CityBandStrip); a
   // tap on a button or link inside the band is that one's own. The caption names the photo in view.
   const [frame, setFrame] = useState<GalleryStop | null>(null);
@@ -33,6 +34,7 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
     : START_SIMPLE && !plain && height !== undefined ? "relative overflow-hidden -mx-4 -mt-4 mb-3 rounded-t-[11px]"
     : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
   const cap = photo ? bandCaption(photo, frame) : null;
+  const shownCap = photo?.src ? cap : null;
   return (
     <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={`${shape}${photo?.src ? " cursor-pointer" : ""}`} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : START_SIMPLE && !plain && height !== undefined ? { paddingTop: 30, minHeight: height } : {}) }}>
       {photo?.src && cap && <>
@@ -44,21 +46,16 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
         <div className="absolute inset-0 pointer-events-none" aria-hidden style={{ background: plain && !photoOnly && (height ?? 104) < 100
           ? "linear-gradient(180deg, rgba(24,16,8,.3) 0%, rgba(24,16,8,.2) 14%, rgba(24,16,8,.68) 36%, rgba(24,16,8,.86) 100%)"
           : "linear-gradient(180deg, rgba(24,16,8,.3) 0%, rgba(24,16,8,.1) 30%, rgba(24,16,8,.66) 54%, rgba(24,16,8,.86) 100%)" }} />
-        {(cap.place || cap.credit) && (
-          // (the same one-line caption as the day page's band, at the top right so the heading keeps the bottom left)
-          // (on its own dark tab: white words alone were lost on pale sky, haze and a sunlit roof; and a long place
-          // name keeps its part before the first comma, so "North Observation Deck, Tokyo Metropolitan Government
-          // Building No. 1" isn't cut off mid-word — the second fresh look, Nov 30 2026)
-          // (two lines before anything is cut, and then only the place's last whole words: it read "I…" beside a long
-          // credit, Batch 232r; components/BandCaption)
-          <BandCaption place={cap.place && cap.place.length > 34 ? cap.place.split(",")[0] : cap.place} credit={cap.credit}
-            className="absolute right-2 top-2 text-[10px] leading-[14px] text-white text-right bg-[rgba(24,16,8,.72)] rounded-[7px] px-2 py-0.5 max-w-[80%] pointer-events-none" />
-        )}
       </>}
       <div className={`relative w-full px-4 pb-2.5 ${photo ? "[&_*]:!text-white [&_h2]:font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.8),0_0_10px_rgba(0,0,0,.55)]" : ""}${photo?.src ? ` ${OVER_STRIP}` : ""}`}>
         {children}
         {/* (the caller may say more than the city's name: "On the way to …" on the day you fly out) */}
         {!noName && (name ?? city.name) !== "" && <p className="text-[22px] leading-tight font-semibold text-[#3a3128] truncate">{name || city.name}</p>}
+        {/* The photo's caption on its own row under the band's words, held from the first frame wherever a photo may come
+            (Batch 232r round two: laid over the photo, it lay on "TODAY · MONDAY, DEC 21"; components/BandCaption). A long
+            place name keeps its part before the first comma ("North Observation Deck, Tokyo Metropolitan Government
+            Building No. 1": the second fresh look, Nov 30 2026). */}
+        {mayPhoto && <BandCaption place={shownCap?.place && shownCap.place.length > 34 ? shownCap.place.split(",")[0] : shownCap?.place} credit={shownCap?.credit} />}
       </div>
     </div>
   );

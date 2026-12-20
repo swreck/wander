@@ -1,8 +1,10 @@
 /**
- * Batch 232r, the 2d notes: a city photo's caption cut to "I…". The caption was one line: the place's words shrank to
- * nothing beside the photographer's credit, which never gives way (Google's credit is the photographer's due). Fixed
- * means: never a cut inside a word; the caption takes two lines before anything is cut; then the place's last whole
- * words give way, marked "…"; the credit stays whole; a place with no whole word left goes, and its dot with it.
+ * Batch 232r, a city photo's caption. The 2d notes: a caption read "I…" (the place's words shrank to nothing beside the
+ * photographer's credit). Round two, the fresh reader: laid over the photo, the caption lay on "TODAY · MONDAY, DEC 21"
+ * on Home and printed over the forecast line on the day page. Fixed means (the lead's ruling): the caption has a row of
+ * its own in the band's flow, under the band's words, small and to the right; it is never positioned over other words;
+ * it wraps at whole words, with no "…" and no line clamp; the row holds one line's height from the first frame
+ * wherever a photo may come, so a usual caption arriving moves nothing.
  * Rules from frontend/src (B232Q_SRC points at the commit before, to see them fail).
  */
 import { describe, it, expect } from "vitest";
@@ -10,35 +12,31 @@ import fs from "node:fs";
 
 const SRC = process.env.B232Q_SRC || new URL("../../frontend/src", import.meta.url).pathname;
 const read = (f: string) => fs.readFileSync(`${SRC}/${f}`, "utf-8");
-const B: any = await import(`${SRC}/lib/bandCaption.ts`).catch(() => ({}));
-// (two lines of the band, as a stand-in measure: forty letters)
-const fits = (t: string) => t.length <= 40;
-const CREDIT = "Photo: Nguyen Van An";
+// (the caption's own element: its class list)
+const captionClass = (src: string) => (src.match(/<p data-band-caption className="([^"]*)"/) || [])[1] ?? "";
 
 describe("a band's caption", () => {
-  it("whole when it fits in two lines", () => {
-    expect(B.captionWords("Hoan Kiem Lake", CREDIT, fits)).toBe("Hoan Kiem Lake · Photo: Nguyen Van An");
-    expect(B.captionWords(null, CREDIT, fits)).toBe(CREDIT);
-    expect(B.captionWords("Hoan Kiem Lake", null, fits)).toBe("Hoan Kiem Lake");
-  });
-  it("too long: the place's last whole words give way, marked \"…\"; the credit stays whole", () => {
-    const t = B.captionWords("Imperial Citadel of Thang Long", CREDIT, fits);
-    expect(t).toBe("Imperial Citadel… · Photo: Nguyen Van An");
-    expect(fits(t)).toBe(true);
-  });
-  it("never a cut inside a word: no whole word fits, and the place goes with its dot", () => {
-    const t = B.captionWords("Imperial Citadel of Thang Long", "Photo: Nguyen Van An Thanh Long Binh", fits);
-    expect(t).toBe("Photo: Nguyen Van An Thanh Long Binh");
-    for (const x of [t, B.captionWords("Imperial Citadel of Thang Long", CREDIT, fits)]) expect(x).not.toMatch(/\b\w{1,2}…/);
-  });
-  it("the day page's band and the card's band draw it through one component that measures two lines", () => {
+  it("is one row in the band's flow: never positioned, never cut, never clamped, one line held", () => {
     const c = read("components/BandCaption.tsx");
-    expect(c).toMatch(/captionWords\(place, credit, fits\)/);
-    expect(c).toMatch(/new ResizeObserver\(fit\)/);
-    expect(read("pages/DayPage.tsx")).toMatch(/<BandCaption place=\{cap\.place\} credit=\{cap\.credit\}/);
-    expect(read("components/CityPhotoBand.tsx")).toMatch(/<BandCaption place=\{cap\.place && cap\.place\.length > 34 \? cap\.place\.split\(","\)\[0\] : cap\.place\} credit=\{cap\.credit\}/);
-    // (the one-line rules are gone: nothing truncates a caption's words)
-    expect(read("components/CityPhotoBand.tsx")).not.toMatch(/data-band-caption[^>]*whitespace-nowrap/);
-    expect(read("pages/DayPage.tsx")).not.toMatch(/whitespace-nowrap pointer-events-none" data-band-caption/);
+    const k = captionClass(c);
+    expect(k).not.toBe("");
+    for (const bad of [/\babsolute\b/, /\bfixed\b/, /\btruncate\b/, /line-clamp/, /whitespace-nowrap/, /text-ellipsis/, /break-all/, /overflow-wrap:anywhere/]) expect(k).not.toMatch(bad);
+    expect(k).toMatch(/\btext-right\b/);
+    expect(k).toMatch(/min-h-\[14px\]/);
+    expect(k).toMatch(/leading-\[14px\]/);
+    // (no measuring and no cutting: the words are the place and the credit, whole)
+    expect(c).not.toMatch(/ResizeObserver|useLayoutEffect|captionWords|…/);
+    expect(c).toMatch(/\.join\(" · "\)/);
+    expect(fs.existsSync(`${SRC}/lib/bandCaption.ts`)).toBe(false);
+  });
+  it("Home's band and the day page's band draw it after their own words, wherever a photo may come", () => {
+    const band = read("components/CityPhotoBand.tsx");
+    // (after the city's name, inside the words' block; held when the city may have a photo, with no words until it is drawn)
+    expect(band).toMatch(/\{name \|\| city\.name\}<\/p>\}\n(?:.*\n){0,4}\s*\{mayPhoto && <BandCaption /);
+    expect(band).toMatch(/const shownCap = photo\?\.src \? cap : null;/);
+    expect(band).not.toMatch(/<BandCaption[^>]*className=/);
+    const day = read("pages/DayPage.tsx");
+    expect(day).toMatch(/\{weather\}\n(?:.*\n){0,4}\s*\{bandMayPhoto && <BandCaption place=\{bandPhoto\?\.src \? cap\.place : null\} credit=\{bandPhoto\?\.src \? cap\.credit : null\} \/>\}/);
+    expect(day).not.toMatch(/<BandCaption[^>]*className=/);
   });
 });
