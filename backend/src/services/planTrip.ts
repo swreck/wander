@@ -262,7 +262,10 @@ export const MAYBES_WORDS: [string, string][] = [
  *  (the rule's example "your family and Sam, Tess and Uma" was copied with no way to know whose family anyone is:
  *  RIGHT NOW now names it), that morning's two lines "so you may want to save them" (nothing
  *  said a line whose time has passed is past), and a tentative stay "not confirmed yet" (the stay's own words in
- *  RIGHT NOW and WHERE EVERYONE SLEEPS said "yet"). */
+ *  RIGHT NOW and WHERE EVERYONE SLEEPS said "yet").
+ *  Dec 20 2026, Batch 234g, after the seven-call check of 234f (7 pass): every answer joined its sentences with
+ *  dashes, up to four in one ("… at 5:00 PM, with … — these walks are usually …"); nothing in this text said how a
+ *  sentence is joined, and a dash read as written by a machine. */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -372,7 +375,9 @@ ${PLAN_NO_MAYBES}
 - Length and shape. A question about the day: under 90 words, everything counted. "Anything we should know?", "is
   it ok for…?", what a place is like and what's near the hotel: under 110 words, at most three things, the ones
   that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
-  they ask what they are doing that day or what there is to do.
+  they ask what they are doing that day or what there is to do. In every answer, no dash inside a sentence (an em
+  dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
+  or brackets do that work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays.
 - A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
   beside it ("five nights, Dec 15–20").
 - The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock

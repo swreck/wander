@@ -291,7 +291,9 @@ describe("S7 the plan trip's prompt", () => {
 - Length and shape. A question about the day: under 90 words, everything counted. "Anything we should know?", "is
   it ok for…?", what a place is like and what's near the hotel: under 110 words, at most three things, the ones
   that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
-  they ask what they are doing that day or what there is to do.
+  they ask what they are doing that day or what there is to do. In every answer, no dash inside a sentence (an em
+  dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
+  or brackets do that work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays.
 - A clock time carries AM or PM ("12:00 PM" or "noon", never "12:00"). A number of nights is said with its dates
   beside it ("five nights, Dec 15–20").
 - The trip crosses countries. Each day in DAY BY DAY names its country and its clock, and a time on another clock
@@ -1409,5 +1411,15 @@ describe("F11 the asker's family by name in RIGHT NOW (234f)", () => {
     expect(PLAN_BLOCK).toContain("is said as past (\"this morning's plan had…\") or left out");
     expect(PLAN_BLOCK).toContain("never with \"yet\",\n  \"still\"");
     expect(PLAN_BLOCK).not.toMatch(/not confirmed yet|still tentative/);
+  });
+});
+
+// Batch 234g (Dec 20 2026), after the seven-call check of 234f: all seven answers joined their sentences with dashes,
+// up to four in one answer. Nothing in the plan trip's text said how a sentence is joined.
+describe("F12 no dash inside a sentence (234g)", () => {
+  it("the plan trip's prompt says it once, with a date range and a hyphen inside a word", () => {
+    const one = PLAN_BLOCK.replace(/\n  /g, " ");
+    expect(one).toContain("In every answer, no dash inside a sentence (an em dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma or brackets do that work, a date range is \"Mon, Dec 21 to Fri, Dec 25\", and a hyphen inside a word stays.");
+    expect(one.split("no dash inside a sentence").length).toBe(2);
   });
 });

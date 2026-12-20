@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234g: Scout on a trip built from a plan: no dash inside a sentence
+
+- The seven-call check of 234f passed its measure, and every answer joined its sentences with dashes, up to four in
+  one answer. Nothing in the plan trip's text said how a sentence is joined. Its rule on an answer's length and shape
+  now says: in every answer, no dash inside a sentence (an em dash, an en dash or a hyphen with spaces round it)
+  joins two thoughts or sets off an aside; a full stop, a comma or brackets do that work, a date range is "Mon, Dec 21
+  to Fri, Dec 25", and a hyphen inside a word stays.
+- Japan's prompt is unchanged (its hash). Test: scout-plan-trip (the block's word-for-word copy and F12; 3 failing on
+  66890a6). SPEC §25.5.
+
 ## 2026-12-20 — Batch 232m-5: the new Home's card: the desk answers on a border day, the rain caveat under its city, one row to the rest of today (behind the start-simple switch)
 
 - A border day with nothing kept: on a day the person crosses a border, with no paper kept for it and at least one

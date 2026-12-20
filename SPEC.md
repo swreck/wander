@@ -5122,6 +5122,10 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   - A tentative stay is "tentative" or "not confirmed", never "yet", "still" or any word that says a confirmation is
     coming; the stay's own words on a plan trip are "(tentative: not confirmed)" and "TENTATIVE: not confirmed".
   Japan's prompt is unchanged.
+- **No dash inside a sentence (Batch 234g, Dec 20 2026).** The seven-call check of 234f passed, and every answer
+  joined its sentences with dashes. In every answer on a plan trip, no dash inside a sentence (an em dash, an en dash
+  or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma or brackets do that
+  work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. Japan's prompt is unchanged.
 
 ---
 
