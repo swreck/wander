@@ -5343,7 +5343,10 @@ With the switch on:
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
   forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
   On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
-  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f). On a Backroads day the band
+  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f). Where the switch-off Home's
+  line says the other forecasts don't share a city's rain, the band says it in the same words beside that city's rain,
+  kept together on one line: "Ho Chi Minh City: 79–92°F · rain 49% (.12") (other forecasts drier)", or "(forecasts
+  differ)"; those are the only two it writes (Batch 232m-4: a fresh reader found it dropped). On a Backroads day the band
   carries, under the weather, the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their guides lead
   the day." (Batch 232i). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
   down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
@@ -5351,8 +5354,10 @@ With the switch on:
   still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
   ride were off the card); with more, the first five, the next timed one today always among them (when none of the
   first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
-  one row "Later today · {the next one's words} ›" that opens the day page at that line, with "and 2 more" small and
-  grey under it when more than one is hidden (Batch 232j). Each line (time,
+  one row "Later today · {the next one's words} ›" that opens the day page at that line (Batch 232j), and when more
+  than one is hidden a row of its own under it, "and 2 more ›", in the rows' colour and size and 44 pt to tap, that
+  opens the day page at the first of those (Batch 232m-4; it had been small and grey, and did not look tappable).
+  Each line (time,
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
@@ -5367,8 +5372,9 @@ With the switch on:
   plan has its own line for the ride, that line says it and neither the sentence nor the link is drawn (Batch 232l: a
   fresh reader failed 232j because the card had kept the link and lost the sentence); no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
   "See all of today ›". On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
-  says it (Batch 232d); on the day the person's stay there begins, and not a landing day, the row has the hotel's
-  address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
+  says it (Batch 232d); on every night the plan holds the hotel's address, the row has it under it, whole, above the
+  driver's button, so the box looks the same each night (Batch 232m-4; from Batch 232e it was on the first day of a
+  stay only). The
   person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
   never "You were due to land" (Batch 232e); where the plan gives its flight's number, the number leads: "10:25 PM
   XX 897 was due to land · Hanoi Noi Bai (HAN)" (Batch 232l); where it gives none, "10:25 PM Landing at Hanoi Noi Bai

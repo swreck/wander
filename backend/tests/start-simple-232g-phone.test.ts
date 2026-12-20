@@ -123,9 +123,9 @@ describe("4. Tonight: one look on every day", () => {
     expect(box).toContain("{tonight}");
     expect(box).toContain("{tonightLinks}");
   });
-  it("the address under the row: a landing day's, and the first day of the stay only (232e's rule)", () => {
+  it("the address under the row: every night the plan holds it (232m-4; it was a landing day's and the stay's first, 232e)", () => {
     const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf('data-card-part="others"'));
-    expect(box).toContain("(landing || tonightAddress) && driver &&");
+    expect(box).toContain("{driver && <p");
   });
 });
 

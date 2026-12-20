@@ -59,7 +59,7 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
-  firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingLine, EVENING_FROM,
+  firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords, laterTodayMore,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
@@ -1239,6 +1239,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && startsSomething(i)), title: "Now in effect" },
     ];
     const deadlinesSoon = soonLists.some((d) => d.list.length > 0) ? <>{soonLists.map((d) => <DeadlineList key={d.title} list={d.list} title={d.title} />)}</> : null;
+    // (a line of today's opens the day page at it; a train, at the day's trains)
+    const openToday = (l: { key: string }) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids));
     return (
       <FirstCard
         band={(weatherLine, fit) => todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
@@ -1253,15 +1255,15 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
-        openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
-        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), more: laterTodayMore(nextLines.rest), open: () => navigate(nextLines.rest!.line.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, nextLines.rest!.line.key, ids)) } : null}
+        openLine={openToday}
+        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => openToday(nextLines.rest!.line),
+          more: nextLines.rest.after ? { words: laterTodayMore(nextLines.rest)!, open: () => openToday(nextLines.rest!.after!) } : null } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         tomorrowAhead={tomorrowAhead && { label: tomorrowAhead.label, lines: tomorrowAhead.lines, more: tomorrowAhead.more, openAll: () => openDay(tomorrow),
           open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         othersLines={othersLines}
         tonight={tonight}
-        tonightAddress={!!one && checkinDayAddress(one.checkInDate, today, landingDay)}
         driver={one && one.address ? { name: one.name, address: one.address, country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}

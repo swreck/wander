@@ -8,7 +8,7 @@
  */
 import { othersDayWords } from "./firstSteps";
 import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
-import { rainInches } from "./forecastWords";
+import { rainInches, rainDisputed, type ModelRain } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
 import { myDays } from "./planScreens";
 import { zoneOfDay } from "./dayZone";
@@ -138,10 +138,12 @@ export function newHomeNoteClosed() {
 
 // ── today's weather, in the card ──
 
-export interface CardForecast { lo: number; hi: number; rain: number | null; inches?: number | null }
+export interface CardForecast { lo: number; hi: number; rain: number | null; inches?: number | null; models?: ModelRain }
 /** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
  *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
- *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line) */
+ *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line). Where
+ *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the same words after it:
+ *  RAIN_CAVEAT (Batch 232m-4, the sixth reader: "(other forecasts drier)" beside Saigon's rain on Dec 20 was dropped) */
 export function weatherWords(f: CardForecast | null | undefined): string | null {
   if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
   const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
@@ -149,8 +151,12 @@ export function weatherWords(f: CardForecast | null | undefined): string | null 
   if (f.rain <= 0) return `${range} · no rain forecast`;
   const chance = Math.round(f.rain);
   const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
-  return `${range} · rain ${chance}%${amount}`;
+  const caveat = RAIN_CAVEAT[rainDisputed({ rain: f.rain, models: f.models }) ?? ""] ?? "";
+  return `${range} · rain ${chance}%${amount}${caveat}`;
 }
+/** Production's two caveats beside a city's rain, in its words (components/TodayWeather), by lib/forecastWords
+ *  rainDisputed */
+export const RAIN_CAVEAT: Record<string, string> = { drier: " (other forecasts drier)", split: " (forecasts differ)" };
 
 /** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
  *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
@@ -309,11 +315,8 @@ export const linksFit = (widths: number[], gap: number, inner: number): boolean 
 export const checkinAt = (i: { kind: string; title: string }, hotel: string) =>
   i.kind === "checkin" && !!hotel && i.title.toLowerCase().includes(hotel.toLowerCase());
 
-/** The day the person's stay at tonight's hotel begins, and not a landing day (whose box for tonight gives the address
- *  already): the "Tonight" row carries the hotel's address under it (Batch 232e). On the later nights of the same stay the
- *  driver's button has it. */
-export const checkinDayAddress = (checkInDate: string | null | undefined, today: string, landingDay: boolean): boolean =>
-  !landingDay && !!checkInDate && ymd(checkInDate) === today;
+/* (The address under the "Tonight" row, on the first day of a stay only, Batch 232e, is on every night since Batch
+   232m-4: one box that looks the same each night. components/HomeFirst draws it with the driver's button.) */
 
 /** The person's own landing on the card reads as it did before its time passed (Batch 232e; the second reader at the
  *  belts read "You were due to land at …" as doubt): "You land at …", its time and the flight number the plan holds
@@ -362,8 +365,9 @@ export function nextForYou(ahead: FirstLine[], ownToday: number, n = FIRST_CARD_
 export const OWN_LINES_ALL = 5;
 export const OWN_LINES_SHOWN = 5;
 export interface OwnLinesToday extends NextForYou {
-  /** more own lines left today than listed: the next of them in the order lived, and how many follow it */
-  rest: { line: FirstLine; more: number } | null;
+  /** more own lines left today than listed: the next of them in the order lived, how many follow it, and the first of
+   *  those (Batch 232m-4: "and N more ›" opens the day page at it) */
+  rest: { line: FirstLine; more: number; after: FirstLine | null } | null;
 }
 /**
  * The person's own lines left today on the card (Batch 232i). Five or fewer: all of them, in the order lived. More: the
@@ -375,16 +379,17 @@ export function ownLinesToday(ahead: FirstLine[], ownToday: number): OwnLinesTod
   if (mine.length <= OWN_LINES_ALL) return { ...nextForYou(ahead, ownToday, OWN_LINES_ALL), rest: null };
   const r = nextForYou(ahead, ownToday, OWN_LINES_SHOWN);
   const hidden = mine.filter((l) => !r.lines.includes(l));
-  return { ...r, rest: hidden.length ? { line: hidden[0], more: hidden.length - 1 } : null };
+  return { ...r, rest: hidden.length ? { line: hidden[0], more: hidden.length - 1, after: hidden[1] ?? null } : null };
 }
 /** "Later today · Dinner on your own at the hotel's restaurant ›": the next hidden line alone (Batch 232j, the lead's look
  *  at 232i); the count goes under it, laterTodayMore */
 export function laterTodayWords(rest: { line: FirstLine; more: number }): string {
   return `Later today · ${rest.line.title} ›`;
 }
-/** "and 2 more", small and grey under the "Later today" row, when more than one line is hidden; else nothing */
+/** "and 2 more ›", a row of its own under the "Later today" row, in its colour and size (Batch 232m-4: small and grey,
+ *  the sixth reader did not take it for something to tap), when more than one line is hidden; else nothing */
 export function laterTodayMore(rest: { line: FirstLine; more: number }): string | null {
-  return rest.more > 0 ? `and ${rest.more} more` : null;
+  return rest.more > 0 ? `and ${rest.more} more ›` : null;
 }
 
 /**

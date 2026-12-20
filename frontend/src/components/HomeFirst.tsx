@@ -17,7 +17,7 @@ import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, RAIN_CAVEAT, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -193,14 +193,17 @@ function useCardForecast(tripId: string, date: string, japanToday: string, away:
 }
 
 /** The weather's line under the city, or on a day with two cities a line for each, named (Batch 232f); a tap opens
- *  "Weather, day by day" */
+ *  "Weather, day by day". A rain caveat's words stay together on one line (Batch 232m-4: "(other" ended a line). */
 function CardWeather({ lines }: { lines: string[] }) {
   const navigate = useNavigate();
   return (
     <button type="button" onClick={() => navigate("/weather")} data-card-weather
       className="block text-left text-sm text-[#514636]">
       <span className="sr-only">{lines.length > 1 ? "Today's weather. " : "Today's weather where you sleep: "}</span>
-      {lines.map((l) => <span key={l} className="block">{l}</span>)}
+      {lines.map((l) => {
+        const c = Object.values(RAIN_CAVEAT).find((w) => l.endsWith(w));
+        return <span key={l} className="block">{c ? <>{l.slice(0, -c.length)} <span className="whitespace-nowrap">{c.trim()}</span></> : l}</span>;
+      })}
     </button>
   );
 }
@@ -287,8 +290,9 @@ export interface FirstCardProps {
   papers: ReactNode;
   openLine: (l: FirstLine) => void;
   /** more of the person's own lines left today than the card lists (Batch 232i, lib/homeFirst ownLinesToday): one row
-   *  under them, "Later today · <the next one> and N more ›", that opens the day page at it */
-  laterToday?: { words: string; more: string | null; open: () => void } | null;
+   *  under them, "Later today · <the next one> ›", that opens the day page at it, and with more after it a row of its own,
+   *  "and N more ›", that opens the day page at the first of those (Batch 232m-4) */
+  laterToday?: { words: string; open: () => void; more: { words: string; open: () => void } | null } | null;
   later: { words: string; open: () => void } | null;
   /** with no own line left today and the next one tomorrow (Batch 232h, lib/homeFirst tomorrowGroup): tomorrow's label and
    *  lines at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i: today
@@ -301,8 +305,6 @@ export interface FirstCardProps {
   othersLines?: FirstLine[] | null;
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
-  /** the day the person's stay at tonight's hotel begins, not a landing day: the address under the row (Batch 232e) */
-  tonightAddress?: boolean;
   /** tonight's one hotel with an address: the button and its sheet */
   driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
   /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
@@ -336,7 +338,7 @@ const DEADLINE_LIST_ABOVE = 21;
 export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
@@ -401,7 +403,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             <ul style={{ marginTop: 6 - ROW_PAD }}>
               {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} timed={ownTimed} /></li>)}
               {/* (more own lines left today than listed: one row naming the next of them and the count, Batch 232i) */}
-              {laterToday && <li data-later-today><LineRow l={{ key: "later-today", time: null, title: laterToday.words, place: laterToday.more, mine: true }} open={laterToday.open} timed={ownTimed} /></li>}
+              {laterToday && <li data-later-today><LineRow l={{ key: "later-today", time: null, title: laterToday.words, place: null, mine: true }} open={laterToday.open} timed={ownTimed} /></li>}
+              {/* ("and N more ›", a row of its own in the rows' colour and size, 44 pt to tap; Batch 232m-4) */}
+              {laterToday?.more && <li data-later-more><LineRow l={{ key: "later-more", time: null, title: laterToday.more.words, place: null, mine: true }} open={laterToday.more.open} timed={ownTimed} /></li>}
             </ul>
           </>
         ) : (
@@ -417,12 +421,12 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         {noFlightHome && <p className="text-sm text-[#3a3128]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }} data-no-flight-home>{NO_FLIGHT_HOME}</p>}
       </div>
       {/* Tonight, one look on every day (Batch 232g; a landing day's box, Batch 232c): tonight's hotel once, its address whole
-          on a landing day and on the first day of the stay (Batch 232e), the driver's button and the ways on */}
+          on every night the plan holds it (Batch 232m-4), the driver's button and the ways on */}
       {tonight && (
         <div data-card-part="tonight" data-tonight-box className="rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2"
           style={{ marginTop: partMargin(ownBelow, 0) }}>
           {tonight}
-          {(landing || tonightAddress) && driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
+          {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
           {driverButton}
           {curb}
           {tonightLinks}

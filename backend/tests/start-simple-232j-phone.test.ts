@@ -56,21 +56,20 @@ describe("2. Under the map, the rest in its order: the trip's name and dates as 
   });
 });
 
-describe("3. Ken, Sat Dec 26 9:00 AM: \"Later today\" names the next line alone; the count is small and grey under it", () => {
+describe("3. Ken, Sat Dec 26 9:00 AM: \"Later today\" names the next line alone; the count under it (a row of its own since 232m-4)", () => {
   const rest = { line: line("walk", "Optional: guided walk of the citadel, 1 hour"), more: 1 };
   it("the row's words end at the line's own words", () => {
     expect(fn("laterTodayWords")?.(rest)).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
     expect(fn("laterTodayWords")?.({ ...rest, more: 0 })).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
   });
-  it("\"and 1 more\" when two are hidden; nothing when one is", () => {
-    expect(fn("laterTodayMore")?.(rest)).toBe("and 1 more");
-    expect(fn("laterTodayMore")?.({ ...rest, more: 3 })).toBe("and 3 more");
+  it("\"and 1 more ›\" when two are hidden; nothing when one is", () => {
+    expect(fn("laterTodayMore")?.(rest)).toBe("and 1 more ›");
+    expect(fn("laterTodayMore")?.({ ...rest, more: 3 })).toBe("and 3 more ›");
     expect(fn("laterTodayMore")?.({ ...rest, more: 0 })).toBeNull();
   });
-  it("the card draws the count in the row's small grey line under its words", () => {
-    expect(glance).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), more: laterTodayMore(nextLines.rest), open: () => navigate(");
-    expect(first).toContain("laterToday?: { words: string; more: string | null; open: () => void } | null;");
-    expect(first).toContain("<LineRow l={{ key: \"later-today\", time: null, title: laterToday.words, place: laterToday.more, mine: true }}");
+  it("the card draws the row with the next line's words alone; the count is its own row (start-simple-232m4-phone)", () => {
+    expect(glance).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => openToday(nextLines.rest!.line),");
+    expect(first).toContain("<LineRow l={{ key: \"later-today\", time: null, title: laterToday.words, place: null, mine: true }}");
   });
 });
 

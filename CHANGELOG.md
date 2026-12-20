@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-4: the new Home's card: the rain caveat, the address every night, "and 1 more ›" (behind the start-simple switch)
+
+- The rain caveat: where the switch-off Home's weather line says "(other forecasts drier)" or "(forecasts differ)"
+  beside a city's rain, the card's band says the same words beside that city's rain, kept on one line. Those two are
+  all the switch-off line can write. A fresh reader had found it dropped (Saigon on Dec 20, Hoi An on Dec 30).
+- Tonight's box looks the same every night: the hotel's address under the row whenever the plan holds it, not only
+  on the first day of a stay (Batch 232e's rule, replaced).
+- "and 1 more ›": a row of its own under "Later today", in the rows' colour and size, 44 pt to tap, opening the day
+  page at the first of those lines; "Later today" opens it at its own line.
+- Tests: start-simple-232m4-phone (13), all but its two guards failing on 9d7e965; the older tests of 232e's address
+  rule and 232j's small grey count brought to the new rules. Walked at 402 pt: Ken Dec 20 6:00 PM, Dec 21 9:00 AM and
+  9:00 PM, Dec 26 9:00 AM, Larisa Dec 30 9:00 AM, beside production's build.
+- The switch-off build is byte for byte 232m-3's (15 files). SPEC §28.
+
 ## 2026-12-20 — Batch 234e: Scout on a trip built from a plan: a place's street only as a page gives it
 
 - "What's near the hotel": a place's street, its address or which alley it is in is said only as a page Scout opened
