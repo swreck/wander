@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232h: tomorrow said once on the evening card (behind the start-simple switch, OFF)
+
+- With the switch on, when the person has no own line left on today's card and their next own line is tomorrow, the
+  card reads "TOMORROW · TUESDAY, DEC 22" and tomorrow's own lines under it (up to three in the order lived, the first
+  timed one always among them), where "Next for you: Tue, Dec 22 · … ›" stood, and the bottom "TOMORROW · …" row is not
+  drawn. Ken at 9:00 PM on Monday in Hanoi now reads "City exploration, coffee on Train Street" and "4:00 PM Cooking
+  class" once, under one label. "See all of tomorrow ›" shows only when more lines remain. A flight among them keeps
+  the bottom row's leave time under it.
+- A later day than tomorrow keeps the "Next for you: …" row; a card with own lines today keeps the bottom row.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it (index-JOftRNkS.js). Chat parity: none.
+  SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232h-phone.test.ts, 17 (17 fail on Batch 232g's
+  code); one 232g test re-pointed (the own part's space under it when "See all of tomorrow ›" ends it).
+
 ## 2026-12-20 — Batch 232g: today's card puts the person's own day first (behind the start-simple switch, OFF)
 
 - With the switch on, the card holds the person's next three own lines (it was two), and the next timed one today is

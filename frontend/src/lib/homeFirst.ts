@@ -287,6 +287,46 @@ export function laterWords(date: string, line: FirstLine): string {
   return `Next for you: ${[shortDay(date), line.time, line.title].filter(Boolean).join(" · ")} ›`;
 }
 
+// ── tomorrow on an evening card (Batch 232h) ──
+
+/** "Tuesday, Dec 22": the form the card's "Today · Monday, Dec 21" label uses (TripGlance dayLabel) */
+export function longDay(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+}
+/** Over tomorrow's lines, in the "Next for you" heading's style: "Tomorrow · Tuesday, Dec 22" */
+export const tomorrowLabel = (date: string): string => `Tomorrow · ${longDay(date)}`;
+/** Under tomorrow's lines, only when more of them remain than the card shows */
+export const SEE_ALL_TOMORROW = "See all of tomorrow ›";
+export interface TomorrowGroup { date: string; label: string; lines: FirstLine[]; more: boolean }
+/**
+ * Tomorrow said once on the card (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, "Next for
+ * you: Tue, Dec 22 · City exploration …" near the top and "Tomorrow · 4:00 PM · Cooking class and 1 more" at its foot). When
+ * the card shows no own line today (`cardEmpty`) and the person's next own line is tomorrow (`later`, firstLaterDay's
+ * answer), tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always
+ * among them) under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you:
+ * <day> · … ›" row, and a card with own lines today keeps the bottom Tomorrow row.
+ * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn)
+ */
+export function tomorrowGroup(later: { date: string } | null, today: string, cardEmpty: boolean, tomorrowLines: FirstLine[]): TomorrowGroup | null {
+  const next = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  if (!cardEmpty || !later || later.date !== next) return null;
+  const mine = tomorrowLines.filter((l) => l.mine);
+  const { lines } = nextForYou(mine, mine.length);
+  if (!lines.length) return null;
+  return { date: next, label: tomorrowLabel(next), lines, more: mine.length > lines.length };
+}
+/**
+ * Wander's leave time for tomorrow's flight, which the bottom Tomorrow row carried (Batch 232h: that row is not drawn with
+ * tomorrow's lines, and its fact stays on the card): the row's own words ("Leave about 7:45 AM (Wander's estimate)", or the
+ * plan's ride to the airport and its time) to go under the flight's row. Null with none, or when the ride is one of the
+ * lines shown already (each fact once).
+ */
+export function tomorrowLeaveNote(words: string, shown: FirstLine[]): string | null {
+  const note = words.replace(/^\.\s*/, "").trim();
+  if (!note) return null;
+  return shown.some((l) => note.startsWith(`${l.title} at `)) ? null : note;
+}
+
 /** The others' lines on the card (Batch 232f): one or two of them are drawn themselves where the count row was ("10:25 PM
  *  Andy & Julie land at …"); three or more, the row with its count */
 export const OTHERS_LINES_MAX = 2;

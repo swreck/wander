@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
   nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1084,6 +1084,34 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       laterDays.push({ date: d, lines: dayLines.filter((i) => isFor(i, me)).map((i) => ({ key: i.id, time: i.time ? timeLabel(i, dayLines) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, d)), place: null, mine: !theirs(i) })) });
     }
     const later = nextLines.empty ? firstLaterDay(laterDays, today, last) : null;
+    // Tomorrow said once (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, near its top and at
+    // its foot). With no own line left on the card and the next one tomorrow: tomorrow's own lines where the "Next for you:
+    // <day> · … ›" row stood, by 232g's rule, and no bottom Tomorrow row. Tomorrow's lines are the ones that row counts: the
+    // day's lines for this person (one thing said twice at one time counts once), her plan's timed lines and the person's
+    // trains, in the order lived.
+    const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
+    const tomorrowOwn = withOwnTravel(
+      tomorrowItems.filter((x, k) => !tomorrowItems.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
+        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true })),
+      [
+        ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
+          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true })),
+        ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
+      ],
+      (l): DayPlace => {
+        const g = data.items.find((i) => i.id === l.key);
+        const t = tomorrowTrains.find(({ s, r }) => `train-${s.id}-${r.row}` === l.key);
+        return { pos: tomorrowItems.findIndex((i) => i.id === l.key), at: g?.time ? tripClockMinutes(g, tz) : t ? toMin(colOf(t.r.cols, /^depart/).padStart(5, "0")) : null };
+      });
+    const tomorrowGrp = tomorrowGroup(later, today, cardLines.length === 0, tomorrowOwn);
+    // (a flight of theirs tomorrow: when and where it lands under it, 232f's rule, and the leave time the bottom row gave)
+    const tomorrowAhead = tomorrowGrp && { ...tomorrowGrp, lines: tomorrowGrp.lines.map((l): FirstLine => {
+      const f = tomorrowItems.find((i) => i.id === l.key && i.kind === "flight");
+      const ended = f ? withFlightEnds(l, flightEnds(f, tz, tomorrow)) : l;
+      const leave = tomorrowFlight && l.key === tomorrowFlight.id ? tomorrowLeaveNote(tomorrowLeave, tomorrowGrp.lines) : null;
+      return leave ? { ...ended, note: leave } : ended;
+    }) };
+    const tomorrowIds = [...tomorrowDay.map((i) => i.id), ...planOn(tomorrow).all.map((b) => b.id)];
     // The others' plans (Batch 232f): one or two of their lines themselves, in the day's order; three or more, the one row
     // with their count. Each line one row, the names first, no address (Batch 232g, lib/homeFirst othersRow).
     const theirLines = v.plan ? todays.filter(theirs) : [];
@@ -1167,6 +1195,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
+        tomorrowAhead={tomorrowAhead && { label: tomorrowAhead.label, lines: tomorrowAhead.lines, more: tomorrowAhead.more, openAll: () => openDay(tomorrow),
+          open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         othersLines={othersLines}
         tonight={tonight}
@@ -1174,7 +1204,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         driver={one && one.address ? { name: one.name, address: one.address, country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
-        tomorrow={tomorrowRow}
+        tomorrow={tomorrowAhead ? null : tomorrowRow}
         fresh={placedFresh}
       />
     );

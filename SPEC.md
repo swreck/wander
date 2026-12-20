@@ -5242,7 +5242,14 @@ With the switch on:
   and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's own note under it, whole, its line breaks
   kept (Batch 232d). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
-  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; on the person's own last day, when the plan holds no flight of
+  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
+  (Batch 232h): in that row's place a label in the "NEXT FOR YOU" style, "TOMORROW · TUESDAY, DEC 22" (the day in the
+  form of the "TODAY · …" label), and tomorrow's own lines as rows laid out as today's, by the three-line rule above
+  (the first timed one always among them), each opening tomorrow's day page at it; "See all of tomorrow ›" under them
+  only when more remain; a flight of theirs among them has its landing under it before it leaves (Batch 232f's rule)
+  and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
+  time when that ride is not one of the rows); and the card's bottom "TOMORROW · …" row is not drawn. A later day keeps
+  the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
@@ -5268,7 +5275,7 @@ With the switch on:
   EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
   tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
   tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts, tests/start-simple-232f-phone.test.ts,
-  tests/start-simple-232g-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
+  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
   Scout's own card (Batch 232f).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,

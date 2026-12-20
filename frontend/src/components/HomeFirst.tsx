@@ -16,7 +16,7 @@ import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type
 import {
   greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -242,6 +242,10 @@ export interface FirstCardProps {
   papers: ReactNode;
   openLine: (l: FirstLine) => void;
   later: { words: string; open: () => void } | null;
+  /** with no own line left today and the next one tomorrow (Batch 232h, lib/homeFirst tomorrowGroup): tomorrow's label and
+   *  lines where the "Next for you: <day> · … ›" row stood, each opening tomorrow's page; "See all of tomorrow ›" when
+   *  more remain. The card's bottom Tomorrow row is then not passed. */
+  tomorrowAhead?: { label: string; lines: FirstLine[]; open: (l: FirstLine) => void; more: boolean; openAll: () => void } | null;
   /** the row "What the others do today (3) ›", with three or more of their lines */
   others: { words: string; open: () => void } | null;
   /** with one or two lines of the others today, the lines themselves where the row was (Batch 232f) */
@@ -286,7 +290,7 @@ function useLinksOneRow(shown: boolean) {
 }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, tomorrowAhead, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const [linksRef, linksOneRow] = useLinksOneRow(!!landing?.way);
@@ -326,7 +330,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   // below each row's words), one larger gap between parts (PART_GAP, lib/homeFirst partMargin): each part's margin is the
   // part gap less the empty space the part before leaves under its last words and this part has above its first.
   // (every row of the own part and the others' part, one line of words or two, has ROW_PAD under its last words)
-  const ownBelow = ROW_PAD;
+  // (tomorrow's group ends on "See all of tomorrow ›", a 44 pt link, when more lines remain: Batch 232h)
+  const ownBelow = tomorrowAhead?.more && !noFlightHome ? TAP_PAD : ROW_PAD;
   const tonightBelow = tonight ? 0 : ownBelow;
   const othersAsRows = !!othersLines && othersLines.length > 0;
   const othersShown = othersAsRows || !!others;
@@ -347,7 +352,18 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         ) : (
           <>
             <p className="text-sm text-[#3a3128]" style={{ paddingBottom: ROW_PAD }} data-next-empty>{next.empty}</p>
-            {later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
+            {/* Tomorrow said once (Batch 232h): with the next own line tomorrow, tomorrow's label and lines stand here, laid out
+                as today's, a part of its own (the part gap above its label); the bottom Tomorrow row is not drawn with them */}
+            {tomorrowAhead ? (
+              <div data-tomorrow-ahead style={{ marginTop: partMargin(ROW_PAD, 0) }}>
+                <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrowAhead.label}</h3>
+                <ul style={{ marginTop: 6 - ROW_PAD }}>
+                  {tomorrowAhead.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => tomorrowAhead.open(l)} /></li>)}
+                </ul>
+                {tomorrowAhead.more && <button type="button" onClick={tomorrowAhead.openAll} data-see-all-tomorrow
+                  className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{SEE_ALL_TOMORROW}</button>}
+              </div>
+            ) : later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
           </>
         )}
         {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
