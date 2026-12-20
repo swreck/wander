@@ -5556,7 +5556,8 @@ With the switch on:
   the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
-  address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
+  address", whose sheet holds the hotel's name, its address in large type, its phone as a number to tap when the plan holds one
+  (Batch 232r; the card's rows lie as drawn, and one may pass under the bottom bar), "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
   travel papers ›" (the papers row's words) opening the papers kept (Batch 232b); on that day with no paper kept and at
   least one answer from the plan for the desk, one plain row "Entering Cambodia today · If the officer asks ›" (the

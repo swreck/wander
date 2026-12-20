@@ -2,7 +2,7 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
-## 2026-12-21 — Batch 232r, part one: what people met first: a WanderMint over a page, a day with nothing for them, the first screen's edge, captions, and four stops
+## 2026-12-21 — Batch 232r, part one: what people met first: a WanderMint over a page, a day with nothing for them, the driver sheet's phone, captions, and four stops
 
 - **A WanderMint never rises over what a person is reading.** None on a day page, none in a screen's first 60 seconds
   (counted again from a new screen, from Wander coming back to the front, and from Scout or another card going away),
@@ -13,11 +13,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   list starts, no "Play the day", and the others' lines under their own heading ("What the others do this day": the
   row that folds them, or a heading over them with the switch off). Home's card: a timed line that has begun and has no end says "Started" over its
   time, for as long as the day page keeps it as the line under way (an hour, or to its end).
-- **The new Home's first screen ends with whole rows.** The card is measured where the bar's glass begins, and the first
-  row the glass would cover, wholly or in part, moves down to start at the screen's bottom edge, so nothing shows under
-  the bar (the page shows below the bar's capsule: 20 pt on an iPhone). A heading goes with the row under it; a row that
-  opens the hotel's box moves the whole box. Measured again when the page's size changes, never while scrolled.
-  The driver sheet: the hotel's name one size larger and its phone under the address, a number to tap.
+- **The driver sheet** (new Home): the hotel's name one size larger and its phone under the address, a number to tap,
+  when the plan holds one. The card's rows stay where they lie: a row may pass under the bottom bar, as in any phone
+  app, and nothing is moved to clear it (a first build moved rows down and left an empty band in the hotel's box once
+  the page scrolled; withdrawn).
 - **A plan someone added**: "Added by you" or the adder's name, "Share ›" sending that one plan, and the way there when
   its words name a place.
 - **City photos.** A caption is only ever drawn with its own picture (kept details trusted six days; the server asked at
@@ -27,7 +26,7 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - **With the plan not yet on the phone**: Scout's welcome claims the plan only once it is here, and its four plan
   questions wait with it; Convert and Phrases name only the country the phone is in; the story's waiting screen has
   "Back to the trip". A suggested question in Scout is whole or absent (none while words wait in the box).
-- SPEC: §3.7's name, the added plans' line, the WanderMint card; the rest is said where each screen is described.
+- SPEC: §3.7's name, the added plans' line, the WanderMint card, the driver sheet; the rest is said where each screen is described.
 
 ## 2026-12-21 — Batch 232q: what the four readers met first: the Home Screen icon, a plan that changed, Scout's tips, "Send this day ›" and one order for a day
 
