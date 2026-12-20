@@ -2098,7 +2098,7 @@ taxi · no booking"). Her untimed lines sit right after the train or leg that go
 untimed lines come after you land, and the airport leg follows the landing. The others' trains fold to one line ("Ken &
 Larisa's trains today (4) ›").
 
-**Plans added in Wander** sit at their time, "Added by you · not in Larisa's Guide" (or by whoever added them), with
+**Plans added in Wander** sit at their time, "Added by you" (or by whoever added them; Batch 232r: "Share ›" sends that one plan, and words that name a place by the plan's own "at …" rule get the way there a plan row has), with
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
@@ -2208,7 +2208,7 @@ rules/tone.md) on a booked meal, check-in or tour sends its
 name, day, time, address and confirmation, for a concierge. A hotel two families booked is named once under where they
 sleep (Dec 3 2026). Where the phone copies instead of sharing, the screen says "Copied. Paste it into a message."
 
-### 3.7 Play the day
+### 3.7 Play the day ("Step through the day" on every screen since Batch 232r: it shows the day's stops one screen at a time and never moves on by itself; no reader understood "Play the day". Ken named it Oct 15)
 
 The day's moments full screen, one per screen (Oct 15). Ken: "'Play the day' feels right"; for 2.0, "treat current as
 1.0… make it fabulous".
@@ -5239,15 +5239,20 @@ first time each day. It might even have a small button that says "want these to 
 Japan's surprises sat on one screen, gave up on a slow load or an early touch, found people by a name that had changed,
 and recorded nothing: nobody saw one.
 
-- **The card.** On the first open of a person's day (their phone's date), on whatever screen Wander opens, one second
-  after it shows, a card slides up just above the bottom bar. Home stays visible. Left, a photo of the city; right, one
-  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?", "Later" and "More?". In the
+- **The card.** On the first open of a person's day (their phone's date), once the person has had a screen to
+  themselves for a minute, a card slides up just above the bottom bar (Batch 232r: never on a day page, never in a
+  screen's first 60 seconds, counted again from a new screen, from Wander coming back to the front and from Scout or
+  another card going away; never while the person scrolls or types; it had risen over a day's page and over Home's card
+  as people read them). Home stays visible. Left, a photo of the city; right, one or two sentences, 25 words at most, no
+  heading. Along its foot, three separate buttons with space between: "Later", "Read more ↗" (Ken's "More?") and "Stop
+  these" (his "Want these to stop?"), each named for what it does (Batch 232r). In the
   lower right corner, smaller still, "WanderMint®" (Ken: "a smaller finer text of WanderMint with a registered trademark
   symbol to the right of it, which would be a joke, not a legal statement"). The card is periwinkle, #e6e8fd, a light
   pastel no other screen uses (Ken: "so it pops without being garish … make sure there's contrast with the small text"):
   its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades once there has been time
-  to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds (Batch 165: it had been 8 seconds whatever
-  its length; the line about where mints are kept counts as nine words). A mint that belongs to no city has no picture
+  to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds and never over 30 (Batch 165: it had been
+  8 seconds whatever its length; the line about where mints are kept counts as nine words). Faded with no finger ever on
+  it, it has only faded: not done for the day, it comes again on another open (Batch 232r). A mint that belongs to no city has no picture
   box, where an empty one had stood. A finger resting on it holds it; the ✕ in its top right corner (Batch 183, Dec 12 2026: Ken, "The wandermints need a clear way to be dismissed immediately. The classic is an X"), a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. A mint cut short comes back: if Wander is left before the card fades or is
   closed, its seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
@@ -5260,7 +5265,7 @@ and recorded nothing: nobody saw one.
   once-a-visit offers. A new person's first mint waits for the tour's offer (§17.1, Batch 162), and a mint is recorded
   as shown only once it is on screen with nothing over it.
 - **Later** brings it back once, on an open at least 15 minutes later, without the Later button. Gone at midnight.
-- **Want these to stop?** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
+- **Stop these** ends them for that person. The card answers "Stopped. To get them back, turn on “A WanderMint
   each day” in Settings." for 6 seconds, with "Undo" under it, then leaves (Batch 156: it had closed without a word;
   Batch 163: 3.5 seconds and no way back but Settings). "Undo" turns them on again and puts the day's mint back as it
   was, with its time to read. Settings → "A WanderMint each day" brings them back (§17.2).
@@ -5272,7 +5277,7 @@ and recorded nothing: nobody saw one.
   inline"). Never a later day's. Below the list, "The next one comes on Fri, Dec 11."; before the first, "Your first
   WanderMint comes on Mon, Dec 7." After a stop the line reads "WanderMints are off. To get one each day again, turn on “A
   WanderMint each day” in Settings." and names no next day (Batch 156). Kept whether or not the person asked to stop them.
-- **More?** (Ken, Dec 5: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
+- **Read more ↗** (Ken, Dec 5: "a third button under the Easter egg: "More?" (Which should go to a web page that is the best
   continuing info on the subject)") opens the better of the story's two checked pages outside Wander (on an iPhone,
   Safari's sheet; Done comes back) and closes the card. Which one: the story's `more` (the first page unless 1); a
   story about one person or one event opens the page about them. Ken's "/stories" record says "opened More".

@@ -180,7 +180,13 @@ export default function TripStoryPage() {
   }, [data, summaries, places, notes, me, today]);
 
   if (state === "loading") return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5]">Gathering your story…</div>;
-  if ((!data || !story) && waitingFor) return <div className="min-h-screen flex items-center justify-center text-[#3a3128] bg-[#faf8f5] px-6 text-center" data-plan-waiting>Your plan hasn't reached this phone yet, and Wander keeps trying.</div>;
+  // (and a way back in the page, as Today's waiting screen has: only the bar led back; reader-16's brian-08, Batch 232r)
+  if ((!data || !story) && waitingFor) return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#faf8f5] px-6 text-center" data-plan-waiting>
+      <p className="text-base text-[#3a3128] mb-5">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
+      <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]" data-plan-waiting-back>Back to the trip</button>
+    </div>
+  );
   if (!data || !story) return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5] px-6 text-center">Your trip's story needs a moment of signal to gather.</div>;
 
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));

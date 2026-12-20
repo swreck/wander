@@ -1,0 +1,20 @@
+/**
+ * Batch 232r, reader-16's brian-08: with the plan refused, "The story so far" showed only "Your plan hasn't reached this
+ * phone yet, and Wander keeps trying." and only the bar led back. Fixed means: it has "Back to the trip", as Today's
+ * waiting screen has. Read from frontend/src (B232Q_SRC points at the commit before, to see it fail).
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+
+const SRC = process.env.B232Q_SRC || new URL("../../frontend/src", import.meta.url).pathname;
+const story = fs.readFileSync(`${SRC}/pages/TripStoryPage.tsx`, "utf-8");
+const day = fs.readFileSync(`${SRC}/pages/DayPage.tsx`, "utf-8");
+
+describe("the story's waiting screen", () => {
+  it("says the plan is on its way and offers \"Back to the trip\", as Today's does", () => {
+    const waiting = story.slice(story.indexOf("&& waitingFor) return"), story.indexOf("&& waitingFor) return") + 700);
+    expect(waiting).toMatch(/Your plan hasn't reached this phone yet, and Wander keeps trying\./);
+    expect(waiting).toMatch(/<button onClick=\{\(\) => navigate\("\/"\)\}[^>]*>Back to the trip<\/button>/);
+    expect(day).toMatch(/data-plan-waiting>[\s\S]{0,300}>Back to the trip<\/button>/);
+  });
+});
