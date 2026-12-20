@@ -51,7 +51,7 @@ import {
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
-  doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords,
+  doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone,
   airportWords,
   landsLine, briefFlight,
 } from "../lib/guideDisplay";
@@ -1354,7 +1354,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         othersLines={othersLines}
         tonight={tonight}
-        driver={one && one.address ? { name: one.name, address: one.address, country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
+        driver={one && one.address ? { name: one.name, address: one.address, phone: stayPhone(one, data.items), country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
         tomorrow={tomorrowAhead ? null : tomorrowRow}

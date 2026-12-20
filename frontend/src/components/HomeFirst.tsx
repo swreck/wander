@@ -4,7 +4,7 @@
  * greeting, today's card (TripGlance hands it the day), Scout with three questions to tap, then the visit's one offer.
  * The rules are lib/homeFirst.ts.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
@@ -17,7 +17,7 @@ import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, RAIN_CAVEAT, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, RAIN_CAVEAT, foldShift, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -246,8 +246,9 @@ function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; ope
 }
 
 /** The sheet "Show a driver the address" opens over Home: the hotel's name, its address large enough to read at arm's
- *  length, and the three ways on (components/AddressCopy's copy and Grab buttons; Maps). */
-function DriverSheet({ name, address, country, mapsHref, onClose }: { name: string; address: string; country: string | null; mapsHref: string; onClose: () => void }) {
+ *  length, the hotel's phone number when the plan holds one (a tap calls it; Batch 232r), and the three ways on
+ *  (components/AddressCopy's copy and Grab buttons; Maps). */
+function DriverSheet({ name, address, phone, country, mapsHref, onClose }: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string; onClose: () => void }) {
   const [grab, setGrab] = useState<AddressCopyModule | null>(null);
   useEffect(() => {
     let live = true;
@@ -264,11 +265,13 @@ function DriverSheet({ name, address, country, mapsHref, onClose }: { name: stri
       <div role="dialog" aria-label={`The address of ${name}`} className="w-full sm:max-w-md sm:mx-4 bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()} style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
         <div className="px-4 pt-4 pb-2 border-b border-[#f0ece5] flex items-center justify-between">
-          <h3 className="text-sm font-medium text-[#3a3128]">{name}</h3>
+          <h3 className="text-base font-medium text-[#3a3128]">{name}</h3>
           <button onClick={onClose} aria-label="Close" className="min-h-[44px] min-w-[44px] text-[#6b5d4a] hover:text-[#6b5d4a] text-lg">&times;</button>
         </div>
         <div className="px-4 pt-3">
           <p className="text-[28px] leading-tight font-semibold text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }} data-driver-address>{address}</p>
+          {/* (the hotel's own number, as the day page's night card gives it: a driver who can't find the door can call; Batch 232r) */}
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} data-driver-phone className="inline-flex items-center min-h-[44px] mt-1 text-[20px] text-[#3a3128] underline underline-offset-2 tabular-nums">{phone}</a>}
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={address} what={`address of ${name}`} label="Copy address" className="flex-1 min-w-[118px]! px-2! whitespace-nowrap" />
             {grab && grab.grabRunsIn(country) && <grab.GrabButton address={address} name={name} />}
@@ -324,7 +327,7 @@ export interface FirstCardProps {
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
   /** tonight's one hotel with an address: the button and its sheet */
-  driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
+  driver: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string } | null;
   /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
   hotelDirections?: string | null;
   /** "See all of today ›": when every own line left today is listed, or the day has none, the row at the end of today's
@@ -364,6 +367,65 @@ export interface CurbWords { head: string; notes: { text: string; from: string }
 export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
+  // The first screen ends with whole rows (Batch 232r, Q6; lib/homeFirst foldShift): the row the bar's glass would cut
+  // moves down to start at the glass, and the rows after it with it. Measured with the page as it lies, nothing moved,
+  // and again whenever the page's size changes (the map, a photo, the plan arriving). Nothing touches the bar or the
+  // page's scrolling: one row's top margin, marked data-fold-shift.
+  const cardRef = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || typeof ResizeObserver === "undefined") return;
+    // (the row moved now: its own margin before, as written and as drawn, and how far it moved)
+    let moved: { el: HTMLElement; px: number; was: string; base: number } | null = null;
+    const put = (to: { el: HTMLElement; px: number } | null) => {
+      if (moved && (!to || to.el !== moved.el)) { moved.el.style.marginTop = moved.was; moved.el.removeAttribute("data-fold-shift"); moved = null; }
+      if (!to) return;
+      if (moved) { if (moved.px !== to.px) { moved.el.style.marginTop = `${moved.base + to.px}px`; moved.px = to.px; } return; }
+      const base = parseFloat(getComputedStyle(to.el).marginTop) || 0;
+      moved = { el: to.el, px: to.px, was: to.el.style.marginTop, base };
+      to.el.style.marginTop = `${base + to.px}px`;
+    };
+    const fit = () => {
+      const glass = document.querySelector("[data-bar-glass]") || document.querySelector("nav.wander-bar");
+      if (!glass) return;
+      // (only the first screen is measured: a page already scrolled keeps what it has, so Safari's bars growing or
+      // shrinking under a moving finger never move a row)
+      if (window.scrollY > 4) return;
+      // (measured as the page lies with nothing moved: the row moved before goes back first, in the same frame)
+      put(null);
+      const y = window.scrollY;
+      const edge = glass.getBoundingClientRect().top + y;
+      // (the card's rows: its outermost buttons, links, words and headings; a row inside a side-by-side line is that line)
+      const rows: HTMLElement[] = [];
+      for (const el of card.querySelectorAll<HTMLElement>("button, a, p, h3, [data-fold-row]")) {
+        if (el.parentElement?.closest("button, a") && card.contains(el.parentElement.closest("button, a"))) continue;
+        let row: HTMLElement = el;
+        const up = row.parentElement;
+        if (up && up !== card && getComputedStyle(up).display.includes("flex") && !getComputedStyle(up).flexDirection.startsWith("column") && up.children.length > 1) row = up;
+        if (!rows.includes(row) && row.getBoundingClientRect().height > 0) rows.push(row);
+      }
+      const lie = rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top + y, bottom: b.bottom + y }; });
+      const shift = foldShift(lie, edge);
+      if (!shift) return;
+      const el = rows[shift.index];
+      put({ el, px: shift.px });
+      // (a top margin that meets its neighbour's, or its box's, partly folds into it: moved on until the row starts at the
+      // edge. The heading over the others' lines, first in its part, moved none of the 11 pt asked for in a walk)
+      for (let n = 0; n < 3 && moved; n++) {
+        const short = edge - (el.getBoundingClientRect().top + window.scrollY);
+        if (short <= 0.5) break;
+        put({ el, px: moved.px + Math.ceil(short) });
+      }
+      if (moved) el.setAttribute("data-fold-shift", String(moved.px));
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(card);
+    watch.observe(document.body);
+    window.addEventListener("resize", fit);
+    const stop = () => { watch.disconnect(); window.removeEventListener("resize", fit); put(null); };
+    return stop;
+  }, []);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
   const way = landing?.way || null;
   // (on a day with two cities, the city the person is in now first: before their own flight or train leaves, the morning's;
@@ -425,7 +487,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
     </div>
   );
   return (
-    <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
+    <section ref={cardRef} className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
       {/* (a deadline on its day, first: what you can't get wrong today comes first; Batch 232m) */}
       {/* (the border's row inside its landing window, at the desk: the card's first row, above everything; Batch 232m-5) */}

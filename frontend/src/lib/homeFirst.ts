@@ -357,6 +357,19 @@ export const ownLandingLine = (title: string): string => {
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
 }
+/**
+ * Where the first screen ends (Batch 232r, Q6). Fresh readers met "Show a driver the address" half under the bottom bar
+ * on the new Home's first screen, and a walk of four people just arrived found a row of the day cut there too: any row can
+ * fall on the bar's edge. Given the card's rows (outermost buttons, links, words and headings, top and bottom in page
+ * points, in order, as they lie with nothing moved) and the edge (where the bar's glass begins, in page points with the
+ * page at its top), the first row the edge cuts and how far it moves down to start at the edge; null when none is cut.
+ * A row within FOLD_EDGE of the edge counts as whole.
+ */
+export const FOLD_EDGE = 2;
+export function foldShift(rows: ReadonlyArray<{ top: number; bottom: number }>, edge: number): { index: number; px: number } | null {
+  const index = rows.findIndex((r) => r.top < edge - FOLD_EDGE && r.bottom > edge + FOLD_EDGE);
+  return index < 0 ? null : { index, px: Math.ceil(edge - rows[index].top) };
+}
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
