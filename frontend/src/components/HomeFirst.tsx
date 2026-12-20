@@ -17,7 +17,7 @@ import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -62,7 +62,7 @@ function useGuideCopy(tripId: string) {
 
 /** "Good morning, Andy." above today's card; on the first two visits, one line under it. Not above "Welcome home, Ken."
  *  after the trip (Batch 232b). `askRow`: the "Ask Scout anything about the trip" row is right under it, so the line is
- *  its first sentence alone (Batch 232l). */
+ *  its first sentence alone (Batch 232l). Never to a person who opened Wander before the new Home (Batch 232m-3). */
 export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRow?: boolean }) {
   const { user } = useAuth();
   const visit = useHomeVisit(tripId);
@@ -72,7 +72,7 @@ export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRo
   return (
     <div className="mb-2" data-home-greeting>
       <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
-      {introShows(visit) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
+      {introShows(visit, knewOldHome()) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
     </div>
   );
 }

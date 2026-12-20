@@ -33,7 +33,10 @@ export const HOME_INTRO = "This is your trip, day by day. Ask Scout anything abo
  *  said Scout twice, one above the other): the first sentence alone */
 export const HOME_INTRO_WITH_ASK_ROW = "This is your trip, day by day.";
 export const homeIntro = (askRow: boolean): string => (askRow ? HOME_INTRO_WITH_ASK_ROW : HOME_INTRO);
-export const introShows = (visit: number) => visit >= 1 && visit <= 2;
+/** The line shows on a new person's first two visits. Never to a person who opened Wander before the new Home (Batch
+ *  232m-3, the lead: she "never gets "This is your trip, day by day." on her first open of it. She gets what her next
+ *  visit would show"): `knewOld` is knewOldHome(), and she gets the greeting alone, as a later visit shows it. */
+export const introShows = (visit: number, knewOld = false) => !knewOld && visit >= 1 && visit <= 2;
 
 // ── visits to Home ──
 
@@ -94,6 +97,8 @@ export const NEW_HOME_NOTE = {
  *  for the next open */
 export const NEW_HOME_ASK = "new-home";
 const NOTE_SEEN = "wander:new-home-note-seen";
+/** Kept once this phone's first open of the new Home is found (Batch 232m-3): the next page load still knows */
+const KNEW_OLD = "wander:knew-old-home";
 let firstNewHome: boolean | null = null;
 /** This page load draws the new Home for the first time on this phone, and Home was drawn here before it. Production's Home
  *  keeps a copy of the person's to-dos ("wander:actions-copy:<trip>", written only by Home's to-dos row and the to-dos
@@ -106,9 +111,16 @@ export function newHomeFirstOpen(): boolean {
       const keys: string[] = [];
       for (let k = 0; k < localStorage.length; k++) keys.push(localStorage.key(k) || "");
       firstNewHome = firstOpenOfNewHome(keys);
+      if (firstNewHome) localStorage.setItem(KNEW_OLD, "1");
     } catch { firstNewHome = false; }
   }
   return firstNewHome;
+}
+/** This phone opened Wander before the new Home: the note's own test (newHomeFirstOpen) on this page load, or kept on the
+ *  phone when it was true on an earlier one (Batch 232m-3). False where the phone can keep nothing. */
+export function knewOldHome(): boolean {
+  if (newHomeFirstOpen()) return true;
+  try { return localStorage.getItem(KNEW_OLD) === "1"; } catch { return false; }
 }
 /** The rule, from what the phone keeps: Home's to-dos copy for some trip, and no visit of the new Home's for any */
 export function firstOpenOfNewHome(keys: string[]): boolean {

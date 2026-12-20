@@ -5329,7 +5329,10 @@ With the switch on:
   Under the row of controls:
   "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
   4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day." (Batch 232l; it
-  went on "Ask Scout anything about it." straight above the row that says so). Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
+  went on "Ask Scout anything about it." straight above the row that says so). Never to a person who opened Wander
+  before the new Home: not on her first open of it, under the note, and not on her next visit; she gets the greeting
+  alone, as a later visit shows it. "Opened before" is the note's own test, kept on the phone once true so the next
+  page load still knows (Batch 232m-3). Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
   (never a text field: nothing on Home brings up the keyboard), opening Scout with its box empty (Batch 232j). Then
   today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no

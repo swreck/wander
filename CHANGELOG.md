@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-3: the line under the greeting, for a person who knew the old Home (behind the start-simple switch)
+
+- "This is your trip, day by day." is for a person who has never seen Wander. A person who opened Wander before the
+  new Home never gets it: not on her first open of the new Home (the note is up then) and not on her next visit. She
+  gets the greeting alone, as a later visit shows it. "Opened before" is the note's own test (production's to-dos copy
+  on the phone, no visit of the new Home's), kept on the phone once true ("wander:knew-old-home"), so a later page load
+  still knows. A new person keeps the line on their first two visits; a phone that can keep nothing keeps it too.
+- Test: start-simple-232m3-phone (6), all failing on 78f8f8c. Walked in the browser: Larisa's phone that had
+  production's Home, visits 1, 2 and 3, no line; a new person's phone, the line on visits 1 and 2 only.
+- The switch-off build is byte for byte 232m-2's (15 files).
+
 ## 2026-12-20 — Batch 234d: Scout on a trip built from a plan: a stay, the others' day, and three shapes
 
 - A tentative stay never supposes a booking: the plan holds none for those people, and that is all it holds. Asked
