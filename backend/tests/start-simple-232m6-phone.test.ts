@@ -20,21 +20,23 @@ const today = papers.slice(papers.indexOf("export function BorderPapersToday"), 
 const at = (s: string) => card.indexOf(s);
 
 describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, never under the deadlines", () => {
-  it("outside the window it is drawn in the own part, after the last own line and \"and N more today ›\"", () => {
-    const row = at('{papers && (');
+  it("outside the window it is drawn in the own part, after the last own line, directly above \"and N more today ›\" (232m-9; it was after it)", () => {
+    const row = at('{papersRow && <li>{papersRow}</li>}');
     expect(row).toBeGreaterThan(at('data-card-part="own"'));
-    expect(row).toBeGreaterThan(at("data-more-today"));
-    expect(row).toBeGreaterThan(at("data-next-later"));
+    expect(row).toBeGreaterThan(at("next.lines.map"));
+    expect(row).toBeLessThan(at("<li data-more-today>"));
+    expect(card.lastIndexOf("{papersRow}")).toBeGreaterThan(at("data-next-later"));
     expect(card).toContain('<div className="flex gap-3" data-papers-own>');
   });
   it("above Tonight, and above the deadlines of the next few days", () => {
-    const row = at('{papers && (');
-    expect(row).toBeGreaterThan(-1);
+    const row = card.lastIndexOf("{papersRow}");
+    expect(at('{papersRow && <li>{papersRow}</li>}')).toBeGreaterThan(-1);
     expect(row).toBeLessThan(at('data-card-part="tonight"'));
     expect(row).toBeLessThan(at('data-card-part="deadlines-soon"'));
   });
-  it("drawn once, after the one way to the rest of today (232m-7: \"and N more today ›\" or \"See all of today ›\")", () => {
-    expect(at('{papers && (')).toBeGreaterThan(card.lastIndexOf("data-see-all-today"));
+  it("drawn once, directly above the one way to the rest of today (232m-7: \"and N more today ›\" or \"See all of today ›\"; 232m-9)", () => {
+    expect(at('{papersRow && <li>{papersRow}</li>}')).toBeLessThan(at("<li data-see-all-today>"));
+    expect(card.lastIndexOf("{papersRow}")).toBeLessThan(card.lastIndexOf("data-see-all-today"));
     expect(card.split("{papers}").length - 1).toBe(1);
   });
   it("in the rows' spacing: under the lines' titles when they have times, as \"and N more today ›\" is, 44 pt to tap", () => {

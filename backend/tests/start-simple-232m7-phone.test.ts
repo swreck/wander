@@ -45,10 +45,11 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
     expect(card.split("title: seeAll.words").length - 1).toBe(2);
     expect(card.split("open={seeAll.open}").length - 1).toBe(2);
   });
-  it("the border row and the kept-papers row follow that row, above Tonight", () => {
-    const papers = at("{papers && (");
-    expect(papers).toBeGreaterThan(card.lastIndexOf("data-see-all-today"));
-    expect(papers).toBeLessThan(at('data-card-part="tonight"'));
+  it("the border row and the kept-papers row directly above that row (232m-9; they followed it), above Tonight", () => {
+    const papers = at("{papersRow && <li>{papersRow}</li>}");
+    expect(papers).toBeLessThan(at("<li data-more-today>"));
+    expect(card.lastIndexOf("{papersRow}")).toBeLessThan(card.lastIndexOf("data-see-all-today"));
+    expect(card.lastIndexOf("{papersRow}")).toBeLessThan(at('data-card-part="tonight"'));
   });
   it("tomorrow, at the card's foot, a part gap under the part before it", () => {
     expect(card).toContain("const lastBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow;");

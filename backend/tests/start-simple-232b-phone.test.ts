@@ -152,9 +152,10 @@ describe("5b. A kept paper, on the day of a border: one plain row in the card", 
     expect(row).toContain("const row = kept\n");
     expect(row).not.toMatch(/rounded|border-2|bg-white/);
   });
-  it("right after the row at the end of today's lines, for today (232m-6, 232m-7)", () => {
+  it("directly above the row at the end of today's lines, for today (232m-6, 232m-7; 232m-9 put it above)", () => {
     expect(first.indexOf("{papers}")).toBeGreaterThan(0);
-    expect(first.indexOf("{papers}")).toBeGreaterThan(first.lastIndexOf("data-see-all-today"));
+    expect(first.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeLessThan(first.indexOf("<li data-more-today>"));
+    expect(first.lastIndexOf("{papersRow}")).toBeLessThan(first.lastIndexOf("data-see-all-today"));
     expect(branch).toContain("<BorderPapersToday tripId={tripId} data={data} me={me} tz={data.trip.timeZone || \"Asia/Tokyo\"} date={today}>");
     expect(branch).toContain("papers={border.first ? null : border.row}");
   });

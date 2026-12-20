@@ -1209,9 +1209,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // window on its day reads "Today" here where the switch-off card reads "Last day", which beside a Japan hotel on the
     // morning she leaves Vietnam read as her last day there; Batch 232m-7) in the look of DeadlineList's rows (Batch
     // 232m-8), and its DeadlineList with its filters.
-    const deadlinesToday = todayDeadlines.length > 0 ? (
-          <ul data-deadlines-today>
-            {todayDeadlines.map((i) => {
+    const todayDeadlineRow = (i: GuideItem) => {
               const over = deadlineOver(i, tz);
               // (the time left out because the deadline's own words say it — "Until 11:59 PM Japan time" — words Home
               // doesn't show: then those words; verify9/10, Ken's "Last day" said no time while Julie's did)
@@ -1237,15 +1235,69 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                   {!over && isFreeCancel(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{FREE_CANCEL_WORDS}</span>}
                 </button></li>
               );
-            })}
-          </ul>
-    ) : null;
+    };
+    // A deadline on its day that asks nothing (a free-cancellation window still open, its line "Nothing to do unless plans
+    // change.") leaves its place above the day's lines and goes first in the deadlines block, in this same look, "Today":
+    // above her lines it pushed her day's second line under the bar on the morning she flew (Batch 232m-9, readers 9 and
+    // 10). A free-cancellation window whose time has passed today ("Ended") asks nothing either and stays in the block
+    // (the lead's ruling, 232m-9). One that asks for an action (a booking that opens today) stays above the day's lines.
+    const asksNothing = (i: GuideItem) => isFreeCancel(i);
+    const todayToAct = todayDeadlines.filter((i) => !asksNothing(i));
+    const todayQuiet = todayDeadlines.filter(asksNothing);
+    const deadlinesToday = todayToAct.length > 0 ? <ul data-deadlines-today>{todayToAct.map(todayDeadlineRow)}</ul> : null;
     const soonLists = [
       { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && !deadlineOver(i, tz)), title: "Deadlines in the next few days" },
       { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && !startsSomething(i)), title: "Just passed" },
       { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && startsSomething(i)), title: "Now in effect" },
     ];
-    const deadlinesSoon = soonLists.some((d) => d.list.length > 0) ? <>{soonLists.map((d) => <DeadlineList key={d.title} list={d.list} title={d.title} />)}</> : null;
+    // (today's first, under one heading with the next few days' when there are any: "Deadlines today and in the next few
+    // days"; alone, "Deadline today"; Batch 232m-9. The next few days' rows under it are DeadlineList's own row, copied
+    // character for character with its list's title, so the switch-off card's DeadlineList and the switch-off build stay
+    // as they were; backend/tests/start-simple-232m9-phone.test.ts keeps the copy the same)
+    const soonFirst = soonLists[0];
+    const soonRow = (i: GuideItem) => {
+          const title = soonFirst.title;
+          const time = deadlineTimeWords(i, tz);
+          const who = whose(i, me);
+          const passed = deadlineOver(i, tz);
+          return (
+            <li key={i.id}>
+              <button onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left py-1.5 min-h-[44px] flex items-center gap-3">
+               <span className="block flex-1 min-w-0">
+                <span className={`block text-sm ${passed ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
+                  {/* Under "Just passed" the heading says it once (round 9: "JUST PASSED / Passed · …") */}
+                  {passed && title !== "Deadlines coming up" && title !== "Deadlines in the next few days" ? null : <><span className="text-[#8a5a1a]">{passed ? "Passed" : deadlineWhen(i, today)}</span> · </>}{i.title}
+                </span>
+                {/* Whose booking it is, when no one's name is on the line (round 9: Julie asked "do I have to call a
+                    restaurant in Tokyo?" about Larisa's Robuchon booking) — for charges that have started, whose name
+                    it's booked under, not anyone's to-do (re-audit 2) */}
+                {(who || time || bookedBy(i)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{[passed && startsSomething(i) ? bookedWords(i, me) : who || bookedWords(i, me), passed && startsSomething(i) ? null : time].filter(Boolean).join(" · ")}</span>}
+                {passed && startsSomething(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">These charges apply now. Nothing to do. It stays booked.</span>}
+                {!passed && isFreeCancel(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{FREE_CANCEL_WORDS}</span>}
+                {passed && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && (
+                  <span className="block text-xs text-[#6b5d4a] mt-0.5">{cantTell}</span>
+                )}
+               </span>
+                {/* (a hotel's deadline: that hotel's photo, the one its check-in row shows; Dec 3 2026) */}
+                {(() => { const p = planRow(i); return p ? (
+                  <span aria-hidden data-deadline-photo className="w-10 h-10 shrink-0 rounded-md overflow-hidden bg-[#efe8dc]">
+                    <img src={placePhotoUrl(p.hit, p.n, true)} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.parentElement!.style.visibility = "hidden"; }} />
+                  </span>
+                ) : planRow.soon(i) ? <span aria-hidden data-photo-soon className="w-10 h-10 shrink-0 rounded-md bg-[#efe8dc]" /> : null; })()}
+              </button>
+            </li>
+          );
+    };
+    const deadlinesSoon = todayQuiet.length > 0 || soonLists.some((d) => d.list.length > 0) ? <>
+      {todayQuiet.length > 0 && (
+        <div className="mt-2 pt-3 border-t border-[#efe9df]" data-deadlines-today-quiet>
+          <h3 className="text-xs uppercase tracking-wide text-[#8a5a1a] mb-1">{soonFirst.list.length > 0 ? "Deadlines today and in the next few days" : todayQuiet.length > 1 ? "Deadlines today" : "Deadline today"}</h3>
+          <ul>{todayQuiet.map(todayDeadlineRow)}</ul>
+          {soonFirst.list.length > 0 && <ul data-deadlines-soon-under-today>{soonFirst.list.map(soonRow)}</ul>}
+        </div>
+      )}
+      {soonLists.map((d) => todayQuiet.length > 0 && d === soonFirst ? null : <DeadlineList key={d.title} list={d.list} title={d.title} />)}
+    </> : null;
     // (a line of today's opens the day page at it; a train, at the day's trains)
     const openToday = (l: { key: string }) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids));
     return (

@@ -26,7 +26,8 @@ const simpleAt = glance.indexOf("if (START_SIMPLE && simple) {");
 const productionAt = glance.indexOf("\n  return (\n    <section className={card}>", simpleAt);
 const branch = glance.slice(simpleAt, productionAt);
 const production = glance.slice(productionAt);
-const todayRows = branch.slice(branch.indexOf("const deadlinesToday = "), branch.indexOf("const soonLists = "));
+// (232m-9: the row is todayDeadlineRow, drawn above the day's lines and, for one that asks nothing, in the deadlines block)
+const todayRows = branch.slice(branch.indexOf("const todayDeadlineRow = "), branch.indexOf("const asksNothing = "));
 const listRow = glance.slice(glance.indexOf("const DeadlineList = "), glance.indexOf("{/* (a hotel's deadline: that hotel's photo"));
 const label = (w: string) => `isFreeCancel(i) ? "${w}" : "Deadline"}</span>`;
 

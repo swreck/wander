@@ -292,9 +292,9 @@ export interface FirstCardProps {
    *  nothing to tap, Batch 232e) */
   noFlightHome?: boolean;
   /** on a day this person crosses a border: the papers row with a paper kept (Batch 232b), or with none "Entering
-   *  Cambodia today · If the officer asks ›" (Batch 232m-5; components/BorderPapers BorderPapersToday), right after
-   *  today's own lines, above Tonight (Batch 232m-6); nothing inside the border's landing window, when it is
-   *  `papersFirst` */
+   *  Cambodia today · If the officer asks ›" (Batch 232m-5; components/BorderPapers BorderPapersToday), inside today's
+   *  own lines, directly above "and N more today ›" or "See all of today ›" (Batch 232m-9; after them since 232m-6);
+   *  nothing inside the border's landing window, when it is `papersFirst` */
   papers: ReactNode;
   /** that row inside the border's landing window (Batch 232m-5): the card's first row, above a deadline and "Next for
    *  you" */
@@ -406,6 +406,16 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const ownTimed = next.lines.some((l) => !!l.time);
   const othersTimed = (othersLines || []).some((l) => !!l.time);
   const tomorrowTimed = (tomorrowAhead?.lines || []).some((l) => !!l.time);
+  // The border's row outside its landing window, inside today's own lines: directly above the row that ends them, "and N
+  // more today ›" or "See all of today ›", under the lines' titles when they have times (Batch 232m-9, readers 9 and 10:
+  // after that row it read as a line left over after the list ended; Batch 232m-6 had it there, never under the
+  // deadlines). Its 44 pt to tap is the rows' spacing.
+  const papersRow = papers && (
+    <div className="flex gap-3" data-papers-own>
+      {next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}
+      <div className="flex-1 min-w-0">{papers}</div>
+    </div>
+  );
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
@@ -422,6 +432,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
             <ul style={{ marginTop: 6 - ROW_PAD }}>
               {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} timed={ownTimed} /></li>)}
+              {papersRow && <li>{papersRow}</li>}
               {/* (more own lines left today than listed: one row, "and N more today ›", in the rows' colour and size, 44 pt
                   to tap, opening the day page at the first of them; Batch 232m-5. Every one listed: "See all of today ›"
                   in that row's style and place, the one way to the rest of today; Batch 232m-7) */}
@@ -435,19 +446,11 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             <p className="text-sm text-[#3a3128]" style={{ paddingBottom: ROW_PAD }} data-next-empty>{next.empty}</p>
             {/* (with the next own line tomorrow, tomorrow's lines stand at the card's foot, Batch 232i; a later day, this row) */}
             {!tomorrowAhead && later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
+            {papersRow}
             {/* (the day has none of their own lines: "See all of today ›" in the rows' style, the one way to the day page;
                 Batch 232m-7) */}
             <div data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAll.words, place: null, mine: true }} open={seeAll.open} /></div>
           </>
-        )}
-        {/* (the border's row outside its landing window, with today's own lines: right after the last of them, under the
-            lines' times when they have any, above Tonight; never under the deadlines, where it read as one of them. Its
-            44 pt to tap is the rows' spacing. Batch 232m-6) */}
-        {papers && (
-          <div className="flex gap-3" data-papers-own>
-            {next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}
-            <div className="flex-1 min-w-0">{papers}</div>
-          </div>
         )}
         {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
             at 6:00 PM on her last evening): say so plainly, a row of its own. Nothing to tap under it (Batch 232e): Scout's own

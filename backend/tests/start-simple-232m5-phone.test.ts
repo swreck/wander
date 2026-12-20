@@ -80,7 +80,9 @@ describe("1. Larisa, Wed Dec 30, at the desk in Siem Reap with nothing kept: one
     expect(top).toBeGreaterThan(card.indexOf("{band("));
     expect(top).toBeLessThan(card.indexOf('data-card-part="deadlines-today"'));
     expect(top).toBeLessThan(card.indexOf('data-card-part="own"'));
-    expect(card.indexOf("{papers}")).toBeGreaterThan(card.lastIndexOf("data-see-all-today"));
+    // (232m-9: directly above it, among her lines; it was after it)
+    expect(card.lastIndexOf("{papersRow}")).toBeGreaterThan(card.indexOf("{papersFirst && "));
+    expect(card.lastIndexOf("{papersRow}")).toBeLessThan(card.lastIndexOf("data-see-all-today"));
   });
   it("the switch-off Home's papers card is as it was", () => {
     expect(offCard).toContain('<BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" simple={simple} />');

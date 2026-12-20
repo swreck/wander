@@ -5342,9 +5342,13 @@ then everyone.
 **For a person who knew the old Home (Batch 232m).**
 - Deadlines stay on Home. The new card shows production's deadline lines, in production's words, for the people
   production shows them to, over production's span of days. A deadline on its day ("Today" for a free-cancellation
-  window, where the switch-off card says "Last day", Batch 232m-7; "Deadline") is first in the card, above today's own
-  lines. The next few days' ("Deadlines in the next few days", "Just passed", "Now in effect") are after the others'
-  plans, before tomorrow. The rows have the switch-off card's own words, but for that one word. A deadline on its day
+  window, where the switch-off card says "Last day", Batch 232m-7; "Deadline") that asks for an action (a booking that
+  opens today) is first in the card, above today's own lines. One that asks nothing (a free-cancellation window, "Nothing
+  to do unless plans change.", or "Ended" once its time has passed today) goes first in the deadlines block, in the same
+  row, under "Deadlines today and in the next few days" when later ones are listed, else "Deadline today" ("Deadlines
+  today" for two or more), the next few days' rows under it (Batch 232m-9: above her lines it pushed her day's second
+  line under the bar on the morning she flew). The next few days' ("Deadlines in the next few days", "Just passed", "Now
+  in effect") are after the others' plans, before tomorrow. The rows have the switch-off card's own words, but for that one word. A deadline on its day
   has the look of a row under "Deadlines in the next few days": at the card's left edge, its label amber and inline
   before the title ("Today · Free cancellation ends · {hotel}"), its lines under it in the same sizes and colours, with
   no left column and no indent (Batch 232m-8: one kind of thing, one look). The day page already showed the deadline on
@@ -5478,8 +5482,9 @@ With the switch on:
   country from the border) opening those answers alone, full screen under "Entering Cambodia today" and "Done": where
   you're staying with its address and phone, the flight you came on, when you leave, "From the plan in Wander.", and
   nothing that asks for a paper (Batch 232m-5; Ken, Dec 13 2026: "make sure that all of the information is available at
-  a tap"). Nobody who does not cross that day sees either row. Each sits with today's own lines, right after the last
-  of them (after "and N more today ›" when it shows), under their titles when they have times, above Tonight, and
+  a tap"). Nobody who does not cross that day sees either row. Each sits with today's own lines, after the last of
+  them, directly above "and N more today ›" or "See all of today ›" (Batch 232m-9: after that row it read as a line left
+  over after the list ended), under their titles when they have times, above Tonight, and
   never under the deadlines (Batch 232m-6: under "Deadlines in the next few days" it read as one of them), except inside
   the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
   phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the

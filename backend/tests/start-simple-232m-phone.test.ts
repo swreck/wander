@@ -34,6 +34,8 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
   const simple = glance.slice(simpleAt, glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const production = glance.slice(glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const rowsOf = (s: string) => { const a = s.indexOf("{todayDeadlines.map((i) => {"); return a < 0 ? "" : s.slice(a, s.indexOf("\n            })}", a)); };
+  // (232m-9: the new card's row is one function, todayDeadlineRow, drawn above the lines and in the deadlines block)
+  const simpleRows = simple.slice(simple.indexOf("const todayDeadlineRow = "), simple.indexOf("const asksNothing = "));
   it("on its day: the switch-off card's own rows, the same words but for one, for the same people", () => {
     expect(simple.length).toBeGreaterThan(1000);
     expect(rowsOf(production).length).toBeGreaterThan(1500);
@@ -55,8 +57,9 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
       "{!over && isFreeCancel(i) && <span",
       "{FREE_CANCEL_WORDS}</span>}",
     ];
-    for (const w of words) expect(rowsOf(simple)).toContain(w);
-    expect(rowsOf(simple)).not.toContain(label("Last day"));
+    expect(simpleRows.length).toBeGreaterThan(1500);
+    for (const w of words) expect(simpleRows).toContain(w);
+    expect(simpleRows).not.toContain(label("Last day"));
     // (todayDeadlines is production's own list: on its day, not marked done, and theirs)
     expect(glance).toContain("const todayDeadlines = data.items.filter((i) => deadlineOnDate(i, today) && !doneMarks.has(deadlineKey(i)) && deadlineIsMine(i, data.items, me));");
   });
@@ -69,7 +72,8 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
       expect(production).toContain(`<DeadlineList list={deadlinesAhead(tomorrow, 3).filter((i) => ${filter})} title="${title}" />`);
       expect(simple).toContain(`{ list: deadlinesAhead(tomorrow, 3).filter((i) => ${filter}), title: "${title}" }`);
     }
-    expect(simple).toContain("soonLists.map((d) => <DeadlineList key={d.title} list={d.list} title={d.title} />)");
+    // (232m-9: with a deadline today that asks nothing, the first list is drawn under it, in DeadlineList's row)
+    expect(simple).toContain("{soonLists.map((d) => todayQuiet.length > 0 && d === soonFirst ? null : <DeadlineList key={d.title} list={d.list} title={d.title} />)}");
   });
   it("both reach the card", () => {
     expect(simple).toContain("deadlinesToday={deadlinesToday}");

@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-9: the new Home's card: her own day first, today's deadline with the deadlines, the border row among her lines (behind the start-simple switch)
+
+- A deadline that falls today and asks nothing (a hotel's free-cancellation window: "Nothing to do unless plans
+  change.", or "Ended" once its time has passed today) leaves its place above the day's lines and goes first in the
+  deadlines block, in the same row ("Today · Free cancellation ends · …"). On the morning Larisa flies to Cambodia, a
+  Tokyo hotel's deadline came first under the weather, with no heading, and pushed her day's second line under the bar;
+  her day's lines now come first. The block's heading: "Deadlines today and in the next few days" when it holds today's
+  and later ones, "Deadline today" for one today alone, "Deadlines today" for two or more; as before when none is today.
+  The next few days' rows under it are DeadlineList's own row. A deadline today that asks for an action (a booking that
+  opens today) stays above the day's lines; the plan for this trip holds none.
+- The row for the day's border ("If the officer asks ›", or the kept-papers row) outside the border's landing window:
+  inside the day's lines, directly above "and N more today ›" or "See all of today ›"; it came after that row and read as
+  a line left over after the list ended. Inside the window it is the card's first row, as before.
+- "The plan was last updated Dec 20." is gold on Larisa's Dec 30 page and grey on Ken's Dec 20 and Dec 26: it turns gold
+  when the plan was last read more than 7 days ago (lib/guideDisplay freshness). Not a fault; unchanged.
+- Every word and fact of 232m-8's card and sheet stays. The switch-off build is identical to 232m-8's, all 15 files.
+- Tests: start-simple-232m9-phone (11; 9 failing on b0e2c4d, at least one for each change and for the "Ended" window, 2
+  guards); the older tests of the replaced rules (232b, 232m, 232m-5, 232m-6, 232m-7, 232m-8) brought to the new ones;
+  first-screen suite 27 files, 443 of 443; backend suite 191 files, 3,565 passed. Walked at 402 pt beside production's
+  build: Ken Dec 20 6:00 PM, Dec 26 9:00 AM, Larisa Dec 30 9:00 AM and 6:00 PM with the sheet.
+- SPEC §28.
+
 ## 2026-12-20 — Batch 234j: Scout near the hotel: two or three places in the whole answer
 
 - 234i's paid check: honest in all five answers (every place from the tool, its own how far and which way, no
