@@ -6,6 +6,8 @@
  *    others' plans. The rows are the switch-off card's own (a copy, kept the same here) and its DeadlineList.
  * C. The note: shown once, on the first open of the new Home, on a phone where Home had been drawn before (Ken and Larisa);
  *    never to a new person. "Got it", or a tap outside it, closes it for good. The lead's words.
+ * D. The To-dos and deadlines row with nothing that asks something of Larisa, beside her free-cancellation deadline on
+ *    Home: "Nothing for you to do right now", in both builds (232m-2). Its count is unchanged.
  */
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
@@ -128,5 +130,18 @@ describe("C. The note: Larisa's first open of the new Home", () => {
   it("only on the new Home, above the greeting that counts the visit", () => {
     expect(overview).toContain("{simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></>");
     expect(overview).toContain("const simple = START_SIMPLE && !fromHome;");
+  });
+});
+
+describe("D. The To-dos and deadlines row beside a deadline that asks nothing (232m-2)", () => {
+  const links = read("components/HomeLinks.tsx");
+  const summary = read("lib/todoSummary.ts");
+  it("says there is nothing for her to do, in both builds", () => {
+    expect(links).toContain('if (!s.count) return "Nothing for you to do right now";');
+    expect(links).not.toContain('"Nothing for you right now"');
+    expect(links).not.toMatch(/START_SIMPLE[^\n]*Nothing for you/);
+  });
+  it("counts as before: only what asks something of her", () => {
+    expect(summary).toMatch(/isMyDeadline\(i, me\) && asksSomething\(i\)/);
   });
 });

@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-2: the To-dos and deadlines row's words (both builds)
+
+- With nothing that asks something of you, Home's To-dos and deadlines row says "Nothing for you to do right now"
+  (was "Nothing for you right now"). Home can list a deadline of yours that asks nothing, such as the end of a free
+  cancellation, and the old words read as if it were not yours. The count, what it counts and "Mark it done" are
+  unchanged. This is the one change to the switch-off build: it differs from Batch 232m's by these words alone.
+  SPEC §2 (Home's list).
+
 ## 2026-12-20 — Batch 232m: for a person who knew the old Home (the start-simple switch, OFF)
 
 - Deadlines stay on Home: production's deadline lines, in its words, on the new card. On the deadline's day it comes

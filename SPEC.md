@@ -1533,7 +1533,7 @@ start-simple switch and is OFF: §28.) From the top:
   few things, test with an agent, pick the best." Three layouts were tried (this list; the to-dos on a card of their
   own over the rest; tiles); a fresh judge picked the list. The rows, in order:
   - **To-dos and deadlines**, saying what is yours: "3 for you. First, Tue, Jan 5: Verify ZIPAIR meals and blanket kits"
-    in amber; one: "One for you. <day>: <title>"; none: "Nothing for you right now", quieter. Counted as the to-dos
+    in amber; one: "One for you. <day>: <title>"; none: "Nothing for you to do right now", quieter (Batch 232m-2). Counted as the to-dos
     screen counts (§11; frontend lib/todoSummary): your open to-dos, and your deadlines in the next two weeks that ask
     something of you; "first" is the soonest date ahead (a deadline, a due date or a reminder). It opens the to-dos.
   - **Weather, day by day** (§6.9), so long as one of your own days is ahead.

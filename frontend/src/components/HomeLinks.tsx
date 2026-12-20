@@ -63,7 +63,8 @@ const short = (t: string, n = 64) => (t.length > n ? `${t.slice(0, n - 2).trimEn
 
 export function todoWords(s: TodoSummary | null): string {
   if (!s) return "What needs doing, and by when";
-  if (!s.count) return "Nothing for you right now";
+  // (the lead, Dec 20: true beside a deadline that asks nothing, which the count leaves out and Home lists)
+  if (!s.count) return "Nothing for you to do right now";
   // (the title as it was written; the judge's "3 for you. First, by Tue, Jan 5:" — "by" fits a deadline, not a reminder)
   const next = s.next ? `${s.next.day ? `${dayWords(s.next.day)}: ` : ""}${short(s.next.title)}` : "";
   return s.count === 1 ? `One for you. ${next}` : `${s.count} for you. First, ${next}`;
