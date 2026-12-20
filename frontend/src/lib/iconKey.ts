@@ -25,13 +25,19 @@ const looksLikeSignIn = (v: string | null | undefined): v is string => !!v && /^
 
 const secure = () => (typeof location !== "undefined" && location.protocol === "https:" ? "; Secure" : "");
 
-/** The sign-in this page's cookie holds, or null */
-export function readIconKey(): string | null {
+/** What the cookie holds, whatever it is, or null when there is none */
+function rawIconKey(): string | null {
   try {
     const hit = document.cookie.split(";").map((c) => c.trim()).find((c) => c.startsWith(`${ICON_KEY}=`));
-    const v = hit ? decodeURIComponent(hit.slice(ICON_KEY.length + 1)) : null;
-    return looksLikeSignIn(v) ? v : null;
+    if (!hit) return null;
+    try { return decodeURIComponent(hit.slice(ICON_KEY.length + 1)); } catch { return hit.slice(ICON_KEY.length + 1); }
   } catch { return null; }
+}
+
+/** The sign-in this page's cookie holds, or null */
+export function readIconKey(): string | null {
+  const v = rawIconKey();
+  return looksLikeSignIn(v) ? v : null;
 }
 
 /** Keep this sign-in in the cookie too (written again at each signed-in open) */
@@ -62,17 +68,26 @@ export function nameIn(token: string): string | null {
   } catch { return null; }
 }
 
+// The sign-in taken from the cookie at this load, until the server has said who it is (confirmIconKey). A sign-in the
+// server turns away before then was never this page's: the person lands on the sign-in screen with no "sign in again".
+let adopted: string | null = null;
+export const adoptedIconKey = (): string | null => adopted;
+export function confirmIconKey() { adopted = null; }
+
 /** A first open with nothing in page storage: the sign-in the cookie carried in becomes this page's, with the name it
  *  was made for (lib/startSimple reads the name when Wander loads, to choose the person's Home). Returns whether it did.
- *  A token already here always wins. */
+ *  A token already here always wins, and the cookie is then never read. A cookie that is not taken (not a sign-in's
+ *  shape, or no name in it) is deleted at once. */
 export function adoptIconKey(): boolean {
   try {
     if (localStorage.getItem("wander_token")) return false;
+    if (rawIconKey() === null) return false;
     const key = readIconKey();
     const name = key ? nameIn(key) : null;
-    if (!key || !name) return false;
+    if (!key || !name) { clearIconKey(); return false; }
     localStorage.setItem("wander_token", key);
     localStorage.setItem("wander_user", name);
+    adopted = key;
     return true;
   } catch { return false; }
 }

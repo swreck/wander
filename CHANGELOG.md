@@ -51,6 +51,30 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   for character, the same people, exactly one such line in the old copy and one in the new, and a different time. A
   rename, two lines with one title, other people, or a phone that never held the old time: nothing is said. Scout is
   not told.
+- **The icon's cookie, held to the lead's five conditions** (its own commit, with the three below). A sign-in already
+  in page storage always wins and the cookie is then never read. A cookie that is not a sign-in (or names no one) is
+  deleted as Wander loads. A sign-in the cookie carried in that the server turns away is deleted, both copies, at the
+  first answer: the icon's sign-in screen with its own words, no "Please sign in again" (the person never was signed in
+  there), no second ask, no loop; "has signed in on this phone" is said only once the server has said who it is.
+  Sign-out and both 401 paths (a request, an upload) clear it in the same step. Nothing writes it but the places that
+  write or confirm the sign-in, never from the address, and its value reaches no log, error, page text or request body.
+- **Until the person's own plan is on the phone, Home's title names no country**: refused, a traveler who never goes to
+  Japan read "Vietnam, Cambodia and Japan" until the plan came (reader-14, 232p's 1d). The title line keeps its height,
+  empty, and its trips-menu arrow comes with the title; both Homes. "To-dos and deadlines" says "What needs doing, and
+  by when" rather than "Nothing for you to do right now" until the plan, whose deadlines it counts, is on the phone, and
+  counts again when it comes.
+- **Every tap from Home while the plan is refused works or says the same sentence.** Today, the story so far and the
+  to-dos' list said "Wander can't reach the trip right now… once you're back online", "needs a moment of signal" and
+  "Nothing named for you right now" to a person who was online: each now says "Your plan hasn't reached this phone yet,
+  and Wander keeps trying." (Today keeps "Back to the trip"), and Today and the story open by themselves when the plan
+  comes. Scout, Notes, Budget, Convert, Phrases, People, What changed and the WanderMints page work as they are.
+- **The crop's standing test drives real touches** (tests/crop-touch-232q-phone): Wander's own PaperEdit, drawn by Vite
+  with the app's styles in Chrome at 402 pt, touched through touch events: all four corners (30 and 50 pt along each
+  edge, on the diagonal, 4 pt off centre) and all four sides, upright and turned, and the box at its smallest. 32 of its
+  touches fail on the code before Batch 232p. The pickHandle test stays beside it.
+- One older test brought to the title rule above: city-for-phone (Batch 162) counted `{tripTitle}` twice in Home; it
+  now asks that both layouts show `headingTitle`, which is the person's own title once their plan is on the phone. Its
+  other checks (the own title and dates, People, Budget, the story) are unchanged.
 
 ## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
 

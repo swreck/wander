@@ -19,7 +19,7 @@ import { api } from "../lib/api";
 import { queuedBodies, dropQueued } from "../lib/offlineStore";
 import type { Trip } from "../lib/types";
 import { useAuth, useFollowing, viewerOf, whoseWords } from "../contexts/AuthContext";
-import { guideData, movedFrom, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { guideData, movedFrom, planRefused, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
@@ -1284,6 +1284,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const [data, setData] = useState<TripGuideData | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unreachable">("loading");
   const [tripId, setTripId] = useState<string | null>(null);
+  // (the trip whose plan this phone was refused, with no copy: Home's sentence here too, and the day opens by itself when
+  // the plan comes. The lead's addition B to Batch 232q: Today said "It will open once you're back online" to a person
+  // who was online)
+  const [waitingFor, setWaitingFor] = useState<string | null>(null);
   // (a newer plan reached this open Wander: the day redraws where the person is, what they typed left as it was;
   // lib/guideData checkForNewerPlan, Batch 232q)
   useEffect(() => {
@@ -1335,12 +1339,16 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // day seen before, since the saved copies were put in a moment after the first drawing; for that moment, no train.)
   useEffect(() => {
     let cancelled = false;
+    // (the trip a load failed for: when its plan reaches the phone, the day loads again)
+    let failedFor: string | null = null;
     const load = async () => {
+      let tid0: string | null = null;
       try {
         let id = localStorage.getItem("wander:last-trip-id");
         if (!id) id = (await api.get<Trip | null>("/trips/active"))?.id || null;
         if (!id) { if (!cancelled) setState("unreachable"); return; }
         const tid = id;
+        tid0 = tid;
         const got: { sources?: OtherSource[]; summaries?: Record<string, string>; notes?: NotesByTab; maps?: GuidesByDay; pictures?: GuidePicture[]; links?: SheetLinks; panels?: PanelsByDay } = {};
         // (the Next tab's day is worked out from her Guide; the phone's date is its best guess until then)
         const firstDate = now ? phoneToday() : /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null;
@@ -1385,14 +1393,24 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         setMapsByDay(got.maps ?? saved.maps ?? {});
         setPictures(got.pictures ?? saved.pictures ?? []);
         setPanels(got.panels ?? saved.panels ?? {});
+        setWaitingFor(null);
         setState("ready");
       } catch {
-        if (!cancelled) setState((s) => (s === "ready" ? s : "unreachable"));
+        if (cancelled) return;
+        failedFor = tid0;
+        setWaitingFor(tid0 && planRefused(tid0) ? tid0 : null);
+        setState((s) => (s === "ready" ? s : "unreachable"));
       }
+    };
+    const arrived = (e: Event) => {
+      if (!failedFor || (e as CustomEvent<{ tripId: string }>).detail?.tripId !== failedFor) return;
+      failedFor = null;
+      load();
     };
     load();
     window.addEventListener("online", load);
-    return () => { cancelled = true; window.removeEventListener("online", load); };
+    window.addEventListener(PLAN_ARRIVED, arrived);
+    return () => { cancelled = true; window.removeEventListener("online", load); window.removeEventListener(PLAN_ARRIVED, arrived); };
   }, []);
 
   // Keep "today", "next" and passed deadlines current: every minute, and the moment the phone is
@@ -1809,6 +1827,15 @@ export default function DayPage({ now = false }: { now?: boolean }) {
 
   if (state === "loading") {
     return <div className="min-h-[100dvh] bg-[#faf8f5] flex items-center justify-center text-sm text-[#6b5d4a]">Opening {date ? longDate(date) : "the day"}…</div>;
+  }
+
+  if (state === "unreachable" && waitingFor) {
+    return (
+      <div className="min-h-[100dvh] bg-[#faf8f5] flex flex-col items-center justify-center p-6 text-center" data-plan-waiting>
+        <p className="text-base text-[#3a3128] mb-5">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
+        <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]">Back to the trip</button>
+      </div>
+    );
   }
 
   if (state === "unreachable") {

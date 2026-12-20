@@ -7,7 +7,7 @@
 import { useState, useEffect, Fragment } from "react";
 import { api } from "../lib/api";
 import { useToast } from "../contexts/ToastContext";
-import { guideData, type TripGuideData } from "../lib/guideData";
+import { guideData, planRefused, PLAN_ARRIVED, type TripGuideData } from "../lib/guideData";
 import { deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson, rowToOpen } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import { sourcesData, railAudience, beforeTravelSteps, sourceWordsFor, type OtherSource } from "../lib/sources";
@@ -177,7 +177,17 @@ export default function ActionsPanel({ tripId, onClose, onNavigate }: Props) {
   }
 
   useEffect(() => { loadActions(); }, [tripId]);
-  useEffect(() => { guideData(tripId).then(setGuide).catch(() => { /* deadlines just don't show */ }); }, [tripId]);
+  // (refused with no copy on the phone: the plan's deadlines aren't known, so nothing is said to be owed until it comes,
+  // by itself; the lead's addition B to Batch 232q: the panel said "Nothing named for you right now" before anyone knew)
+  const [, setAskedGuide] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const get = () => guideData(tripId).then((g) => { if (live) setGuide(g); }).catch(() => { if (live) setAskedGuide((n) => n + 1); /* deadlines just don't show */ });
+    get();
+    const came = (e: Event) => { if ((e as CustomEvent<{ tripId: string }>).detail?.tripId === tripId) get(); };
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => { live = false; window.removeEventListener(PLAN_ARRIVED, came); };
+  }, [tripId]);
   // Ken's rail sheet: its steps for before you travel, for the people doing the pickup (round 13)
   const [otherSources, setOtherSources] = useState<OtherSource[]>([]);
   useEffect(() => { sourcesData(tripId).then((d) => setOtherSources(d.sources)).catch(() => { /* Actions still shows the Guide */ }); }, [tripId]);
@@ -641,7 +651,7 @@ export default function ActionsPanel({ tripId, onClose, onNavigate }: Props) {
             </div>
             {/* ("named for you": a list under a heading below can still hold something — user-larisa1, Oct 16: "Nothing for
                 you right now" sat over "Your 'LT actions' list · 1" and she couldn't tell whether it was hers) */}
-            {open.length === 0 && <p className="text-sm text-[#6b5d4a] mb-3">Nothing named for you right now.</p>}
+            {open.length === 0 && <p className="text-sm text-[#6b5d4a] mb-3">{!guide && planRefused(tripId) ? "Your plan hasn't reached this phone yet, and Wander keeps trying." : "Nothing named for you right now."}</p>}
             <div className="space-y-2">
               {open.map((a, idx) => renderTodo(a, upcoming.length > 0 && idx === upcoming.length))}
             </div>

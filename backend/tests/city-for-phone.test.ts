@@ -218,7 +218,9 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
       const home = read("../../frontend/src/pages/TripOverview.tsx");
       expect(home).toMatch(/const ownHeading = trip \? ownTrip\(savedGuideData\(trip\.id\), viewerOf\(user\)\) : null;/);
       expect(home).toMatch(/const tripTitle = ownHeading\?\.countries \? namesInWords\(ownHeading\.countries\) : trip\?\.name;/);
-      expect(home.match(/\{tripTitle\}/g)).toHaveLength(2);
+      // (Batch 232q, A: both layouts show the person's own title once their plan is on the phone, and no title before it)
+      expect(home).toMatch(/const headingTitle = planHere \? tripTitle : null;/);
+      expect(home.match(/\{headingTitle \?\? "\\u00a0"\}/g)).toHaveLength(2);
       expect(home).not.toMatch(/\{trip\.name\}/);
       expect(home).toMatch(/formatDate\(ownHeading\?\.dates\?\.from \|\| trip\.startDate\)\} — \{formatDate\(ownHeading\?\.dates\?\.to \|\| trip\.endDate\)\}/);
       expect(home).toMatch(/shortRange\(ownHeading\?\.dates\?\.from \|\| trip\.startDate, ownHeading\?\.dates\?\.to \|\| trip\.endDate\)/);

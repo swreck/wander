@@ -527,6 +527,11 @@ export default function TripOverview() {
   // reached the phone: TripGlance). Reader-13, Batch 232o's 2a: refused, a person who joins Dec 20 and leaves Jan 1 read
   // "Dec 14 – Jan 8" and a calendar of Ho Chi Minh City and Tokyo as their trip.
   const planHere = !!trip && planInHand(trip.id);
+  // (…nor the trip's name above them, which names the whole group's countries: refused, a traveler who never goes to
+  // Japan read "Vietnam, Cambodia and Japan" until the plan came. Reader-14, Batch 232p's 1d. The line keeps its height,
+  // so nothing moves when the plan comes. The trips menu's arrow comes with it: alone, a "▾" over nothing read as
+  // something broken)
+  const headingTitle = planHere ? tripTitle : null;
 
   return (
     <div className="min-h-screen bg-[#faf8f5] pb-20">
@@ -575,9 +580,9 @@ export default function TripOverview() {
                 className="text-left group min-h-[44px]"
               >
                 <h1 className="text-2xl font-light text-[#3a3128] inline">
-                  {tripTitle}
+                  {headingTitle ?? "\u00a0"}
                 </h1>
-                {showSwitcherArrow && (
+                {showSwitcherArrow && !!headingTitle && (
                   <span className="ml-2 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-base">&#9662;</span>
                 )}
               </button>
@@ -625,8 +630,8 @@ export default function TripOverview() {
               onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
               className="text-left group min-h-[44px] mr-auto min-w-0"
             >
-              <h1 className="text-lg font-normal text-[#3a3128] inline">{tripTitle}</h1>
-              {showSwitcherArrow && (
+              <h1 className="text-lg font-normal text-[#3a3128] inline">{headingTitle ?? "\u00a0"}</h1>
+              {showSwitcherArrow && !!headingTitle && (
                 <span className="ml-1 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-sm">&#9662;</span>
               )}
               <span className="block text-xs text-[#6b5d4a]">

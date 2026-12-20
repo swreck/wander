@@ -29,9 +29,11 @@ let session = mapStore();
 /** A cookie jar as a page sees it: what a page writes, with its attributes kept to look at */
 type Cookie = { value: string; attrs: string };
 let jar = new Map<string, Cookie>();
+/** How often the page looked at its cookies */
+let cookieReads = 0;
 const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
 Object.defineProperty(doc, "cookie", {
-  get() { return [...jar].map(([k, c]) => `${k}=${c.value}`).join("; "); },
+  get() { cookieReads++; return [...jar].map(([k, c]) => `${k}=${c.value}`).join("; "); },
   set(line: string) {
     const [pair, ...attrs] = line.split(";").map((x) => x.trim());
     const eq = pair.indexOf("=");
@@ -57,11 +59,18 @@ const ANDY = signIn("Andy", "t-andy-0001");
 const KEN = signIn("Ken", "t-ken-0001");
 
 let status401 = false;
+/** Sign-ins the server turns away (it answers 401 "Invalid or expired token": middleware/auth.ts) */
+const refused = new Set<string>();
 const asked: string[] = [];
+/** Everything the page sent: bodies, and every header but the sign-in's own */
+const sent: string[] = [];
 (globalThis as any).fetch = vi.fn(async (u: any, init?: any) => {
   const url = String(u);
   asked.push(`${init?.method || "GET"} ${url}`);
-  if (status401) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { "content-type": "application/json" } });
+  const { Authorization: _a, authorization: _b, ...otherHeaders } = { ...(init?.headers || {}) };
+  sent.push(url, JSON.stringify(otherHeaders), typeof init?.body === "string" ? init.body : "");
+  const bearer = String(init?.headers?.Authorization || init?.headers?.authorization || "").replace(/^Bearer /, "");
+  if (status401 || refused.has(bearer)) return new Response(JSON.stringify({ error: "Invalid or expired token" }), { status: 401, headers: { "content-type": "application/json" } });
   if (url.endsWith("/auth/me")) {
     const t = String(init?.headers?.Authorization || init?.headers?.authorization || "").replace(/^Bearer /, "");
     const who = t === KEN ? "Ken" : "Andy";
@@ -87,7 +96,13 @@ function addToHomeScreen() {
 }
 const keyCookie = () => jar.get("wander_key");
 
-beforeEach(() => { local = mapStore(); session = mapStore(); jar = new Map(); standalone = false; status401 = false; asked.length = 0; });
+const expiredEvents: Event[] = [];
+win.addEventListener("wander:session-expired", (e) => expiredEvents.push(e));
+
+beforeEach(() => {
+  local = mapStore(); session = mapStore(); jar = new Map(); standalone = false; status401 = false; asked.length = 0; sent.length = 0;
+  refused.clear(); cookieReads = 0; expiredEvents.length = 0;
+});
 
 describe("Safari: signing in keeps the sign-in where an iPhone copies it to a new icon", () => {
   it("\"Let's go\" (a sign-in from the invitation): the cookie holds this sign-in, first-party, Secure, SameSite=Strict, for the whole site", async () => {
@@ -185,6 +200,156 @@ describe("signing out is the person's word", () => {
     standalone = true;
     expect((await load()).shown).toBe("out");
     expect(local.m.get("wander_token")).toBeUndefined();
+  });
+});
+
+// ── the lead's five conditions on P1 (Dec 21 2026) ──
+const DONE = { displayName: "Andy" };
+/** A sign-in that ran out: its time passed */
+const EXPIRED = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ code: "Andy", displayName: "Andy", travelerId: "t-andy-0001", exp: 1_600_000_000 })}.c2lnbmF0dXJl`;
+/** Made for someone Wander no longer has */
+const GONE = signIn("Andy", "t-gone-0001");
+/** One the server will not take for any other reason (made with another key: forged, or from another copy of Wander) */
+const OTHER_KEY = `${b64({ alg: "HS256", typ: "JWT" })}.${b64(DONE)}.b3RoZXIta2V5`;
+
+describe("1. a sign-in already in page storage always wins, and the cookie is then never read", () => {
+  it("a kept sign-in opens as today: the person it holds, and Wander never looks at the cookie", async () => {
+    local.m.set("wander_token", KEN);
+    local.m.set("wander_user", "Ken");
+    local.m.set("wander_me", JSON.stringify({ code: "Ken", displayName: "Ken", travelerId: "t-ken-0001" }));
+    jar.set("wander_key", { value: encodeURIComponent(ANDY), attrs: "Path=/" });
+    standalone = true;
+    const { shown } = await load();
+    expect(shown).toBe("in:Ken");
+    expect(cookieReads).toBe(0);
+    expect([...local.m.keys()].sort()).toEqual(["wander_me", "wander_token", "wander_user"]);
+  });
+
+  it("Face ID while a cookie names someone else: Face ID's person, in page storage and in the cookie", async () => {
+    jar.set("wander_key", { value: encodeURIComponent(ANDY), attrs: "Path=/" });
+    local.m.set("wander_token", ANDY);
+    vi.resetModules();
+    vi.doMock(`${SRC}/lib/passkeys.ts`, async () => ({
+      ...(await vi.importActual<any>(`${SRC}/lib/passkeys.ts`)),
+      signInWithPasskey: async () => ({ token: KEN, displayName: "Ken", travelerId: "t-ken-0001", role: "planner" }),
+    }));
+    const A: any = await import(`${SRC}/contexts/AuthContext.tsx`);
+    let ctx: any = null;
+    const Probe = () => { ctx = A.useAuth(); return null; };
+    renderToStaticMarkup(createElement(A.AuthProvider, null, createElement(Probe)));
+    await ctx.loginWithPasskey();
+    vi.doUnmock(`${SRC}/lib/passkeys.ts`);
+    expect(local.m.get("wander_token")).toBe(KEN);
+    expect(local.m.get("wander_user")).toBe("Ken");
+    expect(decodeURIComponent(keyCookie()?.value || "")).toBe(KEN);
+  });
+
+  it("a join link opened while someone else is signed in: the link's person, as today, and the cookie follows", async () => {
+    local.m.set("wander_token", KEN);
+    local.m.set("wander_user", "Ken");
+    local.m.set("wander_me", JSON.stringify({ code: "Ken", displayName: "Ken", travelerId: "t-ken-0001" }));
+    jar.set("wander_key", { value: encodeURIComponent(KEN), attrs: "Path=/" });
+    const { ctx } = await load();
+    ctx.loginWithToken(ANDY, "Andy");
+    expect(local.m.get("wander_token")).toBe(ANDY);
+    expect(local.m.get("wander_user")).toBe("Andy");
+    expect(local.m.has("wander_me")).toBe(false);
+    // (the last person's own copies go too, as today: forgetPhoneCopies walks Object.keys(localStorage), which this
+    // stand-in cannot list; the walk in a browser shows it)
+    expect(decodeURIComponent(keyCookie()?.value || "")).toBe(ANDY);
+  });
+});
+
+describe("2. a cookie the server refuses is deleted at once: the sign-in screen, no loop, no blank screen, no second try", () => {
+  for (const [what, token] of [["ran out (expired)", EXPIRED], ["made for someone Wander no longer has", GONE], ["refused for any other reason (signed out elsewhere, another key)", OTHER_KEY]] as const) {
+    it(`a sign-in that ${what}`, async () => {
+      refused.add(token);
+      jar.set("wander_key", { value: encodeURIComponent(token), attrs: "Path=/" });
+      standalone = true;
+      // the icon's first open takes it and asks the server who it is: "Finding your trip...", never a Home
+      const first = await load();
+      expect(first.shown).toBe("checking");
+      const api: any = await import(`${SRC}/lib/api.ts`);
+      const answer = await api.api.get("/auth/me").then(() => "taken", (e: Error) => e.message);
+      expect(answer).toBe("Unauthorized");
+      // gone at once, both copies; no "Please sign in again" (the person never was signed in here)
+      expect(local.m.get("wander_token")).toBeUndefined();
+      expect(keyCookie()).toBeUndefined();
+      expect(expiredEvents).toHaveLength(0);
+      // the next open: the sign-in screen, with no second try at the server
+      asked.length = 0;
+      expect((await load()).shown).toBe("out");
+      expect(asked.filter((a) => a.includes("/auth/"))).toEqual([]);
+      expect((await signInScreen())).toContain("To open Wander here, go to Safari, where Wander is open for you.");
+    });
+  }
+
+  it("a cookie that is not a sign-in at all: deleted as Wander loads, the sign-in screen, nothing asked", async () => {
+    jar.set("wander_key", { value: "not-a-sign-in", attrs: "Path=/" });
+    standalone = true;
+    expect((await load()).shown).toBe("out");
+    expect(keyCookie()).toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+
+  it("a sign-in the server refuses after the person was signed in here still says \"sign in again\", as today", async () => {
+    local.m.set("wander_token", ANDY);
+    local.m.set("wander_me", JSON.stringify({ code: "Andy", displayName: "Andy", travelerId: "t-andy-0001" }));
+    await load();
+    refused.add(ANDY);
+    const api: any = await import(`${SRC}/lib/api.ts`);
+    await api.api.get("/trips").catch(() => null);
+    expect(expiredEvents).toHaveLength(1);
+  });
+});
+
+describe("3. every path that clears the sign-in clears the cookie in the same step", () => {
+  // (wander_token is removed in three places: AuthContext's logout, and api.ts's 401 for a request and for an upload.
+  // There is no "not you?" in this build: the sign-in screen offers Face ID, and a join link signs in its own person.)
+  it("an upload the server refuses", async () => {
+    (await load()).ctx.loginWithToken(ANDY, "Andy");
+    expect(keyCookie()).toBeTruthy();
+    status401 = true;
+    const api: any = await import(`${SRC}/lib/api.ts`);
+    await api.api.upload("/photos", new FormData()).catch(() => null);
+    expect(local.m.get("wander_token")).toBeUndefined();
+    expect(keyCookie()).toBeUndefined();
+  });
+});
+
+describe("4. the cookie is written only where the sign-in is, and its value goes nowhere else", () => {
+  it("a sign-in-shaped value in the address is never written to the cookie", async () => {
+    win.location.href = `https://wander.example/join/${ANDY}?token=${ANDY}`;
+    win.location.pathname = `/join/${ANDY}`;
+    win.location.search = `?token=${ANDY}`;
+    try {
+      await load();
+      expect(keyCookie()).toBeUndefined();
+      expect(local.m.get("wander_token")).toBeUndefined();
+    } finally {
+      win.location.href = "https://wander.example/"; win.location.pathname = "/"; win.location.search = "";
+    }
+  });
+
+  it("no log, error, page text or request carries it: an icon's open, a refusal, a sign-out", async () => {
+    const said: string[] = [];
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...a: unknown[]) => { said.push(a.map(String).join(" ")); }));
+    try {
+      jar.set("wander_key", { value: encodeURIComponent(ANDY), attrs: "Path=/" });
+      standalone = true;
+      const first = await load();
+      const api: any = await import(`${SRC}/lib/api.ts`);
+      await api.api.post("/eggs/event", { kind: "held" }).catch(() => null);
+      refused.add(ANDY);
+      const err = await api.api.get("/auth/me").then(() => null, (e: Error) => `${e.message} ${(e as any).body ? JSON.stringify((e as any).body) : ""}`);
+      first.ctx.logout();
+      const words = await signInHtml();
+      for (const where of [said.join("\n"), String(err), words, sent.join("\n")]) {
+        expect(where).not.toContain(ANDY);
+        expect(where).not.toContain(encodeURIComponent(ANDY));
+        expect(where).not.toContain(ANDY.split(".")[2]);
+      }
+    } finally { spies.forEach((s) => s.mockRestore()); }
   });
 });
 

@@ -3774,8 +3774,10 @@ will become a message to Ken to try to fix. It cannot be a nuisance, and it shou
   it holds in a first-party cookie too (wander_key; Secure, SameSite=Strict; written again at each signed-in open). An
   iPhone copies a site's cookies, and nothing else, into a web app when "Add to Home Screen" is tapped (iOS 17.2 and
   later), so the icon's first open takes it, with the name it was made for, and opens the person's Home with no Face ID
-  and no code. A token already on the phone always wins; signing out, or a sign-in the server turns away, clears it.
-  The server never reads it (lib/iconKey).
+  and no code. A token already on the phone always wins, and the cookie is then never read; signing out, or a sign-in
+  the server turns away, clears it. A cookie that is not a sign-in is deleted as Wander loads; one the server turns away
+  at the icon's first open is deleted at that first answer, and the icon's sign-in screen shows with no "sign in
+  again". The server never reads it (lib/iconKey).
 - **The sign-in screen** (Batch 232q). In the icon: "To open Wander here, go to Safari, where Wander is open for you. Tap
   the gear at the top of Home, then Set up Face ID on this phone. Come back here and tap Sign in with Face ID." and "Not
   signed in to Wander in Safari? Ask Ken to show you your invitation again." In Safari: "First time on this phone? Ask
@@ -3861,7 +3863,10 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   2, 5 and 15 seconds after, then every half minute while it is in front, and at once when the phone comes back online or
   Wander comes back to the front; when the plan arrives the map, today's card, the heading, the calendar and the bar
   (Convert and Phrases with them) become the person's own, with no reload (lib/guideData PLAN_ARRIVED). A phone that
-  holds a kept copy draws from it, as before.
+  holds a kept copy draws from it, as before. Since Batch 232q (reader-14): no trip's name either until then (the trip's
+  name names the whole group's countries; the line keeps its height, its trips-menu arrow comes with it), and "To-dos and
+  deadlines" says "What needs doing, and by when" rather than that nothing is owed. Today, the story so far and the
+  to-dos' list say the same sentence, and Today and the story open by themselves when the plan comes.
 - **What waits on the phone and goes later**: notes and their changes, maybes, picks, plans for a day, notes on ideas.
   Each is sent once, one at a time, under its writer's sign-in. A pick not answered within 6 seconds is kept on the phone
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a

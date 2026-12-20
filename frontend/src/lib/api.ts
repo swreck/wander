@@ -1,6 +1,6 @@
 import { queueRequest, getQueueCount } from "./offlineStore";
 import { refusedAtHome, FOLLOWER_REFUSAL } from "./following";
-import { clearIconKey } from "./iconKey";
+import { adoptedIconKey, clearIconKey } from "./iconKey";
 
 let askedWhoAgain = false;
 const API_BASE = "/api";
@@ -100,8 +100,10 @@ async function requestOnce<T>(path: string, options: RequestInit, method: string
       localStorage.removeItem("wander_user");
       clearIconKey();
       // Only a sign-in that was actually turned away is news. (After signing out on purpose, a request
-      // still on its way comes back refused — that's not an "expired session".)
-      if (token) window.dispatchEvent(new CustomEvent("wander:session-expired"));
+      // still on its way comes back refused — that's not an "expired session". Nor is a sign-in a Home Screen icon's
+      // cookie carried in that the server turned away before it ever said who it was: the person was never signed in
+      // here, and the sign-in screen's own words say what to do; lib/iconKey, Batch 232q.)
+      if (token && token !== adoptedIconKey()) window.dispatchEvent(new CustomEvent("wander:session-expired"));
       throw new Error("Unauthorized");
     }
 
