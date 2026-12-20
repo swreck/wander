@@ -243,8 +243,9 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
     });
   });
   it("the screens read it: Convert, the phrase card, the help page (Maybes left Wander, Dec 17 2026)", () => {
-    expect(read("../../frontend/src/components/ConvertCard.tsx")).toMatch(/cities: ownCitiesOf\(savedGuideData\(idRef\.current\), me, read\.cities\)/);
-    expect(read("../../frontend/src/components/PhraseCard.tsx")).toMatch(/cities: ownCitiesOf\(copy, user\?\.displayName, t\?\.cities \|\| \[\]\)/);
+    // (Batch 232r: with the plan in hand, as before; until then, the country the phone is in: lib/cityFor citiesWherePhoneIs)
+    expect(read("../../frontend/src/components/ConvertCard.tsx")).toMatch(/cities: isPlanTrip\(idRef\.current\) && !planInHand\(idRef\.current\) \? citiesWherePhoneIs\(read\.cities\) : ownCitiesOf\(savedGuideData\(idRef\.current\), me, read\.cities\)/);
+    expect(read("../../frontend/src/components/PhraseCard.tsx")).toMatch(/cities: before \? citiesWherePhoneIs\(t\?\.cities \|\| \[\]\) : ownCitiesOf\(copy, user\?\.displayName, t\?\.cities \|\| \[\]\)/);
     expect(read("../../frontend/src/pages/GuidePage.tsx")).toMatch(/sectionsFor\(voiceFor\(me\)\.mine, me \|\| "", isPlanTrip\(\), planSourcesOf\(\), goesToJapan\(copy, me\)\)/);
   });
   it("History leaves out another family's ticked deadline, and counts what it shows", () => {
