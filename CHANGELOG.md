@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-6: the new Home's card: the border's row with today's own lines (behind the start-simple switch)
+
+- Outside the border's landing window, the row "Entering Cambodia today · If the officer asks ›", and the kept-papers
+  row with a paper kept, sit with today's own lines: right after the last of them (after "and N more today ›" when it
+  shows), under the lines' titles when they have times, above Tonight, 44 pt to tap in the rows' spacing. They had sat
+  under "Deadlines in the next few days", after "Nothing to do unless plans change.", and read as one of the deadlines
+  (Larisa, Dec 30, 9:00 AM). Inside the window, the card's first row, as 232m-5 built it.
+- Tests: start-simple-232m6-phone (6; 4 failing on 5db8899, 2 guards); first-screen suite 409 of 409; backend suite
+  187 files, 3,516 passed. Walked at 402 pt beside production's build: Ken Dec 20 6:00 PM, Dec 26 9:00
+  AM, Larisa Dec 30 9:00 AM (the row after "and 2 more today ›", 26.8 pt from it as row from row) and 6:00 PM with the
+  sheet the row opens.
+- The switch-off build is byte for byte 232m-4's (15 files). SPEC §28.
+
 ## 2026-12-20 — Batch 234g: Scout on a trip built from a plan: no dash inside a sentence
 
 - The seven-call check of 234f passed its measure, and every answer joined its sentences with dashes, up to four in

@@ -292,8 +292,9 @@ export interface FirstCardProps {
    *  nothing to tap, Batch 232e) */
   noFlightHome?: boolean;
   /** on a day this person crosses a border: the papers row with a paper kept (Batch 232b), or with none "Entering
-   *  Cambodia today · If the officer asks ›" (Batch 232m-5; components/BorderPapers BorderPapersToday), above "See all of
-   *  today ›"; nothing inside the border's landing window, when it is `papersFirst` */
+   *  Cambodia today · If the officer asks ›" (Batch 232m-5; components/BorderPapers BorderPapersToday), right after
+   *  today's own lines, above Tonight (Batch 232m-6); nothing inside the border's landing window, when it is
+   *  `papersFirst` */
   papers: ReactNode;
   /** that row inside the border's landing window (Batch 232m-5): the card's first row, above a deadline and "Next for
    *  you" */
@@ -427,6 +428,15 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             {!tomorrowAhead && later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
           </>
         )}
+        {/* (the border's row outside its landing window, with today's own lines: right after the last of them, under the
+            lines' times when they have any, above Tonight; never under the deadlines, where it read as one of them. Its
+            44 pt to tap is the rows' spacing. Batch 232m-6) */}
+        {papers && (
+          <div className="flex gap-3" data-papers-own>
+            {next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}
+            <div className="flex-1 min-w-0">{papers}</div>
+          </div>
+        )}
         {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
             at 6:00 PM on her last evening): say so plainly, a row of its own. Nothing to tap under it (Batch 232e): Scout's own
             card sits right under this one, and Scout cannot know the flight either. */}
@@ -463,7 +473,6 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           heading; Batch 232m) */}
       {deadlinesSoon && <div data-card-part="deadlines-soon" style={{ marginTop: partMargin(othersBelow, DEADLINE_LIST_ABOVE) }}>{deadlinesSoon}</div>}
       <div data-card-part="links" style={{ marginTop: partMargin(deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow, TAP_PAD) }}>
-        {papers}
         <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
       </div>
       {/* Tomorrow said once (Batch 232h), at the card's foot (Batch 232i, the fourth reader: today first, "Nothing more …",

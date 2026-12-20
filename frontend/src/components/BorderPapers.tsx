@@ -607,7 +607,7 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
  * "Entering Cambodia today · If the officer asks ›", opening those answers alone (DeskSheet), nothing that asks for a
  * paper. Nobody who does not cross that day sees either row. `children` places it: inside the border's landing window
  * (inLandingWindow, looked at again each minute) `first` is true and the card draws it as its first row; else it sits
- * above "See all of today ›".
+ * right after today's own lines, above Tonight (Batch 232m-6).
  */
 export function BorderPapersToday({ tripId, data, me, tz, date, children }: {
   tripId: string; data: TripGuideData; me: string | null; tz: string; date: string;

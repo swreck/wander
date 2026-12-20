@@ -5440,7 +5440,9 @@ With the switch on:
   country from the border) opening those answers alone, full screen under "Entering Cambodia today" and "Done": where
   you're staying with its address and phone, the flight you came on, when you leave, "From the plan in Wander.", and
   nothing that asks for a paper (Batch 232m-5; Ken, Dec 13 2026: "make sure that all of the information is available at
-  a tap"). Nobody who does not cross that day sees either row. Each sits just above "See all of today ›", except inside
+  a tap"). Nobody who does not cross that day sees either row. Each sits with today's own lines, right after the last
+  of them (after "and N more today ›" when it shows), under their titles when they have times, above Tonight, and
+  never under the deadlines (Batch 232m-6: under "Deadlines in the next few days" it read as one of them), except inside
   the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
   phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the
   next on that country's clock), when it is the card's first row, above a deadline and "Next for you", and moves there
