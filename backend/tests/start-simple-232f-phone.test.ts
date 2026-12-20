@@ -53,7 +53,8 @@ describe("1. Ken's own flight with both ends", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T11:00:00Z")) as Record<string, unknown>;
     expect(l.title).toBe(flight.title);
     expect(l.time).toBe("7:00 PM");
-    expect(l.lands).toBe("Lands 9:10 PM · Example Capital (EXA), Terminal 1");
+    // (Batch 232i: the line above names the airport and terminal already, so the time alone)
+    expect(l.lands).toBe("Lands 9:10 PM");
   });
   it("Sun 9:00 PM, in the air: the line goes by the clock, the landing with the flight's number", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:00:00Z")) as Record<string, unknown>;
@@ -63,9 +64,10 @@ describe("1. Ken's own flight with both ends", () => {
     expect(l.lands ?? null).toBeNull();
     expect(l.key).toBe("f1");
   });
-  it("Sun 9:40 PM, landed: as 232e has it (the departure line, nothing under it)", () => {
+  it("Sun 9:40 PM, landed: the row as it read in the air, its time passed (Batch 232i)", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:40:00Z")) as Record<string, unknown>;
-    expect(l).toEqual(departLine);
+    expect(l.title).toBe("You land at Example Capital (EXA), Terminal 1 · XX 258");
+    expect(l.passed).toBe(true);
   });
   it("a flight that lands on another day or on another clock: under it the plan's own landing words, until it lands", () => {
     const night = { ...flight, title: "XX 34 · Example City (EXC) → Far Away (FAR), Terminal 3", time: "22:05", timeZone: "Asia/Bangkok",
@@ -203,8 +205,8 @@ describe("8. and 12. The time column and untimed lines", () => {
     expect(first).toContain("w-[4.75rem] shrink-0 text-left");
     expect(first).not.toContain("w-[4.75rem] shrink-0 text-right");
   });
-  it("an untimed line is flush left on every day: no empty time slot", () => {
-    expect(first).toContain("{l.time && <span");
+  it("an untimed line is flush left in a list with no time; in a list with one, its words at the words column (Batch 232i)", () => {
+    expect(first).toContain("{(l.time || timed) && <span");
     expect(first).not.toContain("{timed && <span");
   });
 });

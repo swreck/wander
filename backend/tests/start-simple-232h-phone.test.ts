@@ -45,21 +45,19 @@ describe("Ken, Mon Dec 21 9:00 PM, back at the hotel with nothing left today", (
   it("\"Cooking class\" once on the card: the bottom Tomorrow row is not passed while tomorrow's group shows", () => {
     expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowRow\}/);
   });
-  it("the group stands where the \"Next for you: Tue, Dec 22 · … ›\" row stood, under \"Nothing more …\"; that row is not drawn with it", () => {
+  it("the \"Next for you: Tue, Dec 22 · … ›\" row is not drawn with the group (Batch 232i: the group stands at the card's foot)", () => {
     const empty = card.indexOf("data-next-empty");
     const grp = card.indexOf("data-tomorrow-ahead");
     expect(empty).toBeGreaterThan(0);
-    expect(grp).toBeGreaterThan(empty);
-    expect(grp).toBeLessThan(card.indexOf('data-card-part="tonight"'));
+    expect(grp).toBeGreaterThan(card.indexOf('data-card-part="links"'));
     expect(card).toMatch(/tomorrowAhead \? \(/);
-    // (the later row is the other branch of that choice)
-    expect(card.indexOf("data-next-later")).toBeGreaterThan(grp);
+    expect(card).toContain("{!tomorrowAhead && later && <button");
   });
   it("its label in the \"Next for you\" heading's style, and its rows laid out as today's rows are", () => {
     const at = card.indexOf("data-tomorrow-label");
     expect(at).toBeGreaterThan(0);
     expect(card.slice(card.lastIndexOf("<h3", at), at)).toContain('className="text-xs uppercase tracking-wide text-[#6b5d4a]"');
-    const grp = card.slice(card.indexOf("data-tomorrow-ahead"), card.indexOf("data-next-later"));
+    const grp = card.slice(card.indexOf("data-tomorrow-ahead"), card.indexOf("{tomorrow}"));
     expect(grp).toContain("<LineRow");
   });
   it("each row opens tomorrow's day page", () => {

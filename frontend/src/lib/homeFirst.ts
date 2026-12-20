@@ -132,15 +132,21 @@ export function flightEnds(f: { kind: string; title: string; date: string | null
 /**
  * A person's own flight line on the card, by the clock (Batch 232f; the third reader at 9:00 PM: "An airline app shows
  * 'landing 9:10 PM'; this shows '7:00 PM' and the departure"). Before it leaves: the line as it is, and under it "Lands 9:10
- * PM · <airport, terminal>". From take-off until it lands: the landing by the clock, "9:10 PM  You land at <airport,
- * terminal> · <number>", the form a landing line already has. Landed: the line as Batch 232e has it. A flight landing on
- * another day or another clock keeps its line until it lands, with the plan's own landing words under it.
+ * PM · <airport, terminal>", or "Lands 9:10 PM" alone when the line already names that airport and terminal (Batch 232i,
+ * the fourth reader: the landing airport and terminal twice in five lines). From take-off to the day's end: the landing by
+ * the clock, "9:10 PM  You land at <airport, terminal> · <number>", the form a landing line already has, passed once it has
+ * landed (Batch 232i: at 9:40 PM the row reads as it did in the air, never "Landed"). A flight landing on another day or
+ * another clock keeps its line until it lands, with the plan's own landing words under it, and then the line alone.
  */
 export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | null, now: Date = new Date()): L | FirstLine {
-  if (!ends || now.getTime() >= ends.lands.getTime()) return line;
-  if (now.getTime() < ends.departs.getTime()) return { ...line, lands: ends.sameClock ? `Lands ${ends.clock} · ${ends.airport}` : ends.words };
-  if (!ends.sameClock) return { ...line, lands: ends.words };
-  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: false };
+  if (!ends) return line;
+  const t = now.getTime();
+  if (t < ends.departs.getTime()) {
+    const named = [line.title, line.place].some((s) => !!s && s.includes(ends.airport));
+    return { ...line, lands: !ends.sameClock ? ends.words : named ? `Lands ${ends.clock}` : `Lands ${ends.clock} · ${ends.airport}` };
+  }
+  if (!ends.sameClock) return t >= ends.lands.getTime() ? line : { ...line, lands: ends.words };
+  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: t >= ends.lands.getTime() };
 }
 
 // ── what is next for this person ──
@@ -188,11 +194,15 @@ export const ownTravelLine = (i: { kind: string; title: string }) =>
   i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
 
 /** A flight the plan gives no time (Batch 232d; Dec 30's "Flight to Siem Reap, 2 hours (the time can change)", which
- *  Backroads books): the plan's own note for it, whole, to show under it on the card. Null for a timed line, a numbered
- *  flight (its number says it), a line that is not a flight, or one with no note. */
+ *  Backroads books): the plan's first field for it, whole, to show under it on the card. The plan writes such a flight's
+ *  fields one a line, its carrier first ("<airline> (Backroads books it)"), then its note; the note says again what
+ *  the line and the morning's other lines say ("1 hour", the 45-minute shuttle, the time change), so it waits on the day
+ *  page (Batch 232i: each fact once). Null for a timed line, a numbered flight (its number says it), a line that is not a
+ *  flight, or one with no words under it. */
 export function untimedFlightNote(i: { kind: string; title: string; time?: string | null; detail?: string | null }): string | null {
   if (i.kind !== "travel" || !ownTravelLine(i) || i.time) return null;
-  return i.detail && i.detail.trim() ? i.detail : null;
+  const field = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
+  return field || null;
 }
 
 /** A person's last day with no flight of theirs leaving in the plan (Batch 232d): the words Home and the day page already
@@ -245,6 +255,31 @@ export function nextForYou(ahead: FirstLine[], ownToday: number, n = FIRST_CARD_
   }
   if (lines.length) return { lines, empty: null };
   return { lines, empty: ownToday > 0 || ahead.some((l) => l.mine) ? NOTHING_MORE : NOTHING_TODAY };
+}
+
+/** The card lists every own line left today up to this many (Batch 232i, the fourth reader: Dec 26's bike fitting and
+ *  29-mile ride, the day's main event, were off Home); with more, this many and one "Later today" row */
+export const OWN_LINES_ALL = 5;
+export const OWN_LINES_SHOWN = 5;
+export interface OwnLinesToday extends NextForYou {
+  /** more own lines left today than listed: the next of them in the order lived, and how many follow it */
+  rest: { line: FirstLine; more: number } | null;
+}
+/**
+ * The person's own lines left today on the card (Batch 232i). Five or fewer: all of them, in the order lived. More: the
+ * first OWN_LINES_SHOWN by 232g's rule (nextForYou: the next timed one always among them), and `rest`, the first line
+ * not listed and the count after it, for the row "Later today · <its words> and N more ›" (laterTodayWords).
+ */
+export function ownLinesToday(ahead: FirstLine[], ownToday: number): OwnLinesToday {
+  const mine = ahead.filter((l) => l.mine);
+  if (mine.length <= OWN_LINES_ALL) return { ...nextForYou(ahead, ownToday, OWN_LINES_ALL), rest: null };
+  const r = nextForYou(ahead, ownToday, OWN_LINES_SHOWN);
+  const hidden = mine.filter((l) => !r.lines.includes(l));
+  return { ...r, rest: hidden.length ? { line: hidden[0], more: hidden.length - 1 } : null };
+}
+/** "Later today · Dinner on your own at the hotel's restaurant ›", or "… and 2 more ›" */
+export function laterTodayWords(rest: { line: FirstLine; more: number }): string {
+  return `Later today · ${rest.line.title}${rest.more > 0 ? ` and ${rest.more} more` : ""} ›`;
 }
 
 /**

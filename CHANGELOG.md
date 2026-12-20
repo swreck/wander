@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232i: each fact once, and the whole day on the first card (behind the start-simple switch, OFF)
+
+- With the switch on, today's card lists all of the person's own lines left today when five or fewer remain; with more,
+  the first five (the next timed one always among them) and one row "Later today · <the next one> and N more ›" that
+  opens the day page there. Ken on Saturday morning in Hanoi now sees the check-out, the shuttle, the flight to Hué, the
+  bike fitting and the 29-mile ride, then "Later today · Optional: guided walk of the Royal Citadel, 1 hour and 1 more ›".
+- On a Backroads day the band carries the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their
+  guides lead the day.", under the weather.
+- Each fact once on a flight row: "Lands 9:10 PM" alone under a flight whose line already names the airport and
+  terminal; a flight with no time has only the plan's carrier field under it ("{carrier} (Backroads books it)"),
+  the plan's note left to the day page.
+- Evening order: with nothing of the person's own left today, today comes first ("Nothing more …", Tonight, the others,
+  "See all of today ›"), then "TOMORROW · TUESDAY, DEC 22" and its lines at the card's foot.
+- One left edge per list: in a list where some row has a time, a row with none starts its words at the words column.
+- A person's own flight reads "9:10 PM You land at {airport, terminal} · {number}" from take-off to the day's
+  end, after it lands too.
+- The band's label sits at the same height on every day; the band grows down for a second city or the Backroads line.
+- With the switch off, every built file is byte for byte production's. Tests: backend/tests/start-simple-232i-phone.test.ts;
+  older first-screen tests re-pointed where these rulings replace theirs.
+
 ## 2026-12-20 — Batch 232h: tomorrow said once on the evening card (behind the start-simple switch, OFF)
 
 - With the switch on, when the person has no own line left on today's card and their next own line is tomorrow, the

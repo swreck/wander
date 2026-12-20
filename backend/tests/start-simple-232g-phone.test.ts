@@ -146,8 +146,8 @@ describe("5. Spacing: one gap between rows, one larger gap between parts", () =>
       expect(tag).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
       expect(tag.slice(0, tag.indexOf("}}>") + 3)).not.toContain("min-h-[44px]");
     }
-    // (the own part ends ROW_PAD under its last words; Batch 232h: TAP_PAD when tomorrow's "See all of tomorrow ›" ends it)
-    expect(card).toContain("const ownBelow = tomorrowAhead?.more && !noFlightHome ? TAP_PAD : ROW_PAD;");
+    // (the own part ends ROW_PAD under its last words; Batch 232i: tomorrow's group is at the card's foot, not in it)
+    expect(card).toContain("const ownBelow = ROW_PAD;");
   });
   it("the gap between parts is larger than the gap between rows, and the same between every two parts", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;

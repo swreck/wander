@@ -94,8 +94,10 @@ describe("2. The way from the airport to tonight's hotel comes back, under the f
 describe("3. No forecast to be had: the band is no taller than its words", () => {
   it("the band across the card's top drops its fixed height under the switch when told", () => {
     const band = src("components/CityPhotoBand.tsx");
-    expect(band).toContain('START_SIMPLE && height === 0 ? "relative overflow-hidden -mx-4 -mt-4 mb-3 pt-3 rounded-t-[11px] flex items-end"');
-    expect(branch).toContain("height={fit ? 0 : undefined}");
+    // (Batch 232i: the first card's band always starts its words 30 pt from its top, at least `height` tall: 0 here)
+    expect(band).toContain('START_SIMPLE && !plain && height !== undefined ? "relative overflow-hidden -mx-4 -mt-4 mb-3 rounded-t-[11px]"');
+    expect(band).toContain("{ paddingTop: 30, minHeight: height }");
+    expect(branch).toContain("height={fit ? 0 : 104}");
   });
   it("only once it is known there is none: the day is over where the trip is, or the ask came back empty", () => {
     expect(first).toContain("return { f, none: !weatherWords(f) && (over || asked) };");

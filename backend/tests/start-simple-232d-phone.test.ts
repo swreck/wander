@@ -62,17 +62,19 @@ describe("2. Spacing", () => {
     // (Batch 232g: ROW_PAD above and below, no 44 pt floor, which had left a one-line line with more space under it)
     expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3"');
     expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
-    expect(card).toContain("<LineRow l={l} open={() => openLine(l)} />");
+    // (Batch 232i: each list tells its rows whether any of them has a time)
+    expect(card).toContain("<LineRow l={l} open={() => openLine(l)} timed={ownTimed} />");
     expect(first).not.toContain("py-1.5 min-h-[44px]");
   });
 });
 
 describe("3. An untimed flight: the plan's own note under it", () => {
   const note = "Backroads books it\nAn evening flight, about 2 hours; a shuttle to the airport. The time can change.";
-  it("a line of kind \"travel\" that names a flight and has no time: its note, whole, in the plan's words", () => {
+  it("a line of kind \"travel\" that names a flight and has no time: its first field, whole, in the plan's words", () => {
     const f = fn("untimedFlightNote");
     expect(f).toBeTypeOf("function");
-    expect(f!({ kind: "travel", title: "Flight to Example City, 2 hours (the time can change)", time: null, detail: note })).toBe(note);
+    // (Batch 232i: the carrier field alone; the note says again what the line says, and waits on the day page)
+    expect(f!({ kind: "travel", title: "Flight to Example City, 2 hours (the time can change)", time: null, detail: note })).toBe("Backroads books it");
   });
   it("not for a timed one, a numbered flight, a shuttle, or one with no note", () => {
     const f = fn("untimedFlightNote")!;

@@ -5210,11 +5210,16 @@ With the switch on:
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
   forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
   On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
-  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f).
-  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c) and up to three of the person's
-  own lines still ahead (Batch 232g; it was two), the next timed one today always among them: when none of the first
-  three has a time and a later own line today has one, that line takes the third place (time, name, place), each
-  opening its line on the day page, and with them every flight or train
+  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f). On a Backroads day the band
+  carries, under the weather, the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their guides lead
+  the day." (Batch 232i). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
+  down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
+  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c) and the person's own lines
+  still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
+  ride were off the card); with more, the first five, the next timed one today always among them (when none of the
+  first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
+  one row "Later today · {the next one's words} and 2 more ›" that opens the day page at that line. Each line (time,
+  name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
   place in the day, until the day ends (Batch 232b). A line with no time is behind the person, and not drawn, the way
@@ -5229,22 +5234,29 @@ With the switch on:
   address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
   person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
   the flight number kept where the plan holds one, never "You were due to land" (Batch 232e). A person's own flight with
-  both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, and in the air reads by the clock,
-  "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f). The card's order is the same every day (Batch
+  both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, or "Lands 9:10 PM" alone when the line
+  already names that airport and terminal (Batch 232i, each fact once), and from take-off to the day's end reads by the
+  clock, "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f; after it lands too, Batch 232i, never
+  "Landed"). The card's order is the same every day (Batch
   232g): the person's own lines; Tonight, one tinted box on every day (the row, the address by the rules above, the
   driver's button, "Directions in Maps ↗" to tonight's one hotel, Batch 232f, and a landing day's "Ask Scout the ways to
   go ›"); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
   the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
   Julie check in · {hotel}"), or with three or more of their lines the count row under no label; "See all of today ›";
   and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f). A time starts at the heading's left
-  edge; a line with no time is flush left (Batch 232f). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
+  edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
+  time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
+  every row is flush left. The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
   still 44 pt to tap; the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
   and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
-  the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's own note under it, whole, its line breaks
-  kept (Batch 232d). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's first field for it under it, whole, its
+  carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
+  and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
-  (Batch 232h): in that row's place a label in the "NEXT FOR YOU" style, "TOMORROW · TUESDAY, DEC 22" (the day in the
-  form of the "TODAY · …" label), and tomorrow's own lines as rows laid out as today's, by the three-line rule above
+  (Batch 232h): at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i:
+  today first, "Nothing more …", Tonight, the others, "See all of today ›", then tomorrow), and in place of the "Next for
+  you: …" row, a label in the "NEXT FOR YOU" style, "TOMORROW · TUESDAY, DEC 22" (the day in the
+  form of the "TODAY · …" label), and tomorrow's own lines as rows laid out as today's, up to three by Batch 232g's rule
   (the first timed one always among them), each opening tomorrow's day page at it; "See all of tomorrow ›" under them
   only when more remain; a flight of theirs among them has its landing under it before it leaves (Batch 232f's rule)
   and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
@@ -5275,7 +5287,7 @@ With the switch on:
   EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
   tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
   tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts, tests/start-simple-232f-phone.test.ts,
-  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
+  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts, tests/start-simple-232i-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
   Scout's own card (Batch 232f).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,

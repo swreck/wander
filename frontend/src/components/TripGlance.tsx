@@ -59,8 +59,8 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
-  nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote,
+  firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1035,7 +1035,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const ahead = [...outs, ...box, ...rows].map(lineOf).filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key))
       .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name)));
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
-    const nextLines = nextForYou(ahead, ownToday);
+    // (all of the person's own lines left today when five or fewer remain; more, five and a "Later today" row: Batch 232i)
+    const nextLines = ownLinesToday(ahead, ownToday);
     // (Batch 232b) The way from the airport to tonight's hotel, while the switch-off card says it (its "Just landed" rule,
     // below): the plan's own line for it among the card's lines when the plan names one, and (Batch 232c) the two ways on
     // from that airport in the box for tonight
@@ -1177,23 +1178,30 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
               })()}
             </button>
     ) : null;
+    // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
+    // sentence, word for word, in the band under the weather
+    const backroadsLine = guidedToday && (
+      <p className="text-sm text-[#514636]" data-band-backroads>With Backroads today — day {guidedDays.indexOf(today) + 1} of {guidedDays.length}. Their guides lead the day.</p>
+    );
     // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here; with
-    // no forecast to be had, the band is no taller than its words, Batch 232b)
+    // no forecast to be had, the band is no taller than its words, Batch 232b. The band's words start at one height on
+    // every day and the band grows down for a second city or the Backroads line: components/CityPhotoBand, Batch 232i)
     return (
       <FirstCard
         band={(weatherLine, fit) => todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
-          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName height={fit ? 0 : undefined} places={() => cityGalleryStops(data, me, todayCity.id)}>
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName height={fit ? 0 : 104} places={() => cityGalleryStops(data, me, todayCity.id)}>
               {todayHeading}
               <p className="text-[22px] leading-tight font-semibold text-[#3a3128] truncate">{bandName || todayCity.name}</p>
-              {weatherLine}
+              {weatherLine}{backroadsLine}
             </CityPhotoBand>
-          : <div className="mb-2">{todayHeading}{weatherLine}</div>}
+          : <div className="mb-2">{todayHeading}{weatherLine}{backroadsLine}</div>}
         forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today), zone: tz, leaves }}
         next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
+        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => navigate(nextLines.rest!.line.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, nextLines.rest!.line.key, ids)) } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         tomorrowAhead={tomorrowAhead && { label: tomorrowAhead.label, lines: tomorrowAhead.lines, more: tomorrowAhead.more, openAll: () => openDay(tomorrow),
           open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}
