@@ -166,8 +166,9 @@ describe("5. Tomorrow, under \"See all of today ›\"", () => {
     expect(branch).toContain("tomorrow <= last ? (");
     expect(branch).not.toContain("tomorrowShows(");
   });
-  it("the card draws it under \"See all of today ›\"", () => {
-    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf("{seeAll.words}"));
+  it("the card draws it at its foot, after the deadlines (232m-7: \"See all of today ›\" is with today's lines)", () => {
+    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
+    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf("data-see-all-today"));
   });
 });
 

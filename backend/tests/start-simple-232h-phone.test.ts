@@ -49,7 +49,7 @@ describe("Ken, Mon Dec 21 9:00 PM, back at the hotel with nothing left today", (
     const empty = card.indexOf("data-next-empty");
     const grp = card.indexOf("data-tomorrow-ahead");
     expect(empty).toBeGreaterThan(0);
-    expect(grp).toBeGreaterThan(card.indexOf('data-card-part="links"'));
+    expect(grp).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
     expect(card).toMatch(/tomorrowAhead \? \(/);
     expect(card).toContain("{!tomorrowAhead && later && <button");
   });

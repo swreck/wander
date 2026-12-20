@@ -18,7 +18,6 @@ const branch = glance.slice(glance.indexOf("if (START_SIMPLE && simple) {"), gla
 const card = first.slice(first.indexOf("export function FirstCard"));
 const today = papers.slice(papers.indexOf("export function BorderPapersToday"), papers.indexOf("function DeskSheet"));
 const at = (s: string) => card.indexOf(s);
-const links = card.slice(at('data-card-part="links"'), at('data-card-part="tomorrow"'));
 
 describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, never under the deadlines", () => {
   it("outside the window it is drawn in the own part, after the last own line and \"and N more today ›\"", () => {
@@ -33,11 +32,9 @@ describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, n
     expect(row).toBeGreaterThan(-1);
     expect(row).toBeLessThan(at('data-card-part="tonight"'));
     expect(row).toBeLessThan(at('data-card-part="deadlines-soon"'));
-    expect(row).toBeLessThan(at('data-card-part="links"'));
   });
-  it("the links part holds \"See all of today ›\" alone: the row is no longer there", () => {
-    expect(links).toContain("{seeAll.words}");
-    expect(links).not.toContain("{papers}");
+  it("drawn once, after the one way to the rest of today (232m-7: \"and N more today ›\" or \"See all of today ›\")", () => {
+    expect(at('{papers && (')).toBeGreaterThan(card.lastIndexOf("data-see-all-today"));
     expect(card.split("{papers}").length - 1).toBe(1);
   });
   it("in the rows' spacing: under the lines' titles when they have times, as \"and N more today ›\" is, 44 pt to tap", () => {

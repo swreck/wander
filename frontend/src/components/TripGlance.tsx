@@ -1203,7 +1203,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // Production's lines, in its words, for the people it shows them to, over its span of days: a deadline on its day
     // first in the card, above "Next for you" (what you can't get wrong today comes first); the next few days' at the
     // card's foot, after the others' plans. Both are the switch-off card's own: its rows for today, copied whole below
-    // (backend/tests/start-simple-232m-phone.test.ts keeps the two copies the same), and its DeadlineList with its filters.
+    // (backend/tests/start-simple-232m-phone.test.ts keeps the two copies the same but for one word: a free-cancellation
+    // window on its day reads "Today" here where the switch-off card reads "Last day", which beside a Japan hotel on the
+    // morning she leaves Vietnam read as her last day there; Batch 232m-7), and its DeadlineList with its filters.
     const deadlinesToday = todayDeadlines.length > 0 ? (
           <ul data-deadlines-today>
             {todayDeadlines.map((i) => {
@@ -1218,7 +1220,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                   {/* (each opens its own line on its day, as the deadlines under the card do; Dec 3 2026) */}
                   {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
                       "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
-                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
+                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Today" : "Deadline"}</span>
                   <span className={`flex-1 min-w-0 text-sm leading-snug ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
                     {i.title}
                     <span className="block text-xs text-[#6b5d4a] mt-0.5 no-underline">

@@ -126,11 +126,13 @@ describe("3b. Ken, Sat Dec 26 9:00 AM, the flight with no time: each fact once, 
 });
 
 describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => {
-  it("\"Nothing more …\", Tonight, the others, \"See all of today ›\", then tomorrow's label and lines", () => {
+  it("\"Nothing more …\" and \"See all of today ›\", Tonight, the others, the deadlines, then tomorrow's label and lines (Batch 232m-7)", () => {
     const empty = card.indexOf("data-next-empty");
     const tonight = card.indexOf('data-card-part="tonight"');
     const others = card.indexOf('data-card-part="others"');
-    const links = card.indexOf('data-card-part="links"');
+    // (232m-7: "See all of today ›" is the own part's last row; what stands between the others and tomorrow is the deadlines)
+    expect(card.indexOf("data-see-all-today", empty)).toBeLessThan(tonight);
+    const links = card.indexOf('data-card-part="deadlines-soon"');
     const grp = card.indexOf("data-tomorrow-ahead");
     const fresh = card.indexOf("{fresh}");
     expect(empty).toBeGreaterThan(0);

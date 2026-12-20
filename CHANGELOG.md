@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-7: the new Home's card: one way to the rest of today, a heading the clock can keep, "Today" (behind the start-simple switch)
+
+- One way to the rest of today: the row at the end of today's own lines is the only one, "and N more today ›" when lines
+  are not listed, and "See all of today ›" in that same style and place when every line is listed or the day has none.
+  The underlined "See all of today ›" under the deadlines, about 380 pt below and opening the same day page, is gone.
+  The border row and the kept-papers row follow that row. Tomorrow keeps the part gap under the part before it.
+- The heading over today's lines reads "Next for you" only when every listed line has a clock time; when any has none
+  (a Backroads day's biking, a check-out said "Morning"), "Your day, in order". At 6:00 PM on Dec 30 "Next for you" had
+  sat over the morning's biking. Which lines show does not change.
+- A free-cancellation window on its day reads "Today" in the new card where it read "Last day" (beside a Japan hotel on
+  the morning she leaves Vietnam, "Last day" read as her last day there). Its place stays. The switch-off card keeps
+  "Last day": the new card's copy of the rows differs by that word only.
+- Tests: start-simple-232m7-phone (11; 6 failing on 3473f75, one or more for each change, 5 guards); the older tests of the replaced rules (232b, 232c, 232f, 232g, 232h,
+  232i, 232m, 232m-5, 232m-6) brought to the new ones. Walked at 402 pt beside production's build: Ken Dec 20 6:00 PM,
+  Dec 26 9:00 AM, Larisa Dec 30 9:00 AM and 6:00 PM with the sheet the border row opens. First-screen suite 25 files,
+  420 of 420; backend suite 188 files, 3,528 passed.
+- The switch-off build is byte for byte 232m-4's (15 files). SPEC §28.
+
 ## 2026-12-20 — Batch 234h: Scout near the hotel: a place found online gets no street
 
 - On a trip built from a plan, "what's near the hotel": a place found online is given by its name, what it is, and how

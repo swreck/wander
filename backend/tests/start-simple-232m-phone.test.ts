@@ -34,10 +34,13 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
   const simple = glance.slice(simpleAt, glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const production = glance.slice(glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const rowsOf = (s: string) => { const a = s.indexOf("{todayDeadlines.map((i) => {"); return a < 0 ? "" : s.slice(a, s.indexOf("\n            })}", a)); };
-  it("on its day: the switch-off card's own rows, the same to the character, for the same people", () => {
+  it("on its day: the switch-off card's own rows, the same to the character but for one word, for the same people", () => {
     expect(simple.length).toBeGreaterThan(1000);
     expect(rowsOf(production).length).toBeGreaterThan(1500);
-    expect(rowsOf(simple)).toBe(rowsOf(production));
+    // (232m-7: a free-cancellation window on its day reads "Today" in the new card, "Last day" in the switch-off card)
+    const label = (w: string) => `isFreeCancel(i) ? "${w}" : "Deadline"}</span>`;
+    expect(rowsOf(production)).toContain(label("Last day"));
+    expect(rowsOf(simple)).toBe(rowsOf(production).replace(label("Last day"), label("Today")));
     // (todayDeadlines is production's own list: on its day, not marked done, and theirs)
     expect(glance).toContain("const todayDeadlines = data.items.filter((i) => deadlineOnDate(i, today) && !doneMarks.has(deadlineKey(i)) && deadlineIsMine(i, data.items, me));");
   });
@@ -56,14 +59,14 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
     expect(simple).toContain("deadlinesToday={deadlinesToday}");
     expect(simple).toContain("deadlinesSoon={deadlinesSoon}");
   });
-  it("in the card: on its day first, above \"Next for you\"; the next few days after the others' plans, before \"See all of today\"", () => {
+  it("in the card: on its day first, above \"Next for you\"; the next few days after the others' plans, before tomorrow (232m-7)", () => {
     const card = first.slice(first.indexOf("export function FirstCard("));
     const at = (s: string) => { const k = card.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k; };
     expect(at("{band(weatherLines.length")).toBeLessThan(at("data-card-part=\"deadlines-today\""));
     expect(at("data-card-part=\"deadlines-today\"")).toBeLessThan(at("<div data-card-part=\"own\""));
     expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines)}"));
     expect(at("data-card-part=\"others\"")).toBeLessThan(at("data-card-part=\"deadlines-soon\""));
-    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"links\""));
+    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"tomorrow-row\""));
   });
 });
 

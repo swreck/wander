@@ -80,7 +80,7 @@ describe("1. Larisa, Wed Dec 30, at the desk in Siem Reap with nothing kept: one
     expect(top).toBeGreaterThan(card.indexOf("{band("));
     expect(top).toBeLessThan(card.indexOf('data-card-part="deadlines-today"'));
     expect(top).toBeLessThan(card.indexOf('data-card-part="own"'));
-    expect(card.indexOf("{papers}")).toBeLessThan(card.indexOf("{seeAll.words}"));
+    expect(card.indexOf("{papers}")).toBeGreaterThan(card.lastIndexOf("data-see-all-today"));
   });
   it("the switch-off Home's papers card is as it was", () => {
     expect(offCard).toContain('<BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" simple={simple} />');
@@ -125,7 +125,9 @@ describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today", () => {
     expect(r.rest).toBeNull();
   });
   it("the card draws one row, in the rows' colour and size, 44 pt to tap (LineRow), opening the day page at the first of them", () => {
-    expect(card).toContain('{moreToday && <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>}');
+    // (Batch 232m-7: the row is one arm of the end-of-lines row, "See all of today ›" the other when every line is listed)
+    expect(card).toContain('? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>');
+    expect(card).toMatch(/\{moreToday\s*\n\s*\? <li data-more-today>/);
     expect(branch).toContain("moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}");
   });
   it("\"Later today · … ›\" and the \"and N more ›\" under it are gone", () => {

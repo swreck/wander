@@ -254,10 +254,17 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   lands?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
- *  today" once it has passed (a landed flight, which stays in the card all day) */
+ *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
+ *  at 6:00 PM on Dec 30 under "Next for you" over the morning's biking): "Next" goes by the clock, so it is said only
+ *  when every listed line has a clock time; when any has none ("Morning", "After landing", or no time at all, as on a
+ *  Backroads day), Wander cannot know whether it is over, and the heading is "Your day, in order". */
 export const NEXT_FOR_YOU = "Next for you";
 export const FOR_YOU_TODAY = "For you today";
-export const cardHeading = (lines: { passed?: boolean }[]): string => (lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+export const YOUR_DAY_IN_ORDER = "Your day, in order";
+/** a line's time is a clock time: it has the clock's digits ("9:00 AM", "by 12:00 PM"), never words alone */
+export const hasClockTime = (l: { time?: string | null }): boolean => !!l.time && /\d/.test(l.time);
+export const cardHeading = (lines: { passed?: boolean; time?: string | null }[]): string =>
+  (lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
 /** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
  *  opens a window and a to-do's closes one: neither is a line that has passed. */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {

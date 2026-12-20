@@ -5320,9 +5320,10 @@ then everyone.
 
 **For a person who knew the old Home (Batch 232m).**
 - Deadlines stay on Home. The new card shows production's deadline lines, in production's words, for the people
-  production shows them to, over production's span of days. A deadline on its day ("Last day", "Deadline") is first in
-  the card, above "Next for you". The next few days' ("Deadlines in the next few days", "Just passed", "Now in effect")
-  are after the others' plans, before "See all of today". The rows are the switch-off card's own. The day page already
+  production shows them to, over production's span of days. A deadline on its day ("Today" for a free-cancellation
+  window, where the switch-off card says "Last day", Batch 232m-7; "Deadline") is first in the card, above today's own
+  lines. The next few days' ("Deadlines in the next few days", "Just passed", "Now in effect") are after the others'
+  plans, before tomorrow. The rows are the switch-off card's own, but for that one word. The day page already
   showed the deadline on its day in both builds.
 - One note, once: "Home has a new look", then "Your own plans for today come first. What the others are doing is right
   under them.", "Ask Scout anything from the row near the top.", "History is now called What changed." and "The plan
@@ -5379,13 +5380,18 @@ With the switch on:
   carries, under the weather, the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their guides lead
   the day." (Batch 232i). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
   down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
-  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c) and the person's own lines
+  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c; "YOUR DAY, IN ORDER" when any
+  listed line has no clock time, as on a Backroads day, since Next goes by the clock and Wander cannot know such a line
+  is over, Batch 232m-7) and the person's own lines
   still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
   ride were off the card); with more, the first five, the next timed one today always among them (when none of the
   first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
   one row "and 2 more today ›", the count every own line left today that is not listed, in the rows' colour and size
   and 44 pt to tap, that opens the day page at the first of them (Batch 232m-5; it replaces 232j's "Later today ·
-  {the next one's words} ›" over a list that is all today, and 232m-4's "and 2 more ›" under it).
+  {the next one's words} ›" over a list that is all today, and 232m-4's "and 2 more ›" under it). When every own line
+  left today is listed, or the day has none, that row reads "See all of today ›", in the same style and place, opening
+  the day page: the one way to the rest of today, and no "See all of today ›" anywhere else on the card (Batch 232m-7:
+  an underlined one under the deadlines, about 380 pt below, opened the same page in another style).
   Each line (time,
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
@@ -5399,8 +5405,7 @@ With the switch on:
   "Getting from Hanoi Noi Bai to {hotel}: the plan doesn't say." (or its head over her hotel notes' own lines), with
   "Ask Scout the ways to go ›" right under it as its one link, then "Directions in Maps ↗" from the airport; when the
   plan has its own line for the ride, that line says it and neither the sentence nor the link is drawn (Batch 232l: a
-  fresh reader failed 232j because the card had kept the link and lost the sentence); no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
-  "See all of today ›". On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
+  fresh reader failed 232j because the card had kept the link and lost the sentence); no separate check-in line for that hotel and no second "Tonight" row; then the others' row. On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
   says it (Batch 232d); on every night the plan holds the hotel's address, the row has it under it, whole, above the
   driver's button, so the box looks the same each night (Batch 232m-4; from Batch 232e it was on the first day of a
   stay only). The
@@ -5418,8 +5423,8 @@ With the switch on:
   driver's button, a landing day's sentence for the way from the airport and its "Ask Scout the ways to go ›", and
   "Directions in Maps ↗" to tonight's one hotel, Batch 232f, its one link, Batch 232l); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
   the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
-  Julie check in · {hotel}"), or with three or more of their lines the count row under no label; "See all of today ›";
-  and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
+  Julie check in · {hotel}"), or with three or more of their lines the count row under no label; the next few days'
+  deadlines; and, a part gap under them, the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
   tomorrow's page, so the count reads "and 3 more ›" in the rows' colour and size (Batch 232m-5; it was small, grey
   and had no chevron). A time starts at the heading's left
   edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
@@ -5430,8 +5435,8 @@ With the switch on:
   carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
   and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
-  (Batch 232h): at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i:
-  today first, "Nothing more …", Tonight, the others, "See all of today ›", then tomorrow), and in place of the "Next for
+  (Batch 232h): at the card's foot, where the Tomorrow row stands on other days (Batch 232i: today first, "Nothing more
+  …" and "See all of today ›" (Batch 232m-7), Tonight, the others, then tomorrow), and in place of the "Next for
   you: …" row, a label in the "NEXT FOR YOU" style, "TOMORROW · TUESDAY, DEC 22" (the day in the
   form of the "TODAY · …" label), and tomorrow's own lines as rows laid out as today's, up to three by Batch 232g's rule
   (the first timed one always among them), each opening tomorrow's day page at it; "See all of tomorrow ›" under them
@@ -5454,7 +5459,7 @@ With the switch on:
   the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
   phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the
   next on that country's clock), when it is the card's first row, above a deadline and "Next for you", and moves there
-  by itself while Home is open; "See all of today ›". No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
+  by itself while Home is open. No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
   line "Anything about the trip. Type it or say it." went to the row under the greeting), and three questions that are
   asked at once when tapped: until
   5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";

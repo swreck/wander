@@ -31,11 +31,11 @@ const scoutCard = first.slice(first.indexOf("export function ScoutAsk"), first.i
 
 describe("1. The heading: \"Next for you\" while the first line is ahead, \"For you today\" once it has passed", () => {
   it("a landed flight first in the card: \"For you today\"", () => {
-    expect(H.cardHeading([{ passed: true }, { passed: false }])).toBe("For you today");
+    expect(H.cardHeading([{ passed: true, time: "9:10 PM" }, { passed: false, time: "10:00 PM" }])).toBe("For you today");
   });
   it("a first line still ahead: \"Next for you\"", () => {
-    expect(H.cardHeading([{ passed: false }, { passed: true }])).toBe("Next for you");
-    expect(H.cardHeading([{}])).toBe("Next for you");
+    expect(H.cardHeading([{ passed: false, time: "9:00 AM" }, { passed: true, time: "8:00 AM" }])).toBe("Next for you");
+    expect(H.cardHeading([{ time: "7:00 PM" }])).toBe("Next for you");
   });
   it("a timed line has passed once its time is behind the clock; a check-in's hour or a to-do's never passes here", () => {
     expect(H.timedLinePassed("flight", 23 * 60 + 5, 23 * 60 + 20)).toBe(true);
@@ -84,9 +84,9 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(card).toContain("const way = landing?.way || null;");
     expect(card).toContain("Scout can answer once you have signal");
   });
-  it("in the card's order: the lines, the box, the others' row, \"See all of today\"; tonight's row and button only once", () => {
+  it("in the card's order: the lines and \"See all of today\" (232m-7), the box, the others' row; tonight's row and button only once", () => {
+    expect(card.indexOf("data-see-all-today")).toBeLessThan(card.indexOf("data-tonight-box"));
     expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("data-others-row"));
-    expect(card.indexOf("data-others-row")).toBeLessThan(card.indexOf("{seeAll.words}"));
     // (Batch 232g: one box on every day, so tonight's row and the button are drawn once, inside it)
     expect(card.split("{tonight}").length - 1).toBe(1);
     expect(card.split("{driverButton}").length - 1).toBe(1);

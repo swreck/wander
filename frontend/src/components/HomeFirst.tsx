@@ -319,8 +319,11 @@ export interface FirstCardProps {
   driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
   /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
   hotelDirections?: string | null;
+  /** "See all of today ›": when every own line left today is listed, or the day has none, the row at the end of today's
+   *  own lines, in their style and place, where "and N more today ›" stands on other days; never both, and nowhere else
+   *  (Batch 232m-7: one way to the rest of today) */
   seeAll: { words: string; open: () => void };
-  /** the switch-off card's own "Tomorrow · …" row, under "See all of today ›" (Batch 232f) */
+  /** the switch-off card's own "Tomorrow · …" row, at the card's foot (Batch 232f) */
   tomorrow?: ReactNode;
   /** a deadline of this person's on its day: the switch-off card's own rows, first in the card (Batch 232m) */
   deadlinesToday?: ReactNode;
@@ -397,6 +400,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const othersAsRows = !!othersLines && othersLines.length > 0;
   const othersShown = othersAsRows || !!others;
   const othersBelow = othersShown ? ROW_PAD : tonightBelow;
+  // (under the last part above tomorrow's: the deadlines' rows, else the others', Tonight's or today's own; Batch 232m-7)
+  const lastBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow;
   // One left edge per list (Batch 232i): whether any row of each list has a clock time
   const ownTimed = next.lines.some((l) => !!l.time);
   const othersTimed = (othersLines || []).some((l) => !!l.time);
@@ -411,14 +416,18 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : papersFirst ? { marginTop: partMargin(TAP_PAD, 0) } : undefined}>
         {next.lines.length > 0 ? (
           <>
-            {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
+            {/* "Next for you", or "For you today" once the first line has passed (Batch 232c); "Your day, in order" when any
+                listed line has no clock time (Batch 232m-7) */}
             <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines)}</h3>
             {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
             <ul style={{ marginTop: 6 - ROW_PAD }}>
               {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} timed={ownTimed} /></li>)}
               {/* (more own lines left today than listed: one row, "and N more today ›", in the rows' colour and size, 44 pt
-                  to tap, opening the day page at the first of them; Batch 232m-5) */}
-              {moreToday && <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>}
+                  to tap, opening the day page at the first of them; Batch 232m-5. Every one listed: "See all of today ›"
+                  in that row's style and place, the one way to the rest of today; Batch 232m-7) */}
+              {moreToday
+                ? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>
+                : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAll.words, place: null, mine: true }} open={seeAll.open} timed={ownTimed} /></li>}
             </ul>
           </>
         ) : (
@@ -426,6 +435,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             <p className="text-sm text-[#3a3128]" style={{ paddingBottom: ROW_PAD }} data-next-empty>{next.empty}</p>
             {/* (with the next own line tomorrow, tomorrow's lines stand at the card's foot, Batch 232i; a later day, this row) */}
             {!tomorrowAhead && later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
+            {/* (the day has none of their own lines: "See all of today ›" in the rows' style, the one way to the day page;
+                Batch 232m-7) */}
+            <div data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAll.words, place: null, mine: true }} open={seeAll.open} /></div>
           </>
         )}
         {/* (the border's row outside its landing window, with today's own lines: right after the last of them, under the
@@ -472,15 +484,15 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       {/* (the next few days' deadlines, after the others' plans: the switch-off card's lists, each with its line above its
           heading; Batch 232m) */}
       {deadlinesSoon && <div data-card-part="deadlines-soon" style={{ marginTop: partMargin(othersBelow, DEADLINE_LIST_ABOVE) }}>{deadlinesSoon}</div>}
-      <div data-card-part="links" style={{ marginTop: partMargin(deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow, TAP_PAD) }}>
-        <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
-      </div>
+      {/* (the underlined "See all of today ›" that stood here, under the deadlines, is gone: it opened the same day page as
+          "and N more today ›", in another style and far from it; the row at the end of today's own lines is the one way.
+          Batch 232m-7) */}
       {/* Tomorrow said once (Batch 232h), at the card's foot (Batch 232i, the fourth reader: today first, "Nothing more …",
-          Tonight, the others, "See all of today ›", then tomorrow): with the next own line tomorrow, tomorrow's label and
-          lines, laid out as today's, a part of its own (the part gap under "See all of today ›"), where the Tomorrow row
-          stands on every other day; that row is not drawn with them */}
+          Tonight, the others, then tomorrow): with the next own line tomorrow, tomorrow's label and lines, laid out as
+          today's, a part of its own (the part gap under the part before), where the Tomorrow row stands on every other
+          day; that row is not drawn with them */}
       {tomorrowAhead ? (
-        <div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(TAP_PAD, 0) }}>
+        <div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(lastBelow, 0) }}>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrowAhead.label}</h3>
           <ul style={{ marginTop: 6 - ROW_PAD }}>
             {tomorrowAhead.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => tomorrowAhead.open(l)} timed={tomorrowTimed} /></li>)}
@@ -489,8 +501,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{SEE_ALL_TOMORROW}</button>}
         </div>
       ) : null}
-      {/* (tomorrow's first line, the switch-off card's own row, its rule and words, under "See all of today ›"; Batch 232f) */}
-      {tomorrow}
+      {/* (tomorrow's first line, the switch-off card's own row, its rule and words, at the card's foot; Batch 232f. The part
+          gap above its rule, Batch 232m-7) */}
+      {tomorrow && <div data-card-part="tomorrow-row" style={{ marginTop: partMargin(lastBelow, 0) }}>{tomorrow}</div>}
       {fresh}
     </section>
   );

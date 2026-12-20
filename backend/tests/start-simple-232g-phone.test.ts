@@ -39,11 +39,11 @@ describe("1. Own lines: three, the next timed one always among them", () => {
     expect(keys(r)).toEqual(["bike", "walk", "food"]);
     expect((r as { lines: L[] }).lines[2]).toMatchObject({ time: "6:00 PM", title: "Food tour and train station" });
   });
-  it("a day with five own lines ahead: three on the card, and \"See all of today ›\" under the card as always", () => {
+  it("a day with five own lines ahead: three on the card, and the way to the rest of today at the end of them (232m-7)", () => {
     const ahead = ["a", "b", "c", "d", "e"].map((k, n) => line(k, true, `${9 + n}:00 AM`));
     expect(keys(H.nextForYou(ahead, 5))).toEqual(["a", "b", "c"]);
     expect((H as Record<string, unknown>).FIRST_CARD_LINES).toBe(3);
-    expect(card).toContain("{seeAll.words}");
+    expect(card).toContain("title: seeAll.words");
   });
   it("a day whose first three own lines have no time and the fourth has one: the timed one takes the third place", () => {
     const ahead = [line("a", true, null), line("b", true, null), line("c", true, null), line("x", false, "2:00 PM"), line("d", true, "7:30 PM"), line("e", true, "9:00 PM")];
@@ -65,16 +65,16 @@ describe("1. Own lines: three, the next timed one always among them", () => {
 
 describe("2. Order, the same on every day", () => {
   const at = (s: string) => card.indexOf(s);
-  it("own lines, then Tonight, then the others, then \"See all of today ›\", then Tomorrow", () => {
-    for (const p of ['data-card-part="own"', 'data-card-part="tonight"', 'data-card-part="others"', 'data-card-part="links"']) expect(card).toContain(p);
-    expect(at('data-card-part="own"')).toBeLessThan(at('data-card-part="tonight"'));
+  it("own lines with \"See all of today ›\" at their end (232m-7), then Tonight, then the others, then Tomorrow", () => {
+    for (const p of ['data-card-part="own"', 'data-card-part="tonight"', 'data-card-part="others"', "data-see-all-today"]) expect(card).toContain(p);
+    expect(at('data-card-part="own"')).toBeLessThan(at("data-see-all-today"));
+    expect(at("data-see-all-today")).toBeLessThan(at('data-card-part="tonight"'));
     expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
-    expect(at('data-card-part="others"')).toBeLessThan(at('data-card-part="links"'));
-    expect(at('data-card-part="links"')).toBeLessThan(at("{tomorrow}"));
-    expect(at("{seeAll.words}")).toBeGreaterThan(at('data-card-part="links"'));
+    expect(at('data-card-part="others"')).toBeLessThan(at("{tomorrow}"));
+    expect(card).not.toContain('data-card-part="links"');
   });
   it("the others' count row (three or more) sits in the others' place, under no label", () => {
-    const others = card.slice(at('data-card-part="others"'), at('data-card-part="links"'));
+    const others = card.slice(at('data-card-part="others"'), at('data-card-part="deadlines-soon"'));
     expect(others).toContain("data-others-row");
   });
 });
