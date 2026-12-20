@@ -13,7 +13,7 @@ import { api } from "../lib/api";
 // (the traveler's own today: lib/todayPath.ts since Dec 4 2026, so the old Next address opens the same page)
 import { todayPath } from "../lib/todayPath";
 import { useFollowing, useAuth } from "../contexts/AuthContext";
-import { START_SIMPLE } from "../lib/startSimple";
+import { START_SIMPLE, SWITCH_LIST, SIGNED_IN_AT_LOAD, simpleFor } from "../lib/startSimple";
 import { markUsed } from "../lib/used";
 import type { BarKey, MoreKey } from "../lib/barFor";
 import { useSimpleBar, MoreButton, MoreSheet, BarLine, OPEN_CONVERT, OPEN_PHRASES } from "./SimpleBar";
@@ -127,6 +127,15 @@ export default function BottomNav({ pendingChanges }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => { setMoreOpen(false); }, [location.pathname]);
   const growing = START_SIMPLE && !following;
+  // (Batch 232n: a build whose start-simple switch holds a list of names decided it when Wander loaded, for the person
+  // signed in then. Someone else signing in on this phone, whose answer is not the same, loads Wander again; a person
+  // signing in where no one was keeps production's screens until Wander next opens. Here, where the bar already reads
+  // the switch: a build without a list has none of it, and the build with the switch unset stays production's)
+  SWITCH_LIST && useEffect(() => {
+    const now = user?.displayName;
+    if (!SIGNED_IN_AT_LOAD || !now || now === SIGNED_IN_AT_LOAD) return;
+    if (simpleFor(now) !== START_SIMPLE) window.location.reload();
+  }, [user?.displayName]);
   const onBar = (k: BarKey) => !growing || simple.bar.includes(k);
   const pick = (k: MoreKey) => {
     markUsed(k);

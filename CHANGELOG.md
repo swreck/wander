@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232n: the new first screen for named people first (the start-simple switch, OFF)
+
+- The start-simple switch takes a value when Wander is built: unset, off (production's build, byte for byte); "all" (or
+  "1"), on for everyone; otherwise a list of account names, on only for a person signed in under one of them. So the
+  new Home can go live for Ken alone, and Larisa keeps the Home she uses every day until he approves it.
+- Decided when Wander opens, for the person signed in then: an invitation and a first open are production's. Someone
+  else signing in on the same phone opens Wander again when their answer differs.
+- Proved with a build holding one name: Ken got the new Home and day page; Larisa's Home and day page matched the
+  switch-off build word for word on Dec 21 and Dec 26. SPEC §28.
+
 ## 2026-12-20 — Batch 232l-2: the dates in the row, and a landing with no number (behind the start-simple switch, OFF)
 
 - On a traveler's Home the trip's dates sit at the left of the row of controls ("Dec 20 – Jan 1"), and the day starts

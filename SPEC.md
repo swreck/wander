@@ -5234,6 +5234,17 @@ options that increase over time."
 production is built without it, and its bar, Home, tour and tips are as §1.4, §2.1 and §17.1 say. The switch-off build
 was compared screen by screen with the build before it: same words, same taps.
 
+**Named people first (Batch 232n).** The switch takes a value at build time. Unset or empty: off, and the build is byte
+for byte production's. "all" (or "1", as earlier builds used): on for everyone. Any other value: a comma list of account
+names, matched whole with case and spaces ignored; everything behind the switch shows only to a person signed in under
+one of them, and everyone else gets production's screens word for word. The list is set only in the deploy's build
+settings, never in the repo; the names are then in the app's code, as any word on screen is. It is decided when Wander
+loads, for the person signed in on the phone then: before anyone is known (an invitation, a first open after joining)
+every screen is production's, and a person on the list who signs in where no one was gets the new screens the next time
+Wander opens. When someone else signs in on the same phone and their answer is not the same, Wander loads again
+(components/BottomNav, the one screen part every signed-in screen has). Ken's account first, his approval on his phone,
+then everyone.
+
 With the switch on:
 - **The bar grows.** Ken's order stands: Home, Today, Notes, Scout, Budget, Convert, Phrases. A person's bar shows the
   ones they have, in that order. Home, Today and Scout always. Convert and Phrases from the day before the person's
