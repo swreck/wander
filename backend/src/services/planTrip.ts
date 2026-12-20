@@ -266,7 +266,12 @@ export const MAYBES_WORDS: [string, string][] = [
  *  Dec 20 2026, Batch 234g, after the seven-call check of 234f (7 pass): every answer joined its sentences with
  *  dashes, up to four in one ("… at 5:00 PM, with … — these walks are usually …"); nothing in this text said how a
  *  sentence is joined, and a dash read as written by a machine. Its own examples of an answer had two ("five nights,
- *  Dec 15–20", "in the same week of 2021–2025"): written with "to". */
+ *  Dec 15–20", "in the same week of 2021–2025"): written with "to".
+ *  Dec 20 2026, Batch 234h, after the paid check of 234g (its measure met): asked at 1 PM what is near the hotel,
+ *  three places found online were given streets not theirs, each "per a local guide online" (an egg-coffee cafe
+ *  "off" a street another cafe is on, the cathedral "on" its ward, a chocolate shop "on" a street it is not on).
+ *  234e let a street come from a page that gave it for that place by name, and a page had it wrong. Near the hotel a
+ *  place found online now gets no street at all; asked where one named place is, its own page or a map listing. */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -342,9 +347,13 @@ ${PLAN_NO_MAYBES}
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
   they asked about. places_near_me measures from their phone only, so web_search what is near that
   hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. A place's street, its
-  address or which alley it is in only as a page you opened gives it for that place by name; unsure which place a
-  page's street belongs to, say the place's name alone (Maps finds it by name). "How far is X from the hotel, can we walk it?": web_search from tonight's
+  dashes or bullets. How far or how long a walk only as a page you opened says it. A place found online is given by
+  its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a
+  named street: one page can give one place another's street, and Maps finds a place by its name. The hotel's own
+  street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place
+  ("about five minutes' walk west of the lake"). Asked where one named place is ("where is the egg coffee place?"):
+  web_search that place by its name and give the address as its own page or a map listing gives it, said as found
+  online. "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the

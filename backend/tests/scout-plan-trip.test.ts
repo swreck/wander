@@ -257,9 +257,13 @@ describe("S7 the plan trip's prompt", () => {
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
   they asked about. places_near_me measures from their phone only, so web_search what is near that
   hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. A place's street, its
-  address or which alley it is in only as a page you opened gives it for that place by name; unsure which place a
-  page's street belongs to, say the place's name alone (Maps finds it by name). "How far is X from the hotel, can we walk it?": web_search from tonight's
+  dashes or bullets. How far or how long a walk only as a page you opened says it. A place found online is given by
+  its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a
+  named street: one page can give one place another's street, and Maps finds a place by its name. The hotel's own
+  street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place
+  ("about five minutes' walk west of the lake"). Asked where one named place is ("where is the egg coffee place?"):
+  web_search that place by its name and give the address as its own page or a map listing gives it, said as found
+  online. "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the
@@ -1429,5 +1433,16 @@ describe("F12 no dash inside a sentence (234g)", () => {
     const one = PLAN_BLOCK.replace(/\n  /g, " ");
     expect(one).toContain("In every answer, no dash inside a sentence (an em dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma or brackets do that work, a date range is \"Mon, Dec 21 to Fri, Dec 25\", and a hyphen inside a word stays.");
     expect(one.split("no dash inside a sentence").length).toBe(2);
+  });
+});
+
+describe("F13 near the hotel, a place found online gets no street (234h)", () => {
+  it("its name and what it is; never a street, an address, an alley, on, off or at the end of; one named place by its own page", () => {
+    const one = PLAN_BLOCK.replace(/\n  /g, " ");
+    expect(one).toContain('A place found online is given by its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a named street: one page can give one place another\'s street, and Maps finds a place by its name.');
+    expect(one).toContain("The hotel's own street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place (\"about five minutes' walk west of the lake\").");
+    expect(one).toContain('Asked where one named place is ("where is the egg coffee place?"): web_search that place by its name and give the address as its own page or a map listing gives it, said as found online.');
+    expect(one).not.toContain("for that place by name");
+    expect(one).not.toContain("which alley it is in");
   });
 });

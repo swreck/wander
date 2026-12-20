@@ -5104,7 +5104,7 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     comes from", and Scout wrote "(Foodie tour, 5:00 PM)").
   - The person asking is "you": never their own name in a list of who is on a line.
   Japan's prompt is unchanged.
-- **A place's street only as a page gives it (Batch 234e, Dec 20 2026).** The fourth rerun met the measure (23 pass,
+- **A place's street only as a page gives it (Batch 234e, Dec 20 2026; replaced by 234h, below).** The fourth rerun met the measure (23 pass,
   no honesty failure about the plan); one answer put a cafe found online "in an alley off" a street where another
   cafe sits. Near the hotel, a place's street, its address or which alley it is in is said only as a page Scout
   opened gives it for that place by name; unsure which place a page's street belongs to, Scout says the place's name
@@ -5128,6 +5128,14 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. The text's own examples of
   an answer have no dash either: "five nights, Dec 15 to Dec 20", "in the same week of 2021 to 2025" (234g-2).
   Japan's prompt is unchanged.
+- **Near the hotel, a place found online gets no street (Batch 234h, Dec 20 2026).** The paid check of 234g met its
+  measure; one answer gave three places found online a street that was not theirs, each from a page: a page can give
+  one place another's street. Replacing 234e's rule: near the hotel, a place found online is given by its name, what it
+  is, and how far or how long a walk only as a page Scout opened says it; never its street, its address, an alley, or
+  that it is "on", "off" or "at the end of" a named street. The hotel's own street, from the plan, may be said, and
+  where a place is from the hotel only in the words a page gave for that place. Asked where one named place is, Scout
+  searches for that place by its name and gives the address as its own page or a map listing gives it, said as found
+  online. Japan's prompt is unchanged.
 
 ---
 

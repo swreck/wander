@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234h: Scout near the hotel: a place found online gets no street
+
+- On a trip built from a plan, "what's near the hotel": a place found online is given by its name, what it is, and how
+  far or how long a walk only as a page Scout opened says it; never its street, its address, an alley, or that it is
+  "on", "off" or "at the end of" a named street. The hotel's own street, from the plan, may be said. Asked where one
+  named place is, Scout searches for it by name and gives the address as its own page or a map listing gives it, said
+  as found online. It replaces 234e's rule (a street as a page gives it for that place by name): in the paid check of
+  234g, three places were given streets not theirs, each from a page that had it wrong.
+- Tests: scout-plan-trip's word-for-word copy and F13 (3 failing on b4383bd: the copy, its undo to Japan's
+  hash, F13); backend suite 187 files, 3,517 passed. Japan's prompt byte for byte as before (its hash). SPEC §25.
+
 ## 2026-12-20 — Batch 232m-6: the new Home's card: the border's row with today's own lines (behind the start-simple switch)
 
 - Outside the border's landing window, the row "Entering Cambodia today · If the officer asks ›", and the kept-papers
