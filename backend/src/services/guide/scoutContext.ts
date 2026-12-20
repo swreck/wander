@@ -55,7 +55,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 }
 
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
-import { isPlanKind, planExtrasOf, planOpenNightsOf } from "../planTrip.js";
+import { isPlanKind, planExtrasOf, planOpenNightsOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
 import { FOLLOWER, notOfTheTrip } from "../follower.js";
@@ -273,6 +273,19 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const choicesByDate = new Map<string, typeof choices>();
   for (const c of choices) choicesByDate.set(c.date, [...(choicesByDate.get(c.date) || []), c]);
 
+  // (a plan trip: her short names for families in a line's title or note are written as the people, from the plan's
+  // list by family — planTrip.ts shortNamesAsPeople, Batch 234b. A failed read is no list: the words as they are)
+  const families: PlanFamilies = [];
+  if (plan) {
+    const people = await prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, family: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []);
+    let family: number | null = null;
+    for (const p of people) {
+      if (p.family !== family) families.push([]);
+      families[families.length - 1].push(p.name);
+      family = p.family;
+    }
+  }
+  const asPeople = (s: string) => (plan ? shortNamesAsPeople(s, families) : s);
   say(out, plan
     ? "\nDAY BY DAY (from the plan; each day names its own country and clock, and a time is on that clock unless it says another in brackets; 'For' says who it applies to; anything marked ADDED IN WANDER is the group's own same-day addition, not part of the plan):"
     : "\nDAY BY DAY (from the Guide; times are local; 'For' says who it applies to; lines marked ADDED IN WANDER are the group's own same-day plans, not Larisa's):");
@@ -341,8 +354,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         // (a plan trip: a line on another clock than its DAY's says so in words, "[California time]"; one on the day's own says nothing)
         plan ? (i.timeZone && i.timeZone !== dayClock ? `[${zoneWords(i.timeZone)}]` : null)
           : i.timeZone && i.timeZone !== (trip.timeZone || "Asia/Tokyo") ? `[${i.timeZone} time]` : null,
-        `${i.kind}: ${i.title}`,
-        i.detail ? `— ${i.detail}` : null,
+        `${i.kind}: ${asPeople(i.title)}`,
+        i.detail ? `— ${asPeople(i.detail)}` : null,
         i.place ? `at ${i.place}` : null,
         i.forWhom ? `For ${i.forWhom}` : null,
         // (a plan trip, Dec 1 2026: the same caution without "line" or "she": Scout told a traveler "no line brings you back")

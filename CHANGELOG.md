@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234b: what Scout's rerun showed (a trip built from a plan)
+
+- Her short names for families are written as the people in the lines Scout reads: "(join PQR?)" becomes "(join
+  Pat, Quinn & Robin?)", from the plan's list by family. Any other word of capitals stays as it is; screens
+  are unchanged, and the plan's fact that explains the short names still answers "what does it mean".
+- Scout never says or suggests that a line is booked, or that somebody booked it, unless the plan holds the booking;
+  who would know is a person by name ("Larisa would know").
+- A line asking whether to join a family is that family's: the family, then "Ken and Larisa may join", and "not
+  settled" at most once.
+- To a person it is "the plan": never "Larisa's sheet", "the Notes tab" or "a checked note", and never how a button
+  or Maps works. Where a thing comes from only when asked.
+- The phrase card only when they ask how to say or show something, ask about the card, or have said an allergy or a
+  diet is theirs.
+- "Can we walk it from the hotel?": yes or no and the rough walking time first, found online from tonight's hotel;
+  then the walking button.
+- A question about the day under 90 words; "anything we should know?" and the like under 110, at most three things,
+  plain sentences. "Everyone" only when it is everyone; no relations; "where is everyone" starts with Wander not
+  seeing where anyone is. A line's title in its own words. The tap water names Vietnam and Cambodia.
+- The plan's fact on Dec 21's question about joining no longer quotes Ken.
+- Why: the 27 questions asked again: 16 pass, 8 partly, 3 fail, one honesty failure ("whoever booked it would know
+  what's served", of a tour the plan holds no booking for). Japan's prompt is unchanged. SPEC §25.
+
 ## 2026-12-20 — Batch 232l: the curb, the belt, a first open and an invitation (behind the start-simple switch, OFF), and "+ Add someone" (live path)
 
 - At the curb the first screen says what today's card says: "Getting from Hanoi Noi Bai to {hotel}: the plan doesn't
@@ -35,7 +57,7 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - "What are we doing today?": the asker's own lines in the order lived, under 90 words, without other people's flights
   or stays. A tentative stay is said so when the answer gives that stay, and not brought up otherwise. No "your
   check-in line carries the note", and no "from Larisa's sheet" unless asked.
-- Why: a new person's first 25 questions, asked of Scout on Dec 20: 8 pass, 9 partly, 8 fail. The data half (whose
+- Why: a new person's first 25 questions, asked of Scout on Dec 20: 7 pass, 10 partly, 8 fail. The data half (whose
   each line is, and what her short names mean) is fixed in the plan itself; this is Scout's half. Japan's prompt is
   unchanged. SPEC §25.
 

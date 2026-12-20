@@ -5014,7 +5014,7 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   not come back.
 - **A new person's first questions (Batch 234, Dec 20 2026).** Ken (Dec 20) shows Scout to new people "as an
   alternative to their subscriptions to ChatGPT ... better informed about the details of the trip." Their first 25
-  questions came back 8 pass, 9 partly, 8 fail. Four rules now sit in the plan trip's block for Scout:
+  questions came back 7 pass, 10 partly, 8 fail. Four rules now sit in the plan trip's block for Scout:
   - A guide's knowledge: what a town or a country is like (what a place is and why people go, the traffic and
     crossing a street, tipping, the tap water, what a dish is, how Grab works, what to wear to a temple) is answered
     at once, in a line or two, as general knowledge and never as the plan's. Never "the plan doesn't say" alone, and
@@ -5036,6 +5036,33 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     words about where a thing is filed, and no "from Larisa's sheet" unless asked.
   The exam's other half, whose each line is and what her short names mean, is in the plan (Batch 233c). The exam is
   asked again before the first-minute pictures; Japan's prompt is unchanged (a test holds it byte for byte).
+- **What the rerun showed (Batch 234b, Dec 20 2026).** The 27 questions asked again: 16 pass, 8 partly, 3 fail, and
+  one honesty failure (of a food tour the plan holds no booking for: "whoever booked it would know what's served").
+  - Her short names in the lines Scout reads are written as the people, from the plan's list by family: a word of
+    capitals whose letters are, in order, the first letters of every person of one family (two with one letter: the
+    one listed first, then the next), with at most one letter that is nobody's on the trip. "(join PQR?)" reads
+    "(join Pat, Quinn & Robin?)"; two joined by "&" read "{one family}; {the other}". Any other word of capitals stays. Only
+    where DAY BY DAY prints a line's title and note; the screens and the fact that explains the short names are
+    unchanged. (Told never to say them, Scout still repeated a line's note "with" her letters.)
+  - Booked: never said or suggested of a line, nor that somebody booked it ("whoever booked it", "the organizer",
+    "your guide", "the operator"), unless the plan holds the booking; who would know is a person by name.
+  - Her question about joining a family: that family's line; each time its people are named, the family, then "Ken
+    and Larisa may join"; "not settled" at most once in an answer.
+  - Its words: "the plan". Never "Larisa's sheet", "her sheet", "the Notes tab", "a checked note", nor how a button or
+    Maps works; where a thing comes from only when asked. Said once, in the block's first rule.
+  - The phrase card only when they ask how to say or show something, ask about the card, or have said an allergy or
+    a diet is theirs; never an allergy line to someone who has not.
+  - "How far is it from the hotel, can we walk it?": a web search from tonight's hotel; yes or no and the rough
+    walking time first, as found online; then the walking button, said as from where they are now.
+  - Length and shape: a question about the day under 90 words; "anything we should know?", "is it ok for…?" and what
+    a place is like under 110 words, at most three things, plain sentences with no headings, bold or bullets; ideas
+    for free time only when asked what to do.
+  - People by name: "everyone" only when a line is for every person on the trip; never a relation ("your wife").
+    "Where is everyone?": Wander can't see where anyone is, then what the plan has for them now; a text finds out.
+  - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
+    Cambodia by name.
+  The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the
+  food tour are that family's own day, and Larisa and Ken may join them. Japan's prompt is unchanged.
 
 ---
 
