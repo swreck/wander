@@ -13,8 +13,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   list starts, no "Play the day", and the others' lines under their own heading ("What the others do this day": the
   row that folds them, or a heading over them with the switch off). Home's card: a timed line that has begun and has no end says "Started" over its
   time, for as long as the day page keeps it as the line under way (an hour, or to its end).
-- **The new Home's first screen ends with whole rows.** The card is measured where the bar's glass begins and the one
-  row the edge would cut moves down to start at it; measured again when the page's size changes, never while scrolled.
+- **The new Home's first screen ends with whole rows.** The card is measured where the bar's glass begins, and the first
+  row the glass would cover, wholly or in part, moves down to start at the screen's bottom edge, so nothing shows under
+  the bar (the page shows below the bar's capsule: 20 pt on an iPhone). A heading goes with the row under it; a row that
+  opens the hotel's box moves the whole box. Measured again when the page's size changes, never while scrolled.
   The driver sheet: the hotel's name one size larger and its phone under the address, a number to tap.
 - **A plan someone added**: "Added by you" or the adder's name, "Share ›" sending that one plan, and the way there when
   its words name a place.

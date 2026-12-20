@@ -364,11 +364,23 @@ export function startedLine(l: { passed?: boolean; endTime?: string | null; kind
  * points, in order, as they lie with nothing moved) and the edge (where the bar's glass begins, in page points with the
  * page at its top), the first row the edge cuts and how far it moves down to start at the edge; null when none is cut.
  * A row within FOLD_EDGE of the edge counts as whole.
+ * With `screen` (the screen's bottom edge, in page points): below the bar's capsule the page shows (4 pt on a test phone,
+ * 20 on an iPhone, whose home bar takes 34), and Ken's Dec 21 Home showed a row cut by the screen's own edge there. So the
+ * first row the glass would cover, wholly or in part, moves to start at the screen's bottom edge: above the glass the
+ * screen is the same, and nothing shows under the bar. Without it, the edge alone (as first built).
+ * And the move leaves no piece of anything above the glass (walked at 5:55 PM: the hotel's box moved its first line and
+ * left an empty strip of the box's colour over the bar): a heading goes with the row just under it (`heading`), and a
+ * row that opens a box with a colour or a line round it (`panelTop`, the box's own top) moves the box, `panel`.
  */
 export const FOLD_EDGE = 2;
-export function foldShift(rows: ReadonlyArray<{ top: number; bottom: number }>, edge: number): { index: number; px: number } | null {
-  const index = rows.findIndex((r) => r.top < edge - FOLD_EDGE && r.bottom > edge + FOLD_EDGE);
-  return index < 0 ? null : { index, px: Math.ceil(edge - rows[index].top) };
+/** (a heading this close above the row, in points, is that row's heading) */
+export const HEADING_GAP = 24;
+export function foldShift(rows: ReadonlyArray<{ top: number; bottom: number; heading?: boolean; panelTop?: number }>, edge: number, screen = edge): { index: number; px: number; panel?: true } | null {
+  let index = rows.findIndex((r) => r.bottom > edge + FOLD_EDGE && r.top < screen - FOLD_EDGE);
+  if (index < 0) return null;
+  if (index > 0 && rows[index - 1].heading && rows[index].top - rows[index - 1].bottom <= HEADING_GAP) index -= 1;
+  const box = rows[index].panelTop;
+  return box != null ? { index, px: Math.ceil(screen - box), panel: true } : { index, px: Math.ceil(screen - rows[index].top) };
 }
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";

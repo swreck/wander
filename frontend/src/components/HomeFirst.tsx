@@ -367,8 +367,9 @@ export interface CurbWords { head: string; notes: { text: string; from: string }
 export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
-  // The first screen ends with whole rows (Batch 232r, Q6; lib/homeFirst foldShift): the row the bar's glass would cut
-  // moves down to start at the glass, and the rows after it with it. Measured with the page as it lies, nothing moved,
+  // The first screen ends with whole rows (Batch 232r, Q6; lib/homeFirst foldShift): the first row the bar's glass would
+  // cover, wholly or in part, moves down to start at the screen's bottom edge, and the rows after it with it (the page
+  // shows under the bar's capsule: 20 pt on an iPhone). Measured with the page as it lies, nothing moved,
   // and again whenever the page's size changes (the map, a photo, the plan arriving). Nothing touches the bar or the
   // page's scrolling: one row's top margin, marked data-fold-shift.
   const cardRef = useRef<HTMLElement | null>(null);
@@ -395,6 +396,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       put(null);
       const y = window.scrollY;
       const edge = glass.getBoundingClientRect().top + y;
+      const screen = window.innerHeight + y;
       // (the card's rows: its outermost buttons, links, words and headings; a row inside a side-by-side line is that line)
       const rows: HTMLElement[] = [];
       for (const el of card.querySelectorAll<HTMLElement>("button, a, p, h3, [data-fold-row]")) {
@@ -404,15 +406,23 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         if (up && up !== card && getComputedStyle(up).display.includes("flex") && !getComputedStyle(up).flexDirection.startsWith("column") && up.children.length > 1) row = up;
         if (!rows.includes(row) && row.getBoundingClientRect().height > 0) rows.push(row);
       }
-      const lie = rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top + y, bottom: b.bottom + y }; });
-      const shift = foldShift(lie, edge);
+      // (a row that opens a box with a colour or a line round it: that box, which moves whole when that row would)
+      const panels = rows.map((el, i) => {
+        for (let a = el.parentElement; a && a !== card; a = a.parentElement) {
+          const s = getComputedStyle(a);
+          if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0) return rows.slice(0, i).some((r) => a!.contains(r)) ? null : a;
+        }
+        return null;
+      });
+      const lie = rows.map((el, i) => { const b = el.getBoundingClientRect(); return { top: b.top + y, bottom: b.bottom + y, heading: el.tagName === "H3", panelTop: panels[i] ? panels[i]!.getBoundingClientRect().top + y : undefined }; });
+      const shift = foldShift(lie, edge, screen);
       if (!shift) return;
-      const el = rows[shift.index];
+      const el = shift.panel ? panels[shift.index]! : rows[shift.index];
       put({ el, px: shift.px });
       // (a top margin that meets its neighbour's, or its box's, partly folds into it: moved on until the row starts at the
-      // edge. The heading over the others' lines, first in its part, moved none of the 11 pt asked for in a walk)
+      // screen's edge. The heading over the others' lines, first in its part, moved none of the 11 pt asked for in a walk)
       for (let n = 0; n < 3 && moved; n++) {
-        const short = edge - (el.getBoundingClientRect().top + window.scrollY);
+        const short = screen - (el.getBoundingClientRect().top + window.scrollY);
         if (short <= 0.5) break;
         put({ el, px: moved.px + Math.ceil(short) });
       }
