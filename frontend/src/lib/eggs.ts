@@ -6,7 +6,7 @@
 import { api } from "./api";
 import { phoneToday } from "./leavingSoon";
 
-// more: the page the card's "More?" opens (one of the two pages the story was checked on); absent on a card kept from before it
+// more: the page the card's "Read more ↗" opens (Ken's "More?", Dec 5 2026) (one of the two pages the story was checked on); absent on a card kept from before it
 export type EggCardData = { day: string; id: string; text: string; cityId: string | null; more?: string };
 type Cache = { off: boolean; cards: EggCardData[] };
 export type EggDayState = { opened?: number; shown?: number; done?: boolean; laterAt?: number; reshown?: boolean; failed?: boolean };
@@ -87,7 +87,7 @@ export async function flushEggEvents() {
   } finally { flushing = false; }
 }
 
-/** Switch the stories off or on for this person (the card's "Want these to stop?" and Settings) */
+/** Switch the stories off or on for this person (the card's "Stop these" and Settings) */
 export function setEggsOff(tripId: string, off: boolean) {
   const c = eggCache(tripId);
   if (c) write(cacheKey(tripId), { ...c, off });
@@ -100,8 +100,32 @@ export function setEggsOff(tripId: string, off: boolean) {
 // and never under 8 seconds (Batch 165: the fresh walk timed 8.3 s on about 40 words, "most people get through it once").
 // The line about where mints are kept, when the card carries it, counts as nine more words.
 export const FADE_AT_LEAST_MS = 8000;
+// (and never over 30 seconds: Batch 232r, the lead, "a WanderMint that has risen and is not touched leaves by itself
+// after 30 seconds". A card of two sentences fades in about 20)
+export const FADE_AT_MOST_MS = 30_000;
 const KEPT_LINE_WORDS = 9;
 export function fadeAfterMs(text: string, keptLine: boolean): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length + (keptLine ? KEPT_LINE_WORDS : 0);
-  return Math.max(FADE_AT_LEAST_MS, 3000 + 400 * words);
+  return Math.min(FADE_AT_MOST_MS, Math.max(FADE_AT_LEAST_MS, 3000 + 400 * words));
+}
+
+// When one may rise (Batch 232r, Q10). A fresh reader met a mint sliding up over a day's page while he checked a time,
+// and on the new Home it covered the papers card and the day's first lines. Ken (Dec 19 2026): a WanderMint is "a quick
+// Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." So: never on a day
+// page; never in a screen's first minute (counted again from a new screen, from Wander coming back to the front, and
+// from Scout's panel or another card going away: components/EggCard); never while the person scrolls or types.
+export const QUIET_SCREEN_MS = 60_000;
+/** A scroll or a key this recent means the person is still at it */
+export const STILL_MS = 2_000;
+export type RiseState = { path: string; screenSince: number; lastScroll: number; lastKey: number; typing: boolean };
+export function mintMayRise(s: RiseState, now = Date.now()): boolean {
+  if (s.path.startsWith("/day/")) return false;
+  if (now - s.screenSince < QUIET_SCREEN_MS) return false;
+  if (s.typing) return false;
+  return now - s.lastScroll >= STILL_MS && now - s.lastKey >= STILL_MS;
+}
+/** Its time to read is up. Untouched, it has only faded: not done for the day, it waits for another open (the lead,
+ *  Batch 232r: "it is not lost, and it does not count as seen"). A finger held it first: done, as before. */
+export function afterFade(s: EggDayState, touched: boolean): EggDayState {
+  return touched ? { ...s, done: true } : s;
 }
