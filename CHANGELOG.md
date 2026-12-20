@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-8: the new Home's card: one look for deadlines, the Tomorrow count on its own line, the hotel's name alone at the desk (behind the start-simple switch, but for the desk answers)
+
+- A deadline that falls today has the look of a deadline under "Deadlines in the next few days": at the card's left
+  edge, its label amber and inline before the title ("Today · Free cancellation ends · Marunouchi Hotel"), its lines
+  under it in the same sizes and colours. It had a grey "Today" in a left column with its words indented about 120 pt.
+  Its place and every word stay; the switch-off card's row is unchanged.
+- The Tomorrow row's count stands on its own line under the row's words, a row's gap below them, in the rows' style:
+  "and 5 more ›". At the end of a wrapped line, "30 minutes and 5 more ›" read as a length of time, and "Food tour and
+  train station and 2 more ›" had "and" twice. The whole row, the count's line included, still opens tomorrow's page.
+- The band's Backroads sentence in the new card: "With Backroads today, day 6 of 8. Their guides lead the day." (a
+  comma where the dash was). The switch-off card keeps its own.
+- "If the officer asks": the hotel's name on its own line and the address under it, starting with its own first word
+  (it ran on as one paragraph, and "1" ended the name's line). The button reads "Copy address" and copies the address
+  alone; it read "Copy" and copied the name and address as one. With no address in the plan, the name alone, copied as
+  before. Production's papers sheet draws the same answers card, so this changes with the switch off too: the
+  switch-off build differs from 232m-4's in that card's code and nowhere else.
+- Tests: start-simple-232m8-phone (12; 8 failing on f0a21d0, at least one for each of the four changes, 4 guards); the
+  older tests of the replaced rules (232f, 232i, 232m, 232m-5) brought to the new ones; first-screen suite 26 files,
+  432 of 432; backend suite 190 files, 3,554 passed (one run with 234j's). Walked at 402 pt beside production's build: Ken Dec 20
+  6:00 PM, Dec 26 9:00 AM, Larisa Dec 30 9:00 AM and 6:00 PM with the sheet; the copy button tapped on production's
+  build and on 232m-8's with the switch on and off.
+- SPEC §9 (If the officer asks) and §28.
+
 ## 2026-12-20 — Batch 234i: Scout near the hotel: places from Google around the hotel's own point
 
 - On a trip built from a plan, a new Scout tool, places_near_hotel: real places of a kind near tonight's hotel by the

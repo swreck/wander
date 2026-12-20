@@ -34,13 +34,29 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
   const simple = glance.slice(simpleAt, glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const production = glance.slice(glance.indexOf("\n  return (\n    <section className={card}>", simpleAt));
   const rowsOf = (s: string) => { const a = s.indexOf("{todayDeadlines.map((i) => {"); return a < 0 ? "" : s.slice(a, s.indexOf("\n            })}", a)); };
-  it("on its day: the switch-off card's own rows, the same to the character but for one word, for the same people", () => {
+  it("on its day: the switch-off card's own rows, the same words but for one, for the same people", () => {
     expect(simple.length).toBeGreaterThan(1000);
     expect(rowsOf(production).length).toBeGreaterThan(1500);
-    // (232m-7: a free-cancellation window on its day reads "Today" in the new card, "Last day" in the switch-off card)
+    // (232m-7: a free-cancellation window on its day reads "Today" in the new card, "Last day" in the switch-off card.
+    // 232m-8: the new card draws them in DeadlineList's look, so the two copies keep the same words and logic, line by
+    // line, not the same markup)
     const label = (w: string) => `isFreeCancel(i) ? "${w}" : "Deadline"}</span>`;
     expect(rowsOf(production)).toContain(label("Last day"));
-    expect(rowsOf(simple)).toBe(rowsOf(production).replace(label("Last day"), label("Today")));
+    const own = rowsOf(production);
+    const words = [
+      own.match(/const time = [^\n]+/)![0],
+      own.match(/const opensAt = [^\n]+/)![0],
+      own.match(/const openNow = [^\n]+/)![0],
+      own.match(/onClick=\{\(\) => \{ const t = rowToOpen\(i, data\.items\); openDay\(ymd\(t\.date\), t\.id\); \}\}/)![0],
+      own.match(/\{over \? \(startsSomething\(i\)[^\n]+?\}<\/span>/)![0].replace(label("Last day"), label("Today")),
+      "{i.title}",
+      own.match(/\{\[over && startsSomething\(i\)[^\n]+/)![0],
+      own.match(/\{over && \/reconfirm[^\n]+/)![0],
+      "{!over && isFreeCancel(i) && <span",
+      "{FREE_CANCEL_WORDS}</span>}",
+    ];
+    for (const w of words) expect(rowsOf(simple)).toContain(w);
+    expect(rowsOf(simple)).not.toContain(label("Last day"));
     // (todayDeadlines is production's own list: on its day, not marked done, and theirs)
     expect(glance).toContain("const todayDeadlines = data.items.filter((i) => deadlineOnDate(i, today) && !doneMarks.has(deadlineKey(i)) && deadlineIsMine(i, data.items, me));");
   });

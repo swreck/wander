@@ -3272,7 +3272,8 @@ including showing the QR code in case they scan that at immigration".
   / Keep it to yourself (never offered for a visa or a passport page), Fit or turn it, Take off the list.
   With no paper kept, the box on Home and the day's page still has **If the officer asks ›** (Batch 203).
   **If the officer asks** answers from the plan, each line only when the plan says it: where you're staying (the
-  hotel's name, address and phone, with Copy), the flight you came on, when you leave and how many nights
+  hotel's name on its own line, its address under it and its phone; "Copy address" copies the address alone, Batch
+  232m-8; with no address, the name, with Copy), the flight you came on, when you leave and how many nights
   (lib/borders.ts deskAnswers; "From the plan in Wander."). A flight another airline flies leads with that airline's
   number when the plan gives it, the one on the boarding pass and the arrival declaration: "KE 447 from Seoul Incheon
   (ICN)", under it "Korean Air, booked as DL 7807", and Copy takes "KE 447". When the plan names the airline with no
@@ -5337,8 +5338,11 @@ then everyone.
   production shows them to, over production's span of days. A deadline on its day ("Today" for a free-cancellation
   window, where the switch-off card says "Last day", Batch 232m-7; "Deadline") is first in the card, above today's own
   lines. The next few days' ("Deadlines in the next few days", "Just passed", "Now in effect") are after the others'
-  plans, before tomorrow. The rows are the switch-off card's own, but for that one word. The day page already
-  showed the deadline on its day in both builds.
+  plans, before tomorrow. The rows have the switch-off card's own words, but for that one word. A deadline on its day
+  has the look of a row under "Deadlines in the next few days": at the card's left edge, its label amber and inline
+  before the title ("Today · Free cancellation ends · {hotel}"), its lines under it in the same sizes and colours, with
+  no left column and no indent (Batch 232m-8: one kind of thing, one look). The day page already showed the deadline on
+  its day in both builds.
 - One note, once: "Home has a new look", then "Your own plans for today come first. What the others are doing is right
   under them.", "Ask Scout anything from the row near the top.", "History is now called What changed." and "The plan
   itself is the same.", and one button, "Got it". A small sheet over the new Home, the Home visible behind it. "Got it",
@@ -5391,8 +5395,8 @@ With the switch on:
   differ)"; those are the only two it writes (Batch 232m-4: a fresh reader found it dropped). Each city's line is a
   block with a hanging indent of 14 pt, so a part that wraps ("(other forecasts drier)") sits indented under its own
   city's first line and never reads as the next city's (Batch 232m-5). On a Backroads day the band
-  carries, under the weather, the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their guides lead
-  the day." (Batch 232i). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
+  carries, under the weather, the switch-off card's own sentence with a comma where its dash is, "With Backroads today,
+  day 2 of 8. Their guides lead the day." (Batch 232i; the comma, Batch 232m-8). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
   down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
   "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c; "YOUR DAY, IN ORDER" when any
   listed line has no clock time, as on a Backroads day, since Next goes by the clock and Wander cannot know such a line
@@ -5440,7 +5444,8 @@ With the switch on:
   Julie check in · {hotel}"), or with three or more of their lines the count row under no label; the next few days'
   deadlines; and, a part gap under them, the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
   tomorrow's page, so the count reads "and 3 more ›" in the rows' colour and size (Batch 232m-5; it was small, grey
-  and had no chevron). A time starts at the heading's left
+  and had no chevron), on its own line under the row's words, a row's gap below them, as "and 2 more today ›" stands
+  under today's lines (Batch 232m-8: at the end of a wrapped line "30 minutes and 5 more ›" read as a length of time). A time starts at the heading's left
   edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
   time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
   every row is flush left. Each link is 44 pt to tap (Batch 232d's two links side by side ended with Batch 232l); the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,

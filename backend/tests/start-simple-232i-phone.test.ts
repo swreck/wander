@@ -80,9 +80,10 @@ describe("1. Ken, Sat Dec 26 9:00 AM: his own lines today, the afternoon's ride 
 });
 
 describe("2. Ken, Sat Dec 26 9:00 AM, a Backroads day: production's sentence in the band, under the weather", () => {
-  const sentence = "With Backroads today — day {guidedDays.indexOf(today) + 1} of {guidedDays.length}. Their guides lead the day.";
-  it("the band carries production's words, unchanged, on a guided day, after the weather's line(s), with a photo and without", () => {
-    expect(glance.slice(glance.indexOf("return (\n    <section className={card}>"))).toContain(sentence);
+  // (232m-8: a comma where production's dash is, the new card's copy only)
+  const sentence = "With Backroads today, day {guidedDays.indexOf(today) + 1} of {guidedDays.length}. Their guides lead the day.";
+  it("the band carries production's words, a comma for its dash, on a guided day, after the weather's line(s), with a photo and without", () => {
+    expect(glance.slice(glance.indexOf("return (\n    <section className={card}>"))).toContain(sentence.replace("today, day", "today — day"));
     const bandFn = branch.slice(branch.indexOf("band={(weatherLine, fit)"), branch.indexOf("forecast={{ tripId"));
     expect(bandFn).toContain("{backroadsLine}");
     expect(bandFn.indexOf("{weatherLine}{backroadsLine}")).toBeGreaterThan(0);

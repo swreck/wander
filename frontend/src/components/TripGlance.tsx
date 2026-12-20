@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1186,15 +1186,17 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                 // (a flight, a train or her first plan line leads instead of an Itinerary line: none of the others is said yet)
                 const more = n + planStops + tomorrowTrains.length - 1;
                 // (the row opens tomorrow's page: "and N more ›" in the rows' colour and size, as "and N more today ›";
-                // Batch 232m-5, the seventh reader could not tell the grey count opened anything)
-                return more > 0 ? <span className="text-sm text-[#3a3128]" data-tomorrow-more> and {more} more ›</span> : null;
+                // Batch 232m-5, the seventh reader could not tell the grey count opened anything; on its own line under the
+                // row's words, a row's gap below them, as "and N more today ›" stands under today's lines: at the end of a
+                // wrapped line "30 minutes and 5 more ›" read as a length of time, Batch 232m-8)
+                return more > 0 ? <span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span> : null;
               })()}
             </button>
     ) : null;
     // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
-    // sentence, word for word, in the band under the weather
+    // sentence in the band under the weather, a comma where its dash is (Batch 232m-8)
     const backroadsLine = guidedToday && (
-      <p className="text-sm text-[#514636]" data-band-backroads>With Backroads today — day {guidedDays.indexOf(today) + 1} of {guidedDays.length}. Their guides lead the day.</p>
+      <p className="text-sm text-[#514636]" data-band-backroads>With Backroads today, day {guidedDays.indexOf(today) + 1} of {guidedDays.length}. Their guides lead the day.</p>
     );
     // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here; with
     // no forecast to be had, the band is no taller than its words, Batch 232b. The band's words start at one height on
@@ -1202,10 +1204,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // Deadlines stay on Home (Batch 232m, the lead: on the new card a fact Ken and Larisa act on had left the screen).
     // Production's lines, in its words, for the people it shows them to, over its span of days: a deadline on its day
     // first in the card, above "Next for you" (what you can't get wrong today comes first); the next few days' at the
-    // card's foot, after the others' plans. Both are the switch-off card's own: its rows for today, copied whole below
-    // (backend/tests/start-simple-232m-phone.test.ts keeps the two copies the same but for one word: a free-cancellation
+    // card's foot, after the others' plans. Both are the switch-off card's own: its rows for today, their words copied
+    // below (backend/tests/start-simple-232m-phone.test.ts keeps the words the same but for one: a free-cancellation
     // window on its day reads "Today" here where the switch-off card reads "Last day", which beside a Japan hotel on the
-    // morning she leaves Vietnam read as her last day there; Batch 232m-7), and its DeadlineList with its filters.
+    // morning she leaves Vietnam read as her last day there; Batch 232m-7) in the look of DeadlineList's rows (Batch
+    // 232m-8), and its DeadlineList with its filters.
     const deadlinesToday = todayDeadlines.length > 0 ? (
           <ul data-deadlines-today>
             {todayDeadlines.map((i) => {
@@ -1216,22 +1219,22 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
               const opensAt = isOpening(i) ? openingAt(i, tz) : null;
               const openNow = !!opensAt && opensAt.getTime() <= Date.now();
               return (
-                <li key={i.id}><button type="button" data-today-deadline onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
+                <li key={i.id}><button type="button" data-today-deadline onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left py-1.5 min-h-[44px]">
                   {/* (each opens its own line on its day, as the deadlines under the card do; Dec 3 2026) */}
-                  {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
-                      "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
-                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Today" : "Deadline"}</span>
-                  <span className={`flex-1 min-w-0 text-sm leading-snug ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
-                    {i.title}
-                    <span className="block text-xs text-[#6b5d4a] mt-0.5 no-underline">
-                      {/* Whose booking, when no one's name is on it (round 10: Andy, just landed, was told "Today is the
-                          last day" to reconfirm Larisa's dinner) */}
-                      {/* (charges that have started: whose name it's booked under, never anyone's "to do" — re-audit 2) */}
-                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now. Nothing to do. It stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
-                      {over && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && `. ${cantTell}`}
-                      {!over && isFreeCancel(i) && <span className="block">{FREE_CANCEL_WORDS}</span>}
-                    </span>
+                  {/* (the look of a row under "Deadlines in the next few days", DeadlineList: at the card's left edge, its amber
+                      label inline before the title, its lines under it in the same sizes and colours; Batch 232m-8, the ninth
+                      reader: a grey "Today" in a left column, the words indented about 120 pt, read as another kind of thing) */}
+                  <span className={`block text-sm ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
+                    <span className="text-[#8a5a1a]">{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Today" : "Deadline"}</span> · {i.title}
                   </span>
+                  <span className="block text-xs text-[#6b5d4a] mt-0.5">
+                    {/* Whose booking, when no one's name is on it (round 10: Andy, just landed, was told "Today is the
+                        last day" to reconfirm Larisa's dinner) */}
+                    {/* (charges that have started: whose name it's booked under, never anyone's "to do" — re-audit 2) */}
+                    {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now. Nothing to do. It stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
+                    {over && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && `. ${cantTell}`}
+                  </span>
+                  {!over && isFreeCancel(i) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{FREE_CANCEL_WORDS}</span>}
                 </button></li>
               );
             })}

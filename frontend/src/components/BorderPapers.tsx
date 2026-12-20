@@ -303,10 +303,13 @@ function OfficerCard({ answers }: { answers: DeskAnswer[] }) {
           <div key={a.ask} className="flex items-center gap-3 py-1.5">
             <div className="min-w-0 flex-1">
               <dt className="text-xs text-[#6b5d4a]">{a.ask}</dt>
-              <dd className="text-[15px] text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }}>{a.words}</dd>
+              {/* (the hotel's name on its own line and the address under it, each starting its own line, Batch 232m-8) */}
+              {(a.lines || [a.words]).map((w) => <dd key={w} className="text-[15px] text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }}>{w}</dd>)}
               {a.more && <dd className="text-[13px] text-[#514636]">{a.more}</dd>}
             </div>
-            {a.copy && <CopyButton text={a.copy} what={a.ask.toLowerCase()} />}
+            {/* (the button says what it copies: "Copy address" copies the address alone; it had read "Copy" and copied the
+                name and address as one, Batch 232m-8) */}
+            {a.copy && <CopyButton text={a.copy} what={a.copyLabel ? a.copyLabel.replace(/^Copy /, "") : a.ask.toLowerCase()} {...(a.copyLabel ? { label: a.copyLabel } : {})} />}
           </div>
         ))}
       </dl>

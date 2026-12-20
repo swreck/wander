@@ -169,7 +169,10 @@ export function bordersFor(data: TripLike, me: string | null | undefined, tripZo
  * information is available at a tap"): where they stay first, the flight they came on, when they leave. Each line only
  * when the plan says it.
  */
-export interface DeskAnswer { ask: string; words: string; more?: string | null; copy?: string }
+/** `lines`: the answer's words line by line when they are two things, the hotel's name and its address (Batch 232m-8: run
+ *  on as one paragraph, "Raffles Grand Hotel d'Angkor, 1 / Vithei Charles de Gaulle", the name did not stand alone).
+ *  `copyLabel`: what the Copy button says, when it copies one of those lines ("Copy address"). */
+export interface DeskAnswer { ask: string; words: string; lines?: string[]; more?: string | null; copy?: string; copyLabel?: string }
 export function deskAnswers(data: { stays?: Stay[]; items: GuideItem[] }, me: string | null | undefined, b: Border): DeskAnswer[] {
   const out: DeskAnswer[] = [];
   const stays = (data.stays || [])
@@ -183,7 +186,12 @@ export function deskAnswers(data: { stays?: Stay[]; items: GuideItem[] }, me: st
   if (stay) {
     const where = [stay.s.name, stay.s.address].filter(Boolean).join(", ");
     const phone = stayPhone(stay.s, data.items);
-    out.push({ ask: "Where you're staying", words: where, more: phone ? `Phone ${phone}` : null, copy: where });
+    // (the name on its own line, the address under it, and the button copies the address alone, saying so; with no
+    // address, the name alone, copied as before. Batch 232m-8)
+    const address = stay.s.address || null;
+    out.push(address
+      ? { ask: "Where you're staying", words: where, ...(stay.s.name ? { lines: [stay.s.name, address] } : {}), more: phone ? `Phone ${phone}` : null, copy: address, copyLabel: "Copy address" }
+      : { ask: "Where you're staying", words: where, more: phone ? `Phone ${phone}` : null, copy: where });
   }
   if (b.flight?.number) {
     // (the number the airline flew it under leads: it is the one on the boarding pass and the arrival declaration, so

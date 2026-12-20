@@ -144,7 +144,8 @@ describe("4. Tomorrow's count, under \"See all of today ›\": the row opens tom
     expect(row).toContain("<button onClick={() => openDay(tomorrow)}");
   });
   it("its count in the rows' colour and size with a chevron, as \"and N more today ›\"", () => {
-    expect(row).toContain('<span className="text-sm text-[#3a3128]" data-tomorrow-more> and {more} more ›</span>');
+    // (232m-8: on its own line under the row's words)
+    expect(row).toContain('<span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span>');
     expect(row).not.toContain('<span className="text-xs text-[#6b5d4a]"> and {more} more</span>');
   });
   it("the switch-off card's own row is as it was", () => {
