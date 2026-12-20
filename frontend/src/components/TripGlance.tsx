@@ -13,7 +13,7 @@
  * estimates (leave-by) say that they are estimates.
  */
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -32,7 +32,7 @@ import TodayWeather from "./TodayWeather";
 import { cityInTrip } from "../lib/cityColors";
 import { KIND_MARK, markOf } from "../lib/lineMarks";
 import CityPhotoBand from "./CityPhotoBand";
-import BorderPapers, { PapersGuideOffer } from "./BorderPapers";
+import BorderPapers, { PapersGuideOffer, BorderPapersRow } from "./BorderPapers";
 import PlaceGallery from "./PlaceGallery";
 import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
@@ -57,8 +57,8 @@ import {
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
-import { FirstCard, CardWeather } from "./HomeFirst";
-import { nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, type FirstLine } from "../lib/homeFirst";
+import { FirstCard, AirportWay } from "./HomeFirst";
+import { nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, type FirstLine, type DayPlace } from "../lib/homeFirst";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
 
@@ -1015,6 +1015,37 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const ahead = [...outs, ...box, ...rows].map(lineOf).filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key));
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
     const nextLines = nextForYou(ahead, ownToday);
+    // (Batch 232b) The way from the airport to tonight's hotel, when the switch-off card says it (its "Just landed" rule,
+    // below): its box under the day's last flight line, or the plan's own line for it when the plan names one
+    const way = ((): { how: GuideItem } | { node: ReactNode } | null => {
+      if (!landedToday || nowFor(landedToday) < toMin(landedToday.time!)) return null;
+      const fin = v.plan ? finalArrival(landedToday, data.items, me, tz) : null;
+      if (fin && !fin.left) return null;
+      if (fin ? !fin.sameDay || (!!fin.lands && Date.now() > fin.lands.at.getTime() + 240 * 60_000) : nowFor(landedToday) > toMin(landedToday.time!) + 240) return null;
+      const hotel = night?.stays[0]?.stay;
+      if (!hotel || myRail.length) return null;
+      const how = todays.find((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight" && x.kind !== "deadline"
+        && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`));
+      if (how) return { how };
+      const airport = airportWords(fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]);
+      return { node: <AirportWay airport={airport} hotel={hotel.name} ways={notesByTab ? airportWaysTo(notesByTab, hotel.name) : []} notesKnown={!!notesByTab} her={v.her} herGuide={v.herGuide}
+        mapsHref={airportDirectionsHref(airport, stayMapsQuery(hotel, cityOn(today), countryOfCity(data.trip.cities, hotel.cityId)), countryOn(today))} /> };
+    })();
+    // A person's own flights and trains today stay in the card, passed or not, in their place in the day (Batch 232b;
+    // lib/homeFirst withOwnTravel), and the plan's line for getting from the airport with them
+    const travel = [
+      ...mineToday.filter((i) => (i.kind === "flight" || i.kind === "train") && !theirs(i)).map((i): Row => ({ key: i.id, time: rowTime(i), guide: i })),
+      ...trainsOn(today).map(({ s, r }): Row => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
+      ...(way && "how" in way ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : []),
+    ].map(lineOf).filter((l): l is FirstLine => !!l);
+    const placeOf = (l: FirstLine): DayPlace => {
+      const g = dayWithPlanAll.find((i) => i.id === l.key);
+      const t = l.key.startsWith("train-") ? trainsOn(today).find(({ s, r }) => `train-${s.id}-${r.row}` === l.key) : undefined;
+      const c = todayChoices.find((x) => x.id === l.key);
+      return { pos: todays.findIndex((i) => i.id === l.key), at: g?.time ? tripClockMinutes(g, tz) : t ? toMin(colOf(t.r.cols, /^depart/).padStart(5, "0")) : c?.time ? toMin(c.time) : null };
+    };
+    const cardLines = withOwnTravel(nextLines.lines, travel, placeOf);
+    const lastFlight = [...cardLines].reverse().find((l) => dayWithPlanAll.find((i) => i.id === l.key)?.kind === "flight");
     const laterDays: { date: string; lines: FirstLine[] }[] = [];
     if (nextLines.empty) for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
       const dayLines = on(d);
@@ -1042,18 +1073,21 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           </>}
         </p>
       : null;
-    // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here)
-    const weatherLine = <CardWeather tripId={tripId} date={today} japanToday={japanToday} away={dayIsElsewhere(data.days, today)} />;
+    // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here; with
+    // no forecast to be had, the band is no taller than its words, Batch 232b)
     return (
       <FirstCard
-        band={todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
-          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName places={() => cityGalleryStops(data, me, todayCity.id)}>
+        band={(weatherLine, fit) => todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName height={fit ? 0 : undefined} places={() => cityGalleryStops(data, me, todayCity.id)}>
               {todayHeading}
               <p className="text-[22px] leading-tight font-semibold text-[#3a3128] truncate">{bandName || todayCity.name}</p>
               {weatherLine}
             </CityPhotoBand>
           : <div className="mb-2">{todayHeading}{weatherLine}</div>}
-        next={nextLines}
+        forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today) }}
+        next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
+        under={way && "node" in way ? { key: lastFlight?.key || "", node: way.node } : null}
+        papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}

@@ -4,6 +4,7 @@ import { getCityPastel, cityInTrip } from "../lib/cityColors";
 import { useCityBandPhoto, cityPhotoKept } from "./CityArrival";
 import CityBandStrip, { bandCaption, OVER_STRIP } from "./CityBandStrip";
 import type { GalleryStop } from "./PlaceGallery";
+import { START_SIMPLE } from "../lib/startSimple";
 
 /** The city's kept photo across the top of a Home card, with the card's own heading and the city's name on it
  *  (Nov 30 2026). It is its own component so the card that holds it gains no hook of its own: the photo's hook lives
@@ -22,7 +23,11 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
   if (photoOnly && !photo?.src && !cityPhotoKept(city.id)) return null;
   // (`plain`: a band on its own, not across the top of a card — Whole trip and Maybes, Dec 1 2026; no negative margins,
   // its own rounded corners, its own height, and `data-city-band` for the checks)
-  const shape = plain ? `relative overflow-hidden rounded-xl flex items-end${className ? ` ${className}` : ""}` : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
+  // (`height` 0 across a card's top, under the start-simple switch: no taller than its words, with room above them; Home's
+  // first card when no forecast for today is to be had, Batch 232b)
+  const shape = plain ? `relative overflow-hidden rounded-xl flex items-end${className ? ` ${className}` : ""}`
+    : START_SIMPLE && height === 0 ? "relative overflow-hidden -mx-4 -mt-4 mb-3 pt-3 rounded-t-[11px] flex items-end"
+    : "relative overflow-hidden -mx-4 -mt-4 mb-3 h-[104px] rounded-t-[11px] flex items-end";
   const cap = photo ? bandCaption(photo, frame) : null;
   return (
     <div data-card-band={plain ? undefined : true} data-city-band={plain ? true : undefined} className={`${shape}${photo?.src ? " cursor-pointer" : ""}`} style={{ backgroundColor: getCityPastel(cities, city.id), ...(plain ? { height: height ?? 104 } : {}) }}>

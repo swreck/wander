@@ -5208,20 +5208,31 @@ With the switch on:
   4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day. Ask Scout anything
   about it." Then today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
-  forecast, no line); "NEXT FOR YOU" and up to two of the person's own lines still ahead (time, name, place), each opening
-  its line on the day page; with none, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
+  "NEXT FOR YOU" and up to two of the person's own lines still ahead (time, name, place), each opening its line on the
+  day page, and with them every flight or train of the person's own that day, passed or not, in the day page's words for
+  that line (its number in them) and in its place in the day, until the day ends (Batch 232b); under the day's last
+  flight line, while the switch-off card says it (from the landing until four hours after, not before a connection has
+  left), "Getting from {airport} to {hotel}: the plan doesn't say." with "Ask Scout the ways to go ›" and
+  "Directions in Maps ↗", the switch-off card's own box, or the plan's own line for that ride among the person's lines
+  when it names one (Batch 232b); with none, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; one row "What the others do today (n) ›", the only sign of
   others' plans, opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
-  runs) and "Maps ↗"; "See all of today ›". No papers box in the card. Then Scout's card: "Ask Scout" (opens Scout, box
+  runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
+  travel papers ›" (the papers row's words) opening the papers kept, nobody else seeing it (Batch 232b); "See all of
+  today ›". No papers box in the card. Then Scout's card: "Ask Scout" (opens Scout, box
   empty), "Anything about the trip. Type it or say it.", and three questions that are asked at once when tapped: until
   5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";
   from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
-  person's last day the questions about tomorrow are left out. Under it, the visit's one offer (the tour's offer, Face
+  person's last day the questions about tomorrow are left out, and from 5:00 PM that day "When is my flight home?" and
+  "How do I get to the airport?" while a flight of theirs is still ahead, else no question, only "Ask Scout" and its
+  line (Batch 232b). After the trip, when the card says "Welcome home, Ken.", no greeting above it (Batch 232b). Under it, the visit's one offer (the tour's offer, Face
   ID's card, the evening question, Scout's nightly ask, Scout's tips, in that order), none on the first visit; the tour's
   offer no longer says "Hi {name}." A WanderMint floats as with the switch off, never on the first two visits to Home,
   and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
-  EggCard. Tests: tests/start-simple-232-phone.test.ts.
+  EggCard, BorderPapers (BorderPapersRow), CityPhotoBand. Tests: tests/start-simple-232-phone.test.ts,
+  tests/start-simple-232b-phone.test.ts.
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

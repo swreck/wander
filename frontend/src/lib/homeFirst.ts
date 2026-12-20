@@ -8,6 +8,11 @@
  */
 import { NEXT_LINES } from "./homeSimple";
 import { othersDayWords } from "./firstSteps";
+import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, ymd } from "./guideDisplay";
+import { ownFirstLine } from "./leavingSoon";
+import { myDays } from "./planScreens";
+import { zoneOfDay } from "./dayZone";
+import type { GuideItem, TripGuideData } from "./guideData";
 
 // ── the greeting ──
 
@@ -100,6 +105,28 @@ export function nextForYou(ahead: FirstLine[], ownToday: number, n = NEXT_LINES)
   return { lines, empty: ownToday > 0 || ahead.some((l) => l.mine) ? NOTHING_MORE : NOTHING_TODAY };
 }
 
+/**
+ * A person's own flights and trains today stay among the card's lines until the day ends, passed or not (Batch 232b). Ken
+ * (Dec 17 2026), at Saigon's baggage belts: "If you had simply put the flight number instead of the phrase your flight, I
+ * would know where to find my luggage by looking at the board." Each is put in its place in the day: before the first line
+ * that comes after it in the day's order (`pos`, -1 when the line has none), else by the trip's clock (`at`, minutes,
+ * null when it has no time); with neither, after the rest. `lines` is in the day's order already.
+ */
+export interface DayPlace { pos: number; at: number | null }
+export function withOwnTravel<T extends { key: string }>(lines: T[], travel: T[], place: (l: T) => DayPlace): T[] {
+  const out = [...lines];
+  for (const t of travel) {
+    if (out.some((l) => l.key === t.key)) continue;
+    const o = place(t);
+    const k = out.findIndex((l) => {
+      const p = place(l);
+      return p.pos >= 0 && o.pos >= 0 ? p.pos > o.pos : p.at !== null && o.at !== null ? p.at > o.at : false;
+    });
+    out.splice(k < 0 ? out.length : k, 0, t);
+  }
+  return out;
+}
+
 /** The first later day of the person's own that holds a line of theirs, and that line (the first in the day's order) */
 export function firstLaterDay(days: { date: string; lines: FirstLine[] }[], today: string, lastOwn: string): { date: string; line: FirstLine } | null {
   for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
@@ -138,13 +165,46 @@ const DAY_QUESTIONS = ["What should I wear today?", "What's for dinner tonight?"
 const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
 /** From 5:00 PM on the trip's clock, the evening's questions */
 export const EVENING_FROM = 17 * 60;
+/** A person's last evening abroad with a flight of theirs still ahead in the plan (Batch 232b, the lead's ruling) */
+export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get to the airport?"];
 /**
  * The three questions Scout's card offers, by the trip's clock (minutes since its midnight). On the person's last day
- * abroad the questions about tomorrow are left out.
+ * abroad no question names tomorrow: by day the two about today; from 5:00 PM the flight home's two while a flight of
+ * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line).
  */
-export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean): string[] {
-  const set = minutesOnTripClock >= EVENING_FROM ? EVENING_QUESTIONS : DAY_QUESTIONS;
+export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean, flightAhead = false): string[] {
+  const evening = minutesOnTripClock >= EVENING_FROM;
+  if (lastDay && evening) return flightAhead ? [...FLIGHT_HOME_QUESTIONS] : [];
+  const set = evening ? EVENING_QUESTIONS : DAY_QUESTIONS;
   return lastDay ? set.filter((q) => !/\btomorrow\b/i.test(q)) : [...set];
+}
+/** A flight of this person's that has not taken off yet, by its own clock (a landing line is not a flight to take) */
+export function flightStillAhead(items: GuideItem[], me: string | null | undefined, tripZone: string, now: Date = new Date()): boolean {
+  return items.some((i) => i.kind === "flight" && !isLanding(i) && !!i.time && isFor(i, me)
+    && zonedMoment(String(i.date).slice(0, 10), Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)), i.timeZone || tripZone).getTime() > now.getTime());
+}
+
+// ── after the trip ──
+
+/**
+ * Whether Home's card says "Welcome home, Ken." now: components/TripGlance's own rule, read the same way (the person's
+ * own last day is over, or it is that day and the flight home has landed by its schedule; while it is still in the air
+ * the card says so instead). The greeting is not drawn above "Welcome home" (Batch 232b, the lead's ruling).
+ */
+export function welcomeHomeShows(data: TripGuideData, me: string | null | undefined, now: Date = new Date()): boolean {
+  const tripWide = data.trip.timeZone || "Asia/Tokyo";
+  const phoneDay = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const today = travelerToday(data.items, me, tripWide, phoneDay, now);
+  const own = myDays(data.status?.mine, ymd(data.trip.startDate), ymd(data.trip.endDate), ownFirstLine(data.items, partyOf(data.items, me)));
+  const last = own.last;
+  if (today < last) return false;
+  const tz = zoneOfDay(data.days, today, tripWide);
+  const home = data.items.find((i) => i.kind === "flight" && !isLanding(i) && !!i.time && ymd(i.date) === last && isFor(i, me));
+  const departs = home ? zonedMoment(last, Number(home.time!.slice(0, 2)) * 60 + Number(home.time!.slice(3, 5)), home.timeZone || tz) : null;
+  const landsAt = scheduledLanding(home?.detail, last.slice(0, 4));
+  const stillFlying = !!departs && now.getTime() < (landsAt ? landsAt.getTime() + 30 * 60_000 : departs.getTime() + 11 * 3600_000);
+  const landedHome = !!departs && !stillFlying && now.getTime() > departs.getTime();
+  return (today > last || (today === last && landedHome)) && !stillFlying;
 }
 
 // ── tonight's hotel ──

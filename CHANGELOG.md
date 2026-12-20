@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-19 — Batch 232b: the first screen's fixes after the pictures (behind the start-simple switch, OFF)
+
+- With the switch on, a person's own flight or train today stays in today's card until the day ends, passed or not, in
+  its place in the day and in the day page's words for it, number included ("You were due to land at … · {flight}"):
+  at the baggage belts the card names the flight to look for on the board.
+- Under the day's last flight line, the way from the airport to tonight's hotel comes back, the switch-off card's own
+  box, words and taps ("Getting from … to …: the plan doesn't say." · "Ask Scout the ways to go ›" · "Directions in Maps
+  ↗"), at the same times; when the plan names the ride, its own line shows among the person's lines instead.
+- With no forecast for today to be had, the photo band is no taller than its words; while the first ask is out it
+  keeps its height, so nothing moves when the forecast arrives.
+- On a person's last day from 5:00 PM no question names tomorrow: "When is my flight home?" and "How do I get to the
+  airport?" while a flight of theirs is still ahead, else Scout's card has no question buttons.
+- On a day someone crosses a border with a paper kept for it, one plain row in the card, "A backup of your travel papers
+  ›", opens the papers kept. After the trip, no greeting above "Welcome home, Ken.".
+- Nobody sees it yet: the switch-off build is byte for byte the build before it. Chat parity: none (no new data; the two
+  questions are ordinary questions). SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232b-phone.test.ts,
+  23 (21 fail on Batch 232's code).
+
 ## 2026-12-19 — Batch 232: a traveler's first screen of Home (behind the start-simple switch, OFF)
 
 - With the switch on, a traveler's Home opens on a greeting by the phone's clock ("Good afternoon, Andy."), with "This is

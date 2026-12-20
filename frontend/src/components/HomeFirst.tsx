@@ -7,7 +7,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, savedGuideData } from "../lib/guideData";
 import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
@@ -15,7 +15,7 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
   greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
-  DRIVER_BUTTON, type FirstLine, type NextForYou,
+  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -46,11 +46,26 @@ function useHour(): number {
   return h;
 }
 
-/** "Good morning, Andy." above today's card; on the first two visits, one line under it */
+/** This phone's copy of the trip, drawn again when a newer one arrives and each minute */
+function useGuideCopy(tripId: string) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    let live = true;
+    guideData(tripId).then(() => { if (live) setTick((n) => n + 1); }).catch(() => { /* this phone's copy */ });
+    const t = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => { live = false; clearInterval(t); };
+  }, [tripId]);
+  return savedGuideData(tripId);
+}
+
+/** "Good morning, Andy." above today's card; on the first two visits, one line under it. Not above "Welcome home, Ken."
+ *  after the trip (Batch 232b). */
 export function HomeGreeting({ tripId }: { tripId: string }) {
   const { user } = useAuth();
   const visit = useHomeVisit(tripId);
   const hour = useHour();
+  const copy = useGuideCopy(tripId);
+  if (copy && welcomeHomeShows(copy, viewerOf(user))) return null;
   return (
     <div className="mb-2" data-home-greeting>
       <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
@@ -75,19 +90,14 @@ const ScoutBubble = () => (
 /** Scout's card, straight under today's card: its name, one line, and three questions by the trip's clock. A question
  *  tapped is asked at once (the person chose those words); "Ask Scout" opens Scout with its box empty. */
 export function ScoutAsk({ tripId }: { tripId: string }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    let live = true;
-    guideData(tripId).then(() => { if (live) setTick((n) => n + 1); }).catch(() => { /* this phone's copy */ });
-    const t = setInterval(() => setTick((n) => n + 1), 60_000);
-    return () => { live = false; clearInterval(t); };
-  }, [tripId]);
-  const copy = savedGuideData(tripId);
+  const { user } = useAuth();
+  const copy = useGuideCopy(tripId);
   const zone = copy?.trip.timeZone || "Asia/Tokyo";
   const day = livedDay(copy?.days || [], zone);
   const dates = (copy?.days || []).map((d) => String(d.date).slice(0, 10)).sort();
   const own = dates.length ? myDays(copy?.status?.mine, dates[0], dates[dates.length - 1]) : null;
-  const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last);
+  // (the last evening: the flight home's two questions while a flight of theirs is still ahead, else none; Batch 232b)
+  const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone));
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
   return (
     <section data-scout-ask aria-label="Ask Scout" className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-2 pb-4">
@@ -97,27 +107,32 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
         {ASK_SCOUT}
       </button>
       <p className="text-sm text-[#514636] -mt-1">{ASK_SCOUT_LINE}</p>
-      <div className="mt-2 flex flex-col gap-1">
-        {questions.map((q) => (
-          <button key={q} type="button" onClick={() => ask(q)} data-scout-question
-            className="w-full text-left min-h-[44px] px-3 rounded-lg bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</button>
-        ))}
-      </div>
+      {questions.length > 0 && (
+        <div className="mt-2 flex flex-col gap-1">
+          {questions.map((q) => (
+            <button key={q} type="button" onClick={() => ask(q)} data-scout-question
+              className="w-full text-left min-h-[44px] px-3 rounded-lg bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
 
 /** Today's weather where the person sleeps, the numbers Home's top line had (lib/forecast, as components/TodayWeather
- *  reads it), under the city in the card's photo band; a tap opens "Weather, day by day". No forecast: no line. */
-export function CardWeather({ tripId, date, japanToday, away }: { tripId: string; date: string; japanToday: string; away: boolean }) {
-  const navigate = useNavigate();
+ *  reads it), for the card's photo band. `none`: no forecast for today is to be had (the day is over where the trip is,
+ *  or Wander's server and this phone have none), and the band is then no taller than its words (Batch 232b); while the
+ *  first ask is out, the band keeps its height, so nothing moves when the forecast arrives. */
+function useCardForecast(tripId: string, date: string, japanToday: string, away: boolean): { words: string | null; none: boolean } {
   const over = away || date < japanToday;
   const [f, setF] = useState<DayForecast | null>(() => (over ? null : savedDayForecast(tripId, date)));
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
     if (over) { setF(null); return; }
     let live = true;
     setF(savedDayForecast(tripId, date));
-    const ask = () => dayForecastFor(tripId, date).then((x) => { if (live && x) setF(x); });
+    setAsked(false);
+    const ask = () => dayForecastFor(tripId, date).then((x) => { if (live && x) setF(x); }).finally(() => { if (live) setAsked(true); });
     ask();
     const stop = askAgainWhenSeen(ask);
     const kept = (e: Event) => {
@@ -128,12 +143,44 @@ export function CardWeather({ tripId, date, japanToday, away }: { tripId: string
     return () => { live = false; stop(); window.removeEventListener(FORECAST_KEPT, kept); };
   }, [tripId, date, over]);
   const words = weatherWords(f);
-  if (!words) return null;
+  return { words, none: !words && (over || asked) };
+}
+
+/** The weather's line under the city; a tap opens "Weather, day by day" */
+function CardWeather({ words }: { words: string }) {
+  const navigate = useNavigate();
   return (
     <button type="button" onClick={() => navigate("/weather")} data-card-weather
       className="block text-left text-sm text-[#514636]">
       <span className="sr-only">Today's weather where you sleep: </span>{words}
     </button>
+  );
+}
+
+/** "Getting from {airport} to {hotel}: the plan doesn't say. Ask Scout the ways to go ›", under the landing
+ *  line: the switch-off card's own box, words and taps (components/TripGlance, "Just landed"), Batch 232b */
+export function AirportWay({ airport, hotel, ways, notesKnown, her, herGuide, mapsHref }: {
+  airport: string; hotel: string; ways: { tab: string; text: string }[]; notesKnown: boolean; her: string; herGuide: string; mapsHref: string;
+}) {
+  const online = typeof navigator === "undefined" || navigator.onLine !== false;
+  return (
+    <div className="mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2" data-airport-way>
+      {ways.length
+        ? <>
+            <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel} — {her} hotel notes say:</p>
+            {ways.map((w) => <p key={w.text} className="text-sm text-[#514636] mt-0.5">“{w.text}” <span className="text-xs text-[#6b5d4a]">({her} “{w.tab}” tab)</span></p>)}
+          </>
+        : notesKnown
+        ? <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel}: {herGuide} doesn't say.</p>
+        : <p className="text-sm text-[#3a3128]">Getting from {airport} to {hotel}:</p>}
+      <div className="flex flex-wrap gap-x-5">
+        {online
+          ? <button onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${airport} to ${hotel}?` } }))}
+              className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Ask Scout the ways to go ›</button>
+          : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]">Scout can answer once you have signal</span>}
+        <a href={mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
+      </div>
+    </div>
   );
 }
 
@@ -175,9 +222,17 @@ function DriverSheet({ name, address, country, mapsHref, onClose }: { name: stri
 }
 
 export interface FirstCardProps {
-  /** the photo band, "TODAY · MONDAY, DEC 21", the city and under it today's weather (CardWeather), as TripGlance draws it */
-  band: ReactNode;
+  /** the photo band, "TODAY · MONDAY, DEC 21", the city and under it today's weather, as TripGlance draws it: `weather`
+   *  is the weather's line (or nothing), `fit` says the band is to be no taller than its words (no forecast to be had) */
+  band: (weather: ReactNode, fit: boolean) => ReactNode;
+  /** whose and which day's weather the band shows */
+  forecast: { tripId: string; date: string; japanToday: string; away: boolean };
+  /** the person's own lines, their own flights and trains today among them, passed or not (Batch 232b) */
   next: NextForYou;
+  /** under the day's last flight line: the way from the airport to tonight's hotel (AirportWay), Batch 232b */
+  under: { key: string; node: ReactNode } | null;
+  /** on a day this person crosses a border with a paper kept: the papers row (components/BorderPapers), Batch 232b */
+  papers: ReactNode;
   openLine: (l: FirstLine) => void;
   later: { words: string; open: () => void } | null;
   others: { words: string; open: () => void } | null;
@@ -191,12 +246,14 @@ export interface FirstCardProps {
 }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, next, openLine, later, others, tonight, driver, seeAll, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, under, papers, openLine, later, others, tonight, driver, seeAll, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
+  const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const timed = next.lines.some((l) => !!l.time);
+  const placed = !!under && next.lines.some((l) => l.key === under.key);
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
-      {band}
+      {band(weather.words ? <CardWeather words={weather.words} /> : null, weather.none)}
       {next.lines.length > 0 ? (
         <>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">Next for you</h3>
@@ -210,6 +267,7 @@ export function FirstCard({ band, next, openLine, later, others, tonight, driver
                     {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
                   </span>
                 </button>
+                {placed && under!.key === l.key && under!.node}
               </li>
             ))}
           </ul>
@@ -220,6 +278,7 @@ export function FirstCard({ band, next, openLine, later, others, tonight, driver
           {later && <button type="button" onClick={later.open} data-next-later className="w-full text-left min-h-[44px] text-sm text-[#514636]">{later.words}</button>}
         </>
       )}
+      {under && !placed && under.node}
       {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
       {tonight}
       {driver && (
@@ -227,6 +286,7 @@ export function FirstCard({ band, next, openLine, later, others, tonight, driver
           className="min-h-[44px] px-3 mt-1 rounded-lg border border-[#e0d8cc] text-sm text-[#514636]">{DRIVER_BUTTON}</button>
       )}
       {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
+      {papers}
       <div>
         <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
       </div>

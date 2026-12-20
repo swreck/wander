@@ -600,6 +600,28 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
 }
 
 /**
+ * Home's first screen (Batch 232b, behind the start-simple switch): on a day this person crosses a border, with a paper
+ * kept for it, one plain row in today's card, in the papers row's own words, that opens the papers kept. Nobody else sees
+ * it, and with nothing kept the way in stays Home's list (usePapersRow).
+ */
+export function BorderPapersRow({ tripId, data, me, tz, date }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date: string }) {
+  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const border = borders.find((b) => b.date === date) || null;
+  const { copies, offline, partner } = useBorderCopies(tripId, border?.country ?? null);
+  const thumbs = useThumbs(tripId, copies);
+  const vault = useMyVaultPapers(tripId, !!border);
+  const answers = useMemo(() => (border ? deskAnswers(data, me, border) : []), [data, me, border]);
+  const [open, setOpen] = useState(false);
+  if (!border || !copies || copies.length === 0) return null;
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{GUIDE_TITLE} ›</button>
+      {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/**
  * Under the passport Scout's button opened: the papers for immigration, when a border is near (from three days before
  * the landing until three hours after). Its list opens above the passport; the passport is in that list too.
  */
