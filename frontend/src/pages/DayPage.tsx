@@ -1649,6 +1649,20 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Opened from a line on Home: bring that line into view and mark it briefly
   useEffect(() => {
     if (state !== "ready") return;
+    // (Batch 232, behind the start-simple switch: "What the others do today (n) ›" on Home opens the day with that row open,
+    // at its top)
+    if (START_SIMPLE && location.hash === "#others") {
+      if (scrolledFor.current === `${date}:others`) return;
+      scrolledFor.current = `${date}:others`;
+      othersDay![1](date);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>("[data-others-day]");
+        if (!el) return;
+        el.style.scrollMarginTop = `${dayPin() + 8}px`;
+        el.scrollIntoView({ block: "start" });
+      }));
+      return;
+    }
     // "See Larisa's full plan" from Home: straight to her plan
     if (location.hash === "#plan") {
       if (scrolledFor.current === `${date}:plan`) return;

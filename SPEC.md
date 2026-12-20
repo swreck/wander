@@ -5203,6 +5203,25 @@ With the switch on:
   "A backup of your travel papers" as a plain row, WanderMints, then "What changed in the plan" for anyone not a
   planner, or "Recent activity" for planners, opening in place). The border's papers card shows on Home and the
   landing day's page only for someone who has kept a paper; for everyone else the way in is the list's row (Batch 231b).
+- **A traveler's first screen** (Batch 232; someone following from home keeps their Home). Under the row of controls:
+  "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
+  4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day. Ask Scout anything
+  about it." Then today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
+  the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
+  forecast, no line); "NEXT FOR YOU" and up to two of the person's own lines still ahead (time, name, place), each opening
+  its line on the day page; with none, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; one row "What the others do today (n) ›", the only sign of
+  others' plans, opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
+  address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
+  runs) and "Maps ↗"; "See all of today ›". No papers box in the card. Then Scout's card: "Ask Scout" (opens Scout, box
+  empty), "Anything about the trip. Type it or say it.", and three questions that are asked at once when tapped: until
+  5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";
+  from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
+  person's last day the questions about tomorrow are left out. Under it, the visit's one offer (the tour's offer, Face
+  ID's card, the evening question, Scout's nightly ask, Scout's tips, in that order), none on the first visit; the tour's
+  offer no longer says "Hi {name}." A WanderMint floats as with the switch off, never on the first two visits to Home,
+  and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
+  EggCard. Tests: tests/start-simple-232-phone.test.ts.
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

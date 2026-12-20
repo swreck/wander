@@ -57,6 +57,8 @@ import {
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
+import { FirstCard, CardWeather } from "./HomeFirst";
+import { nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, type FirstLine } from "../lib/homeFirst";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
 
@@ -989,6 +991,79 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // read "Hanoi" over a morning in Saigon)
   const routeToday = todayCity ? routeOfDay(today, me, todayCity.name, data.stays, data.items, data.days, data.trip.cities, tripWide, isPlanTrip(tripId)) : "";
   const bandName = onTheWay ? `On the way to ${todayCity!.name}` : crossing ? `${crossing.from.name} → ${crossing.to.name}` : todayCity && routeToday !== todayCity.name ? routeToday : undefined;
+
+  // A traveler's first screen (Batch 232, behind the start-simple switch; components/HomeFirst, lib/homeFirst). Ken (Dec 19
+  // 2026): "how can it help me?" The lines are the ones Home lists above, in its order; only the person's own are drawn,
+  // two at most, and the others' plans are one row that opens the day page at them. Tonight's one hotel has one button.
+  if (START_SIMPLE && simple) {
+    const lineOf = (r: Row): FirstLine | null => {
+      if (r.guide) {
+        const title = landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today));
+        const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
+        return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide) };
+      }
+      if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true };
+      if (r.train) return { key: `train-${r.train.s.id}-${r.train.r.row}`, time: twelveHour(colOf(r.train.r.cols, /^depart/)), title: `${colOf(r.train.r.cols, /^train$/)} · ${colOf(r.train.r.cols, /^route$/)}`, place: null, mine: true };
+      return null;
+    };
+    // (what Home's card put above its list: the check-outs, then the Next box, which is a line of the day too)
+    const outs: Row[] = checkouts.length > 0 && !listNext ? checkouts.map((i) => ({ key: i.id, time: i.time, guide: i })) : [];
+    const box: Row[] = trainIsNext && nextTrain ? [{ key: `train-${nextTrain.s.id}-${nextTrain.r.row}`, time: null, train: nextTrain }]
+      : planIsNext && nextPlan ? [{ key: nextPlan.id, time: nextPlan.time, choice: nextPlan }]
+      : next && !listNext ? [{ key: next.id, time: next.time, guide: next }] : [];
+    const seenKeys = new Set<string>();
+    const ahead = [...outs, ...box, ...rows].map(lineOf).filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key));
+    const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
+    const nextLines = nextForYou(ahead, ownToday);
+    const laterDays: { date: string; lines: FirstLine[] }[] = [];
+    if (nextLines.empty) for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
+      const dayLines = on(d);
+      laterDays.push({ date: d, lines: dayLines.filter((i) => isFor(i, me)).map((i) => ({ key: i.id, time: i.time ? timeLabel(i, dayLines) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, d)), place: null, mine: !theirs(i) })) });
+    }
+    const later = nextLines.empty ? firstLaterDay(laterDays, today, last) : null;
+    const othersWords = v.plan ? othersRowWords(todays.filter(theirs).length) : null;
+    const ids = dayWithPlanAll.map((i) => i.id);
+    const one = night && night.away.length === 0 && night.stays.length === 1 ? night.stays[0].stay : null;
+    const tonight = v.plan && night && night.stays.length === 0 && night.away.length === 0 && !homeToday
+      ? <p className="text-sm text-[#3a3128] mt-1" data-own-no-hotel><span className="text-[#6b5d4a]">Tonight · </span>{HOME_NO_HOTEL}</p>
+      : one && one.address
+      ? <p className="text-sm text-[#3a3128] mt-1" data-tonight><span className="text-[#6b5d4a]">Tonight · </span>{one.name}{one.tentative && <TentativeTag />}</p>
+      : one
+      // (a hotel the plan gives no address for: its name, and Maps finds it by name, as Home did)
+      ? <a href={mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId)))} className="flex items-center min-h-[44px] text-sm text-[#3a3128] mt-1">
+          <span><span className="text-[#6b5d4a]">Tonight · </span>{one.name}{one.tentative && <TentativeTag />} <span className="text-[#514636] underline underline-offset-2 whitespace-nowrap">Maps ↗</span></span>
+        </a>
+      : night && (night.stays.length > 0 || night.away.length > 0)
+      ? <p className="text-sm text-[#3a3128] mt-2">
+          <span className="text-[#6b5d4a]">Tonight · </span>
+          {night.away.length > 0 ? night.away[0].text : <>
+            {night.stays.map((s) => `${s.stay.name}${s.stay.tentative ? " (tentative)" : ""}`).join(" or ")}
+            {night.stays.length > 1 && <span className="text-[#8a5a1a]"> (the {v.plan ? "plan" : "Guide"} lists both)</span>}
+          </>}
+        </p>
+      : null;
+    // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here)
+    const weatherLine = <CardWeather tripId={tripId} date={today} japanToday={japanToday} away={dayIsElsewhere(data.days, today)} />;
+    return (
+      <FirstCard
+        band={todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
+          ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName places={() => cityGalleryStops(data, me, todayCity.id)}>
+              {todayHeading}
+              <p className="text-[22px] leading-tight font-semibold text-[#3a3128] truncate">{bandName || todayCity.name}</p>
+              {weatherLine}
+            </CityPhotoBand>
+          : <div className="mb-2">{todayHeading}{weatherLine}</div>}
+        next={nextLines}
+        openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
+        later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
+        others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
+        tonight={tonight}
+        driver={one && one.address ? { name: one.name, address: one.address, country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
+        seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
+        fresh={placedFresh}
+      />
+    );
+  }
 
   return (
     <section className={card}>

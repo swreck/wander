@@ -37,8 +37,7 @@ import PhraseCard from "./components/PhraseCard";
 import ShowMeAround from "./components/ShowMeAround";
 import UpdatePrompt from "./components/UpdatePrompt";
 import TripAlerts from "./components/TripAlerts";
-import EggCard, { MintPlace } from "./components/EggCard";
-import { START_SIMPLE } from "./lib/startSimple";
+import EggCard from "./components/EggCard";
 import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { api } from "./lib/api";
 import { notePath } from "./lib/cameFrom";
@@ -404,8 +403,7 @@ export default function App() {
               {/* "Let everyone know": what someone told Scout for the group, at each person's next opening */}
               <TripAlerts />
               {/* The day's short story, on the day's first open, whatever screen opens (Ken, Dec 5 2026) */}
-              {/* (behind the start-simple switch, a traveler's sits in Home's flow under today's card: Batch 230) */}
-              {START_SIMPLE ? <MintPlace /> : <EggCard />}
+              <EggCard />
               {/* The one phrase card, opened by the bar's 日 */}
               <PhraseCard mode="sheet" />
               {/* "Show me around" — only when asked for */}

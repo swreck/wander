@@ -48,15 +48,21 @@ describe("nothing floats over content", () => {
     expect(w).toMatch(/data-floating-ask="tour"\s+className=\{START_SIMPLE \? "mb-3" :/);
     expect(w).toMatch(/data-floating-ask="tour-resume" className="mb-3"/);
   });
-  it("Scout's tip is in the page's flow, in Home's slot under today's card", () => {
+  // (Batch 232 moved the spot: the visit's one offer sits under Scout's card, which sits under today's card; the
+  // spot is components/HomeFirst OfferSpot, data-ask-slot)
+  it("Scout's tip is in the page's flow, in Home's one spot for the visit's offer, under Scout's card", () => {
     expect(src("components/ScoutTip.tsx")).toMatch(/data-floating-ask="tip" data-scout-tip=\{shown\.key\} className="mb-3"/);
-    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,900}\{simple && <div data-ask-slot><ScoutTip tripId=\{trip!\.id\} \/><div data-mint-slot \/><\/div>\}/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <>\n\s+<ScoutAsk tripId=\{trip!\.id\} \/>\n\s+<OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1400}<ScoutTip tripId=\{trip!\.id\} \/>\n\s+<\/OfferSpot>/);
+    expect(src("components/HomeFirst.tsx")).toMatch(/return <div data-ask-slot>\{children\}<\/div>;/);
   });
-  it("a traveler's WanderMint is drawn in that slot, in the page's flow, on Home", () => {
+  // (Batch 232 took this back: Ken, Dec 19 2026, on WanderMints, "their original concept as a quick Easter egg you can
+  // enjoy and ignore. actually taking a permanent screen real estate is insane.")
+  it("a WanderMint floats again, as with the switch off; no slot in Home's flow", () => {
     const e = src("components/EggCard.tsx");
-    expect(e).toMatch(/className=\{START_SIMPLE && flow \? "mb-3" :/);
-    expect(e).toMatch(/createPortal\(<EggCard \/>, slot\)/);
-    expect(src("App.tsx")).toMatch(/\{START_SIMPLE \? <MintPlace \/> : <EggCard \/>\}/);
+    expect(e).toMatch(/const flow: boolean = false;/);
+    expect(e).not.toMatch(/createPortal\(<EggCard \/>, slot\)/);
+    expect(src("App.tsx")).toMatch(/\n\s+<EggCard \/>\n/);
+    expect(src("pages/TripOverview.tsx")).not.toMatch(/data-mint-slot/);
   });
 });
 

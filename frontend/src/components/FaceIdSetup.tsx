@@ -173,8 +173,10 @@ export default function FaceIdSetup({ variant }: { variant: "card" | "settings" 
     // Face ID), and arriving at the top it pushed Andy's flight card down 170 pt (journeys check, Oct 10). One ask per
     // visit keeps it from ever sharing the place with the welcome.
     return (
-      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask data-floating-ask="faceid" className="fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"
-        style={{ bottom: START_SIMPLE ? "calc(env(safe-area-inset-bottom, 0px) + 68px + var(--now-button, 0px))" : "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
+      // (Batch 232, behind the start-simple switch: in the page's flow, in Home's one spot for the visit's offer under
+      // Scout's card, where it moves nothing a person is reading)
+      <div role="dialog" aria-label="Face ID sign-in" data-visit-ask data-floating-ask="faceid" className={START_SIMPLE ? "mb-3" : "fixed inset-x-0 z-40 mx-auto max-w-md px-4 animate-[slideUp_0.3s_ease-out]"}
+        style={START_SIMPLE ? undefined : { bottom: "calc(env(safe-area-inset-bottom, 0px) + 68px)" }}>
       <div className="p-4 bg-white rounded-xl border border-[#e0d8cc] shadow-lg">
         {justFinished ? (
           <p className="text-sm text-[#3a3128]">Face ID is ready. From now on, just look at your phone.</p>

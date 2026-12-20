@@ -48,6 +48,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
+import { HomeGreeting, ScoutAsk, OfferSpot } from "../components/HomeFirst";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -581,7 +582,9 @@ export default function TripOverview() {
         </div>
       )}
 
-      <div className="max-w-2xl mx-auto px-4 pt-6 pb-36">{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
+      {/* (a traveler's first screen under the start-simple switch, Batch 232: 12 pt less above the row of controls, so the
+          greeting, today's card and Scout's three questions fit above the bar at 393 pt) */}
+      <div className={simple ? "max-w-2xl mx-auto px-4 pt-3 pb-36" : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
         {/* Header and controls in one row, so Today starts near the top (delight audit: the trip's name, its source and
             its dates took a third of a small screen before Today; the designer and Andy both flagged it) */}
         {/* The day's weather and "Go to today ›", one line under the trip's dates — filled by the Today card
@@ -733,26 +736,47 @@ export default function TripOverview() {
             No signal — showing what this phone saved {savedAtWords(unreachableSince)}.
           </p>
         )}
-        <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />
+        {/* (a traveler's first screen under the start-simple switch, Batch 232: the tour's offer, Face ID's card and the evening
+            question draw in the one spot under Scout's card instead. Each written as a ternary on the child that was here,
+            so the switch-off build is unchanged) */}
+        {simple ? null : <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />}
         {/* Before Julie and Andy leave home: the days left and a fact a day (and Ken's preview of it) — not while
             someone new is setting up Face ID, the step that matters more */}
         {trip && <LeavingSoonCard tripId={trip.id} hold={settingUpHere} />}
         {/* Someone new, in iPhone Safari from their invite: Face ID first, then the Home Screen icon — at the top,
             where it can't be missed (Oct 2: Larisa's icon, added first, opened signed out with no Face ID to use; a
             Face ID key made here in Safari is the one the Home Screen app signs in with — proven on her iPhone) */}
-        {settingUpHere && <FaceIdSetup variant="card" />}
-        {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
+        {simple ? null : settingUpHere && <FaceIdSetup variant="card" />}
+        {simple ? null : settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
-        {!fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
-        {/* Someone following from home: whose trip this is, said once, above their day */}
-        {fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+        {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
+        {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch:
+            "Good morning, Andy.", Batch 232) */}
+        {simple ? <HomeGreeting tripId={trip!.id} /> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
-        {/* The visit's one ask, in the page's flow just under today's card, never over the plan (Batch 230, behind the
-            start-simple switch; the second judge: the welcome card and a WanderMint floated over plan lines, the calendar
-            and the "Next" strip). Scout's tip is drawn here, and the day's WanderMint (components/EggCard MintPlace). The
-            tour's offer is in the flow at the top, where a new person starts reading. Written as the tip's line was, so the
+        {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
+            card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,
+            one a visit (lib/visitAsks), none on a person's first visit (Batch 232, behind the start-simple switch). The day's
+            WanderMint floats, as it does with the switch off (components/EggCard). Written as the tip's line was, so the
             switch-off build is unchanged. */}
-        {simple && <div data-ask-slot><ScoutTip tripId={trip!.id} /><div data-mint-slot /></div>}
+        {simple && <>
+          <ScoutAsk tripId={trip!.id} />
+          <OfferSpot tripId={trip!.id}>
+            <WelcomeOnce owner={guideOwnerOf(trip!.tagline)} />
+            <FaceIdSetup variant="card" />
+            {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
+            <EveningQuestion tripId={trip!.id} className="mb-3" />
+            <EveningNudgeOffer className="mb-3" today={trip!.startDate && trip!.endDate ? (() => {
+              // (as below: the date on the trip's own clock, on the person's own days, from this phone's copy)
+              const copy = savedGuideData(trip!.id);
+              if (!copy) return null;
+              const d = livedDay(copy.days, copy.trip.timeZone || "Asia/Tokyo").date;
+              const own = myDays(copy.status?.mine, String(trip!.startDate).slice(0, 10), String(trip!.endDate).slice(0, 10));
+              return d >= own.first && d < own.last ? d : null;
+            })() : null} />
+            <ScoutTip tripId={trip!.id} />
+          </OfferSpot>
+        </>}
         {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
         {simple && SIMPLE_HOME === "A" && hasMap && (
           <div className="-mx-4 mt-4 mb-1" data-home-map-under-today>
@@ -764,7 +788,7 @@ export default function TripOverview() {
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}
-        <EveningNudgeOffer className="mb-3" today={!fromHome && trip?.startDate && trip?.endDate ? (() => {
+        {simple ? null : <EveningNudgeOffer className="mb-3" today={!fromHome && trip?.startDate && trip?.endDate ? (() => {
           // (the date on the trip's own clock, as the evening question reads it: on Japan's clock a "tomorrow" tapped after
           // 10 PM in Vietnam waited two days. And your own days when you're on part of the trip: the 9 PM question is sent
           // on those only, and five days before joining this asked about days that weren't yours; Nov 30 2026)
@@ -775,7 +799,7 @@ export default function TripOverview() {
           const d = livedDay(copy.days, copy.trip.timeZone || "Asia/Tokyo").date;
           const own = myDays(copy.status?.mine, String(trip.startDate).slice(0, 10), String(trip.endDate).slice(0, 10));
           return d >= own.first && d < own.last ? d : null;
-        })() : null} />
+        })() : null} />}
         {/* The calendar sits just above the Budget line (Ken, Dec 3 2026: "the overview is very important, so I hate
             to see it buried"): the map and photo, then today, then the whole trip at a glance */}
         {/* Calendar / At-a-Glance toggle — after the trip too: it's how anyone finds "that place on the 16th"
@@ -840,7 +864,7 @@ export default function TripOverview() {
 
         {/* Elsewhere, the Face ID offer sits right under Today — it only shows until it's set up or dismissed. Above
             Today it arrived a moment late and shoved the day's plan half a screen down (round 6). */}
-        {!settingUpHere && <FaceIdSetup variant="card" />}
+        {simple ? null : !settingUpHere && <FaceIdSetup variant="card" />}
 
         {/* Larisa's original tabs — the Guide's own words, for anyone who wants the source */}
         {trip && <SheetNotesCard tripId={trip.id} />}

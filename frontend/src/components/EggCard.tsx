@@ -17,9 +17,8 @@
  * every word on it at 6:1 contrast or more.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
-import { useAuth, useFollowing } from "../contexts/AuthContext";
+import { useAuth } from "../contexts/AuthContext";
 import { takeVisitAsk, passVisitAsk, visitAsk, visitAskPassedTo, VISIT_ASK_PASSED, setFirstStepCheck, setAskOrTipCheck } from "../lib/visitAsks";
 import { START_SIMPLE } from "../lib/startSimple";
 import { mintGivesWay, tourOwedHere } from "../lib/firstSteps";
@@ -28,6 +27,7 @@ import { tipNow } from "./ScoutTip";
 import { usedNow, USED_CHANGED } from "../lib/used";
 import { mintWaitsForTour, TOUR_CHANGED } from "../lib/tourOffer";
 import { useCityBandPhoto } from "./CityArrival";
+import { mintMayShow, homeVisitsSeen, HOME_VISIT } from "../lib/homeFirst";
 import { cachedCard, dueNow, eggDay, setEggDay, eggEvent, eggToday, fetchEggs, flushEggEvents, setEggsOff, keptLineDue, keptLineSaid, fadeAfterMs, FADE_AT_LEAST_MS, type EggCardData, type EggDayState } from "../lib/eggs";
 
 // (Face ID's card and the tour's offer ask these through lib/visitAsks: Batch 229, behind the start-simple switch.
@@ -61,9 +61,11 @@ type Card = { tripId: string; egg: EggCardData; again: boolean; kept: boolean };
 export default function EggCard() {
   const { user } = useAuth();
   const location = useLocation();
-  // (Batch 230, behind the switch: a traveler's mint sits in Home's flow, in the slot under today's card. Someone following
-  // from home keeps Home as it was, and the mint floats as it did)
-  const flow = START_SIMPLE ? !useFollowing() : false;
+  // (Batch 230 put a traveler's mint in Home's flow, in a slot under today's card. Batch 232 takes that back, behind the
+  // switch: it floats as it does with the switch off, for everyone. Ken, Dec 19 2026: "their original concept as a quick
+  // Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." The flow's code stays
+  // switched off by this one line.)
+  const flow: boolean = false;
   const [card, setCard] = useState<Card | null>(null);
   // (a mint handed the visit, waiting for the screen to change: the card, the screen it was handed on, and when)
   const [handed, setHanded] = useState<{ card: Card; path: string; at: number } | null>(null);
@@ -100,8 +102,9 @@ export default function EggCard() {
     // (Batch 229, behind the start-simple switch: on Home, it also gives way to Scout's nightly ask or a tip on a visit
     // that is theirs, and follows their answer. lib/firstSteps; the first judge's new person met the phrases tip never)
     // (Batch 230: and it shows on Home only, in the page's flow under today's card; it looks again when Home opens)
+    // (Batch 232: never on a person's first two visits to this trip's Home, lib/homeFirst)
     const waits = START_SIMPLE
-      ? () => (flow && path.current !== "/") || mintWaitsForTour(me) || (path.current === "/" && mintGivesWay({
+      ? () => !mintMayShow(homeVisitsSeen(tripId, me || user?.displayName)) || (flow && path.current !== "/") || mintWaitsForTour(me) || (path.current === "/" && mintGivesWay({
         tourOwed: tourOwedHere(me), nudgeDue: nudgeDueHere(me),
         tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || "")),
         mintsVisit: visitAsk() === "egg" || visitAskPassedTo() === "egg",
@@ -291,6 +294,20 @@ export default function EggCard() {
     document.addEventListener("pointerdown", away, true);
     return () => document.removeEventListener("pointerdown", away, true);
   }, [onScreen, close]);
+  // (Batch 232, behind the switch: the first scroll closes it too. With the switch off a finger that starts a scroll
+  // outside it closes it, as any tap there does, and a scroll by wheel, trackpad or keys leaves it up. Armed a moment after
+  // it shows, so a page's own scroll as it opens, to a line tapped on Home, never closes it unseen)
+  START_SIMPLE && useEffect(() => {
+    if (!onScreen) return;
+    const away = () => close("closed");
+    const arm = setTimeout(() => window.addEventListener("scroll", away, { once: true, passive: true }), 600);
+    return () => { clearTimeout(arm); window.removeEventListener("scroll", away); };
+  }, [onScreen, close]);
+  // (Batch 232: Home counting a visit may make the day's mint due: it looks again)
+  START_SIMPLE && useEffect(() => {
+    window.addEventListener(HOME_VISIT, look);
+    return () => window.removeEventListener(HOME_VISIT, look);
+  }, [look]);
 
   if (!card || !onScreen) return null;
   const hold = () => {
@@ -335,24 +352,4 @@ export default function EggCard() {
       </section>
     </div>
   );
-}
-
-/**
- * Where the mint is drawn, behind the start-simple switch (Batch 230; App draws this in its place). The second judge
- * found a mint floating mid-screen over plan lines and the calendar, and staying while they scrolled. On Home, a
- * traveler's mint goes in the page's flow, in the slot under today's card (pages/TripOverview, data-mint-slot); on every
- * other screen, and for someone following from home, it is drawn where it always was.
- */
-export function MintPlace() {
-  const location = useLocation();
-  const [slot, setSlot] = useState<Element | null>(null);
-  useEffect(() => {
-    const find = () => { const s = document.querySelector("[data-mint-slot]"); setSlot((o) => (o === s ? o : s)); return !!s; };
-    if (find() || location.pathname !== "/") return;
-    // (Home draws its slot once the trip is read)
-    const watch = new MutationObserver(() => { if (find()) watch.disconnect(); });
-    watch.observe(document.body, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [location.pathname]);
-  return slot && location.pathname === "/" ? createPortal(<EggCard />, slot) : <EggCard />;
 }

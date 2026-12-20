@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-19 — Batch 232: a traveler's first screen of Home (behind the start-simple switch, OFF)
+
+- With the switch on, a traveler's Home opens on a greeting by the phone's clock ("Good afternoon, Andy."), with "This is
+  your trip, day by day. Ask Scout anything about it." on their first two visits; today's card with the weather under the
+  city, up to two of their own lines still ahead ("NEXT FOR YOU"), one row for the others' plans that opens the day page
+  with that row open, tonight's hotel with "Show a driver the address" (a sheet: the address in large type, Copy address,
+  Paste in Grab ↗, Maps ↗) and "See all of today ›"; then Scout's card with three questions by the trip's clock, asked at
+  once when tapped. Home's loose weather line and the papers box in the card are gone from that screen.
+- The visit's one offer (tour, Face ID, evening question, Scout's nightly ask, tips) now sits under Scout's card, in the
+  page's flow, and nothing is offered on a person's first visit. The tour's offer drops its "Hi {name}." line.
+- A WanderMint floats again, as with the switch off (Batch 230's place in Home's flow is taken back), waits for a
+  person's third visit to Home, and closes on the first scroll as well as on a tap outside it.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it. Chat parity: none (no new data; Scout's
+  questions are ordinary questions). SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232-phone.test.ts,
+  33; the 230, eggs and tour-offer source checks follow the mint and the offer's new place.
+
 ## 2026-12-19 — Batch 231b: Home's list in its order, the papers row plain (behind the start-simple switch, OFF)
 
 - With the switch on, Home's list puts the weather row above the whole trip again, the order Home has today. "A

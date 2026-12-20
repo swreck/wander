@@ -237,7 +237,8 @@ export default function WelcomeOnce({ owner }: { owner: string | null }) {
       <div className={START_SIMPLE ? "rounded-xl bg-white border border-[#e0d8cc] p-4" : "rounded-xl bg-white border border-[#e0d8cc] shadow-lg p-4"}>
       {first ? (
         <>
-          <p className="text-base text-[#3a3128]">Hi {me}.</p>
+          {/* (Batch 232, behind the start-simple switch: Home's greeting above today's card says it) */}
+          {START_SIMPLE ? null : <p className="text-base text-[#3a3128]">Hi {me}.</p>}
           <p className="text-sm text-[#514636] mt-1">
             {v.mine && v.plan
               ? "This is the plan, day by day, on everyone's phone."

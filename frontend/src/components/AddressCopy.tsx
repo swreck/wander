@@ -14,7 +14,7 @@ export const GRAB_HREF = "grab://open?screenType=BOOKING";
  *  automatically inserts that address and grab. It's OK if you cannot, it would just be a nice feature."). One tap
  *  copies the address and opens Grab, where it is pasted as where you're going. The button says "Copied" for a moment,
  *  which is what a phone without Grab shows for the tap. */
-function GrabButton({ address, name }: { address: string; name: string }) {
+export function GrabButton({ address, name }: { address: string; name: string }) {
   const [state, setState] = useState<"" | "ok" | "no">("");
   return (
     <a href={GRAB_HREF} data-grab aria-label={`Copy the address of ${name} and open Grab`}

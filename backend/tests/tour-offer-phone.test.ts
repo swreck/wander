@@ -160,7 +160,8 @@ describe("the cards read it (Batch 162)", () => {
   const welcome = read("../../frontend/src/components/WelcomeOnce.tsx");
   it("the day's mint asks whether to wait, for the person signed in, and looks again when the tour's record changes", () => {
     // (Batch 229: behind the start-simple switch it also gives way to Scout's nightly ask or a tip; switch off, as it was)
-    expect(egg).toMatch(/const waits = START_SIMPLE\n\s+\? \(\) => \(flow && path\.current !== "\/"\) \|\| mintWaitsForTour\(me\) \|\| /);
+    // (Batch 232: and first, never on a person's first two visits to Home)
+    expect(egg).toMatch(/const waits = START_SIMPLE\n\s+\? \(\) => !mintMayShow\(homeVisitsSeen\(tripId, me \|\| user\?\.displayName\)\) \|\| \(flow && path\.current !== "\/"\) \|\| mintWaitsForTour\(me\) \|\| /);
     expect(egg).toMatch(/\n\s+: \(\) => mintWaitsForTour\(me\);/);
     expect(egg).toMatch(/window\.addEventListener\(TOUR_CHANGED, seen\);/);
     expect(egg).toMatch(/window\.removeEventListener\(TOUR_CHANGED, seen\)/);
