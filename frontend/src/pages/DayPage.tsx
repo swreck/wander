@@ -37,7 +37,7 @@ import {
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
 import SheetSpots from "../components/SheetSpots";
-import SendOut, { dayMessage, bookingText, sleepNames, type SendLine } from "../components/SendOut";
+import SendOut, { dayMessage, bookingText, sleepNames, addedPlanText, addedPlanPlace, type SendLine } from "../components/SendOut";
 import { directionsHref } from "../lib/directions";
 import { appleGuides, savedAppleGuides, type GuidesByDay } from "../lib/appleGuides";
 import { guidePictures, savedGuidePictures, type GuidePicture } from "../lib/guidePictures";
@@ -1984,6 +1984,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const timedOwn = ownPlans.filter((c) => !!c.time).sort((a, b) => a.time!.localeCompare(b.time!));
   const untimedOwn = ownPlans.filter((c) => !c.time);
   const addedPlan = (c: DayChoice, look: "card" | "row") => {
+    // (Batch 232r, Q8: the place its words name, for the way there the plan's rows have; none when they name none)
+    const placeQ = addedPlanPlace(c.text);
     const body = (
       <div className="flex-1 min-w-0">
         <p className="text-[15px] leading-snug text-[#3a3128] [overflow-wrap:anywhere]">{c.text}</p>
@@ -1992,7 +1994,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             ? "Saved on this phone — waiting for signal"
             : c.fromGuideIdea
               ? `Put on this day by ${c.addedBy} · one of ${owner || "Larisa"}'s ideas`
-              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy} · not in ${v.guide}`}
+              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy}`}
         </p>
         {confirmRemove === c.id ? (
           <div className="flex items-center gap-2 mt-1">
@@ -2001,7 +2003,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             <button onClick={() => setConfirmRemove(null)} className="min-h-[44px] px-3 text-sm text-[#514636]">Keep</button>
           </div>
         ) : (
+          <>
+          {/* (the way there, as a plan row with a place has it: today and days ahead Walk, Train or Taxi; a day gone, Maps) */}
+          {placeQ && (date >= today ? <GetThere href={mapsLink(placeQ)} name={c.text} />
+            : <a href={mapsLink(placeQ)} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">{placeQ} ↗</a>)}
           <div className="flex flex-wrap gap-x-4">
+            {/* (that one plan, to a friend or the group, as a plan row's "Share ›") */}
+            {!fromHome && !c._pending && <SendOut label="Share ›" title={c.text} text={() => addedPlanText(c, date)} />}
             {owner && !v.plan && me !== owner && !c._pending && (
               <button onClick={async () => setNotice(await sendToGuideOwner(owner, planMessage(owner, c, me)))} className="min-h-[44px] text-sm text-[#514636]">
                 Tell {owner}
@@ -2009,6 +2017,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             )}
             <button onClick={() => setConfirmRemove(c.id)} aria-label={`Take ${c.text} off this day`} className="min-h-[44px] text-sm text-[#6b5d4a]">Take off this day</button>
           </div>
+          </>
         )}
       </div>
     );
