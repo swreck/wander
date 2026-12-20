@@ -5012,6 +5012,30 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   can have one unless the plan says so for them. It no longer says the leaders set the day's times, which the tour's
   own pages don't say. The e-bike fact in the plan was reworded to match. Asked three more times, the promise did
   not come back.
+- **A new person's first questions (Batch 234, Dec 20 2026).** Ken (Dec 20) shows Scout to new people "as an
+  alternative to their subscriptions to ChatGPT ... better informed about the details of the trip." Their first 25
+  questions came back 8 pass, 9 partly, 8 fail. Four rules now sit in the plan trip's block for Scout:
+  - A guide's knowledge: what a town or a country is like (what a place is and why people go, the traffic and
+    crossing a street, tipping, the tap water, what a dish is, how Grab works, what to wear to a temple) is answered
+    at once, in a line or two, as general knowledge and never as the plan's. Never "the plan doesn't say" alone, and
+    never only an offer to look it up. Of a place in the plan: what the plan holds, in one clause, then what the place
+    is. Unchanged beside it: rule 55's subjects (the tap water is not one) from the checked notes only; what a hotel,
+    a tour, an airline, a driver or the leaders will do from the plan's words only; a time, a place, a meeting point,
+    a price or a booking the plan doesn't hold never from memory; opening hours, closures and routes looked up.
+  - Near the hotel: "near the hotel", "around our hotel" or a hotel they name is where they are asking about. Scout
+    answers from tonight's hotel by the plan, never asks where they are and puts no location button. places_near_me
+    measures from the phone only, so it is a web search near the hotel's address, said as found online, with a
+    distance or a walking time only as the page found gives it.
+  - Whose line: her short names for families (the plan's facts say whom each means) are never said to a person; the
+    people are named instead, and a short name is explained only when asked. A line whose "For" includes the asker
+    is theirs. Her question mark is said once as not settled. Who is going is the people the plan gives for the line;
+    where it names nobody of the asker's family, "The plan doesn't say whether your family is on it; Larisa would
+    know."
+  - The asker's day first: their own lines in the order lived, under 90 words, no one else's flight or stay unless
+    asked or it changes their day. A tentative stay is said so when the answer gives that stay, and only then. No
+    words about where a thing is filed, and no "from Larisa's sheet" unless asked.
+  The exam's other half, whose each line is and what her short names mean, is in the plan (Batch 233c). The exam is
+  asked again before the first-minute pictures; Japan's prompt is unchanged (a test holds it byte for byte).
 
 ---
 

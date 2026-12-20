@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234: Scout answers a new person as a guide would (a trip built from a plan)
+
+- What a town or a country is like is answered at once, in a line or two, as general knowledge and never as the
+  plan's: what a place is and why people go, the traffic, tipping, the tap water, what a dish is, how Grab works, what
+  to wear to a temple. Asked about a place in the plan ("why is everyone going to Train Street?"), Scout gives what the
+  plan holds in one clause, then what the place is. Unchanged: visas, entry papers, vaccines, malaria and medicines
+  at the border come from Wander's checked notes only; what a hotel, a tour, an airline, a driver or Backroads'
+  leaders will do comes from the plan's words only; a time, a place, a meeting point, a price or a booking the plan
+  doesn't hold is never given from memory; opening hours, closures and routes are looked up and said as found online.
+- "Near the hotel" is a place they named: Scout answers from tonight's hotel by the plan, with no question back about
+  where they are and no location button. Its nearby search measures from the phone only, so this answer is a web
+  search near the hotel's address, said as found online.
+- Larisa's short names for families are never said to a person: Scout says "your family" or the people's names, and
+  explains a short name only when asked. A line whose "For" includes the person asking is theirs, so a day with one is
+  never "nothing for you". A line of hers with a question mark is said once, plainly, as not settled. Where the plan
+  names nobody of the asker's family: "The plan doesn't say whether your family is on it; Larisa would know."
+- "What are we doing today?": the asker's own lines in the order lived, under 90 words, without other people's flights
+  or stays. A tentative stay is said so when the answer gives that stay, and not brought up otherwise. No "your
+  check-in line carries the note", and no "from Larisa's sheet" unless asked.
+- Why: a new person's first 25 questions, asked of Scout on Dec 20: 8 pass, 9 partly, 8 fail. The data half (whose
+  each line is, and what her short names mean) is fixed in the plan itself; this is Scout's half. Japan's prompt is
+  unchanged. SPEC §25.
+
 ## 2026-12-20 — Batch 232j: the map back at the top, and Scout one tap from the first screen (behind the start-simple switch, OFF)
 
 - With the switch on, the trip's map is the first thing on Home again, 180 pt tall, the whole route in view, its taps as
