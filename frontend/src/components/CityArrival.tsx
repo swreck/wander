@@ -32,9 +32,41 @@ export function pictureReady(img: HTMLImageElement): Promise<void> {
  *  arrived after landed over a day being read (Oct 10 re-audit: 0.5–0.8 s after the day's first lines, for ~3.8 s). */
 const readyPhotos = new Map<string, Shown>();
 const warming = new Map<string, Promise<void>>();
-type Info = { image: string | null; place?: string | null; credit?: string | null };
+type Info = { image: string | null; place?: string | null; credit?: string | null;
+  /** when the server last gave these details (Batch 232r): absent on details kept before it */
+  at?: number };
 // (its details kept on the phone too — the picture itself the phone keeps a week — so opening the day again needn't ask)
 const infoKey = (cityId: string) => `wander:city-photo-info:${cityId}`;
+/**
+ * A caption only with its own picture (Batch 232r, Q12). The server picks a city's photo again each week, and the
+ * picture's address ("…/image?v=…") answers with whatever photo it holds now; a phone keeps a picture a week. Details kept
+ * for ever brought, after that week, the new photo under the old caption. So: details the server gave in the last six
+ * days are drawn at once (with no signal, whatever is kept: its picture is the one the phone holds); older ones, or ones
+ * kept with no date, wait for the server's answer. Online, the server is asked each time Wander opens, and an answer
+ * naming another picture changes the photo and its caption together.
+ */
+export const KEPT_TRUSTED_MS = 6 * 24 * 3600_000;
+export function keptDrawsNow(kept: Info | null, now: number, online: boolean): boolean {
+  if (!kept?.image) return false;
+  return !online || (typeof kept.at === "number" && now - kept.at < KEPT_TRUSTED_MS);
+}
+/** The photo to draw: the server's answer whole when it has a picture, else what is kept, whole; never one's picture with
+ *  the other's caption */
+export function photoToDraw(kept: Info | null, fresh: Info | null): Shown | null {
+  const i = fresh?.image ? fresh : kept?.image ? kept : null;
+  return i ? { src: i.image!, place: i.place || null, credit: i.credit || null } : null;
+}
+const keptInfo = (cityId: string): Info | null => { try { return JSON.parse(localStorage.getItem(infoKey(cityId)) || "null"); } catch { return null; } };
+/** Cities whose details the server gave since Wander opened */
+const confirmed = new Set<string>();
+function askInfo(cityId: string, signal?: AbortSignal): Promise<Info | null> {
+  return fetch(`/api/city-photo/${encodeURIComponent(cityId)}/info`, { signal })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((i: Info | null) => {
+      if (i?.image) { confirmed.add(cityId); try { localStorage.setItem(infoKey(cityId), JSON.stringify({ ...i, at: Date.now() })); } catch { /* full */ } }
+      return i;
+    });
+}
 /** This city's first-time photo is still to be shown and isn't ready yet — the day may give it a moment */
 export const photoWanted = (cityId: string | null | undefined) => !!cityId && !seen(cityId) && !readyPhotos.has(cityId);
 export function warmCityPhoto(cityId: string | null | undefined): Promise<void> {
@@ -42,19 +74,18 @@ export function warmCityPhoto(cityId: string | null | undefined): Promise<void> 
   if (!warming.has(cityId)) {
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 15000);
-    let kept: Info | null = null;
-    try { kept = JSON.parse(localStorage.getItem(infoKey(cityId)) || "null"); } catch { /* unreadable */ }
-    const info: Promise<Info | null> = kept?.image ? Promise.resolve(kept)
-      : fetch(`/api/city-photo/${encodeURIComponent(cityId)}/info`, { signal: controller.signal })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((i: Info | null) => { if (i?.image) { try { localStorage.setItem(infoKey(cityId), JSON.stringify(i)); } catch { /* full */ } } return i; });
+    // (the first-time photo is shown once, and never waits on anyone: it is drawn from what the server gave since Wander
+    // opened, else asked for now; it shows only if ready in time, so asking costs nothing. Batch 232r)
+    const kept = keptInfo(cityId);
+    const info: Promise<Info | null> = confirmed.has(cityId) && kept?.image ? Promise.resolve(kept) : askInfo(cityId, controller.signal);
     warming.set(cityId, info
       .then((info) => {
-        if (!info?.image) return;
+        const s = photoToDraw(null, info);
+        if (!s) return;
         const img = new Image();
-        img.src = info.image;
+        img.src = s.src!;
         // (decoded, not just fetched — so it shows in the same moment as the day, not a beat after)
-        return pictureReady(img).then(() => { readyPhotos.set(cityId, { src: info.image!, place: info.place || null, credit: info.credit || null }); });
+        return pictureReady(img).then(() => { readyPhotos.set(cityId, s); });
       })
       .catch(() => { /* no photo this time — the day just opens */ })
       .finally(() => { clearTimeout(giveUp); warming.delete(cityId); }));
@@ -72,31 +103,28 @@ const bandPhotos = new Map<string, Shown>();
  *  space from the first frame when the answer is yes, so nothing below it moves as the photo is decoded (Dec 1 2026). */
 export function cityPhotoKept(cityId: string): boolean {
   if (bandPhotos.get(cityId)?.src) return true;
-  try { return !!(JSON.parse(localStorage.getItem(infoKey(cityId)) || "null") as Info | null)?.image; } catch { return false; }
+  return !!keptInfo(cityId)?.image;
 }
 export function useCityBandPhoto(cityId: string | null | undefined, enabled: boolean): Shown | null {
   const [shown, setShown] = useState<Shown | null>(() => (cityId && enabled ? bandPhotos.get(cityId) || null : null));
   useEffect(() => {
     if (!cityId || !enabled) { setShown(null); return; }
     const had = bandPhotos.get(cityId);
-    if (had) { setShown(had); return; }
-    setShown(null);
+    setShown(had || null);
+    if (had && confirmed.has(cityId)) return;
     let live = true;
-    let kept: Info | null = null;
-    try { kept = JSON.parse(localStorage.getItem(infoKey(cityId)) || "null"); } catch { /* unreadable */ }
-    const info: Promise<Info | null> = kept?.image ? Promise.resolve(kept)
-      : fetch(`/api/city-photo/${encodeURIComponent(cityId)}/info`).then((r) => (r.ok ? r.json() : null))
-        .then((i: Info | null) => { if (i?.image) { try { localStorage.setItem(infoKey(cityId), JSON.stringify(i)); } catch { /* full */ } } return i; });
-    info.then((i) => {
-      if (!i?.image) return;
+    // (a photo and its caption, drawn together once its picture is decoded; the same picture again only takes its words)
+    const draw = (s: Shown | null): Promise<void> | void => {
+      if (!s) return;
+      if (bandPhotos.get(cityId)?.src === s.src) { bandPhotos.set(cityId, s); if (live) setShown(s); return; }
       const img = new Image();
-      img.src = i.image;
-      return pictureReady(img).then(() => {
-        const s = { src: i.image!, place: i.place || null, credit: i.credit || null };
-        bandPhotos.set(cityId, s);
-        if (live) setShown(s);
-      });
-    }).catch(() => { /* no photo: the band as it was */ });
+      img.src = s.src!;
+      return pictureReady(img).then(() => { bandPhotos.set(cityId, s); if (live) setShown(s); });
+    };
+    const kept = keptInfo(cityId);
+    const online = navigator.onLine !== false;
+    const first = !had && keptDrawsNow(kept, Date.now(), navigator.onLine !== false) ? Promise.resolve(draw(photoToDraw(kept, null))).catch(() => {}) : Promise.resolve();
+    if (online && !confirmed.has(cityId)) askInfo(cityId).then((fresh) => first.then(() => draw(photoToDraw(null, fresh)))).catch(() => { /* no photo: the band as it was */ });
     return () => { live = false; };
   }, [cityId, enabled]);
   return shown;
