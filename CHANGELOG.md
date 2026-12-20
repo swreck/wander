@@ -2,6 +2,33 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232g: today's card puts the person's own day first (behind the start-simple switch, OFF)
+
+- With the switch on, the card holds the person's next three own lines (it was two), and the next timed one today is
+  always among them: when none of the first three has a time and a later own line today has one, that line takes the
+  third place. Ken's Monday in Hanoi now shows "6:00 PM Food tour and train station" under the day's two untimed lines.
+- One order every day: own lines, Tonight, the others' lines, "See all of today ›", Tomorrow. Tonight is the tinted box
+  on every day, not only a landing day.
+- The others' one or two lines sit under their own label, "THE OTHERS TODAY", each one row laid out as an own line, the
+  names first and the plan's words for the rest ("Andy & Julie check in · {hotel}"), no address, no "For …" line.
+- Even spacing: 12.5 pt above and below every row's words, one line or two (the 44 pt floor gave a one-line row more
+  room), and 32 pt between the card's parts.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it (index-JOftRNkS.js). Chat parity: none.
+  SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232g-phone.test.ts, 18 (17 fail on Batch 232f's
+  code); the 232, 232c, 232d, 232e and 232f files hold 232g's layout where they pinned 232f's.
+
+## 2026-12-20 — Batch 232f: facts back on the first screen (behind the start-simple switch, OFF; entry added with 232g)
+
+- With the switch on: a person's own flight with both ends has "Lands 9:10 PM · {airport, terminal}" under it before
+  it leaves and reads by the clock in the air; a day with two cities names each city beside its numbers, the one the
+  person is in now first; the rain amount beside the chance as the switch-off Home writes it; "Directions in Maps ↗" to
+  tonight's hotel on every day the card names one; the switch-off card's own "Tomorrow" row under "See all of today ›";
+  the others' one or two lines themselves in place of the count row; Scout's "ask" tip never on a Home that carries
+  Scout's card; times start at the heading's edge and untimed lines are flush left; 24 pt around the map; the page ends
+  about 30 pt above the bar.
+- Nobody saw it: the switch-off build was byte for byte the build before it. Tests: tests/start-simple-232f-phone.test.ts,
+  33 (29 failed on Batch 232e's code).
+
 ## 2026-12-20 — Batch 232e: three small changes to the first screen (behind the start-simple switch, OFF)
 
 - With the switch on, on the day a person's stay at tonight's hotel begins and it is not a landing day, the "Tonight"

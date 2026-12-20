@@ -40,11 +40,11 @@ describe("1. The address under \"Tonight\" on the day the stay begins", () => {
   it("TripGlance says so from tonight's one hotel's own check-in date", () => {
     expect(branch).toContain("tonightAddress={!!one && checkinDayAddress(one.checkInDate, today, landingDay)}");
   });
-  it("the card draws the address under the Tonight row and above the driver's button, outside the landing box", () => {
-    const rest = card.slice(card.indexOf("{!landing && tonight}"));
-    expect(rest).toContain("{!landing && tonightAddress && driver && (");
+  it("the card draws the address under the Tonight row and above the driver's button (Batch 232g: in the one box)", () => {
+    const rest = card.slice(card.indexOf("{tonight}"));
+    expect(rest).toContain("{(landing || tonightAddress) && driver && <p");
     expect(rest.indexOf("data-tonight-address")).toBeGreaterThan(-1);
-    expect(rest.indexOf("data-tonight-address")).toBeLessThan(rest.indexOf("{!landing && driver && driverButton(false)}"));
+    expect(rest.indexOf("data-tonight-address")).toBeLessThan(rest.indexOf("{driverButton}"));
   });
 });
 
@@ -53,7 +53,7 @@ describe("2. The last evening: the line stays, its \"Ask Scout ›\" goes", () =
     expect(H.NO_FLIGHT_HOME).toBe("Your flight home isn't in Wander.");
     const at = card.indexOf("data-no-flight-home");
     expect(at).toBeGreaterThan(-1);
-    const block = card.slice(at, card.indexOf("{landing && (", at));
+    const block = card.slice(at, card.indexOf("{tonight && (", at));
     expect(block).toContain("{NO_FLIGHT_HOME}");
     expect(block).not.toContain("{ASK_SCOUT}");
     expect(block).not.toContain("wander-open-chat");

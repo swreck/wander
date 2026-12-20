@@ -81,9 +81,9 @@ describe("Next for you: the person's own lines only", () => {
     expect(r.lines.map((l: { key: string }) => l.key)).toEqual(["b", "d"]);
     expect(r.empty).toBeNull();
   });
-  it("two lines at most", () => {
-    const r = H.nextForYou([line("a", true, "9:00 AM"), line("b", true), line("c", true, "1:00 PM")], 3);
-    expect(r.lines).toHaveLength(2);
+  it("three lines at most (Batch 232g; it was two)", () => {
+    const r = H.nextForYou([line("a", true, "9:00 AM"), line("b", true), line("c", true, "1:00 PM"), line("d", true, "3:00 PM")], 4);
+    expect(r.lines).toHaveLength(3);
   });
   it("an all-day or untimed line of their own counts, with no time", () => {
     const r = H.nextForYou([line("free", true, null)], 1);
@@ -180,10 +180,10 @@ describe("Chaos", () => {
     expect(H.lineHref("2026-12-22", "a", ["a", "b"])).toBe("/day/2026-12-22#item-a");
     expect(H.lineHref("2026-12-22", null, [])).toBe("/day/2026-12-22");
   });
-  it("a day with twenty lines: two of the person's own, and the others counted once each", () => {
+  it("a day with twenty lines: three of the person's own (Batch 232g), and the others counted once each", () => {
     const many = Array.from({ length: 20 }, (_, k) => line(`l${k}`, k % 3 === 0, `${(k % 12) + 1}:00 PM`));
     const r = H.nextForYou(many, 7);
-    expect(r.lines.map((l: { key: string }) => l.key)).toEqual(["l0", "l3"]);
+    expect(r.lines.map((l: { key: string }) => l.key)).toEqual(["l0", "l3", "l6"]);
     expect(H.othersRowWords(many.filter((l) => !l.mine).length)).toBe("What the others do today (13) ›");
   });
   it("weather numbers that are not numbers: no line", () => {

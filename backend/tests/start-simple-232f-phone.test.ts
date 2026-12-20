@@ -177,9 +177,9 @@ describe("6. The others' lines", () => {
     expect(branch).toContain("othersLines=");
     expect(branch).toContain("othersAsLines(");
   });
-  it("the card draws them where the count row was, each with whose it is when the line doesn't say", () => {
+  it("the card draws them where the count row was (Batch 232g: names first, no \"For …\" line, start-simple-232g)", () => {
     expect(first).toContain("data-others-line");
-    expect(first).toContain("l.forWho");
+    expect(first).not.toContain("l.forWho");
   });
 });
 

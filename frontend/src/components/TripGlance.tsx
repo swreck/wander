@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
   nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, hotelDirectionsHref,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1084,11 +1084,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       laterDays.push({ date: d, lines: dayLines.filter((i) => isFor(i, me)).map((i) => ({ key: i.id, time: i.time ? timeLabel(i, dayLines) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, d)), place: null, mine: !theirs(i) })) });
     }
     const later = nextLines.empty ? firstLaterDay(laterDays, today, last) : null;
-    // The others' plans (Batch 232f): one or two of their lines themselves, in the day's order, each saying whose it is when
-    // its words don't (the switch-off card's "For …"); three or more, the one row with their count
+    // The others' plans (Batch 232f): one or two of their lines themselves, in the day's order; three or more, the one row
+    // with their count. Each line one row, the names first, no address (Batch 232g, lib/homeFirst othersRow).
     const theirLines = v.plan ? todays.filter(theirs) : [];
     const othersLines = othersAsLines(theirLines.length)
-      ? theirLines.flatMap((i): FirstLine[] => { const l = lineOf({ key: i.id, time: rowTime(i), guide: i }); return l ? [{ ...l, forWho: i.forWhom && !l.title.startsWith(i.forWhom) ? `For ${i.forWhom}` : null }] : []; })
+      ? theirLines.flatMap((i): FirstLine[] => { const l = lineOf({ key: i.id, time: rowTime(i), guide: i }); return l ? [othersRow(l, i.forWhom)] : []; })
       : null;
     const othersWords = v.plan && !othersLines ? othersRowWords(theirLines.length) : null;
     const ids = dayWithPlanAll.map((i) => i.id);

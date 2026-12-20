@@ -6,7 +6,6 @@
  * These are the screen's pure rules; components/HomeFirst.tsx draws them, components/TripGlance.tsx hands them the day,
  * and backend/tests/start-simple-232-phone.test.ts checks them.
  */
-import { NEXT_LINES } from "./homeSimple";
 import { othersDayWords } from "./firstSteps";
 import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
 import { rainInches } from "./forecastWords";
@@ -150,9 +149,7 @@ export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | 
  *  person's own (a line only for other people is never drawn in the card) */
 export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null;
   /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
-  lands?: string | null;
-  /** under another person's line whose words don't name them: "For Andy & Julie" (Batch 232f, the switch-off card's words) */
-  forWho?: string | null }
+  lands?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day) */
@@ -225,17 +222,27 @@ export const ownLandingAsPlanned = (title: string): string => title.replace(/^Yo
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
-  /** up to NEXT_LINES of the person's own lines still ahead, in the day's order */
+  /** up to FIRST_CARD_LINES of the person's own lines still ahead, in the day's order */
   lines: FirstLine[];
   /** when there are none: NOTHING_TODAY (no line of their own today) or NOTHING_MORE (all of them past) */
   empty: string | null;
 }
+/** The card's own lines (Batch 232g, the lead: Ken's one timed line on Dec 21, the 6:00 PM food tour, was off the card
+ *  under two untimed ones): three. Home's switch-off list keeps lib/homeSimple's NEXT_LINES. */
+export const FIRST_CARD_LINES = 3;
 /**
+ * The person's next own lines, in the order lived. The next timed one today is always among them (Batch 232g): when none
+ * of the first `n` has a time and a later own line today has one, that line takes the last place.
  * @param ahead today's lines still ahead by the clock, in the order Home lists them (TripGlance's own rule), anyone's
  * @param ownToday how many of today's lines are this person's own, past ones included
  */
-export function nextForYou(ahead: FirstLine[], ownToday: number, n = NEXT_LINES): NextForYou {
-  const lines = ahead.filter((l) => l.mine).slice(0, Math.max(0, n));
+export function nextForYou(ahead: FirstLine[], ownToday: number, n = FIRST_CARD_LINES): NextForYou {
+  const mine = ahead.filter((l) => l.mine);
+  const lines = mine.slice(0, Math.max(0, n));
+  if (lines.length === n && n > 0 && !lines.some((l) => l.time)) {
+    const timed = mine.slice(n).find((l) => l.time);
+    if (timed) lines[n - 1] = timed;
+  }
   if (lines.length) return { lines, empty: null };
   return { lines, empty: ownToday > 0 || ahead.some((l) => l.mine) ? NOTHING_MORE : NOTHING_TODAY };
 }
@@ -284,6 +291,29 @@ export function laterWords(date: string, line: FirstLine): string {
  *  Andy & Julie land at …"); three or more, the row with its count */
 export const OTHERS_LINES_MAX = 2;
 export const othersAsLines = (n: number): boolean => n > 0 && n <= OTHERS_LINES_MAX;
+/** Over the others' one or two lines (Batch 232g), in the "Next for you" heading's style */
+export const THE_OTHERS_TODAY = "The others today";
+/**
+ * Another person's line on the card (Batch 232g): one row laid out as an own line, the names first, the plan's own words
+ * for the rest, no address and no "For …" under it. A line that starts with the names already stays as it is ("Andy &
+ * Julie land at …"); Wander's own "Check in · <hotel>" and "Check out · <hotel>" read "Andy & Julie check in · <hotel>";
+ * any other line, "Andy & Julie · <the plan's words>".
+ */
+export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
+  const title = !names || l.title.startsWith(names) ? l.title
+    : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
+    : `${names} · ${l.title}`;
+  return { key: l.key, time: l.time, title, place: null, mine: false, passed: l.passed };
+}
+
+/** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
+ *  above and below each row's words (one line of words, 19.25 pt, is then 44 pt to tap), and the space between two parts
+ *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next */
+export const ROW_PAD = 12.5;
+export const PART_GAP = 32;
+/** The margin above a part: the part gap, less the empty space the part before leaves under its last words (`below`) and
+ *  the empty space this part has above its first (`above`) */
+export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
 
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
 export function othersRowWords(n: number): string | null {

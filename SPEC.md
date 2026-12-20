@@ -5209,8 +5209,12 @@ With the switch on:
   about it." Then today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
   forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
-  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c) and up to two of the person's
-  own lines still ahead (time, name, place), each opening its line on the day page, and with them every flight or train
+  On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
+  · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f).
+  "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c) and up to three of the person's
+  own lines still ahead (Batch 232g; it was two), the next timed one today always among them: when none of the first
+  three has a time and a later own line today has one, that line takes the third place (time, name, place), each
+  opening its line on the day page, and with them every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
   place in the day, until the day ends (Batch 232b). A line with no time is behind the person, and not drawn, the way
@@ -5224,14 +5228,23 @@ With the switch on:
   says it (Batch 232d); on the day the person's stay there begins, and not a landing day, the row has the hotel's
   address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
   person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
-  the flight number kept where the plan holds one, never "You were due to land" (Batch 232e). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
-  still 44 pt to tap; the card's lines have 12 pt above and below their words, one line or two (Batch 232d). A flight
+  the flight number kept where the plan holds one, never "You were due to land" (Batch 232e). A person's own flight with
+  both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, and in the air reads by the clock,
+  "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f). The card's order is the same every day (Batch
+  232g): the person's own lines; Tonight, one tinted box on every day (the row, the address by the rules above, the
+  driver's button, "Directions in Maps ↗" to tonight's one hotel, Batch 232f, and a landing day's "Ask Scout the ways to
+  go ›"); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
+  the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
+  Julie check in · {hotel}"), or with three or more of their lines the count row under no label; "See all of today ›";
+  and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f). A time starts at the heading's left
+  edge; a line with no time is flush left (Batch 232f). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
+  still 44 pt to tap; the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
+  and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's own note under it, whole, its line breaks
   kept (Batch 232d). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; on the person's own last day, when the plan holds no flight of
-  theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); one row "What
-  the others do today (n) ›", the only sign of
-  others' plans, opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
+  theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
+  or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
   travel papers ›" (the papers row's words) opening the papers kept, nobody else seeing it (Batch 232b); "See all of
@@ -5254,7 +5267,9 @@ With the switch on:
   and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
   EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
   tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
-  tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts.
+  tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts, tests/start-simple-232f-phone.test.ts,
+  tests/start-simple-232g-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
+  Scout's own card (Batch 232f).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

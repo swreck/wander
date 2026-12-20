@@ -57,20 +57,21 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(branch).not.toMatch(/doesn't say|AirportWay/);
   });
   it("the box: \"Tonight · <hotel>\", the address whole (it wraps, never cut), the driver button, then the two links", () => {
-    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{others && <button"));
+    // (Batch 232g: the box on every day; the driver's button is `driverButton`, in the box)
+    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf('data-card-part="others"'));
     expect(box).toContain("{tonight}");
     expect(box).toContain("data-tonight-address");
     expect(box).toContain("[overflow-wrap:anywhere]");
     expect(box).not.toContain("truncate");
-    expect(box).toContain("{driverButton(true)}");
+    expect(box).toContain("{driverButton}");
     expect(card.slice(card.indexOf("const driverButton"), card.indexOf("return ("))).toContain("{DRIVER_BUTTON}</button>");
     // (Batch 232f: the links are `tonightLinks`, drawn in the box after the driver's button)
     const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
     expect(links).toContain("Directions in Maps ↗</a>");
     expect(links).toContain("Ask Scout the ways to go ›</button>");
     expect(box.indexOf("{tonight}")).toBeLessThan(box.indexOf("data-tonight-address"));
-    expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton(true)}"));
-    expect(box.indexOf("{driverButton(true)}")).toBeLessThan(box.indexOf("{tonightLinks}"));
+    expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton}"));
+    expect(box.indexOf("{driverButton}")).toBeLessThan(box.indexOf("{tonightLinks}"));
     expect(links.indexOf("Directions in Maps ↗</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
   });
   it("Scout is asked what the switch-off card asks, and says so when there is no signal", () => {
@@ -81,8 +82,9 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   it("in the card's order: the lines, the box, the others' row, \"See all of today\"; tonight's row and button only once", () => {
     expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("data-others-row"));
     expect(card.indexOf("data-others-row")).toBeLessThan(card.indexOf("{seeAll.words}"));
-    expect(card).toContain("{!landing && tonight}");
-    expect(card).toContain("{!landing && driver && driverButton(false)}");
+    // (Batch 232g: one box on every day, so tonight's row and the button are drawn once, inside it)
+    expect(card.split("{tonight}").length - 1).toBe(1);
+    expect(card.split("{driverButton}").length - 1).toBe(1);
   });
   it("the box on a day this person lands with one hotel tonight; the two links while the switch-off card would show its way", () => {
     expect(branch).toContain("const landingDay = !!landedToday && !!one;");

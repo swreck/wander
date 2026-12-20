@@ -15,7 +15,8 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
   greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
-  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, type FirstLine, type NextForYou,
+  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
+  partMargin, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -164,10 +165,13 @@ function CardWeather({ lines }: { lines: string[] }) {
  *  with no time is flush left, with no empty time slot (Batch 232f, the same on every day). */
 function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; others?: boolean }) {
   return (
-    // (the same space above and below each line's words, one line or two: a 44 pt floor left a one-line line with more
-    // space under it than a two-line one, Batch 232d; 12 above and below a line of words is 44 pt to tap)
-    <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3 py-3 min-h-[44px]">
-      {l.time && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums">{l.time}</span>}
+    // (the same space above and below each line's words, one line or two, and no floor: Batch 232d's 44 pt floor left a
+    // one-line line with more space under it than a two-line one, the lead's Dec 21 picture, Batch 232g. ROW_PAD above and
+    // below one line of words is 44 pt to tap.)
+    <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3"
+      style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>
+      {/* (the time on the words' own line height, so a timed row is no taller than an untimed one) */}
+      {l.time && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.time}</span>}
       <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
         {l.title}
         {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
@@ -175,8 +179,6 @@ function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; 
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
         {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
         {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
-        {/* (another person's line that doesn't name them: whose it is, the switch-off card's words) */}
-        {l.forWho && <span className="block text-xs text-[#6b5d4a] mt-0.5">{l.forWho}</span>}
       </span>
     </button>
   );
@@ -259,6 +261,10 @@ export interface FirstCardProps {
   fresh: ReactNode;
 }
 
+/** The empty space above and below the words of a 44 pt button of one line (text-sm, 20 pt): the card's spacing counts it
+ *  (Batch 232g) */
+const TAP_PAD = 12;
+
 /** Tonight's two links (Batch 232d, the lead: "one close pair"): whether they fit side by side in their row, measured
  *  where they are drawn and again when the row or a link changes width (a larger text size, a turned phone) */
 const LINKS_GAP = 16;
@@ -291,9 +297,10 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const noonPassed = forecast.date === forecast.japanToday
     && Number(new Date().toLocaleString("en-US", { timeZone: forecast.zone, hour: "numeric", hourCycle: "h23" })) >= 12;
   const weatherLines = bandWeather(weather.f, { left: forecast.leaves === null ? null : Date.now() >= forecast.leaves, noonPassed });
-  const driverButton = (box: boolean) => driver && (
+  // (the driver's button, in tonight's box on every day, Batch 232g)
+  const driverButton = driver && (
     <button type="button" onClick={() => setSheet(true)} data-driver-button
-      className={`min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] ${box ? "mt-2 bg-white" : "mt-1"}`}>{DRIVER_BUTTON}</button>
+      className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>
   );
   // Tonight's links, one style (Batch 232f, the reader's A8): "Directions in Maps ↗" on every day the card names tonight's
   // hotel, from the airport while the way on from a landing is shown, else from where the phone is; with the way from the
@@ -314,56 +321,68 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             style={linksOneRow ? undefined : { alignItems: "flex-start", paddingTop: 4 }}>Scout can answer once you have signal</span>)}
     </div>
   );
+  // The card's parts (Batch 232g, the lead: "Whose trip is it today: his"), the same order on every day: the person's own
+  // lines, Tonight, the others' lines, then "See all of today ›" and Tomorrow. One gap between rows (ROW_PAD above and
+  // below each row's words), one larger gap between parts (PART_GAP, lib/homeFirst partMargin): each part's margin is the
+  // part gap less the empty space the part before leaves under its last words and this part has above its first.
+  // (every row of the own part and the others' part, one line of words or two, has ROW_PAD under its last words)
+  const ownBelow = ROW_PAD;
+  const tonightBelow = tonight ? 0 : ownBelow;
+  const othersAsRows = !!othersLines && othersLines.length > 0;
+  const othersShown = othersAsRows || !!others;
+  const othersBelow = othersShown ? ROW_PAD : tonightBelow;
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
-      {next.lines.length > 0 ? (
-        <>
-          {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
-          <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines)}</h3>
-          {/* (the lines' 12 pt above the first and below the last, taken back by half: the heading and the box under keep
-              the distance they had, Batch 232d) */}
-          <ul style={{ marginTop: -6, marginBottom: -6 }}>
-            {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} /></li>)}
-          </ul>
-        </>
-      ) : (
-        <>
-          <p className="text-sm text-[#3a3128]" data-next-empty>{next.empty}</p>
-          {later && <button type="button" onClick={later.open} data-next-later className="w-full text-left min-h-[44px] text-sm text-[#514636]">{later.words}</button>}
-        </>
-      )}
-      {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
-          at 6:00 PM on her last evening): say so plainly. Nothing to tap under it (Batch 232e): Scout's own card sits right
-          under this one, and Scout cannot know the flight either. */}
-      {noFlightHome && <p className="text-sm text-[#3a3128] mt-1 mb-1" data-no-flight-home>{NO_FLIGHT_HOME}</p>}
-      {/* A landing day (Batch 232c; the reader's worst finding, a traveler alone at the belts at 11:20 PM): tonight's hotel once,
-          its address whole for a driver, and the two ways on from the airport, in one box under the lines */}
-      {landing && (
-        <div className="mt-2 mb-1 rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2" data-tonight-box style={way && !linksOneRow ? { paddingBottom: 0 } : undefined}>
+      <div data-card-part="own">
+        {next.lines.length > 0 ? (
+          <>
+            {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
+            <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines)}</h3>
+            {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
+            <ul style={{ marginTop: 6 - ROW_PAD }}>
+              {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} /></li>)}
+            </ul>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-[#3a3128]" style={{ paddingBottom: ROW_PAD }} data-next-empty>{next.empty}</p>
+            {later && <button type="button" onClick={later.open} data-next-later className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{later.words}</button>}
+          </>
+        )}
+        {/* The person's last day, and the plan holds no flight home for them (Batch 232d; the reader's worst finding, a traveler
+            at 6:00 PM on her last evening): say so plainly, a row of its own. Nothing to tap under it (Batch 232e): Scout's own
+            card sits right under this one, and Scout cannot know the flight either. */}
+        {noFlightHome && <p className="text-sm text-[#3a3128]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }} data-no-flight-home>{NO_FLIGHT_HOME}</p>}
+      </div>
+      {/* Tonight, one look on every day (Batch 232g; a landing day's box, Batch 232c): tonight's hotel once, its address whole
+          on a landing day and on the first day of the stay (Batch 232e), the driver's button and the ways on */}
+      {tonight && (
+        <div data-card-part="tonight" data-tonight-box className="rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2"
+          style={{ marginTop: partMargin(ownBelow, 0), ...(way && !linksOneRow ? { paddingBottom: 0 } : {}) }}>
           {tonight}
-          {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
-          {driverButton(true)}
+          {(landing || tonightAddress) && driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
+          {driverButton}
           {tonightLinks}
         </div>
       )}
-      {/* The others' plans today (Batch 232f): one or two of their lines themselves, else the one row with their count */}
-      {othersLines && othersLines.length > 0 && (
-        <ul className="mt-1">
-          {othersLines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} others /></li>)}
-        </ul>
-      )}
-      {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
-      {!landing && tonight}
-      {/* (the day the stay begins, not a landing day: the address under the row, as the landing day's box gives it, Batch 232e) */}
-      {!landing && tonightAddress && driver && (
-        <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>
-      )}
-      {!landing && driver && driverButton(false)}
-      {!landing && driver && tonightLinks}
       {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
-      {papers}
-      <div>
+      {/* The others' plans today (Batch 232f): one or two of their lines themselves under their own label, one row each with
+          the names first (Batch 232g); three or more, the one row with their count, under no label */}
+      {othersShown && (
+        <div data-card-part="others" style={{ marginTop: partMargin(tonightBelow, othersAsRows ? 0 : ROW_PAD) }}>
+          {othersAsRows ? (
+            <>
+              <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-others-label>{THE_OTHERS_TODAY}</h3>
+              <ul style={{ marginTop: 6 - ROW_PAD }}>
+                {othersLines!.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} others /></li>)}
+              </ul>
+            </>
+          ) : others && <button type="button" onClick={others.open} data-others-row className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{others.words}</button>}
+        </div>
+      )}
+      <div data-card-part="links" style={{ marginTop: partMargin(othersBelow, TAP_PAD) }}>
+        {papers}
         <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
       </div>
       {/* (tomorrow's first line, the switch-off card's own row, its rule and words, under "See all of today ›"; Batch 232f) */}

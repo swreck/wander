@@ -59,7 +59,9 @@ describe("2. Spacing", () => {
   it("each of the card's lines has the same space above and below its words, one line or two (12 pt each side)", () => {
     // (Batch 232f: a line is drawn by LineRow, the person's own and the others' alike)
     const row = first.slice(first.indexOf("function LineRow"), first.indexOf("export function FirstCard"));
-    expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3 py-3 min-h-[44px]"');
+    // (Batch 232g: ROW_PAD above and below, no 44 pt floor, which had left a one-line line with more space under it)
+    expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3"');
+    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
     expect(card).toContain("<LineRow l={l} open={() => openLine(l)} />");
     expect(first).not.toContain("py-1.5 min-h-[44px]");
   });
