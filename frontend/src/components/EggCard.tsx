@@ -19,8 +19,7 @@
  * real estate is insane"): it never rises over what a person is reading. Never on a day page, never in a screen's first
  * minute, never while Scout or another card is up, never while the person scrolls or types (lib/eggs mintMayRise).
  * Untouched, it leaves when its time to read is up and waits for another open, not done for the day. Its choices are
- * three separate buttons named for what they do: "Later", "Read more ↗" (Ken's "More?") and "Stop these" (his "Want
- * these to stop?").
+ * three separate buttons in Ken's words of Dec 5 2026: "Later", "More?" and "Want these to stop?".
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -240,7 +239,7 @@ export default function EggCard() {
     if (card.kept) keptLineSaid(card.tripId, card.egg.day);
   }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // "Stop these" (Ken's "Want these to stop?") answers before it goes: that they've stopped, and where they come back (Batch 156: the card
+  // "Want these to stop?" answers before it goes: that they've stopped, and where they come back (Batch 156: the card
   // closed without a word)
   const [stopped, setStopped] = useState(false);
   const stopWord = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -393,14 +392,14 @@ export default function EggCard() {
           {!stopped && card.kept && <p data-egg-kept className="mt-1 text-[12px] leading-[1.3] text-[#4a4f86]">Each one is kept in Settings, under My WanderMints.</p>}
         </div>
         </div>
-        {/* Three separate buttons along the card's foot, each named for what it does (Batch 232r: they were three small
-            underlined words run together). "Read more ↗" is Ken's "More?" (Dec 5 2026): it opens, outside Wander, the
-            better of the two pages the WanderMint was checked on. "Stop these" is his "Want these to stop?". */}
+        {/* Three separate buttons along the card's foot, in Ken's words of Dec 5 2026 (Batch 232r: they were three small
+            underlined words run together). "More?" opens, outside Wander, the better of the two pages the WanderMint
+            was checked on. */}
         {!stopped && <div data-egg-choices className="flex flex-wrap gap-2">
           {!card.again && <button onClick={() => close("later")} data-egg-later className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Later</button>}
           {/^https:\/\//.test(card.egg.more || "") && <a href={card.egg.more} target="_blank" rel="noopener noreferrer" onClick={() => close("more")} data-egg-more
-            className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Read more ↗</a>}
-          <button onClick={() => close("stopped")} data-egg-stop className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Stop these</button>
+            className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">More?</a>}
+          <button onClick={() => close("stopped")} data-egg-stop className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Want these to stop?</button>
         </div>}
         {/* Ken's name for them, a joke and not a legal mark (Dec 5 2026: "a smaller finer text of WanderMint with a
             registered trademark symbol to the right of it"), in the card's lower right corner, under the buttons */}

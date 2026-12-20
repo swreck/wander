@@ -178,7 +178,7 @@ describe("\"More?\" (Ken, Dec 5 2026: \"the best continuing info on the subject\
     expect(route).toMatch(/more: moreOf\(e\)/);
     expect(route).toMatch(/"failed", "more"\]/);
     const card = fs.readFileSync(path.resolve(__dirname, "../../frontend/src/components/EggCard.tsx"), "utf-8");
-    const later = card.indexOf(">Later</button>"), more = card.indexOf(">Read more ↗</a>"); // (Batch 232r: Ken's "More?", named for what it does)
+    const later = card.indexOf(">Later</button>"), more = card.indexOf(">More?</a>");
     expect(later).toBeGreaterThan(0);
     expect(more).toBeGreaterThan(later);
     expect(card).toMatch(/target="_blank" rel="noopener noreferrer" onClick={\(\) => close\("more"\)}/);
@@ -212,7 +212,7 @@ describe("WanderMints (Ken, Dec 5 2026: the name, the mark, the card's own colou
   it("each mint in a list: the day, then the words with More? inline, nothing else", () => {
     const mine = read("../../frontend/src/pages/MyMintsPage.tsx");
     expect(mine).toMatch(/\{m\.text\}\s*\{[^}]*<a href=\{m\.more\}[\s\S]*?>More\?<\/a>/);
-    expect(mine).not.toMatch(/Want these to stop|Stop these|>Later</);
+    expect(mine).not.toMatch(/Want these to stop|>Later</);
     const ken = read("../../frontend/src/pages/EggsOthersPage.tsx");
     expect(ken).toMatch(/\{t\.text\}<More d=\{t\} \/>/);
     expect(ken).toMatch(/\{d\.text\}<More d=\{d\} \/>/);
@@ -474,8 +474,8 @@ describe("the card: a mint cut short comes back; where mints are kept; Undo (Par
     expect(card).toMatch(/card\.kept && <p data-egg-kept[^>]*>Each one is kept in Settings, under My WanderMints\.<\/p>/);
     expect(fs.readFileSync(path.resolve(__dirname, "../../frontend/src/components/EggSettings.tsx"), "utf-8")).toMatch(/My WanderMints/);
   });
-  it("\"Stop these\" (Ken's \"Want these to stop?\", Batch 232r) stops in one tap; the stopped word stays 6 seconds with Undo, which turns them on again", () => {
-    expect(card).toMatch(/<button onClick=\{\(\) => close\("stopped"\)\}[^>]*>Stop these<\/button>/);
+  it("\"Want these to stop?\" stops in one tap, in Ken's words; the stopped word stays 6 seconds with Undo, which turns them on again", () => {
+    expect(card).toMatch(/<button onClick=\{\(\) => close\("stopped"\)\}[^>]*>Want these to stop\?<\/button>/);
     expect(card).toMatch(/const STOPPED_WORD_MS = 6000;/);
     expect(card).toMatch(/<button onClick=\{undo\} data-egg-undo[^>]*>Undo<\/button>/);
     expect(card).toMatch(/setEggsOff\(card\.tripId, false\);\s+setStopped\(false\);/);

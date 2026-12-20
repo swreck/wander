@@ -257,17 +257,7 @@ describe("D6 the help page", () => {
   const PAPERCLIP_THEN = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF: tap the paperclip, or paste it into the box.";
   const CAMERA_NOW = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF. On a phone, tap the camera beside the box to take a photo. It goes to Scout and stays out of your photo library. Tap the paperclip to choose a photo or a file you already have, or paste it into the box.";
   const withCamera = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(PAPERCLIP_THEN, CAMERA_NOW) }));
-  // (Batch 232r, Q4b: "Play the day" is named for what it does, on the help page too)
-  const PLAY_THEN = "its places, Play the day, and a maroon button", STEP_NOW = "its places, “Step through the day”, and a maroon button";
-  const withStep = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(PLAY_THEN, STEP_NOW) }));
-  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withStep(withCamera(lessMaybes(sections)))]));
-  it("the kept text named \"Play the day\" once each; today's says \"Step through the day\" in its place (Batch 232r)", () => {
-    for (const who of ["Ken", "Larisa", "Andy"]) {
-      expect(JSON.stringify(RAW[who]).split(PLAY_THEN).length - 1, who).toBe(1);
-      expect(JSON.stringify(FIXTURE[who]), who).not.toMatch(/Play the day/);
-      expect(JSON.stringify(FIXTURE[who]).split(STEP_NOW).length - 1, who).toBe(1);
-    }
-  });
+  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withCamera(lessMaybes(sections))]));
   it("the kept text had the paperclip sentence once each, and today's names the camera in its place", () => {
     for (const who of ["Ken", "Larisa", "Andy"]) {
       expect(JSON.stringify(RAW[who]).split(PAPERCLIP_THEN).length - 1, who).toBe(1);

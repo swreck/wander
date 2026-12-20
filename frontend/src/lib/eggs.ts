@@ -6,7 +6,7 @@
 import { api } from "./api";
 import { phoneToday } from "./leavingSoon";
 
-// more: the page the card's "Read more ↗" opens (Ken's "More?", Dec 5 2026) (one of the two pages the story was checked on); absent on a card kept from before it
+// more: the page the card's "More?" opens (Ken, Dec 5 2026) (one of the two pages the story was checked on); absent on a card kept from before it
 export type EggCardData = { day: string; id: string; text: string; cityId: string | null; more?: string };
 type Cache = { off: boolean; cards: EggCardData[] };
 export type EggDayState = { opened?: number; shown?: number; done?: boolean; laterAt?: number; reshown?: boolean; failed?: boolean };
@@ -87,7 +87,7 @@ export async function flushEggEvents() {
   } finally { flushing = false; }
 }
 
-/** Switch the stories off or on for this person (the card's "Stop these" and Settings) */
+/** Switch the stories off or on for this person (the card's "Want these to stop?" and Settings) */
 export function setEggsOff(tripId: string, off: boolean) {
   const c = eggCache(tripId);
   if (c) write(cacheKey(tripId), { ...c, off });

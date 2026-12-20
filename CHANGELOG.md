@@ -8,11 +8,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   (counted again from a new screen, from Wander coming back to the front, and from Scout or another card going away),
   none while the person scrolls or types (lib/eggs mintMayRise). Untouched, it leaves when its time to read is up (8
   seconds or more by its length, as since Batch 165, now never over 30) and comes again on another open, not done for
-  the day. Its choices are three separate buttons: "Later", "Read more ↗" and "Stop these". The help says when one comes.
+  the day. Its choices are three separate buttons in Ken's words: "Later", "More?" and "Want these to stop?". The help says when one comes.
 - **A day with nothing for this person** (a plan trip, both Homes): "Nothing on the plan for you this day." where the
-  list starts, no button to step through the day, and the others' lines under their own heading ("What the others do
-  this day": the row that folds them, or a heading over them with the switch off). "Play the day" is "Step through the
-  day" on every screen and help text. Home's card: a timed line that has begun and has no end says "Started" over its
+  list starts, no "Play the day", and the others' lines under their own heading ("What the others do this day": the
+  row that folds them, or a heading over them with the switch off). Home's card: a timed line that has begun and has no end says "Started" over its
   time, for as long as the day page keeps it as the line under way (an hour, or to its end).
 - **The new Home's first screen ends with whole rows.** The card is measured where the bar's glass begins and the one
   row the edge would cut moves down to start at it; measured again when the page's size changes, never while scrolled.

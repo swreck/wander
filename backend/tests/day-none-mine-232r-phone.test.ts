@@ -5,8 +5,7 @@
  * Fixed means:
  *  (a) no line of theirs that day: one plain sentence where the list would be, no button that plays the day, and the
  *      others' lines under a heading that says they are the others' (both Homes' day pages);
- *  (b) the button that plays a day is named for what it does: it steps through the day's stops one screen at a time and
- *      never moves on by itself (components/PlayTheDay), so "Step through the day", on every screen that names it;
+ *  (b) "Play the day" keeps Ken's name (Oct 15 2026: "'Play the day' feels right") on every screen that names it;
  *  (c) on Home's card, a timed line whose start has passed and that has no end time says "Started" over its time, for
  *      as long as the day page keeps it as the line under way (lib/guideDisplay doneThrough: an hour, or to its end).
  * Rules from frontend/src (B232Q_SRC points at the commit before, to see them fail).
@@ -46,16 +45,17 @@ describe("(a) a day with no line of this person's", () => {
   });
 });
 
-describe("(b) the button that plays a day says what it does", () => {
-  it("\"Step through the day\" on the day page, the day's photos, the trip's story, and the full screen itself", () => {
-    expect(read("pages/DayPage.tsx")).toMatch(/<\/svg>\n\s+Step through the day\n\s+<\/button>/);
-    expect(read("components/PlaceGallery.tsx")).toMatch(/<span aria-hidden className="text-xs">▶<\/span>Step through the day/);
-    expect(read("pages/TripStoryPage.tsx")).toMatch(/>▶ Step through the day<\/button>/);
-    expect(read("components/PlayTheDay.tsx")).toMatch(/aria-label=\{`Step through the day: \$\{dayWords\}`\}/);
+describe("(b) \"Play the day\" keeps Ken's name", () => {
+  it("on the day page, the day's photos, the trip's story, the full screen itself, the tour and the help", () => {
+    expect(read("pages/DayPage.tsx")).toMatch(/<\/svg>\n\s+Play the day\n\s+<\/button>/);
+    expect(read("components/PlaceGallery.tsx")).toMatch(/<span aria-hidden className="text-xs">▶<\/span>Play the day/);
+    expect(read("pages/TripStoryPage.tsx")).toMatch(/>▶ Play the day<\/button>/);
+    expect(read("components/PlayTheDay.tsx")).toMatch(/aria-label=\{`Play the day: \$\{dayWords\}`\}/);
+    expect(read("lib/helpSections.ts")).toMatch(/its places, Play the day, and a maroon button/);
   });
-  it("no screen, tour or help page still says \"Play the day\" to a person", () => {
+  it("no screen, tour or help page says \"Step through the day\"", () => {
     for (const f of ["pages/DayPage.tsx", "components/PlaceGallery.tsx", "pages/TripStoryPage.tsx", "components/PlayTheDay.tsx", "components/ShowMeAround.tsx", "lib/firstSteps.ts", "lib/helpSections.ts", "components/DayPlacePhotos.tsx"]) {
-      expect(shown(f), f).not.toMatch(/Play the day/);
+      expect(shown(f), f).not.toMatch(/Step through the day/i);
     }
   });
 });

@@ -4,7 +4,7 @@
  * and the day's first lines. Ken (Dec 19 2026): a WanderMint is "a quick Easter egg you can enjoy and ignore. actually
  * taking a permanent screen real estate is insane."
  * Fixed means: none rises on a day page, in a screen's first 60 seconds, while Scout is open, or while the person is
- * scrolling or typing. Its choices are three separate buttons, each named for what it does. Untouched, it leaves by
+ * scrolling or typing. Its choices are three separate buttons, in Ken's words. Untouched, it leaves by
  * itself when its time to read is up (8 seconds or more by its length, as since Batch 165, never over 30), and waits for
  * another open: not lost, not done for the day.
  * The phone's own rules from lib/eggs, read straight from frontend/src (B232Q_SRC points at the commit before, to see
@@ -77,17 +77,16 @@ describe("untouched, it leaves by itself and waits for another open", () => {
   });
 });
 
-describe("three separate buttons, each named for what it does", () => {
-  it("\"Later\", \"Read more ↗\" (opens the page outside Wander) and \"Stop these\", each a bordered button with space between", () => {
+describe("three separate buttons, in Ken's words of Dec 5 2026", () => {
+  it("\"Later\", \"More?\" (opens the page outside Wander) and \"Want these to stop?\", each a bordered button with space between", () => {
     expect(card).toMatch(/<button onClick=\{\(\) => close\("later"\)\} data-egg-later className="[^"]*border[^"]*">Later<\/button>/);
-    expect(card).toMatch(/onClick=\{\(\) => close\("more"\)\} data-egg-more\s+className="[^"]*border[^"]*">Read more ↗<\/a>/);
-    expect(card).toMatch(/<button onClick=\{\(\) => close\("stopped"\)\} data-egg-stop className="[^"]*border[^"]*">Stop these<\/button>/);
+    expect(card).toMatch(/onClick=\{\(\) => close\("more"\)\} data-egg-more\s+className="[^"]*border[^"]*">More\?<\/a>/);
+    expect(card).toMatch(/<button onClick=\{\(\) => close\("stopped"\)\} data-egg-stop className="[^"]*border[^"]*">Want these to stop\?<\/button>/);
     expect(card).toMatch(/data-egg-choices className="[^"]*flex[^"]*gap-2/);
-    expect(card).not.toMatch(/>Want these to stop\?</);
-    expect(card).not.toMatch(/>More\?</);
+    expect(card).not.toMatch(/>Read more|>Stop these</);
   });
-  it("the help says when one comes, and the button's own name", () => {
+  it("the help says when one comes, and names \"More?\"", () => {
     expect(help).not.toMatch(/the first time you open Wander each day/);
-    expect(help).toMatch(/\*\*Read more\*\* opens a web page about it\./);
+    expect(help).toMatch(/\*\*More\?\*\* opens a web page about it\./);
   });
 });

@@ -10,7 +10,7 @@ const sheetSections = (mine: boolean, meName: string) => [
 
 **Home** opens on what matters now. Under the trip's dates is today's weather, and **Go to today ›** opens today's full page. Below that: today, where you sleep tonight, tomorrow, and any deadlines coming up. Tap any day on the calendar to see that day.
 
-Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, “Step through the day”, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines open from Home.`,
+Along the bottom: **Today** (all of today: ${mine ? "your" : "Larisa's"} plan by the clock, its places, Play the day, and a maroon button for what's next and how to get there), **Notes** (what you want to remember, every word kept), **Budget** (what each couple has paid for the group, and who pays next: KL for Ken & Larisa, AJ for Julie & Andy, as Budget names them), and **Scout**, which you can ask anything about the trip. **日 Phrases** at the right end opens Japanese phrases. To-dos and deadlines open from Home.`,
   },
   {
     id: "getting-around",
@@ -184,7 +184,7 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
   out.splice(out.findIndex((s) => s.id === "phrases") + 1, 0, {
     id: "wandermints",
     title: "WanderMints",
-    body: `A WanderMint is a small card with something true about where you are. One comes up each day, once you have been on a screen for a minute. It leaves by itself if you don't touch it. **Read more** opens a web page about it.
+    body: `A WanderMint is a small card with something true about where you are. One comes up each day, once you have been on a screen for a minute. It leaves by itself if you don't touch it. **More?** opens a web page about it.
 
 Every one so far is in **Settings → My WanderMints**. **A WanderMint each day**, just below it, turns them off or on.`,
   });
