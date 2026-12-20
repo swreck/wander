@@ -17,4 +17,12 @@ describe("the story's waiting screen", () => {
     expect(waiting).toMatch(/<button onClick=\{\(\) => navigate\("\/"\)\}[^>]*>Back to the trip<\/button>/);
     expect(day).toMatch(/data-plan-waiting>[\s\S]{0,300}>Back to the trip<\/button>/);
   });
+  it("round two: \"Back to the trip\" is underlined, as Wander's other links in a page are (\"Directions in Maps\")", () => {
+    const back = (story.match(/className="([^"]*)" data-plan-waiting-back>Back to the trip</) || [])[1] ?? "";
+    const maps = (fs.readFileSync(`${SRC}/components/HomeFirst.tsx`, "utf-8").match(/className="([^"]*)">Directions in Maps ↗</) || [])[1] ?? "";
+    for (const k of ["underline", "underline-offset-2", "text-sm", "text-[#514636]", "min-h-[44px]"]) {
+      expect(back.split(/\s+/), k).toContain(k);
+      expect(maps.split(/\s+/), k).toContain(k);
+    }
+  });
 });

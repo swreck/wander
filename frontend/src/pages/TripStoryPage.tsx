@@ -181,10 +181,12 @@ export default function TripStoryPage() {
 
   if (state === "loading") return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5]">Gathering your story…</div>;
   // (and a way back in the page, as Today's waiting screen has: only the bar led back; reader-16, Batch 232r)
+  // (underlined, as Wander's other links in a page are, "Directions in Maps" among them: in plain grey it did not look
+  // like something to tap. Batch 232r round two)
   if ((!data || !story) && waitingFor) return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#faf8f5] px-6 text-center" data-plan-waiting>
       <p className="text-base text-[#3a3128] mb-5">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
-      <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]" data-plan-waiting-back>Back to the trip</button>
+      <button onClick={() => navigate("/")} className="inline-flex items-center min-h-[44px] px-5 text-sm text-[#514636] underline underline-offset-2" data-plan-waiting-back>Back to the trip</button>
     </div>
   );
   if (!data || !story) return <div className="min-h-screen flex items-center justify-center text-[#6b5d4a] bg-[#faf8f5] px-6 text-center">Your trip's story needs a moment of signal to gather.</div>;
