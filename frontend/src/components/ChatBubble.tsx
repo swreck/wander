@@ -6,7 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import useBackToClose from "../hooks/useBackToClose";
 import { sendToGuideOwner } from "../lib/tellGuideOwner";
 import { withPhoneLinks } from "../lib/guideDisplay";
-import ScoutSources, { hasSources, citesGuide, type AnswerSources } from "./ScoutSources";
+import ScoutSources, { hasSources, type AnswerSources } from "./ScoutSources";
 import OnceTip, { useOnceTip } from "./OnceTip";
 import { amOrganizer, tipDue, tipShown, tipClosed, sentToKen, scoutClosedUnasked, scoutAnswered } from "../lib/tellKen";
 import { startVoice, stopVoice, voiceInto, voiceSupported, type VoiceHandlers } from "../lib/voice";
@@ -548,9 +548,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       : "No problem. If you change your mind, ask me what to pack.");
     api.post("/chat/hello", { answer }).catch(() => { /* kept on this phone for now; offered again next time */ });
   }, []);
-  // One-time tips, at the moment they help (Oct 2): the camera, for people already talking with Scout; Sources, under
-  // the first answer that has them. Using the thing puts its tip away too.
-  const [cameraTip, cameraTipDone] = useOnceTip("scout-camera");
+  // Scout's tips never sit over an answer (Batch 232q, Q1; all four readers of Dec 20 2026 met a tip under the newest
+  // answer, hiding its end, its buttons and "Read aloud": three taps to read one answer). A tip shows only at the
+  // welcome: the panel open, nothing asked and no answer on the screen in this opening. One at a time, and closing one
+  // never brings the next in the same opening. The camera's and Sources' tips sat under answers and are gone (the
+  // welcome already says what the camera and the paperclip do); using the camera still puts its old tip away.
+  const [, cameraTipDone] = useOnceTip("scout-camera");
+  const [tipClosedThisOpening, setTipClosedThisOpening] = useState(false);
   // "Tell Ken" (Oct 14, Ken: "occasionally remind them during the next week"): a quiet line here, three days at most,
   // never once they've sent one, never for Ken himself (lib/tellKen)
   const [tellKenTip, setTellKenTip] = useState(false);
@@ -561,6 +565,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const asked = messages.filter((m) => m.role === "user").length;
     if (open) {
       askedAtOpen.current = asked;
+      setTipClosedThisOpening(false);
       let live = true;
       amOrganizer().then((org) => { if (live && org === false && tipDue()) setTellKenTip(true); });
       return () => { live = false; };
@@ -572,9 +577,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // (one tip at a time, and on its three days this line goes first: waiting for the paperclip tip to be closed, it
   // never came for someone who leaves that tip be — verify60; the paperclip tip has a later turn. A day counts only
   // when the line is shown)
-  const tellKenVisible = open && tellKenTip;
+  // (the welcome: nothing asked and no answer on the screen in this opening; Scout's own first word has its own buttons)
+  const atWelcome = open && messages.length === 0 && !tipClosedThisOpening;
+  const tellKenVisible = atWelcome && tellKenTip;
   useEffect(() => { if (tellKenVisible) tipShown(); }, [tellKenVisible]);
-  const [sourcesTip, sourcesTipDone] = useOnceTip("scout-sources");
   const [input, setInput] = useState(readScoutDraft);
   useEffect(() => { keepScoutDraft(input); }, [input]);
   // What goes with the next question — pictures, PDFs, documents, text files, dragged in, pasted or chosen — and what
@@ -759,14 +765,21 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const t = setTimeout(() => setWaitedLong(true), LONG_WAIT_MS);
     return () => clearTimeout(t);
   }, [sending]);
-  // "Buzz me when it's ready" (lib/buzz.ts — Ken, Oct 12): offered once per phone, the first time an answer takes a while,
-  // while they're still looking; it stays until they decide. After "Turn on", every slow answer buzzes by itself.
+  // "Buzz me when it's ready" (lib/buzz.ts — Ken, Oct 12): offered once per phone after an answer has taken a while. It
+  // was offered under the answer on its way, and sat over it when it came (Batch 232q, Q1): now the slow answer is noted,
+  // and the offer is the welcome's tip at the next opening, after "Tell Ken" on that line's days. It stays until they
+  // decide or ask something. After "Turn on", every slow answer buzzes by itself.
   const [buzz, setBuzz] = useState<"none" | "offer" | "asking" | "on" | "off" | "failed">("none");
   useEffect(() => {
-    if (!sending || buzz !== "none") return;
-    const t = setTimeout(() => { if (canOfferBuzz()) setBuzz("offer"); }, 5000);
+    if (!sending) return;
+    const t = setTimeout(() => { if (canOfferBuzz()) { try { localStorage.setItem("wander:buzz-due", "1"); } catch { /* offered when it can be */ } } }, 5000);
     return () => clearTimeout(t);
-  }, [sending, buzz]);
+  }, [sending]);
+  const buzzDue = (() => { try { return localStorage.getItem("wander:buzz-due") === "1"; } catch { return false; } })();
+  useEffect(() => {
+    if (atWelcome && !tellKenVisible && buzz === "none" && buzzDue && canOfferBuzz()) setBuzz("offer");
+    if (!atWelcome && (buzz === "offer")) setBuzz("none");
+  }, [atWelcome, tellKenVisible, buzz, buzzDue]);
   useEffect(() => {
     if (buzz !== "on" && buzz !== "off" && buzz !== "failed") return;
     const t = setTimeout(() => setBuzz("none"), 8000);
@@ -961,8 +974,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       box.scrollTop += below <= top ? Math.min(Math.max(0, below), top) : top;
       return;
     }
-    if (lastBubble?.dataset.msg === "assistant" && lastBubble.offsetHeight > box.clientHeight * 0.6) {
-      box.scrollTop += lastBubble.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+    // An answer: its first line at the top of the panel's visible area, every answer, short or long (Batch 232q, Q1: a
+    // short one was scrolled to the very end, under whatever sat below it). An answer can come in two bubbles: the first
+    // of them. A short answer near the end cannot rise that far, and shows whole.
+    if (lastBubble?.dataset.msg === "assistant") {
+      let first = bubbles.length - 1;
+      while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
+      box.scrollTop += bubbles[first].getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
     } else {
       box.scrollTop = box.scrollHeight;
     }
@@ -970,9 +988,6 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // (Scout's first word arriving is a new latest thing too)
   useEffect(() => { scrollToLatest(); }, [messages, sending, scrollToLatest, hello]);
-  // (…and the buzz offer appearing under "Going through the trip" — only then: it sat just below the fold while they
-  // waited (verify19), and moving on every tap threw a reader under a long answer back to its top (verify20))
-  useEffect(() => { if (buzz === "offer" && sendingRef.current) scrollToLatest(); }, [buzz, scrollToLatest]);
 
   // The sheet's size on a phone, and the space the keyboard leaves (the visible part of the screen)
   const [size, setSize] = useState<"half" | "full">("half");
@@ -2183,7 +2198,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   <div className="-mb-1.5 flex flex-wrap gap-x-5">
                     {/* (not under a short "In your Notes for today — just you": there's nothing to source — fresh notes audit) */}
                     {hasSources(msg.sources) && !((msg.actions || []).some((a) => /^In your Notes/.test(a)) && msg.text.length < 200) && (
-                      <button onClick={() => { sourcesTipDone(); setSourcesOf(msg.sources!); }}
+                      <button onClick={() => setSourcesOf(msg.sources!)}
                         className="min-h-[44px] text-[13px] text-[#6b5d4a] underline underline-offset-2">
                         Sources
                       </button>
@@ -2235,17 +2250,6 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                     )}
                   </div>
                 )}
-                {/* (once, under the newest answer that quotes her Guide — it said "where in Larisa's Guide this answer came
-                    from" under a note kept and the packing list, which aren't from it; Oct 10 audit) */}
-                {(START_SIMPLE ? sourcesTip && toolsShow(i, messages.map((m) => m.role), olderOpen) : sourcesTip) && msg.role === "assistant" && citesGuide(msg.sources) && i === messages.map((m) => m.role === "assistant" && citesGuide(m.sources)).lastIndexOf(true) && (
-                  <OnceTip onClose={sourcesTipDone} className="mt-2">
-                    {isPlanTrip()
-                      ? "Tap Sources to see where in the plan this answer came from."
-                      : /^larisa$/i.test(user?.displayName || "")
-                      ? "Tap Sources to see which tab and cells of your Guide this answer came from, and to open those cells in your spreadsheet."
-                      : "Tap Sources to see where in Larisa's Guide this answer came from: which tab, and her exact words."}
-                  </OnceTip>
-                )}
               </div>
             </div>
           ))}
@@ -2272,8 +2276,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               </div>
             </div>
           )}
-          {/* "Buzz me when it's ready" — once per phone, while a slow answer is on its way (lib/buzz.ts) */}
-          {buzz !== "none" && (
+          {/* "Buzz me when it's ready": the welcome's tip once an answer has been slow (lib/buzz.ts; Batch 232q) */}
+          {buzz !== "none" && (buzz !== "offer" || atWelcome) && (
             <div data-buzz-offer className="rounded-xl border border-[#e0d8cc] bg-white px-3.5 py-2.5 text-sm text-[#514636]">
               {buzz === "offer" || buzz === "asking" ? (
                 <>
@@ -2286,7 +2290,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                       className="min-h-[44px] px-4 rounded-lg bg-[#514636] text-white disabled:opacity-60">
                       {buzz === "asking" ? "Turning on…" : "Turn on"}
                     </button>
-                    <button disabled={buzz === "asking"} onClick={() => { declineBuzz(); setBuzz("none"); }}
+                    <button disabled={buzz === "asking"} onClick={() => { declineBuzz(); setBuzz("none"); setTipClosedThisOpening(true); }}
                       className="min-h-[44px] px-3 rounded-lg text-[#6b5d4a]">
                       No thanks
                     </button>
@@ -2357,19 +2361,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               I'm not hearing any words yet. Tap the red mic to stop, then try again — or type.
             </p>
           )}
-          {/* (once, for someone already talking with Scout — a first-timer reads it in Scout's hello above) */}
-          {cameraTip && !tellKenVisible && online && messages.length > 0 && !files.length && !filesReading && (
-            // (touch-none: a swipe on this notice moved the page behind Scout; its ✕ still taps — verify13)
-            <OnceTip onClose={cameraTipDone} className="mb-2 touch-none">
-              {/* (dragging only on a computer: the Mac line read oddly on an iPhone — verify52) */}
-              {onComputer
-                ? "Tap the paperclip to send Scout a photo or a file, like a menu, a ticket or a PDF. You can paste one into the box too, or drag it in. Scout will read it."
-                : "Tap the camera to take a photo for Scout, like a menu or a sign. Tap the paperclip for a photo you already have, or a file like a ticket or a PDF. Scout will read it."}
-            </OnceTip>
-          )}
           {/* "Tell Ken" (Oct 14): never with the paperclip tip; Larisa's words name her Guide */}
           {tellKenVisible && online && !files.length && (
-            <OnceTip onClose={() => { tipClosed(); setTellKenTip(false); }} className="mb-2 touch-none">
+            <OnceTip onClose={() => { tipClosed(); setTellKenTip(false); setTipClosedThisOpening(true); }} className="mb-2 touch-none">
               {/^larisa$/i.test(user?.displayName || "")
                 ? <>Something in Wander that doesn't match your {isPlanTrip() ? "notes" : "Guide"}, or confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>
                 : <>Something in Wander confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>}
