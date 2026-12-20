@@ -5151,6 +5151,12 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   for any place, the hotel's own included. When the tool gives an error, Scout says it couldn't measure from the
   hotel and answers by 234h's rule, which also still answers "where is X". The length rule reads 80 and 100 words.
   Japan's prompt is unchanged and the tool is not offered on a trip read from a sheet.
+- **Near the hotel, two or three places in the whole answer (Batch 234j, Dec 20 2026).** 234i's paid check was honest
+  in all five answers, and three named four or five places: Scout called the tool twice and took two or three from
+  each call. Scout now calls places_near_hotel once, with the one kind that fits the question best ("things to see"
+  when they ask what is near; "coffee" when they ask for coffee), and a second time only when they asked for two kinds
+  of place. It names two or three places in the whole answer, and the tool's own words say the same, counting every
+  call. Japan's prompt is unchanged.
 
 ---
 

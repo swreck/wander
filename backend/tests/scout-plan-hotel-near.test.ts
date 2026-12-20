@@ -110,6 +110,9 @@ describe("1. Pat, Sun Dec 20, 1 PM: \"what's near our hotel?\" is measured from 
     expect(JSON.stringify(r)).not.toMatch(/Made Up Lane|Old Quarter Road|area/);
     expect(r.say).toContain("said as from Google, not the plan");
     expect(r.say).toContain("No street for any place, the hotel's own included");
+    // (234j: two or three in the whole answer, counting every call; it read "two or three of these", per call)
+    expect(r.say).toMatch(/^Name two or three places in the whole answer, counting every call, each with howFar and way /);
+    expect(r.say).not.toContain("of these");
   });
   it("the plan's own point when the stay holds one: no Google call for the point", async () => {
     const stay = await prisma.accommodation.findFirst({ where: { tripId: plan.tripId, name: "Stay A Hotel" } });

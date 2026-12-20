@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234j: Scout near the hotel: two or three places in the whole answer
+
+- 234i's paid check: honest in all five answers (every place from the tool, its own how far and which way, no
+  street), and three of five named four or five places: Scout called places_near_hotel twice and took two or three
+  from each call, as the tool's own words told it ("two or three of these").
+- The "Near the hotel" rule: call places_near_hotel once, with the one kind that fits the question best ("things to
+  see" when they ask what is near; "coffee" when they ask for coffee), and with a hotel only when they named one that
+  isn't tonight's. A second call only when they asked for two kinds of place. Two or three places in the whole answer
+  (it read "once or twice, with kinds that fit the question" and "two or three of the places it returned").
+- The tool's words to Scout: "Name two or three places in the whole answer, counting every call, each with howFar and
+  way …" (it read "Name two or three of these").
+- Nothing else in either changes. Japan's prompt is byte for byte as before (its hash); no trip read from a sheet is
+  touched.
+- Tests: scout-plan-trip's word-for-word copy and F14, scout-plan-hotel-near's "say" (4 failing on b4392b5); backend
+  suite 190 files, 3,554 passed (one run with 232m-8's). No paid call and no Google call.
+- SPEC §25.
+
 ## 2026-12-20 — Batch 232m-8: the new Home's card: one look for deadlines, the Tomorrow count on its own line, the hotel's name alone at the desk (behind the start-simple switch, but for the desk answers)
 
 - A deadline that falls today has the look of a deadline under "Deadlines in the next few days": at the card's left

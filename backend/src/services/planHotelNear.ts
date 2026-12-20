@@ -78,6 +78,6 @@ export async function placesNearHotel(tripId: string, asker: HotelAsker, input: 
   return {
     hotel,
     found: near.map((p) => ({ name: p.name, howFar: p.words.replace(/ — /g, ", "), way: `${p.way} of the hotel`, openNow: p.open, rating: p.rating, ratings: p.ratings })),
-    say: "Name two or three of these, each with howFar and way in the words given (from the hotel, straight lines: say \"about\"), said as from Google, not the plan. No street for any place, the hotel's own included. web_search may add what one of them is, in one clause, never where it is.",
+    say: "Name two or three places in the whole answer, counting every call, each with howFar and way in the words given (from the hotel, straight lines: say \"about\"), said as from Google, not the plan. No street for any place, the hotel's own included. web_search may add what one of them is, in one clause, never where it is.",
   };
 }
