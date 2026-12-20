@@ -8,7 +8,8 @@
  */
 import { NEXT_LINES } from "./homeSimple";
 import { othersDayWords } from "./firstSteps";
-import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, ymd } from "./guideDisplay";
+import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
+import { rainInches } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
 import { myDays } from "./planScreens";
 import { zoneOfDay } from "./dayZone";
@@ -71,22 +72,87 @@ export function homeVisitsSeen(tripId: string | null | undefined, who: string | 
 // ── today's weather, in the card ──
 
 export interface CardForecast { lo: number; hi: number; rain: number | null; inches?: number | null }
-/** "49–62°F · no rain forecast" at a 0% chance, "71–75°F · rain 60%, 0.3 in" otherwise; the range alone when the forecast
- *  gives no chance; null with no forecast (then no line) */
+/** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
+ *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
+ *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line) */
 export function weatherWords(f: CardForecast | null | undefined): string | null {
   if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
   const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
   if (f.rain === null || f.rain === undefined || !Number.isFinite(f.rain)) return range;
   if (f.rain <= 0) return `${range} · no rain forecast`;
-  const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? Number(f.inches.toFixed(2)) : 0;
-  return `${range} · rain ${Math.round(f.rain)}%${amount > 0 ? `, ${amount} in` : ""}`;
+  const chance = Math.round(f.rain);
+  const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
+  return `${range} · rain ${chance}%${amount}`;
+}
+
+/** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
+ *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
+export interface BandForecast extends CardForecast { town?: string; place?: string; also?: (CardForecast & { place: string; when: "day" | "morning" }) | null }
+/**
+ * The weather lines of the card's band (Batch 232f). One city: its numbers alone. A day with two (Ken, Dec 20, Saigon to
+ * Hanoi): each city's name beside its numbers, the city the person is in now first. On a day that moves, the morning's
+ * town until the person's own flight or train today has left (`left`), then tonight's; with no travel of their own today
+ * (`left` null), production's rule: the morning's town until noon. A day trip's place first, as production has it.
+ */
+export function bandWeather(f: BandForecast | null | undefined, now: { left: boolean | null; noonPassed: boolean }): string[] {
+  const one = weatherWords(f);
+  if (!f || !one) return [];
+  const other = f.also ? weatherWords(f.also) : null;
+  if (!f.also || !other) return [one];
+  const night = `${f.town || f.place || ""}: ${one}`;
+  const away = `${f.also.place}: ${other}`;
+  const nightFirst = f.also.when === "morning" && (now.left ?? now.noonPassed);
+  return nightFirst ? [night, away] : [away, night];
+}
+
+// ── a person's own flight, both ends (Batch 232f) ──
+
+/** A flight of the plan's with its take-off and its landing: when each is, the landing's time on its own clock ("9:10 PM"),
+ *  its airport and terminal, the flight's number, and the plan's own landing words as production shows them. `sameClock`:
+ *  it lands today, on a clock that reads the same as the trip's today (Saigon to Hanoi), so its landing can stand in the
+ *  card's time column. */
+export interface FlightEnds { departs: Date; lands: Date; clock: string; airport: string; number: string; sameClock: boolean; words: string }
+export function flightEnds(f: { kind: string; title: string; date: string | null; time: string | null; timeZone?: string | null; detail?: string | null },
+  tripZone: string, today: string): FlightEnds | null {
+  if (f.kind !== "flight" || isLanding(f as GuideItem) || !f.time || !f.date) return null;
+  const said = (f.detail || "").match(/Lands at [^\n|]+/)?.[0]?.trim();
+  const left = ymd(f.date);
+  const l = said ? scheduledLandingAt(said, left.slice(0, 4), left) : null;
+  if (!said || !l) return null;
+  const airport = said.match(/^Lands at (.+?) (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*, /)?.[1];
+  if (!airport) return null;
+  const departs = zonedMoment(left, Number(f.time.slice(0, 2)) * 60 + Number(f.time.slice(3, 5)), f.timeZone || tripZone);
+  const read = (zone: string) => l.at.toLocaleString("en-US", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", minute: "2-digit" });
+  // ("9:10 PM" with a plain space, as the card's other times are written)
+  const hm = new Intl.DateTimeFormat("en-US", { timeZone: l.zone, hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(l.at);
+  const h = Number(hm.find((p) => p.type === "hour")?.value) % 24, m = hm.find((p) => p.type === "minute")?.value || "00";
+  const clock = `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`;
+  const landsToday = l.at.toLocaleDateString("en-CA", { timeZone: l.zone }) === today;
+  return { departs, lands: l.at, clock, airport, number: f.title.split(" · ")[0].trim(), sameClock: landsToday && read(l.zone) === read(tripZone), words: landsLine(said) };
+}
+/**
+ * A person's own flight line on the card, by the clock (Batch 232f; the third reader at 9:00 PM: "An airline app shows
+ * 'landing 9:10 PM'; this shows '7:00 PM' and the departure"). Before it leaves: the line as it is, and under it "Lands 9:10
+ * PM · <airport, terminal>". From take-off until it lands: the landing by the clock, "9:10 PM  You land at <airport,
+ * terminal> · <number>", the form a landing line already has. Landed: the line as Batch 232e has it. A flight landing on
+ * another day or another clock keeps its line until it lands, with the plan's own landing words under it.
+ */
+export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | null, now: Date = new Date()): L | FirstLine {
+  if (!ends || now.getTime() >= ends.lands.getTime()) return line;
+  if (now.getTime() < ends.departs.getTime()) return { ...line, lands: ends.sameClock ? `Lands ${ends.clock} · ${ends.airport}` : ends.words };
+  if (!ends.sameClock) return { ...line, lands: ends.words };
+  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: false };
 }
 
 // ── what is next for this person ──
 
 /** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
  *  person's own (a line only for other people is never drawn in the card) */
-export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null }
+export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null;
+  /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
+  lands?: string | null;
+  /** under another person's line whose words don't name them: "For Andy & Julie" (Batch 232f, the switch-off card's words) */
+  forWho?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day) */
@@ -214,6 +280,11 @@ export function laterWords(date: string, line: FirstLine): string {
   return `Next for you: ${[shortDay(date), line.time, line.title].filter(Boolean).join(" · ")} ›`;
 }
 
+/** The others' lines on the card (Batch 232f): one or two of them are drawn themselves where the count row was ("10:25 PM
+ *  Andy & Julie land at …"); three or more, the row with its count */
+export const OTHERS_LINES_MAX = 2;
+export const othersAsLines = (n: number): boolean => n > 0 && n <= OTHERS_LINES_MAX;
+
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
 export function othersRowWords(n: number): string | null {
   return n > 0 ? `${othersDayWords("today", n)} ›` : null;
@@ -281,3 +352,8 @@ export function welcomeHomeShows(data: TripGuideData, me: string | null | undefi
 // ── tonight's hotel ──
 
 export const DRIVER_BUTTON = "Show a driver the address";
+/** "Directions in Maps ↗" to tonight's hotel from where the phone is (Batch 232f): Google Maps directions with no start, the
+ *  hotel found by the same words the Maps link finds it by (lib/directions directionsHref's form, written here so the
+ *  switch-off build's modules keep their order) */
+export const hotelDirectionsHref = (query: string): string =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;

@@ -64,12 +64,14 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(box).not.toContain("truncate");
     expect(box).toContain("{driverButton(true)}");
     expect(card.slice(card.indexOf("const driverButton"), card.indexOf("return ("))).toContain("{DRIVER_BUTTON}</button>");
-    expect(box).toContain("Directions in Maps ↗</a>");
-    expect(box).toContain("Ask Scout the ways to go ›</button>");
+    // (Batch 232f: the links are `tonightLinks`, drawn in the box after the driver's button)
+    const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
+    expect(links).toContain("Directions in Maps ↗</a>");
+    expect(links).toContain("Ask Scout the ways to go ›</button>");
     expect(box.indexOf("{tonight}")).toBeLessThan(box.indexOf("data-tonight-address"));
     expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton(true)}"));
-    expect(box.indexOf("{driverButton(true)}")).toBeLessThan(box.indexOf("Directions in Maps ↗</a>"));
-    expect(box.indexOf("Directions in Maps ↗</a>")).toBeLessThan(box.indexOf("Ask Scout the ways to go ›</button>"));
+    expect(box.indexOf("{driverButton(true)}")).toBeLessThan(box.indexOf("{tonightLinks}"));
+    expect(links.indexOf("Directions in Maps ↗</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
   });
   it("Scout is asked what the switch-off card asks, and says so when there is no signal", () => {
     expect(card).toContain('new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } })');

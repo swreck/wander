@@ -45,17 +45,23 @@ describe("2. Spacing", () => {
     expect(fits!([134, 172.7], 16, 303)).toBe(false);
   });
   it("two rows when they do not fit: the first link's words at its foot, the second's at its head, each a full 44 pt to tap", () => {
+    // (Batch 232f: the links are `tonightLinks`, drawn in the box)
     const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{others && <button"));
-    expect(box).toContain("data-tonight-links");
-    expect(box).toContain("linksOneRow ?");
-    expect(box).toMatch(/alignItems: "flex-end"/);
-    expect(box).toMatch(/alignItems: "flex-start"/);
+    expect(box).toContain("{tonightLinks}");
+    const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
+    expect(links).toContain("data-tonight-links");
+    expect(links).toContain("linksOneRow ?");
+    expect(links).toMatch(/alignItems: "flex-end"/);
+    expect(links).toMatch(/alignItems: "flex-start"/);
     expect(first).toContain("setOneRow(linksFit(");
     expect(card).toContain("useLinksOneRow(!!landing?.way)");
   });
   it("each of the card's lines has the same space above and below its words, one line or two (12 pt each side)", () => {
-    expect(card).toContain('data-next-for-you className="w-full text-left flex gap-3 py-3 min-h-[44px]"');
-    expect(card).not.toContain("py-1.5 min-h-[44px]");
+    // (Batch 232f: a line is drawn by LineRow, the person's own and the others' alike)
+    const row = first.slice(first.indexOf("function LineRow"), first.indexOf("export function FirstCard"));
+    expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3 py-3 min-h-[44px]"');
+    expect(card).toContain("<LineRow l={l} open={() => openLine(l)} />");
+    expect(first).not.toContain("py-1.5 min-h-[44px]");
   });
 });
 
@@ -76,7 +82,7 @@ describe("3. An untimed flight: the plan's own note under it", () => {
   });
   it("the card draws it under the line, its line breaks kept, never cut", () => {
     expect(branch).toContain("note: untimedFlightNote(");
-    const line = card.slice(card.indexOf("data-next-for-you"), card.indexOf("</ul>"));
+    const line = first.slice(first.indexOf("function LineRow"), first.indexOf("export function FirstCard"));
     const noteSpan = line.slice(line.indexOf("{l.note && "), line.indexOf("</span>}", line.indexOf("{l.note && ")));
     expect(noteSpan).toContain("data-line-note");
     expect(noteSpan).toContain("whitespace-pre-line");

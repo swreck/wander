@@ -98,8 +98,8 @@ describe("3. No forecast to be had: the band is no taller than its words", () =>
     expect(branch).toContain("height={fit ? 0 : undefined}");
   });
   it("only once it is known there is none: the day is over where the trip is, or the ask came back empty", () => {
-    expect(first).toContain("return { words, none: !words && (over || asked) };");
-    expect(first).toContain("band(weather.words ? <CardWeather words={weather.words} /> : null, weather.none)");
+    expect(first).toContain("return { f, none: !weatherWords(f) && (over || asked) };");
+    expect(first).toContain("band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)");
   });
 });
 

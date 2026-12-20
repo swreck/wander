@@ -32,8 +32,10 @@ export interface TipDay {
 /**
  * The tip due now, or null.
  * @param now minutes after midnight on the trip's clock
+ * @param scoutCard the screen carries Scout's own card ("Ask Scout", its questions to tap): the "ask" tip says the same
+ *   thing again and is never due there (Batch 232f; the third reader found the two stacked on one Home)
  */
-export function tipDue(person: TipPerson, used: Used, now: number, day: TipDay): Tip | null {
+export function tipDue(person: TipPerson, used: Used, now: number, day: TipDay, scoutCard = false): Tip | null {
   if (day.n === null || day.n < 1) return null;
   const shown = used.tip || {};
   // (one a day)
@@ -46,7 +48,7 @@ export function tipDue(person: TipPerson, used: Used, now: number, day: TipDay):
   if ((day.n === 1 || day.n === 2) && !shown.phrases && !used.phrases && day.language && now >= 11 * 60 && now < 20 * 60) {
     return { key: "phrases", words: `Phrases, on the bar, has the everyday lines in ${day.language}. Each one can fill the screen to show someone.`, yes: "Show me", no: "Not now" };
   }
-  if (day.n >= 2 && !shown.ask && !person.askedScout && !used.scout) {
+  if (!scoutCard && day.n >= 2 && !shown.ask && !person.askedScout && !used.scout) {
     return { key: "ask", words: "Ask me anything about the plan. A start: what's the plan for tomorrow?", yes: "Ask that", no: "Not now" };
   }
   return null;

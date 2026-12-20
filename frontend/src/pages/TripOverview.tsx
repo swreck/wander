@@ -65,6 +65,9 @@ const sameAs = (a: unknown, b: unknown) => { try { return JSON.stringify(a) === 
 // on screen with no signal. Labelled with whose it is, so a phone switched to another person
 // never shows the previous person's trip.
 const SAVED_HOME_KEY = "wander:home-copy";
+/** Under the start-simple switch, the room under Home's last line (Batch 232f): with the page's own 80 pt, 8 pt more than the
+ *  phone's home strip, so the last line ends about 30 pt above the bar (57 pt plus that strip) on every phone */
+const FOOT_ROOM = "pb-[calc(env(safe-area-inset-bottom,0px)+8px)]";
 interface SavedHome { owner: string; savedAt: string; trip: Trip; days: Day[]; allTrips: Trip[] }
 
 function homeOwner(): string {
@@ -584,7 +587,9 @@ export default function TripOverview() {
 
       {/* (a traveler's first screen under the start-simple switch, Batch 232: 12 pt less above the row of controls, so the
           greeting, today's card and Scout's three questions fit above the bar at 393 pt) */}
-      <div className={simple ? "max-w-2xl mx-auto px-4 pt-3 pb-36" : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
+      {/* (and under it, Batch 232f, the foot: the page's last line ends a little above the bar on every phone, FOOT_ROOM; the
+          switch's bar has Scout in it, so no bubble floats there. 144 pt under it read as about 150 pt of empty page) */}
+      <div className={simple ? `max-w-2xl mx-auto px-4 pt-3 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
         {/* Header and controls in one row, so Today starts near the top (delight audit: the trip's name, its source and
             its dates took a third of a small screen before Today; the designer and Andy both flagged it) */}
         {/* The day's weather and "Go to today ›", one line under the trip's dates — filled by the Today card
@@ -774,12 +779,15 @@ export default function TripOverview() {
               const own = myDays(copy.status?.mine, String(trip!.startDate).slice(0, 10), String(trip!.endDate).slice(0, 10));
               return d >= own.first && d < own.last ? d : null;
             })() : null} />
-            <ScoutTip tripId={trip!.id} />
+            {/* (Scout's card is right above: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
+            <ScoutTip tripId={trip!.id} scoutCard />
           </OfferSpot>
         </>}
         {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
         {simple && SIMPLE_HOME === "A" && hasMap && (
-          <div className="-mx-4 mt-4 mb-1" data-home-map-under-today>
+          // (24 pt above and below: the third reader saw the dark "Scout asks" card above it and the calendar's month under it
+          // touching the map; Batch 232f)
+          <div className="-mx-4 mt-6 mb-6" data-home-map-under-today>
             <HomeTripMap tripId={trip!.id} cities={mapCities} allCities={cities} days={days} onOpenDay={(d) => navigate(`/day/${d}`)} />
           </div>
         )}

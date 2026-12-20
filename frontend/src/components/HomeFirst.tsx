@@ -15,7 +15,7 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
   greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
-  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, type FirstLine, type NextForYou,
+  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -125,7 +125,7 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
  *  reads it), for the card's photo band. `none`: no forecast for today is to be had (the day is over where the trip is,
  *  or Wander's server and this phone have none), and the band is then no taller than its words (Batch 232b); while the
  *  first ask is out, the band keeps its height, so nothing moves when the forecast arrives. */
-function useCardForecast(tripId: string, date: string, japanToday: string, away: boolean): { words: string | null; none: boolean } {
+function useCardForecast(tripId: string, date: string, japanToday: string, away: boolean): { f: DayForecast | null; none: boolean } {
   const over = away || date < japanToday;
   const [f, setF] = useState<DayForecast | null>(() => (over ? null : savedDayForecast(tripId, date)));
   const [asked, setAsked] = useState(false);
@@ -144,17 +144,40 @@ function useCardForecast(tripId: string, date: string, japanToday: string, away:
     window.addEventListener(FORECAST_KEPT, kept);
     return () => { live = false; stop(); window.removeEventListener(FORECAST_KEPT, kept); };
   }, [tripId, date, over]);
-  const words = weatherWords(f);
-  return { words, none: !words && (over || asked) };
+  return { f, none: !weatherWords(f) && (over || asked) };
 }
 
-/** The weather's line under the city; a tap opens "Weather, day by day" */
-function CardWeather({ words }: { words: string }) {
+/** The weather's line under the city, or on a day with two cities a line for each, named (Batch 232f); a tap opens
+ *  "Weather, day by day" */
+function CardWeather({ lines }: { lines: string[] }) {
   const navigate = useNavigate();
   return (
     <button type="button" onClick={() => navigate("/weather")} data-card-weather
       className="block text-left text-sm text-[#514636]">
-      <span className="sr-only">Today's weather where you sleep: </span>{words}
+      <span className="sr-only">{lines.length > 1 ? "Today's weather. " : "Today's weather where you sleep: "}</span>
+      {lines.map((l) => <span key={l} className="block">{l}</span>)}
+    </button>
+  );
+}
+
+/** A line of today's card, the person's own or (Batch 232f) another's. A time starts at the heading's left edge; a line
+ *  with no time is flush left, with no empty time slot (Batch 232f, the same on every day). */
+function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; others?: boolean }) {
+  return (
+    // (the same space above and below each line's words, one line or two: a 44 pt floor left a one-line line with more
+    // space under it than a two-line one, Batch 232d; 12 above and below a line of words is 44 pt to tap)
+    <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3 py-3 min-h-[44px]">
+      {l.time && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums">{l.time}</span>}
+      <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
+        {l.title}
+        {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
+        {/* (a person's own flight before it lands: when and where, Batch 232f) */}
+        {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
+        {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
+        {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
+        {/* (another person's line that doesn't name them: whose it is, the switch-off card's words) */}
+        {l.forWho && <span className="block text-xs text-[#6b5d4a] mt-0.5">{l.forWho}</span>}
+      </span>
     </button>
   );
 }
@@ -200,8 +223,10 @@ export interface FirstCardProps {
   /** the photo band, "TODAY · MONDAY, DEC 21", the city and under it today's weather, as TripGlance draws it: `weather`
    *  is the weather's line (or nothing), `fit` says the band is to be no taller than its words (no forecast to be had) */
   band: (weather: ReactNode, fit: boolean) => ReactNode;
-  /** whose and which day's weather the band shows */
-  forecast: { tripId: string; date: string; japanToday: string; away: boolean };
+  /** whose and which day's weather the band shows; `zone` the trip's clock today; `leaves` when the person's own first
+   *  flight or train today leaves (ms), or null with none: on a day with two cities the city they are in now is named first
+   *  (Batch 232f) */
+  forecast: { tripId: string; date: string; japanToday: string; away: boolean; zone: string; leaves: number | null };
   /** the person's own lines, their own flights and trains today among them, passed or not (Batch 232b) */
   next: NextForYou;
   /** a day this person lands, with one hotel tonight (Batch 232c): tonight's row, its address and the driver's button
@@ -215,14 +240,21 @@ export interface FirstCardProps {
   papers: ReactNode;
   openLine: (l: FirstLine) => void;
   later: { words: string; open: () => void } | null;
+  /** the row "What the others do today (3) ›", with three or more of their lines */
   others: { words: string; open: () => void } | null;
+  /** with one or two lines of the others today, the lines themselves where the row was (Batch 232f) */
+  othersLines?: FirstLine[] | null;
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
   /** the day the person's stay at tonight's hotel begins, not a landing day: the address under the row (Batch 232e) */
   tonightAddress?: boolean;
   /** tonight's one hotel with an address: the button and its sheet */
   driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
+  /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
+  hotelDirections?: string | null;
   seeAll: { words: string; open: () => void };
+  /** the switch-off card's own "Tomorrow · …" row, under "See all of today ›" (Batch 232f) */
+  tomorrow?: ReactNode;
   /** "The plan was last updated …", placed at Home's foot */
   fresh: ReactNode;
 }
@@ -248,20 +280,43 @@ function useLinksOneRow(shown: boolean) {
 }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, others, tonight, tonightAddress, driver, seeAll, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, later, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const [linksRef, linksOneRow] = useLinksOneRow(!!landing?.way);
-  const timed = next.lines.some((l) => !!l.time);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
   const way = landing?.way || null;
+  // (on a day with two cities, the city the person is in now first: before their own flight or train leaves, the morning's;
+  // with none of their own, production's rule, noon on the trip's clock; Batch 232f)
+  const noonPassed = forecast.date === forecast.japanToday
+    && Number(new Date().toLocaleString("en-US", { timeZone: forecast.zone, hour: "numeric", hourCycle: "h23" })) >= 12;
+  const weatherLines = bandWeather(weather.f, { left: forecast.leaves === null ? null : Date.now() >= forecast.leaves, noonPassed });
   const driverButton = (box: boolean) => driver && (
     <button type="button" onClick={() => setSheet(true)} data-driver-button
       className={`min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] ${box ? "mt-2 bg-white" : "mt-1"}`}>{DRIVER_BUTTON}</button>
   );
+  // Tonight's links, one style (Batch 232f, the reader's A8): "Directions in Maps ↗" on every day the card names tonight's
+  // hotel, from the airport while the way on from a landing is shown, else from where the phone is; with the way from the
+  // airport, "Ask Scout the ways to go ›" beside it. The driver's button stays the one button.
+  const directionsHref = way ? way.mapsHref : hotelDirections || null;
+  const tonightLinks = directionsHref && (
+    // (one close pair, Batch 232d: side by side where they fit; else two rows whose words sit 8 pt apart, the first link's
+    // words at the foot of its 44 pt, the second's at the head of its own, so each is still a full tap)
+    <div ref={way ? linksRef : undefined} className="flex flex-wrap gap-x-4" data-tonight-links
+      style={way && !linksOneRow ? { flexDirection: "column", alignItems: "flex-start" } : undefined}>
+      <a href={directionsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
+        style={way && !linksOneRow ? { alignItems: "flex-end", paddingBottom: 4 } : undefined}>Directions in Maps ↗</a>
+      {way && (online
+        ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } }))}
+            className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
+            style={linksOneRow ? undefined : { display: "inline-flex", alignItems: "flex-start", paddingTop: 4 }}>Ask Scout the ways to go ›</button>
+        : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]"
+            style={linksOneRow ? undefined : { alignItems: "flex-start", paddingTop: 4 }}>Scout can answer once you have signal</span>)}
+    </div>
+  );
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
-      {band(weather.words ? <CardWeather words={weather.words} /> : null, weather.none)}
+      {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
       {next.lines.length > 0 ? (
         <>
           {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
@@ -269,21 +324,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {/* (the lines' 12 pt above the first and below the last, taken back by half: the heading and the box under keep
               the distance they had, Batch 232d) */}
           <ul style={{ marginTop: -6, marginBottom: -6 }}>
-            {next.lines.map((l) => (
-              <li key={l.key}>
-                {/* (the same space above and below each line's words, one line or two: a 44 pt floor left a one-line line with
-                    more space under it than a two-line one, Batch 232d; 12 above and below a line of words is 44 pt to tap) */}
-                <button type="button" onClick={() => openLine(l)} data-next-for-you className="w-full text-left flex gap-3 py-3 min-h-[44px]">
-                  {timed && <span className="w-[4.75rem] shrink-0 text-right text-sm text-[#3a3128] tabular-nums">{l.time}</span>}
-                  <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
-                    {l.title}
-                    {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
-                    {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
-                    {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} /></li>)}
           </ul>
         </>
       ) : (
@@ -303,22 +344,14 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {tonight}
           {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
           {driverButton(true)}
-          {/* (one close pair, Batch 232d: side by side where they fit; else two rows whose words sit 8 pt apart, the first
-              link's words at the foot of its 44 pt, the second's at the head of its own, so each is still a full tap) */}
-          {way && (
-            <div ref={linksRef} className="flex flex-wrap gap-x-4" data-tonight-links
-              style={linksOneRow ? undefined : { flexDirection: "column", alignItems: "flex-start" }}>
-              <a href={way.mapsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
-                style={linksOneRow ? undefined : { alignItems: "flex-end", paddingBottom: 4 }}>Directions in Maps ↗</a>
-              {online
-                ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } }))}
-                    className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
-                    style={linksOneRow ? undefined : { display: "inline-flex", alignItems: "flex-start", paddingTop: 4 }}>Ask Scout the ways to go ›</button>
-                : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]"
-                    style={linksOneRow ? undefined : { alignItems: "flex-start", paddingTop: 4 }}>Scout can answer once you have signal</span>}
-            </div>
-          )}
+          {tonightLinks}
         </div>
+      )}
+      {/* The others' plans today (Batch 232f): one or two of their lines themselves, else the one row with their count */}
+      {othersLines && othersLines.length > 0 && (
+        <ul className="mt-1">
+          {othersLines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} others /></li>)}
+        </ul>
       )}
       {others && <button type="button" onClick={others.open} data-others-row className="w-full text-left min-h-[44px] text-sm text-[#514636]">{others.words}</button>}
       {!landing && tonight}
@@ -327,11 +360,14 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>
       )}
       {!landing && driver && driverButton(false)}
+      {!landing && driver && tonightLinks}
       {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
       {papers}
       <div>
         <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
       </div>
+      {/* (tomorrow's first line, the switch-off card's own row, its rule and words, under "See all of today ›"; Batch 232f) */}
+      {tomorrow}
       {fresh}
     </section>
   );

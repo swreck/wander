@@ -1,0 +1,227 @@
+/**
+ * Batch 232f: facts back on the first screen of Home, one offer, and the finish (behind the start-simple switch; lib/homeFirst,
+ * components/HomeFirst, components/TripGlance, pages/TripOverview, lib/scoutTips). Each test starts from a person's moment.
+ * 1. Ken's own flight with both ends: before it leaves, "Lands 9:10 PM · <airport, terminal>" under it; in the air, the line
+ *    by the clock, "9:10 PM  You land at <airport, terminal> · <number>"; landed, as 232e has it.
+ * 2. A day with two cities: the band names each city beside its numbers, the city the person is in now first.
+ * 3. The rain amount beside the chance, as production writes it ("rain 20% (under .01")").
+ * 4. "Directions in Maps ↗" for tonight's hotel on every day the card names one; "Ask Scout the ways to go ›" a landing day's.
+ * 5. The "Tomorrow" line under "See all of today ›", production's own rule and words.
+ * 6. The others' one or two lines themselves in place of the count row; three or more, the row as now.
+ * 7. Scout's "Ask me anything about the plan" tip never on a Home that carries Scout's own card.
+ * 8. and 12. A timed line's time starts at the heading's left edge; an untimed line is flush left, no empty time slot.
+ * 9. to 11. The Tonight links one style, room around the map, no empty page above the bar.
+ * Names are Ken, Larisa, Andy, Julie or made up; hotels, airports and flights are made up.
+ */
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+
+const H = await import("../../frontend/src/lib/homeFirst.ts");
+const T = await import("../../frontend/src/lib/scoutTips.ts");
+const F = "../frontend/src";
+const src = (p: string) => { try { return fs.readFileSync(new URL(`../${F}/${p}`, import.meta.url), "utf-8"); } catch { return ""; } };
+const glance = src("components/TripGlance.tsx");
+const first = src("components/HomeFirst.tsx");
+const overview = src("pages/TripOverview.tsx");
+const tipCard = src("components/ScoutTip.tsx");
+/** TripGlance's switched branch: from "if (START_SIMPLE && simple) {" to the switch-off card's return */
+const branch = glance.slice(glance.indexOf("if (START_SIMPLE && simple) {"), glance.indexOf("return (\n    <section className={card}>"));
+const offCard = glance.slice(glance.indexOf("return (\n    <section className={card}>"));
+const card = first.slice(first.indexOf("export function FirstCard"));
+const fn = (name: string) => (H as Record<string, unknown>)[name] as ((...a: unknown[]) => unknown) | undefined;
+const at = (iso: string) => new Date(iso);
+
+// Ken and Larisa's evening flight: leaves 7:00 PM, lands 9:10 PM, both on Vietnam's clock (UTC+7)
+const flight = {
+  id: "f1", kind: "flight", title: "XX 258 · Example City (EXC), Terminal 3 → Example Capital (EXA), Terminal 1",
+  date: "2026-12-20T00:00:00.000Z", time: "19:00", timeZone: "Asia/Ho_Chi_Minh", forWhom: "Ken & Larisa",
+  detail: "Economy · XX 258, Example Air\nLands at Example Capital (EXA), Terminal 1 Sun, Dec 20, 9:10 PM Vietnam time\nA 2 h 10 min flight.",
+};
+const departLine = { key: "f1", time: "7:00 PM", title: flight.title, place: null, mine: true };
+
+describe("1. Ken's own flight with both ends", () => {
+  const ends = () => fn("flightEnds")?.(flight, "Asia/Ho_Chi_Minh", "2026-12-20") as Record<string, unknown> | null;
+  it("the plan's flight is read for its two ends: the landing's time, airport and terminal, and the flight's number", () => {
+    expect(fn("flightEnds")).toBeTypeOf("function");
+    const e = ends()!;
+    expect(e.clock).toBe("9:10 PM");
+    expect(e.airport).toBe("Example Capital (EXA), Terminal 1");
+    expect(e.number).toBe("XX 258");
+    expect(e.sameClock).toBe(true);
+  });
+  it("Sun 6:00 PM, in the departure city before it leaves: the line as now, and under it the landing", () => {
+    const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T11:00:00Z")) as Record<string, unknown>;
+    expect(l.title).toBe(flight.title);
+    expect(l.time).toBe("7:00 PM");
+    expect(l.lands).toBe("Lands 9:10 PM · Example Capital (EXA), Terminal 1");
+  });
+  it("Sun 9:00 PM, in the air: the line goes by the clock, the landing with the flight's number", () => {
+    const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:00:00Z")) as Record<string, unknown>;
+    expect(l.time).toBe("9:10 PM");
+    expect(l.title).toBe("You land at Example Capital (EXA), Terminal 1 · XX 258");
+    expect(l.passed).toBe(false);
+    expect(l.lands ?? null).toBeNull();
+    expect(l.key).toBe("f1");
+  });
+  it("Sun 9:40 PM, landed: as 232e has it (the departure line, nothing under it)", () => {
+    const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:40:00Z")) as Record<string, unknown>;
+    expect(l).toEqual(departLine);
+  });
+  it("a flight that lands on another day or on another clock: under it the plan's own landing words, until it lands", () => {
+    const night = { ...flight, title: "XX 34 · Example City (EXC) → Far Away (FAR), Terminal 3", time: "22:05", timeZone: "Asia/Bangkok",
+      date: "2027-01-01T00:00:00.000Z", detail: "XX 34\nLands at Far Away (FAR), Terminal 3 Sat, Jan 2, 5:45 AM Japan time" };
+    const e = fn("flightEnds")?.(night, "Asia/Bangkok", "2027-01-01") as Record<string, unknown>;
+    expect(e.sameClock).toBe(false);
+    const line = { key: "f2", time: "10:05 PM", title: night.title, place: null, mine: true };
+    const before = fn("withFlightEnds")?.(line, e, at("2027-01-01T12:00:00Z")) as Record<string, unknown>;
+    expect(before.lands).toBe("Lands at Far Away (FAR), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time");
+    const air = fn("withFlightEnds")?.(line, e, at("2027-01-01T16:00:00Z")) as Record<string, unknown>;
+    expect(air.title).toBe(night.title);
+    expect(air.lands).toBe("Lands at Far Away (FAR), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time");
+  });
+  it("a landing line, a flight with no landing words, and a train: nothing", () => {
+    expect(fn("flightEnds")?.({ ...flight, title: "Land at Example Capital (EXA)" }, "Asia/Ho_Chi_Minh", "2026-12-20")).toBeNull();
+    expect(fn("flightEnds")?.({ ...flight, detail: "XX 258" }, "Asia/Ho_Chi_Minh", "2026-12-20")).toBeNull();
+    expect(fn("flightEnds")?.({ ...flight, kind: "train" }, "Asia/Ho_Chi_Minh", "2026-12-20")).toBeNull();
+    expect(fn("withFlightEnds")?.(departLine, null, at("2026-12-20T14:00:00Z"))).toEqual(departLine);
+  });
+  it("TripGlance puts each card line through it; the card draws the landing under the line", () => {
+    expect(branch).toContain("withFlightEnds(");
+    expect(branch).toContain("flightEnds(");
+    expect(first).toContain("data-line-lands");
+  });
+});
+
+describe("2. A day with two cities: each city named beside its numbers, the one the person is in now first", () => {
+  const f = { lo: 54, hi: 63, rain: 20, inches: 0, town: "Example Capital", also: { place: "Example City", when: "morning", lo: 77, hi: 93, rain: 73, inches: 0.15 } };
+  it("Ken at 6:00 PM, before his flight leaves the morning's city: that city first", () => {
+    expect(fn("bandWeather")?.(f, { left: false, noonPassed: true })).toEqual([
+      "Example City: 77–93°F · rain 73%\u00a0(.15\")", "Example Capital: 54–63°F · rain 20%\u00a0(under .01\")"]);
+  });
+  it("Ken at 9:00 PM, his flight gone: tonight's city first", () => {
+    expect(fn("bandWeather")?.(f, { left: true, noonPassed: true })).toEqual([
+      "Example Capital: 54–63°F · rain 20%\u00a0(under .01\")", "Example City: 77–93°F · rain 73%\u00a0(.15\")"]);
+  });
+  it("no travel of their own today: production's rule, the morning's city until noon", () => {
+    expect((fn("bandWeather")?.(f, { left: null, noonPassed: false }) as string[])[0]).toMatch(/^Example City: /);
+    expect((fn("bandWeather")?.(f, { left: null, noonPassed: true }) as string[])[0]).toMatch(/^Example Capital: /);
+  });
+  it("a day trip (\"day\"): the day's place first, as production has it; one city: one line, no name", () => {
+    expect((fn("bandWeather")?.({ ...f, also: { ...f.also, when: "day" } }, { left: true, noonPassed: true }) as string[])[0]).toMatch(/^Example City: /);
+    expect(fn("bandWeather")?.({ lo: 54, hi: 63, rain: 20, inches: 0 }, { left: null, noonPassed: false })).toEqual(["54–63°F · rain 20%\u00a0(under .01\")"]);
+    expect(fn("bandWeather")?.(null, { left: null, noonPassed: false })).toEqual([]);
+  });
+  it("the card's band draws each line, and is told when the person's own travel leaves", () => {
+    expect(card).toContain("bandWeather(");
+    expect(branch).toContain("leaves:");
+  });
+});
+
+describe("3. The rain amount beside the chance, as production writes it", () => {
+  it("Hanoi's 20% with an amount that rounds to nothing: \"rain 20% (under .01\")\"", () => {
+    expect(H.weatherWords({ lo: 54, hi: 63, rain: 20, inches: 0 })).toBe("54–63°F · rain 20%\u00a0(under .01\")");
+  });
+  it("Saigon's 73% with .15 inch: \"rain 73% (.15\")\"; an inch or more with two places", () => {
+    expect(H.weatherWords({ lo: 77, hi: 93, rain: 73, inches: 0.15 })).toBe("77–93°F · rain 73%\u00a0(.15\")");
+    expect(H.weatherWords({ lo: 70, hi: 80, rain: 90, inches: 1.2 })).toBe("70–80°F · rain 90%\u00a0(1.20\")");
+  });
+  it("no amount in the forecast: the chance alone; no chance of rain: as before", () => {
+    expect(H.weatherWords({ lo: 71, hi: 75, rain: 20, inches: null })).toBe("71–75°F · rain 20%");
+    expect(H.weatherWords({ lo: 49, hi: 62, rain: 0, inches: 0 })).toBe("49–62°F · no rain forecast");
+  });
+});
+
+describe("4. Directions to tonight's hotel on every day the card names one", () => {
+  it("the card has \"Directions in Maps ↗\" for the hotel when there is no way from the airport", () => {
+    expect(card).toContain("hotelDirections");
+    expect(card.split("Directions in Maps ↗").length - 1).toBeGreaterThanOrEqual(1);
+  });
+  it("TripGlance gives the hotel's directions from where the phone is, found by the words its Maps link uses", () => {
+    expect(branch).toContain("hotelDirectionsHref(stayMapsQuery(one,");
+    expect(fn("hotelDirectionsHref")?.("Example Hotel, 1 Example Street, Example City")).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=Example%20Hotel%2C%201%20Example%20Street%2C%20Example%20City");
+  });
+  it("\"Ask Scout the ways to go ›\" stays a landing day's, with the way from the airport", () => {
+    const ask = card.indexOf("Ask Scout the ways to go ›</button>");
+    expect(ask).toBeGreaterThan(-1);
+    expect(card.lastIndexOf("{way && (online", ask)).toBeGreaterThan(card.indexOf("const tonightLinks"));
+  });
+});
+
+describe("5. Tomorrow, under \"See all of today ›\"", () => {
+  const offRow = offCard.slice(offCard.indexOf("<button onClick={() => openDay(tomorrow)}"), offCard.indexOf("</button>", offCard.indexOf("<button onClick={() => openDay(tomorrow)}")) + 9);
+  it("the switched branch draws the same row, word for word, as the switch-off card", () => {
+    expect(offRow.length).toBeGreaterThan(200);
+    expect(branch.replace(/\s+/g, " ")).toContain(offRow.replace(/\s+/g, " "));
+  });
+  it("by production's own rule: every day of theirs but the last, at any hour", () => {
+    expect(branch).toContain("tomorrow <= last ? (");
+    expect(branch).not.toContain("tomorrowShows(");
+  });
+  it("the card draws it under \"See all of today ›\"", () => {
+    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf("{seeAll.words}"));
+  });
+});
+
+describe("6. The others' lines", () => {
+  it("Ken on Dec 20 at 9:00 PM, one line of the others: the line itself", () => {
+    expect(fn("othersAsLines")?.(1)).toBe(true);
+    expect(fn("othersAsLines")?.(2)).toBe(true);
+  });
+  it("three or more: the row with its count, as now; none: nothing", () => {
+    expect(fn("othersAsLines")?.(3)).toBe(false);
+    expect(fn("othersAsLines")?.(10)).toBe(false);
+    expect(fn("othersAsLines")?.(0)).toBe(false);
+  });
+  it("TripGlance hands the lines, and the count row only when they are not shown", () => {
+    expect(branch).toContain("othersLines=");
+    expect(branch).toContain("othersAsLines(");
+  });
+  it("the card draws them where the count row was, each with whose it is when the line doesn't say", () => {
+    expect(first).toContain("data-others-line");
+    expect(first).toContain("l.forWho");
+  });
+});
+
+describe("7. One Scout card on Home", () => {
+  const used = {} as never;
+  const day = { n: 3, date: "2026-12-22", landsAt: null, currency: null, language: null };
+  it("the \"ask\" tip is due, as before, where Scout's own card is not on the screen", () => {
+    expect(T.tipDue({ askedScout: false }, used, 600, day)?.key).toBe("ask");
+  });
+  it("on a Home that carries Scout's card it never is", () => {
+    expect((T.tipDue as (...a: unknown[]) => unknown)({ askedScout: false }, used, 600, day, true)).toBeNull();
+  });
+  it("Home tells the tip it carries Scout's card", () => {
+    expect(overview).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
+    expect(tipCard).toContain("scoutCard");
+  });
+});
+
+describe("8. and 12. The time column and untimed lines", () => {
+  it("a time starts at the heading's left edge (left aligned in its column)", () => {
+    expect(first).toContain("w-[4.75rem] shrink-0 text-left");
+    expect(first).not.toContain("w-[4.75rem] shrink-0 text-right");
+  });
+  it("an untimed line is flush left on every day: no empty time slot", () => {
+    expect(first).toContain("{l.time && <span");
+    expect(first).not.toContain("{timed && <span");
+  });
+});
+
+describe("9. to 11. The finish", () => {
+  it("9. the Tonight box's links: one style, the driver's button the one button", () => {
+    const links = card.match(/className="[^"]*underline underline-offset-2[^"]*"[^>]*>(Directions in Maps ↗|Ask Scout the ways to go ›)/g) || [];
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    const styles = new Set(links.map((l) => (l.match(/text-sm text-\[#514636\] underline underline-offset-2/) || [""])[0]));
+    expect([...styles]).toEqual(["text-sm text-[#514636] underline underline-offset-2"]);
+  });
+  it("10. room between Scout's cards and the map, and between the map and the calendar", () => {
+    const map = overview.slice(overview.indexOf("data-home-map-under-today") - 120, overview.indexOf("data-home-map-under-today"));
+    expect(map).toContain("mt-6 mb-6");
+  });
+  it("11. the page ends a little above the bar, on every phone: no 144 pt of empty page under the switch", () => {
+    expect(overview).not.toContain("\"max-w-2xl mx-auto px-4 pt-3 pb-36\"");
+    expect(overview).toContain("FOOT_ROOM");
+  });
+});

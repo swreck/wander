@@ -27,7 +27,7 @@ const daysFrom = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00
 const minutesOf = (hhmm: string) => { const m = /^(\d{1,2}):(\d{2})/.exec(hhmm); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 /** The tip due now for this person on this trip, from this phone's copies; null when none */
-export function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>): { tip: Tip; date: string } | null {
+export function tipNow(tripId: string, me: string, used: ReturnType<typeof usedNow>, scoutCard = false): { tip: Tip; date: string } | null {
   const copy = savedGuideData(tripId);
   const own = copy?.status?.mine;
   if (!copy || !own?.from) return null;
@@ -47,7 +47,7 @@ export function tipNow(tripId: string, me: string, used: ReturnType<typeof usedN
   const hour = Math.floor(now / 60);
   const money = cities.length ? openingMoney(cities, date, last, hour) : null;
   const language = cities.length ? phraseLanguage(openingCountry(cities, date, last, hour) || countriesInVisitOrder(cities)[0]) : null;
-  const tip = tipDue({ askedScout: false }, used, now, { n, date, landsAt: landing ? minutesOf(landing.time!) : null, currency: money ? MONEY_NAMES[money] : null, language });
+  const tip = tipDue({ askedScout: false }, used, now, { n, date, landsAt: landing ? minutesOf(landing.time!) : null, currency: money ? MONEY_NAMES[money] : null, language }, scoutCard);
   return tip ? { tip, date } : null;
 }
 
@@ -63,7 +63,8 @@ async function askedBefore(tripId: string): Promise<boolean | null> {
   } catch { return null; }
 }
 
-export default function ScoutTip({ tripId }: { tripId: string }) {
+/** `scoutCard`: the screen carries Scout's own card (Home under the switch), so the "ask" tip is never shown (Batch 232f) */
+export default function ScoutTip({ tripId, scoutCard = false }: { tripId: string; scoutCard?: boolean }) {
   const { user } = useAuth();
   const following = useFollowing();
   const me = user?.displayName ?? null;
@@ -104,7 +105,7 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
       if (taken()) return;
       // (the tour's offer comes first, on a new person's first visit: Batch 229, lib/firstSteps)
       if (tourOwedHere(id)) return;
-      const due = tipNow(tripId, me, usedNow(id));
+      const due = tipNow(tripId, me, usedNow(id), scoutCard);
       if (!due) return;
       // (Scout's own tip only for someone who has never asked it anything: their questions on this trip, read once)
       if (due.tip.key === "ask") {
@@ -120,7 +121,7 @@ export default function ScoutTip({ tripId }: { tripId: string }) {
     }, TIP_AFTER_MS);
     return () => { live = false; clearTimeout(wait); };
   // (used: a tip answered elsewhere, or a thing used since, is read again; copied: the trip's copy arrived)
-  }, [id, me, following, shown, leavingDone, faceIdDone, tripId, copied, used]);
+  }, [id, me, following, shown, leavingDone, faceIdDone, tripId, copied, used, scoutCard]);
 
   if (!shown) return null;
   // (answered, it hands the rest of the visit to the day's mint, which gave way to it: Batch 229, lib/firstSteps)
