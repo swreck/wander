@@ -1788,7 +1788,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     return () => clearTimeout(t);
   }, []);
 
-  // Batch 232r (reader-16's brian-04): on a trip built from a plan, the welcome says "I've read the plan" only once the
+  // Batch 232r (reader-16, a person whose plan had not reached the phone): on a trip built from a plan, the welcome says "I've read the plan" only once the
   // plan is on this phone, and its four questions about the plan wait with it, as the page waits ("Your plan hasn't
   // reached this phone yet"); they come when it arrives (lib/guideData PLAN_ARRIVED)
   const [, planCame] = useState(0);

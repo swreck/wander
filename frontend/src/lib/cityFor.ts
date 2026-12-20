@@ -89,7 +89,7 @@ export function ownCityIds(data: TripGuideData | null | undefined, me: string | 
   return list ? new Set(list.map((x) => x.cityId)) : null;
 }
 
-/** Before the plan is on the phone (Batch 232r; reader-16's brian-06 and 07: Convert offered "Japan" and Phrases
+/** Before the plan is on the phone (Batch 232r; reader-16, for a person whose plan had not reached the phone: Convert offered "Japan" and Phrases
  *  "Japanese", the whole trip's, to a person who skips Japan): only the trip's cities in the country the phone is in now,
  *  by its clock's zone. Nothing is said of a country the person may not visit; a phone in none of them gets none, and
  *  the tool waits for the plan. Money and words where you stand need no plan. */

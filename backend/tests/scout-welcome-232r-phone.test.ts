@@ -1,6 +1,6 @@
 /**
  * Batch 232r, reader-16's stops in Scout's panel (components/ChatBubble alone).
- *  brian-04: with the plan refused and no copy on the phone, the page said "Your plan hasn't reached this phone yet" and
+ *  For a person whose plan had not reached the phone: with the plan refused and no copy on the phone, the page said "Your plan hasn't reached this phone yet" and
  *  Scout's welcome above it "I've read the plan". Fixed means: on a trip built from a plan, the welcome claims the plan
  *  only once it is on this phone ("I can look things up online. Ask me anything about the trip." until then), and the
  *  four questions about the plan wait with it, coming when it arrives. Her Guide's trip (Japan) is as it was.

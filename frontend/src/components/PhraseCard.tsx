@@ -473,7 +473,7 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
         // when the phone has none yet; "Japanese" was offered to people who fly home from Cambodia. Batch 157, Dec 8 2026)
         const copy = t?.plan === true ? savedGuideData(tripId) ?? await guideData(tripId).catch(() => null) : null;
         // (no copy of the plan on this phone yet: only the country the phone is in now, and never the trip's name's
-        // whole list; reader-16's brian-07, a person who skips Japan was offered Japanese. Batch 232r)
+        // whole list; reader-16: a person who skips Japan was offered Japanese. Batch 232r)
         const before = t?.plan === true && !copy;
         if (t?.plan === true) t = { ...t, cities: before ? citiesWherePhoneIs(t?.cities || []) : ownCitiesOf(copy, user?.displayName, t?.cities || []) };
         const visited = t?.plan === true ? countriesInVisitOrder(t?.cities || []) : [];

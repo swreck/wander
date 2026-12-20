@@ -1,5 +1,5 @@
 /**
- * Batch 232r, reader-16's brian-06 and brian-07: with the plan refused and no copy on the phone, Convert offered "Japan"
+ * Batch 232r, reader-16, a person whose plan had not reached the phone: with the plan refused and no copy on the phone, Convert offered "Japan"
  * and Phrases "Japanese" to a joining traveler who skips Japan (the trip's whole list: lib/cityFor ownCitiesOf keeps every
  * city when the phone holds no copy). Fixed means: until the plan is on the phone, both name only the country the phone
  * is in now, by its clock's zone, when that is one of the trip's countries (the tool works there with no plan: money and

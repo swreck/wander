@@ -1,5 +1,5 @@
 /**
- * Batch 232r, reader-16's brian-08: with the plan refused, "The story so far" showed only "Your plan hasn't reached this
+ * Batch 232r, reader-16, a person whose plan had not reached the phone: with the plan refused, "The story so far" showed only "Your plan hasn't reached this
  * phone yet, and Wander keeps trying." and only the bar led back. Fixed means: it has "Back to the trip", as Today's
  * waiting screen has. Read from frontend/src (B232Q_SRC points at the commit before, to see it fail).
  */
