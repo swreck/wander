@@ -3,6 +3,7 @@ import type { City } from "../lib/types";
 import { getCityPastel, cityInTrip } from "../lib/cityColors";
 import { useCityBandPhoto, cityPhotoKept } from "./CityArrival";
 import CityBandStrip, { bandCaption, OVER_STRIP } from "./CityBandStrip";
+import BandCaption from "./BandCaption";
 import type { GalleryStop } from "./PlaceGallery";
 import { START_SIMPLE } from "../lib/startSimple";
 
@@ -48,10 +49,10 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
           // (on its own dark tab: white words alone were lost on pale sky, haze and a sunlit roof; and a long place
           // name keeps its part before the first comma, so "North Observation Deck, Tokyo Metropolitan Government
           // Building No. 1" isn't cut off mid-word — the second fresh look, Nov 30 2026)
-          <p data-band-caption className="absolute right-2 top-2 text-[10px] leading-[14px] text-white bg-[rgba(24,16,8,.72)] rounded-full px-2 py-0.5 max-w-[80%] flex justify-end whitespace-nowrap pointer-events-none">
-            {cap.place && <span className="min-w-0 truncate">{cap.place.length > 34 ? cap.place.split(",")[0] : cap.place}{cap.credit ? "\u00a0·" : ""}</span>}
-            {cap.credit && <span className={`shrink-0 max-w-[160%] truncate${cap.place ? " pl-[0.3em]" : ""}`}>{cap.credit}</span>}
-          </p>
+          // (two lines before anything is cut, and then only the place's last whole words: it read "I…" beside a long
+          // credit, Batch 232r; components/BandCaption)
+          <BandCaption place={cap.place && cap.place.length > 34 ? cap.place.split(",")[0] : cap.place} credit={cap.credit}
+            className="absolute right-2 top-2 text-[10px] leading-[14px] text-white text-right bg-[rgba(24,16,8,.72)] rounded-[7px] px-2 py-0.5 max-w-[80%] pointer-events-none" />
         )}
       </>}
       <div className={`relative w-full px-4 pb-2.5 ${photo ? "[&_*]:!text-white [&_h2]:font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.8),0_0_10px_rgba(0,0,0,.55)]" : ""}${photo?.src ? ` ${OVER_STRIP}` : ""}`}>

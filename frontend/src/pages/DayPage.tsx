@@ -1078,6 +1078,7 @@ import { DayPapers } from "../components/Papers";
 import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import BandCaption from "../components/BandCaption";
 import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 import { cityRowFor } from "../lib/cityFor";
@@ -2584,10 +2585,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // The "·" ends the sight's name, so when a long credit leaves the name no room the dot goes with it (it began the
                   // caption, "· Photo: …", Nov 17 later list). A soft shadow keeps the small words readable over a bright photo
                   // (Hanoi's flowers at 402, fresh judge, Nov 17).
-                  <p className="absolute right-3 bottom-0.5 text-[10px] text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] flex justify-end whitespace-nowrap pointer-events-none" data-band-caption>
-                    {cap.place && <span className="min-w-0 truncate">{cap.place}{cap.credit ? "\u00a0·" : ""}</span>}
-                    {cap.credit && <span className={`shrink-0 max-w-[160%] truncate${cap.place ? " pl-[0.3em]" : ""}`}>{cap.credit}</span>}
-                  </p>
+                  // (Batch 232r: two lines before anything is cut, and then only the sight's last whole words, marked "…"; it
+                  // read "I…" beside a long credit. components/BandCaption)
+                  <BandCaption place={cap.place} credit={cap.credit}
+                    className="absolute right-3 bottom-0.5 text-[10px] leading-[13px] text-white/85 text-right [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] pointer-events-none" />
                 )}
               </>
             )}
