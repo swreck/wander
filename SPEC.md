@@ -1649,7 +1649,9 @@ Before the trip, the card says "You leave in N days", shows only your own lines 
 weeks, and says where the others are now (§18.3).
 
 On a Japan date you're still at home, Home's now and next only take lines that name you; the others' lines sit under
-"The rest is the others' plan."
+"The rest is the others' plan." That sentence is left out when a row under it is yours (a line that names you, a train
+of yours), and the day screen's "The rest of this day is the others' plan." when a line of the day names you (Batch
+232o).
 
 After the trip: "Welcome home, Ken." with the trip's days and places, a way into the trip notes (or an offer to write
 some), "The story of the trip ›" (§9.8; Next links to it after the trip too), and the last day. While the flight home
@@ -1810,6 +1812,13 @@ in Apple Maps, stay Apple's.
   number when the plan gives one: "DL 7807 (Korean Air KE 447)". A plan that holds no number for the flight keeps
   "Your flight". The hotel's address and its car buttons join the card once the plane has left: before take-off the
   car being called is the one to the airport, and the address stays on the hotel's own check-in row.
+  "Anything earlier on this day is the others' plan." follows the landing only when it is true for the person reading
+  (Batch 232o, Dec 20 2026: Ken's Dec 20 said it under his own Saigon morning, check-out and 7:00 PM flight, while the
+  only other family's line that day came later): a line timed before the landing is someone else's, and none timed
+  before it is the person's own but the journey that lands (their flights that day and their way to an airport). A line
+  with no time is never said to be earlier. A line for everyone, or with no names, is the person's own once they are on
+  the trip, and the others' on the day they arrive (lib/guideDisplay earlierIsOthers). So it reads on the day someone
+  lands from home with the others already there, and not on a day they fly between cities.
 - **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
@@ -3756,6 +3765,11 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A name already in Wander asks "Is this for Julie's new phone?" before any link is made. **New phone? New link** makes a
   fresh one. A person's link stops working once they've set up Face ID.
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
+- "Has opened Wander" only for someone who has, by what the server holds (Batch 232o, Dec 20 2026): a sign-in their phone
+  recorded, or a trip chosen as theirs while signed in (their link opened, a trip switched to). A link made for someone
+  already on the trip proves nothing (it is marked claimed when it is made). Anyone else on the trip reads as an invite
+  not opened: "Invited · hasn't opened their link yet" and **Show their invite**, with no new-phone question and no
+  "Forgot the PIN" line.
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites
   for Ken and Larisa, with a line naming anyone on the trip who has no invite yet ("Andy and Julie are on the trip,
   with no invite yet."). Everyone else reads only what is theirs to know (Batch 162, Dec 9 2026): "Plans the trip"
@@ -5334,9 +5348,14 @@ names, matched whole with case and spaces ignored; everything behind the switch 
 one of them, and everyone else gets production's screens word for word. The list is set only in the deploy's build
 settings, never in the repo; the names are then in the app's code, as any word on screen is. It is decided when Wander
 loads, for the person signed in on the phone then: before anyone is known (an invitation, a first open after joining)
-every screen is production's, and a person on the list who signs in where no one was gets the new screens the next time
-Wander opens. When someone else signs in on the same phone and their answer is not the same, Wander loads again
-(components/BottomNav, the one screen part every signed-in screen has). Ken's account first, his approval on his phone,
+every screen is production's. A person signing in with Face ID where no one (or someone else) was, whose answer is not
+the build's at load, has Wander load again from the sign-in page before Home is drawn, so their first Home is the right
+one (pages/LoginPage, Batch 232o; it read production's Home until the next open); an invitation's own page loads Wander
+again after its sign-in. When someone else signs in on the same phone and their answer is not the same, Wander loads
+again (components/BottomNav, the one screen part every signed-in screen has). After a Face ID sign-in on a Home Screen
+app that holds no copy of the plan, the map works out the person's own stops again when the plan arrives, and the bar
+reads their first day again (Batch 232o: the map kept the whole group's route when Home's days came first, and the bar
+kept four buttons until a tab was tapped). Ken's account first, his approval on his phone,
 then everyone.
 
 **For a person who knew the old Home (Batch 232m).**

@@ -50,7 +50,7 @@ import {
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, outvoted,
+  samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords,
   airportWords,
   landsLine, briefFlight,
@@ -1563,7 +1563,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           const out = homeOnJapanDate(data.items, me, today, tz);
           if (!out) return null;
           const gone = nowMinutesOn(ymd(out.date), out.timeZone!) >= toMin(out.time);
-          return <p className={`text-xs text-[#6b5d4a] mt-2 ${rowIndent}`}>The rest is the others' plan. {followingNow() ? (gone ? "They were still at home for this day of the trip." : "They're still at home.") : gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
+          // (not when a row under it is theirs: a line that names them, or a train of theirs from Ken's rail sheet; Batch 232o)
+          const mineToo = rows.some((r) => !!r.train || (!!r.guide && lineNamesMe(r.guide, me)));
+          return <p className={`text-xs text-[#6b5d4a] mt-2 ${rowIndent}`}>{mineToo ? "" : "The rest is the others' plan. "}{followingNow() ? (gone ? "They were still at home for this day of the trip." : "They're still at home.") : gone ? "You were still at home for this day of their trip." : "You're still at home."}</p>;
         })()}
         {rows.length > 0 && (
           <ul className="mt-1">

@@ -106,7 +106,9 @@ describe("the screens read it (Batch 155)", () => {
     // one copy of the rule, in lib: their own days, each with their own city
     expect(lib).toMatch(/if \(!data \|\| !isPlanTrip\(data\.trip\.id\) \|\| !own\?\.from \|\| !own\?\.to\) return null;/);
     expect(lib).toMatch(/if \(date < own\.from \|\| date > own\.to\) continue;\s*const c = cityRowFor\(data, me, date\)\?\.id \|\| d\.cityId;/);
-    expect(m).toMatch(/const list = ownCityDays\(savedGuideData\(tripId\), me, days\);/);
+    // (Batch 232o: from the plan as it arrives, else the phone's copy; worked out again when it arrives)
+    expect(m).toMatch(/const list = ownCityDays\(planNow\(\), me, days\);/);
+    expect(m).toMatch(/const planNow = \(\): TripGuideData \| null => \(arrived && arrived\.tripId === tripId \? arrived\.data : null\) \|\| savedGuideData\(tripId\);/);
     expect(m).toMatch(/const sorted: \{ date: string; cityId: string \| null \}\[\] = mineDays \? JSON\.parse\(mineDays\)\s*: \[\.\.\.days\]\.filter\(\(d\) => d\.cityId\)/);
   });
   it("the calendar: outside their days, a city never theirs is not named (the same set as the map's)", () => {

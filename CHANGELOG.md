@@ -2,6 +2,27 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232o: three wrong facts a person could meet: the first Home after Face ID, the landing card's "others' plan", "Has opened Wander"
+
+- **The first Home after a Face ID sign-in into a Home Screen app with no copy of the plan.** The map works out the
+  person's own stops again when the plan arrives (components/HomeTripMap): when Home's days came before the plan's
+  lines it drew the whole group's route and kept it until the next open. Both builds. The bar (switch on) reads the
+  person's first day again once Home has the plan (components/SimpleBar): it kept four buttons, Convert and Phrases off,
+  until a tab was tapped. A build whose switch holds a list of names loads Wander again from the sign-in page when the
+  person now signed in is not answered the same as the build was at load (pages/LoginPage), so Ken's first Home after
+  Face ID is the new one; it was production's until the next open. Not in the switch-off build or the "all" build.
+- **The day page's landing card**: "Anything earlier on this day is the others' plan." only when it is true for the
+  person reading (lib/guideDisplay earlierIsOthers; pages/DayPage). Ken's Dec 20 page said it under his own Saigon
+  morning, check-out and flight. It shows on the day someone lands from home with the others already there.
+  "The rest of this day is the others' plan." (day page) and "The rest is the others' plan." (Home), said while a
+  person is still at home, are left out when a line of the day names them (Home: or a train of theirs).
+- **People**: "Has opened Wander" only for someone with a sign-in recorded or a trip chosen while signed in
+  (routes/people.ts). Anyone else on the trip reads "Invited · hasn't opened their link yet" with **Show their invite**;
+  no "New phone? New link", no same-name question, no "Forgot the PIN" line (pages/PeoplePage).
+- Tests: face-id-first-home-232o-phone (6), others-plan-232o-phone (15), people-opened-232o (7); 20 of the 21 phone
+  tests and 2 of the 7 people tests fail on 7feba0f; city-for-phone's map rule brought to the new one. SPEC §2, §14,
+  §28.
+
 ## 2026-12-20 — Batch 232m-9: the new Home's card: her own day first, today's deadline with the deadlines, the border row among her lines (behind the start-simple switch)
 
 - A deadline that falls today and asks nothing (a hotel's free-cancellation window: "Nothing to do unless plans

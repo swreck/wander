@@ -8,8 +8,9 @@
  * build byte for byte production's; "all" (or "1", the value earlier builds used) on for everyone; any other value a
  * comma list of account names, on only for a person signed in under one of them. The list lives only in the deploy's
  * environment, never in the repo. It is decided once, when Wander loads, for the person signed in on the phone then:
- * before anyone is known (an invitation, a first open) every screen is production's. A different person signing in on
- * the same phone loads Wander again when the answer is not the same for them (contexts/AuthContext).
+ * before anyone is known (an invitation, a first open) every screen is production's. A person signing in on the phone,
+ * where someone else or no one was, loads Wander again when the answer is not the same for them (components/BottomNav;
+ * pages/LoginPage for Face ID, Batch 232o; the invitation's own page loads it again after its sign-in).
  */
 // (each test reads import.meta.env itself, never through a variable, so that a build with the switch unset folds every
 // one of them to false and leaves out all that sits behind them: that build is byte for byte production's)

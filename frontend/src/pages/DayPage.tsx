@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight,
+  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -2672,7 +2672,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // After its take-off time, said by the schedule (round 11: at 6 PM it still said "takes off … 12:00 PM")
               const gone = nowMinutesOn(ymd(out.date), out.timeZone!) >= toMin(out.time!);
               // "the others' plan" only when the day has lines that aren't yours (round 12: Oct 5, nobody else's)
-              const othersTail = dayItems.some((x) => x !== out && !isFor(x, me)) || planBlocks.length > 0 ? " The rest of this day is the others' plan." : "";
+              // (and never over a line that names them: a deadline of theirs on that date is theirs, not the others'; Batch 232o)
+              const othersTail = (dayItems.some((x) => x !== out && !isFor(x, me)) || planBlocks.length > 0) && !dayItems.some((x) => x !== out && lineNamesMe(x, me)) ? " The rest of this day is the others' plan." : "";
               return (
                 <p className="text-sm text-[#3a3128] bg-white/70 border border-[#e0d8cc] rounded-lg px-3 py-2 mb-3">
                   {gone
@@ -2713,9 +2714,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               const onward = isToday && !!fin && fin.left;
               if (onward && !fin!.sameDay) return null;
               if (fin ? onward && !!fin.lands && Date.now() > fin.lands.at.getTime() + 180 * 60_000 : due && landNow > toMin(land.time!) + 180) return null;
-              // Only when the day has someone else's lines (round r1: Ken & Larisa's Oct 6 said "the others' plan" with
-              // no one else in Japan)
-              const others = dayItems.some((i) => i.forWhom && !/^everyone$/i.test(i.forWhom) && !isFor(i, me));
+              // Only when it is true for the person reading: a line before the landing is someone else's and none of their own
+              // is, but the journey that lands (round r1: Ken & Larisa's Oct 6 said "the others' plan" with no one else in
+              // Japan; Batch 232o: Ken's Dec 20 said it under his own Saigon morning, check-out and flight; lib/guideDisplay)
+              const others = earlierIsOthers(dayItems, land, me, date, tripZone, items);
               // How to get from the airport to the hotel, when her Guide says nothing about it — said plainly, with where
               // to ask (round 12: Julie landed at Narita with only a Maps link to the hotel's address)
               const hotel = myTonight.stays[0]?.stay.name;

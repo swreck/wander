@@ -20,7 +20,7 @@ import { APIProvider, APILoadingStatus, Map as GoogleMap, useApiLoadingStatus, u
 import { phoneReport } from "../lib/phoneReport";
 import type { City, Day } from "../lib/types";
 import { getCityPastel } from "../lib/cityColors";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
 import { tripToday } from "../lib/tripNotes";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay } from "../lib/dayZone";
@@ -146,7 +146,12 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   capHeight?: number;
 }) {
   const [zone, setZone] = useState("Asia/Tokyo");
-  useEffect(() => { guideData(tripId).then((g) => g?.trip.timeZone && setZone(g.trip.timeZone)).catch(() => { /* Japan time */ }); }, [tripId]);
+  // The plan as it arrives, for the person's own days below (Batch 232o: a phone with no copy of the plan yet, just signed
+  // in with Face ID, drew the whole group's route when Home's days came first, and kept it until the next open). With no
+  // signal the phone's own copy comes back here, the same as the one already read; with none at all, nothing changes.
+  const [arrived, setArrived] = useState<{ tripId: string; data: TripGuideData } | null>(null);
+  useEffect(() => { guideData(tripId).then((g) => { if (g?.trip.timeZone) setZone(g.trip.timeZone); if (g) setArrived({ tripId, data: g }); }).catch(() => { /* Japan time */ }); }, [tripId]);
+  const planNow = (): TripGuideData | null => (arrived && arrived.tripId === tripId ? arrived.data : null) || savedGuideData(tripId);
   const today = tripToday(zone);
   // The trip is over (its last day past, on the trip's own clock): every city in its own color and every leg at full
   // strength, the route as a finished journey — after it, the map greyed every city and faded every leg (Ken, Nov 15)
@@ -156,19 +161,22 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // From this phone's copy of the trip, so it's right in the map's first drawing.
   const me = viewerOf(useAuth().user) ?? null;
   const noHere = useMemo(() => {
-    const g = savedGuideData(tripId);
+    const g = planNow();
     return !!g && (!!homeOnJapanDate(g.items || [], me, today, g.trip.timeZone || zone) || notLandedYet(g.items || [], me, g.trip.timeZone || zone));
-  }, [tripId, me, today, zone]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId, me, today, zone, arrived]);
 
   // On a trip built from a plan, this person's own days, each with their own city (lib/cityFor): a stop is drawn only for
   // those cities, numbered over the stops they have. Ho Chi Minh City was stop 2 for all ten, though eight never go (Batch
   // 155, Fable's plan A1d). The same days give each marker its "from" date and the day its tap opens: the person's own
   // first day in that city (Hanoi read "from Dec 14", the trip's first day there, to someone whose own is Dec 20). Null: the
   // trip's days, as before (her Guide's trip, or days not known yet).
+  // (worked out again when the plan arrives: Batch 232o)
   const mineDays = useMemo(() => {
-    const list = ownCityDays(savedGuideData(tripId), me, days);
+    const list = ownCityDays(planNow(), me, days);
     return list ? JSON.stringify(list) : null;
-  }, [tripId, me, days]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId, me, days, arrived]);
   // The stops in the order they're visited (each change of city is a stop; a city visited twice has two numbers) — worked
   // out again only when what they're made of changes, not each time Home hands over a fresh copy of the same lists
   const stopsKey = `${tripId}|${JSON.stringify(cities.map((c) => [c.id, c.name, c.latitude, c.longitude]))}|${JSON.stringify(days.filter((d) => d.cityId).map((d) => [d.date.slice(0, 10), d.cityId]))}${mineDays ? `|${mineDays}` : ""}`;

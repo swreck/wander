@@ -43,9 +43,21 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
     prisma.tripMember.findMany({ where: { tripId }, include: { traveler: { select: { id: true, displayName: true, webauthnCredentials: true, createdAt: true } } }, orderBy: { joinedAt: "asc" } }),
     prisma.tripInvite.findMany({ where: { tripId, claimedByTravelerId: null }, orderBy: { createdAt: "asc" } }),
   ]);
+  // Who has opened Wander, by what the server holds (Batch 232o; Ken reads the row to learn whether someone he showed
+  // Wander to came back. A member with no Face ID and no sign-in read "Has opened Wander"): a sign-in recorded by their phone
+  // (every sign-in, by Face ID, by their link or by name, sends one: routes/auth.ts, /login-event), or a trip chosen as theirs
+  // (openedAt: set only while they are signed in, by opening their link, switching trips, or making or importing one).
+  // A link Ken or Larisa makes for someone already on the trip is marked claimed when it is MADE, so a claimed link proves
+  // nothing. Anyone else on the trip reads as an invite not opened yet.
+  const ids = members.map((m) => m.traveler.id);
+  const [signedIn, chose] = ids.length ? await Promise.all([
+    prisma.loginEvent.findMany({ where: { travelerId: { in: ids } }, select: { travelerId: true }, distinct: ["travelerId"] }),
+    prisma.tripMember.findMany({ where: { travelerId: { in: ids }, openedAt: { not: null } }, select: { travelerId: true }, distinct: ["travelerId"] }),
+  ]) : [[], []];
+  const opened = new Set([...signedIn, ...chose].map((x) => x.travelerId));
   const joined: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean; label?: string; following?: boolean }[] = members.map((m) => {
     const faceIdPhones = normalizeCredentials(m.traveler.webauthnCredentials).length;
-    const status: Status = faceIdPhones > 0 ? "face-id" : "link";
+    const status: Status = faceIdPhones > 0 ? "face-id" : opened.has(m.traveler.id) || m.traveler.id === req.user?.travelerId ? "link" : "not-yet";
     return { travelerId: m.traveler.id, name: m.traveler.displayName, role: m.role, status, faceIdPhones, isMe: m.traveler.id === req.user?.travelerId,
       ...(isReviewer(m) ? { label: REVIEWER_LABEL } : isFollower(m) ? { label: FOLLOWER_LABEL, following: true } : {}) };
   });

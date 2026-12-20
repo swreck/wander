@@ -818,6 +818,34 @@ export function homeOnJapanDate(items: GuideItem[], me: string | null | undefine
   return date < departJapanDay ? flight : null;
 }
 
+// ── whose the day's other lines are (Batch 232o) ──
+
+/** A line that names this person among its people: never a line for everyone, never one with no names */
+export const lineNamesMe = (i: { forWhom?: string | null }, me: string | null | undefined): boolean =>
+  !!i.forWhom && !/^everyone$/i.test(i.forWhom) && hasName(i.forWhom, me);
+
+/**
+ * The day page's landing card says "Anything earlier on this day is the others' plan." only when it is true for the person
+ * reading (Batch 232o; the lead, Dec 20 2026: on Ken's Dec 20 it sat under his own check-out, his Saigon morning and his
+ * 7:00 PM flight, and the only other family's line that day, their 10:25 PM landing, came later). True when at least one
+ * line timed before the landing is someone else's, and none timed before it is the person's own apart from the journey that
+ * lands: their flights that day (the departure, a change of planes) and their way to an airport ("GrabCar to airport").
+ * Earlier is on one clock, each line at its own time in its own zone; a line with no time is never said to be earlier,
+ * either way. A line for everyone, or with no names, is the person's own once they are on the trip (a landing, a check-in or
+ * any other line naming them on an earlier date; never their flight out from home or a deadline); on the day they arrive
+ * it is the others'.
+ */
+export function earlierIsOthers(dayItems: GuideItem[], land: GuideItem, me: string | null | undefined, date: string, tripZone: string, items: GuideItem[]): boolean {
+  if (!land.time) return false;
+  const at = (i: GuideItem) => zonedMoment(date, mins(i.time) ?? 0, i.timeZone || tripZone).getTime();
+  const lands = at(land);
+  const before = dayItems.filter((i) => i !== land && i.id !== land.id && !!i.time && at(i) < lands);
+  const onTrip = items.some((i) => ymd(i.date) < date && lineNamesMe(i, me) && (i.kind !== "flight" || isLanding(i)) && i.kind !== "deadline");
+  const own = (i: GuideItem) => lineNamesMe(i, me) || (onTrip && isFor(i, me));
+  const journey = (i: GuideItem) => i.kind === "flight" || (i.kind === "travel" && /\bairport\b/i.test(i.title));
+  return before.some((i) => !own(i)) && !before.some((i) => own(i) && !journey(i));
+}
+
 const plusDay = (date: string, n: number) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 /**
  * Where Next starts for this person: their own first date (their party's first flight or check-in), and from it their first

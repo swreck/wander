@@ -4,6 +4,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { deviceSupportsPasskeys, isUserCancel, reportPasskeyProblem } from "../lib/passkeys";
 import { isHomeScreenApp } from "../components/AddToHomeScreen";
 import { isPlanTrip, phoneHasOpenedATrip } from "../lib/planTrip";
+// (Batch 232o: a build whose switch holds a list of names decides the new screens when Wander loads, for the person signed
+// in then. Signing in here, where no one or someone else was, Wander loads again when the answer is not the same for the
+// person now signed in, so their first Home is the right one; lib/startSimple. A build without a list has none of it)
+import { START_SIMPLE, SWITCH_LIST, simpleFor } from "../lib/startSimple";
 
 interface TravelerOption {
   id: string;
@@ -50,6 +54,7 @@ export default function LoginPage() {
     setSigning("faceid");
     try {
       await loginWithPasskey();
+      if (SWITCH_LIST && simpleFor(localStorage.getItem("wander_user")) !== START_SIMPLE) { window.location.replace("/"); return; }
       navigate("/");
     } catch (err) {
       if (isUserCancel(err)) {
@@ -74,6 +79,7 @@ export default function LoginPage() {
     setSigning(traveler.displayName);
     try {
       await login(traveler.displayName);
+      if (SWITCH_LIST && simpleFor(localStorage.getItem("wander_user")) !== START_SIMPLE) { window.location.replace("/"); return; }
       navigate("/");
     } catch {
       setError("Couldn't sign in. Try again.");

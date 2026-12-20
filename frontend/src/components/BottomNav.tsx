@@ -129,7 +129,8 @@ export default function BottomNav({ pendingChanges }: Props) {
   const growing = START_SIMPLE && !following;
   // (Batch 232n: a build whose start-simple switch holds a list of names decided it when Wander loaded, for the person
   // signed in then. Someone else signing in on this phone, whose answer is not the same, loads Wander again; a person
-  // signing in where no one was keeps production's screens until Wander next opens. Here, where the bar already reads
+  // signing in where no one was loads it again from the sign-in page itself (pages/LoginPage, Batch 232o; the invitation
+  // loads it again as it always has). Here, where the bar already reads
   // the switch: a build without a list has none of it, and the build with the switch unset stays production's)
   SWITCH_LIST && useEffect(() => {
     const now = user?.displayName;

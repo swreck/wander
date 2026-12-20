@@ -74,7 +74,13 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
     setTripId(t);
     setFacts(factsOf(t, me));
     if (t) guideData(t).then(() => { if (live) setFacts(factsOf(t, me)); }).catch(() => { /* the phone's copy */ });
-    const onChange = () => { const n = tripIdNow(); setTripId(n); setFacts(factsOf(n, me)); };
+    // (a trip noted after the bar first looked, as on the first Home after a Face ID sign-in into a Home Screen app with no
+    // copy of the plan: the bar read the phone's copy before Home had fetched it and kept no first day, so Convert and
+    // Phrases stayed off. It reads the first day again once the plan is here; Batch 232o)
+    const onChange = () => {
+      const n = tripIdNow(); setTripId(n); setFacts(factsOf(n, me));
+      if (n) guideData(n).then(() => { if (live && tripIdNow() === n) setFacts(factsOf(n, me)); }).catch(() => { /* the phone's copy */ });
+    };
     window.addEventListener("wander:data-changed", onChange);
     return () => { live = false; window.removeEventListener("wander:data-changed", onChange); };
   }, [path, me]);
