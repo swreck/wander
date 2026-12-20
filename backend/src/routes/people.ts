@@ -27,6 +27,50 @@ import { personCountries } from "../services/cityFor.js";
 const countriesFor = async (tripId: string, name: string): Promise<string[]> =>
   (await isPlanTrip(tripId).catch(() => false)) ? personCountries(tripId, name).catch(() => [] as string[]) : [];
 
+/** Of these people, those the server holds something for that only they could have done, signed in on their own phone
+ *  (Batch 232o). Each table below takes the person's id from the sign-in that sent it, never from what the phone says:
+ *  a sign-in recorded (every sign-in, by Face ID, by their link or by name, sends one: routes/auth.ts, /login-event); a
+ *  trip chosen as theirs (trip_members.opened_at: set only while they are signed in, by opening their link, switching
+ *  trips, or making or importing one); a Scout question (chat_messages, role "user"; Andy asked Scout eleven in Japan with
+ *  neither of the first two on record); a note (trip_notes, typed or kept through Scout); a photo, a paper; their phone
+ *  allowing a buzz (push_subscriptions); a WanderMint card's event (egg_events); "Tell Ken", an idea for Wander; a plan
+ *  of their own on a day (day_choices); a deadline or to-do ticked (action_marks); a note to the group marked seen ("got") or kept
+ *  for later (trip_alert_seen); an amount they added (trip_expenses.added_by_id); and Japan's reactions, notes on ideas,
+ *  reflections and personal day items.
+ *  Left out, because someone else or the server writes them in a person's name: a link claimed (a link Ken or Larisa makes
+ *  for someone already on the trip is claimed when it is MADE); joining the trip (made when they're invited); learnings
+ *  (Scout names whom one is about); traveler_documents (kept under a profile from her Guide's import); Scout's own rows in
+ *  chat_messages (the answer, a fresh start); trip_alerts sent to someone (from_id is the sender, to_id the reader);
+ *  wander_idea_members (no route makes one; they're added outside the app).
+ *  Anyone not proven reads as an invite not opened yet. One query per kind, all at once; none when no one needs proving. */
+async function openedWander(ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const who = { in: ids };
+  const one = { travelerId: true } as const;
+  const found = await Promise.all([
+    prisma.loginEvent.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tripMember.findMany({ where: { travelerId: who, openedAt: { not: null } }, select: one, distinct: ["travelerId"] }),
+    prisma.chatMessage.findMany({ where: { travelerId: who, role: "user" }, select: one, distinct: ["travelerId"] }),
+    prisma.tripNote.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tripPhoto.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tripPaper.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.pushSubscription.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.eggEvent.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tellKen.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.wanderIdea.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.dayChoice.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.actionMark.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tripAlertSeen.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.experienceReaction.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.experienceNote.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.reflection.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.personalItem.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.tripExpense.findMany({ where: { addedById: who }, select: { addedById: true }, distinct: ["addedById"] })
+      .then((r) => r.map((x) => ({ travelerId: x.addedById }))),
+  ]);
+  return new Set(found.flat().map((x) => x.travelerId).filter((x): x is string => !!x));
+}
+
 const router = Router();
 router.use(requireAuth);
 
@@ -44,17 +88,11 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
     prisma.tripInvite.findMany({ where: { tripId, claimedByTravelerId: null }, orderBy: { createdAt: "asc" } }),
   ]);
   // Who has opened Wander, by what the server holds (Batch 232o; Ken reads the row to learn whether someone he showed
-  // Wander to came back. A member with no Face ID and no sign-in read "Has opened Wander"): a sign-in recorded by their phone
-  // (every sign-in, by Face ID, by their link or by name, sends one: routes/auth.ts, /login-event), or a trip chosen as theirs
-  // (openedAt: set only while they are signed in, by opening their link, switching trips, or making or importing one).
-  // A link Ken or Larisa makes for someone already on the trip is marked claimed when it is MADE, so a claimed link proves
-  // nothing. Anyone else on the trip reads as an invite not opened yet.
-  const ids = members.map((m) => m.traveler.id);
-  const [signedIn, chose] = ids.length ? await Promise.all([
-    prisma.loginEvent.findMany({ where: { travelerId: { in: ids } }, select: { travelerId: true }, distinct: ["travelerId"] }),
-    prisma.tripMember.findMany({ where: { travelerId: { in: ids }, openedAt: { not: null } }, select: { travelerId: true }, distinct: ["travelerId"] }),
-  ]) : [[], []];
-  const opened = new Set([...signedIn, ...chose].map((x) => x.travelerId));
+  // Wander to came back. A member with no Face ID and no sign-in read "Has opened Wander"): openedWander, below. Only the
+  // members it can change are asked about: Face ID already says so, and the reader is signed in now.
+  const opened = await openedWander(members
+    .filter((m) => m.traveler.id !== req.user?.travelerId && normalizeCredentials(m.traveler.webauthnCredentials).length === 0)
+    .map((m) => m.traveler.id));
   const joined: { travelerId: string; name: string; role: string | null; status: Status; faceIdPhones: number; isMe: boolean; label?: string; following?: boolean }[] = members.map((m) => {
     const faceIdPhones = normalizeCredentials(m.traveler.webauthnCredentials).length;
     const status: Status = faceIdPhones > 0 ? "face-id" : opened.has(m.traveler.id) || m.traveler.id === req.user?.travelerId ? "link" : "not-yet";

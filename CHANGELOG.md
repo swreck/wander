@@ -16,12 +16,17 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   morning, check-out and flight. It shows on the day someone lands from home with the others already there.
   "The rest of this day is the others' plan." (day page) and "The rest is the others' plan." (Home), said while a
   person is still at home, are left out when a line of the day names them (Home: or a train of theirs).
-- **People**: "Has opened Wander" only for someone with a sign-in recorded or a trip chosen while signed in
-  (routes/people.ts). Anyone else on the trip reads "Invited · hasn't opened their link yet" with **Show their invite**;
+- **People**: "Has opened Wander" only for someone the server holds something for that only they could have done,
+  signed in on their own phone: a sign-in recorded, a trip chosen, a Scout question, a note, a photo, a paper, a buzz
+  allowed, a WanderMint card's event, "Tell Ken", an idea for Wander, a plan of their own on a day, something ticked
+  done, a note to the group seen, an amount added, or Japan's reactions, notes on ideas, reflections and day items
+  (routes/people.ts, openedWander; a second commit, after a read of production: a member who asked Scout 11 questions in
+  Japan, with neither of the first two on record, would have read "hasn't opened"). Anyone else on the trip reads "Invited · hasn't opened their link yet" with **Show their invite**;
   no "New phone? New link", no same-name question, no "Forgot the PIN" line (pages/PeoplePage).
 - Tests: face-id-first-home-232o-phone (6), others-plan-232o-phone (15), people-opened-232o (7); 20 of the 21 phone
-  tests and 2 of the 7 people tests fail on 7feba0f; city-for-phone's map rule brought to the new one. SPEC §2, §14,
-  §28.
+  tests and 2 of the 7 people tests fail on 7feba0f; city-for-phone's map rule brought to the new one. Second commit:
+  people-opened-232o 25 (16 of the 18 new fail on c1c767c, one for each new kind; the 2 guards, what others write in a
+  person's name and the same rows for any reader, pass). SPEC §2, §14, §28.
 
 ## 2026-12-20 — Batch 232m-9: the new Home's card: her own day first, today's deadline with the deadlines, the border row among her lines (behind the start-simple switch)
 

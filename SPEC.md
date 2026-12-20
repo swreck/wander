@@ -3766,8 +3766,12 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
   fresh one. A person's link stops working once they've set up Face ID.
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - "Has opened Wander" only for someone who has, by what the server holds (Batch 232o, Dec 20 2026): a sign-in their phone
-  recorded, or a trip chosen as theirs while signed in (their link opened, a trip switched to). A link made for someone
-  already on the trip proves nothing (it is marked claimed when it is made). Anyone else on the trip reads as an invite
+  recorded, a trip chosen as theirs while signed in (their link opened, a trip switched to), or anything else only their
+  own signed-in phone writes: a Scout question, a note, a photo, a paper, a buzz allowed, a WanderMint card's event,
+  "Tell Ken", an idea for Wander, a plan of their own on a day, something ticked done, a note to the group seen, an
+  amount added, Japan's reactions, notes on ideas, reflections and day items (routes/people.ts, openedWander). Nothing
+  another person or the server writes in their name counts: a link made for someone already on the trip (it is marked
+  claimed when it is made), Scout's answers, a learning, a note sent to them. Anyone else on the trip reads as an invite
   not opened: "Invited · hasn't opened their link yet" and **Show their invite**, with no new-phone question and no
   "Forgot the PIN" line.
 - People lists everyone's status ("Uses Face ID", "Has opened Wander", "Hasn't opened Wander yet") and unused invites
