@@ -64,9 +64,9 @@ describe("1. Ken's own flight with both ends", () => {
     expect(l.lands ?? null).toBeNull();
     expect(l.key).toBe("f1");
   });
-  it("Sun 9:40 PM, landed: the row as it read in the air, its time passed (Batch 232i)", () => {
+  it("Sun 9:40 PM, past its landing time: the number first, its time passed (Batch 232l; until then as it read in the air, Batch 232i)", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:40:00Z")) as Record<string, unknown>;
-    expect(l.title).toBe("You land at Example Capital (EXA), Terminal 1 · XX 258");
+    expect(l.title).toBe("XX 258 was due to land · Example Capital (EXA), Terminal 1");
     expect(l.passed).toBe(true);
   });
   it("a flight that lands on another day or on another clock: under it the plan's own landing words, until it lands", () => {
@@ -144,9 +144,10 @@ describe("4. Directions to tonight's hotel on every day the card names one", () 
       "https://www.google.com/maps/dir/?api=1&destination=Example%20Hotel%2C%201%20Example%20Street%2C%20Example%20City");
   });
   it("\"Ask Scout the ways to go ›\" stays a landing day's, with the way from the airport", () => {
+    // (Batch 232l: under the switch-off card's sentence for the way, `curb`, which only a landing day's way has)
     const ask = card.indexOf("Ask Scout the ways to go ›</button>");
     expect(ask).toBeGreaterThan(-1);
-    expect(card.lastIndexOf("{way && (online", ask)).toBeGreaterThan(card.indexOf("const tonightLinks"));
+    expect(card.lastIndexOf("const curb = way?.say && (", ask)).toBeGreaterThan(card.indexOf("const tonightLinks"));
   });
 });
 

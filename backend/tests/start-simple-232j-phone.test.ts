@@ -90,7 +90,8 @@ describe("4. A new person told \"ask it anything\": Scout is one tap from the fi
     expect(rowFn).not.toMatch(/<input|<textarea|contentEditable|focus\(/);
   });
   it("on Home it sits straight under the greeting (and so under the first-open line) and above today's card and its band", () => {
-    const G = "<HomeGreeting tripId={trip!.id} />";
+    // (Batch 232l: the greeting is told the row is under it, so its first-open line says Scout once)
+    const G = "<HomeGreeting tripId={trip!.id} askRow />";
     const g = page.indexOf(G), r = page.indexOf("<ScoutAskRow />"), c = page.indexOf("<TripGlance");
     expect(g).toBeGreaterThan(0);
     expect(r).toBe(g + G.length);

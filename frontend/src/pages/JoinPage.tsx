@@ -4,6 +4,7 @@ import { useAuth, namesAnd } from "../contexts/AuthContext";
 import { isIPhoneSafari, isHomeScreenApp } from "../components/AddToHomeScreen";
 import { namesInWords } from "../lib/papers";
 import { guideData } from "../lib/guideData";
+import { START_SIMPLE } from "../lib/startSimple";
 
 interface TripInfo {
   tripId: string;
@@ -46,7 +47,8 @@ export default function JoinPage() {
   // which Face ID signs in (Oct 2: putting the icon on the Home Screen first opened it signed out, with no Face ID
   // yet — Larisa's dead end). The line under the button says what comes next.
   const settingUpHere = isIPhoneSafari() && !isHomeScreenApp();
-  const whatsNext = settingUpHere && !tripInfo?.usesFaceId && (
+  // (under the start-simple switch Face ID waits for a later visit, so the invitation promises nothing about it, Batch 232l)
+  const whatsNext = START_SIMPLE ? null : settingUpHere && !tripInfo?.usesFaceId && (
     <p className="text-sm text-[#6b5d4a] mt-3">Next, you'll set up Face ID, then put Wander on your Home Screen.</p>
   );
   const [signingIn, setSigningIn] = useState(false);

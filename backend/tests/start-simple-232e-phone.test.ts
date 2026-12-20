@@ -81,8 +81,9 @@ describe("3. A person's own landing that has passed reads as it did before", () 
       "You land at Example Airport (EXA)", "XX 123 · Here (HER) → There (THR)", "Check in · Hotel Example"]) expect(asPlanned(t)).toBe(t);
   });
   it("the card's lines use it; the later days' lines (not passed) and every other screen do not", () => {
-    expect(branch).toContain("const title = ownLandingAsPlanned(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));");
-    expect(glance.split("ownLandingAsPlanned(").length - 1).toBe(1);
+    // (Batch 232l: through ownLandingLine, the number first once its time has passed; with no number, ownLandingAsPlanned)
+    expect(branch).toContain("const title = ownLandingLine(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));");
+    expect(glance.split("ownLandingLine(").length - 1).toBe(1);
     expect(G.landVerb("You", true)).toBe("were due to land");
   });
 });

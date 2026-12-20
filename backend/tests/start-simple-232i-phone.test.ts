@@ -172,10 +172,10 @@ describe("5. One left edge per list", () => {
 });
 
 describe("6. Ken, Sun Dec 20 9:40 PM, landed half an hour ago: the row reads as it did in the air", () => {
-  it("\"9:10 PM You land at <airport, terminal> · <number>\", its time passed, never \"Landed\" or \"due to land\"", () => {
+  it("\"9:10 PM XX 258 was due to land · <airport, terminal>\", its time passed, never \"Landed\" (Batch 232l: the number first)", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T14:40:00Z")) as L;
     expect(l.time).toBe("9:10 PM");
-    expect(l.title).toBe("You land at Example Capital (EXA), Terminal 1 · XX 258");
+    expect(l.title).toBe("XX 258 was due to land · Example Capital (EXA), Terminal 1");
     expect(l.passed).toBe(true);
     expect(l.key).toBe("f1");
   });
@@ -186,7 +186,7 @@ describe("6. Ken, Sun Dec 20 9:40 PM, landed half an hour ago: the row reads as 
   });
   it("at 11:50 PM the same day: still so", () => {
     const l = fn("withFlightEnds")?.(departLine, ends(), at("2026-12-20T16:50:00Z")) as L;
-    expect(l.title).toBe("You land at Example Capital (EXA), Terminal 1 · XX 258");
+    expect(l.title).toBe("XX 258 was due to land · Example Capital (EXA), Terminal 1");
   });
 });
 

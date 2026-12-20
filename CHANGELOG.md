@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232l: the curb, the belt, a first open and an invitation (behind the start-simple switch, OFF), and "+ Add someone" (live path)
+
+- At the curb the first screen says what today's card says: "Getting from Hanoi Noi Bai to {hotel}: the plan doesn't
+  say.", with "Ask Scout the ways to go ›" right under it as its one link, then "Directions in Maps ↗". When the plan
+  has its own line for the ride, that line says it. A fresh reader failed 232j because the link had stayed and the
+  sentence had gone.
+- After its scheduled landing a person's own flight reads "9:10 PM XX 258 was due to land · {airport, terminal}": the
+  number first, the way the belt board shows it; never "landed". A landing line with a number reads the same way.
+- On a first open the line under the greeting is "This is your trip, day by day.": the row under it already says Scout.
+- With the switch on, the invite sheet ends at "taps Let's go" and the invitation no longer promises Face ID next.
+- "+ Add someone" with the name of a person on the trip who has never opened Wander opens that person's own invite;
+  the new-phone question is only for someone who has signed in before. Not behind the switch.
+- Held: the dates beside the row of controls. "What changed" does not fit beside them at 402 pt (SPEC §28).
+
 ## 2026-12-20 — Batch 234: Scout answers a new person as a guide would (a trip built from a plan)
 
 - What a town or a country is like is answered at once, in a line or two, as general knowledge and never as the

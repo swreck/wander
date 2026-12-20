@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import useBackToClose from "../hooks/useBackToClose";
+import { START_SIMPLE } from "../lib/startSimple";
 
 export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, following, onClose }: {
   name: string; tripName: string;
@@ -77,7 +78,9 @@ export default function InviteSheet({ name, tripName, ownTrip, url, isMe, note, 
           Point {isMe ? "the new phone's" : `${name}'s`} camera at this code and tap the Wander link that appears.
         </p>
         <p className="text-xs text-[#6b5d4a] mt-1">
-          {<>{isMe ? "Then tap Let's go and set up Face ID" : `Then ${name} taps Let's go and sets up Face ID`}, and Wander shows how to put it on the Home Screen. Once Face ID is set up, this link stops working.</>}
+          {/* (under the start-simple switch, only what happens next: Face ID and the Home Screen are offered on a later visit,
+              so the sheet ends at "taps Let's go", Batch 232l) */}
+          {START_SIMPLE ? (isMe ? "Then tap Let's go." : `Then ${name} taps Let's go.`) : <>{isMe ? "Then tap Let's go and set up Face ID" : `Then ${name} taps Let's go and sets up Face ID`}, and Wander shows how to put it on the Home Screen. Once Face ID is set up, this link stops working.</>}
         </p>
         </>)}
         <div className="flex flex-col gap-2 mt-4">

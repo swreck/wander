@@ -5233,8 +5233,8 @@ With the switch on:
   secondary"; Batch 224 had drawn it under today's card). Under it the trip's name and dates, then the row of controls.
   Under the row of controls:
   "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
-  4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day. Ask Scout anything
-  about it." Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
+  4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day." (Batch 232l; it
+  went on "Ask Scout anything about it." straight above the row that says so). Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
   (never a text field: nothing on Home brings up the keyboard), opening Scout with its box empty (Batch 232j). Then
   today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
@@ -5258,27 +5258,32 @@ With the switch on:
   day from 5:00 PM every line but the evening's (Batch 232c). On a day the person lands with one hotel tonight
   (Batch 232c): the landing line, the plan's own line for the ride when it names one, then ONE box: "Tonight · {hotel}",
   its address whole, "Show a driver the address", and, while the switch-off card would show its way from the airport
-  (from the landing until four hours after, not before a connection has left), "Directions in Maps ↗" and "Ask Scout
-  the ways to go ›"; no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
+  (from the landing until four hours after, not before a connection has left), the switch-off card's own sentence,
+  "Getting from Hanoi Noi Bai to {hotel}: the plan doesn't say." (or its head over her hotel notes' own lines), with
+  "Ask Scout the ways to go ›" right under it as its one link, then "Directions in Maps ↗" from the airport; when the
+  plan has its own line for the ride, that line says it and neither the sentence nor the link is drawn (Batch 232l: a
+  fresh reader failed 232j because the card had kept the link and lost the sentence); no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
   "See all of today ›". On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
   says it (Batch 232d); on the day the person's stay there begins, and not a landing day, the row has the hotel's
   address under it, whole, above the driver's button; on the later nights of the stay it does not (Batch 232e). The
   person's own landing, once its time has passed, reads as it did before: "10:25 PM You land at Hanoi Noi Bai (HAN)",
-  the flight number kept where the plan holds one, never "You were due to land" (Batch 232e). A person's own flight with
+  never "You were due to land" (Batch 232e); where the plan gives its flight's number, the number leads: "10:25 PM
+  XX 897 was due to land · Hanoi Noi Bai (HAN)" (Batch 232l). A person's own flight with
   both ends has "Lands 9:10 PM · {airport, terminal}" under it before it leaves, or "Lands 9:10 PM" alone when the line
   already names that airport and terminal (Batch 232i, each fact once), and from take-off to the day's end reads by the
-  clock, "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f; after it lands too, Batch 232i, never
-  "Landed"). The card's order is the same every day (Batch
+  clock, "9:10 PM You land at {airport, terminal} · {number}" (Batch 232f), and after its scheduled landing "9:10 PM
+  XX 258 was due to land · {airport, terminal}" (Batch 232l: the number is how a person finds the belt on the board;
+  Ken, Dec 17 2026: "If you had simply put the flight number instead of the phrase your flight, I would know where to
+  find my luggage by looking at the board."), never "Landed". The card's order is the same every day (Batch
   232g): the person's own lines; Tonight, one tinted box on every day (the row, the address by the rules above, the
-  driver's button, "Directions in Maps ↗" to tonight's one hotel, Batch 232f, and a landing day's "Ask Scout the ways to
-  go ›"); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
+  driver's button, a landing day's sentence for the way from the airport and its "Ask Scout the ways to go ›", and
+  "Directions in Maps ↗" to tonight's one hotel, Batch 232f, its one link, Batch 232l); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
   the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
   Julie check in · {hotel}"), or with three or more of their lines the count row under no label; "See all of today ›";
   and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f). A time starts at the heading's left
   edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
   time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
-  every row is flush left. The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
-  still 44 pt to tap; the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
+  every row is flush left. Each link is 44 pt to tap (Batch 232d's two links side by side ended with Batch 232l); the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
   and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's first field for it under it, whole, its
   carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
@@ -5333,5 +5338,18 @@ With the switch on:
 - **What a person has used** is kept on Wander (preferences.used) and on the phone, merged both ways on each open.
 - Where: lib/startSimple.ts, barFor.ts, scoutTips.ts, homeSimple.ts, used.ts; components/SimpleBar.tsx, ScoutTip.tsx,
   BottomNav, TripOverview, TripGlance, HomeLinks, ShowMeAround. Tests: tests/start-simple-224-phone.test.ts.
+- **An invitation promises only what comes next** (Batch 232l). With the switch on, the invite sheet ends "Then {name}
+  taps Let's go." and the invitation has no "Next, you'll set up Face ID, then put Wander on your Home Screen.": Face
+  ID and the Home Screen are offered on a later visit. Switch off: production's words.
+- **Held (Batch 232l, item 3): the dates beside the row of controls.** At 402 pt with 16 pt gutters the row has 370 pt.
+  A planner's controls are search 44, ? 44, "What changed" 110, Settings 44 and the name 44 (286 pt); with 12 pt between
+  them, 334 pt; "Dec 14 – Jan 8" in the dates' type is 96 pt, and 12 pt more beside them: 442 pt, 72 too many (382 even
+  with no space at all). A traveler's row (no "What changed") would need 319 pt. Waits on the lead.
+
+**People on this trip, "+ Add someone" (Batch 232l, production's own path, not behind the switch).** A name that
+matches one person already on the trip who has never opened Wander goes straight to that person's invite, the one their
+row gives under "Show their invite". "Is this for {name}'s new phone?" is asked only of a person who has signed in
+before. Not for the person adding, someone following from home, or a name two people share. lib/addSomeone.ts;
+tests/start-simple-232l-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

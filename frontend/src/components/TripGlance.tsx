@@ -57,9 +57,9 @@ import {
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
-import { FirstCard } from "./HomeFirst";
+import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
-  firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
+  firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords, laterTodayMore,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
@@ -1005,7 +1005,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const lineOf = (r: Row): FirstLine | null => {
       if (r.guide) {
         // (the person's own landing reads as it did before its time, never "You were due to land", Batch 232e)
-        const title = ownLandingAsPlanned(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
+        // (and once its time has passed, its number first when the plan gives one, Batch 232l)
+        const title = ownLandingLine(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
         const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide),
@@ -1040,7 +1041,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (Batch 232b) The way from the airport to tonight's hotel, while the switch-off card says it (its "Just landed" rule,
     // below): the plan's own line for it among the card's lines when the plan names one, and (Batch 232c) the two ways on
     // from that airport in the box for tonight
-    const way = ((): { how: GuideItem | null; airport: string; mapsHref: string } | null => {
+    // (Batch 232l, reader 5's one fact: at the curb the card kept only "Ask Scout the ways to go ›" and lost "Getting from
+    // <airport> to <hotel>: the plan doesn't say." The switch-off card's own words, made by its own rule, below)
+    const way = ((): { how: GuideItem | null; airport: string; mapsHref: string; say: CurbWords | null } | null => {
       if (!landedToday || nowFor(landedToday) < toMin(landedToday.time!)) return null;
       const fin = v.plan ? finalArrival(landedToday, data.items, me, tz) : null;
       if (fin && !fin.left) return null;
@@ -1050,7 +1053,15 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const how = todays.find((x) => x !== landedToday && isFor(x, me) && x.kind !== "flight" && x.kind !== "deadline"
         && /\b(bus|limousine|narita express|n'?ex|haruka|skyliner|train|taxi|transfer|shuttle|car)\b/i.test(`${x.title} ${x.detail || ""}`)) || null;
       const airport = airportWords(fin ? fin.airport : landedToday.title.replace(/^Land at /i, "").split(" · ")[0]);
-      return { how, airport, mapsHref: airportDirectionsHref(airport, stayMapsQuery(hotel, cityOn(today), countryOfCity(data.trip.cities, hotel.cityId)), countryOn(today)) };
+      // (when the plan has its own line for the way, that line says it, as on the switch-off card: no sentence)
+      const ways = notesByTab ? airportWaysTo(notesByTab, hotel.name) : [];
+      const say: CurbWords | null = how ? null : {
+        head: ways.length ? `Getting from ${airport} to ${hotel.name} — ${v.her} hotel notes say:`
+          : notesByTab ? `Getting from ${airport} to ${hotel.name}: ${v.herGuide} doesn't say.`
+          : `Getting from ${airport} to ${hotel.name}:`,
+        notes: ways.map((w) => ({ text: `“${w.text}”`, from: `(${v.her} “${w.tab}” tab)` })),
+      };
+      return { how, airport, mapsHref: airportDirectionsHref(airport, stayMapsQuery(hotel, cityOn(today), countryOfCity(data.trip.cities, hotel.cityId)), countryOn(today)), say };
     })();
     // A person's own flights and trains today stay in the card, passed or not, in their place in the day (Batch 232b;
     // lib/homeFirst withOwnTravel; with a line of the plan's that names a flight, Batch 232c), and the plan's line for
@@ -1197,7 +1208,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           : <div className="mb-2">{todayHeading}{weatherLine}{backroadsLine}</div>}
         forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today), zone: tz, leaves }}
         next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
-        landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref } : null } : null}
+        landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}

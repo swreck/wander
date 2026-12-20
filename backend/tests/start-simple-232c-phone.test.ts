@@ -52,9 +52,14 @@ describe("1. The heading: \"Next for you\" while the first line is ahead, \"For 
 });
 
 describe("2. A landing day: the landing, the plan's ride, then ONE box for tonight", () => {
-  it("no \"the plan doesn't say\" anywhere in the first screen's card", () => {
-    expect(first).not.toMatch(/doesn't say/);
-    expect(branch).not.toMatch(/doesn't say|AirportWay/);
+  it("no \"the plan doesn't say\" in the first screen's card but the switch-off card's own sentence at the curb (Batch 232l)", () => {
+    // (Batch 232l, reader 5's one fact: at the curb the card had lost "Getting from <airport> to <hotel>: the plan doesn't
+    // say." It is handed the switch-off card's sentence, and says nothing else of the kind)
+    const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    expect(code(first)).not.toMatch(/doesn't say/);
+    expect(code(branch).match(/doesn't say/g) || []).toHaveLength(1);
+    expect(branch).toContain("`Getting from ${airport} to ${hotel.name}: ${v.herGuide} doesn't say.`");
+    expect(branch).not.toMatch(/AirportWay/);
   });
   it("the box: \"Tonight · <hotel>\", the address whole (it wraps, never cut), the driver button, then the two links", () => {
     // (Batch 232g: the box on every day; the driver's button is `driverButton`, in the box)
@@ -88,7 +93,8 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   });
   it("the box on a day this person lands with one hotel tonight; the two links while the switch-off card would show its way", () => {
     expect(branch).toContain("const landingDay = !!landedToday && !!one;");
-    expect(branch).toContain("landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref } : null } : null}");
+    // (Batch 232l: with the switch-off card's words for the way, `say`)
+    expect(branch).toContain("landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}");
     for (const rule of [
       "if (!landedToday || nowFor(landedToday) < toMin(landedToday.time!)) return null;",
       "if (fin && !fin.left) return null;",

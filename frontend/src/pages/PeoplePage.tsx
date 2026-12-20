@@ -17,6 +17,7 @@ import { namesInWords } from "../lib/papers";
 import { useAuth } from "../contexts/AuthContext";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
+import { neverOpenedNamed } from "../lib/addSomeone";
 
 interface Person {
   travelerId: string;
@@ -166,6 +167,14 @@ export default function PeoplePage() {
     const name = newName.trim();
     const target = addTripId || tripId;
     if (!name || !target || addBusy) return;
+    // (someone on this trip who has never opened Wander: their own invite, the one their row gives, Batch 232l. The
+    // new-phone question is only for a person who has signed in before)
+    const onList = !samePerson && !asFollower && target === tripId ? neverOpenedNamed(people, name) : null;
+    if (onList) {
+      setAdding(false); setNewName(""); setAddHint(null); setAddError(null); setSameName(null);
+      await newLink(onList);
+      return;
+    }
     setAddBusy(true);
     setAddError(null);
     setSameName(null);

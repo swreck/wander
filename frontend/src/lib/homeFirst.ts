@@ -29,6 +29,10 @@ export function greetingWords(name: string | null | undefined, hour: number): st
 }
 /** The line under the greeting on a person's first two visits to this trip's Home */
 export const HOME_INTRO = "This is your trip, day by day. Ask Scout anything about it.";
+/** The same line where the "Ask Scout anything about the trip" row is on the same Home (Batch 232l, the lead: the two
+ *  said Scout twice, one above the other): the first sentence alone */
+export const HOME_INTRO_WITH_ASK_ROW = "This is your trip, day by day.";
+export const homeIntro = (askRow: boolean): string => (askRow ? HOME_INTRO_WITH_ASK_ROW : HOME_INTRO);
 export const introShows = (visit: number) => visit >= 1 && visit <= 2;
 
 // ── visits to Home ──
@@ -146,8 +150,17 @@ export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | 
     return { ...line, lands: !ends.sameClock ? ends.words : named ? `Lands ${ends.clock}` : `Lands ${ends.clock} · ${ends.airport}` };
   }
   if (!ends.sameClock) return t >= ends.lands.getTime() ? line : { ...line, lands: ends.words };
-  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: t >= ends.lands.getTime() };
+  // (after its scheduled landing, the flight's number leads: Batch 232l)
+  if (t >= ends.lands.getTime()) return { key: line.key, time: ends.clock, title: dueToLand(ends.number, ends.airport), place: null, mine: true, passed: true };
+  return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: false };
 }
+/**
+ * A person's own flight after its scheduled landing (Batch 232l, the lead): "VN 258 was due to land · Hanoi Noi Bai (HAN),
+ * Terminal 1", never "You land at" and never "landed" (Wander does not know that it did). The number leads because it is
+ * how a person finds the belt on the board. Ken (Dec 17 2026), at Saigon's belts: "If you had simply put the flight
+ * number instead of the phrase your flight, I would know where to find my luggage by looking at the board."
+ */
+export const dueToLand = (number: string, airport: string): string => `${number} was due to land · ${airport}`;
 
 // ── what is next for this person ──
 
@@ -229,6 +242,13 @@ export const checkinDayAddress = (checkInDate: string | null | undefined, today:
  *  belts read "You were due to land at …" as doubt): "You land at …", its time and the flight number the plan holds
  *  beside it. Another person's landing, everyone's and every other line are returned as they are. */
 export const ownLandingAsPlanned = (title: string): string => title.replace(/^You were due to land at /, "You land at ");
+/** The person's own landing line once its time has passed and the plan gives its flight's number (Batch 232l): the number
+ *  first, as the flight's own line reads then ("ANA NH 897 was due to land · Hanoi Noi Bai (HAN)"). A landing the plan
+ *  gives no number keeps "You land at …" (ownLandingAsPlanned): no words were given for it. */
+export const ownLandingLine = (title: string): string => {
+  const m = /^You were due to land at (.+?) · (.+)$/.exec(title);
+  return m ? dueToLand(m[2].trim(), m[1].trim()) : ownLandingAsPlanned(title);
+};
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {

@@ -44,17 +44,17 @@ describe("2. Spacing", () => {
     expect(fits!([134, 172.7], 16, 312)).toBe(false);
     expect(fits!([134, 172.7], 16, 303)).toBe(false);
   });
-  it("two rows when they do not fit: the first link's words at its foot, the second's at its head, each a full 44 pt to tap", () => {
-    // (Batch 232f: the links are `tonightLinks`, drawn in the box)
+  it("tonight's link in the box, a full 44 pt to tap (Batch 232l: one link; the way from the airport has its own sentence and link)", () => {
+    // (Batch 232f: the links are `tonightLinks`, drawn in the box. Until Batch 232l two links shared the row and went to two
+    // close rows when they did not fit; since then the box's one link is "Directions in Maps ↗", and the airport's "Ask
+    // Scout the ways to go ›" sits under its own sentence)
     const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{others && <button"));
     expect(box).toContain("{tonightLinks}");
-    const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
+    const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("// The way from the airport (Batch 232l"));
     expect(links).toContain("data-tonight-links");
-    expect(links).toContain("linksOneRow ?");
-    expect(links).toMatch(/alignItems: "flex-end"/);
-    expect(links).toMatch(/alignItems: "flex-start"/);
-    expect(first).toContain("setOneRow(linksFit(");
-    expect(card).toContain("useLinksOneRow(!!landing?.way)");
+    expect(links).toContain("min-h-[44px]");
+    expect(links).not.toContain("Ask Scout");
+    expect(first).not.toContain("useLinksOneRow");
   });
   it("each of the card's lines has the same space above and below its words, one line or two (12 pt each side)", () => {
     // (Batch 232f: a line is drawn by LineRow, the person's own and the others' alike)

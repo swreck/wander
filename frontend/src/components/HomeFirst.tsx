@@ -4,7 +4,7 @@
  * greeting, today's card (TripGlance hands it the day), Scout with three questions to tap, then the visit's one offer.
  * The rules are lib/homeFirst.ts.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
@@ -14,8 +14,8 @@ import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
-  greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
-  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
+  greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
+  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
   partMargin, SEE_ALL_TOMORROW, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
@@ -60,8 +60,9 @@ function useGuideCopy(tripId: string) {
 }
 
 /** "Good morning, Andy." above today's card; on the first two visits, one line under it. Not above "Welcome home, Ken."
- *  after the trip (Batch 232b). */
-export function HomeGreeting({ tripId }: { tripId: string }) {
+ *  after the trip (Batch 232b). `askRow`: the "Ask Scout anything about the trip" row is right under it, so the line is
+ *  its first sentence alone (Batch 232l). */
+export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRow?: boolean }) {
   const { user } = useAuth();
   const visit = useHomeVisit(tripId);
   const hour = useHour();
@@ -70,7 +71,7 @@ export function HomeGreeting({ tripId }: { tripId: string }) {
   return (
     <div className="mb-2" data-home-greeting>
       <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
-      {introShows(visit) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{HOME_INTRO}</p>}
+      {introShows(visit) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
     </div>
   );
 }
@@ -244,7 +245,7 @@ export interface FirstCardProps {
   /** a day this person lands, with one hotel tonight (Batch 232c): tonight's row, its address and the driver's button
    *  are ONE box under the lines, with the two ways on from the airport (`way`) while the switch-off card would show its
    *  own "Getting from …" (from the landing until four hours after) */
-  landing: { way: { airport: string; hotel: string; mapsHref: string } | null } | null;
+  landing: { way: { airport: string; hotel: string; mapsHref: string; say: CurbWords | null } | null } | null;
   /** the person's own last day, and the plan holds no flight of theirs leaving (Batch 232d): one line saying so (with
    *  nothing to tap, Batch 232e) */
   noFlightHome?: boolean;
@@ -283,31 +284,18 @@ export interface FirstCardProps {
  *  (Batch 232g) */
 const TAP_PAD = 12;
 
-/** Tonight's two links (Batch 232d, the lead: "one close pair"): whether they fit side by side in their row, measured
- *  where they are drawn and again when the row or a link changes width (a larger text size, a turned phone) */
-const LINKS_GAP = 16;
-function useLinksOneRow(shown: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [oneRow, setOneRow] = useState(true);
-  useLayoutEffect(() => {
-    const row = ref.current;
-    if (!shown || !row) return;
-    const check = () => setOneRow(linksFit([...row.children].map((c) => c.getBoundingClientRect().width), LINKS_GAP, row.clientWidth));
-    check();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(check);
-    watch.observe(row);
-    for (const c of row.children) watch.observe(c);
-    return () => watch.disconnect();
-  }, [shown]);
-  return [ref, oneRow] as const;
-}
+/* (Tonight's two links, Batch 232d's "one close pair" measured side by side, are one link since Batch 232l: the way from
+   the airport has its own sentence and link above it) */
+
+/** What the switch-off card says of the way from the airport to tonight's hotel, in its words (Batch 232l): "Getting from
+ *  <airport> to <hotel>: the plan doesn't say.", or the head over her hotel notes' own lines with their tabs. Null when
+ *  the plan has its own line for the way (that line is among the card's lines). */
+export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
 export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
-  const [linksRef, linksOneRow] = useLinksOneRow(!!landing?.way);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
   const way = landing?.way || null;
   // (on a day with two cities, the city the person is in now first: before their own flight or train leaves, the morning's;
@@ -320,23 +308,26 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
     <button type="button" onClick={() => setSheet(true)} data-driver-button
       className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>
   );
-  // Tonight's links, one style (Batch 232f, the reader's A8): "Directions in Maps ↗" on every day the card names tonight's
-  // hotel, from the airport while the way on from a landing is shown, else from where the phone is; with the way from the
-  // airport, "Ask Scout the ways to go ›" beside it. The driver's button stays the one button.
+  // Tonight's link, one style (Batch 232f, the reader's A8): "Directions in Maps ↗" on every day the card names tonight's
+  // hotel, from the airport while the way on from a landing is shown, else from where the phone is. The driver's button
+  // stays the one button.
   const directionsHref = way ? way.mapsHref : hotelDirections || null;
   const tonightLinks = directionsHref && (
-    // (one close pair, Batch 232d: side by side where they fit; else two rows whose words sit 8 pt apart, the first link's
-    // words at the foot of its 44 pt, the second's at the head of its own, so each is still a full tap)
-    <div ref={way ? linksRef : undefined} className="flex flex-wrap gap-x-4" data-tonight-links
-      style={way && !linksOneRow ? { flexDirection: "column", alignItems: "flex-start" } : undefined}>
-      <a href={directionsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
-        style={way && !linksOneRow ? { alignItems: "flex-end", paddingBottom: 4 } : undefined}>Directions in Maps ↗</a>
-      {way && (online
+    <div className="flex flex-wrap gap-x-4" data-tonight-links>
+      <a href={directionsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
+    </div>
+  );
+  // The way from the airport (Batch 232l, reader 5's one fact): the switch-off card's sentence, in its words, and "Ask Scout
+  // the ways to go ›" right under it as its one link; never the link alone. When the plan has its own line for the way, that
+  // line is among the card's lines and neither is drawn.
+  const curb = way?.say && (
+    <div data-curb>
+      <p className="text-sm text-[#3a3128] mt-1" data-curb-words>{way.say.head}</p>
+      {way.say.notes.map((n) => <p key={n.text} className="text-sm text-[#514636] mt-0.5">{n.text} <span className="text-xs text-[#6b5d4a]">{n.from}</span></p>)}
+      {online
         ? <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } }))}
-            className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2"
-            style={linksOneRow ? undefined : { display: "inline-flex", alignItems: "flex-start", paddingTop: 4 }}>Ask Scout the ways to go ›</button>
-        : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]"
-            style={linksOneRow ? undefined : { alignItems: "flex-start", paddingTop: 4 }}>Scout can answer once you have signal</span>)}
+            className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2" data-curb-ask>Ask Scout the ways to go ›</button>
+        : <span className="inline-flex items-center min-h-[44px] text-sm text-[#6b5d4a]">Scout can answer once you have signal</span>}
     </div>
   );
   // The card's parts (Batch 232g, the lead: "Whose trip is it today: his"), the same order on every day: the person's own
@@ -384,10 +375,11 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           on a landing day and on the first day of the stay (Batch 232e), the driver's button and the ways on */}
       {tonight && (
         <div data-card-part="tonight" data-tonight-box className="rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2"
-          style={{ marginTop: partMargin(ownBelow, 0), ...(way && !linksOneRow ? { paddingBottom: 0 } : {}) }}>
+          style={{ marginTop: partMargin(ownBelow, 0) }}>
           {tonight}
           {(landing || tonightAddress) && driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
           {driverButton}
+          {curb}
           {tonightLinks}
         </div>
       )}
