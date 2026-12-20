@@ -5359,7 +5359,9 @@ With the switch on:
   · rain 20% (under .01")", the rain amount as the switch-off Home writes it; Batch 232f). Where the switch-off Home's
   line says the other forecasts don't share a city's rain, the band says it in the same words beside that city's rain,
   kept together on one line: "Ho Chi Minh City: 79–92°F · rain 49% (.12") (other forecasts drier)", or "(forecasts
-  differ)"; those are the only two it writes (Batch 232m-4: a fresh reader found it dropped). On a Backroads day the band
+  differ)"; those are the only two it writes (Batch 232m-4: a fresh reader found it dropped). Each city's line is a
+  block with a hanging indent of 14 pt, so a part that wraps ("(other forecasts drier)") sits indented under its own
+  city's first line and never reads as the next city's (Batch 232m-5). On a Backroads day the band
   carries, under the weather, the switch-off card's own sentence, "With Backroads today — day 2 of 8. Their guides lead
   the day." (Batch 232i). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
   down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
@@ -5367,9 +5369,9 @@ With the switch on:
   still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
   ride were off the card); with more, the first five, the next timed one today always among them (when none of the
   first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
-  one row "Later today · {the next one's words} ›" that opens the day page at that line (Batch 232j), and when more
-  than one is hidden a row of its own under it, "and 2 more ›", in the rows' colour and size and 44 pt to tap, that
-  opens the day page at the first of those (Batch 232m-4; it had been small and grey, and did not look tappable).
+  one row "and 2 more today ›", the count every own line left today that is not listed, in the rows' colour and size
+  and 44 pt to tap, that opens the day page at the first of them (Batch 232m-5; it replaces 232j's "Later today ·
+  {the next one's words} ›" over a list that is all today, and 232m-4's "and 2 more ›" under it).
   Each line (time,
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
@@ -5403,7 +5405,9 @@ With the switch on:
   "Directions in Maps ↗" to tonight's one hotel, Batch 232f, its one link, Batch 232l); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
   the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
   Julie check in · {hotel}"), or with three or more of their lines the count row under no label; "See all of today ›";
-  and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f). A time starts at the heading's left
+  and the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
+  tomorrow's page, so the count reads "and 3 more ›" in the rows' colour and size (Batch 232m-5; it was small, grey
+  and had no chevron). A time starts at the heading's left
   edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
   time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
   every row is flush left. Each link is 44 pt to tap (Batch 232d's two links side by side ended with Batch 232l); the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
@@ -5425,8 +5429,16 @@ With the switch on:
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
-  travel papers ›" (the papers row's words) opening the papers kept, nobody else seeing it (Batch 232b); "See all of
-  today ›". No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
+  travel papers ›" (the papers row's words) opening the papers kept (Batch 232b); on that day with no paper kept and at
+  least one answer from the plan for the desk, one plain row "Entering Cambodia today · If the officer asks ›" (the
+  country from the border) opening those answers alone, full screen under "Entering Cambodia today" and "Done": where
+  you're staying with its address and phone, the flight you came on, when you leave, "From the plan in Wander.", and
+  nothing that asks for a paper (Batch 232m-5; Ken, Dec 13 2026: "make sure that all of the information is available at
+  a tap"). Nobody who does not cross that day sees either row. Each sits just above "See all of today ›", except inside
+  the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
+  phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the
+  next on that country's clock), when it is the card's first row, above a deadline and "Next for you", and moves there
+  by itself while Home is open; "See all of today ›". No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
   line "Anything about the trip. Type it or say it." went to the row under the greeting), and three questions that are
   asked at once when tapped: until
   5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";

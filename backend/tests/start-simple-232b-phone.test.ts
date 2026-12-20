@@ -138,22 +138,25 @@ describe("5a. A person's last day after 5:00 PM", () => {
 
 describe("5b. A kept paper, on the day of a border: one plain row in the card", () => {
   const papers = src("components/BorderPapers.tsx");
-  const row = papers.slice(papers.indexOf("export function BorderPapersRow"), papers.indexOf("export function NearBorderPapers"));
+  // (since 232m-5 the row is BorderPapersToday's, which also gives the border day with nothing kept its own row)
+  const row = papers.slice(papers.indexOf("export function BorderPapersToday"), papers.indexOf("function DeskSheet"));
   it("in the papers row's own words, opening the papers kept", () => {
     const title = src("components/HomeLinks.tsx").match(/key: "papers", title: "([^"]+)"/)![1];
     expect(papers).toContain(`const GUIDE_TITLE = "${title}";`);
     expect(row).toContain("{GUIDE_TITLE} ›</button>");
-    expect(row).toContain("<BorderSheet ");
+    expect(row).toContain("{open && kept && <BorderSheet ");
   });
   it("only on that border's day, and only with a paper kept: nobody else sees it", () => {
     expect(row).toContain("borders.find((b) => b.date === date)");
-    expect(row).toContain("if (!border || !copies || copies.length === 0) return null;");
+    expect(row).toContain("const kept = !!border && !!copies && copies.length > 0;");
+    expect(row).toContain("const row = kept\n");
     expect(row).not.toMatch(/rounded|border-2|bg-white/);
   });
   it("above \"See all of today ›\", for today", () => {
     expect(first.indexOf("{papers}")).toBeGreaterThan(0);
     expect(first.indexOf("{papers}")).toBeLessThan(first.indexOf("{seeAll.words}"));
-    expect(branch).toContain("papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || \"Asia/Tokyo\"} date={today} />}");
+    expect(branch).toContain("<BorderPapersToday tripId={tripId} data={data} me={me} tz={data.trip.timeZone || \"Asia/Tokyo\"} date={today}>");
+    expect(branch).toContain("papers={border.first ? null : border.row}");
   });
 });
 

@@ -361,35 +361,32 @@ export function nextForYou(ahead: FirstLine[], ownToday: number, n = FIRST_CARD_
 }
 
 /** The card lists every own line left today up to this many (Batch 232i, the fourth reader: Dec 26's bike fitting and
- *  29-mile ride, the day's main event, were off Home); with more, this many and one "Later today" row */
+ *  29-mile ride, the day's main event, were off Home); with more, this many and one row, "and N more today ›" (232m-5) */
 export const OWN_LINES_ALL = 5;
 export const OWN_LINES_SHOWN = 5;
 export interface OwnLinesToday extends NextForYou {
-  /** more own lines left today than listed: the next of them in the order lived, how many follow it, and the first of
-   *  those (Batch 232m-4: "and N more ›" opens the day page at it) */
-  rest: { line: FirstLine; more: number; after: FirstLine | null } | null;
+  /** more own lines left today than listed (Batch 232m-5): how many are not listed, and the first of them in the order
+   *  lived, where "and N more today ›" opens the day page */
+  rest: { first: FirstLine; n: number } | null;
 }
 /**
  * The person's own lines left today on the card (Batch 232i). Five or fewer: all of them, in the order lived. More: the
- * first OWN_LINES_SHOWN by 232g's rule (nextForYou: the next timed one always among them), and `rest`, the first line
- * not listed and the count after it, for the row "Later today · <its words> and N more ›" (laterTodayWords).
+ * first OWN_LINES_SHOWN by 232g's rule (nextForYou: the next timed one always among them), and `rest`, every own line
+ * left today that is not listed: one row under them, "and N more today ›" (moreTodayWords). Batch 232m-5 (the lead: two
+ * readers found "Later today · … ›" over a list that is all today, and three ways to the day page in three styles): it
+ * replaces 232i's "Later today" row and 232m-4's "and N more ›" under it.
  */
 export function ownLinesToday(ahead: FirstLine[], ownToday: number): OwnLinesToday {
   const mine = ahead.filter((l) => l.mine);
   if (mine.length <= OWN_LINES_ALL) return { ...nextForYou(ahead, ownToday, OWN_LINES_ALL), rest: null };
   const r = nextForYou(ahead, ownToday, OWN_LINES_SHOWN);
   const hidden = mine.filter((l) => !r.lines.includes(l));
-  return { ...r, rest: hidden.length ? { line: hidden[0], more: hidden.length - 1, after: hidden[1] ?? null } : null };
+  return { ...r, rest: hidden.length ? { first: hidden[0], n: hidden.length } : null };
 }
-/** "Later today · Dinner on your own at the hotel's restaurant ›": the next hidden line alone (Batch 232j, the lead's look
- *  at 232i); the count goes under it, laterTodayMore */
-export function laterTodayWords(rest: { line: FirstLine; more: number }): string {
-  return `Later today · ${rest.line.title} ›`;
-}
-/** "and 2 more ›", a row of its own under the "Later today" row, in its colour and size (Batch 232m-4: small and grey,
- *  the sixth reader did not take it for something to tap), when more than one line is hidden; else nothing */
-export function laterTodayMore(rest: { line: FirstLine; more: number }): string | null {
-  return rest.more > 0 ? `and ${rest.more} more ›` : null;
+/** "and 2 more today ›": the row under today's lines when some are not listed (Batch 232m-5), in the rows' colour and
+ *  size, 44 pt to tap */
+export function moreTodayWords(n: number): string {
+  return `and ${n} more today ›`;
 }
 
 /**

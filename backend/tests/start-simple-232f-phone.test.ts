@@ -153,9 +153,14 @@ describe("4. Directions to tonight's hotel on every day the card names one", () 
 
 describe("5. Tomorrow, under \"See all of today ›\"", () => {
   const offRow = offCard.slice(offCard.indexOf("<button onClick={() => openDay(tomorrow)}"), offCard.indexOf("</button>", offCard.indexOf("<button onClick={() => openDay(tomorrow)}")) + 9);
-  it("the switched branch draws the same row, word for word, as the switch-off card", () => {
+  it("the switched branch draws the same row, word for word, as the switch-off card, but its count (232m-5)", () => {
     expect(offRow.length).toBeGreaterThan(200);
-    expect(branch.replace(/\s+/g, " ")).toContain(offRow.replace(/\s+/g, " "));
+    // (232m-5: the row opens tomorrow's page, so its count reads "and N more ›" in the rows' colour and size)
+    const OFF = '<span className="text-xs text-[#6b5d4a]"> and {more} more</span>';
+    const ON = '<span className="text-sm text-[#3a3128]" data-tomorrow-more> and {more} more ›</span>';
+    expect(offRow).toContain(OFF);
+    const strip = (s: string) => s.replace(/\n\s*\/\/ \(the row opens tomorrow's page[^\n]*\n\s*\/\/ Batch 232m-5[^\n]*/, "").replace(/\s+/g, " ");
+    expect(strip(branch)).toContain(strip(offRow.replace(OFF, ON)));
   });
   it("by production's own rule: every day of theirs but the last, at any hour", () => {
     expect(branch).toContain("tomorrow <= last ? (");

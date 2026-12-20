@@ -2,7 +2,8 @@
  * Batch 232i: the fourth reader's two counts (a fact said twice; a day's afternoon missing) and five smaller things, on
  * Home's first card behind the start-simple switch (lib/homeFirst, components/HomeFirst, components/TripGlance,
  * components/CityPhotoBand). Each test starts from a person's moment.
- * 1. Own lines today: all of them when few enough remain; else the first ones and one "Later today · … and N more ›" row.
+ * 1. Own lines today: all of them when few enough remain; else the first ones and one row for the rest (since 232m-5,
+ *    "and N more today ›").
  * 2. A Backroads day: production's own sentence in the band, under the weather.
  * 3. Each fact once on a flight row: "Lands <time>" alone when the row names the airport; an untimed flight carries the
  *    plan's carrier field only, the long note left to the day page.
@@ -36,7 +37,7 @@ const departLine: L = { key: "f1", time: "7:00 PM", title: flight.title, place: 
 const ends = () => fn("flightEnds")?.(flight, "Asia/Ho_Chi_Minh", "2026-12-20") as Record<string, unknown> | null;
 
 const line = (key: string, mine: boolean, time: string | null, title = key): L => ({ key, time, title, place: null, mine });
-type O = { lines: L[]; empty: string | null; rest: { line: L; more: number } | null };
+type O = { lines: L[]; empty: string | null; rest: { first: L; n: number } | null };
 const own = (ahead: L[], n: number) => fn("ownLinesToday")?.(ahead, n) as O | undefined;
 // Ken's Saturday, Dec 26 at 9:00 AM, his own lines left in the order lived (made-up hotels; tonight's check-in is said by
 // the Tonight box): seven
@@ -50,19 +51,15 @@ describe("1. Ken, Sat Dec 26 9:00 AM: his own lines today, the afternoon's ride 
     const r = own(dec26, 7)!;
     expect(r.lines.map((l) => l.key)).toEqual(["out", "shuttle", "fly", "fit", "ride"]);
   });
-  it("then one row, \"Later today · <the next one> and N more ›\", opening the day page", () => {
+  it("then one row, \"and N more today ›\", opening the day page at the first of them (232m-5)", () => {
     const r = own(dec26, 7)!;
-    expect(r.rest!.line.key).toBe("walk");
-    expect(r.rest!.more).toBe(1);
-    // (232j, the lead's look at 232i: the row names the next line alone; the count under it, since 232m-4 a row of its
-    // own, "and 1 more ›")
-    expect(fn("laterTodayWords")?.(r.rest)).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
-    expect(fn("laterTodayMore")?.(r.rest)).toBe("and 1 more ›");
-    expect(fn("laterTodayWords")?.({ line: dec26[6], more: 0 })).toBe("Later today · Dinner on your own at the hotel's restaurant ›");
-    expect(card).toContain("data-later-today");
-    expect(branch).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => openToday(nextLines.rest!.line),");
+    expect(r.rest!.first.key).toBe("walk");
+    expect(r.rest!.n).toBe(2);
+    expect(fn("moreTodayWords")?.(r.rest!.n)).toBe("and 2 more today ›");
+    expect(card).toContain("data-more-today");
+    expect(branch).toContain("moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}");
   });
-  it("five or fewer left: all of them, no \"Later today\" row", () => {
+  it("five or fewer left: all of them, no row for the rest", () => {
     const r = own(dec26.slice(2), 5)!;
     expect(r.lines.map((l) => l.key)).toEqual(["fly", "fit", "ride", "walk", "dinner"]);
     expect(r.rest).toBeNull();
@@ -70,8 +67,8 @@ describe("1. Ken, Sat Dec 26 9:00 AM: his own lines today, the afternoon's ride 
   it("more than five, none of the first five timed: the next timed one takes the fifth place (232g's rule 1)", () => {
     const r = own([...dec26.slice(0, 6), line("t", true, "7:00 PM", "Dinner")], 7)!;
     expect(r.lines.map((l) => l.key)).toEqual(["out", "shuttle", "fly", "fit", "t"]);
-    expect(r.rest!.line.key).toBe("ride");
-    expect(r.rest!.more).toBe(1);
+    expect(r.rest!.first.key).toBe("ride");
+    expect(r.rest!.n).toBe(2);
   });
   it("others' lines are never counted or drawn among his", () => {
     const r = own([line("x", false, "8:00 AM"), ...dec26.slice(0, 3)], 3)!;

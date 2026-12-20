@@ -7,7 +7,8 @@
  * 2. The Tonight box looks the same every night: the hotel's address under the row on every night the plan holds it,
  *    not only on the day the stay begins (this replaces 232e's rule).
  * 3. "and 1 more" under the "Later today" row reads "and 1 more ›", in the row's own colour and size, a row of its own
- *    44 pt to tap, opening the day page at the first of those lines.
+ *    44 pt to tap, opening the day page at the first of those lines. Since 232m-5 the one row "and N more today ›" in the
+ *    same style replaces both rows (start-simple-232m5-phone).
  * Hotels and lines are made up.
  */
 import { describe, it, expect } from "vitest";
@@ -75,25 +76,20 @@ describe("3. Ken, Sat Dec 26 9:00 AM: \"and 1 more ›\" is a row of its own", (
   type L = { key: string; time: string | null; title: string; place: string | null; mine: boolean };
   const line = (key: string, title = key): L => ({ key, time: null, title, place: null, mine: true });
   const seven = ["out", "shuttle", "fly", "fit", "ride", "walk", "dinner"].map((k) => line(k));
-  it("the words: \"and 1 more ›\"", () => {
-    expect(fn("laterTodayMore")?.({ line: line("walk"), more: 1 })).toBe("and 1 more ›");
-    expect(fn("laterTodayMore")?.({ line: line("walk"), more: 3 })).toBe("and 3 more ›");
-    expect(fn("laterTodayMore")?.({ line: line("walk"), more: 0 })).toBeNull();
+  it("the words, since 232m-5: \"and N more today ›\"", () => {
+    expect(fn("moreTodayWords")?.(2)).toBe("and 2 more today ›");
   });
   it("it knows the first of those lines, to open the day page at it", () => {
-    const r = fn("ownLinesToday")?.(seven, 7) as { rest: { line: L; more: number; after: L | null } };
-    expect(r.rest.line.key).toBe("walk");
-    expect(r.rest.after?.key).toBe("dinner");
+    const r = fn("ownLinesToday")?.(seven, 7) as { rest: { first: L; n: number } };
+    expect(r.rest.first.key).toBe("walk");
+    expect(r.rest.n).toBe(2);
   });
-  it("the card draws it as its own row, the row above's colour and size and 44 pt to tap (LineRow), under \"Later today\"", () => {
-    expect(first).toContain("laterToday?: { words: string; open: () => void; more: { words: string; open: () => void } | null } | null;");
-    const at = card.indexOf("data-later-more");
-    expect(at).toBeGreaterThan(card.indexOf("data-later-today"));
-    expect(card.slice(at, at + 260)).toContain("<LineRow l={{ key: \"later-more\", time: null, title: laterToday.more.words, place: null, mine: true }} open={laterToday.more.open}");
-    expect(card).not.toContain("place: laterToday.more");
+  it("the card draws it as its own row, the rows' colour and size and 44 pt to tap (LineRow)", () => {
+    expect(first).toContain("moreToday?: { words: string; open: () => void } | null;");
+    const at = card.indexOf("data-more-today");
+    expect(card.slice(at, at + 200)).toContain("<LineRow l={{ key: \"more-today\", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open}");
   });
-  it("TripGlance opens the day page at the line for each row", () => {
-    expect(branch).toContain("more: nextLines.rest.after ? { words: laterTodayMore(nextLines.rest)!, open: () => openToday(nextLines.rest!.after!) } : null");
-    expect(branch).toContain("open: () => openToday(nextLines.rest!.line)");
+  it("TripGlance opens the day page at the first of those lines", () => {
+    expect(branch).toContain("open: () => openToday(nextLines.rest!.first)");
   });
 });

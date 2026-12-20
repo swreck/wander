@@ -23,7 +23,7 @@ import PictureViewer from "./PictureViewer";
 import useBackToClose from "../hooks/useBackToClose";
 import PaperEdit, { type Edited } from "./PaperEdit";
 import CopyButton from "./CopyButton";
-import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
+import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, deskRowWords, inLandingWindow, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
 import { savedBorderCopies, saveBorderCopies, copyAddress, pagePart, type BorderCopy } from "../lib/borderCopy";
 import { borderPapersOf, keepPaperFile, setPaperBorder, sharePaper, editPaper, paperOriginal, namesInWords } from "../lib/papers";
 import { pastedFile } from "../lib/pastePicture";
@@ -600,11 +600,19 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
 }
 
 /**
- * Home's first screen (Batch 232b, behind the start-simple switch): on a day this person crosses a border, with a paper
- * kept for it, one plain row in today's card, in the papers row's own words, that opens the papers kept. Nobody else sees
- * it, and with nothing kept the way in stays Home's list (usePapersRow).
+ * Home's first screen (behind the start-simple switch): on a day this person crosses a border, one plain row in today's
+ * card. With a paper kept for it (Batch 232b), the papers row's own words, opening the papers kept. With nothing kept and
+ * at least one answer from the plan for the desk (Batch 232m-5, the lead: Ken, Dec 13 2026, "the arrival at a desk in
+ * front of a person who's going to ask certain questions… make sure that all of the information is available at a tap"),
+ * "Entering Cambodia today · If the officer asks ›", opening those answers alone (DeskSheet), nothing that asks for a
+ * paper. Nobody who does not cross that day sees either row. `children` places it: inside the border's landing window
+ * (inLandingWindow, looked at again each minute) `first` is true and the card draws it as its first row; else it sits
+ * above "See all of today ›".
  */
-export function BorderPapersRow({ tripId, data, me, tz, date }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date: string }) {
+export function BorderPapersToday({ tripId, data, me, tz, date, children }: {
+  tripId: string; data: TripGuideData; me: string | null; tz: string; date: string;
+  children: (papers: { row: ReactNode; first: boolean }) => ReactNode;
+}) {
   const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
   const border = borders.find((b) => b.date === date) || null;
   const { copies, offline, partner } = useBorderCopies(tripId, border?.country ?? null);
@@ -612,12 +620,45 @@ export function BorderPapersRow({ tripId, data, me, tz, date }: { tripId: string
   const vault = useMyVaultPapers(tripId, !!border);
   const answers = useMemo(() => (border ? deskAnswers(data, me, border) : []), [data, me, border]);
   const [open, setOpen] = useState(false);
-  if (!border || !copies || copies.length === 0) return null;
+  // (the time moves on: the window looked at again each minute, on a border's day only)
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!border) return;
+    const t = setInterval(() => setTick((x) => x + 1), 60_000);
+    return () => clearInterval(t);
+  }, [border]);
+  const kept = !!border && !!copies && copies.length > 0;
+  const desk = !!border && !!copies && copies.length === 0 && answers.length > 0;
+  const row = kept
+    ? <button type="button" onClick={() => setOpen(true)} data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{GUIDE_TITLE} ›</button>
+    : desk
+    ? <button type="button" onClick={() => setOpen(true)} data-desk-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{deskRowWords(border!.country)}</button>
+    : null;
+  const first = !!row && inLandingWindow(border!);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]">{GUIDE_TITLE} ›</button>
-      {open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} onClose={() => setOpen(false)} />}
+      {children({ row, first })}
+      {open && kept && <BorderSheet tripId={tripId} border={border!} copies={copies!} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} onClose={() => setOpen(false)} />}
+      {open && desk && <DeskSheet border={border!} answers={answers} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+/** What "Entering Cambodia today · If the officer asks ›" opens (Batch 232m-5): production's "If the officer asks" answers
+ *  alone, full screen, in their own card; nothing that asks for a paper */
+function DeskSheet({ border, answers, onClose }: { border: Border; answers: DeskAnswer[]; onClose: () => void }) {
+  useBackToClose(true, onClose);
+  return createPortal(
+    <div className="fixed inset-0 z-[90] bg-[#faf8f5] flex flex-col" role="dialog" aria-modal="true" aria-label="If the officer asks" data-desk-sheet>
+      <div className="flex items-center justify-between gap-2 px-4 border-b border-[#e0d8cc]" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
+        <h2 className="min-w-0 text-[17px] font-semibold text-[#3a3128] truncate">Entering {border.country} today</h2>
+        <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-[15px] font-medium text-[#3a3128]">Done</button>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 pb-8" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 32px)" }}>
+        <OfficerCard answers={answers} />
+      </div>
+    </div>,
+    document.body,
   );
 }
 

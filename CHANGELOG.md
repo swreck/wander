@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m-5: the new Home's card: the desk answers on a border day, the rain caveat under its city, one row to the rest of today (behind the start-simple switch)
+
+- A border day with nothing kept: on a day the person crosses a border, with no paper kept for it and at least one
+  answer from the plan for the desk, today's card has one row, "Entering Cambodia today · If the officer asks ›". It
+  opens the answers production's "If the officer asks" opens (where you're staying, with the address; the flight you
+  came on; when you leave), alone, and nothing that asks for a paper. It sits above "See all of today ›"; inside the
+  border's landing window (production's: two hours before the landing to three after, or with no landing time noon to
+  3 AM) it is the card's first row, above a deadline and "Next for you", and so is the kept-papers row. It moves there
+  by itself at noon while Home is open. Nobody who does not cross that day sees either row.
+- The rain caveat is its city's: each city's weather line in the band is a block with a hanging indent, so "(other
+  forecasts drier)" wraps indented under its own city. The words are unchanged.
+- One row to the rest of today: "Later today · … ›" and the "and N more ›" under it are gone; after the lines shown,
+  one row "and N more today ›", N every own line left today not shown, in the rows' colour and size, 44 pt, opening
+  the day page at the first of them.
+- Tomorrow's count: the whole "Tomorrow · …" row opens tomorrow's page, so its count reads "and N more ›" in the
+  rows' colour and size (it was small and grey with no chevron).
+- Tests: start-simple-232m5-phone (17; 12 failing on 7c3e616, the other 5 guards); the older tests of 232b's papers
+  row, 232f's Tomorrow row, 232i's, 232j's and 232m-4's "Later today" rows brought to the new rules; the first-screen
+  suite and the whole backend suite green. Walked at 402 pt beside production's build: Ken Dec 20 6:00 PM, Dec 26 9:00
+  AM, Larisa Dec 30 9:00 AM and 6:00 PM with the sheet the row opens; Larisa's Home left open from 11:58 AM, the row
+  first at noon.
+- The switch-off build is byte for byte 232m-4's (15 files). SPEC §28.
+
 ## 2026-12-20 — Batch 234f: Scout on a trip built from a plan: who "your family" is, what is over today, a tentative stay
 
 - Who "your family" is: RIGHT NOW now names the asker's family from the plan's list by family, the asker as "you",

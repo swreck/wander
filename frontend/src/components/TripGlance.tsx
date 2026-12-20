@@ -32,7 +32,7 @@ import TodayWeather from "./TodayWeather";
 import { cityInTrip } from "../lib/cityColors";
 import { KIND_MARK, markOf } from "../lib/lineMarks";
 import CityPhotoBand from "./CityPhotoBand";
-import BorderPapers, { PapersGuideOffer, BorderPapersRow } from "./BorderPapers";
+import BorderPapers, { PapersGuideOffer, BorderPapersToday } from "./BorderPapers";
 import PlaceGallery from "./PlaceGallery";
 import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords, laterTodayMore,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1185,7 +1185,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                 const planStops = planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g))).length;
                 // (a flight, a train or her first plan line leads instead of an Itinerary line: none of the others is said yet)
                 const more = n + planStops + tomorrowTrains.length - 1;
-                return more > 0 ? <span className="text-xs text-[#6b5d4a]"> and {more} more</span> : null;
+                // (the row opens tomorrow's page: "and N more ›" in the rows' colour and size, as "and N more today ›";
+                // Batch 232m-5, the seventh reader could not tell the grey count opened anything)
+                return more > 0 ? <span className="text-sm text-[#3a3128]" data-tomorrow-more> and {more} more ›</span> : null;
               })()}
             </button>
     ) : null;
@@ -1242,6 +1244,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (a line of today's opens the day page at it; a train, at the day's trains)
     const openToday = (l: { key: string }) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids));
     return (
+      <BorderPapersToday tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today}>{(border) => (
       <FirstCard
         band={(weatherLine, fit) => todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
           ? <CityPhotoBand city={todayCity} cities={data.trip.cities} planTrip={isPlanTrip(tripId)} noName height={fit ? 0 : 104} places={() => cityGalleryStops(data, me, todayCity.id)}>
@@ -1254,10 +1257,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
-        papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
+        papers={border.first ? null : border.row}
+        papersFirst={border.first ? border.row : null}
         openLine={openToday}
-        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => openToday(nextLines.rest!.line),
-          more: nextLines.rest.after ? { words: laterTodayMore(nextLines.rest)!, open: () => openToday(nextLines.rest!.after!) } : null } : null}
+        moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         tomorrowAhead={tomorrowAhead && { label: tomorrowAhead.label, lines: tomorrowAhead.lines, more: tomorrowAhead.more, openAll: () => openDay(tomorrow),
           open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}
@@ -1272,6 +1275,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         deadlinesSoon={deadlinesSoon}
         fresh={placedFresh}
       />
+      )}</BorderPapersToday>
     );
   }
 

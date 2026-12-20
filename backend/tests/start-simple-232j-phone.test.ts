@@ -5,7 +5,8 @@
  * secondary." And on a new person who will not be trained: "Agent first in Wander means Scout speaks first".
  * 1. The map is the first thing on Home, at the very top, 180 pt tall, its taps as production's. One map on the page.
  * 2. The rest follows in its order: the trip's name and dates, the row of controls, the greeting, the card.
- * 3. "Later today · <the next hidden line> ›", with "and N more" small and grey under it (the lead's look at 232i).
+ * 3. "Later today · <the next hidden line> ›", with "and N more" small and grey under it (the lead's look at 232i);
+ *    replaced by 232m-5's one row, "and N more today ›" (start-simple-232m5-phone).
  * 4. One row under the greeting: "Ask Scout anything about the trip", a button that opens Scout as the card did.
  * Names are Ken, Larisa, Andy, Julie or made up.
  */
@@ -56,20 +57,12 @@ describe("2. Under the map, the rest in its order: the trip's name and dates as 
   });
 });
 
-describe("3. Ken, Sat Dec 26 9:00 AM: \"Later today\" names the next line alone; the count under it (a row of its own since 232m-4)", () => {
-  const rest = { line: line("walk", "Optional: guided walk of the citadel, 1 hour"), more: 1 };
-  it("the row's words end at the line's own words", () => {
-    expect(fn("laterTodayWords")?.(rest)).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
-    expect(fn("laterTodayWords")?.({ ...rest, more: 0 })).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
-  });
-  it("\"and 1 more ›\" when two are hidden; nothing when one is", () => {
-    expect(fn("laterTodayMore")?.(rest)).toBe("and 1 more ›");
-    expect(fn("laterTodayMore")?.({ ...rest, more: 3 })).toBe("and 3 more ›");
-    expect(fn("laterTodayMore")?.({ ...rest, more: 0 })).toBeNull();
-  });
-  it("the card draws the row with the next line's words alone; the count is its own row (start-simple-232m4-phone)", () => {
-    expect(glance).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => openToday(nextLines.rest!.line),");
-    expect(first).toContain("<LineRow l={{ key: \"later-today\", time: null, title: laterToday.words, place: null, mine: true }}");
+describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today (232m-5 replaced \"Later today\")", () => {
+  it("the row reads \"and N more today ›\" and opens the day page at the first of them (start-simple-232m5-phone)", () => {
+    expect(fn("moreTodayWords")?.(1)).toBe("and 1 more today ›");
+    expect(glance).toContain("moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}");
+    expect(first).toContain("<LineRow l={{ key: \"more-today\", time: null, title: moreToday.words, place: null, mine: true }}");
+    expect(first).not.toContain("later-today");
   });
 });
 

@@ -193,7 +193,9 @@ function useCardForecast(tripId: string, date: string, japanToday: string, away:
 }
 
 /** The weather's line under the city, or on a day with two cities a line for each, named (Batch 232f); a tap opens
- *  "Weather, day by day". A rain caveat's words stay together on one line (Batch 232m-4: "(other" ended a line). */
+ *  "Weather, day by day". A rain caveat's words stay together on one line (Batch 232m-4: "(other" ended a line). Each
+ *  line is a block with a hanging indent (Batch 232m-5, the seventh reader: "(other forecasts drier)" wrapped onto a line
+ *  of its own between two cities): what wraps sits indented under its own city's first line. */
 function CardWeather({ lines }: { lines: string[] }) {
   const navigate = useNavigate();
   return (
@@ -202,11 +204,14 @@ function CardWeather({ lines }: { lines: string[] }) {
       <span className="sr-only">{lines.length > 1 ? "Today's weather. " : "Today's weather where you sleep: "}</span>
       {lines.map((l) => {
         const c = Object.values(RAIN_CAVEAT).find((w) => l.endsWith(w));
-        return <span key={l} className="block">{c ? <>{l.slice(0, -c.length)} <span className="whitespace-nowrap">{c.trim()}</span></> : l}</span>;
+        return <span key={l} className="block" style={{ paddingLeft: WEATHER_HANG, textIndent: -WEATHER_HANG }} data-weather-line>{c ? <>{l.slice(0, -c.length)} <span className="whitespace-nowrap">{c.trim()}</span></> : l}</span>;
       })}
     </button>
   );
 }
+
+/** How far a weather line's wrapped part sits in from its first line (Batch 232m-5) */
+const WEATHER_HANG = 14;
 
 /** A line of today's card, the person's own or (Batch 232f) another's. A time starts at the heading's left edge. One left
  *  edge per list (Batch 232i, the fourth reader's zigzag): in a list where some row has a time (`timed`), a row with none
@@ -286,13 +291,17 @@ export interface FirstCardProps {
   /** the person's own last day, and the plan holds no flight of theirs leaving (Batch 232d): one line saying so (with
    *  nothing to tap, Batch 232e) */
   noFlightHome?: boolean;
-  /** on a day this person crosses a border with a paper kept: the papers row (components/BorderPapers), Batch 232b */
+  /** on a day this person crosses a border: the papers row with a paper kept (Batch 232b), or with none "Entering
+   *  Cambodia today · If the officer asks ›" (Batch 232m-5; components/BorderPapers BorderPapersToday), above "See all of
+   *  today ›"; nothing inside the border's landing window, when it is `papersFirst` */
   papers: ReactNode;
+  /** that row inside the border's landing window (Batch 232m-5): the card's first row, above a deadline and "Next for
+   *  you" */
+  papersFirst?: ReactNode;
   openLine: (l: FirstLine) => void;
-  /** more of the person's own lines left today than the card lists (Batch 232i, lib/homeFirst ownLinesToday): one row
-   *  under them, "Later today · <the next one> ›", that opens the day page at it, and with more after it a row of its own,
-   *  "and N more ›", that opens the day page at the first of those (Batch 232m-4) */
-  laterToday?: { words: string; open: () => void; more: { words: string; open: () => void } | null } | null;
+  /** more of the person's own lines left today than the card lists (lib/homeFirst ownLinesToday): one row under them,
+   *  "and N more today ›", that opens the day page at the first of those (Batch 232m-5) */
+  moreToday?: { words: string; open: () => void } | null;
   later: { words: string; open: () => void } | null;
   /** with no own line left today and the next one tomorrow (Batch 232h, lib/homeFirst tomorrowGroup): tomorrow's label and
    *  lines at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i: today
@@ -327,6 +336,8 @@ const TAP_PAD = 12;
  *  (a row's words, two lines or more, are taller than its 44 pt); above a list's heading, its 8 pt margin, its line and its
  *  12 pt of padding */
 const DEADLINE_ROW_BELOW = 6;
+/** …and above a deadline row's first words, its 6 pt of padding (Batch 232m-5: under the border's row) */
+const DEADLINE_ROW_ABOVE = 6;
 const DEADLINE_LIST_ABOVE = 21;
 
 /* (Tonight's two links, Batch 232d's "one close pair" measured side by side, are one link since Batch 232l: the way from
@@ -338,7 +349,7 @@ const DEADLINE_LIST_ABOVE = 21;
 export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
@@ -393,8 +404,10 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
       {/* (a deadline on its day, first: what you can't get wrong today comes first; Batch 232m) */}
-      {deadlinesToday && <div data-card-part="deadlines-today">{deadlinesToday}</div>}
-      <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : undefined}>
+      {/* (the border's row inside its landing window, at the desk: the card's first row, above everything; Batch 232m-5) */}
+      {papersFirst && <div data-card-part="papers-first">{papersFirst}</div>}
+      {deadlinesToday && <div data-card-part="deadlines-today" style={papersFirst ? { marginTop: partMargin(TAP_PAD, DEADLINE_ROW_ABOVE) } : undefined}>{deadlinesToday}</div>}
+      <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : papersFirst ? { marginTop: partMargin(TAP_PAD, 0) } : undefined}>
         {next.lines.length > 0 ? (
           <>
             {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
@@ -402,10 +415,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
             <ul style={{ marginTop: 6 - ROW_PAD }}>
               {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} timed={ownTimed} /></li>)}
-              {/* (more own lines left today than listed: one row naming the next of them and the count, Batch 232i) */}
-              {laterToday && <li data-later-today><LineRow l={{ key: "later-today", time: null, title: laterToday.words, place: null, mine: true }} open={laterToday.open} timed={ownTimed} /></li>}
-              {/* ("and N more ›", a row of its own in the rows' colour and size, 44 pt to tap; Batch 232m-4) */}
-              {laterToday?.more && <li data-later-more><LineRow l={{ key: "later-more", time: null, title: laterToday.more.words, place: null, mine: true }} open={laterToday.more.open} timed={ownTimed} /></li>}
+              {/* (more own lines left today than listed: one row, "and N more today ›", in the rows' colour and size, 44 pt
+                  to tap, opening the day page at the first of them; Batch 232m-5) */}
+              {moreToday && <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>}
             </ul>
           </>
         ) : (

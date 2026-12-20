@@ -210,6 +210,15 @@ export function landingWindow(b: Border): { from: Date; to: Date } {
   return { from: zonedMoment(b.date, 12 * 60, b.zone), to: zonedMoment(next, 3 * 60, b.zone) };
 }
 
+/** Whether `now` is inside a border's landing window, the hours production's papers card is in its "landing" phase
+ *  (Batch 232m-5: Home's new card puts the border's row first then) */
+export const inLandingWindow = (b: Border, now: Date = new Date()): boolean => {
+  const w = landingWindow(b);
+  return now >= w.from && now < w.to;
+};
+/** "Entering Cambodia today · If the officer asks ›": Home's new card, a border's day with no paper kept (Batch 232m-5) */
+export const deskRowWords = (country: string): string => `Entering ${country} today · If the officer asks ›`;
+
 export type BorderPhase = "soon" | "landing";
 /** The border near now, and whether it's days away or now; null when none is within three days */
 export function borderNow(borders: Border[], now: Date = new Date()): { border: Border; phase: BorderPhase } | null {
