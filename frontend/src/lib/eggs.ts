@@ -9,7 +9,9 @@ import { phoneToday } from "./leavingSoon";
 // more: the page the card's "More?" opens (Ken, Dec 5 2026) (one of the two pages the story was checked on); absent on a card kept from before it
 export type EggCardData = { day: string; id: string; text: string; cityId: string | null; more?: string };
 type Cache = { off: boolean; cards: EggCardData[] };
-export type EggDayState = { opened?: number; shown?: number; done?: boolean; laterAt?: number; reshown?: boolean; failed?: boolean };
+export type EggDayState = { opened?: number; shown?: number; done?: boolean; laterAt?: number; reshown?: boolean; failed?: boolean;
+  /** how many times today it faded with no finger on it (Batch 232r round two: two, and it is done for the day) */
+  fades?: number };
 export type EggKind = "opened" | "shown" | "held" | "closed" | "faded" | "later" | "reshown" | "stopped" | "started" | "failed" | "more";
 
 const cacheKey = (tripId: string) => `wander:eggs:${tripId}`;
@@ -117,15 +119,24 @@ export function fadeAfterMs(text: string, keptLine: boolean): number {
 export const QUIET_SCREEN_MS = 60_000;
 /** A scroll or a key this recent means the person is still at it */
 export const STILL_MS = 2_000;
-export type RiseState = { path: string; screenSince: number; lastScroll: number; lastKey: number; typing: boolean };
+export type RiseState = { path: string; screenSince: number; lastScroll: number; lastKey: number; typing: boolean;
+  /** a box on the screen holds words the person has not saved or sent (Batch 232r round two: the fresh reader saw a mint
+   *  rise 2 seconds after Ken stopped typing a note he had not saved) */
+  wordsWaiting?: boolean };
 export function mintMayRise(s: RiseState, now = Date.now()): boolean {
   if (s.path.startsWith("/day/")) return false;
   if (now - s.screenSince < QUIET_SCREEN_MS) return false;
-  if (s.typing) return false;
+  if (s.typing || s.wordsWaiting) return false;
   return now - s.lastScroll >= STILL_MS && now - s.lastKey >= STILL_MS;
 }
+/** Untouched this many times in a day, it is done for that day (Batch 232r round two, the lead: "it may come once more
+ *  that day") */
+export const UNTOUCHED_FADES_A_DAY = 2;
 /** Its time to read is up. Untouched, it has only faded: not done for the day, it waits for another open (the lead,
- *  Batch 232r: "it is not lost, and it does not count as seen"). A finger held it first: done, as before. */
+ *  Batch 232r: "it is not lost, and it does not count as seen"), once; the second untouched fade ends its day. A finger
+ *  held it first: done, as before. */
 export function afterFade(s: EggDayState, touched: boolean): EggDayState {
-  return touched ? { ...s, done: true } : s;
+  if (touched) return { ...s, done: true };
+  const fades = (s.fades || 0) + 1;
+  return fades >= UNTOUCHED_FADES_A_DAY ? { ...s, fades, done: true } : { ...s, fades };
 }

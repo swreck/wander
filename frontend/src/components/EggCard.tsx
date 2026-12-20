@@ -17,8 +17,9 @@
  * every word on it at 6:1 contrast or more.
  * Batch 232r (Q10; Ken, Dec 19 2026: "a quick Easter egg you can enjoy and ignore. actually taking a permanent screen
  * real estate is insane"): it never rises over what a person is reading. Never on a day page, never in a screen's first
- * minute, never while Scout or another card is up, never while the person scrolls or types (lib/eggs mintMayRise).
- * Untouched, it leaves when its time to read is up and waits for another open, not done for the day. Its choices are
+ * minute, never while Scout or another card is up, never while the person scrolls or types, never while a box on the
+ * screen holds words not yet saved or sent (lib/eggs mintMayRise). Untouched, it leaves when its time to read is up and
+ * waits for another open; left untouched twice, it is done for the day (lib/eggs afterFade). Its choices are
  * three separate buttons in Ken's words of Dec 5 2026: "Later", "More?" and "Want these to stop?".
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -67,6 +68,15 @@ const typingNow = () => {
   if (a.isContentEditable || a.tagName === "TEXTAREA") return true;
   return a.tagName === "INPUT" && !/^(button|checkbox|radio|range|submit|reset|file|color|image|hidden)$/i.test((a as HTMLInputElement).type || "");
 };
+// (and a box on the screen that holds words not yet saved or sent, whether or not it has the keyboard: the fresh reader
+// saw a mint rise 2 seconds after Ken stopped typing a note he had not saved. Batch 232r round two)
+const wordsWaitingNow = () => [...document.querySelectorAll<HTMLTextAreaElement | HTMLInputElement>("textarea, input")].some((b) => {
+  if (b.closest("[data-egg-card]")) return false;
+  if (b.tagName === "INPUT" && !/^(text|search|email|url|tel)?$/i.test(b.getAttribute("type") || "")) return false;
+  if (!b.value.trim()) return false;
+  const r = b.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+});
 
 type Card = { tripId: string; egg: EggCardData; again: boolean; kept: boolean };
 
@@ -94,7 +104,7 @@ export default function EggCard() {
     if (covered()) { coveredAt.current = Date.now(); quiet.current.since = Date.now(); return true; }
     if (Date.now() - coveredAt.current < UNCOVERED_FOR_MS) return true;
     // (not risen yet: it waits for a quiet screen. Batch 232r)
-    return !risen.current && !mintMayRise({ path: path.current, screenSince: quiet.current.since, lastScroll: quiet.current.scroll, lastKey: quiet.current.key, typing: typingNow() });
+    return !risen.current && !mintMayRise({ path: path.current, screenSince: quiet.current.since, lastScroll: quiet.current.scroll, lastKey: quiet.current.key, typing: typingNow(), wordsWaiting: wordsWaitingNow() });
   }, []);
   const [leaving, setLeaving] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -387,19 +397,19 @@ export default function EggCard() {
         <div className="min-w-0 flex-1 flex flex-col pr-8">
           <p className="text-[16px] leading-[1.35] text-[#262a52]" data-egg-stopped={stopped || undefined}>{stopped ? "Stopped. To get them back, turn on “A WanderMint each day” in Settings." : card.egg.text}</p>
           {stopped && <div className="mt-auto pt-1.5 text-[13px] text-[#4a4f86]">
-            <button onClick={undo} data-egg-undo className="min-h-[32px] font-medium text-[#3d4278] underline-offset-2 hover:underline">Undo</button>
+            <button onClick={undo} data-egg-undo className="min-h-[44px] font-medium text-[#3d4278] underline-offset-2 hover:underline">Undo</button>
           </div>}
           {!stopped && card.kept && <p data-egg-kept className="mt-1 text-[12px] leading-[1.3] text-[#4a4f86]">Each one is kept in Settings, under My WanderMints.</p>}
         </div>
         </div>
         {/* Three separate buttons along the card's foot, in Ken's words of Dec 5 2026 (Batch 232r: they were three small
             underlined words run together). "More?" opens, outside Wander, the better of the two pages the WanderMint
-            was checked on. */}
+            was checked on. Each is 44 points tall, the least Apple asks of a thing a thumb taps: Batch 232r round two. */}
         {!stopped && <div data-egg-choices className="flex flex-wrap gap-2">
-          {!card.again && <button onClick={() => close("later")} data-egg-later className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Later</button>}
+          {!card.again && <button onClick={() => close("later")} data-egg-later className="min-h-[44px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Later</button>}
           {/^https:\/\//.test(card.egg.more || "") && <a href={card.egg.more} target="_blank" rel="noopener noreferrer" onClick={() => close("more")} data-egg-more
-            className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">More?</a>}
-          <button onClick={() => close("stopped")} data-egg-stop className="min-h-[40px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Want these to stop?</button>
+            className="min-h-[44px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">More?</a>}
+          <button onClick={() => close("stopped")} data-egg-stop className="min-h-[44px] px-3.5 inline-flex items-center rounded-full border border-[#b9bef0] bg-white/70 text-[14px] font-medium text-[#3d4278] active:bg-[#d5d9f7]">Want these to stop?</button>
         </div>}
         {/* Ken's name for them, a joke and not a legal mark (Dec 5 2026: "a smaller finer text of WanderMint with a
             registered trademark symbol to the right of it"), in the card's lower right corner, under the buttons */}
