@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, planRefused, PLAN_ARRIVED } from "../lib/guideData";
 import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
@@ -53,9 +53,12 @@ function useGuideCopy(tripId: string) {
   const [, setTick] = useState(0);
   useEffect(() => {
     let live = true;
-    guideData(tripId).then(() => { if (live) setTick((n) => n + 1); }).catch(() => { /* this phone's copy */ });
+    // (refused, drawn again too: the line under the greeting waits for the plan; and again when it arrives. Batch 232p)
+    guideData(tripId).then(() => { if (live) setTick((n) => n + 1); }).catch(() => { if (live) setTick((n) => n + 1); });
     const t = setInterval(() => setTick((n) => n + 1), 60_000);
-    return () => { live = false; clearInterval(t); };
+    const came = (e: Event) => { if (live && (e as CustomEvent<{ tripId: string }>).detail?.tripId === tripId) setTick((n) => n + 1); };
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => { live = false; clearInterval(t); window.removeEventListener(PLAN_ARRIVED, came); };
   }, [tripId]);
   return savedGuideData(tripId);
 }
@@ -72,7 +75,9 @@ export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRo
   return (
     <div className="mb-2" data-home-greeting>
       <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
-      {introShows(visit, knewOldHome()) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
+      {/* (not while the plan is refused: there is no trip day by day below it yet, only the sentence that the plan hasn't
+          reached the phone; Batch 232p) */}
+      {introShows(visit, knewOldHome()) && !planRefused(tripId) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
     </div>
   );
 }

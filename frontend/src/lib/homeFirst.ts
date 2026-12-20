@@ -164,7 +164,7 @@ export interface BandForecast extends CardForecast { town?: string; place?: stri
 /**
  * The weather lines of the card's band (Batch 232f). One city: its numbers alone. A day with two (Ken, Dec 20, Saigon to
  * Hanoi): each city's name beside its numbers, the city the person is in now first. On a day that moves, the morning's
- * town until the person's own flight or train today has left (`left`), then tonight's; with no travel of their own today
+ * town until the person's own flight or train today has left (`left`), then tonight's alone (Batch 232p); with no travel of their own today
  * (`left` null), production's rule: the morning's town until noon. A day trip's place first, as production has it.
  */
 export function bandWeather(f: BandForecast | null | undefined, now: { left: boolean | null; noonPassed: boolean }): string[] {
@@ -174,6 +174,10 @@ export function bandWeather(f: BandForecast | null | undefined, now: { left: boo
   if (!f.also || !other) return [one];
   const night = `${f.town || f.place || ""}: ${one}`;
   const away = `${f.also.place}: ${other}`;
+  // (once that flight or train has left, only where they are going: Batch 232p; the lead, Dec 20 2026, on Ken's card at
+  // 9:53 PM, two hours after VN 258 left Ho Chi Minh City, still giving that city's weather. "Next goes by the clock, and so
+  // does this." With no time for leaving, both stay; a day trip's place is unchanged)
+  if (f.also.when === "morning" && now.left === true) return [night];
   const nightFirst = f.also.when === "morning" && (now.left ?? now.noonPassed);
   return nightFirst ? [night, away] : [away, night];
 }

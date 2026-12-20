@@ -13,7 +13,9 @@ import { theHotel } from "./DayForecast";
 
 // (`onGo` left out: no "Go to today ›". Batch 224, behind the start-simple switch: "See all of today ›" in the card and
 // Today on the bar already open the day, each once)
-export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo", away = false }: { tripId: string; date: string; japanToday: string; onGo?: () => void; zone?: string; away?: boolean }) {
+// (`leavesAt`: on a day that moves, the moment the journey that leaves the morning's town leaves, by the plan's own time;
+// lib/guideDisplay leavesMorningTownAt. Null or left out: unknown)
+export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "Asia/Tokyo", away = false, leavesAt = null }: { tripId: string; date: string; japanToday: string; onGo?: () => void; zone?: string; away?: boolean; leavesAt?: number | null }) {
   // (a day already over where the trip is has no weather — the day page's own rule. Julie and Andy, flying on Oct 13 by
   // their own clock while Tokyo was on Oct 14, would have read Tokyo's finished Oct 13; verify28)
   // (`away`: a day lived away from its town, December's first, at home in California: not the town's forecast, and not
@@ -55,7 +57,11 @@ export default function TodayWeather({ tripId, date, japanToday, onGo, zone = "A
   const noonPassed = Number(new Date().toLocaleString("en-US", { timeZone: zone, hour: "numeric", hourCycle: "h23" })) >= 12 && date === japanToday;
   const night = f ? { label: f.town || f.place || "", x: f } : null;
   const other = also ? { label: also.place, x: also } : null;
-  const lines = !f ? [] : !other ? [{ label: "", x: f }] : also!.when === "morning" && noonPassed ? [night!, other] : [other, night!];
+  // (and once the journey that leaves the morning's town has left, by the plan's own time for it, only where they are going,
+  // still named: Batch 232p; the lead, Dec 20 2026, on Ken's Home at 9:53 PM, two hours after his flight left Ho Chi Minh
+  // City, still giving that city's weather. A day trip's second place is unchanged; with no time for leaving, both stay)
+  const left = also?.when === "morning" && leavesAt !== null && Date.now() >= leavesAt;
+  const lines = !f ? [] : !other ? [{ label: "", x: f }] : left ? [night!] : also!.when === "morning" && noonPassed ? [night!, other] : [other, night!];
   return (
     <>
       {/* (as close under the dates as the dates are under "From Larisa's Guide" — Ken, Oct 13: "reduce the space … to

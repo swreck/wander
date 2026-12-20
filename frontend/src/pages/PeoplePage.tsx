@@ -362,7 +362,8 @@ export default function PeoplePage() {
                     )}
                   </div>
                   {notes[p.travelerId] && <p className="text-sm text-[#6b5d4a] mt-2">{notes[p.travelerId]}</p>}
-                  {canSend && !p.isMe && p.role && !p.following && (
+                  {/* (never for someone who hasn't opened Wander: they have no documents PIN to forget; Batch 232o) */}
+                  {canSend && !p.isMe && p.role && !p.following && p.status !== "not-yet" && (
                     resetAsk === p.travelerId ? (
                       <div className="flex items-center gap-3 mt-2 text-sm">
                         <span className="text-[#6b5d4a]">Clear {p.name}'s private documents PIN?</span>

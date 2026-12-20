@@ -2,6 +2,66 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
+
+- **"Has opened Wander"**: a WanderMint counts only when a finger answered it ("held", "Later", "Want these to stop?",
+  its link, switched back on). "Shown", "reshown", "opened", "faded", "failed" and "closed" are written by the screen
+  itself or can be (a scroll closes it), so a look at someone's Home through a made sign-in wrote "shown" and from then
+  on they read as having opened Wander (routes/people.ts FINGER_EGG_KINDS).
+- **"Anything earlier on this day is the others' plan."** only when certainly true: a line of the person's own that day
+  with no time (a check-out, a morning) means it is not said, the journey's lines and tonight's check-in aside; on a
+  change of planes every line of theirs up to the last landing is weighed (lib/guideDisplay earlierIsOthers;
+  pages/DayPage). Unchanged on the plan's real days: said for the families landing Dec 20, 21 and 23, not for Ken's Dec 20.
+- **The plan refused at a first open**: until the person's own plan is on the phone, Home's map has no stops, no dates
+  under the trip's name, no calendar, and production's welcome card waits; refused with no copy, today's card's place
+  says "Your plan hasn't reached this phone yet, and Wander keeps trying." Wander asks again with no tap (about 2, 5 and
+  15 s, then every 30 s in front, and on coming online or back to the front) and, when it arrives, the map, the card,
+  the heading, the calendar and the bar become the person's own with no reload (lib/guideData PLAN_ARRIVED; HomeTripMap,
+  TripGlance, TripOverview, HomeFirst, SimpleBar, ConvertCard, PhraseCard). The map's markers now read the map's view
+  when they mount, so stops that arrive onto an idle map are drawn (Ken's stayed off: his stops are the trip's own, so
+  nothing moved the map). A phone with a kept copy is unchanged. Both builds.
+- **Between Face ID and the reload on a list build**: the phone shows only the app's background until the new load (App
+  QuietWhileLeaving, lib/startSimple; pages/LoginPage says it is signing someone in before it asks). With the reload's
+  page held 1.5 s, the old page drew production's Home, a WanderMint card over it, before Ken's new Home.
+- **Home's weather on a day that moves**: once the journey that leaves the morning's town has left, by the plan's own
+  time for it, only tonight's town (components/TodayWeather with lib/guideDisplay leavesMorningTownAt; the new Home's
+  card, lib/homeFirst bandWeather). With no time for leaving, both; a day trip unchanged.
+- **The photo editor's corners**: a finger is taken by where it lands (lib/cropBox pickHandle): nearer a corner than the
+  side's middle, the corner; along a side, the side. A fingertip 30 or 50 points from a corner along its edge took the
+  side alone (components/PaperEdit). Only Ken's phone confirms it.
+- Tests: people-opened-232p (7: the screen's kinds, each finger kind; not yet run, the backend waits for the readers),
+  people-opened-232o's mint row brought to a finger kind; others-plan-232p-phone (10; 6 fail on 3f09d7b by the old
+  rule's answer), plan-refused-232p-phone (5; 4 fail on 3f09d7b: it never asked again), moving-day-weather-232p-phone
+  (12; 6 fail on 3f09d7b, 3 by the screens' own lines), crop-corners-232p-phone (27, the rule itself); 232f's "flight
+  gone" case and the source checks of 232o, 232l-2 and 232m-3 brought to the new code. SPEC Part II §2, §6, §9, §14,
+  §15, §28.
+
+## 2026-12-20 — Batch 232o: three wrong facts a person could meet: the first Home after Face ID, the landing card's "others' plan", "Has opened Wander"
+
+- **The first Home after a Face ID sign-in into a Home Screen app with no copy of the plan.** The map works out the
+  person's own stops again when the plan arrives (components/HomeTripMap): when Home's days came before the plan's
+  lines it drew the whole group's route and kept it until the next open. Both builds. The bar (switch on) reads the
+  person's first day again once Home has the plan (components/SimpleBar): it kept four buttons, Convert and Phrases off,
+  until a tab was tapped. A build whose switch holds a list of names loads Wander again from the sign-in page when the
+  person now signed in is not answered the same as the build was at load (pages/LoginPage), so Ken's first Home after
+  Face ID is the new one; it was production's until the next open. Not in the switch-off build or the "all" build.
+- **The day page's landing card**: "Anything earlier on this day is the others' plan." only when it is true for the
+  person reading (lib/guideDisplay earlierIsOthers; pages/DayPage). Ken's Dec 20 page said it under his own Saigon
+  morning, check-out and flight. It shows on the day someone lands from home with the others already there.
+  "The rest of this day is the others' plan." (day page) and "The rest is the others' plan." (Home), said while a
+  person is still at home, are left out when a line of the day names them (Home: or a train of theirs).
+- **People**: "Has opened Wander" only for someone the server holds something for that only they could have done,
+  signed in on their own phone: a sign-in recorded, a trip chosen, a Scout question, a note, a photo, a paper, a buzz
+  allowed, a WanderMint card's event, "Tell Ken", an idea for Wander, a plan of their own on a day, something ticked
+  done, a note to the group seen, an amount added, or Japan's reactions, notes on ideas, reflections and day items
+  (routes/people.ts, openedWander; a second commit, after a read of production: a member who asked Scout 11 questions in
+  Japan, with neither of the first two on record, would have read "hasn't opened"). Anyone else on the trip reads "Invited · hasn't opened their link yet" with **Show their invite**;
+  no "New phone? New link", no same-name question, no "Forgot the PIN" line (pages/PeoplePage).
+- Tests: face-id-first-home-232o-phone (6), others-plan-232o-phone (15), people-opened-232o (7); 20 of the 21 phone
+  tests and 2 of the 7 people tests fail on 7feba0f; city-for-phone's map rule brought to the new one. Second commit:
+  people-opened-232o 25 (16 of the 18 new fail on c1c767c, one for each new kind; the 2 guards, what others write in a
+  person's name and the same rows for any reader, pass). SPEC §2, §14, §28.
+
 ## 2026-12-20 — Batch 232m-9: the new Home's card: her own day first, today's deadline with the deadlines, the border row among her lines (behind the start-simple switch)
 
 - A deadline that falls today and asks nothing (a hotel's free-cancellation window: "Nothing to do unless plans
