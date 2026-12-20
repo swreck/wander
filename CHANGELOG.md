@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232m: for a person who knew the old Home (the start-simple switch, OFF)
+
+- Deadlines stay on Home: production's deadline lines, in its words, on the new card. On the deadline's day it comes
+  first, above "Next for you". In the days before, the lines sit after the others' plans.
+- One note on the first open of the new Home, only on a phone that had the old one: "Home has a new look", four short
+  lines in the lead's words, and "Got it". A tap outside it closes it too. It never comes back, and a new person never
+  sees it.
+- The day's WanderMint floats again on Home. It had been waiting, on every visit, for a Scout tip that Home never
+  shows. Face ID's card had the same wait.
+- Behind the start-simple switch; the switch-off build is byte for byte production's. SPEC §28.
+
 ## 2026-12-20 — Batch 234c: Scout says no more than the plan holds (a trip built from a plan)
 
 - General knowledge is said of the country or the town ("hotels in Vietnam usually leave bottled water in the

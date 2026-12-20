@@ -13,10 +13,11 @@ import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
+import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, SEE_ALL_TOMORROW, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -73,6 +74,39 @@ export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRo
       <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
       {introShows(visit) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
     </div>
+  );
+}
+
+/** The note for a person who knew the old Home (Batch 232m; Ken, Dec 20 2026: "a lightweight "what changed" panel for
+ *  her on the biggest changes that might confuse her. First use. Easy to understand. Easy to dismiss."): a small sheet
+ *  over the new Home on its first open on this phone, the Home visible behind it. "Got it", or a tap outside it, closes it
+ *  for good. It takes the visit's one ask, so nothing else of Wander's asks on this open. Never to a new person
+ *  (lib/homeFirst newHomeFirstOpen). */
+export function NewHomeNote() {
+  const [open, setOpen] = useState(() => {
+    const due = newHomeNoteDue();
+    if (due) takeVisitAsk(NEW_HOME_ASK);
+    return due;
+  });
+  const close = () => { newHomeNoteClosed(); setOpen(false); };
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { newHomeNoteClosed(); setOpen(false); } };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
+  if (!open) return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/20" onClick={close} data-new-home-note>
+      <div role="dialog" aria-modal="true" aria-labelledby="new-home-note-title" className="w-full sm:max-w-md sm:mx-4 bg-white rounded-t-2xl sm:rounded-2xl shadow-xl px-5 pt-5"
+        onClick={(e) => e.stopPropagation()} style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
+        <h2 id="new-home-note-title" className="text-lg font-medium text-[#3a3128]">{NEW_HOME_NOTE.title}</h2>
+        {NEW_HOME_NOTE.lines.map((l) => <p key={l} className="text-[15px] leading-snug text-[#514636] mt-2.5">{l}</p>)}
+        <button type="button" onClick={close} data-new-home-note-close
+          className="mt-5 w-full min-h-[48px] rounded-xl bg-[#514636] text-white text-[15px] font-medium">{NEW_HOME_NOTE.button}</button>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -276,6 +310,10 @@ export interface FirstCardProps {
   seeAll: { words: string; open: () => void };
   /** the switch-off card's own "Tomorrow · …" row, under "See all of today ›" (Batch 232f) */
   tomorrow?: ReactNode;
+  /** a deadline of this person's on its day: the switch-off card's own rows, first in the card (Batch 232m) */
+  deadlinesToday?: ReactNode;
+  /** their deadlines in the next few days: the switch-off card's own lists, after the others' plans (Batch 232m) */
+  deadlinesSoon?: ReactNode;
   /** "The plan was last updated …", placed at Home's foot */
   fresh: ReactNode;
 }
@@ -283,6 +321,11 @@ export interface FirstCardProps {
 /** The empty space above and below the words of a 44 pt button of one line (text-sm, 20 pt): the card's spacing counts it
  *  (Batch 232g) */
 const TAP_PAD = 12;
+/** The switch-off card's deadline rows and lists, as drawn (Batch 232m): under a row's last words, its 6 pt of padding
+ *  (a row's words, two lines or more, are taller than its 44 pt); above a list's heading, its 8 pt margin, its line and its
+ *  12 pt of padding */
+const DEADLINE_ROW_BELOW = 6;
+const DEADLINE_LIST_ABOVE = 21;
 
 /* (Tonight's two links, Batch 232d's "one close pair" measured side by side, are one link since Batch 232l: the way from
    the airport has its own sentence and link above it) */
@@ -293,7 +336,7 @@ const TAP_PAD = 12;
 export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, openLine, laterToday, later, tomorrowAhead, others, othersLines, tonight, tonightAddress, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
   const [sheet, setSheet] = useState(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
@@ -347,7 +390,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   return (
     <section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first>
       {band(weatherLines.length ? <CardWeather lines={weatherLines} /> : null, weather.none)}
-      <div data-card-part="own">
+      {/* (a deadline on its day, first: what you can't get wrong today comes first; Batch 232m) */}
+      {deadlinesToday && <div data-card-part="deadlines-today">{deadlinesToday}</div>}
+      <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : undefined}>
         {next.lines.length > 0 ? (
           <>
             {/* "Next for you", or "For you today" once the first line has passed (Batch 232c) */}
@@ -398,7 +443,10 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           ) : others && <button type="button" onClick={others.open} data-others-row className="w-full text-left text-sm text-[#514636]" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>{others.words}</button>}
         </div>
       )}
-      <div data-card-part="links" style={{ marginTop: partMargin(othersBelow, TAP_PAD) }}>
+      {/* (the next few days' deadlines, after the others' plans: the switch-off card's lists, each with its line above its
+          heading; Batch 232m) */}
+      {deadlinesSoon && <div data-card-part="deadlines-soon" style={{ marginTop: partMargin(othersBelow, DEADLINE_LIST_ABOVE) }}>{deadlinesSoon}</div>}
+      <div data-card-part="links" style={{ marginTop: partMargin(deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow, TAP_PAD) }}>
         {papers}
         <button onClick={seeAll.open} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">{seeAll.words}</button>
       </div>

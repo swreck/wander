@@ -106,7 +106,9 @@ export default function EggCard() {
     const waits = START_SIMPLE
       ? () => !mintMayShow(homeVisitsSeen(tripId, me || user?.displayName)) || (flow && path.current !== "/") || mintWaitsForTour(me) || (path.current === "/" && mintGivesWay({
         tourOwed: tourOwedHere(me), nudgeDue: nudgeDueHere(me),
-        tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || "")),
+        // (as ScoutTip decides it on Home, whose Scout card means the "ask" tip never shows there: Batch 232m found the mint
+        // giving way, on every visit, to that tip, which never came)
+        tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || ""), true),
         mintsVisit: visitAsk() === "egg" || visitAskPassedTo() === "egg",
       }))
       : () => mintWaitsForTour(me);

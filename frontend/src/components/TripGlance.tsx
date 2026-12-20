@@ -1197,6 +1197,48 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (today's weather where the person sleeps, under the city in the band: Home's loose line above the card moves here; with
     // no forecast to be had, the band is no taller than its words, Batch 232b. The band's words start at one height on
     // every day and the band grows down for a second city or the Backroads line: components/CityPhotoBand, Batch 232i)
+    // Deadlines stay on Home (Batch 232m, the lead: on the new card a fact Ken and Larisa act on had left the screen).
+    // Production's lines, in its words, for the people it shows them to, over its span of days: a deadline on its day
+    // first in the card, above "Next for you" (what you can't get wrong today comes first); the next few days' at the
+    // card's foot, after the others' plans. Both are the switch-off card's own: its rows for today, copied whole below
+    // (backend/tests/start-simple-232m-phone.test.ts keeps the two copies the same), and its DeadlineList with its filters.
+    const deadlinesToday = todayDeadlines.length > 0 ? (
+          <ul data-deadlines-today>
+            {todayDeadlines.map((i) => {
+              const over = deadlineOver(i, tz);
+              // (the time left out because the deadline's own words say it — "Until 11:59 PM Japan time" — words Home
+              // doesn't show: then those words; verify9/10, Ken's "Last day" said no time while Julie's did)
+              const time = deadlineTimeWords(i, tz) || (i.detail || "").match(/^Until [^\n]+/m)?.[0] || null;
+              const opensAt = isOpening(i) ? openingAt(i, tz) : null;
+              const openNow = !!opensAt && opensAt.getTime() <= Date.now();
+              return (
+                <li key={i.id}><button type="button" data-today-deadline onClick={() => { const t = rowToOpen(i, data.items); openDay(ymd(t.date), t.id); }} className="w-full text-left flex gap-3 py-1.5 min-h-[44px]">
+                  {/* (each opens its own line on its day, as the deadlines under the card do; Dec 3 2026) */}
+                  {/* (a free-cancellation window asks nothing — said quietly, as Actions says it; Sweep C / verify 4: a gold
+                      "Deadline · Free cancellation ends · Imperial Hotel" read as a to-do) */}
+                  <span className={`w-[4.75rem] shrink-0 text-right text-xs pt-0.5 ${isFreeCancel(i) && !over ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{over ? (startsSomething(i) ? "Started" : "Ended") : isOpening(i) ? (openNow ? "Open" : "Not open") : isFreeCancel(i) ? "Last day" : "Deadline"}</span>
+                  <span className={`flex-1 min-w-0 text-sm leading-snug ${over ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
+                    {i.title}
+                    <span className="block text-xs text-[#6b5d4a] mt-0.5 no-underline">
+                      {/* Whose booking, when no one's name is on it (round 10: Andy, just landed, was told "Today is the
+                          last day" to reconfirm Larisa's dinner) */}
+                      {/* (charges that have started: whose name it's booked under, never anyone's "to do" — re-audit 2) */}
+                      {[over && startsSomething(i) ? bookedWords(i, me) : whose(i, me) || bookedWords(i, me), over ? (startsSomething(i) ? "These charges apply now. Nothing to do. It stays booked" : `Ended ${time || "today"}`) : openNow ? "" : i.windowStart ? [deadlineWhen(i, today), time].filter(Boolean).join(", ") : time].filter(Boolean).join(" · ")}
+                      {over && /reconfirm|confirm|call|book|pay|send|submit|register/i.test(i.title) && `. ${cantTell}`}
+                      {!over && isFreeCancel(i) && <span className="block">{FREE_CANCEL_WORDS}</span>}
+                    </span>
+                  </span>
+                </button></li>
+              );
+            })}
+          </ul>
+    ) : null;
+    const soonLists = [
+      { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && !deadlineOver(i, tz)), title: "Deadlines in the next few days" },
+      { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && !startsSomething(i)), title: "Just passed" },
+      { list: deadlinesAhead(tomorrow, 3).filter((i) => !deadlineOnDate(i, today) && deadlineOver(i, tz) && startsSomething(i)), title: "Now in effect" },
+    ];
+    const deadlinesSoon = soonLists.some((d) => d.list.length > 0) ? <>{soonLists.map((d) => <DeadlineList key={d.title} list={d.list} title={d.title} />)}</> : null;
     return (
       <FirstCard
         band={(weatherLine, fit) => todayCity && cityInTrip(todayCity, data.trip.cities, isPlanTrip(tripId))
@@ -1224,6 +1266,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
         tomorrow={tomorrowAhead ? null : tomorrowRow}
+        deadlinesToday={deadlinesToday}
+        deadlinesSoon={deadlinesSoon}
         fresh={placedFresh}
       />
     );

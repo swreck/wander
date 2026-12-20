@@ -5266,6 +5266,22 @@ Wander opens. When someone else signs in on the same phone and their answer is n
 (components/BottomNav, the one screen part every signed-in screen has). Ken's account first, his approval on his phone,
 then everyone.
 
+**For a person who knew the old Home (Batch 232m).**
+- Deadlines stay on Home. The new card shows production's deadline lines, in production's words, for the people
+  production shows them to, over production's span of days. A deadline on its day ("Last day", "Deadline") is first in
+  the card, above "Next for you". The next few days' ("Deadlines in the next few days", "Just passed", "Now in effect")
+  are after the others' plans, before "See all of today". The rows are the switch-off card's own. The day page already
+  showed the deadline on its day in both builds.
+- One note, once: "Home has a new look", then "Your own plans for today come first. What the others are doing is right
+  under them.", "Ask Scout anything from the row near the top.", "History is now called What changed." and "The plan
+  itself is the same.", and one button, "Got it". A small sheet over the new Home, the Home visible behind it. "Got it",
+  a tap outside it or Escape closes it, and it never comes back on that phone. It shows on the first open of the new
+  Home, on a phone where production's Home had been drawn before (it keeps a copy of the person's to-dos there; the new
+  Home keeps a count of its visits). A new person's first open has neither, so they never see it. It takes the visit's
+  one ask: the day's WanderMint, Scout's nightly ask, a tip and Face ID's card wait for the next open.
+- The day's WanderMint and Face ID's card read Scout's tips as Home shows them. Home under the switch never shows the
+  "ask" tip (Scout's card is there), and both had been giving way to it on every visit.
+
 With the switch on:
 - **The bar grows.** Ken's order stands: Home, Today, Notes, Scout, Budget, Convert, Phrases. A person's bar shows the
   ones they have, in that order. Home, Today and Scout always. Convert and Phrases from the day before the person's

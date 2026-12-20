@@ -39,9 +39,11 @@ export function nudgeDueHere(id: string | null | undefined, tripId: string | nul
   return nudgeMayShow({ canOffer: canOfferNudge(today), tourOwed: tourOwedHere(id), shownOn: nudgeShownOn(), today, heldByIt: held === "nudge" && !visitAskPassedTo() });
 }
 
-/** A tip of Scout's is due on this visit (components/ScoutTip decides it the same way) */
+/** A tip of Scout's is due on this visit (components/ScoutTip decides it the same way: it is drawn only on Home, under
+ *  Scout's card, so never the "ask" tip. Batch 232m: read without that, a tip that never came held the day's mint and
+ *  Face ID's card back on every visit) */
 export function tipDueHere(me: string | null | undefined, id: string | null | undefined, tripId: string | null = lastTrip()): boolean {
-  return !!me && !!id && !!tripId && !!tipNow(tripId, me, usedNow(id));
+  return !!me && !!id && !!tripId && !!tipNow(tripId, me, usedNow(id), true);
 }
 
 /** One of a new person's first steps has this visit, or is owed it: the tour's offer, a tour left midway to pick up,

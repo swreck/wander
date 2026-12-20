@@ -49,7 +49,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
-import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot } from "../components/HomeFirst";
+import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -768,7 +768,7 @@ export default function TripOverview() {
             "Good morning, Andy.", Batch 232) */}
         {/* (and under the greeting, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the
             first screen) */}
-        {simple ? <><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+        {simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
         {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
             card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,

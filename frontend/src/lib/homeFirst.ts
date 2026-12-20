@@ -50,13 +50,16 @@ export const offersMayShow = (visit: number) => visit >= 2;
 /** A WanderMint never shows on a person's first two visits to Home */
 export const mintMayShow = (visit: number) => visit >= 3;
 
-const visitKey = (tripId: string, who: string) => `wander:home-visits:${tripId}:${who}`;
+const VISITS = "wander:home-visits:";
+const visitKey = (tripId: string, who: string) => `${VISITS}${tripId}:${who}`;
 /** Fired when Home counts a visit (the day's WanderMint looks again) */
 export const HOME_VISIT = "wander:home-visit";
 /** Home is on the screen now: this person's visit number on this trip, kept on this phone. Called as often as Home draws;
  *  the count moves only after 20 minutes away. 1 when the phone can keep nothing (a private window). */
 export function homeVisitNow(tripId: string | null | undefined, who: string | null | undefined, now = Date.now()): number {
   if (!tripId || !who) return 1;
+  // (before the new Home counts its first visit on this phone: whether this is that first open, Batch 232m)
+  newHomeFirstOpen();
   try {
     const key = visitKey(tripId, who);
     const was = JSON.parse(localStorage.getItem(key) || "null") as VisitRecord | null;
@@ -70,6 +73,55 @@ export function homeVisitNow(tripId: string | null | undefined, who: string | nu
 export function homeVisitsSeen(tripId: string | null | undefined, who: string | null | undefined): number {
   if (!tripId || !who) return 0;
   try { const r = JSON.parse(localStorage.getItem(visitKey(tripId, who)) || "null") as VisitRecord | null; return r && typeof r.n === "number" ? r.n : 0; } catch { return 0; }
+}
+
+// ── the note for a person who knew the old Home (Batch 232m) ──
+
+/** Its words, the lead's (Dec 20 2026), after Ken's: "a lightweight "what changed" panel for her on the biggest changes
+ *  that might confuse her. First use. Easy to understand. Easy to dismiss." Never titled "What changed": that is History's
+ *  new name. No fourth change (the travel papers at the page's end: nobody has used them). */
+export const NEW_HOME_NOTE = {
+  title: "Home has a new look",
+  lines: [
+    "Your own plans for today come first. What the others are doing is right under them.",
+    "Ask Scout anything from the row near the top.",
+    "History is now called What changed.",
+    "The plan itself is the same.",
+  ],
+  button: "Got it",
+} as const;
+/** The visit's one ask while the note is up (lib/visitAsks): the day's mint, Scout's nightly ask, a tip and Face ID wait
+ *  for the next open */
+export const NEW_HOME_ASK = "new-home";
+const NOTE_SEEN = "wander:new-home-note-seen";
+let firstNewHome: boolean | null = null;
+/** This page load draws the new Home for the first time on this phone, and Home was drawn here before it. Production's Home
+ *  keeps a copy of the person's to-dos ("wander:actions-copy:<trip>", written only by Home's to-dos row and the to-dos
+ *  screen, after Home has been on the screen); the new Home counts its visits ("wander:home-visits:…"). Decided once a page
+ *  load, before the new Home counts its first visit (homeVisitNow asks first). A new person's first open has neither: an
+ *  invitation signs them in and opens Home before anything of Home is kept. */
+export function newHomeFirstOpen(): boolean {
+  if (firstNewHome === null) {
+    try {
+      const keys: string[] = [];
+      for (let k = 0; k < localStorage.length; k++) keys.push(localStorage.key(k) || "");
+      firstNewHome = firstOpenOfNewHome(keys);
+    } catch { firstNewHome = false; }
+  }
+  return firstNewHome;
+}
+/** The rule, from what the phone keeps: Home's to-dos copy for some trip, and no visit of the new Home's for any */
+export function firstOpenOfNewHome(keys: string[]): boolean {
+  return keys.some((k) => k.startsWith("wander:actions-copy:")) && !keys.some((k) => k.startsWith(VISITS));
+}
+/** The note shows now: the first open of the new Home for someone who knew the old one, and not closed yet */
+export function newHomeNoteDue(): boolean {
+  if (!newHomeFirstOpen()) return false;
+  try { return localStorage.getItem(NOTE_SEEN) !== "1"; } catch { return false; }
+}
+/** Closed ("Got it" or a tap outside it): never again on this phone */
+export function newHomeNoteClosed() {
+  try { localStorage.setItem(NOTE_SEEN, "1"); } catch { /* private window: the next open is not a first open */ }
 }
 
 // ── today's weather, in the card ──
