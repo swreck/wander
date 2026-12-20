@@ -1480,7 +1480,7 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
  * a flight, an evening line) says I'm not there yet; or, with no check-in today, the last of the day's lines before dinner.
  * Nothing else is guessed from the hour. `nowMin`: minutes into this day on the trip's clock. Returns line ids.
  */
-export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean } = {}): Set<string> {
+export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean; lastHeldMin?: number } = {}): Set<string> {
   const zone = opts.tripZone || "Asia/Tokyo";
   // (a to-do's last day is never behind you: a passed hour must not fold it away)
   const mine = sorted.filter((i) => isFor(i, me) && i.kind !== "deadline");
@@ -1515,10 +1515,13 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   // follow before my next timed one: those are lived after it (Dec 25: the 10:30 meeting, then the tour's orientation
   // and walk; at 11:00 people are in those, not the meeting).
   const lastLine = last >= 0 ? mine[last] : undefined;
-  const keepUntil = (i: GuideItem) => (i.endTime ? endOf(i) : clockOf(i) + 60);
   const aside = (i: GuideItem) => ["checkin", "checkout", "deadline"].includes(i.kind);
   const after = mine.slice(last + 1);
   const nextTimedAt = after.findIndex((i) => !!i.time && !aside(i));
+  // (`lastHeldMin`, the new Home's alone: the person's last timed line of the day stays that long from its start. Batch
+  // 232r round two, the lead's ruling: at 7:05 PM Ken was on the 6:00 PM food tour and Home read "Nothing more on the
+  // plan for you today." Every other begun line keeps its hour.)
+  const keepUntil = (i: GuideItem) => (i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 && opts.lastHeldMin ? opts.lastHeldMin : 60));
   const followed = (nextTimedAt < 0 ? after : after.slice(0, nextTimedAt)).some((i) => !i.time && !aside(i));
   const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && !followed && nowMin < keepUntil(lastLine);
   const behind = mine.slice(0, onNow ? last : last + 1);

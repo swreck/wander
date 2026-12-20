@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, LAST_LINE_HELD_MIN,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -751,8 +751,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   const staysTonight = !!night && sleepsSomewhere(night);
   // (the night I arrive with no flight of mine in Wander: my check-in is never behind me — Batch 169)
   const arrivalUnknown = v.plan && arrivalHourUnknown(data.items, me, today);
-  const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown }) : new Set<string>();
-  const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
+  // (the new Home keeps the person's last timed line of the day, marked "Started", three hours from its start: Batch 232r
+  // round two, lib/homeFirst LAST_LINE_HELD_MIN; the switch-off Home and the day page keep their hour)
+  const held = START_SIMPLE && simple ? { lastHeldMin: LAST_LINE_HELD_MIN } : {};
+  const done = v.plan ? doneThrough(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown, ...held }) : new Set<string>();
+  const T = v.plan ? todayInOrder(todays, me, tripNow, { tripZone: tz, staysTonight, arrivalUnknown, ...held }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
   const gotHere = (i: GuideItem) => v.plan ? done.has(i.id)
     : !i.time && ((i.kind === "checkout" && (arrived || leftOnTrain)) || (arrived && getsYouTo(i.title, cityOn(today) || "")));
   const nowFor = (i: { timeZone?: string | null }) => (i.timeZone && i.timeZone !== tz ? nowMinutesOn(today, i.timeZone) : tripNow);
