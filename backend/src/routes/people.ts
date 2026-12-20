@@ -33,7 +33,8 @@ const countriesFor = async (tripId: string, name: string): Promise<string[]> =>
  *  trip chosen as theirs (trip_members.opened_at: set only while they are signed in, by opening their link, switching
  *  trips, or making or importing one); a Scout question (chat_messages, role "user"; Andy asked Scout eleven in Japan with
  *  neither of the first two on record); a note (trip_notes, typed or kept through Scout); a photo, a paper; their phone
- *  allowing a buzz (push_subscriptions); a WanderMint card's event (egg_events); "Tell Ken", an idea for Wander; a plan
+ *  allowing a buzz (push_subscriptions); a WanderMint card answered by a finger (egg_events of FINGER_EGG_KINDS, below);
+ *  "Tell Ken", an idea for Wander; a plan
  *  of their own on a day (day_choices); a deadline or to-do ticked (action_marks); a note to the group marked seen ("got") or kept
  *  for later (trip_alert_seen); an amount they added (trip_expenses.added_by_id); and Japan's reactions, notes on ideas,
  *  reflections and personal day items.
@@ -41,8 +42,17 @@ const countriesFor = async (tripId: string, name: string): Promise<string[]> =>
  *  for someone already on the trip is claimed when it is MADE); joining the trip (made when they're invited); learnings
  *  (Scout names whom one is about); traveler_documents (kept under a profile from her Guide's import); Scout's own rows in
  *  chat_messages (the answer, a fresh start); trip_alerts sent to someone (from_id is the sender, to_id the reader);
- *  wander_idea_members (no route makes one; they're added outside the app).
+ *  wander_idea_members (no route makes one; they're added outside the app); and the WanderMint events the screen writes
+ *  by itself (Batch 232p, reader-13: "shown" is sent the moment Home draws the card, so any sign-in as that person that
+ *  is not their own phone, a look at their Home, wrote it without a finger).
  *  Anyone not proven reads as an invite not opened yet. One query per kind, all at once; none when no one needs proving. */
+/** The WanderMint events only a finger writes (components/EggCard.tsx, lib/eggs.ts, components/EggSettings.tsx): "held"
+ *  (a finger on the card), "later", "stopped" ("Want these to stop?"), "more" (its link), "started" (Undo, or the
+ *  switch in settings). Never counted: "opened" (Home's first look of the day), "shown" and "reshown" (the card drawn),
+ *  "faded" (its time to read ran out, or the person left Home), "failed" (the phone couldn't fetch it), and "closed",
+ *  which a tap on ✕ or beside the card writes but so does a scroll, and a scroll can be the page's own. */
+export const FINGER_EGG_KINDS = ["held", "later", "stopped", "more", "started"];
+
 async function openedWander(ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
   const who = { in: ids };
@@ -55,7 +65,7 @@ async function openedWander(ids: string[]): Promise<Set<string>> {
     prisma.tripPhoto.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
     prisma.tripPaper.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
     prisma.pushSubscription.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
-    prisma.eggEvent.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
+    prisma.eggEvent.findMany({ where: { travelerId: who, kind: { in: FINGER_EGG_KINDS } }, select: one, distinct: ["travelerId"] }),
     prisma.tellKen.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
     prisma.wanderIdea.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),
     prisma.dayChoice.findMany({ where: { travelerId: who }, select: one, distinct: ["travelerId"] }),

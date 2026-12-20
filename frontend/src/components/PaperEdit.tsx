@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
-import { boxOf, dragged, handleAt, onSide, type P } from "../lib/cropBox";
+import { boxOf, dragged, handleAt, onSide, pickHandle, type P } from "../lib/cropBox";
 
 export type Edited = { data: string; thumb: string };
 
@@ -349,7 +349,22 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
           {straight ? "Shot at an angle? Straighten it" : "Back to a simple crop"}
         </button>
       )}
-      <div ref={area} className="relative flex-1 overflow-hidden select-none" style={{ touchAction: "none" }}>
+      {/* (a finger takes hold of the box here, by where it lands: lib/cropBox pickHandle. Batch 232p: each handle was its own
+          small target, and a fingertip 30 pt from a corner along its edge took the side, so the corner never moved) */}
+      <div ref={area} className="relative flex-1 overflow-hidden select-none" style={{ touchAction: "none" }}
+        onPointerDown={(e) => {
+          if (!corners || !fit || busy || failed) return;
+          const r = area.current!.getBoundingClientRect();
+          const p = { x: e.clientX - r.left, y: e.clientY - r.top };
+          const h = pickHandle(corners.map(toScreen), p);
+          if (h === null) return;
+          (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          grab.current = { x: e.clientX, y: e.clientY, start: corners };
+          setDragging(h); setTouch(p);
+        }}
+        onPointerMove={(e) => { if (dragging !== null) move(dragging, e.clientX, e.clientY); }}
+        onPointerUp={() => { if (dragging !== null) letGo(); }}
+        onPointerCancel={() => { if (dragging !== null) letGo(); }}>
         {failed ? <p role="status" className="absolute inset-0 flex items-center justify-center px-8 text-center text-[16px] text-white/85">This photo couldn't be opened here.{mode === "new" ? " Choose it again, or take a new one." : ""}</p> : (
           <>
             <canvas ref={shown} aria-label="The photo" className="absolute" style={fit ? { left: fit.ox, top: fit.oy, width: fit.w, height: fit.h } : { visibility: "hidden" }} />
@@ -362,19 +377,11 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
               </svg>
             )}
             {handles && corners && handles.map(({ h, p, turn: angle, len }) => (
-              <button key={h} aria-label={HANDLES[h]} {...(h < 4 ? { "data-corner": h } : { "data-side": h - 4 })}
-                className={`absolute flex items-center justify-center ${h < 4 ? "rounded-full w-14 h-14 -ml-7 -mt-7" : ""}`}
+              // (what a handle looks like; the finger is taken by the photo's area above, so these never take a touch)
+              <button key={h} aria-label={HANDLES[h]} {...(h < 4 ? { "data-corner": h } : { "data-side": h - 4 })} tabIndex={-1}
+                className={`absolute flex items-center justify-center pointer-events-none ${h < 4 ? "rounded-full w-14 h-14 -ml-7 -mt-7" : ""}`}
                 style={h < 4 ? { left: p.x, top: p.y, touchAction: "none" }
-                  : { left: p.x, top: p.y, width: len, height: SIDE_THICK, marginLeft: -len / 2, marginTop: -SIDE_THICK / 2, transform: `rotate(${angle}deg)`, touchAction: "none" }}
-                onPointerDown={(e) => {
-                  (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-                  const r = area.current!.getBoundingClientRect();
-                  grab.current = { x: e.clientX, y: e.clientY, start: corners };
-                  setDragging(h); setTouch({ x: e.clientX - r.left, y: e.clientY - r.top });
-                }}
-                onPointerMove={(e) => { if (dragging === h) move(h, e.clientX, e.clientY); }}
-                onPointerUp={letGo}
-                onPointerCancel={letGo}>
+                  : { left: p.x, top: p.y, width: len, height: SIDE_THICK, marginLeft: -len / 2, marginTop: -SIDE_THICK / 2, transform: `rotate(${angle}deg)`, touchAction: "none" }}>
                 {h < 4 ? (
                   /* (a ring with a dot, so the corner itself stays in sight) */
                   <span className="relative block w-7 h-7 rounded-full border-[3px] border-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]">

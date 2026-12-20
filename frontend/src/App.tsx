@@ -38,7 +38,8 @@ import ShowMeAround from "./components/ShowMeAround";
 import UpdatePrompt from "./components/UpdatePrompt";
 import TripAlerts from "./components/TripAlerts";
 import EggCard from "./components/EggCard";
-import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
+import React, { useState, useEffect, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
+import { leavingForReload } from "./lib/startSimple";
 import { api } from "./lib/api";
 import { notePath } from "./lib/cameFrom";
 import { todayPath } from "./lib/todayPath";
@@ -372,11 +373,20 @@ function AppRoutes() {
   );
 }
 
+/** A person just signed in whose Home is not this load's: Wander is loading again for them, and until it has, the phone
+ *  shows only the app's background, with no screen drawn and nothing recorded for them by this load (Batch 232p;
+ *  lib/startSimple leavingForReload). Read again whenever the person signed in changes. */
+function QuietWhileLeaving({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return leavingForReload(user?.displayName) ? <div className="min-h-[100dvh] bg-[#faf8f5]" aria-busy="true" data-leaving-for-reload /> : <>{children}</>;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
+          <QuietWhileLeaving>
           <ToastProvider>
             <CaptureProvider>
               {/* Before the routes, so it saves the old screen's spot before the new screen replaces it */}
@@ -410,6 +420,7 @@ export default function App() {
               <ShowMeAround />
             </CaptureProvider>
           </ToastProvider>
+          </QuietWhileLeaving>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

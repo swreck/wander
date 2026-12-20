@@ -20,7 +20,7 @@ import { APIProvider, APILoadingStatus, Map as GoogleMap, useApiLoadingStatus, u
 import { phoneReport } from "../lib/phoneReport";
 import type { City, Day } from "../lib/types";
 import { getCityPastel } from "../lib/cityColors";
-import { guideData, savedGuideData, type TripGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, PLAN_ARRIVED, type TripGuideData } from "../lib/guideData";
 import { tripToday } from "../lib/tripNotes";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay } from "../lib/dayZone";
@@ -150,8 +150,20 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // in with Face ID, drew the whole group's route when Home's days came first, and kept it until the next open). With no
   // signal the phone's own copy comes back here, the same as the one already read; with none at all, nothing changes.
   const [arrived, setArrived] = useState<{ tripId: string; data: TripGuideData } | null>(null);
-  useEffect(() => { guideData(tripId).then((g) => { if (g?.trip.timeZone) setZone(g.trip.timeZone); if (g) setArrived({ tripId, data: g }); }).catch(() => { /* Japan time */ }); }, [tripId]);
+  // (and again when the plan reaches a phone that had been refused it, with no tap: Batch 232p, lib/guideData PLAN_ARRIVED)
+  useEffect(() => {
+    let live = true;
+    const get = () => guideData(tripId).then((g) => { if (!live) return; if (g?.trip.timeZone) setZone(g.trip.timeZone); if (g) setArrived({ tripId, data: g }); }).catch(() => { /* Japan time */ });
+    get();
+    const came = (e: Event) => { if ((e as CustomEvent<{ tripId: string }>).detail?.tripId === tripId) get(); };
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => { live = false; window.removeEventListener(PLAN_ARRIVED, came); };
+  }, [tripId]);
   const planNow = (): TripGuideData | null => (arrived && arrived.tripId === tripId ? arrived.data : null) || savedGuideData(tripId);
+  // No stop, no number and no line between them until the person's own plan is on the phone (Batch 232p; reader-13, Batch
+  // 232o's 2a: with the plan refused, the whole group's route, Ho Chi Minh City to Tokyo, read as theirs). The map itself
+  // is drawn, on the trip's part of the world, so nothing below it moves when the stops arrive.
+  const inHand = !!planNow();
   const today = tripToday(zone);
   // The trip is over (its last day past, on the trip's own clock): every city in its own color and every leg at full
   // strength, the route as a finished journey — after it, the map greyed every city and faded every leg (Ken, Nov 15)
@@ -316,7 +328,8 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           // (full screen: one finger moves the map; on Home one finger scrolls the page past it)
           gestureHandling={full ? "greedy" : "cooperative"}
           onClick={(e) => {
-            if (full) return;
+            // (full screen shows the stops; with none drawn yet there is nothing to see there)
+            if (full || !inHand) return;
             if ((e.domEvent?.target as Element | null)?.closest?.("button, a")) return;
             // (a marker's own tap reaches the map too, before or after its button hears it: it opens its day or its
             // chooser, never this)
@@ -330,11 +343,11 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
         >
           <Fit stops={shown} again={refit} viewKey={viewKey} />
           <FullView stops={stops} full={full} onBack={back} />
-          <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
+          {inHand && <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
             stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={capHeight ? () => {} : setFitted}
             canResize={(want) => !capHeight && (refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300)}
             again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey}
-            part={part?.ids ?? null} backTo={part?.name ?? "Whole trip"} />
+            part={part?.ids ?? null} backTo={part?.name ?? "Whole trip"} />}
         </GoogleMap>
       </APIProvider>
       {full
@@ -521,6 +534,9 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
         && Math.round(v.w) === Math.round(r.width) && Math.round(v.h) === Math.round(r.height)) ? v : { zoom, x0: tl.x, y0: tl.y, w: r.width, h: r.height });
     };
     const l = map.addListener("idle", read);
+    // (and the view as it is now: the markers come once the person's own plan is on the phone, Batch 232p, often onto a map
+    // already idle; when their stops are the trip's own, as Ken's are, nothing moves the map and no "idle" came)
+    read();
     // Full screen: the markers follow a pinch while it goes on, so cities that share a marker part as the map grows and
     // not only once the fingers lift (Ken, Dec 3 2026) — one layout at a time, the next asked when the last is back
     let t = 0;

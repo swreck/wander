@@ -141,7 +141,8 @@ describe("guards", () => {
 
 describe("the screens say it", () => {
   it("the day page's landing card asks the rule for both of its sentences", () => {
-    expect(dayPage).toContain("const others = earlierIsOthers(dayItems, land, me, date, tripZone, items);");
+    // (and, Batch 232p, the last landing of a change of planes: others-plan-232p-phone.test.ts)
+    expect(dayPage).toContain("const others = earlierIsOthers(dayItems, land, me, date, tripZone, items, fin ? (fin.lands?.at.getTime() ?? Infinity) : undefined);");
     expect(dayPage.match(/\{others \? " Anything earlier on this day is the others' plan\." : ""\}/g)?.length).toBe(2);
   });
   it("still at home: \"The rest of this day is the others' plan.\" never over a line that names them", () => {

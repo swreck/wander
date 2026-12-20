@@ -19,7 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { followingNow } from "../lib/following";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { guideData, planRefused, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { ownFirstLine } from "../lib/leavingSoon";
 import { myDays } from "../lib/planScreens";
@@ -50,7 +50,7 @@ import {
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
   withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted,
+  samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords,
   airportWords,
   landsLine, briefFlight,
@@ -284,6 +284,15 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     return () => { cancelled = true; };
   }, [tripId]);
 
+  // (refused with no copy on the phone: the card's place says so, Batch 232p; lib/guideData asks again by itself and says
+  // when the plan arrives, and the card is drawn then, with no tap)
+  const [refused, setRefused] = useState(false);
+  const [arrivals, setArrivals] = useState(0);
+  useEffect(() => {
+    const came = (e: Event) => { if ((e as CustomEvent<{ tripId: string }>).detail?.tripId === tripId) setArrivals((n) => n + 1); };
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => window.removeEventListener(PLAN_ARRIVED, came);
+  }, [tripId]);
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -296,11 +305,12 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         if (cancelled) return;
         if (s) setOtherSources(s);
         setData(d);
+        setRefused(false);
       })
-      .catch(() => { /* Home still shows the calendar */ })
+      .catch(() => { if (!cancelled) setRefused(planRefused(tripId)); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [tripId]);
+  }, [tripId, arrivals]);
 
   // Same-day plans people added in Wander, for today and tomorrow
   useEffect(() => {
@@ -411,6 +421,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // While it loads, hold its place: the calendar used to sit at the top for half a second, then drop ~500px when this
   // arrived, under a thumb about to tap a day (round 12). A calm card in its place keeps everything below still.
   if (!data || !view || !view.first || !view.last) {
+    // (the plan refused, and no copy on the phone: one sentence in the card's place, Batch 232p. The lead's ruling, Dec 20
+    // 2026, on reader-13's 2a: nothing false, and told plainly. Today and Scout stay on the bar)
+    if (!loading && refused && !data) {
+      return <section className="mb-4 rounded-xl bg-white border border-[#e0d8cc] p-4" role="status" data-plan-not-here>
+        <p className="text-[15px] text-[#3a3128]">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
+      </section>;
+    }
     // (nothing at all once it has finished — no Guide, or no signal and no saved copy: the calendar says the rest)
     if (!loading) return null;
     return (
@@ -1348,7 +1365,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         {/* Your last day, with no flight of yours on it: said, so nobody looks for one (Batch 165) */}
         {isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last) && <p className="text-sm text-[#3a3128] mt-2" data-no-flight-home>Your flight home isn't in Wander.</p>}
         {/* The day's weather, small, and the way into the day — on Home just under the trip's dates (Ken, Oct 13) */}
-        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={simple ? undefined : () => openDay(today)} />, weatherSlot)}
+        {weatherSlot && createPortal(<TodayWeather tripId={tripId} date={today} japanToday={japanToday} zone={tz} away={dayIsElsewhere(data.days, today)} onGo={simple ? undefined : () => openDay(today)}
+          leavesAt={leavesMorningTownAt(data.items, me, today, tripWide)} />, weatherSlot)}
         {/* A ticket this phone didn't tick at the pickup, on the morning it travels (delight audit) */}
         <TicketWarnings className="mt-2" list={untickedTickets(otherSources, today, me, (s) => railAudience(data.items, s.owner).ownerParty,
           (r, s) => { const a = railAudience(data.items, s.owner); return legIsFor(r, s, me, a.ownerParty, a.groupSize); },

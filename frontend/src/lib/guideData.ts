@@ -68,6 +68,50 @@ function noteStatus(tripId: string, status: GuideStatus | null) {
 const cache = new Map<string, Promise<TripGuideData>>();
 const savedKey = (tripId: string) => `wander:guide-copy:${tripId}`;
 
+// ── The plan not on this phone yet (Batch 232p) ──
+// Reader-13 (Batch 232o, 2a and 3d): a person whose phone held no copy of the plan and whose request for it failed got
+// the whole group's trip as their own (its route on the map, its calendar, its dates), no word that the plan was missing,
+// and nothing asked for it again until something else redrew the screens. The lead's ruling, Dec 20 2026: nothing of the
+// whole group's is shown as theirs until their own plan is in hand; one sentence says the plan has not reached the phone
+// and that Wander keeps trying; it asks again with no tap, and when the plan comes every screen becomes theirs.
+/** Said on `window` when the plan of a trip reaches a phone that had none and had been refused it: detail { tripId } */
+export const PLAN_ARRIVED = "wander:plan-arrived";
+/** Trips whose plan reached this phone in this visit (a full storage may keep no copy; the plan is still in hand) */
+const here = new Set<string>();
+/** Trips whose plan was refused with no copy on the phone, still waiting */
+const refused = new Set<string>();
+/** The plan of this trip is on this phone: fetched in this visit, or a copy kept from before */
+export function planInHand(tripId: string): boolean {
+  if (here.has(tripId)) return true;
+  try { return !!localStorage.getItem(savedKey(tripId)); } catch { return false; }
+}
+/** The phone has no copy and the last request for the plan failed: the person is told, and Wander keeps asking */
+export function planRefused(tripId: string): boolean {
+  return refused.has(tripId) && !planInHand(tripId);
+}
+/** When it asks again, in seconds after the refusal; then every half minute while Wander is in front, and at once when the
+ *  phone comes back online or Wander comes back to the front */
+export const ASK_AGAIN_AFTER = [2, 5, 15];
+const EVERY_AFTER = 30;
+const asking = new Map<string, () => void>();
+function keepAsking(tripId: string) {
+  if (asking.has(tripId)) return;
+  const tryNow = () => { if (!refused.has(tripId)) { stop(); return; } guideData(tripId).catch(() => { /* asked again later */ }); };
+  const timers = ASK_AGAIN_AFTER.map((s) => setTimeout(tryNow, s * 1000));
+  const every = setInterval(() => { if (typeof document === "undefined" || document.visibilityState === "visible") tryNow(); }, EVERY_AFTER * 1000);
+  const onShow = () => { if (document.visibilityState === "visible") tryNow(); };
+  if (typeof window !== "undefined") window.addEventListener("online", tryNow);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onShow);
+  const stop = () => {
+    for (const t of timers) clearTimeout(t);
+    clearInterval(every);
+    if (typeof window !== "undefined") window.removeEventListener("online", tryNow);
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onShow);
+    asking.delete(tripId);
+  };
+  asking.set(tripId, stop);
+}
+
 async function load(tripId: string): Promise<TripGuideData> {
   try {
     const [trip, days, items, stays, status] = await Promise.all([
@@ -81,12 +125,19 @@ async function load(tripId: string): Promise<TripGuideData> {
     noteStatus(tripId, status);
     // Keep a copy on the phone: the plan must open with no signal
     try { localStorage.setItem(savedKey(tripId), JSON.stringify({ ...data, savedAt: new Date().toISOString() })); } catch { /* storage full */ }
+    here.add(tripId);
+    if (refused.delete(tripId)) {
+      asking.get(tripId)?.();
+      // (the promise is cached before anyone hears this, so each screen that asks again gets this same copy)
+      queueMicrotask(() => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(PLAN_ARRIVED, { detail: { tripId } })); });
+    }
     return data;
   } catch (err) {
     try {
       const raw = localStorage.getItem(savedKey(tripId));
       if (raw) { const copy = JSON.parse(raw) as TripGuideData; noteStatus(tripId, copy.status); return { ...copy, fromSavedCopy: true }; }
     } catch { /* unreadable copy */ }
+    if (!here.has(tripId)) { refused.add(tripId); keepAsking(tripId); }
     throw err;
   }
 }

@@ -24,7 +24,9 @@ const nav = src("components/BottomNav.tsx");
 describe("1. the map works out the person's own days again when the plan arrives", () => {
   it("the plan as it arrives is kept, for this trip", () => {
     expect(map).toContain("const [arrived, setArrived] = useState<{ tripId: string; data: TripGuideData } | null>(null);");
-    expect(map).toContain("useEffect(() => { guideData(tripId).then((g) => { if (g?.trip.timeZone) setZone(g.trip.timeZone); if (g) setArrived({ tripId, data: g }); }).catch(() => { /* Japan time */ }); }, [tripId]);");
+    // (and again when the plan reaches a phone that had been refused it: Batch 232p, plan-refused-232p-phone.test.ts)
+    expect(map).toContain("const get = () => guideData(tripId).then((g) => { if (!live) return; if (g?.trip.timeZone) setZone(g.trip.timeZone); if (g) setArrived({ tripId, data: g }); }).catch(() => { /* Japan time */ });");
+    expect(map).toContain("window.addEventListener(PLAN_ARRIVED, came);");
     expect(map).toContain("const planNow = (): TripGuideData | null => (arrived && arrived.tripId === tripId ? arrived.data : null) || savedGuideData(tripId);");
   });
   it("the person's own days are worked out from it, again when it arrives", () => {
@@ -52,7 +54,8 @@ describe("2. the bar reads the person's first day again once Home has the plan",
 
 describe("3. after Face ID on a build with a list of names, the first Home is the one for the person signed in", () => {
   it("the sign-in page loads Wander again when the person's answer is not the build's at load, for Face ID and for a name", () => {
-    expect(login).toContain('import { START_SIMPLE, SWITCH_LIST, simpleFor } from "../lib/startSimple";');
+    // (and, Batch 232p, the page says it is signing someone in, so this load draws nothing for them: signingInHere)
+    expect(login).toContain('import { START_SIMPLE, SWITCH_LIST, simpleFor, signingInHere } from "../lib/startSimple";');
     const rule = 'if (SWITCH_LIST && simpleFor(localStorage.getItem("wander_user")) !== START_SIMPLE) { window.location.replace("/"); return; }';
     expect(login.split(rule).length - 1).toBe(2);
     const faceId = login.slice(login.indexOf("async function handleFaceId()"), login.indexOf("async function handleName("));

@@ -58,7 +58,9 @@ beforeAll(async () => {
   await prisma.tripPhoto.create({ data: { tripId, travelerId: of("Photo").id, authorName: of("Photo").name, dayDate: "2027-04-02", image: bytes, thumb: bytes } });
   await prisma.tripPaper.create({ data: { tripId, travelerId: of("Paper").id, authorName: of("Paper").name, title: "A bill", summary: "A bill", mimeType: "image/jpeg", bytes } });
   await prisma.pushSubscription.create({ data: { travelerId: of("Buzz").id, endpoint: "https://push.example/po232o", p256dh: "k", auth: "a" } });
-  await prisma.eggEvent.create({ data: { tripId, travelerId: of("Mint").id, day: "2027-04-02", kind: "shown" } });
+  // (a finger's answer to the card, "Later": Batch 232p counts only those; "shown" is written by the screen alone,
+  // people-opened-232p.test.ts)
+  await prisma.eggEvent.create({ data: { tripId, travelerId: of("Mint").id, day: "2027-04-02", kind: "later" } });
   await prisma.tellKen.create({ data: { tripId, travelerId: of("TellKen").id, authorName: of("TellKen").name, words: "The map is slow" } });
   await prisma.wanderIdea.create({ data: { tripId, travelerId: of("Idea").id, authorName: of("Idea").name, words: "A packing list" } });
   await prisma.dayChoice.create({ data: { tripId, travelerId: of("DayPlan").id, date: "2027-04-02", text: "Coffee at the market" } });

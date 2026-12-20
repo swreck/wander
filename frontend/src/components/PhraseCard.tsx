@@ -9,7 +9,7 @@ import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../li
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
 import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { markUsed } from "../lib/used";
 import { OPEN_PHRASES } from "./SimpleBar";
 import { ownCitiesOf } from "../lib/cityFor";
@@ -505,7 +505,10 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
       if (id) loadTripCountries(id);
     };
     window.addEventListener("wander:data-changed", handleSwitch);
-    return () => { clearTimeout(later); window.removeEventListener("wander:data-changed", handleSwitch); };
+    // (and when the plan reaches a phone that had been refused it: the languages of the person's own cities, with no tap;
+    // Batch 232p)
+    window.addEventListener(PLAN_ARRIVED, handleSwitch);
+    return () => { clearTimeout(later); window.removeEventListener("wander:data-changed", handleSwitch); window.removeEventListener(PLAN_ARRIVED, handleSwitch); };
   }, [user, location.pathname]);
 
   // (Batch 224, behind the start-simple switch: whether the trip offers phrases now, for the bar; and the one sheet

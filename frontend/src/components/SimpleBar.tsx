@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
-import { savedGuideData, guideData } from "../lib/guideData";
+import { savedGuideData, guideData, PLAN_ARRIVED } from "../lib/guideData";
 import { savedCopy } from "../lib/tripNotes";
 import { ownCityDays } from "../lib/cityFor";
 import { savedLedger } from "../lib/expenses";
@@ -82,7 +82,10 @@ export function useSimpleBar({ id, me, planner, following, path }: { id: string 
       if (n) guideData(n).then(() => { if (live && tripIdNow() === n) setFacts(factsOf(n, me)); }).catch(() => { /* the phone's copy */ });
     };
     window.addEventListener("wander:data-changed", onChange);
-    return () => { live = false; window.removeEventListener("wander:data-changed", onChange); };
+    // (and when the plan reaches a phone that had been refused it, with no tap: Convert and Phrases come with the person's
+    // own first day. Batch 232p; reader-13, Batch 232o's 3d: the bar stayed short until something else redrew it)
+    window.addEventListener(PLAN_ARRIVED, onChange);
+    return () => { live = false; window.removeEventListener("wander:data-changed", onChange); window.removeEventListener(PLAN_ARRIVED, onChange); };
   }, [path, me]);
   // Budget is used on any visit to it
   useEffect(() => { if (START_SIMPLE && (path === "/money" || path.startsWith("/money/"))) markUsed("budget"); }, [path]);

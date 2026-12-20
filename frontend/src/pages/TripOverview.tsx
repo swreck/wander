@@ -25,7 +25,7 @@ import SheetNotesCard from "../components/SheetNotesCard";
 import SyncAlert from "../components/SyncAlert";
 import ActionsPanel from "../components/ActionsPanel";
 import FaceIdSetup from "../components/FaceIdSetup";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { myDays } from "../lib/planScreens";
 import { cityRowFor, ownCityIds, ownTrip } from "../lib/cityFor";
 import { namesInWords } from "../lib/papers";
@@ -285,6 +285,13 @@ export default function TripOverview() {
     window.addEventListener("wander:data-changed", handler);
     return () => window.removeEventListener("wander:data-changed", handler);
   }, []);
+  // The plan reached a phone that had been refused it (lib/guideData asks again by itself): the heading, its dates and the
+  // calendar become the person's own, with no reload and no tap (Batch 232p)
+  useEffect(() => {
+    const came = () => setOwnDaysSeen((n) => n + 1);
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => window.removeEventListener(PLAN_ARRIVED, came);
+  }, []);
 
   async function handleSaveTrip() {
     if (!trip) return;
@@ -511,6 +518,11 @@ export default function TripOverview() {
   // (a traveler's Home under the start-simple switch: the dates at the left of the row of controls, one row less above
   // the day, Batch 232l-2. A planner's keeps production's two rows: "What changed" does not fit beside the dates at 402 pt)
   const datesInRow = START_SIMPLE && !fromHome && !isPlanner && !!hasMap && !!trip?.startDate && !!trip?.endDate;
+  // The person's own plan is on this phone (Batch 232p). Until it is, nothing of the whole group's is shown as theirs: no
+  // dates under the trip's name, no calendar (the map draws no stops: HomeTripMap; today's card says the plan hasn't
+  // reached the phone: TripGlance). Reader-13, Batch 232o's 2a: refused, a person who joins Dec 20 and leaves Jan 1 read
+  // "Dec 14 – Jan 8" and a calendar of Ho Chi Minh City and Tokyo as their trip.
+  const planHere = !!trip && planInHand(trip.id);
 
   return (
     <div className="min-h-screen bg-[#faf8f5] pb-20">
@@ -570,7 +582,8 @@ export default function TripOverview() {
               {!datesInRow && <p className="text-sm text-[#6b5d4a] mt-1">
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
-                {trip.startDate && trip.endDate ? (
+                {/* (the line keeps its height while the plan isn't here, so nothing moves when the dates come; Batch 232p) */}
+                {!planHere ? " " : trip.startDate && trip.endDate ? (
                   <>{formatDate(ownHeading?.dates?.from || trip.startDate)} — {formatDate(ownHeading?.dates?.to || trip.endDate)}</>
                 ) : (
                   <span>{days.length} days planned · Dates TBD</span>
@@ -613,12 +626,12 @@ export default function TripOverview() {
                 <span className="ml-1 text-[#6b5d4a] group-hover:text-[#514636] transition-colors text-sm">&#9662;</span>
               )}
               <span className="block text-xs text-[#6b5d4a]">
-                {trip.startDate && trip.endDate ? shortRange(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`}
+                {!planHere ? " " : trip.startDate && trip.endDate ? shortRange(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`}
               </span>
             </button>
           )}
           {hasMap && (datesInRow
-            ? <span className="mr-auto min-w-0 truncate text-sm text-[#6b5d4a]" data-dates-in-row>{rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!)}</span>
+            ? <span className="mr-auto min-w-0 truncate text-sm text-[#6b5d4a]" data-dates-in-row>{planHere ? rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!) : ""}</span>
             : <span className="mr-auto" />)}
           {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
           <button
@@ -753,7 +766,8 @@ export default function TripOverview() {
         {/* (a traveler's first screen under the start-simple switch, Batch 232: the tour's offer, Face ID's card and the evening
             question draw in the one spot under Scout's card instead. Each written as a ternary on the child that was here,
             so the switch-off build is unchanged) */}
-        {simple ? null : <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />}
+        {/* (it says "This is the plan for the trip, day by day, on your phone": it waits for the plan, Batch 232p) */}
+        {simple ? null : planHere && <WelcomeOnce owner={guideOwnerOf(trip.tagline)} />}
         {/* Before Julie and Andy leave home: the days left and a fact a day (and Ken's preview of it) — not while
             someone new is setting up Face ID, the step that matters more */}
         {trip && <LeavingSoonCard tripId={trip.id} hold={settingUpHere} />}
@@ -815,7 +829,12 @@ export default function TripOverview() {
             to see it buried"): the map and photo, then today, then the whole trip at a glance */}
         {/* Calendar / At-a-Glance toggle — after the trip too: it's how anyone finds "that place on the 16th"
             (round 9: Home after the trip had no calendar, and the Guide's note still said "the days above") */}
-        {(trip.datesKnown !== false ? (
+        {/* (only once the person's own plan is on the phone: Batch 232p, planHere above. Until then Home's list of rows
+            stands alone, without the weather's and the whole trip's rows, which are the calendar's) */}
+        {trip.datesKnown !== false && !planHere ? (
+          <HomeLinks tripId={trip!.id} showWeather={false} showWholeTrip={false} showStory={tripUnderway(trip!)}
+            onTodos={() => setShowActions(true)} budget={<WhoPaysNextLine tripId={trip!.id} />} simple={simple} />
+        ) : (trip.datesKnown !== false ? (
           <HomeViewToggle
             days={days}
             finished={!!trip && !!finishedLastDay([...days.map((d) => d.date), trip.endDate], zoneOfLastDay(days, trip.endDate, savedGuideData(trip.id)?.trip.timeZone || "Asia/Tokyo"))}

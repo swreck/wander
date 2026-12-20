@@ -100,9 +100,14 @@ describe("2. A day with two cities: each city named beside its numbers, the one 
     expect(fn("bandWeather")?.(f, { left: false, noonPassed: true })).toEqual([
       "Example City: 77–93°F · rain 73%\u00a0(.15\")", "Example Capital: 54–63°F · rain 20%\u00a0(under .01\")"]);
   });
-  it("Ken at 9:00 PM, his flight gone: tonight's city first", () => {
-    expect(fn("bandWeather")?.(f, { left: true, noonPassed: true })).toEqual([
+  // (Batch 232p: once the flight has left, tonight's city alone; moving-day-weather-232p-phone.test.ts)
+  it("Ken at 9:00 PM, his flight gone: tonight's city alone", () => {
+    expect((fn("bandWeather")?.(f, { left: true, noonPassed: true }) as string[]).length).toBe(1);
+    expect(fn("bandWeather")?.(f, { left: true, noonPassed: true })).not.toEqual([
       "Example Capital: 54–63°F · rain 20%\u00a0(under .01\")", "Example City: 77–93°F · rain 73%\u00a0(.15\")"]);
+  });
+  it("Ken at 9:00 PM: the one line is tonight's city", () => {
+    expect((fn("bandWeather")?.(f, { left: true, noonPassed: true }) as string[])[0]).toMatch(/^Example Capital: 54–63°F/);
   });
   it("no travel of their own today: production's rule, the morning's city until noon", () => {
     expect((fn("bandWeather")?.(f, { left: null, noonPassed: false }) as string[])[0]).toMatch(/^Example City: /);

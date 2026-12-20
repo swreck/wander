@@ -830,20 +830,48 @@ export const lineNamesMe = (i: { forWhom?: string | null }, me: string | null | 
  * 7:00 PM flight, and the only other family's line that day, their 10:25 PM landing, came later). True when at least one
  * line timed before the landing is someone else's, and none timed before it is the person's own apart from the journey that
  * lands: their flights that day (the departure, a change of planes) and their way to an airport ("GrabCar to airport").
- * Earlier is on one clock, each line at its own time in its own zone; a line with no time is never said to be earlier,
- * either way. A line for everyone, or with no names, is the person's own once they are on the trip (a landing, a check-in or
- * any other line naming them on an earlier date; never their flight out from home or a deadline); on the day they arrive
- * it is the others'.
+ * Earlier is on one clock, each line at its own time in its own zone. Someone else's line counts only with a time before
+ * the landing. A line for everyone, or with no names, is the person's own once they are on the trip (a landing, a check-in
+ * or any other line naming them on an earlier date; never their flight out from home or a deadline); on the day they
+ * arrive it is the others'.
+ * Said only when it is certainly true (Batch 232p; reader-13, Batch 232o's 3c: a check-out and a morning of the reader's
+ * own with no time were dropped, the GrabCar and the flight counted as the journey, another family's 2:00 PM tour seen,
+ * and the card said it over the reader's own check-out):
+ * - a line of the person's own on that date with NO time is never known to come after the landing: it is not said. The
+ *   journey's own lines aside, and tonight's check-in, which is reached from the landing (her plan gives check-ins no time;
+ *   on the day a family lands with the others already there, theirs is exactly this).
+ * - a change of planes (`until`: the moment the last flight lands, Infinity when it lands on a later date or the plan
+ *   gives no time): every line of the person's own up to that landing is weighed, so a meal of theirs at the connecting
+ *   airport means it is not said. Someone else's line still counts only before the landing the card names.
  */
-export function earlierIsOthers(dayItems: GuideItem[], land: GuideItem, me: string | null | undefined, date: string, tripZone: string, items: GuideItem[]): boolean {
+export function earlierIsOthers(dayItems: GuideItem[], land: GuideItem, me: string | null | undefined, date: string, tripZone: string, items: GuideItem[], until?: number): boolean {
   if (!land.time) return false;
   const at = (i: GuideItem) => zonedMoment(date, mins(i.time) ?? 0, i.timeZone || tripZone).getTime();
   const lands = at(land);
-  const before = dayItems.filter((i) => i !== land && i.id !== land.id && !!i.time && at(i) < lands);
+  const end = until ?? lands;
+  const rest = dayItems.filter((i) => i !== land && i.id !== land.id);
   const onTrip = items.some((i) => ymd(i.date) < date && lineNamesMe(i, me) && (i.kind !== "flight" || isLanding(i)) && i.kind !== "deadline");
   const own = (i: GuideItem) => lineNamesMe(i, me) || (onTrip && isFor(i, me));
   const journey = (i: GuideItem) => i.kind === "flight" || (i.kind === "travel" && /\bairport\b/i.test(i.title));
-  return before.some((i) => !own(i)) && !before.some((i) => own(i) && !journey(i));
+  const othersBefore = rest.some((i) => !!i.time && at(i) < lands && !own(i));
+  const ownBefore = rest.some((i) => own(i) && !journey(i) && (i.time ? at(i) < end : i.kind !== "checkin"));
+  return othersBefore && !ownBefore;
+}
+
+/**
+ * On a day that moves from one town to another: the moment the journey that leaves the morning's town leaves, by the plan's
+ * own time for it (the person's first flight out, train, or ride to another town that day), or null when the plan gives it
+ * no time (Batch 232p; the lead, Dec 20 2026: at 9:53 PM, two hours after Ken's flight left Ho Chi Minh City, Home still
+ * gave that city's weather above Hanoi's. "Next goes by the clock, and so does this").
+ * A ride to the airport or a station is still in the morning's town ("GrabCar to airport" at 4:00 PM; the flight at 7:00
+ * PM is what leaves). When any such journey of theirs that day has no time, which one leaves first is unknown: null.
+ */
+export function leavesMorningTownAt(items: GuideItem[], me: string | null | undefined, date: string, tripZone: string): number | null {
+  const local = (i: GuideItem) => /\bto\b[^→]*\b(airport|station)\b/i.test(i.title);
+  const journeys = items.filter((i) => ymd(i.date) === date && isFor(i, me) && !isLanding(i)
+    && (i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && !local(i))));
+  if (!journeys.length || journeys.some((i) => !i.time)) return null;
+  return Math.min(...journeys.map((i) => zonedMoment(date, mins(i.time) ?? 0, i.timeZone || tripZone).getTime()));
 }
 
 const plusDay = (date: string, n: number) => { const d = new Date(`${date}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

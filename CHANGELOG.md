@@ -2,6 +2,40 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 232p: the fresh reader's three fails on 232o, the frames after Face ID, Home's weather on a day that moves, and the crop's corners
+
+- **"Has opened Wander"**: a WanderMint counts only when a finger answered it ("held", "Later", "Want these to stop?",
+  its link, switched back on). "Shown", "reshown", "opened", "faded", "failed" and "closed" are written by the screen
+  itself or can be (a scroll closes it), so a look at someone's Home through a made sign-in wrote "shown" and from then
+  on they read as having opened Wander (routes/people.ts FINGER_EGG_KINDS).
+- **"Anything earlier on this day is the others' plan."** only when certainly true: a line of the person's own that day
+  with no time (a check-out, a morning) means it is not said, the journey's lines and tonight's check-in aside; on a
+  change of planes every line of theirs up to the last landing is weighed (lib/guideDisplay earlierIsOthers;
+  pages/DayPage). Unchanged on the plan's real days: said for the families landing Dec 20, 21 and 23, not for Ken's Dec 20.
+- **The plan refused at a first open**: until the person's own plan is on the phone, Home's map has no stops, no dates
+  under the trip's name, no calendar, and production's welcome card waits; refused with no copy, today's card's place
+  says "Your plan hasn't reached this phone yet, and Wander keeps trying." Wander asks again with no tap (about 2, 5 and
+  15 s, then every 30 s in front, and on coming online or back to the front) and, when it arrives, the map, the card,
+  the heading, the calendar and the bar become the person's own with no reload (lib/guideData PLAN_ARRIVED; HomeTripMap,
+  TripGlance, TripOverview, HomeFirst, SimpleBar, ConvertCard, PhraseCard). The map's markers now read the map's view
+  when they mount, so stops that arrive onto an idle map are drawn (Ken's stayed off: his stops are the trip's own, so
+  nothing moved the map). A phone with a kept copy is unchanged. Both builds.
+- **Between Face ID and the reload on a list build**: the phone shows only the app's background until the new load (App
+  QuietWhileLeaving, lib/startSimple; pages/LoginPage says it is signing someone in before it asks). With the reload's
+  page held 1.5 s, the old page drew production's Home, a WanderMint card over it, before Ken's new Home.
+- **Home's weather on a day that moves**: once the journey that leaves the morning's town has left, by the plan's own
+  time for it, only tonight's town (components/TodayWeather with lib/guideDisplay leavesMorningTownAt; the new Home's
+  card, lib/homeFirst bandWeather). With no time for leaving, both; a day trip unchanged.
+- **The photo editor's corners**: a finger is taken by where it lands (lib/cropBox pickHandle): nearer a corner than the
+  side's middle, the corner; along a side, the side. A fingertip 30 or 50 points from a corner along its edge took the
+  side alone (components/PaperEdit). Only Ken's phone confirms it.
+- Tests: people-opened-232p (7: the screen's kinds, each finger kind; not yet run, the backend waits for the readers),
+  people-opened-232o's mint row brought to a finger kind; others-plan-232p-phone (10; 6 fail on 3f09d7b by the old
+  rule's answer), plan-refused-232p-phone (5; 4 fail on 3f09d7b: it never asked again), moving-day-weather-232p-phone
+  (12; 6 fail on 3f09d7b, 3 by the screens' own lines), crop-corners-232p-phone (27, the rule itself); 232f's "flight
+  gone" case and the source checks of 232o, 232l-2 and 232m-3 brought to the new code. SPEC Part II §2, §6, §9, §14,
+  §15, §28.
+
 ## 2026-12-20 — Batch 232o: three wrong facts a person could meet: the first Home after Face ID, the landing card's "others' plan", "Has opened Wander"
 
 - **The first Home after a Face ID sign-in into a Home Screen app with no copy of the plan.** The map works out the

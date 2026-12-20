@@ -49,6 +49,32 @@ export function dragged(start: P[], h: number, dx: number, dy: number, straight:
   return start.map((p, i) => (i === a || i === b ? { x: p.x + mx, y: p.y + my } : p));
 }
 
+/** How near the box's outline a finger must land to take hold of it, on screen: a side, and a corner from outside it */
+export const SIDE_REACH = 26, CORNER_REACH = 40;
+
+/**
+ * Which handle a finger at `p` takes hold of, the corners `cs` and `p` both on screen; null for none (Batch 232p). Ken (Sun
+ * Dec 20 2026, about 11:05 PM Vietnam): "the paper cropping lines are good. Thank you. But note the corners no longer work.
+ * Please make both work." Each corner was a circle 28 pt across and each side a strip starting 28 pt from the corner, so a
+ * fingertip landing 30 or 50 pt from a corner along its edge took the side, and only that side moved. The lead's rule: a
+ * touch nearer a corner than the side's middle moves the corner (its two sides at once); a touch along a side moves that
+ * side. Near means within SIDE_REACH of the side, or CORNER_REACH of the corner (a finger just outside the box); a touch
+ * deeper inside the box, or farther outside it, takes nothing.
+ */
+export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = CORNER_REACH): number | null {
+  const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+  let side = -1, sideD = Infinity;
+  for (let s = 0; s < 4; s++) {
+    const q = onSide(cs, s + 4, p), d = dist(p, q);
+    if (d < sideD) { side = s; sideD = d; }
+  }
+  let corner = 0;
+  for (let i = 1; i < 4; i++) if (dist(p, cs[i]) < dist(p, cs[corner])) corner = i;
+  if (sideD > sideReach) return dist(p, cs[corner]) <= cornerReach ? corner : null;
+  const [a, b] = SIDES[side], end = dist(p, cs[a]) <= dist(p, cs[b]) ? a : b;
+  return dist(p, cs[end]) < dist(p, handleAt(cs, side + 4)) ? end : side + 4;
+}
+
 /** The point of side `h` nearest to `p`: the magnifier follows the finger along the side it is moving */
 export function onSide(cs: P[], h: number, p: P): P {
   const [i, j] = SIDES[h - 4], a = cs[i], b = cs[j];

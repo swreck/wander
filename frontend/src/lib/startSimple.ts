@@ -33,6 +33,20 @@ export const SIGNED_IN_AT_LOAD: string | null = !!import.meta.env.VITE_START_SIM
 export const START_SIMPLE: boolean = import.meta.env.VITE_START_SIMPLE === "1" || import.meta.env.VITE_START_SIMPLE === "all" ? true
   : import.meta.env.VITE_START_SIMPLE ? simpleFor(SIGNED_IN_AT_LOAD) : false;
 
+/** A person just signed in whose Home is not this load's (a list build): Wander loads again for them */
+export const reloadsFor = (name: string | null | undefined): boolean => SWITCH_LIST && simpleFor(name) !== START_SIMPLE;
+// Until that load has happened the phone shows only the app's background (Batch 232p; reader-13, Batch 232o's 2b). On a
+// slow signal the new page took a second and a half to come, and the old page drew Home as this load has it for the
+// person (production's Home for Ken, with a WanderMint card over it) before the one he ends on. The sign-in page says it
+// is signing someone in before it asks (`signingInHere`), so the first drawing with that person already knows: no screen
+// is drawn for them by this load at all (App's QuietWhileLeaving). (Not in the sign-in code itself: an import there
+// changed the unset build; Batch 232n.)
+let signingIn = false;
+export function signingInHere(on: boolean) { signingIn = on; }
+/** This load draws nothing for the person now signed in: they signed in on the sign-in page and their Home is not this
+ *  load's, so Wander is loading again for them */
+export const leavingForReload = (name: string | null | undefined): boolean => signingIn && !!name && reloadsFor(name);
+
 /** Home's two designs, drawn for the fresh judge from the same data (the weather page was won this way): "A" puts today
  *  first and the map under it, "B" keeps the map first at 150 pt. A build picks one with VITE_SIMPLE_HOME=B; A otherwise. */
 export const SIMPLE_HOME: "A" | "B" = import.meta.env.VITE_SIMPLE_HOME === "B" ? "B" : "A";

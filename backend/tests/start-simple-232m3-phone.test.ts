@@ -89,6 +89,7 @@ describe("G. The greeting asks it", () => {
   it("HomeGreeting shows the line only where introShows says so, with whether this phone knew the old Home", () => {
     const first = read("components/HomeFirst.tsx");
     const greeting = first.slice(first.indexOf("export function HomeGreeting("), first.indexOf("/** The note for a person who knew the old Home"));
-    expect(greeting).toContain("{introShows(visit, knewOldHome()) && <p className=\"text-sm text-[#514636] mt-1\" data-home-intro>{homeIntro(askRow)}</p>}");
+    // (and not while the plan is refused: Batch 232p)
+    expect(greeting).toContain("{introShows(visit, knewOldHome()) && !planRefused(tripId) && <p className=\"text-sm text-[#514636] mt-1\" data-home-intro>{homeIntro(askRow)}</p>}");
   });
 });

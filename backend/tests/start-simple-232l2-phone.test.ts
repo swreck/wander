@@ -53,7 +53,8 @@ describe("2. Julie opens Home on a trip day: the dates sit at the left of the ro
     expect(home.slice(at, at + 700)).toContain("{formatDate(ownHeading?.dates?.from || trip.startDate)} — {formatDate(ownHeading?.dates?.to || trip.endDate)}");
   });
   it("the row: the dates at its left in the dates' own type, the controls unchanged at its right", () => {
-    expect(home).toContain("? <span className=\"mr-auto min-w-0 truncate text-sm text-[#6b5d4a]\" data-dates-in-row>{rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!)}</span>");
+    // (empty until the person's own plan is on the phone: Batch 232p)
+    expect(home).toContain("? <span className=\"mr-auto min-w-0 truncate text-sm text-[#6b5d4a]\" data-dates-in-row>{planHere ? rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!) : \"\"}</span>");
     expect(home).toContain(": <span className=\"mr-auto\" />)}");
     // ("What changed" stays a planner's, as before)
     expect(home).toContain("{(!simple || isPlanner) && <button");

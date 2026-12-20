@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
-import { guideData, savedGuideData } from "../lib/guideData";
+import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { ownCitiesOf } from "../lib/cityFor";
 import useBackToClose from "../hooks/useBackToClose";
 import useDragToClose from "../hooks/useDragToClose";
@@ -105,7 +105,9 @@ export default function ConvertCard({ onBar = true, onOffered }: { onBar?: boole
   useEffect(() => {
     const onChange = () => follow(true);
     window.addEventListener("wander:data-changed", onChange);
-    return () => window.removeEventListener("wander:data-changed", onChange);
+    // (and when the plan reaches a phone that had been refused it: the person's own cities, with no tap; Batch 232p)
+    window.addEventListener(PLAN_ARRIVED, onChange);
+    return () => { window.removeEventListener("wander:data-changed", onChange); window.removeEventListener(PLAN_ARRIVED, onChange); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);

@@ -1818,7 +1818,11 @@ in Apple Maps, stay Apple's.
   before it is the person's own but the journey that lands (their flights that day and their way to an airport). A line
   with no time is never said to be earlier. A line for everyone, or with no names, is the person's own once they are on
   the trip, and the others' on the day they arrive (lib/guideDisplay earlierIsOthers). So it reads on the day someone
-  lands from home with the others already there, and not on a day they fly between cities.
+  lands from home with the others already there, and not on a day they fly between cities. Said only when it is
+  certainly true (Batch 232p): a line of the person's own on that date with no time (a check-out, a morning) means it is
+  not said, the journey's own lines and tonight's check-in aside (her plan gives check-ins no time, and one is reached
+  from the landing); on a change of planes every line of the person's own up to the last landing is weighed, so a meal
+  of theirs at the connecting airport means it is not said.
 - **A hotel's address, one tap from a car app** (Batch 202, Dec 15 2026; Ken, landed in Hanoi: "Hotels need address
   on next and day screen's for fast copy and paste into a car app like grab… e.g., fly, arrive, car to hotel"). The
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
@@ -2515,7 +2519,13 @@ side, a test failing if they differ). Wander asks for 15 days (asking for 16 fai
   spacing between lines. That should always be true if you can identify a different location from the plan." A day trip
   in her plan for you gives "Mashiko: …" then "Tokyo: …"; a travel day gives "Tokyo this morning: …" then "Nikko
   tonight: …". A second place counts only when it's more than about 15 miles from where you sleep. Plan words in a
-  headline ("Rest Day", "Departure") are never a town.
+  headline ("Rest Day", "Departure") are never a town. Home goes by the clock (Batch 232p, Dec 20 2026: at 9:53 PM, two
+  hours after Ken's flight left Ho Chi Minh City, Home still gave that city's weather above Hanoi's): once the journey
+  that leaves the morning's town has left, by the plan's own time for it, Home gives only tonight's town, still named
+  ("Hanoi: …"). The journey is the person's own flight out or train that day (production's Home also counts a ride to
+  another town; a ride to the airport or a station is still in the town). With no time for it in the plan, both stay.
+  A day trip's second place is unchanged (components/TodayWeather, lib/guideDisplay leavesMorningTownAt; the new Home's
+  card, lib/homeFirst bandWeather).
 
 ### 6.3 How much rain
 
@@ -3169,8 +3179,11 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   keeping", full screen. It opens as a **simple crop** (Batch 218; Ken, Dec 17 2026: "Can you add simple crops function
   to all photos to pull in from sides and corners instead of just each corner individually."): a straight box on the
   photo's own edges, a circle at each corner and a white bar at the middle of each side, under the words "Drag a side
-  or a corner to crop." A side is taken hold of anywhere along it and moves in and out only, as far as the finger
-  moves; a corner brings its two sides; the box stays straight, stays on the photo and never gets smaller than 88
+  or a corner to crop." A finger is taken by where it lands (Batch 232p; Ken, Dec 20 2026: "note the corners no longer
+  work. Please make both work"; a fingertip 30 or 50 points from a corner along its edge took the side): nearer a corner
+  than the side's middle, within about 26 points of the box's edge or 40 of the corner, it takes the corner; along a
+  side, nearer its middle, the side; deeper inside the box, or farther out, nothing (lib/cropBox pickHandle). A side
+  moves in and out only, as far as the finger moves; a corner brings its two sides; the box stays straight, stays on the photo and never gets smaller than 88
   points, so every handle can still be taken hold of. What the box leaves out is dimmed. A magnifier shows beside the
   finger during a drag. **Shot at an angle? Straighten it** frees the four circles ("Drag each circle to a corner of
   the paper."): each moves by itself, a side carries its two circles, and Save crops the page and straightens it (the
@@ -3767,7 +3780,9 @@ Ken (Sep 28) on links pasted in chat: "does nothing. it just scrolls away." Invi
 - A phone signed in as one person opening another's link asks: "This link is for Andy — Stay as Julie / Switch to Andy".
 - "Has opened Wander" only for someone who has, by what the server holds (Batch 232o, Dec 20 2026): a sign-in their phone
   recorded, a trip chosen as theirs while signed in (their link opened, a trip switched to), or anything else only their
-  own signed-in phone writes: a Scout question, a note, a photo, a paper, a buzz allowed, a WanderMint card's event,
+  own signed-in phone writes: a Scout question, a note, a photo, a paper, a buzz allowed, a WanderMint card answered by
+  a finger ("held", "Later", "Want these to stop?", its link, switched back on; never "shown", which the screen sends
+  when it draws the card, so a look at someone's Home through a made sign-in wrote it: Batch 232p),
   "Tell Ken", an idea for Wander, a plan of their own on a day, something ticked done, a note to the group seen, an
   amount added, Japan's reactions, notes on ideas, reflections and day items (routes/people.ts, openedWander). Nothing
   another person or the server writes in their name counts: a link made for someone already on the trip (it is marked
@@ -3823,6 +3838,16 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   phone saved today at 9:12 PM"), never a new-trip screen. Reloading an inner screen with no signal shows the saved copy.
 - **A lasting line**, "No signal — showing what this phone saved …", shows whenever the phone is offline, wrapping inside
   the screen. "Weak signal" is said only when truly offline.
+- **The plan not on the phone yet** (Batch 232p, Dec 20 2026; reader-13 found a person refused the plan at a first open
+  shown the whole group's route, dates and calendar as their own, with no word). Until the person's own plan is on the
+  phone, Home shows nothing of the whole group's as theirs: the map is drawn with no stops, no dates under the trip's
+  name, no calendar (Home's list of rows stays, without its weather and whole-trip rows), and production's welcome card
+  waits. When the request for it has failed and the phone holds no copy, today's card's place says "Your plan hasn't
+  reached this phone yet, and Wander keeps trying." Today and Scout stay on the bar. Wander asks again with no tap, about
+  2, 5 and 15 seconds after, then every half minute while it is in front, and at once when the phone comes back online or
+  Wander comes back to the front; when the plan arrives the map, today's card, the heading, the calendar and the bar
+  (Convert and Phrases with them) become the person's own, with no reload (lib/guideData PLAN_ARRIVED). A phone that
+  holds a kept copy draws from it, as before.
 - **What waits on the phone and goes later**: notes and their changes, maybes, picks, plans for a day, notes on ideas.
   Each is sent once, one at a time, under its writer's sign-in. A pick not answered within 6 seconds is kept on the phone
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a
@@ -5359,7 +5384,9 @@ again after its sign-in. When someone else signs in on the same phone and their 
 again (components/BottomNav, the one screen part every signed-in screen has). After a Face ID sign-in on a Home Screen
 app that holds no copy of the plan, the map works out the person's own stops again when the plan arrives, and the bar
 reads their first day again (Batch 232o: the map kept the whole group's route when Home's days came first, and the bar
-kept four buttons until a tab was tapped). Ken's account first, his approval on his phone,
+kept four buttons until a tab was tapped). Between that sign-in and the new load the phone shows only the app's
+background (Batch 232p: on a slow signal the old page drew production's Home, a WanderMint over it, for a second and a
+half before Ken's new Home; App QuietWhileLeaving, lib/startSimple leavingForReload). Ken's account first, his approval on his phone,
 then everyone.
 
 **For a person who knew the old Home (Batch 232m).**

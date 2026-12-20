@@ -2717,7 +2717,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               // Only when it is true for the person reading: a line before the landing is someone else's and none of their own
               // is, but the journey that lands (round r1: Ken & Larisa's Oct 6 said "the others' plan" with no one else in
               // Japan; Batch 232o: Ken's Dec 20 said it under his own Saigon morning, check-out and flight; lib/guideDisplay)
-              const others = earlierIsOthers(dayItems, land, me, date, tripZone, items);
+              // (a change of planes: weighed up to the last flight's landing, so a line of their own at the connecting airport
+              // means it is not said; Batch 232p)
+              const others = earlierIsOthers(dayItems, land, me, date, tripZone, items, fin ? (fin.lands?.at.getTime() ?? Infinity) : undefined);
               // How to get from the airport to the hotel, when her Guide says nothing about it — said plainly, with where
               // to ask (round 12: Julie landed at Narita with only a Maps link to the hotel's address)
               const hotel = myTonight.stays[0]?.stay.name;
