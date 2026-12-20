@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234e: Scout on a trip built from a plan: a place's street only as a page gives it
+
+- "What's near the hotel": a place's street, its address or which alley it is in is said only as a page Scout opened
+  gives it for that place by name. When Scout is unsure which place a page's street belongs to, it says the place's
+  name alone (Maps finds it by name). The fourth rerun had put a cafe found online "in an alley off" a street where
+  another cafe sits; it is on another street. The bullet said how a walk's length is known and nothing of how a
+  place's street is.
+- Japan's prompt is unchanged (its hash). Test: scout-plan-trip (the block's word-for-word copy). SPEC §25.5.
+
 ## 2026-12-20 — Batch 232m-3: the line under the greeting, for a person who knew the old Home (behind the start-simple switch)
 
 - "This is your trip, day by day." is for a person who has never seen Wander. A person who opened Wander before the

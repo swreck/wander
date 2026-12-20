@@ -237,7 +237,11 @@ export const MAYBES_WORDS: [string, string][] = [
  *  out, and the town's ideas given to "what time do we start tomorrow": the empty-day rule gave its order, nothing,
  *  the stay, then the ideas, to every question); "what's near the hotel" in bullets (the rule asked for "two or three
  *  places, each in a few words"); the asker's own name in a list of who is on a line. A line said again beside an
- *  answer came from the citing rule ("at the line it comes from"): CITING_NOW, below. */
+ *  answer came from the citing rule ("at the line it comes from"): CITING_NOW, below.
+ *  Dec 20 2026, Batch 234e, after the fourth rerun (23 pass, no honesty failure): a cafe found online put "in an
+ *  alley off" a street that is another cafe's (it is on another street). The near-the-hotel bullet said how a
+ *  walk's length is known and nothing of how a place's street is, so a street came from memory or from another
+ *  result run together with it. */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -312,7 +316,9 @@ ${PLAN_NO_MAYBES}
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
   they asked about. places_near_me measures from their phone only, so web_search what is near that
   hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  dashes or bullets. How far or how long a walk only as a page you opened says it. A place's street, its
+  address or which alley it is in only as a page you opened gives it for that place by name; unsure which place a
+  page's street belongs to, say the place's name alone (Maps finds it by name). "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the

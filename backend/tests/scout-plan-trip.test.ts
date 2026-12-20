@@ -256,7 +256,9 @@ describe("S7 the plan trip's prompt", () => {
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
   they asked about. places_near_me measures from their phone only, so web_search what is near that
   hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  dashes or bullets. How far or how long a walk only as a page you opened says it. A place's street, its
+  address or which alley it is in only as a page you opened gives it for that place by name; unsure which place a
+  page's street belongs to, say the place's name alone (Maps finds it by name). "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the

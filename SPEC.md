@@ -5104,6 +5104,11 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     comes from", and Scout wrote "(Foodie tour, 5:00 PM)").
   - The person asking is "you": never their own name in a list of who is on a line.
   Japan's prompt is unchanged.
+- **A place's street only as a page gives it (Batch 234e, Dec 20 2026).** The fourth rerun met the measure (23 pass,
+  no honesty failure about the plan); one answer put a cafe found online "in an alley off" a street where another
+  cafe sits. Near the hotel, a place's street, its address or which alley it is in is said only as a page Scout
+  opened gives it for that place by name; unsure which place a page's street belongs to, Scout says the place's name
+  alone (Maps finds it by name). Japan's prompt is unchanged.
 
 ---
 
