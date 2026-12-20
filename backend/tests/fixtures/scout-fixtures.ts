@@ -19,10 +19,12 @@ export const NAMES_OF = {
   "card-plan": { a: "Pat Hashcplan", b: "Sam Hashcplan" },
   // (the vault button: their own passport under Scout's answer, Dec 13 2026)
   "vault-plan": { a: "Pat Hashvplan", b: "Sam Hashvplan" }, "vault-japan": { a: "Pat Hashvjp", b: "Sam Hashvjp" },
+  // (places near the hotel, from Google around the hotel's own point: Batch 234i, Dec 20 2026)
+  "near-plan": { a: "Pat Hashnplan", b: "Sam Hashnplan" }, "near-japan": { a: "Pat Hashnjp", b: "Sam Hashnjp" },
 };
 export const TRIP_NAMES = { japan: "Hashtest Japan Trip", plan: "Hashtest Plan Trip", "sample-japan": "Hashtest Sample Japan Trip", "sample-plan": "Hashtest Sample Plan Trip",
   "weather-japan": "Hashtest Weather Japan Trip", "weather-plan": "Hashtest Weather Plan Trip", "packing-japan": "Hashtest Packing Japan Trip", "packing-plan": "Hashtest Packing Plan Trip", "card-plan": "Hashtest Card Plan Trip",
-  "vault-plan": "Hashtest Vault Plan Trip", "vault-japan": "Hashtest Vault Japan Trip" };
+  "vault-plan": "Hashtest Vault Plan Trip", "vault-japan": "Hashtest Vault Japan Trip", "near-plan": "Hashtest Near Plan Trip", "near-japan": "Hashtest Near Japan Trip" };
 type Which = keyof typeof NAMES_OF;
 
 export async function cleanFixtures(prisma: PrismaClient, which: Which) {
@@ -80,7 +82,7 @@ async function build(prisma: PrismaClient, o: {
 const CA = "America/Los_Angeles", JP = "Asia/Tokyo", VN = "Asia/Ho_Chi_Minh", KH = "Asia/Phnom_Penh", KR = "Asia/Seoul", TH = "Asia/Bangkok";
 
 /** A trip read from a spreadsheet, in Japan: Julie-and-Andy-style travelers flying from California on a day before they land */
-export function makeJapan(prisma: PrismaClient, which: "japan" | "sample-japan" | "weather-japan" | "packing-japan" | "vault-japan" = "japan") {
+export function makeJapan(prisma: PrismaClient, which: "japan" | "sample-japan" | "weather-japan" | "packing-japan" | "vault-japan" | "near-japan" = "japan") {
   return build(prisma, {
     which, name: TRIP_NAMES[which], start: "2026-10-13", end: "2026-10-15", zone: JP, kind: "xlsx", sourceName: "A Guide Copy.xlsx",
     cities: [{ key: "tokyo", name: "Tokyo", country: "Japan", zone: null }, { key: "kyoto", name: "Kyoto", country: "Japan", zone: null }],
@@ -105,7 +107,7 @@ export function makeJapan(prisma: PrismaClient, which: "japan" | "sample-japan" 
 }
 
 /** A trip built from a plan: Vietnam, Cambodia, then Japan, flown from California through Seoul and Bangkok */
-export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" | "card-plan" | "vault-plan" = "plan") {
+export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" | "card-plan" | "vault-plan" | "near-plan" = "plan") {
   return build(prisma, {
     which, name: TRIP_NAMES[which], start: "2026-12-14", end: "2027-01-02", zone: VN, kind: "wander_plan", sourceName: "The plan",
     cities: [

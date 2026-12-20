@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234i: Scout near the hotel: places from Google around the hotel's own point
+
+- On a trip built from a plan, a new Scout tool, places_near_hotel: real places of a kind near tonight's hotel by the
+  plan (the stay RIGHT NOW gives the person asking), or a hotel in the plan they name, from the same Google place
+  search places_near_me uses. Each place comes back with its name, how far and which way from the hotel, whether it is
+  open now and its rating; no address. The hotel's point is the plan's own when the stay holds one; otherwise Google's
+  for the hotel's name and address, found once and kept while the server runs (no schema change). The phone's position
+  is never read by it. When Google gives no point or no answer, Scout is told to say so and fall back to 234h's rule.
+- The "Near the hotel" rule: Scout calls that tool once or twice with kinds that fit the question and names two or
+  three of the places it returned, each with how far and which way in its words, said as from Google, not the plan.
+  A web search may add what one of them is, in one clause: never where it is, never a place the tool did not return,
+  never a length, size or price of one thing said of another. No street for any place, the hotel's own included. Why:
+  234h's check gave a chocolate shop "on your own street" that is on another street, from a web snippet.
+- The plan trip's length rule reads 80 and 100 words (was 90 and 110): answers ran about a tenth over.
+- A failed Google lookup of a hotel's point (no answer, a refusal) is no longer kept: it is asked again next time.
+  A real answer is still kept once per hotel.
+- Chat parity: Scout only; no screen lists places near a hotel. Japan's prompt is byte for byte as before (its hash),
+  and the tool is not offered on any trip read from a sheet.
+- Tests: scout-plan-hotel-near (11: the hotel from the plan, its own point, a named hotel, the fallbacks, never the
+  phone's point through Scout, and never sent on a sheet trip); scout-plan-trip's word-for-word copy, F13 and a new
+  F14 (6 failing on c10aec0); backend suite 189 files, 3,542 passed. No paid call and no real Google call.
+- SPEC §25.
+
 ## 2026-12-20 — Batch 232m-7: the new Home's card: one way to the rest of today, a heading the clock can keep, "Today" (behind the start-simple switch)
 
 - One way to the rest of today: the row at the end of today's own lines is the only one, "and N more today ›" when lines

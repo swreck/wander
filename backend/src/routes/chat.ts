@@ -5688,6 +5688,8 @@ router.post("/", async (req: AuthRequest, res) => {
     // …and what the plan holds for the person asking (their own days and countries, tonight's stay or that it has none),
     // worked out by Wander and sent with RIGHT NOW. "" on every other trip, and nothing is added to its text.
     let planAskerNow = "";
+    // (the same person, days and date, for places_near_hotel: tonight's hotel is the one RIGHT NOW gives. Batch 234i)
+    let planHotelAsker: { person: string; own: { from: string | null; to: string | null }; today: string | null } | null = null;
     if (tripId && (await isPlanTrip(tripId))) {
       try {
         const { dayZone: zoneOfDay, tripToday: todayOfTrip } = await import("../services/dayCountry.js");
@@ -5699,7 +5701,8 @@ router.post("/", async (req: AuthRequest, res) => {
           // (someone following from home: what the plan holds for the person they follow, on the trip's own date;
           // ownDays already gives that person's days)
           const tripDate = following ? await (await import("../services/dayCountry.js")).tripToday(tripId) : null;
-          planAskerNow = await planAskerLine(tripId, following?.name || req.user.displayName, await ownDays(tripId, req.user.travelerId), following ? tripDate : validDay ? clientTime.localDate : null, !following);
+          planHotelAsker = { person: following?.name || req.user.displayName, own: await ownDays(tripId, req.user.travelerId), today: following ? tripDate : validDay ? clientTime.localDate : null };
+          planAskerNow = await planAskerLine(tripId, planHotelAsker.person, planHotelAsker.own, planHotelAsker.today, !following);
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }
@@ -6318,6 +6321,21 @@ RULES:
             }
           }
           if ((out as any)?.error) screenOnlyOk = false;
+          toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify(out) });
+          continue;
+        }
+        // Places of a kind near a hotel in the plan, from Google around the hotel's own point (services/planHotelNear.ts,
+        // Batch 234i): a plan trip's only, and never the phone's position. Directions to one go to Google's own point.
+        if (toolBlock.name === "places_near_hotel") {
+          let out: Record<string, unknown>;
+          if (!tripId || !planTripNow) out = { error: "Not on this trip: use places_near_me or web_search." };
+          else {
+            const asker = planHotelAsker ?? { person: req.user?.displayName || "", own: { from: null, to: null }, today: null };
+            const today = asker.today ?? await (await import("../services/dayCountry.js")).tripToday(tripId);
+            const { placesNearHotel } = await import("../services/planHotelNear.js");
+            out = await placesNearHotel(tripId, { ...asker, today }, (toolBlock.input || {}) as Record<string, unknown>, (p) => nearFound.set(flatName(p.name), p));
+          }
+          if (out.error) screenOnlyOk = false;
           toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify(out) });
           continue;
         }

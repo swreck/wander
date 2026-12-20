@@ -5054,8 +5054,8 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     a diet is theirs; never an allergy line to someone who has not.
   - "How far is it from the hotel, can we walk it?": a web search from tonight's hotel; yes or no and the rough
     walking time first, as found online; then the walking button, said as from where they are now.
-  - Length and shape: a question about the day under 90 words; "anything we should know?", "is it ok for…?" and what
-    a place is like under 110 words, at most three things, plain sentences with no headings, bold or bullets; ideas
+  - Length and shape: a question about the day under 90 words (80 since 234i); "anything we should know?", "is it ok
+    for…?" and what a place is like under 110 words (100 since 234i), at most three things, plain sentences with no headings, bold or bullets; ideas
     for free time only when asked what to do.
   - People by name: "everyone" only when a line is for every person on the trip; never a relation ("your wife").
     "Where is everyone?": Wander can't see where anyone is, then what the plan has for them now; a text finds out.
@@ -5128,7 +5128,7 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   work, a date range is "Mon, Dec 21 to Fri, Dec 25", and a hyphen inside a word stays. The text's own examples of
   an answer have no dash either: "five nights, Dec 15 to Dec 20", "in the same week of 2021 to 2025" (234g-2).
   Japan's prompt is unchanged.
-- **Near the hotel, a place found online gets no street (Batch 234h, Dec 20 2026).** The paid check of 234g met its
+- **Near the hotel, a place found online gets no street (Batch 234h, Dec 20 2026; since 234i, the fallback).** The paid check of 234g met its
   measure; one answer gave three places found online a street that was not theirs, each from a page: a page can give
   one place another's street. Replacing 234e's rule: near the hotel, a place found online is given by its name, what it
   is, and how far or how long a walk only as a page Scout opened says it; never its street, its address, an alley, or
@@ -5136,6 +5136,20 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
   where a place is from the hotel only in the words a page gave for that place. Asked where one named place is, Scout
   searches for that place by its name and gives the address as its own page or a map listing gives it, said as found
   online. Japan's prompt is unchanged.
+- **Near the hotel, places from Google around the hotel (Batch 234i, Dec 20 2026).** 234h's paid check did not meet
+  its measure: one answer put a chocolate shop "on your own street", from a web snippet, and it is on another street.
+  Two rules about streets moved the fault each time, so the answer now comes from a source that is true. A plan trip's
+  Scout has places_near_hotel: real places of a kind near tonight's hotel by the plan (the stay RIGHT NOW gives the
+  person asking), or a hotel in the plan they name, from the same Google place search places_near_me uses, each with
+  its name, how far and which way from the hotel, whether it is open now and its rating, and no address. The hotel's
+  point is the plan's own when the stay holds one; otherwise Google's for its name and address, found once and kept
+  while the server runs. The phone's position is never read by it. Asked what is near the hotel, Scout calls it once
+  or twice with kinds that fit and names two or three of the places it returned, each with how far and which way in
+  its words, said as from Google, not the plan; a web search may add what one of them is, in one clause, never where
+  it is, never a place the tool did not return, never a length, size or price of one thing said of another. No street
+  for any place, the hotel's own included. When the tool gives an error, Scout says it couldn't measure from the
+  hotel and answers by 234h's rule, which also still answers "where is X". The length rule reads 80 and 100 words.
+  Japan's prompt is unchanged and the tool is not offered on a trip read from a sheet.
 
 ---
 

@@ -16,20 +16,24 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return ymd(x); };
 const say = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
-/** Where a hotel is, by its name, from Google Places (Wander's own key) — once per hotel while the server runs */
+/** Where a hotel is, by its name, from Google Places (Wander's own key) — once per hotel while the server runs. Kept only
+ *  when Google answered: a failed call (no answer, a refusal, an over-the-limit) is asked again next time, so one bad
+ *  moment never leaves a hotel without its point until a deploy (Batch 234i: places_near_hotel measures from it). */
 const points = new Map<string, { lat: number; lng: number } | null>();
 export async function hotelPoint(query: string): Promise<{ lat: number; lng: number } | null> {
   if (points.has(query)) return points.get(query)!;
   const key = process.env.GOOGLE_MAPS_API_KEY;
   let p: { lat: number; lng: number } | null = null;
+  let answered = !key;
   if (key) {
     try {
       const r = await (await googleFetch("google.search", `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(query)}&inputtype=textquery&fields=geometry&key=${key}`)).json() as any;
       const g = r?.candidates?.[0]?.geometry?.location;
       if (typeof g?.lat === "number" && typeof g?.lng === "number") p = { lat: g.lat, lng: g.lng };
+      answered = r?.status === "OK" || r?.status === "ZERO_RESULTS";
     } catch { /* the town's point instead */ }
   }
-  points.set(query, p);
+  if (answered) points.set(query, p);
   return p;
 }
 

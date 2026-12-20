@@ -148,17 +148,8 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
       : `${person} has no one else in their family on the plan's list by family.`);
   }
   // Each night the plan has a stay for them: a stay for everyone or one that names them, on their own days only
-  const nights = new Map<string, string[]>();
-  for (const s of stays) {
-    if (!s.checkInDate || !s.checkOutDate) continue;
-    // (a whole first name, as the evening note reads it: "Ken" is not in "Kenji")
-    if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
-    for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
-      const k = ymd(d);
-      // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
-      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s.tentative ? `${s.name} (tentative: not confirmed)` : s.name]);
-    }
-  }
+  // (a stay the plan holds as tentative is never said as settled. Ken, Dec 3 2026: "put tentative next to the name")
+  const nights = new Map([...planNightsOf(stays, me, mineDay)].map(([k, ss]) => [k, ss.map(stayWords)]));
   const validToday = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : null;
   const firstNight = [...nights.keys()].sort()[0];
   const sleeps: string[] = [];
@@ -183,6 +174,25 @@ export async function planAskerLine(tripId: string, person: string, ownGiven: { 
   }
   if (sleeps.length) out.push(`Where ${person} sleeps, worked out by Wander from WHERE EVERYONE SLEEPS: ${sleeps.join("; ")}. Asked where they sleep, say this as given; a stay for other people is never part of the answer.`);
   return out.join(" ");
+}
+
+/** A stay's name as RIGHT NOW gives it: "(tentative: not confirmed)" after one the plan holds as tentative */
+export const stayWords = (s: { name: string; tentative: boolean }) => (s.tentative ? `${s.name} (tentative: not confirmed)` : s.name);
+
+/** Each night the plan has a stay for one person (`me`: their first name, lower case), on their own days only: a stay
+ *  for everyone or one that names them by a whole first name, as the evening note reads it ("Ken" is not in "Kenji").
+ *  planAskerLine says tonight's from this, and places_near_hotel measures from the same one (Batch 234i). */
+export function planNightsOf<S extends { forWhom: string | null; checkInDate: Date | null; checkOutDate: Date | null }>(stays: S[], me: string, mineDay: (k: string) => boolean): Map<string, S[]> {
+  const nights = new Map<string, S[]>();
+  for (const s of stays) {
+    if (!s.checkInDate || !s.checkOutDate) continue;
+    if (s.forWhom && !/^everyone$/i.test(s.forWhom.trim()) && !s.forWhom.toLowerCase().split(/[^\p{L}]+/u).includes(me)) continue;
+    for (let d = new Date(s.checkInDate); d < s.checkOutDate; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = d.toISOString().slice(0, 10);
+      if (mineDay(k)) nights.set(k, [...(nights.get(k) || []), s]);
+    }
+  }
+  return nights;
 }
 
 /** Maybes left Wander (Ken, Dec 17 2026: "Remove maybes. It was never well designed and never useful… So kill maybes").
@@ -271,7 +281,12 @@ export const MAYBES_WORDS: [string, string][] = [
  *  three places found online were given streets not theirs, each "per a local guide online" (an egg-coffee cafe
  *  "off" a street another cafe is on, the cathedral "on" its ward, a chocolate shop "on" a street it is not on).
  *  234e let a street come from a page that gave it for that place by name, and a page had it wrong. Near the hotel a
- *  place found online now gets no street at all; asked where one named place is, its own page or a map listing. */
+ *  place found online now gets no street at all; asked where one named place is, its own page or a map listing.
+ *  Dec 20 2026, Batch 234i, after the paid check of 234h (measure not met): a chocolate shop "on your own street"
+ *  that is on another street, from a web snippet. Two rules about streets moved the fault each time: a snippet is
+ *  never made true by wording. Near the hotel, Scout now names only places Google's place search returned around the
+ *  hotel's own point (places_near_hotel), with Google's how far and which way; no street for any of them, the hotel's
+ *  included; 234h's sentence is the fallback. Answers ran about a tenth over the limits, so they read 80 and 100. */
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -345,15 +360,18 @@ ${PLAN_NO_MAYBES}
   given from memory; opening hours, today's closures and a route are looked up and said as found online.
 - "Near the hotel", "around our hotel", or near a hotel they name: they have said where. Answer from the hotel RIGHT
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
-  they asked about. places_near_me measures from their phone only, so web_search what is near that
-  hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. A place found online is given by
-  its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a
-  named street: one page can give one place another's street, and Maps finds a place by its name. The hotel's own
-  street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place
-  ("about five minutes' walk west of the lake"). Asked where one named place is ("where is the egg coffee place?"):
-  web_search that place by its name and give the address as its own page or a map listing gives it, said as found
-  online. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  they asked about. Call places_near_hotel once or twice, with kinds that fit the question ("things to see",
+  "coffee"), and with hotel only when they named one that isn't tonight's. Name two or three of the places it
+  returned, in running sentences: never a list, dashes or bullets. Each one with how far and which way in the words
+  it gave, said as from Google, not the plan. web_search may add what one of them is, in one clause: never where it
+  is, never a place the tool did not return, and never a length, a size or a price of one thing said of another. No
+  street for any place, the hotel's own included ("on your street"). When places_near_hotel gives an error, say in a
+  few words that Wander couldn't measure from the hotel just now, then web_search what is near that hotel's address.
+  A place found online is given by its name and what it is, never its street, its address, an alley, or that it is
+  "on", "off" or "at the end of" a named street: one page can give one place another's street, and Maps finds a
+  place by its name. How far or how long a walk only as a page you opened says it. Asked where one named place is
+  ("where is the egg coffee place?"): web_search that place by its name and give the address as its own page or a
+  map listing gives it, said as found online. "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the
@@ -382,8 +400,8 @@ ${PLAN_NO_MAYBES}
   A question about a time gets no ideas. A stay is said as tentative when the answer gives that
   stay; an answer about something else doesn't bring it up. Never say where a thing is filed ("your check-in line
   carries the note").
-- Length and shape. A question about the day: under 90 words, everything counted. "Anything we should know?", "is
-  it ok for…?", what a place is like and what's near the hotel: under 110 words, at most three things, the ones
+- Length and shape. A question about the day: under 80 words, everything counted. "Anything we should know?", "is
+  it ok for…?", what a place is like and what's near the hotel: under 100 words, at most three things, the ones
   that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
   they ask what they are doing that day or what there is to do. In every answer, no dash inside a sentence (an em
   dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
@@ -668,6 +686,18 @@ export const PAPER_FOR_BORDER = {
   }, required: ["tripId", "paperId", "border"] },
 };
 
+/** Places of a kind near a hotel in the plan, from Google's place search around the hotel's own point (Batch 234i, Dec 20
+ *  2026): a plan trip's only. Two rules about streets moved the fault each time, because Scout built "where" from a web
+ *  search's snippets; this is the source that is true. Never the phone's position: services/planHotelNear.ts. */
+export const PLACES_NEAR_HOTEL = {
+  name: "places_near_hotel",
+  description: "Find real places of a kind near a hotel in the plan, from Google: tonight's hotel for the person asking, as RIGHT NOW gives it, or a hotel in WHERE EVERYONE SLEEPS that they named. Each with how far and which way from the hotel, whether it's open now and its rating. Use it for 'what's near the hotel?', 'coffee near our hotel', 'things to see around the hotel'. It measures from the hotel, never from their phone: for where they are standing, places_near_me.",
+  input_schema: { type: "object" as const, properties: {
+    kind: { type: "string", description: "What to look for, in a few English words: 'things to see', 'coffee', 'restaurant', 'pharmacy'" },
+    hotel: { type: "string", description: "Only when they named a hotel that isn't tonight's: its name as WHERE EVERYONE SLEEPS has it. Leave out for tonight's." },
+  }, required: ["kind"] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL), and without Maybes' tools (MAYBES_TOOLS). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
@@ -680,6 +710,9 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   if (ar >= 0 && !out.some((t) => t.name === CHANGE_PHRASE.name)) out.splice(ar + 1, 0, CHANGE_PHRASE as unknown as T);
   const kp = out.findIndex((t) => t.name === "keep_paper");
   if (kp >= 0 && !out.some((t) => t.name === PAPER_FOR_BORDER.name)) out.splice(kp + 1, 0, PAPER_FOR_BORDER as unknown as T);
+  // (places near the hotel: after the one that measures from the phone, as the others follow theirs)
+  const pn = out.findIndex((t) => t.name === "places_near_me");
+  if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
   return out.map((t) => {
     if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper") return t;
     const copy: any = JSON.parse(JSON.stringify(t));

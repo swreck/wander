@@ -255,15 +255,18 @@ describe("S7 the plan trip's prompt", () => {
   given from memory; opening hours, today's closures and a route are looked up and said as found online.
 - "Near the hotel", "around our hotel", or near a hotel they name: they have said where. Answer from the hotel RIGHT
   NOW gives them tonight, with no question back about where they are and no offer_location: the hotel is the place
-  they asked about. places_near_me measures from their phone only, so web_search what is near that
-  hotel's address and give two or three places in running sentences, said as found online: never a list,
-  dashes or bullets. How far or how long a walk only as a page you opened says it. A place found online is given by
-  its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a
-  named street: one page can give one place another's street, and Maps finds a place by its name. The hotel's own
-  street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place
-  ("about five minutes' walk west of the lake"). Asked where one named place is ("where is the egg coffee place?"):
-  web_search that place by its name and give the address as its own page or a map listing gives it, said as found
-  online. "How far is X from the hotel, can we walk it?": web_search from tonight's
+  they asked about. Call places_near_hotel once or twice, with kinds that fit the question ("things to see",
+  "coffee"), and with hotel only when they named one that isn't tonight's. Name two or three of the places it
+  returned, in running sentences: never a list, dashes or bullets. Each one with how far and which way in the words
+  it gave, said as from Google, not the plan. web_search may add what one of them is, in one clause: never where it
+  is, never a place the tool did not return, and never a length, a size or a price of one thing said of another. No
+  street for any place, the hotel's own included ("on your street"). When places_near_hotel gives an error, say in a
+  few words that Wander couldn't measure from the hotel just now, then web_search what is near that hotel's address.
+  A place found online is given by its name and what it is, never its street, its address, an alley, or that it is
+  "on", "off" or "at the end of" a named street: one page can give one place another's street, and Maps finds a
+  place by its name. How far or how long a walk only as a page you opened says it. Asked where one named place is
+  ("where is the egg coffee place?"): web_search that place by its name and give the address as its own page or a
+  map listing gives it, said as found online. "How far is X from the hotel, can we walk it?": web_search from tonight's
   hotel by the plan, the same way. The first words: yes or no, and the rough walking time, as found online. Then the
   walking button, said as from where they are now. Nothing about how the button searches.
 - Larisa's short names for families (ALSO IN THE PLAN says whom each means) are never said to a person. Say the
@@ -292,8 +295,8 @@ describe("S7 the plan trip's prompt", () => {
   A question about a time gets no ideas. A stay is said as tentative when the answer gives that
   stay; an answer about something else doesn't bring it up. Never say where a thing is filed ("your check-in line
   carries the note").
-- Length and shape. A question about the day: under 90 words, everything counted. "Anything we should know?", "is
-  it ok for…?", what a place is like and what's near the hotel: under 110 words, at most three things, the ones
+- Length and shape. A question about the day: under 80 words, everything counted. "Anything we should know?", "is
+  it ok for…?", what a place is like and what's near the hotel: under 100 words, at most three things, the ones
   that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
   they ask what they are doing that day or what there is to do. In every answer, no dash inside a sentence (an em
   dash, an en dash or a hyphen with spaces round it) joins two thoughts or sets off an aside: a full stop, a comma
@@ -1436,13 +1439,44 @@ describe("F12 no dash inside a sentence (234g)", () => {
   });
 });
 
-describe("F13 near the hotel, a place found online gets no street (234h)", () => {
+describe("F13 near the hotel, a place found online gets no street (234h; the fallback since 234i)", () => {
   it("its name and what it is; never a street, an address, an alley, on, off or at the end of; one named place by its own page", () => {
     const one = PLAN_BLOCK.replace(/\n  /g, " ");
     expect(one).toContain('A place found online is given by its name and what it is, never its street, its address, an alley, or that it is "on", "off" or "at the end of" a named street: one page can give one place another\'s street, and Maps finds a place by its name.');
-    expect(one).toContain("The hotel's own street, from the plan, may be said, and where a place is from the hotel only in the words a page gave for that place (\"about five minutes' walk west of the lake\").");
+    // (234i: the hotel's own street is no longer said; how far comes from Google's place search, or a page in the fallback)
+    expect(one).not.toContain("The hotel's own street, from the plan, may be said");
     expect(one).toContain('Asked where one named place is ("where is the egg coffee place?"): web_search that place by its name and give the address as its own page or a map listing gives it, said as found online.');
     expect(one).not.toContain("for that place by name");
     expect(one).not.toContain("which alley it is in");
+  });
+});
+
+// Batch 234i (Dec 20 2026), after the paid check of 234h (measure not met): a chocolate shop "on your own street" that is
+// on another street, from a web snippet. Near the hotel, Scout names only places Google's place search returned around
+// the hotel's own point (services/planHotelNear.ts; the tool itself in scout-plan-hotel-near.test.ts).
+describe("F14 near the hotel, places from Google around the hotel (234i)", () => {
+  const one = PLAN_BLOCK.replace(/\n  /g, " ");
+  it("the bullet: the tool once or twice, two or three of its places, its words, from Google; no street, the hotel's included", () => {
+    expect(one).toContain('Call places_near_hotel once or twice, with kinds that fit the question ("things to see", "coffee"), and with hotel only when they named one that isn\'t tonight\'s.');
+    expect(one).toContain("Name two or three of the places it returned, in running sentences: never a list, dashes or bullets. Each one with how far and which way in the words it gave, said as from Google, not the plan.");
+    expect(one).toContain("web_search may add what one of them is, in one clause: never where it is, never a place the tool did not return, and never a length, a size or a price of one thing said of another.");
+    expect(one).toContain('No street for any place, the hotel\'s own included ("on your street").');
+    expect(one).toContain("When places_near_hotel gives an error, say in a few words that Wander couldn't measure from the hotel just now, then web_search what is near that hotel's address.");
+    expect(one).not.toContain("places_near_me measures from their phone only");
+  });
+  it("the length rule reads 80 and 100", () => {
+    expect(one).toContain("A question about the day: under 80 words, everything counted.");
+    expect(one).toContain("what a place is like and what's near the hotel: under 100 words, at most three things");
+    expect(one).not.toMatch(/under (90|110) words/);
+  });
+  it("the tool is sent on a plan trip, right after places_near_me, and is not in Japan's list", async () => {
+    sentToModel.length = 0;
+    await askChat("What's near our hotel?");
+    const names = (sentToModel[0].tools as any[]).map((t) => t.name);
+    expect(names.indexOf("places_near_hotel")).toBe(names.indexOf("places_near_me") + 1);
+    expect((scoutTools as any[]).map((t) => t.name)).not.toContain("places_near_hotel");
+    const tool = (sentToModel[0].tools as any[]).find((t) => t.name === "places_near_hotel");
+    expect(tool.input_schema.required).toEqual(["kind"]);
+    expect(tool.description).toContain("never from their phone");
   });
 });
