@@ -11,6 +11,7 @@ import { deadlineNotMyParty } from "../lib/guideDisplay";
 import { deadlineKey } from "../lib/actionMarks";
 import { START_SIMPLE } from "../lib/startSimple";
 import { whatChangedFor } from "../lib/whatChanged";
+import { useWhoseTodos } from "../lib/whoseTodos";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -94,9 +95,13 @@ export default function HistoryPage() {
     guideData(trip.id).then(from).catch(() => { /* the phone's copy, or every row */ });
     return () => { live = false; };
   }, [trip, user?.displayName]);
-  // (behind the start-simple switch: the plan's lines first, another person's documents not at all; lib/whatChanged)
+  // (behind the start-simple switch: whose each to-do and deadline is, so another person's shows only when it is for this
+  // person or for everyone; Batch 232d)
+  const whose = START_SIMPLE ? useWhoseTodos(trip?.id) : null;
+  // (behind the start-simple switch: the plan's lines first, another person's documents not at all, another person's
+  // to-dos only when for this person or everyone, no maybes; lib/whatChanged)
   const shown = START_SIMPLE
-    ? whatChangedFor(logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId))), user?.displayName)
+    ? whatChangedFor(logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId))), user?.displayName, whose)
     : logs.filter((l) => !(l.entityType === "action_mark" && othersMarks.has(l.entityId)));
   const count = total - (logs.length - shown.length);
 

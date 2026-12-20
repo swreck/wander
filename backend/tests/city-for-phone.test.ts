@@ -244,8 +244,9 @@ describe("a list of the trip's cities, narrowed to the person's own (Batch 157)"
   it("History leaves out another family's ticked deadline, and counts what it shows", () => {
     const h = read("../../frontend/src/pages/HistoryPage.tsx");
     expect(h).toMatch(/items\.filter\(\(i\) => deadlineNotMyParty\(i, items, user\?\.displayName\)\)\.map\(\(i\) => deadlineKey\(i\)\)/);
-    // (Batch 232c: behind the start-simple switch the same list goes through lib/whatChanged; with it off, as before)
-    expect(h).toMatch(/const shown = START_SIMPLE\s*\?\s*whatChangedFor\(logs\.filter\(\(l\) => !\(l\.entityType === "action_mark" && othersMarks\.has\(l\.entityId\)\)\), user\?\.displayName\)\s*: logs\.filter\(\(l\) => !\(l\.entityType === "action_mark" && othersMarks\.has\(l\.entityId\)\)\);/);
+    // (Batch 232c: behind the start-simple switch the same list goes through lib/whatChanged, with whose each to-do is
+    // since Batch 232d; with it off, as before)
+    expect(h).toMatch(/const shown = START_SIMPLE\s*\?\s*whatChangedFor\(logs\.filter\(\(l\) => !\(l\.entityType === "action_mark" && othersMarks\.has\(l\.entityId\)\)\), user\?\.displayName, whose\)\s*: logs\.filter\(\(l\) => !\(l\.entityType === "action_mark" && othersMarks\.has\(l\.entityId\)\)\);/);
     expect(h).toMatch(/\{shown\.map\(\(log\) =>/);
   });
 });

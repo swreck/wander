@@ -59,7 +59,7 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
-  nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, EVENING_FROM,
+  nextForYou, firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, EVENING_FROM,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1005,8 +1005,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       if (r.guide) {
         const title = landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today));
         const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
+        // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide),
-          passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow) };
+          passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide) };
       }
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
         passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow) };
@@ -1027,9 +1028,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       : planIsNext && nextPlan ? [{ key: nextPlan.id, time: nextPlan.time, choice: nextPlan }]
       : next && !listNext ? [{ key: next.id, time: next.time, guide: next }] : [];
     const seenKeys = new Set<string>();
-    // (on a landing day, tonight's check-in at that hotel is said by the box for tonight, not again as a line: Batch 232c)
+    // (tonight's check-in at that hotel is said by the row for tonight, not again as a line: on a landing day, Batch 232c;
+    // on any day, Batch 232d, each fact once)
     const ahead = [...outs, ...box, ...rows].map(lineOf).filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key))
-      .filter((l) => !behindNow.has(l.key) && !(landingDay && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one!.name)));
+      .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name)));
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
     const nextLines = nextForYou(ahead, ownToday);
     // (Batch 232b) The way from the airport to tonight's hotel, while the switch-off card says it (its "Just landed" rule,
@@ -1102,6 +1104,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today) }}
         next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref } : null } : null}
+        noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}

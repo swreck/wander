@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232d: the first screen after the second fresh reader (behind the start-simple switch, OFF)
+
+- With the switch on, a check-in line at tonight's one hotel is left out on any day, not only a landing day: the
+  "Tonight" row says the hotel once.
+- Tonight's two links sit side by side where they fit (440 pt), else as two rows 8 pt apart, each a full 44 pt to tap.
+  The card's lines have the same space above and below their words, one line or two.
+- A flight the plan gives no time (Dec 30, "Flight to Siem Reap, 2 hours (the time can change)") shows the plan's own
+  note under it, whole: "Backroads books it / An evening flight, about 2 hours; …".
+- On a person's own last day with no flight home in the plan, the card says "Your flight home isn't in Wander." (the
+  words Home and the day page already use) and offers "Ask Scout ›".
+- "What changed": another person's to-do, its tick or reminder, and a done-mark show only when that to-do or deadline
+  is still in the plan and is for the reader or for everyone; no line about a maybe; a repeated identical line on one
+  to-do shows once.
+- Nobody sees it yet: the switch-off build is byte for byte the build before it (index-JOftRNkS.js). Chat parity: none
+  (no new data, no new action). SPEC: §28 (A traveler's first screen). Tests: tests/start-simple-232d-phone.test.ts, 16
+  (14 fail on Batch 232c's code; the 2 that pass guard what must not change); start-simple-232c-phone.test.ts items 2
+  and 6 and city-for-phone.test.ts's History line now hold 232d's rules.
+
 ## 2026-12-19 — Batch 232c: the first screen after the fresh reader (behind the start-simple switch, OFF)
 
 - With the switch on, the card's heading reads "FOR YOU TODAY" once its first line has passed (a landed flight), and

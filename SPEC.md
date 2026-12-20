@@ -5220,8 +5220,14 @@ With the switch on:
   its address whole, "Show a driver the address", and, while the switch-off card would show its way from the airport
   (from the landing until four hours after, not before a connection has left), "Directions in Maps ↗" and "Ask Scout
   the ways to go ›"; no separate check-in line for that hotel and no second "Tonight" row; then the others' row and
-  "See all of today ›". With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
-  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; one row "What the others do today (n) ›", the only sign of
+  "See all of today ›". On any other day, too, a check-in line at tonight's one hotel is not drawn: "Tonight · {hotel}"
+  says it (Batch 232d). The two links sit side by side where they fit, else as two rows whose words are 8 pt apart, each
+  still 44 pt to tap; the card's lines have 12 pt above and below their words, one line or two (Batch 232d). A flight
+  the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's own note under it, whole, its line breaks
+  kept (Batch 232d). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›"; on the person's own last day, when the plan holds no flight of
+  theirs leaving, "Your flight home isn't in Wander." and "Ask Scout ›", which opens Scout (Batch 232d); one row "What
+  the others do today (n) ›", the only sign of
   others' plans, opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
@@ -5236,12 +5242,16 @@ With the switch on:
   Scout's card has no question, with the same gap above it as between any two cards (Batch 232c). "What changed"
   (History) lists the plan's own lines first (a plan added in Wander, a day, a hotel, a route, a booking, a city, the
   trip's dates), then the rest, each newest first, and never a line about another person's document (Batch 232c;
-  lib/whatChanged). Under it, the visit's one offer (the tour's offer, Face
+  lib/whatChanged). A line about a to-do (added, ticked, a reminder) or a done-mark shows to the person who wrote it,
+  and to anyone else only when that to-do or deadline is still in the plan and is for them or for everyone; no line about
+  a maybe; the same line on one to-do repeated with nothing between shows once (Batch 232d; lib/whoseTodos reads the
+  to-dos). Under it, the visit's one offer (the tour's offer, Face
   ID's card, the evening question, Scout's nightly ask, Scout's tips, in that order), none on the first visit; the tour's
   offer no longer says "Hi {name}." A WanderMint floats as with the switch off, never on the first two visits to Home,
   and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
-  EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts. Tests:
-  tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts.
+  EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
+  tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
+  tests/start-simple-232d-phone.test.ts.
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

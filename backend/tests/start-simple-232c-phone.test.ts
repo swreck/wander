@@ -96,7 +96,8 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(H.checkinAt({ kind: "checkin", title: "Check in · Hotel Example Hanoi" }, "Hotel Example Hanoi")).toBe(true);
     expect(H.checkinAt({ kind: "checkin", title: "Check in · Another Hotel" }, "Hotel Example Hanoi")).toBe(false);
     expect(H.checkinAt({ kind: "tour", title: "Walk past Hotel Example Hanoi" }, "Hotel Example Hanoi")).toBe(false);
-    expect(branch).toContain("!(landingDay && checkinAt(");
+    // (Batch 232d: on any day with one hotel tonight, not only a landing day; start-simple-232d-phone.test.ts item 1)
+    expect(branch).toContain("!(one && checkinAt(");
   });
 });
 
@@ -177,7 +178,8 @@ describe("6. \"What changed\": the plan's lines first, another person's document
     log("c1", "trip", "Ken", "Ken created the trip", "trip_created"),
   ];
   it("for Andy: Ken's documents are gone; the plan's lines come first, each part newest first as the server sends it", () => {
-    expect(W!.whatChangedFor(logs, "Andy").map((l: Log) => l.id)).toEqual(["p1", "p2", "p3", "t1", "n1", "c1"]);
+    // (Batch 232d: Ken's to-do "Pack", whose owner is not known here, shows only to Ken; start-simple-232d-phone.test.ts item 5)
+    expect(W!.whatChangedFor(logs, "Andy").map((l: Log) => l.id)).toEqual(["p1", "p2", "p3", "n1", "c1"]);
   });
   it("for Ken, his own documents stay; for Larisa, the one written for her", () => {
     expect(W!.whatChangedFor(logs, "Ken").map((l: Log) => l.id)).toContain("d1");

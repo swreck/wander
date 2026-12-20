@@ -86,7 +86,7 @@ export function weatherWords(f: CardForecast | null | undefined): string | null 
 
 /** A line of today's card: its time as the day's page says it (or none), its name, its place, and whether it is this
  *  person's own (a line only for other people is never drawn in the card) */
-export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean }
+export interface FirstLine { key: string; time: string | null; title: string; place: string | null; mine: boolean; passed?: boolean; note?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day) */
@@ -124,7 +124,25 @@ export function untimedBehind(day: DayLine[], nowMin: number, lastEvening: boole
 export const ownTravelLine = (i: { kind: string; title: string }) =>
   i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
 
-/** Tonight's check-in at this hotel: on a landing day the box for tonight says the hotel once (Batch 232c) */
+/** A flight the plan gives no time (Batch 232d; Dec 30's "Flight to Siem Reap, 2 hours (the time can change)", which
+ *  Backroads books): the plan's own note for it, whole, to show under it on the card. Null for a timed line, a numbered
+ *  flight (its number says it), a line that is not a flight, or one with no note. */
+export function untimedFlightNote(i: { kind: string; title: string; time?: string | null; detail?: string | null }): string | null {
+  if (i.kind !== "travel" || !ownTravelLine(i) || i.time) return null;
+  return i.detail && i.detail.trim() ? i.detail : null;
+}
+
+/** A person's last day with no flight of theirs leaving in the plan (Batch 232d): the words Home and the day page already
+ *  use (Batch 165) */
+export const NO_FLIGHT_HOME = "Your flight home isn't in Wander.";
+
+/** Tonight's two links on one row when their widths and the gap between fit the box's inner width (Batch 232d); else two
+ *  close rows */
+export const linksFit = (widths: number[], gap: number, inner: number): boolean =>
+  widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, widths.length - 1) <= inner + 0.5;
+
+/** Tonight's check-in at this hotel: the row for tonight says the hotel once (Batch 232c on a landing day; Batch 232d on
+ *  any day) */
 export const checkinAt = (i: { kind: string; title: string }, hotel: string) =>
   i.kind === "checkin" && !!hotel && i.title.toLowerCase().includes(hotel.toLowerCase());
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
