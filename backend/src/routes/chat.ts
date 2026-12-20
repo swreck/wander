@@ -5335,7 +5335,7 @@ async function runTool(
       // (a trip built from a plan is never sent this tool: this list's sources were never opened — services/planTrip.ts
       // ADVISORY_TOOL. Called anyway, it says so and gives none of the list.)
       if (await isPlanTrip(String(input.tripId || ""))) {
-        return { result: { noNote: "Wander has no checked note on it. Its checked notes for this trip come from packing_tips (notesOnly: true)." } };
+        return { result: { noNote: "Wander has nothing checked on it. What Wander has checked for this trip comes from packing_tips (notesOnly: true)." } };
       }
       // Derive countries from trip cities if not provided
       let countries = input.countries as string[] | undefined;

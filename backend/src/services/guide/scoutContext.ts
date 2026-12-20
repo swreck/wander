@@ -209,8 +209,10 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       && i.date >= s.checkInDate && i.date < s.checkOutDate && i.title.toLowerCase().includes(s.name.toLowerCase().split(" ")[0]));
     const parts = [
       `${s.name} (${s.city.name})`,
-      // (the plan's own word, beside the name: Ken, Dec 3 2026, "put tentative next to the name")
-      s.tentative ? `TENTATIVE: not confirmed yet. Say "tentative" whenever you give this stay` : null,
+      // (the plan's own word, beside the name: Ken, Dec 3 2026, "put tentative next to the name". On a plan trip the
+      // block says when to say it: told here "Say 'tentative' whenever you give this stay", Scout said that sentence
+      // to a person, Batch 234c)
+      s.tentative ? (plan ? "TENTATIVE: not confirmed yet" : `TENTATIVE: not confirmed yet. Say "tentative" whenever you give this stay`) : null,
       nightList.length ? `sleeping there the nights of ${nightList.join(", ")}; check out the morning of ${ymd(s.checkOutDate)}` : `dates not given`,
       !plan && own.length > 1 ? `SEPARATE BOOKINGS — ${own.map((i) => `${i.forWhom}: first night ${ymd(i.date)}${i.confirmation ? ` (confirmation ${i.confirmation})` : ""}`).join("; ")}. Never give one couple the other's dates` : null,
       s.checkInTime ? `check-in ${s.checkInTime}` : null,

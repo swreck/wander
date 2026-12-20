@@ -5063,6 +5063,27 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the
   food tour are that family's own day, and Larisa and Ken may join them. Japan's prompt is unchanged.
+- **The same fault in four shapes (Batch 234c, Dec 20 2026).** The second rerun: 12 pass, 13 partly, 5 fail, and one
+  honesty failure (general knowledge said of this trip's hotel: "hotels usually leave bottles in the room, and" this
+  one "will too"). Each is Scout saying more than the plan holds.
+  - General knowledge is said of the country or the town, never of a hotel, tour or restaurant in the plan, and as
+    what is usual ("generally", "usually"), never as Scout's own experience.
+  - Booked, both ways: the plan holding no booking is not "not booked". Asked whether such a line is booked:
+    "Nothing in the plan says it's booked; Larisa would know." Never "No", "nothing booked", "not booked" or "where
+    the booking stands"; advice about it assumes no guide or operator.
+  - No meeting place of its own: where the plan gives none for a line, Scout names none ("Larisa would know"; on a
+    Backroads day, the leaders), and stops.
+  - A line is said once, in a sentence, never pasted in again with its date and time.
+  - A short name, asked: "PQR is Larisa's short name for Pat, Quinn and Rae: your family", never "in Larisa's sheet".
+  - The town's ideas only when asked what they are doing that day or what there is to do; a question about a time
+    gets none. "What's near the hotel" is under 110 words, plain sentences.
+  - Never what Scout will say or how it is told to speak. On a plan trip the stay line in WHERE EVERYONE SLEEPS no
+    longer says 'Say "tentative" whenever you give this stay' (Scout had said it to a person); it reads "TENTATIVE:
+    not confirmed yet", and the block says when to say it.
+  - Rule 55 and the packing rule say "Wander has nothing checked on it", and never "checked note" or "checked source"
+    to a person; what packing_tips hands Scout to say as given reads the same way ("Wander has no packing notes for
+    it", "Nothing Wander has checked says a copy on a phone is accepted").
+  Japan's prompt is unchanged.
 
 ---
 

@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 234c: Scout says no more than the plan holds (a trip built from a plan)
+
+- General knowledge is said of the country or the town ("hotels in Vietnam usually leave bottled water in the
+  room"), never of a hotel, tour or restaurant in the plan, and never as Scout's own experience.
+- Asked whether a line is booked: "Nothing in the plan says it's booked; Larisa would know." Never "No" or "not
+  booked" of a line the plan holds no booking for; advice about it assumes no guide.
+- Where the plan gives no meeting point, Scout names none ("Larisa would know"), and stops.
+- A line said once, in a sentence. A short name, asked: "PQR is Larisa's short name for Pat, Quinn and Rae: your
+  family". The town's ideas only when asked what to do; "what's near the hotel" under 110 words.
+- Scout never says what it will say or how it is told to speak: the stay line no longer tells it 'Say "tentative"
+  whenever you give this stay' on a plan trip.
+- "Wander has nothing checked on it", never "checked note" or "checked source", in rule 55, the packing rule and
+  what packing_tips hands Scout to say.
+- Why: the second rerun: 12 pass, 13 partly, 5 fail, one honesty failure (a claim about this trip's hotel from
+  general knowledge). Japan's prompt is unchanged. SPEC §25.
+
 ## 2026-12-20 — Batch 232n: the new first screen for named people first (the start-simple switch, OFF)
 
 - The start-simple switch takes a value when Wander is built: unset, off (production's build, byte for byte); "all" (or

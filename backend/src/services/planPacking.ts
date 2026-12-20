@@ -5,7 +5,7 @@
  * Every note here was kept only after its page was opened and read (Nov 23 2026; trip-data/december-plan/
  * packing-research.md holds what was read and what was left out). Each keeps its page's own strength: "may refuse" is
  * never "will", "some" is never "most", a habit residents report is never a rule. Left out on purpose: the Cambodian
- * visa (no checked source: said as "no checked note"), and everything Backroads' own notes already say (rain gear,
+ * visa (no checked source: said as "nothing checked on it"), and everything Backroads' own notes already say (rain gear,
  * wet-weather shoes, a fleece and long pants for the north, light clothes, passport rules).
  *
  * Whose days: the trip's list of who is abroad when (services/familyExpenses rosterOf). A person not on it, or a trip
@@ -31,12 +31,12 @@ export type PlanPacking = {
 };
 
 const ABOUT = "Wander's checked packing notes for this person's own days on this trip, country by country. Each note says what to bring and why, who says so (from) and the page (source). Every source was opened and read before the note was kept. Not general travel advice.";
-const ABOUT_ONE = "Wander's checked notes for this person's own days on this trip, country by country. Each says what to bring or do and why, who says so (from) and the page (source). Every source was opened and read before the note was kept. These are all the checked notes Wander has: on anything they don't cover, Wander has no checked note.";
+const ABOUT_ONE = "Wander's checked notes for this person's own days on this trip, country by country. Each says what to bring or do and why, who says so (from) and the page (source). Every source was opened and read before the note was kept. These are all the checked notes Wander has: on anything they don't cover, Wander has nothing checked.";
 const END = "Tell me how you like to travel (light, or with options; whether you'll do laundry) and I'll fit this to you.";
 
 const VN_VISA: PlanNote = {
   say: "A printed copy of your Vietnam e-visa.",
-  why: "Vietnam's tourism site says of the e-visa: \"You will receive your code by email to print your visa.\" Wander has no checked source saying a copy on a phone is accepted, so bring it on paper.",
+  why: "Vietnam's tourism site says of the e-visa: \"You will receive your code by email to print your visa.\" Nothing Wander has checked says a copy on a phone is accepted, so bring it on paper.",
   from: "Vietnam's tourism site",
   source: "https://vietnam.travel/index.php/plan-your-trip/visa-requirements",
 };
@@ -190,10 +190,10 @@ export async function planPacking(tripId: string, person: string, today: string,
     // (one mosquito country: the repellent is one of its notes. Two: said once, in a section of its own after both.)
     if (rep && bugs.length === 1 && c === lastBug) notes.push(rep);
     if (notes.length) sections.push({ where: c, days: span(p.dates), towns: p.towns, notes });
-    else noNote.push(`${c}: Wander has no checked packing notes for it.`);
+    else noNote.push(`${c}: Wander has no packing notes for it.`);
     if (rep && bugs.length > 1 && c === lastBug) sections.push({ where: andWords(bugs), notes: [rep] });
   }
-  if (places.has("Cambodia")) noNote.push("The Cambodian visa: Wander has no checked note on it.");
+  if (places.has("Cambodia")) noNote.push("The Cambodian visa: Wander has nothing checked on it.");
   if (opts.notesOnly) return { about: ABOUT_ONE, sections, ...(noNote.length ? { noNote } : {}) };
 
   // The weather where they sleep: the forecast for the nights in its reach, past years for the days beyond it

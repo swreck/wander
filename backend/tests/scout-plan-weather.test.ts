@@ -389,7 +389,7 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
   it("rule 55 gives way whole too, and the rule after it is left alone", () => {
     const made = planSystemPrompt(BASE);
     expect(made).not.toMatch(/get_travel_advisories|the April list/);
-    expect(made).toMatch(/\n55\. Visas, entry papers[^\n]*Wander has no checked note on it[^\n]*\n56\. The last rule\.$/);
+    expect(made).toMatch(/\n55\. Visas, entry papers[^\n]*Wander has nothing checked on it[^\n]*\n56\. The last rule\.$/);
     // (the last rule of a prompt gives way the same)
     expect(planSystemPrompt(BASE.replace("\n56. The last rule.", ""))).toMatch(/\n55\. Visas, entry papers[^\n]*$/);
   });
