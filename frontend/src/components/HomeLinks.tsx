@@ -110,7 +110,7 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
 
 /**
  * Home's list under the start-simple switch (Batch 224; lib/homeSimple homeRows): a row shows only when it is this
- * person's now. The papers walk-through comes first for someone with a border ahead and nothing kept; to-dos for a
+ * person's now. The papers walk-through is a plain row under People for someone with a border ahead and nothing kept; to-dos for a
  * planner always, for anyone else only with one open; "What changed" last for everyone who isn't a planner
  * (History stays in a planner's row of controls); for a planner, "Recent activity" last, opening its list in place.
  */
@@ -126,7 +126,7 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const keys = homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
     { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") });
   const links: HomeLink[] = keys.map((k): HomeLink => {
-    if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open, strong: true };
+    if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open };
     if (k === "history") return { key: "history", title: START_SIMPLE ? "What changed" : "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
     // (Batch 230: one name for this, and its newest line said once: in the row while closed, in the list once open. The
     // second judge read three names for one thing, and the line twice. Batch 231: the name is "What changed", which fits

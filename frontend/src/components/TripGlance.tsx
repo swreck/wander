@@ -664,7 +664,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         {noFlight && <p className="text-xs text-[#6b5d4a]">Your flights aren't in Wander.</p>}
         {afar && <p className="text-xs text-[#6b5d4a]" data-flight-before>{flightBeforeWords(afar.from)}</p>}
         {/* Papers for immigration, from three days before the first border: kept while there's still signal at home */}
-        <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" simple={simple} />
         {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200; under the start-simple switch, the
             first row of Home's list instead) */}
         {!simple && <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />}
@@ -1009,7 +1009,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           (r) => tripClockMinutes({ time: colOf(r.cols, /^depart/) } as GuideItem, tz) >= tripNow)} />
         {/* Papers for immigration: from three days before a border, and at the top from two hours before its landing
             (Ken, Dec 12 2026; components/BorderPapers.tsx) */}
-        <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />
+        <BorderPapers tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" simple={simple} />
         {/* (someone with a border ahead and nothing kept: the walk-through, Batch 200; under the start-simple switch, the
             first row of Home's list instead) */}
         {!simple && <PapersGuideOffer tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} className="mt-2" />}

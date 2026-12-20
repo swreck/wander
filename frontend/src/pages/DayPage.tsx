@@ -2669,7 +2669,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             })()}
             {/* The day you land in another country: its papers for immigration, until three hours after the landing (Ken, Dec
                 12 2026; components/BorderPapers.tsx) */}
-            {tripId && data && !fromHome && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" />}
+            {tripId && data && !fromHome && <BorderPapers tripId={tripId} data={data} me={me} tz={tripWideZone} date={date} className="mb-3" simple={START_SIMPLE} />}
             {leaveLeads && leaveCard}
             {flightCard}
             {/* The day your flight lands: say when, first (round 9: Julie's landing day opened on Ken & Larisa's

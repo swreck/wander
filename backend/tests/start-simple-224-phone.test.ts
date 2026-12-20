@@ -202,9 +202,13 @@ describe("Scout's three tips", () => {
 
 describe("Home's list and Today's card", () => {
   const show = { weather: true, wholeTrip: true, story: true };
-  it("a new traveler with a border ahead and nothing kept: the papers row first, no to-dos row, What changed last", () => {
+  it("a new traveler with a border ahead and nothing kept: the papers row under People, no to-dos row, What changed last", () => {
     expect(homeRows({ planner: false, openTodos: 0, papersOwed: true, mints: false, activity: false }, show))
-      .toEqual(["papers", "whole", "weather", "story", "people", "history"]);
+      .toEqual(["weather", "whole", "story", "people", "papers", "history"]);
+  });
+  it("a planner with papers owed: the papers row under People, above the WanderMints row", () => {
+    expect(homeRows({ planner: true, openTodos: 0, papersOwed: true, mints: true, activity: true }, show))
+      .toEqual(["todos", "weather", "whole", "story", "people", "papers", "mints", "activity"]);
   });
   it("a traveler's to-dos row shows only with one or more open to-dos", () => {
     expect(homeRows({ planner: false, openTodos: 2, papersOwed: false, mints: false, activity: false }, show)).toContain("todos");
@@ -212,7 +216,7 @@ describe("Home's list and Today's card", () => {
   });
   it("a planner: to-dos always, Recent activity last, and History stays in the row of controls instead", () => {
     expect(homeRows({ planner: true, openTodos: 0, papersOwed: false, mints: true, activity: true }, show))
-      .toEqual(["todos", "whole", "weather", "story", "people", "mints", "activity"]);
+      .toEqual(["todos", "weather", "whole", "story", "people", "mints", "activity"]);
   });
   it("rows Home already holds back stay held back", () => {
     expect(homeRows({ planner: false, openTodos: 0, papersOwed: false, mints: false, activity: false }, { weather: false, wholeTrip: false, story: false }))

@@ -5199,9 +5199,10 @@ With the switch on:
   line at the switch's flip. The line waits while a card or sheet covers the bar's foot.
 - **Home leads with what's next**: the trip's name, the person's dates, today's weather; the row of controls (no "Go to
   today ›"); today's card, its NEXT two lines at most, TOMORROW from 5:00 PM on the trip's clock; then the map, the
-  calendar, and one list whose rows show only when they apply ("A backup of your travel papers" first, to-dos, the
-  whole trip, weather, the story, people, WanderMints, then "What changed in the plan" for anyone not a planner, or
-  "Recent activity" for planners, opening in place).
+  calendar, and one list whose rows show only when they apply (to-dos, weather, the whole trip, the story, people,
+  "A backup of your travel papers" as a plain row, WanderMints, then "What changed in the plan" for anyone not a
+  planner, or "Recent activity" for planners, opening in place). The border's papers card shows on Home and the
+  landing day's page only for someone who has kept a paper; for everyone else the way in is the list's row (Batch 231b).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

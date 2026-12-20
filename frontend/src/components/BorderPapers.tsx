@@ -518,7 +518,7 @@ function arrivalWords(b: Border): string {
  * The line on Home (no `date`) or on a day's page (`date`: only on the day of a landing, before it's over). Nothing when
  * no border is within three days (Home), or the day has none.
  */
-export default function BorderPapers({ tripId, data, me, tz, date, className = "" }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date?: string; className?: string }) {
+export default function BorderPapers({ tripId, data, me, tz, date, className = "", simple = false }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date?: string; className?: string; simple?: boolean }) {
   const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
   // (the time moves on: looked at again each minute)
   const [tick, setTick] = useState(0);
@@ -541,6 +541,10 @@ export default function BorderPapers({ tripId, data, me, tz, date, className = "
   const { desk, openDesk, closeDesk } = useDesk(copies);
   const answers = useMemo(() => (near ? deskAnswers(data, me, near.border) : []), [data, me, near]);
   if (!near || copies === null) return null;
+  // (under the start-simple switch, with nothing kept this card is only an ask to prepare, and it led the first screen of
+  // someone who had already landed. Ken, Dec 19 2026: "nobody will touch the application until they're already in
+  // country". It shows for someone who has kept a paper; the way in for everyone else is Home's list)
+  if (simple && copies.length === 0) return null;
   const { border, phase } = near;
   const sheet = open && <BorderSheet tripId={tripId} border={border} copies={copies} thumbs={thumbs} offline={offline} vault={vault} partner={partner} answers={answers} at={open === "answers" ? "answers" : undefined} onClose={() => setOpen(false)} />;
   const n = copies.length;

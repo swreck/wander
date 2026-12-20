@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-19 — Batch 231b: Home's list in its order, the papers row plain (behind the start-simple switch, OFF)
+
+- With the switch on, Home's list puts the weather row above the whole trip again, the order Home has today. "A
+  backup of your travel papers" moves from the top of the list to a plain row under People, no longer drawn strong.
+- With the switch on, the border's papers card on Home and on the landing day's page shows only for someone who has
+  kept a paper. For everyone else it was only an ask to prepare, leading the first screen of someone already abroad;
+  the list's row is their way in.
+- Nobody sees it yet: production builds with the switch off. Chat parity: none (order and a card's showing only).
+- SPEC: §28 (Home leads with what's next). Tests: tests/start-simple-224-phone.test.ts, 38.
+
 ## 2026-12-19 — Batch 227: the note box's cursor
 
 - Notes, a saved note's **Edit**: on an iPhone a note longer than its box (more than 14 rows) opened with no cursor in
