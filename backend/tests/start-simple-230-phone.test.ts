@@ -52,7 +52,7 @@ describe("nothing floats over content", () => {
   // spot is components/HomeFirst OfferSpot, data-ask-slot)
   it("Scout's tip is in the page's flow, in Home's one spot for the visit's offer, under Scout's card", () => {
     expect(src("components/ScoutTip.tsx")).toMatch(/data-floating-ask="tip" data-scout-tip=\{shown\.key\} className="mb-3"/);
-    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <>\n\s+<ScoutAsk tripId=\{trip!\.id\} \/>\n\s+<OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1400}<ScoutTip tripId=\{trip!\.id\} scoutCard \/>\n\s+<\/OfferSpot>/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <ScoutAsk tripId=\{trip!\.id\} \/>\}\n[\s\S]{0,400}\{simple && <OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1400}<ScoutTip tripId=\{trip!\.id\} scoutCard \/>\n\s+<\/OfferSpot>\}/); // (232j: two children, one each)
     expect(src("components/HomeFirst.tsx")).toMatch(/return <div data-ask-slot>\{children\}<\/div>;/);
   });
   // (Batch 232 took this back: Ken, Dec 19 2026, on WanderMints, "their original concept as a quick Easter egg you can

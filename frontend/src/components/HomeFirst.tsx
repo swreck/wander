@@ -14,7 +14,7 @@ import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import {
-  greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT, ASK_SCOUT_LINE,
+  greetingWords, HOME_INTRO, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, linksFit, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
   partMargin, SEE_ALL_TOMORROW, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
@@ -75,6 +75,20 @@ export function HomeGreeting({ tripId }: { tripId: string }) {
   );
 }
 
+/** One row under the greeting, above today's card (Batch 232j): with the map back at the top, Scout's card is below the
+ *  first screen, and a new person told "ask it anything" must see where. Ken (Dec 20 2026): "Agent first in Wander means
+ *  Scout speaks first". A button, never a text field, so nothing on Home brings up the keyboard; a tap opens Scout with its
+ *  box empty, as the card's "Ask Scout" did. */
+export function ScoutAskRow() {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
+      className="mb-3 w-full flex items-center gap-2.5 min-h-[44px] px-3 rounded-xl bg-white border border-[#e0d8cc] text-left text-sm text-[#6b5d4a]">
+      <ScoutBubble />
+      {ASK_SCOUT_ROW}
+    </button>
+  );
+}
+
 /** The visit's one offer, under Scout's card: nothing on a person's first visit */
 export function OfferSpot({ tripId, children }: { tripId: string; children: ReactNode }) {
   const visit = useHomeVisit(tripId);
@@ -88,8 +102,9 @@ const ScoutBubble = () => (
   </span>
 );
 
-/** Scout's card, straight under today's card: its name, one line, and three questions by the trip's clock. A question
- *  tapped is asked at once (the person chose those words); "Ask Scout" opens Scout with its box empty. */
+/** Scout's card, straight under today's card: "Try asking Scout" and three questions by the trip's clock. A question
+ *  tapped is asked at once (the person chose those words). Its "Ask Scout" button and line went to the row under the
+ *  greeting (ScoutAskRow, Batch 232j); with no question to ask, there is no card. */
 export function ScoutAsk({ tripId }: { tripId: string }) {
   const { user } = useAuth();
   const copy = useGuideCopy(tripId);
@@ -102,22 +117,16 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
   const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone),
     !!copy && welcomeHomeShows(copy, viewerOf(user)));
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
+  if (questions.length === 0) return null;
   return (
-    <section data-scout-ask aria-label="Ask Scout" className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-2 pb-4">
-      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))}
-        className="flex items-center gap-1.5 min-h-[44px] -mt-2 text-base font-semibold text-[#3a3128]">
-        <ScoutBubble />
-        {ASK_SCOUT}
-      </button>
-      <p className="text-sm text-[#514636] -mt-1">{ASK_SCOUT_LINE}</p>
-      {questions.length > 0 && (
-        <div className="mt-2 flex flex-col gap-1">
-          {questions.map((q) => (
-            <button key={q} type="button" onClick={() => ask(q)} data-scout-question
-              className="w-full text-left min-h-[44px] px-3 rounded-lg bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</button>
-          ))}
-        </div>
-      )}
+    <section data-scout-ask aria-label={TRY_ASKING_SCOUT} className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-3 pb-4">
+      <p className="text-base font-semibold text-[#3a3128]" data-scout-try>{TRY_ASKING_SCOUT}</p>
+      <div className="mt-2 flex flex-col gap-1">
+        {questions.map((q) => (
+          <button key={q} type="button" onClick={() => ask(q)} data-scout-question
+            className="w-full text-left min-h-[44px] px-3 rounded-lg bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -244,7 +253,7 @@ export interface FirstCardProps {
   openLine: (l: FirstLine) => void;
   /** more of the person's own lines left today than the card lists (Batch 232i, lib/homeFirst ownLinesToday): one row
    *  under them, "Later today · <the next one> and N more ›", that opens the day page at it */
-  laterToday?: { words: string; open: () => void } | null;
+  laterToday?: { words: string; more: string | null; open: () => void } | null;
   later: { words: string; open: () => void } | null;
   /** with no own line left today and the next one tomorrow (Batch 232h, lib/homeFirst tomorrowGroup): tomorrow's label and
    *  lines at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i: today
@@ -356,7 +365,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             <ul style={{ marginTop: 6 - ROW_PAD }}>
               {next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} timed={ownTimed} /></li>)}
               {/* (more own lines left today than listed: one row naming the next of them and the count, Batch 232i) */}
-              {laterToday && <li data-later-today><LineRow l={{ key: "later-today", time: null, title: laterToday.words, place: null, mine: true }} open={laterToday.open} timed={ownTimed} /></li>}
+              {laterToday && <li data-later-today><LineRow l={{ key: "later-today", time: null, title: laterToday.words, place: laterToday.more, mine: true }} open={laterToday.open} timed={ownTimed} /></li>}
             </ul>
           </>
         ) : (

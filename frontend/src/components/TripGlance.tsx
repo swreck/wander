@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, checkinDayAddress, ownLandingAsPlanned, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, laterTodayWords, laterTodayMore,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1201,7 +1201,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={<BorderPapersRow tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today} />}
         openLine={(l) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids))}
-        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => navigate(nextLines.rest!.line.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, nextLines.rest!.line.key, ids)) } : null}
+        laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), more: laterTodayMore(nextLines.rest), open: () => navigate(nextLines.rest!.line.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, nextLines.rest!.line.key, ids)) } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
         tomorrowAhead={tomorrowAhead && { label: tomorrowAhead.label, lines: tomorrowAhead.lines, more: tomorrowAhead.more, openAll: () => openDay(tomorrow),
           open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}

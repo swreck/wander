@@ -48,7 +48,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
-import { HomeGreeting, ScoutAsk, OfferSpot } from "../components/HomeFirst";
+import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot } from "../components/HomeFirst";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
 
@@ -540,12 +540,15 @@ export default function TripOverview() {
       {/* Hero map */}
       {hasMap && (
         <div>
-          {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch
-              (Batch 224) design A draws it under today's card instead, and design B keeps it here at 150 pt */}
-          {(!simple || SIMPLE_HOME === "B") && <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
-            onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? 150 : undefined} />}
+          {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch it
+              stays the first thing on Home, 180 pt tall (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's
+              hard for me to do anything that makes it secondary"), and design B keeps its 150 pt */}
+          <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
+            onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? (SIMPLE_HOME === "B" ? 150 : 180) : undefined} />
           {/* The trip's name, below the map — over it, it hid the map's lower part and Google's logo and credit */}
-          <div className="px-4 pt-3" style={simple && SIMPLE_HOME === "A" ? { paddingTop: 20 } : undefined}>
+          {/* (under the switch, production's 12 pt under the map, Batch 232j; written as a style so the switch-off build is
+              unchanged) */}
+          <div className="px-4 pt-3" style={simple ? { paddingTop: 12 } : undefined}>
             <div className="max-w-2xl mx-auto">
               <button
                 onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
@@ -757,16 +760,19 @@ export default function TripOverview() {
         {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
         {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch:
             "Good morning, Andy.", Batch 232) */}
-        {simple ? <HomeGreeting tripId={trip!.id} /> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+        {/* (and under the greeting, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the
+            first screen) */}
+        {simple ? <><HomeGreeting tripId={trip!.id} /><ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
         {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
             card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,
             one a visit (lib/visitAsks), none on a person's first visit (Batch 232, behind the start-simple switch). The day's
             WanderMint floats, as it does with the switch off (components/EggCard). Written as the tip's line was, so the
             switch-off build is unchanged. */}
-        {simple && <>
-          <ScoutAsk tripId={trip!.id} />
-          <OfferSpot tripId={trip!.id}>
+        {simple && <ScoutAsk tripId={trip!.id} />}
+        {/* (the map under today's card, Batch 224's design A, is gone: one map on the page, at its top; Batch 232j. The offer
+            took its place among the page's children, so the switch-off build is unchanged) */}
+        {simple && <OfferSpot tripId={trip!.id}>
             <WelcomeOnce owner={guideOwnerOf(trip!.tagline)} />
             <FaceIdSetup variant="card" />
             {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
@@ -781,16 +787,7 @@ export default function TripOverview() {
             })() : null} />
             {/* (Scout's card is right above: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
             <ScoutTip tripId={trip!.id} scoutCard />
-          </OfferSpot>
-        </>}
-        {/* Design A under the start-simple switch (Batch 224): the map under today's card, at the height it had */}
-        {simple && SIMPLE_HOME === "A" && hasMap && (
-          // (24 pt above and below: the third reader saw the dark "Scout asks" card above it and the calendar's month under it
-          // touching the map; Batch 232f)
-          <div className="-mx-4 mt-6 mb-6" data-home-map-under-today>
-            <HomeTripMap tripId={trip!.id} cities={mapCities} allCities={cities} days={days} onOpenDay={(d) => navigate(`/day/${d}`)} />
-          </div>
-        )}
+          </OfferSpot>}
         {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}
         {/* (Scout's tips: in the ask slot under today's card, Batch 230) */}
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission

@@ -219,8 +219,8 @@ describe("9. to 11. The finish", () => {
     expect([...styles]).toEqual(["text-sm text-[#514636] underline underline-offset-2"]);
   });
   it("10. room between Scout's cards and the map, and between the map and the calendar", () => {
-    const map = overview.slice(overview.indexOf("data-home-map-under-today") - 120, overview.indexOf("data-home-map-under-today"));
-    expect(map).toContain("mt-6 mb-6");
+    // (232j: the map under today's card is gone, back at the top of Home: nothing to keep room from)
+    expect(overview).not.toContain("data-home-map-under-today");
   });
   it("11. the page ends a little above the bar, on every phone: no 144 pt of empty page under the switch", () => {
     expect(overview).not.toContain("\"max-w-2xl mx-auto px-4 pt-3 pb-36\"");

@@ -2,6 +2,20 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-20 — Batch 232j: the map back at the top, and Scout one tap from the first screen (behind the start-simple switch, OFF)
+
+- With the switch on, the trip's map is the first thing on Home again, 180 pt tall, the whole route in view, its taps as
+  production's; the map under today's card is gone, so the page has one map. Ken (Dec 20): "such a beautiful trip
+  overview. It's hard for me to do anything that makes it secondary."
+- One row under the greeting, "Ask Scout anything about the trip" with Scout's mark: a button that opens Scout with its
+  box empty, never a text field on Home. On a first open it sits under "This is your trip, day by day. …".
+- Scout's card lower down is "Try asking Scout" and its three questions; its "Ask Scout" button and its line moved to
+  the row. With no question to ask (the last evening with no flight ahead, after the trip), no card.
+- "Later today · <the next one> ›" names the next hidden line alone, with "and N more" small and grey under it when
+  more than one is hidden.
+- The switch-off build is byte for byte production's. Tests: tests/start-simple-232j-phone.test.ts; older first-screen
+  tests re-pointed where they pinned the map under the card, the card's "Ask Scout" and the "and N more" in the row.
+
 ## 2026-12-20 — Batch 232i: each fact once, and the whole day on the first card (behind the start-simple switch, OFF)
 
 - With the switch on, today's card lists all of the person's own lines left today when five or fewer remain; with more,

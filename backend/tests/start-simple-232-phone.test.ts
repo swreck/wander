@@ -131,8 +131,9 @@ describe("Scout's three questions, by the trip's clock", () => {
     expect(H.scoutQuestions(18 * 60, true).some((q: string) => /tomorrow/.test(q))).toBe(false);
   });
   it("the card's words", () => {
-    expect(H.ASK_SCOUT).toBe("Ask Scout");
-    expect(H.ASK_SCOUT_LINE).toBe("Anything about the trip. Type it or say it.");
+    // (Batch 232j: the card's "Ask Scout" and its line became the row under the greeting; the card is "Try asking Scout")
+    expect(H.ASK_SCOUT_ROW).toBe("Ask Scout anything about the trip");
+    expect(H.TRY_ASKING_SCOUT).toBe("Try asking Scout");
     expect(H.DRIVER_BUTTON).toBe("Show a driver the address");
   });
 });
@@ -150,8 +151,9 @@ describe("One offer a visit, none on the first; the WanderMint waits for the thi
   it("Home draws every offer in one spot under Scout's card, and only from the second visit", () => {
     const t = src("pages/TripOverview.tsx");
     const at = (s: string) => t.indexOf(s);
-    expect(at("<ScoutAsk")).toBeGreaterThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
-    expect(at("<OfferSpot")).toBeGreaterThan(at("<ScoutAsk"));
+    // (232j: "<ScoutAsk tripId", Scout's card; the row under the greeting is <ScoutAskRow />)
+    expect(at("<ScoutAsk tripId")).toBeGreaterThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
+    expect(at("<OfferSpot")).toBeGreaterThan(at("<ScoutAsk tripId"));
     const spot = t.slice(at("<OfferSpot"), at("</OfferSpot>"));
     for (const c of ["<WelcomeOnce", "<FaceIdSetup", "<EveningNudgeOffer", "<ScoutTip", "<EveningQuestion"]) expect(spot).toContain(c);
     expect(src("components/HomeFirst.tsx")).toMatch(/offersMayShow\(visit\)/);

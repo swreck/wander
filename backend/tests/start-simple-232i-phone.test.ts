@@ -54,10 +54,12 @@ describe("1. Ken, Sat Dec 26 9:00 AM: his own lines today, the afternoon's ride 
     const r = own(dec26, 7)!;
     expect(r.rest!.line.key).toBe("walk");
     expect(r.rest!.more).toBe(1);
-    expect(fn("laterTodayWords")?.(r.rest)).toBe("Later today · Optional: guided walk of the citadel, 1 hour and 1 more ›");
+    // (232j, the lead's look at 232i: the row names the next line alone; "and 1 more" goes small and grey under it)
+    expect(fn("laterTodayWords")?.(r.rest)).toBe("Later today · Optional: guided walk of the citadel, 1 hour ›");
+    expect(fn("laterTodayMore")?.(r.rest)).toBe("and 1 more");
     expect(fn("laterTodayWords")?.({ line: dec26[6], more: 0 })).toBe("Later today · Dinner on your own at the hotel's restaurant ›");
     expect(card).toContain("data-later-today");
-    expect(branch).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), open: () => navigate(");
+    expect(branch).toContain("laterToday={nextLines.rest ? { words: laterTodayWords(nextLines.rest), more: laterTodayMore(nextLines.rest), open: () => navigate(");
   });
   it("five or fewer left: all of them, no \"Later today\" row", () => {
     const r = own(dec26.slice(2), 5)!;

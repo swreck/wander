@@ -277,9 +277,14 @@ export function ownLinesToday(ahead: FirstLine[], ownToday: number): OwnLinesTod
   const hidden = mine.filter((l) => !r.lines.includes(l));
   return { ...r, rest: hidden.length ? { line: hidden[0], more: hidden.length - 1 } : null };
 }
-/** "Later today · Dinner on your own at the hotel's restaurant ›", or "… and 2 more ›" */
+/** "Later today · Dinner on your own at the hotel's restaurant ›": the next hidden line alone (Batch 232j, the lead's look
+ *  at 232i); the count goes under it, laterTodayMore */
 export function laterTodayWords(rest: { line: FirstLine; more: number }): string {
-  return `Later today · ${rest.line.title}${rest.more > 0 ? ` and ${rest.more} more` : ""} ›`;
+  return `Later today · ${rest.line.title} ›`;
+}
+/** "and 2 more", small and grey under the "Later today" row, when more than one line is hidden; else nothing */
+export function laterTodayMore(rest: { line: FirstLine; more: number }): string | null {
+  return rest.more > 0 ? `and ${rest.more} more` : null;
 }
 
 /**
@@ -404,8 +409,10 @@ export function lineHref(date: string, id: string | null | undefined, ids: Itera
 
 // ── Scout's card ──
 
-export const ASK_SCOUT = "Ask Scout";
-export const ASK_SCOUT_LINE = "Anything about the trip. Type it or say it.";
+/** The row under the greeting (Batch 232j): Scout one tap from the first screen, the map now above the card */
+export const ASK_SCOUT_ROW = "Ask Scout anything about the trip";
+/** Scout's card's heading over its three questions (Batch 232j; the row above opens Scout with its box empty) */
+export const TRY_ASKING_SCOUT = "Try asking Scout";
 const DAY_QUESTIONS = ["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"];
 const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
 /** From 5:00 PM on the trip's clock, the evening's questions */

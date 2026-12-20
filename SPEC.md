@@ -5203,10 +5203,16 @@ With the switch on:
   "A backup of your travel papers" as a plain row, WanderMints, then "What changed in the plan" for anyone not a
   planner, or "Recent activity" for planners, opening in place). The border's papers card shows on Home and the
   landing day's page only for someone who has kept a paper; for everyone else the way in is the list's row (Batch 231b).
-- **A traveler's first screen** (Batch 232; someone following from home keeps their Home). Under the row of controls:
+- **A traveler's first screen** (Batch 232; someone following from home keeps their Home). At the very top, the trip's
+  map, 180 pt tall (production's is about 236), the whole route in view, its taps as production's; it is the page's one
+  map (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's hard for me to do anything that makes it
+  secondary"; Batch 224 had drawn it under today's card). Under it the trip's name and dates, then the row of controls.
+  Under the row of controls:
   "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
   4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day. Ask Scout anything
-  about it." Then today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
+  about it." Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
+  (never a text field: nothing on Home brings up the keyboard), opening Scout with its box empty (Batch 232j). Then
+  today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
   forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
   On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
@@ -5218,7 +5224,8 @@ With the switch on:
   still ahead: all of them when five or fewer remain (Batch 232i; it was three, and Dec 26's bike fitting and 29-mile
   ride were off the card); with more, the first five, the next timed one today always among them (when none of the
   first five has a time and a later own line today has one, that line takes the fifth place; Batch 232g's rule), then
-  one row "Later today · {the next one's words} and 2 more ›" that opens the day page at that line. Each line (time,
+  one row "Later today · {the next one's words} ›" that opens the day page at that line, with "and 2 more" small and
+  grey under it when more than one is hidden (Batch 232j). Each line (time,
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
@@ -5267,14 +5274,15 @@ With the switch on:
   address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
   travel papers ›" (the papers row's words) opening the papers kept, nobody else seeing it (Batch 232b); "See all of
-  today ›". No papers box in the card. Then Scout's card: "Ask Scout" (opens Scout, box
-  empty), "Anything about the trip. Type it or say it.", and three questions that are asked at once when tapped: until
+  today ›". No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
+  line "Anything about the trip. Type it or say it." went to the row under the greeting), and three questions that are
+  asked at once when tapped: until
   5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";
   from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
   person's last day the questions about tomorrow are left out, and from 5:00 PM that day "When is my flight home?" and
-  "How do I get to the airport?" while a flight of theirs is still ahead, else no question, only "Ask Scout" and its
-  line (Batch 232b). After the trip, when the card says "Welcome home, Ken.", no greeting above it (Batch 232b), and
-  Scout's card has no question, with the same gap above it as between any two cards (Batch 232c). "What changed"
+  "How do I get to the airport?" while a flight of theirs is still ahead, else no question and no card (Batch 232b,
+  232j). After the trip, when the card says "Welcome home, Ken.", no greeting above it (Batch 232b), and no Scout's
+  card (Batch 232j; the "Ask Scout anything about the trip" row stays). "What changed"
   (History) lists the plan's own lines first (a plan added in Wander, a day, a hotel, a route, a booking, a city, the
   trip's dates), then the rest, each newest first, and never a line about another person's document (Batch 232c;
   lib/whatChanged). A line about a to-do (added, ticked, a reminder) or a done-mark shows to the person who wrote it,
@@ -5287,8 +5295,8 @@ With the switch on:
   EggCard, BorderPapers (BorderPapersRow), CityPhotoBand, HistoryPage, lib/whatChanged.ts, lib/whoseTodos.ts. Tests:
   tests/start-simple-232-phone.test.ts, tests/start-simple-232b-phone.test.ts, tests/start-simple-232c-phone.test.ts,
   tests/start-simple-232d-phone.test.ts, tests/start-simple-232e-phone.test.ts, tests/start-simple-232f-phone.test.ts,
-  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts, tests/start-simple-232i-phone.test.ts. Scout's "Ask me anything about the plan" tip is never due on a Home that carries
-  Scout's own card (Batch 232f).
+  tests/start-simple-232g-phone.test.ts, tests/start-simple-232h-phone.test.ts, tests/start-simple-232i-phone.test.ts, tests/start-simple-232j-phone.test.ts. Scout's "Ask me anything about the plan"
+  tip is never due on a Home that carries Scout's own card or its row (Batch 232f, 232j).
 - **Scout's three tips**, on Home, one a day at most, each once ever, never for a thing already used, and only on a
   visit no other ask took: on the first day after landing, "Prices here are in Vietnamese dong. Convert, on the bar,
   turns a price into dollars." (Show me, Not now); on the first or second day from 11 AM to 8 PM, "Phrases, on the bar,

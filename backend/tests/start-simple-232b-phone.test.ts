@@ -111,7 +111,8 @@ describe("5a. A person's last day after 5:00 PM", () => {
   });
   it("no flight ahead: no question buttons", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
-    expect(first).toContain("{questions.length > 0 && (");
+    // (232j: with no question, no card at all: its heading alone is never shown)
+    expect(first).toContain("if (questions.length === 0) return null;");
   });
   it("by day on the last day, and on other evenings, as before", () => {
     expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "What's for dinner tonight?"]);
