@@ -5,6 +5,9 @@ WORKDIR /app
 # Build arg for Vite env vars (set in Railway)
 ARG VITE_GOOGLE_MAPS_API_KEY
 ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+# Who sees the new first screen: empty, no one; "all", everyone; else a comma list of account names
+ARG VITE_START_SIMPLE
+ENV VITE_START_SIMPLE=$VITE_START_SIMPLE
 
 # Copy everything
 COPY . .
