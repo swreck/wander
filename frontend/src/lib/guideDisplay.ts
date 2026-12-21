@@ -305,6 +305,14 @@ function partySpan(items: GuideItem[], party: string) {
   return { start: dates[0] || null, end: allDepartures.length >= 2 ? allDepartures[allDepartures.length - 1] : null };
 }
 
+/** The people on the trip on a day, by the plan's own parties and their spans (partySpan): every name of a party whose
+ *  first day has come and whose last has not passed (Batch 232r PART TWO: "Yours ·" with all of them reads "Everyone") */
+export function peopleOn(date: string, items: GuideItem[]): string[] {
+  const names = partiesOf(items).filter((p) => { const s = partySpan(items, p); return (!s.start || s.start <= date) && (!s.end || date <= s.end); })
+    .flatMap((p) => p.split(/\s*(?:,|&|\band\b)\s*/).map((n) => n.trim()).filter(Boolean));
+  return [...new Set(names)];
+}
+
 export interface NightStay { stay: Stay; who: string | null }
 /** `open`: not a flight. The plan has these people in a city that night with no hotel chosen yet (Dec 4 2026). */
 export interface NightAway { who: string; text: string; open?: boolean }

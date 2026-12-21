@@ -31,7 +31,7 @@ import {
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
-  doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  doneThrough, todayInOrder, arrivalHourUnknown, peopleOn, partiesOf, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
@@ -60,6 +60,7 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
+import { familyCodeWords, everyoneWho, namesIn } from "../lib/familyCodes";
 import { earlierTodayWords, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
@@ -4000,6 +4001,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const connection = all ? connectingFlight(i, all) : null;
   // (a tentative stay's row says the word in its title, so the plan's own "Tentative" line under it is not said twice)
   const tentRow = tentativeRow(i, stays);
+  // (Batch 232r PART TWO, Q7: whose it is, "Everyone" when it is every person on the trip that day; and her family codes
+  // in its words said as the people, read through the plan's own parties. Her cell's words are untouched in the data)
+  const whoShown = everyoneWho(i.forWhom, all ? peopleOn(date, all) : []);
+  const partyNames = all ? partiesOf(all).map(namesIn) : [];
   const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
   // (one row standing for several bookings at a hotel names the others, on the closed row too: oneRowEachHotel)
   const alsoLine = allLines.find((l) => /^Also checking (in|out): /.test(l)) || null;
@@ -4023,7 +4028,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     // (Batch 204: "…Terminal 3 Fri, Dec 18, 12:45 PM" ran together; "as Larisa's sheet still shows" on Larisa's phone)
     .map((l) => (/^Lands at /.test(l) ? landsLine(l) : v.plan ? ownSheetWords(l, me) : l))
     // Lines Wander wrote about her Guide, in her voice to her ("the stop your tab lists"); her own words untouched
-    .map((l) => (/^(Where:|Wander |Still open in the Guide|Times are|Her [^.:]+ tab lists this under )/.test(l) ? v.say(l) : l));
+    .map((l) => (/^(Where:|Wander |Still open in the Guide|Times are|Her [^.:]+ tab lists this under )/.test(l) ? v.say(l) : l))
+    // Her family codes, said as the people (Q7): "(Join ABC?)" on a line of theirs reads "Ken and Larisa may join"
+    .map((l) => (v.plan ? familyCodeWords(l, i.forWhom, partyNames) : l)).filter((l): l is string => l !== null);
   const why = v.say(whyAt >= 0 ? allLines.slice(whyAt).join("\n") : "");
   // (her note runs on over the lines after it until a line Wander or a booking adds — "For …:", "Still open…", "Booked…")
   const noteAt = shown.findIndex((l) => /^(Larisa's|Your) travel note: /.test(l));
@@ -4119,7 +4126,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               <>
                 {/* (not when the line's own title names them first, "Ken & Larisa · …" or "Andy … land at": said one way, as
                     Home says it, Batch 230) */}
-                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(i.forWhom, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
+                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(whoShown, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
                 {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
                   : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
               </>
@@ -4290,7 +4297,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             ? <GuideText text={why} className="text-sm text-[#6b5d4a] mt-1" />
             : <button onClick={() => setShowWhy(true)} className="min-h-[44px] text-sm text-[#514636]">Why this date? ›</button>)}
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs">
-            {i.forWhom && !theirs && <span className="text-[#514636]">{/^everyone$/i.test(i.forWhom) ? "Everyone" : whoseWords(isFor(i, me), i.forWhom, fromHome)}</span>}
+            {i.forWhom && !theirs && <span className="text-[#514636]">{/^everyone$/i.test(whoShown || "") ? "Everyone" : whoseWords(isFor(i, me), whoShown || i.forWhom, fromHome)}</span>}
             {i.confirmation && !split && <span className="text-[#514636] [overflow-wrap:anywhere]">Confirmation {confirmationWords(i.confirmation)}</span>}
           </div>
           {/* Side by side with room between them (delight audit: "Find in Maps ↗Michelin page ↗" ran together, 0 px apart) */}
