@@ -18,14 +18,18 @@ const parties = [["Ken", "Larisa"], ["Bo", "Cy", "Al"], ["Dee", "Eve", "Xu", "El
 const ABC_LINE = "Ken, Larisa, Bo, Cy & Al";
 
 describe("a family code's words speak to the reader", () => {
-  it("\"may join\": the reader is \"You\", first", () => {
-    expect(C.familyCodeWords("(Join ABC?)", ABC_LINE, parties, "Ken")).toBe("You and Larisa may join");
-    expect(C.familyCodeWords("(Join ABC?)", ABC_LINE, parties, "Larisa")).toBe("You and Ken may join");
-    expect(C.familyCodeWords("(join ABC?)", "Ken, Larisa, Kit, Bo, Cy & Al", parties, "Larisa")).toBe("You, Ken and Kit may join");
+  // (after reader 20: a reader who may join reads it once, in the line's whose row, "Bo, Cy & Al · you and Larisa may
+  // join"; the line of her words says nothing to them: family-codes-join-232r2c-phone)
+  it("\"may join\": to a reader among them, the line of her words says nothing (the whose row says it)", () => {
+    expect(C.familyCodeWords("(Join ABC?)", ABC_LINE, parties, "Ken")).toBe(null);
+    expect(C.familyCodeWords("(Join ABC?)", ABC_LINE, parties, "Larisa")).toBe(null);
+    expect(C.familyCodeWords("(join ABC?)", "Ken, Larisa, Kit, Bo, Cy & Al", parties, "Larisa")).toBe(null);
+    expect(C.joinWhose(C.joinSplit("(join ABC?)", "Ken, Larisa, Kit, Bo, Cy & Al", parties), "Larisa")).toBe("Bo, Cy & Al · you, Ken and Kit may join");
   });
-  it("\"may join\" with the reader alone: \"You may join\"", () => {
-    expect(C.familyCodeWords("(Join ABC?)", "Ken, Bo, Cy & Al", parties, "Ken")).toBe("You may join");
-    expect(C.familyCodeWords("(Join ABC?)", "Ken, Bo, Cy & Al", parties, "ken")).toBe("You may join");
+  it("\"may join\" with the reader alone: the whose row says \"you may join\"", () => {
+    expect(C.familyCodeWords("(Join ABC?)", "Ken, Bo, Cy & Al", parties, "Ken")).toBe(null);
+    expect(C.familyCodeWords("(Join ABC?)", "Ken, Bo, Cy & Al", parties, "ken")).toBe(null);
+    expect(C.joinWhose(C.joinSplit("(Join ABC?)", "Ken, Bo, Cy & Al", parties), "ken")).toBe("Bo, Cy & Al · you may join");
   });
   it("a reader who is not among those who may join reads the names, as before", () => {
     expect(C.familyCodeWords("(Join ABC?)", ABC_LINE, parties, "Bo")).toBe("Ken and Larisa may join");

@@ -79,14 +79,16 @@ export function closedWhose(forWhom: string | null | undefined, mine: boolean, f
 /** Batch 225b (Fable, Dec 19 2026: "A fact on every line tells nobody anything"): whose it is shows on the closed lines
  *  only when the day's lines are not all the same people's. Worked out once per day page from the lines it draws for
  *  this person: two or more different words from closedWhose (an everyone's line counts as its own, saying nothing)
- *  and each closed line says its own; all the same, or one line only, and none does. The open line always says whose. */
-export function closedWhoseShows(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean): boolean {
-  return new Set(lines.map((l) => closedWhose(l.forWhom, l.mine, fromHome))).size > 1;
+ *  and each closed line says its own; all the same, or one line only, and none does. The open line always says whose.
+ *  `words`: a line's own whose row when it is not closedWhose's (a "(Join CODE?)" line, lib/familyCodes joinWhose). */
+type WhoseLine = { forWhom?: string | null; mine: boolean; words?: string | null };
+export function closedWhoseShows(lines: ReadonlyArray<WhoseLine>, fromHome: boolean): boolean {
+  return new Set(lines.map((l) => (l.words != null ? l.words : closedWhose(l.forWhom, l.mine, fromHome)))).size > 1;
 }
 
 /** The same, when other people's lines fold under one row after the person's own (Batch 230): decided from the person's
  *  own lines, since the folded ones sit under a row that already says they are the others' */
-export function closedWhoseShowsMine(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean, folds: boolean): boolean {
+export function closedWhoseShowsMine(lines: ReadonlyArray<WhoseLine>, fromHome: boolean, folds: boolean): boolean {
   return closedWhoseShows(folds && lines.some((l) => !l.mine) ? lines.filter((l) => l.mine) : lines, fromHome);
 }
 

@@ -129,7 +129,9 @@ describe("one name per thing", () => {
   it("someone following from home keeps every name, on Home and on the day page", () => {
     // (Batch 232r PART TWO: the names go through whoShown, which says "Everyone" for every person on the trip that day,
     // never for someone following from home: they keep every name, as this test has always asked)
-    expect(src("pages/DayPage.tsx")).toContain("whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(whoShown, isFor(i, me), fromHome)");
+    // (after reader 20 a "(Join CODE?)" line's own row comes first, joinRow, which also never says "you" from home)
+    expect(src("pages/DayPage.tsx")).toContain("whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && (joinRow ?? closedWhose(whoShown, isFor(i, me), fromHome))");
+    expect(src("pages/DayPage.tsx")).toContain("const joinRow = joinAt ? joinWhose(joinAt, fromHome ? null : me) : null;");
     expect(src("pages/DayPage.tsx")).toContain("const whoShown = fromHome ? i.forWhom : everyoneWho(");
   });
 });
