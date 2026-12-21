@@ -1695,6 +1695,11 @@ reading. It is never drawn, kept or used again under 180 pt tall: a kept view un
 afresh, and a map drawn under it anyway is reported by the phone (Nov 15: a view kept at height 0 hid Ken's map on
 every visit, silently. Ken: "missing the map that is a static image that is also navigation to locations just seems
 wrong").
+A map drawn at one height (the new Home's 180 pt) uses only a view kept at that height, and keeps its views apart from
+the older Home's (Batch 238, Dec 21 2026: a view the older Home kept 234 pt tall, its zoom fitted to that height, was
+drawn in the 180 pt box on Ken's iPhone and cut Hanoi at the map's top edge, on every visit). Over a view kept at another
+height it fits afresh, as a phone with nothing kept does, and keeps the new view for its own height, so the next visit
+draws it at once with no refit. The older Home is unchanged. Test: tests/home-map-kept-view-238-phone.test.ts.
 
 **A live header** (Dec 1 2026; Ken, Nov 30: the map "stays and sized as 'live header'"). The map is 27% of the
 screen's height and never under 200 pt (it was 40%): 230 pt on a 393 pt phone, 236 on a 402, 258 on a 440. It still

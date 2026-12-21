@@ -2,6 +2,13 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 238: the new Home's map no longer cuts off a city on a phone that used the older Home
+
+- **The map fits the new Home's 180 pt box** on a phone that kept a view from the older Home, when it drew the map 216 to
+  234 pt tall. Ken's iPhone drew that view's zoom in the smaller box: Hanoi's marker and "start" were cut by the map's top
+  edge, and the view was kept again on every visit. A view is now used only at the height it was fitted for; the new
+  Home keeps its own. The older Home is unchanged. SPEC, Home's map.
+
 ## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
 
 - **The evening question and the nightly ask** in Scout's card stand 12.5 pt under their hairline, as their answers stand
