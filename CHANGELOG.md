@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round five: the lead's rulings after reader 236-d (behind the start-simple switch)
+
+- **One spacing scale** on the new Home: between two cards 12 to 16 pt; inside the day's card one section step, 19 pt,
+  above Tonight's box, Tomorrow, the deadlines and "The others today", where it measured 22.5 to 28 before; a list
+  another part follows ends with its own hairline. A planner's "N to review ›" chip is the row's 20 pt. SPEC §28.
+- **The way to the airport goes with its flight**: on Jan 1 at 1 PM, "Shuttle to Siem Reap airport" stands directly above
+  the 7:25 PM flight it leads to, no time added. SPEC §28.
+
 ## 2026-12-21 — Batch 236, round four: the lead's rulings after reader 236-c (behind the start-simple switch)
 
 - **The top**: from row 2's words to Scout's card is the cards' own step, 12 to 16 pt; 71 pt from the map's foot to

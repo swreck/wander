@@ -5790,6 +5790,14 @@ whose place the plan holds gives directions there. The older Home and a follower
   carries no forecast note; a rain amount reads "rain 0.22 in, 65% chance". Scout's card: "Ask Scout anything about the
   trip" and its questions at every hour; the evening question or the nightly ask stands under them, its answers outlined
   buttons. Test: tests/home-236-round-four-phone.test.ts.
+  After reader 236-d (round five): one spacing scale, measured on what is drawn. Between two cards, and from row 2's
+  words (or a planner's chip, now the row's own 20 pt) to Scout's card, 12 to 16 pt: Scout's card stands 13 pt above the
+  day's card, the no-plan card 13 pt above the list. Inside the day's card ONE section step (lib/homeFirst SECTION_STEP,
+  19 pt) from the last thing drawn above Tonight's box, Tomorrow, the deadlines or "The others today" to its first; a list
+  another part follows ends with its own hairline, so the step never depends on a line's letters. The way to the airport
+  goes with its flight: when a flight or train is lifted to the first row, the plan's line just before it, when its words
+  say airport, station or transfer, stands directly above it (waysToTravel); nothing is added to it. Test:
+  tests/home-236-round-five-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
 TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
 lib/helpSections.ts, lib/scoutAsk.ts. Tests:
