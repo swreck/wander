@@ -2784,6 +2784,12 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
 
 - **Opening**: the Scout tab or any "Ask Scout" button opens Scout with the cursor in the box and the keyboard up, in one
   tap. It opens at half height so the page stays readable; swipe up for full height, down to make it small, ✕ to close.
+- **Day marks** (Batch 239, Dec 21 2026): between messages of different days a small centred mark, "Today",
+  "Yesterday" or "Tue, Dec 22", as Messages has it; before the first message too when it isn't today's
+  (lib/scoutDayMarks). Yesterday's answer never reads as today's.
+- **Suggested questions** under the opening words: only those that fit whole; once the panel is open none appears late
+  (fewer may show as the space shrinks, never more, until it opens again). Batch 239: a third appeared after the mic
+  tap, when the 52 pt kept for the iPhone keyboard's bar went with the cursor.
 - **The slim bar** (Scout made small): two rows, Scout's own headline for it, then ↩ Back, an "Ask Scout…" box, the
   microphone and ✕. Ken (Oct 13): "change to dark is confusing. So please keep scout color same at all three sizes." It
   is the open panel's cream at every size.
@@ -5016,6 +5022,18 @@ them" for three or more; to the cent when they match; "about $32", in whole doll
 to its share" near nothing; "exactly its share"), with no count word and no "even".
 Home's line then gives no amount, and the bar's Budget button shows no one family's initials.
 
+**Batch 239 (Dec 21 2026).** In a tie whose families would each pay one family just what they are behind, the amount is
+said once: "Each has paid $34.54 less than its share, so either can pay next." then "To be even now, each would pay
+<family> that amount." (lib/payNext tiedEvenTo; Scout's toBeEven the same). "or" stands with the family after it, so
+the heading never ends a line on it. The entry sheet is named as its button: "+ Add a payment" opens "Add a payment".
+A new payment for today, with no one named, leaves out each person whose plan has them landing later than now (their
+own "Land at …" line on their first day, with its hour: services/landsLater.ts, Budget's `landsLater`): the pill reads
+"✓ Everyone on the trip now (9)", one line says "<name> lands at 11:05 PM, so isn't counted.", and "Count <name> too"
+counts them. The sheet sends its list in both cases. Kept by Scout the same way, and Scout says so (addFamilyExpense's
+leaveOutLateLanders, Scout's add only). A payment sent with no list, as an older phone's sheet sends "Everyone on the
+trip that day", is shared by everyone on the trip that day: what the sheet showed is what is kept. "Who pays next?" in Scout ends with a button to Budget
+(show_in_wander's "budget", a plan trip's only) and a few words that the next payment is added there.
+
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
 
 Ken (Oct 13 2026): "Why hide rain if a legitimate forecast has it? If it is real, use it. If not, don't. Scout does
@@ -5211,6 +5229,16 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     the same lines together, by Home's own rule for "Started" (services/planUnderWay.ts, the phone's sortDay,
     doneThrough and startedLine copied word for word: a begun line keeps its hour, the last timed line of the day
     three hours). A line the plan gives an end is under way until that end; Home shows it by its hours.
+    Batch 239 (Dec 21 2026): a line with no place of its own whose words name one ("City exploration, coffee on Train
+    Street": the capitalised name after "on" or "at", services/planUnderWay placeInWords) is sent as that place, and
+    Scout says it in those words with a directions button that searches Maps for them, said as a search. The name is
+    never one after "booked", "reserved", "paid" or "bought" (the line's next "on" or "at" is tried), runs through
+    de, des, du, la, le, of, the, and, & when a capitalised word follows, may follow "at the", and is never a weekday,
+    a month, or a lone Hotel, Hôtel, Home, Airport or Station. A line whose words name no place is said as one "the
+    plan holds no address for", with no guess and no button. A line with no time is never said to be under way or
+    not: RIGHT NOW says they may be on it now, and the prompt forbids "nothing's under way" and "untimed". The people
+    come family by family, the asker's own first as "the rest of your family (…)", then "with" the others in one run
+    of names.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the

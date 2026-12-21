@@ -22,6 +22,32 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   edge, and the view was kept again on every visit. A view is now used only at the height it was fitted for; the new
   Home keeps its own. The older Home is unchanged. SPEC, Home's map.
 
+## 2026-12-21 — Batch 239: Scout's words, Scout's panel and money (the lead's rulings after the walk was judged)
+
+- **A place a line's own words name is said**: asked where everyone was, Scout said the plan "gives no place" for "City
+  exploration, coffee on Train Street". Why: what Wander sends with the question called every line with no address "a
+  line the plan gives no place", whatever its words. Now it sends "Train Street" as the place in its words, and Scout
+  says it with a directions button that searches Maps for those words, said as a search. December's prompt only;
+  Japan's is unchanged. SPEC §25 (Scout's words), §24 (Budget), §7.5 (the panel).
+- **A line with no time is never "not under way"**: Wander's words say they may be on it now, and Scout never says
+  "nothing's under way" or "untimed". The people come family by family, the asker's own first as "the rest of your
+  family (…)".
+- **"Who pays next?" ends with the way to add a payment**: a button to Budget under Scout's answer.
+- **A payment for today leaves out whoever lands later than now**: a 9 PM dinner on someone's first day was split with
+  them while their plan had them landing at 11:05 PM. The sheet now reads "✓ Everyone on the trip now (9)", says
+  "<name> lands at 11:05 PM, so isn't counted.", and "Count <name> too" counts them. Scout keeps it the same way.
+- **In a tie the amount is said once**, and the heading never ends a line on "or". The entry sheet is named "Add a
+  payment", as its button.
+- **Scout's panel**: a day mark ("Yesterday", "Today") between messages of different days; no suggested question
+  appears after the panel has opened.
+- **Round two (the lead's reading of the diff)**: a place is read from a line's words only when it is one. "booked on
+  Viator" names where it was booked, so the next "at" is tried ("pick-up at the Hôtel des Arts"); a name runs through
+  "des", "de la", "of the" and "&" ("Hôtel des Arts", "Temple of Literature"); a weekday, a month, or a lone "Hotel",
+  "Home", "Airport" or "Station" is no place. A line whose words name no place is said as one "the plan holds no
+  address for" ("no place" read false beside "Ninh Binh private tour"). Three families on one line are said as one run
+  of names after "with". A payment kept from a phone's sheet with no list is shared by everyone on the trip that day,
+  as that sheet said: only Scout's add leaves a later lander out by itself.
+
 ## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
 
 - **The evening question and the nightly ask** in Scout's card stand 12.5 pt under their hairline, as their answers stand

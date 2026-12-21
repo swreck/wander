@@ -149,13 +149,13 @@ describe("RIGHT NOW's words for the others", () => {
     const words = S.othersNowWords(free, people, "Quinn", DAY, ZONE, hm(15, 30));
     expect(words.startsWith(`${S.OTHERS_NOW_HEAD}, at 3:30 PM on Tue, Dec 22: `)).toBe(true);
     expect(words).toContain(`Rae: under way, "Tailor fitting", at Yaly Couture, which began at 3:00 PM; next, "Food tour", at Hoi An Old Town, at 6:00 PM.`);
-    expect(words).toContain(`Sam and Tess: under way, "Lantern walk", a line the plan gives no place, which began at 3:00 PM; next, "Food tour", at Hoi An Old Town, at 6:00 PM.`);
+    expect(words).toContain(`Sam and Tess: under way, "Lantern walk" (the plan holds no address for it), which began at 3:00 PM; next, "Food tour", at Hoi An Old Town, at 6:00 PM.`);
     expect(words).not.toContain("Quinn");
     expect(words.endsWith(S.OTHERS_NOW_TAIL)).toBe(true);
   });
   it("7:05 PM: one line for all of them, the food tour under way", () => {
     const words = S.othersNowWords(free, people, "Quinn", DAY, ZONE, hm(19, 5));
-    expect(words).toContain(`Rae, Sam and Tess: under way, "Food tour", at Hoi An Old Town, which began at 6:00 PM; no more timed lines today.`);
+    expect(words).toContain(`Rae, Sam and Tess: under way, "Food tour", at Hoi An Old Town, which began at 6:00 PM; no more lines with a time today.`);
   });
   it("a line with an end says until when", () => {
     expect(S.othersNowWords(free, people, "Sam", DAY, ZONE, hm(10))).toContain(`Quinn and Rae: under way, "Cooking class", at Ben Thanh Market, which began at 9:00 AM and runs until 11:30 AM;`);
