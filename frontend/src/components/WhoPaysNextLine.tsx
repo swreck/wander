@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { loadLedger, savedLedger, yen, MONEY_CHANGED, type Ledger, type FamilyLedger } from "../lib/expenses";
 import { money } from "../lib/rates";
 import PayNextBadge, { familyColor } from "./PayNextBadge";
+import { payNextFamilies } from "../lib/payNext";
 
 const openTripId = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
@@ -59,6 +60,8 @@ function FamilyLine({ f, onOpen }: { f: FamilyLedger; onOpen: () => void }) {
   // payment alone said "$76.24 to be even" of a family that owed another $21.36 as well)
   const owed = f.next ? Math.round(f.even.filter((e) => e.from === f.next).reduce((sum, e) => sum + e.usd, 0) * 100) / 100 : 0;
   const first = f.even[0];
+  // (two or more even with each other: each named, "A or B", and no one amount. Batch 232r PART TWO, lib/payNext)
+  const nextOnes = payNextFamilies(f);
   return (
     <button type="button" onClick={onOpen} data-home-budget-line
       className="w-full text-left mb-3 min-h-[44px] px-3 py-2 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] flex items-center justify-between gap-2">
@@ -67,9 +70,17 @@ function FamilyLine({ f, onOpen }: { f: FamilyLedger; onOpen: () => void }) {
           : f.next ? (
             <>
               <span className="text-[#6b5d4a]">Who pays next: </span>
-              <PayNextBadge party={f.next} color={familyColor(f.parties.indexOf(f.next))} className="mr-1" />
-              <span className="font-medium text-[#3a3128]">{f.next}</span>
-              {owed > 0 && <span className="text-[#6b5d4a]"> · {money(owed, "USD")} to be even</span>}
+              {nextOnes.map((p, i) => (
+                <span key={p}>
+                  {i > 0 && <span className="text-[#3a3128]">{i === nextOnes.length - 1 ? " or " : ", "}</span>}
+                  {/* (a family's name never breaks across lines when two are named) */}
+                  <span className={nextOnes.length > 1 ? "whitespace-nowrap" : undefined}>
+                    <PayNextBadge party={p} color={familyColor(f.parties.indexOf(p))} className="mr-1" />
+                    <span className="font-medium text-[#3a3128]">{p}</span>
+                  </span>
+                </span>
+              ))}
+              {nextOnes.length === 1 && owed > 0 && <span className="text-[#6b5d4a]"> · {money(owed, "USD")} to be even</span>}
             </>
           )
           : f.settled || !first ? <><span className="text-[#6b5d4a]">Budget: </span><span className="text-[#3a3128]">you're even</span></>

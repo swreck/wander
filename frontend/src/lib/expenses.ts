@@ -4,6 +4,7 @@
  */
 import { api } from "./api";
 import { money, type Currency, type Foreign, type Rates } from "./rates";
+import { payNextFamilies } from "./payNext";
 
 /** One payment on a trip whose payers are families (the server's backend/src/services/familyExpenses.ts FamilyItem) */
 export type FamilyItem = {
@@ -68,10 +69,11 @@ export type Ledger = {
   notSetUp?: boolean;
 };
 
-/** Who pays next, and that family's place among the trip's families (its colour); a couple's place is -1 */
+/** Who pays next, and that family's place among the trip's families (its colour); a couple's place is -1. Two families
+ *  even with each other: none, so the bar's button names no one family of the two (Batch 232r PART TWO, lib/payNext) */
 export function payNextOf(l: Ledger | null): { party: string; index: number } | null {
   if (!l) return null;
-  if (l.family) return l.family.next ? { party: l.family.next, index: l.family.parties.indexOf(l.family.next) } : null;
+  if (l.family) return l.family.next && payNextFamilies(l.family).length === 1 ? { party: l.family.next, index: l.family.parties.indexOf(l.family.next) } : null;
   return l.next ? { party: l.next, index: -1 } : null;
 }
 

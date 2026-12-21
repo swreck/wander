@@ -19,6 +19,7 @@ import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
 import { START_SIMPLE } from "../lib/startSimple";
+import { payNextFamilies, evenFamiliesLine } from "../lib/payNext";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
@@ -124,6 +125,8 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const popupItem = popup ? f.items.find((x) => x.id === popup) || null : null;
   // What would make the families even, one sentence for each family that would pay (to one family, or to two: "A would
   // pay B $21.36 and C $16.24.")
+  const nextOnes = payNextFamilies(f);
+  const evenOnesLine = evenFamiliesLine(f, nextOnes);
   const evenLines = [...new Set(f.even.map((e) => e.from))].map((from) =>
     `${from} would pay ${f.even.filter((e) => e.from === from).map((e) => `${e.to} ${usd(e.usd)}`).join(" and ")}.`);
   // Why no one is named to pay next: the first later day on which people of two families are abroad (the count only
@@ -165,10 +168,20 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
       ) : f.next ? (
         <>
           <p className="text-[15px] text-[#514636] mt-1">Who pays next</p>
-          <h1 className="text-[32px] font-light text-[#2f3a2a] leading-tight flex items-center gap-2">
-            <PayNextBadge party={f.next} color={colorOf(f.next)} />
-            <span className="min-w-0">{f.next}</span>
+          {/* (two or more even with each other: each is named, "A or B", and a line says they are even. Batch 232r PART
+              TWO, the lead's ruling; lib/payNext) */}
+          <h1 data-pays-next className="text-[32px] font-light text-[#2f3a2a] leading-tight flex flex-wrap items-center gap-x-2 gap-y-1">
+            {nextOnes.map((p, i) => (
+              <span key={p} className="contents">
+                {i > 0 && i === nextOnes.length - 1 && <span>or</span>}
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <PayNextBadge party={p} color={colorOf(p)} />
+                  <span className="min-w-0">{p}{i < nextOnes.length - 2 ? "," : ""}</span>
+                </span>
+              </span>
+            ))}
           </h1>
+          {evenOnesLine && <p data-even-families className={UNDER}>{evenOnesLine}</p>}
           {evenLines.map((l) => <p key={l} className={UNDER}>To be even now, {l}</p>)}
         </>
       ) : f.settled ? (

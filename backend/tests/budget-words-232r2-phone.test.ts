@@ -1,8 +1,8 @@
 /**
  * Batch 232r PART TWO, Q9 (finding 26), the family Budget. Met: "kept by you" read as private. Fixed means: an entry says
  * who added it ("added by you", "added by Larisa"), and an entry's words open it as its arrow does (the whole row is the
- * button under the words; the walk taps the words themselves). The third part (two families owe the same) is the lead's:
- * the code's rule for a tie is the order of the trip's families, which is arbitrary, so no words were written for it.
+ * button under the words; the walk taps the words themselves). The third part (two families owe the same) is in
+ * budget-tie-232r2-phone, by the lead's ruling: both are named.
  * Rules from frontend/src (B232Q_SRC points at the commit before, to see them fail).
  */
 import { describe, it, expect } from "vitest";
