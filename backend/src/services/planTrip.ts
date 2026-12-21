@@ -505,6 +505,15 @@ export const CITING_NOW = "Cite every fact you take from them where you say it, 
 export const PLAN_SAME_DAY_NONE = "Nothing has been added in Wander. This list holds only what people add in Wander; the plan's own lines are in DAY BY DAY.";
 
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
+/** A plan trip's directions (Batch 232r PART TWO, Q5): Scout offered a train from the airport at 11:20 PM that did not
+ *  exist, by the GETTING THERE rule's default; transit only when the plan or a page it opened names it. Its buttons by
+ *  their names (chat.ts DIRECTIONS_BUTTON). Japan's own words stay in Japan's prompt. */
+export const GETTING_THERE_SWAPS: [string, string][] = [
+  ["otherwise the way her plan names for that leg; otherwise call it twice, walk and train.",
+    "otherwise the way the plan names for that leg; otherwise call it twice, walk and taxi. Transit (way: train) only when the plan names a train, bus or metro for that leg, or a page you opened while answering does; never by default."],
+  ["just say the button below gives the route from where they're standing.",
+    "just say the button below (\"Walking directions in Maps\", \"Driving directions in Maps\" or \"Transit directions in Maps\") gives the route from where they're standing."],
+];
 const SWAPS: [string, string][] = [
   ["the amount as said, yen unless they said dollars, and what it was for", "the amount as said, the currency only if they said one (on a day in Japan, yen unless they said dollars), and what it was for"],
   ["gets until: that moment, Japan time; it's gone", "gets until: that moment on that day's own clock; it's gone"],
@@ -532,6 +541,7 @@ const SWAPS: [string, string][] = [
   [REMINDER_RULE_WAS, `${REMINDER_RULE_WAS} ${REMINDER_RULE_ADDED}`],
   [SHOW_FROM_RULE_WAS, `${SHOW_FROM_RULE_ADDED} ${SHOW_FROM_RULE_WAS}`],
   [CITING_WAS, CITING_NOW],
+  ...GETTING_THERE_SWAPS,
   // (rule 62, Dec 17 2026: a day's notes and photos are one section on its page — frontend DayPage.tsx; Ken: "Adding a
   // picture on TODAY and add notes should be integrated")
   ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],

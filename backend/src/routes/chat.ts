@@ -3909,6 +3909,8 @@ async function runTool(
       const where = herPlace || (onPlan ? `${asSaid}${country && !` ${flat(asSaid)} `.includes(` ${flat(country)} `) ? `, ${country}` : ""}` : `${asSaid}, Japan`);
       const way: "walk" | "train" | "taxi" = input.way === "train" || input.way === "taxi" ? input.way : "walk";
       const how = { walk: { verb: "Walk to", apple: "w", google: "walking" }, train: { verb: "Train to", apple: "r", google: "transit" }, taxi: { verb: "Taxi to", apple: "d", google: "driving" } }[way];
+      // (Batch 232r PART TWO, Q5: the button is named for what it opens. "Taxi to Hanoi Solis Hotel" and "Train to Hanoi
+      // Solis Hotel" both opened Google Maps' directions, and the train was one that did not exist at 11:20 PM)
       // Scout never lies: with nothing of hers to go on, the button only searches Maps for a name — it says so, and so
       // does Scout (Ken, Oct 2: "This is travel and we could end up in the wrong place")
       const searchOnly = !herPlace;
@@ -3921,7 +3923,7 @@ async function runTool(
                 : "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say her Guide has no address for it only when it's one of her places; a place you found online is never hers." }
           : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place ${onPlan ? "as the plan has it" : "in her Guide"} (in Google Maps)` },
         route: {
-          label: `${how.verb} ${dest.split(",")[0]}`,
+          label: DIRECTIONS_BUTTON[way],
           apple: `https://maps.apple.com/?daddr=${encodeURIComponent(where)}&dirflg=${how.apple}`,
           google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}&travelmode=${how.google}`,
           ...(searchOnly && { search: onPlan ? asSaid : where.replace(/, Japan$/, "") }),
@@ -5418,12 +5420,14 @@ router.get("/history", async (req: AuthRequest, res) => {
 });
 /** A place's name for matching ("Glitch Coffee, Meieki" = "glitch coffee meieki") */
 const flatName = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** A directions button's words: what it opens (Batch 232r PART TWO, Q5). The phone adds " ↗". */
+export const DIRECTIONS_BUTTON = { walk: "Walking directions in Maps", train: "Transit directions in Maps", taxi: "Driving directions in Maps" } as const;
 /** A directions button to a point Google gave (places_near_me): the same button the directions tool makes */
 function walkRouteTo(p: { name: string; lat: number; lng: number }, way?: unknown) {
   const how = way === "train" ? { verb: "Train to", apple: "r", google: "transit" } : way === "taxi" ? { verb: "Taxi to", apple: "d", google: "driving" } : { verb: "Walk to", apple: "w", google: "walking" };
   const at = `${p.lat},${p.lng}`;
   return {
-    label: `${how.verb} ${p.name}`,
+    label: DIRECTIONS_BUTTON[way === "train" ? "train" : way === "taxi" ? "taxi" : "walk"],
     apple: `https://maps.apple.com/?daddr=${encodeURIComponent(at)}&dirflg=${how.apple}`,
     google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}&travelmode=${how.google}`,
   };
