@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1171,10 +1171,22 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // The others' plans (Batch 232f): one or two of their lines themselves, in the day's order; three or more, the one row
     // with their count. Each line one row, the names first, no address (Batch 232g, lib/homeFirst othersRow).
     const theirLines = v.plan ? todays.filter(theirs) : [];
-    const othersLines = othersAsLines(theirLines.length)
-      ? theirLines.flatMap((i): FirstLine[] => { const l = lineOf({ key: i.id, time: rowTime(i), guide: i }); return l ? [othersRow(l, i.forWhom)] : []; })
-      : null;
-    const othersWords = v.plan && !othersLines ? othersRowWords(theirLines.length) : null;
+    // (a line of theirs is under way now by the day page's own rule for its people, lib/guideDisplay doneThrough: its
+    // hour, its end, or three hours for their last timed line. One begun at 10:00 AM is not "Started" at 9:00 PM. Batch 236)
+    const underWayFor = (i: GuideItem) => {
+      const who = (i.forWhom || "").split(/\s*(?:&|\band\b|,)\s*/i).filter(Boolean)[0];
+      return !!who && !doneThrough(todays, who, tripNow, { tripZone: tz }).has(i.id);
+    };
+    const theirRows = theirLines.flatMap((i) => {
+      const l = lineOf({ key: i.id, time: rowTime(i), guide: i });
+      return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null }] : [];
+    });
+    // (the slept-in moment: with no line of the person's own left today, the others' lines under way now stand under
+    // "Nothing on the plan for you today.", and only the rest under "The others today"; lib/homeFirst begunOthersFirst)
+    const { begun: begunOthers, rest: othersRest } = begunOthersFirst(cardLines.length, theirRows);
+    const othersLines = othersAsLines(othersRest.length) ? othersRest : null;
+    // (the count row keeps the day page's own count: it opens that page, where every line of theirs stands)
+    const othersWords = v.plan && !othersLines && othersRest.length > 0 ? othersRowWords(theirLines.length) : null;
     const ids = dayWithPlanAll.map((i) => i.id);
     const tonight = v.plan && night && night.stays.length === 0 && night.away.length === 0 && !homeToday
       ? <p className="text-sm text-[#3a3128] mt-1" data-own-no-hotel><span className="text-[#6b5d4a]">Tonight · </span>{HOME_NO_HOTEL}</p>
@@ -1370,6 +1382,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           open: (l) => navigate(l.key.startsWith("train-") ? `/day/${tomorrow}#trains` : lineHref(tomorrow, l.key, tomorrowIds)) }}
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         othersLines={othersLines}
+        begunOthers={begunOthers}
         tonight={tonight}
         wokeIn={wokeIn}
         driver={one && one.address ? { name: one.name, address: one.address, phone: stayPhone(one, data.items), country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}

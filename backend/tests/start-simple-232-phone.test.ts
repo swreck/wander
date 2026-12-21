@@ -157,7 +157,9 @@ describe("One offer a visit, none on the first; the WanderMint waits for the thi
     expect(at("<ScoutUnit tripId")).toBeLessThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
     expect(at("<OfferSpot")).toBeGreaterThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
     const spot = t.slice(at("<OfferSpot"), at("</OfferSpot>"));
-    for (const c of ["<WelcomeOnce", "<FaceIdSetup", "<EveningNudgeOffer", "<ScoutTip", "<EveningQuestion"]) expect(spot).toContain(c);
+    for (const c of ["<WelcomeOnce", "<FaceIdSetup", "<EveningNudgeOffer", "<EveningQuestion"]) expect(spot).toContain(c);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: no Scout tip in the spot; Scout's one card is at the top)
+    expect(spot).not.toContain("<ScoutTip");
     expect(src("components/HomeFirst.tsx")).toMatch(/offersMayShow\(visit\)/);
   });
   it("the WanderMint floats again and waits for a person's third visit to Home", () => {

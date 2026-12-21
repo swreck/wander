@@ -51,7 +51,8 @@ describe("Ken, Mon Dec 21 9:00 PM, back at the hotel with nothing left today", (
     expect(empty).toBeGreaterThan(0);
     expect(grp).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
     expect(card).toMatch(/tomorrowAhead \? \(/);
-    expect(card).toContain("{!tomorrowAhead && later && <button");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the row in the own list, parted by hairlines)
+    expect(card).toContain("{next.lines.length === 0 && !tomorrowAhead && later && <li><button");
   });
   it("its label in the \"Next for you\" heading's style, and its rows laid out as today's rows are", () => {
     const at = card.indexOf("data-tomorrow-label");

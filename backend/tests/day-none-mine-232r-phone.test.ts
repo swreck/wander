@@ -80,7 +80,8 @@ describe("(c) Home's card: a line under way says it started", () => {
     expect(g).toMatch(/passed, note: untimedFlightNote\(r\.guide\), started,/);
     expect(g).toMatch(/started: startedLine\(\{ passed: timedLinePassed\("plan", [^\n]*endTime: null, kind: "plan", title: r\.choice\.text \}\)/);
     const h = read("components/HomeFirst.tsx");
-    expect(h).toMatch(/\{l\.started && <span className="block text-xs text-\[#6b5d4a\]" data-started>Started<\/span>\}\{l\.time\}/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: "Started 4:00 PM" on the small line above the words, in that grey)
+    expect(h).toMatch(/data-line-time>\n\s*\{l\.started && <span data-started>Started <\/span>\}\{l\.time\}/);
     expect(read("lib/homeFirst.ts")).toMatch(/started\?: boolean/);
   });
 });

@@ -130,37 +130,42 @@ describe("4. Tonight: one look on every day", () => {
 });
 
 describe("5. Spacing: one gap between rows, one larger gap between parts", () => {
-  it("every row has the same space above and below its words, and one line is 44 pt to tap", () => {
+  it("every row has the same space above and below its words, and is 44 pt or more to tap", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     expect(pad).toBeGreaterThan(0);
-    expect(19.25 + 2 * pad).toBeGreaterThanOrEqual(44);
-    // (Batch 236 D: a line under way with its directions under it: its words, then the link's own 44 pt)
-    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: l.directions ? 44 : undefined");
-    // (no 44 pt floor on the line's own button: only the link under a line under way has its 44 pt)
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: about 11 pt above and below the words, and a 44 pt floor, the words centred in it)
+    expect(pad).toBe(11);
+    expect((H as Record<string, unknown>).ROW_MIN).toBe(44);
+    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: ROW_MIN");
+    // (the floor is ROW_MIN in the row's style; the directions under a line under way are the card's small button)
     const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
     expect(button).not.toContain("min-h-[44px]");
-    expect(row.split("min-h-[44px]").length - 1).toBe(1);
-    // (the time and the words on one line height, so a timed row is no taller than an untimed one)
-    expect(row).toMatch(/w-\[4\.75rem\][^"]*leading-snug/);
+    expect(row).toContain("SMALL_BUTTON");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the time on its own small line above the words, the words in their own size)
+    expect(row).toMatch(/text-xs leading-4 text-\[#6b5d4a\] tabular-nums" data-line-time/);
+    expect(row).toMatch(/<span className="block text-sm text-\[#3a3128\] leading-snug">/);
   });
   it("Ken, Mon Dec 21 9:00 PM: \"Next for you: Tue, Dec 22 · …\" on two lines keeps the row's space, so the gap to Tonight holds", () => {
     // (a 44 pt floor centred two lines with 2 pt above and below them: the part gap fell from 32 to 24 in the picture)
     for (const attr of ["data-next-later", "data-others-row"]) {
       const tag = card.slice(card.lastIndexOf("<button", card.indexOf(attr)), card.indexOf(">", card.indexOf(attr)) + 200);
-      expect(tag).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
+      // (Batch 236 round two, the lead's ruling after reader 236-A 1: ROW_PAD above and below the words, two lines or one, and a 44 pt floor under that)
+      expect(tag).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN }}");
       expect(tag.slice(0, tag.indexOf("}}>") + 3)).not.toContain("min-h-[44px]");
     }
-    // (the own part ends ROW_PAD under its last words; Batch 232i: tomorrow's group is at the card's foot, not in it)
-    expect(card).toContain("const ownBelow = ROW_PAD;");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own part ends with its one-line last row, ONE_LINE_PAD under its words; Batch 232i: tomorrow's group is
+    // at the card's foot, not in it)
+    expect(card).toContain("const ownBelow = ONE_LINE_PAD;");
   });
-  it("the gap between parts is larger than the gap between rows, and the same between every two parts", () => {
+  it("rows are parted by a hairline; parts by 22 pt and their own heading or box, the same between every two parts", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     const gap = (H as Record<string, unknown>).PART_GAP as number;
-    // (Batch 236 C; Ken, Dec 21 2026: "A lot of extra space". The gap between parts is 24 pt, a point under the space between
-    // two rows' words (25): every part is marked by its own heading, its box or its rule, so space alone no longer has to
-    // tell them apart. It was 32)
-    expect(gap).toBe(24);
-    expect(gap).toBeGreaterThanOrEqual(2 * pad - 1);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1 and 13. Ken, Dec 21 2026: "A lot of extra space". The rule in force: rows of a list are parted by a hairline;
+    // parts are 22 pt apart and marked by their own heading, box or rule, so no band of 24 pt or more holds nothing. It was
+    // 32, then 24)
+    expect(gap).toBe(22);
+    expect(first).toContain('const DIVIDED = "[&>li+li]:border-t [&>li+li]:border-[#efe9df]";');
+    expect(src("lib/homeFirst.ts")).toContain("Rows\n * of a list are parted by a hairline");
     // the margin above a part: the part gap less what the part before leaves under its last words and what this part
     // has above its first
     expect(fn("partMargin")?.(pad, 0)).toBe(gap - pad);

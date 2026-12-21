@@ -5,7 +5,7 @@
  * first-visits sentence: about 208 pt from the map's foot to the row that opens Scout.
  * Fixed means, the same for a planner and for everyone else:
  * - Row 1, 44 pt: the greeting at the left; at the right search, then the gear, each 44 by 44. A planner with something to
- *   review keeps "N to review" before search.
+ *   review keeps "N to review" (round two, the lead's ruling 9: a quiet chip at row 2's right end, never in row 1).
  * - Row 2, one line of small words: the trip's name with its ▾ (the trip picker, 44 pt to tap without making the row
  *   taller), " · ", the short dates. A long name is cut with "…"; the dates are never cut.
  * - After the trip ("Welcome home"), no greeting: the trip's name in row 1, the dates alone in row 2.
@@ -41,22 +41,29 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     expect(top).toMatch(/text-xl font-light text-\[#3a3128\][^"]*" data-home-greeting/);
     expect(top).toContain("greetingWords(user?.displayName, hour)");
   });
-  it("row 1's right: search, then the gear, each 44 by 44, as before", () => {
+  it("row 1's right: search, then the gear, each 44 by 44, as before; no \"?\", \"What changed\", person's name or Ideas link", () => {
+    // (round two, ruling 15: HomeTop exists, and has none of what left the top; on the commit before, it fails here)
+    expect(top.length).toBeGreaterThan(500);
+    expect(top).not.toContain('aria-label="How Wander works"');
+    expect(top).not.toContain("What changed");
+    expect(top).not.toContain("navigate(\"/profile\")");
+    expect(top).not.toContain("IdeasLink");
     const s = top.indexOf('aria-label="Search the trip"'), g = top.indexOf('aria-label="Settings"');
     expect(s).toBeGreaterThan(-1);
     expect(g).toBeGreaterThan(s);
     expect(top.match(/min-w-\[44px\] min-h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(2);
   });
-  it("a planner with something to review keeps \"N to review\", before search", () => {
-    const r = top.indexOf("to review"), s = top.indexOf('aria-label="Search the trip"');
+  it("a planner with something to review keeps \"N to review\": at row 2's right end (round two, ruling 9)", () => {
+    const r = top.indexOf("to review ›"), d = top.indexOf("data-home-top-dates");
     expect(r).toBeGreaterThan(-1);
-    expect(r).toBeLessThan(s);
+    expect(r).toBeGreaterThan(d);
     expect(page).toMatch(/review=\{isPlanner \? pendingApprovals : 0\}/);
   });
   it("row 2: the trip's name and its ▾ open the trip picker, 44 pt to tap without making the row taller", () => {
     expect(top).toMatch(/data-home-top-line/);
-    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*py-3 -my-3/);
-    expect(top).toContain("&#9662;");
+    // (round two, ruling 10: 8 pt of reach above its line, under the greeting's words, and 16 below; a drawn chevron)
+    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-2 pb-4 -mt-2 -mb-4/);
+    expect(top).toContain("data-trip-caret");
     expect(page).toMatch(/onPicker=\{\(\) => setShowTripSwitcher\(true\)\}/);
   });
   it("row 2: a long name is cut with \"…\"; the dates are never cut", () => {
@@ -80,12 +87,6 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
 });
 
 describe("gone from the top, and each still reached", () => {
-  it("no \"?\", no \"What changed\", no person's name, no Ideas link in HomeTop", () => {
-    expect(top).not.toContain('aria-label="How Wander works"');
-    expect(top).not.toContain("What changed");
-    expect(top).not.toContain("navigate(\"/profile\")");
-    expect(top).not.toContain("IdeasLink");
-  });
   it("\"This is your trip, day by day.\" is no longer drawn on the new Home", () => {
     expect(first).not.toContain("data-home-intro");
     expect(first).not.toContain("homeIntro(");

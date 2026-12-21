@@ -37,16 +37,20 @@ describe("Julie slept in: a line under way whose place the plan holds", () => {
     expect(branch).toMatch(/const started = startedLine\(\{ passed, endTime: r\.guide\.endTime, kind: r\.guide\.kind, title: r\.guide\.title \}\);/);
     expect(branch).toMatch(/directions: startedDirections\(\{ started \}, r\.guide\.place\)/);
   });
-  it("under the line's words and place: one link, \"Directions in Maps ↗\", outside the line's own button, 44 pt to tap", () => {
-    expect(row).toMatch(/<a href=\{l\.directions\} target="_blank" rel="noreferrer" data-line-directions[^>]*className="inline-flex items-center min-h-\[44px\] text-sm text-\[#514636\] underline underline-offset-2">Directions in Maps ↗<\/a>/);
+  it("under the line's words and place: one \"Directions ↗\", outside the line's own button, 44 pt to tap", () => {
+    // (Batch 236 round two, the lead's ruling after reader 236-A 3 and 4: Home's one name for directions, on the card's small bordered button; the rubric's R4 amended)
+    expect(row).toMatch(/<a href=\{l\.directions\} target="_blank" rel="noreferrer" data-line-directions[^>]*\n\s+className=\{`\$\{SMALL_BUTTON\} mt-2`\}>\{DIRECTIONS_WORDS\}<\/a>/);
     // (the link is not inside the button: a link in a button is neither)
     const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
     expect(button).not.toContain("data-line-directions");
     // (the row with the link keeps 44 pt to tap)
-    expect(row).toMatch(/minHeight: l\.directions \? 44 : undefined/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: every row has the 44 pt floor)
+    expect(row).toMatch(/minHeight: ROW_MIN/);
   });
   it("the link sits in the words' column, under the words", () => {
-    expect(row).toMatch(/\{\(l\.time \|\| timed\) && <span className="w-\[4\.75rem\] shrink-0" aria-hidden \/>\}\s*<a href=\{l\.directions\}/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge: the button at the words' edge, right under the line's button)
+    expect(row).toMatch(/\{row\}\n\s+<a href=\{l\.directions\}/);
+    expect(row).not.toContain("w-[4.75rem]");
   });
 });
 

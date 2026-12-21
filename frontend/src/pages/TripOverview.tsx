@@ -32,7 +32,6 @@ import { namesInWords } from "../lib/papers";
 import { finishedLastDay } from "../lib/tripPhase";
 import { zoneOfLastDay, livedDay } from "../lib/dayZone";
 import TripGlance from "../components/TripGlance";
-import ScoutTip from "../components/ScoutTip";
 import { START_SIMPLE, SIMPLE_HOME } from "../lib/startSimple";
 import { rowDates } from "../lib/homeFirst";
 import EveningQuestion from "../components/EveningQuestion";
@@ -845,11 +844,9 @@ export default function TripOverview() {
               const own = myDays(copy.status?.mine, String(trip!.startDate).slice(0, 10), String(trip!.endDate).slice(0, 10));
               return d >= own.first && d < own.last ? d : null;
             })() : null} />
-            {/* (Scout's card is on this Home, at its top: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
-            <ScoutTip tripId={trip!.id} scoutCard />
+            {/* (no Scout tip here: Scout's one card is at this Home's top, and a second word from Scout further down the page
+                read as a second Scout; Batch 236, after reader 236-A. Batch 224's tips stood last in this spot) */}
           </OfferSpot>}
-        {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}
-        {/* (Scout's tips: in the ask slot under today's card, Batch 230) */}
         {/* Scout asks, on the next opening, whether it may ask each night (Ken, Oct 17: "Ask for notification permission
             when anyone opens next… Options: yes, no, ask me again tomorrow") — during the trip, its last day aside.
             (Below Today's card: the dark card above it filled the top half of Home; Nov 29 2026) */}

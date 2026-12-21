@@ -139,9 +139,10 @@ describe("3. The rain amount beside the chance, as production writes it", () => 
 });
 
 describe("4. Directions to tonight's hotel on every day the card names one", () => {
-  it("the card has \"Directions in Maps ↗\" for the hotel when there is no way from the airport", () => {
+  it("the card has \"Directions ↗\" for the hotel when there is no way from the airport", () => {
+    // (Batch 236 round two, the lead's ruling after reader 236-A 3: one name for directions on Home)
     expect(card).toContain("hotelDirections");
-    expect(card.split("Directions in Maps ↗").length - 1).toBeGreaterThanOrEqual(1);
+    expect(card.split("{DIRECTIONS_WORDS}").length - 1).toBeGreaterThanOrEqual(1);
   });
   it("TripGlance gives the hotel's directions from where the phone is, found by the words its Maps link uses", () => {
     expect(branch).toContain("hotelDirectionsHref(stayMapsQuery(one,");
@@ -208,29 +209,31 @@ describe("7. One Scout card on Home", () => {
     expect((T.tipDue as (...a: unknown[]) => unknown)({ askedScout: false }, used, 600, day, true)).toBeNull();
   });
   it("Home tells the tip it carries Scout's card", () => {
-    expect(overview).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: the new Home draws no Scout tip at all; the tip still knows a page that carries Scout's card)
+    expect(overview).not.toContain("<ScoutTip");
     expect(tipCard).toContain("scoutCard");
   });
 });
 
 describe("8. and 12. The time column and untimed lines", () => {
   it("a time starts at the heading's left edge (left aligned in its column)", () => {
-    expect(first).toContain("w-[4.75rem] shrink-0 text-left");
-    expect(first).not.toContain("w-[4.75rem] shrink-0 text-right");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: no time column; the time is a small line of its own above the words, at the heading's left edge)
+    expect(first).not.toContain("w-[4.75rem]");
+    expect(first).toContain('<span className="block text-xs leading-4 text-[#6b5d4a] tabular-nums" data-line-time>');
   });
   it("an untimed line is flush left in a list with no time; in a list with one, its words at the words column (Batch 232i)", () => {
-    expect(first).toContain("{(l.time || timed) && <span");
-    expect(first).not.toContain("{timed && <span");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: every line's words at the card's inner edge, timed or not: one left edge)
+    expect(first).toContain("{l.time && (");
+    expect(first).not.toMatch(/timed=\{|\btimed\b\s*\|\|/);
   });
 });
 
 describe("9. to 11. The finish", () => {
   it("9. the Tonight box's links: one style, the driver's button the one button", () => {
-    // (Batch 236 C: in the box the link's words are BOX_DIRECTIONS, "Directions ↗")
-    const links = card.match(/className="[^"]*underline underline-offset-2[^"]*"[^>]*>(Directions in Maps ↗|\{BOX_DIRECTIONS\}|Ask Scout the ways to go ›)/g) || [];
-    expect(links.length).toBeGreaterThanOrEqual(2);
-    const styles = new Set(links.map((l) => (l.match(/text-sm text-\[#514636\] underline underline-offset-2/) || [""])[0]));
-    expect([...styles]).toEqual(["text-sm text-[#514636] underline underline-offset-2"]);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 4: one control style in a box: directions and the driver's button are the same small bordered button; no
+    // underlined link on the card)
+    expect(card.match(/className=\{SMALL_BUTTON\}>\{(DIRECTIONS_WORDS|DRIVER_BUTTON)\}/g)?.length).toBe(4);
+    expect(card).not.toContain("underline");
   });
   it("10. room between Scout's cards and the map, and between the map and the calendar", () => {
     // (232j: the map under today's card is gone, back at the top of Home: nothing to keep room from)

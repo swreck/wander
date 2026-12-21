@@ -75,7 +75,7 @@ describe("2. The way from the airport to tonight's hotel comes back, under the f
     }
     // (Batch 236 C: in the new card's box the link stands beside the driver's button, "Directions ↗", to fit one row)
     expect(offBox).toContain("Directions in Maps ↗</a>");
-    expect(first).toContain("{BOX_DIRECTIONS}</a>");
+    expect(first).toContain("{DIRECTIONS_WORDS}</a>");
     expect(offBox).toContain("question: `How do I get from ${airport} to ${hotel.name}?`");
     expect(first).toContain("question: `How do I get from ${way.airport} to ${way.hotel}?`");
   });

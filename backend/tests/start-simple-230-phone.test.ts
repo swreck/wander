@@ -53,7 +53,9 @@ describe("nothing floats over content", () => {
   it("Scout's tip is in the page's flow, in Home's one spot for the visit's offer, under Scout's card", () => {
     expect(src("components/ScoutTip.tsx")).toMatch(/data-floating-ask="tip" data-scout-tip=\{shown\.key\} className="mb-3"/);
     // (Batch 236 B: Scout's one card is at the top, above today's card; the offer's spot follows today's card at once)
-    expect(src("pages/TripOverview.tsx")).toMatch(/<ScoutUnit tripId=\{trip!\.id\} \/>[\s\S]{0,200}<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1400}<ScoutTip tripId=\{trip!\.id\} scoutCard \/>\n\s+<\/OfferSpot>\}/);
+    expect(src("pages/TripOverview.tsx")).toMatch(/<ScoutUnit tripId=\{trip!\.id\} \/>[\s\S]{0,200}<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1600}<\/OfferSpot>\}/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: the new Home's offer spot draws no Scout tip: Scout's one card is at its top)
+    expect(src("pages/TripOverview.tsx")).not.toContain("<ScoutTip");
     expect(src("pages/TripOverview.tsx")).not.toMatch(/<ScoutAsk tripId/);
     expect(src("components/HomeFirst.tsx")).toMatch(/return <div data-ask-slot>\{children\}<\/div>;/);
   });

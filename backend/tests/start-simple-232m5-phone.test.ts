@@ -128,7 +128,8 @@ describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today", () => {
   });
   it("the card draws one row, in the rows' colour and size, 44 pt to tap (LineRow), opening the day page at the first of them", () => {
     // (Batch 232m-7: the row is one arm of the end-of-lines row, "See all of today ›" the other when every line is listed)
-    expect(card).toContain('? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the list's last row; no time column, so no 'timed')
+    expect(card).toContain('? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} /></li>');
     expect(card).toMatch(/\{moreToday\s*\n\s*\? <li data-more-today>/);
     expect(branch).toContain("moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}");
   });

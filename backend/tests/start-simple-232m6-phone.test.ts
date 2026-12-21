@@ -26,7 +26,8 @@ describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, n
     expect(row).toBeGreaterThan(at("next.lines.map"));
     expect(row).toBeLessThan(at("<li data-more-today>"));
     expect(card.lastIndexOf("{papersRow}")).toBeGreaterThan(at("data-next-later"));
-    expect(card).toContain('<div className="flex gap-3" data-papers-own>');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge, so the row needs no empty time column beside it)
+    expect(card).toContain('const papersRow = papers && <div data-papers-own>{papers}</div>;');
   });
   it("above Tonight, and above the deadlines of the next few days", () => {
     const row = card.lastIndexOf("{papersRow}");
@@ -40,10 +41,13 @@ describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, n
     expect(card.split("{papers}").length - 1).toBe(1);
   });
   it("in the rows' spacing: under the lines' titles when they have times, as \"and N more today ›\" is, 44 pt to tap", () => {
-    expect(card).toContain('{next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: under the lines' words, at the card's inner edge as every row is)
+    expect(card).not.toContain('w-[4.75rem]');
+    expect(card).toContain('{papersRow && <li>{papersRow}</li>}');
     // (Batch 232q, P2b: a time the plan moved says what it was under it, inside the same column)
     // (Batch 232r: and "Started" over a time that has begun and has no end, inside the same column)
-    expect(first).toContain('<span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}{l.time}');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: now on the small line above the words: "Started 4:00 PM", "6:00 PM · was 5:30 PM")
+    expect(first).toMatch(/data-line-time>\n\s*\{l\.started && <span data-started>Started <\/span>\}\{l\.time\}/);
     expect(today).toContain('data-papers-today className="w-full text-left min-h-[44px] text-sm text-[#514636]"');
     expect(today).toContain('data-desk-today className="w-full text-left min-h-[44px] text-sm text-[#514636]"');
   });

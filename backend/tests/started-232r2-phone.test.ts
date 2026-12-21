@@ -18,7 +18,8 @@ describe("a begun line reads \"Started\" on both Homes and the day page", () => 
     expect(home).not.toMatch(/\? "Now" :/);
   });
   it("the new Home already says it", () => {
-    expect(read("components/HomeFirst.tsx")).toMatch(/data-started>Started</);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: "Started 4:00 PM" on one small line above the words)
+    expect(read("components/HomeFirst.tsx")).toMatch(/<span data-started>Started <\/span>\}\{l\.time\}/);
   });
   it("the day page's words over a begun line's time", () => {
     const day = read("pages/DayPage.tsx");

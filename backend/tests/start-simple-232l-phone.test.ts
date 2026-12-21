@@ -74,10 +74,10 @@ describe("1. Ken at the curb, Sun Dec 20 9:40 PM, half an hour after landing: th
     for (const n of order) expect(n).toBeGreaterThan(0);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
-  it("tonight's one link is \"Directions in Maps ↗\", from the airport while the way on is shown", () => {
+  it("tonight's one link is \"Directions ↗\", from the airport while the way on is shown", () => {
     const links = card.slice(card.indexOf("const tonightLinks = directionsHref && ("), card.indexOf("// The way from the airport (Batch 232l"));
     // (Batch 236 C: "Directions ↗", beside the driver's button; the full words are what a screen reader says)
-    expect(links).toContain("{BOX_DIRECTIONS}</a>");
+    expect(links).toContain("{DIRECTIONS_WORDS}</a>");
     expect(links).toContain("in Maps`}");
     expect(links).not.toContain("Ask Scout");
     expect(card).toContain("const directionsHref = way ? way.mapsHref : hotelDirections || null;");

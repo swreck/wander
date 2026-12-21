@@ -531,14 +531,34 @@ export function othersRow(l: FirstLine, names: string | null | undefined): First
     ...(l.started ? { started: true, directions: l.directions ?? null } : {}) };
 }
 
-/** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
- *  above and below each row's words (one line of words, 19.25 pt, is then 44 pt to tap), and the space between two parts
- *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next: 24 pt
- *  (Batch 236 C; Ken, Dec 21 2026: "A lot of extra space". It was 32) */
-export const ROW_PAD = 12.5;
-export const PART_GAP = 24;
+/**
+ * The slept-in moment, Home's answer (Batch 236, the lead's ruling after reader 236-A): with no line of the person's own
+ * left today, the others' lines under way now stand directly under "Nothing on the plan for you today.", in the order
+ * they began, and are not said again under "The others today". Lines of theirs not yet begun stay where they are. With
+ * a line of the person's own left, nothing moves. `rows`: the others' lines in the day's order, each with its start in
+ * minutes on the trip's clock.
+ */
+export function begunOthersFirst(ownLeft: number, rows: { line: FirstLine; at: number | null }[]): { begun: FirstLine[]; rest: FirstLine[] } {
+  const begun = ownLeft === 0 ? rows.filter((r) => !!r.line.started).sort((a, b) => (a.at ?? 0) - (b.at ?? 0)) : [];
+  return { begun: begun.map((r) => r.line), rest: rows.filter((r) => !begun.includes(r)).map((r) => r.line) };
+}
+
+/**
+ * The card's spacing, the rule in force (Batch 236, after reader 236-A; Ken, Dec 21 2026: "A lot of extra space"). Rows
+ * of a list are parted by a hairline: about 11 pt above and below a row's words (ROW_PAD), each row at least 44 pt to tap
+ * (ROW_MIN), so a one-line row has ONE_LINE_PAD above and below its words. Parts (own lines, Tonight, the others, tomorrow)
+ * are parted by PART_GAP and their own heading, box or rule: 22 pt, from the last words or edge of one to the first of the
+ * next, so no band of 24 pt or more with nothing in it stands between them (24 read as empty to the fresh reader). Batch
+ * 232g's "one larger gap between parts" rule (32, then 24) gave way to it: the hairline now tells rows apart.
+ */
+export const ROW_PAD = 11;
+export const ROW_MIN = 44;
+/** The space above and below one line of a row's words (19.25 pt) in its 44 pt */
+export const ONE_LINE_PAD = (ROW_MIN - 19.25) / 2;
+export const PART_GAP = 22;
 /** The margin above a part: the part gap, less the empty space the part before leaves under its last words (`below`) and
- *  the empty space this part has above its first (`above`) */
+ *  the empty space this part has above its first (`above`); never below nothing (then the two parts' own space is already
+ *  the gap or more) */
 export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
 
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
@@ -641,9 +661,11 @@ export function welcomeHomeShows(data: TripGuideData, me: string | null | undefi
 // ── tonight's hotel ──
 
 export const DRIVER_BUTTON = "Show a driver the address";
-/** The link beside that button in tonight's box, on one row with it (Batch 236 C): Google Maps' own word. "Directions in
- *  Maps ↗" beside the button needs 344 pt; the box holds 312 at 402 pt */
-export const BOX_DIRECTIONS = "Directions ↗";
+/** Directions on Home, one name wherever it stands (Batch 236, after reader 236-A: tonight's box, the hotel the person
+ *  woke in, a line under way): Google Maps' own word, on a small bordered button beside or under what it goes to. A screen
+ *  reader hears the whole phrase, "Directions to … in Maps". ("Directions in Maps ↗" beside the driver's button needs 344
+ *  pt; the box holds 312 at 402 pt.) */
+export const DIRECTIONS_WORDS = "Directions ↗";
 /** "Directions in Maps ↗" to tonight's hotel from where the phone is (Batch 232f): Google Maps directions with no start, the
  *  hotel found by the same words the Maps link finds it by (lib/directions directionsHref's form, written here so the
  *  switch-off build's modules keep their order) */

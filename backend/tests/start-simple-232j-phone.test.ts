@@ -110,6 +110,7 @@ describe("4. A new person told \"ask it anything\": Scout is one tap from the fi
     expect(cardFn).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("232f's rule holds: Scout's \"ask\" tip never shows on this Home", () => {
-    expect(page).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: no Scout tip on the new Home at all)
+    expect(page).not.toContain("<ScoutTip");
   });
 });

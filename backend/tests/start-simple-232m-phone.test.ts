@@ -94,8 +94,8 @@ describe("B. Larisa's WanderMint on a later visit to Home", () => {
   // (Scout's "ask" tip never shows on Home under the switch: Scout's card is there, and ScoutTip is drawn with scoutCard.
   // The mint and Face ID's card read the tip without that, and gave way, on every visit, to a tip that never came.)
   it("the mint and the first steps read Scout's tips as Home shows them", () => {
-    expect(overview).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
-    expect(overview.match(/<ScoutTip /g)?.length).toBe(1);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: the new Home draws no Scout tip, so Home shows none; the mint still asks the tip's own rule)
+    expect(overview).not.toContain("<ScoutTip");
     expect(read("components/EggCard.tsx")).toContain("tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || \"\"), true),");
     expect(read("lib/firstStepsHere.ts")).toContain("return !!me && !!id && !!tripId && !!tipNow(tripId, me, usedNow(id), true);");
   });
