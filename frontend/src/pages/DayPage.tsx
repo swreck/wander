@@ -1089,7 +1089,7 @@ import { cityRowFor } from "../lib/cityFor";
  * the full orientation being visible but the 'now' gets more prominence, e.g., 1-2 point larger text, color change to deep
  * maroon, picture evident… So that exact page changes as hours pass on what pops out. What pops is likely identical or
  * closely related to what the 'next' button does"). The same line Next reckons; a deep maroon edge and wash, its title two
- * points larger in maroon, and above its time "Now" or "Next · in 25 min".
+ * points larger in maroon, and above its time "Started" or "Next · in 25 min".
  */
 // (NOW_MAROON lives in lib/lineMarks.ts since Dec 4 2026, so the Now button above the bar wears the very same maroon)
 /** An address with its postal code ("381-0497") kept on one line: the hotel's address on Jan 2 broke at the hyphen,
@@ -1100,7 +1100,8 @@ function KeepPostal({ text }: { text: string }) {
 /** A clock time held to its AM/PM (a no-break space), so a narrow column breaks before the time, never inside it */
 const keepClock = (s: string) => s.replace(/(\d) ([AP]M)\b/g, "$1 $2");
 // (its countdown is countdownWords, Home's: "THEN · IN 10 HR 11 MIN" at 7:49 AM for a 6:00 PM line, Batch 232r PART TWO)
-const nowWords = (startsIn: number) => (startsIn <= 0 ? "Now" : `Next · ${countdownWords(startsIn)}`);
+// (a line that has begun: "Started", as on both Homes; "Now" claimed a tour was still running, Batch 232r PART TWO)
+const nowWords = (startsIn: number) => (startsIn <= 0 ? "Started" : `Next · ${countdownWords(startsIn)}`);
 
 /**
  * A place's checked photos, more than one (Ken, Oct 16: "Add more visuals to next" and, on today's line that stands out,
@@ -3887,7 +3888,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   tourDay?: boolean;
   /** what to look up for this line's place photo, as Play does ({ query, line }); its city to find it near */
   photo?: { query: string; line: string } | null; cityId?: string | null;
-  /** today, the line that's now or next (NOW_MAROON): "Now" or "Next · in 25 min" */
+  /** today, the line that's now or next (NOW_MAROON): "Started" or "Next · in 25 min" */
   focus?: string | null;
   /** a deadline marked done in Wander by the person it's for (Oct 9): said as done, not amber */
   doneMark?: Mark;

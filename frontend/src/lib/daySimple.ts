@@ -25,11 +25,11 @@ export function earlierTodayWords(names: string[]): string {
 /** The strip's window: the next thing starts within two hours, or is under way */
 export const STRIP_WITHIN_MIN = 120;
 
-/** Minutes until the line the day page lights, read from its own words (DayPage's nowWords: "Now", "Next · in 25 min",
+/** Minutes until the line the day page lights, read from its own words (DayPage's nowWords: "Started", "Next · in 25 min",
  *  "Then · in 1 hr 30 min"); null for words that are not a time (the strip then never promises one). */
 export function stripMinutes(label: string | null | undefined): number | null {
   const w = (label || "").trim();
-  if (/^Now\b/.test(w)) return 0;
+  if (/^(Now|Started)\b/.test(w)) return 0;
   const m = w.match(/·\s*in\s+(?:(\d+)\s*hr)?\s*(?:(\d+)\s*min)?\s*$/);
   if (!m || (m[1] === undefined && m[2] === undefined)) return null;
   return Number(m[1] || 0) * 60 + Number(m[2] || 0);

@@ -1578,7 +1578,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           </div>
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Now" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Started" : "Next"}</p>
             <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next was={wasOf(next)} /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (
