@@ -28,6 +28,7 @@ describe("Home's Scout card waits for the plan", () => {
     // (Batch 236 B: the row became the card's first line; the card is drawn whether or not a question is offered)
     expect(scoutAsk).toMatch(/ASK_SCOUT_ROW/);
     expect(scoutAsk).not.toMatch(/return null/);
-    expect(scoutAsk.indexOf("{ASK_SCOUT_ROW}")).toBeLessThan(scoutAsk.indexOf("{offered.length > 0 && ("));
+    // (Batch 236 round three, the lead's ruling after reader 236-b 3: while the evening question or the nightly ask stands in the card, its answers take the questions' place)
+    expect(scoutAsk.indexOf("{ASK_SCOUT_ROW}")).toBeLessThan(scoutAsk.indexOf("{!asks && offered.length > 0 && ("));
   });
 });

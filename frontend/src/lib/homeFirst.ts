@@ -144,8 +144,10 @@ export interface CardForecast { lo: number; hi: number; rain: number | null; inc
 /** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
  *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
  *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line). Where
- *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the same words after it:
- *  RAIN_CAVEAT (Batch 232m-4, the sixth reader: "(other forecasts drier)" beside Saigon's rain on Dec 20 was dropped) */
+ *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the new Home says it as a
+ *  short sentence of its own after the numbers: RAIN_CAVEAT (Batch 232m-4, the sixth reader: the caveat beside Saigon's
+ *  rain on Dec 20 was dropped; round three, the lead: "(other forecasts drier)" read like a data feed, drier than what?).
+ *  Wander's words, from the forecasts it compares (lib/forecastWords rainDisputed), never words of her sheet. */
 export function weatherWords(f: CardForecast | null | undefined): string | null {
   if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
   const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
@@ -154,11 +156,11 @@ export function weatherWords(f: CardForecast | null | undefined): string | null 
   const chance = Math.round(f.rain);
   const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
   const caveat = RAIN_CAVEAT[rainDisputed({ rain: f.rain, models: f.models }) ?? ""] ?? "";
-  return `${range} · rain ${chance}%${amount}${caveat}`;
+  return `${range} · rain ${chance}%${amount}${caveat ? `.${caveat}` : ""}`;
 }
-/** Production's two caveats beside a city's rain, in its words (components/TodayWeather), by lib/forecastWords
- *  rainDisputed */
-export const RAIN_CAVEAT: Record<string, string> = { drier: " (other forecasts drier)", split: " (forecasts differ)" };
+/** The two caveats beside a city's rain, by lib/forecastWords rainDisputed, each its own short sentence after the numbers
+ *  (production's components/TodayWeather keeps "(other forecasts drier)" and "(forecasts differ)" on the older Home) */
+export const RAIN_CAVEAT: Record<string, string> = { drier: " Other forecasts say less rain.", split: " The forecasts differ." };
 
 /** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
  *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
@@ -372,7 +374,27 @@ export function startedDirections(l: { started?: boolean }, place: string | null
   const p = (place || "").trim();
   return l.started && p ? hotelDirectionsHref(p) : null;
 }
+/**
+ * Directions to the person's next timed line before it begins (Batch 236 round three, the lead: on the move day at 9:00 AM
+ * the 10:30 meeting showed its street address and no way there; directions came only once a line had begun, after the
+ * moment they are needed). The first line with a time that has not passed; when the plan holds its place, Google Maps'
+ * directions there from where the phone is, by the place's own words. Never a flight, a train, a landing, a check-out or a
+ * check-in (their own rows and Tonight's box give the way), never a line that is not next, and nothing invented when the
+ * plan holds no place. `lineOf`: the plan's line for a row's key.
+ */
+export function nextDirections<T extends { key: string; time?: string | null; passed?: boolean; directions?: string | null }>(
+  lines: T[], lineOf: (key: string) => { kind: string; title: string; place?: string | null } | null | undefined): T[] {
+  const next = lines.find((l) => !!l.time && !l.passed);
+  if (!next || next.directions) return lines;
+  const g = lineOf(next.key);
+  const p = (g?.place || "").trim();
+  if (!g || !p || ownTravelLine(g) || g.kind === "checkout" || g.kind === "checkin" || g.kind === "flight") return lines;
+  return lines.map((l) => (l === next ? { ...l, directions: hotelDirectionsHref(p) } : l));
+}
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
+/** The row that ends today's own list, and under NOTHING_TODAY its words for the same day page (round three) */
+export const SEE_ALL_TODAY = "See all of today ›";
+export const SEE_EVERYONES_DAY = "See everyone's day ›";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
   /** up to FIRST_CARD_LINES of the person's own lines still ahead, in the day's order */

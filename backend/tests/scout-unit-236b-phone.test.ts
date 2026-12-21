@@ -57,7 +57,8 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
   });
   it("no plan on the phone, or no question for this hour: line 1 alone, no hairline", () => {
     expect(unit).toMatch(/const offered = !copy && !planInHand\(tripId\) \? \[\] : questions;/);
-    expect(unit).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]"/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
+    expect(unit).toMatch(/\{!asks && offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]"/);
     // (the card itself is always drawn: line 1 opens Scout whether or not there is a question)
     expect(unit).not.toMatch(/return null/);
   });

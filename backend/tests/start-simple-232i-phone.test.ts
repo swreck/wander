@@ -146,8 +146,9 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
   it("the group stands where the bottom Tomorrow row stands on other days, never both", () => {
     expect(card).toMatch(/\{tomorrowAhead \? \(/);
     const grp = card.indexOf("data-tomorrow-ahead");
-    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(grp);
-    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowRow\}/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)
+    expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(grp);
+    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
   });
   it("the own part keeps the \"Next for you: <day> · … ›\" row for a later day, and ends one line's 44 pt under its words", () => {
     const own = card.slice(card.indexOf('data-card-part="own"'), card.indexOf('data-card-part="tonight"'));
@@ -167,7 +168,8 @@ describe("5. One left edge per list", () => {
   it("each list says whether any of its rows has a time: the own lines, the others', tomorrow's", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge needs no list to say whether it has a time)
     expect(card).not.toMatch(/const (own|others|tomorrow)Timed/);
-    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(3);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a list of rows too)
+    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(4);
   });
 });
 

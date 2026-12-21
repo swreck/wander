@@ -581,7 +581,9 @@ export default function TripOverview() {
 
       {/* Hero map */}
       {hasMap && (
-        <div>
+        // (the new Home: the map in a layer of its own, so the top's search and gear, 4 pt over its foot, are above it;
+        // components/HomeFirst HomeTop, round three)
+        <div className={simple ? "relative isolate" : undefined}>
           {/* The trip's cities in order; a tap opens a city's first day (charm item C1). Under the start-simple switch it
               stays the first thing on Home, 180 pt tall (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's
               hard for me to do anything that makes it secondary"), and design B keeps its 150 pt */}
@@ -835,8 +837,10 @@ export default function TripOverview() {
             <WelcomeOnce owner={guideOwnerOf(trip!.tagline)} />
             <FaceIdSetup variant="card" />
             {settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
-            <EveningQuestion tripId={trip!.id} className="mb-3" />
-            <EveningNudgeOffer className="mb-3" today={trip!.startDate && trip!.endDate ? (() => {
+            {/* (the evening question and the nightly ask are decided here, in the visit's order, and stand in Scout's one card
+                at the top: lib/scoutAsk, Batch 236 round three) */}
+            <EveningQuestion tripId={trip!.id} className="mb-3" inScout />
+            <EveningNudgeOffer className="mb-3" inScout today={trip!.startDate && trip!.endDate ? (() => {
               // (as below: the date on the trip's own clock, on the person's own days, from this phone's copy)
               const copy = savedGuideData(trip!.id);
               if (!copy) return null;
@@ -873,6 +877,7 @@ export default function TripOverview() {
             onTodos={() => setShowActions(true)} budget={<WhoPaysNextLine tripId={trip!.id} />} simple={simple} />
         ) : (trip.datesKnown !== false ? (
           <HomeViewToggle
+            simple={simple}
             days={days}
             finished={!!trip && !!finishedLastDay([...days.map((d) => d.date), trip.endDate], zoneOfLastDay(days, trip.endDate, savedGuideData(trip.id)?.trip.timeZone || "Asia/Tokyo"))}
             cities={trip.cities}
@@ -1187,8 +1192,10 @@ const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${St
 function HomeViewToggle({
   days, finished, cities, selectedPerDay, backroadsDays, experiences,
   routeSegments, accommodations, decisions, ownDays, cityOfDay,
-  onDayClick, onCityClick, links,
+  onDayClick, onCityClick, links, simple = false,
 }: {
+  /** the new Home (Batch 236 round three: one dash for a range on the page) */
+  simple?: boolean;
   days: Day[];
   /** Home's rows under the calendar (components/HomeLinks), told whether the weather and whole-trip pages apply */
   links?: (show: { weather: boolean; wholeTrip: boolean }) => ReactNode;
@@ -1221,6 +1228,7 @@ function HomeViewToggle({
     <>
       {/* Calendar grid — transport icons always shown, no toggle needed */}
       <CalendarGrid
+        simple={simple}
         days={days}
         finished={finished}
         cities={cities}
@@ -1411,7 +1419,9 @@ function CalendarGrid({
   decisions,
   ownDays,
   cityOfDay,
+  simple = false,
 }: {
+  simple?: boolean;
   days: Day[];
   finished?: boolean;
   ownDays?: OwnDaysView | null;
@@ -1470,6 +1480,7 @@ function CalendarGrid({
     <section className="mb-6">
       {clusters.map((cluster, ci) => (
         <CalendarCluster
+          simple={simple}
           key={ci}
           clusterDays={cluster}
           finished={finished}
@@ -1516,7 +1527,10 @@ function CalendarCluster({
   squareNumberOf,
   lift,
   cityOfDay,
+  simple = false,
 }: {
+  /** the new Home: the short dash in a range (Batch 236 round three) */
+  simple?: boolean;
   clusterDays: Day[];
   cityOfDay?: (date: string) => City | null;
   /** the number at a square's foot: a drawn sky and the forecast's high, or the town's average high with a * */
@@ -1578,7 +1592,8 @@ function CalendarCluster({
   const endMonthLabel = lastDate.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
   const headerLabel = monthLabel === endMonthLabel
     ? monthLabel
-    : `${firstDate.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} — ${lastDate.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}`;
+    // (the new Home: the short dash of "Dec 14 – Jan 8" above it, one dash for a range on the page; round three)
+    : `${firstDate.toLocaleDateString("en-US", { month: "short", timeZone: "UTC" })} ${simple ? "–" : "—"} ${lastDate.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}`;
 
   return (
     <div className="mb-4">

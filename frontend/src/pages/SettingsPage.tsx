@@ -14,6 +14,7 @@ import TellKenSettings from "../components/TellKenSettings";
 import EggSettings from "../components/EggSettings";
 import { IdeasSettingsRow } from "../components/IdeasLink";
 import { START_SIMPLE } from "../lib/startSimple";
+import { MintsSettingsRow } from "../components/HomeLinks";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -109,6 +110,8 @@ export default function SettingsPage() {
 
         <TellKenSettings />
         <EggSettings />
+        {/* (the organizer's page of everyone's WanderMints, which left the new Home's list: Batch 236 round three) */}
+        {START_SIMPLE && <MintsSettingsRow />}
         <IdeasSettingsRow />
         </>)}
         <FaceIdSetup variant="settings" />

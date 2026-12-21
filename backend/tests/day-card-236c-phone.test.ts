@@ -56,16 +56,17 @@ describe("the day's band, as Ken opens Home on a day whose city has no photo", (
 describe("tonight's box", () => {
   it("\"Show a driver the address\" and \"Directions ↗\" on one row, as \"Until you leave\" has them", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 4: "Directions ↗" is a second button of the driver's button's style and height)
-    expect(card).toMatch(/<div className="flex flex-wrap items-center gap-2 mt-2" data-tonight-actions>\{driverButton\}\{tonightLinks\}<\/div>/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 7: the two fill the box, each in proportion to its words, on one row that never wraps)
+    expect(card).toMatch(/<div className="flex items-center gap-2 mt-2" data-tonight-actions>\{driverButton\}\{tonightLinks\}<\/div>/);
     const links = card.slice(card.indexOf("const tonightLinks = directionsHref && ("), card.indexOf("// The way from the airport (Batch 232l"));
-    expect(links).toMatch(/<a href=\{directionsHref\}[^>]*data-tonight-links[\s\S]*className=\{SMALL_BUTTON\}>\{DIRECTIONS_WORDS\}<\/a>/);
+    expect(links).toMatch(/<a href=\{directionsHref\}[^>]*data-tonight-links[\s\S]*className=\{SMALL_BUTTON\} style=\{growBy\(DIRECTIONS_WORDS\)\}>\{DIRECTIONS_WORDS\}<\/a>/);
   });
   it("the link's words fit beside the button at 393 pt: \"Directions ↗\", the full words for a screen reader; \"Until you leave\" the same", () => {
     // ("Show a driver the address" 194 pt and "Directions in Maps ↗" 134 pt need 344 pt with their gap; the box holds 312
     // at 402 pt and 303 at 393 pt. "Directions ↗" is 82 pt)
     expect(H.DIRECTIONS_WORDS).toBe("Directions ↗");
     expect(card).toMatch(/data-tonight-links aria-label=\{`Directions to \$\{driver\?\.name \|\| "tonight's hotel"\} in Maps`\}/);
-    expect(card).toMatch(/data-woke-directions aria-label=\{`Directions to \$\{wokeIn\.name\} in Maps`\}\n\s+className=\{SMALL_BUTTON\}>\{DIRECTIONS_WORDS\}<\/a>/);
+    expect(card).toMatch(/data-woke-directions aria-label=\{`Directions to \$\{wokeIn\.name\} in Maps`\}\n\s+className=\{SMALL_BUTTON\} style=\{growBy\(DIRECTIONS_WORDS\)\}>\{DIRECTIONS_WORDS\}<\/a>/);
   });
   it("the box: the hotel, its address, that row, then the way from the airport when it is shown", () => {
     const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{driver && sheet === \"tonight\""));

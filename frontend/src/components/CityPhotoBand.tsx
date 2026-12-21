@@ -11,6 +11,10 @@ import { START_SIMPLE } from "../lib/startSimple";
  *  (Nov 30 2026). It is its own component so the card that holds it gains no hook of its own: the photo's hook lives
  *  here, and the caller renders this only when the city is in the trip's countries. The band's height never changes,
  *  so nothing below it moves while the photo arrives. */
+/** The new Home's card band: the shade behind its words, from 26 pt down (round three: white words at 4.5 to 1 or better
+ *  over a near-white sky; measured in the walk with a bright stand-in photo) */
+const BAND_WORDS_SHADE = 0.62;
+
 export default function CityPhotoBand({ city, cities, planTrip, name, children, plain, height, noName, photoOnly, className, places }: { city: City; cities: City[]; planTrip: boolean; name?: string; children?: ReactNode; plain?: boolean; height?: number; noName?: boolean; photoOnly?: boolean; className?: string;
   /** the places planned in this city that the phone already holds: a swipe on from the photo, in the band and full
    *  screen (Dec 3 2026) */
@@ -57,8 +61,12 @@ export default function CityPhotoBand({ city, cities, planTrip, name, children, 
             Hanoi's bright columns at .64; the fresh look, Nov 30 2026. The middle stays light so the photo shows.) */}
         {/* (a short band with words, Whole trip's 80 px: its dates sit higher up the band, where the light middle left
             "Dec 14 – 25" crossing a bright facade, so the dark starts sooner — the fresh look, Dec 1 2026) */}
+        {/* (the new Home's card band, its words from 30 pt down: dark enough from just above "TODAY · …" that every word
+            reads at 4.5 to 1 or better on a near-white sky; Batch 236 round three, the lead. The top keeps the photo) */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden style={{ background: plain && !photoOnly && (height ?? 104) < 100
           ? "linear-gradient(180deg, rgba(24,16,8,.3) 0%, rgba(24,16,8,.2) 14%, rgba(24,16,8,.68) 36%, rgba(24,16,8,.86) 100%)"
+          : START_SIMPLE && !plain && height !== undefined
+          ? `linear-gradient(180deg, rgba(24,16,8,.18) 0, rgba(24,16,8,${BAND_WORDS_SHADE}) 26px, rgba(24,16,8,${BAND_WORDS_SHADE}) 54%, rgba(24,16,8,.86) 100%)`
           : "linear-gradient(180deg, rgba(24,16,8,.3) 0%, rgba(24,16,8,.1) 30%, rgba(24,16,8,.66) 54%, rgba(24,16,8,.86) 100%)" }} />
       </>}
       <div className={`relative w-full px-4 ${bare ? "pb-3" : "pb-2.5"} ${photo ? "[&_*]:!text-white [&_h2]:font-semibold [text-shadow:0_1px_2px_rgba(0,0,0,.8),0_0_10px_rgba(0,0,0,.55)]" : ""}${photo?.src ? ` ${OVER_STRIP}` : ""}`}>

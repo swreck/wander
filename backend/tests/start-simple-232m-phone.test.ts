@@ -86,7 +86,8 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
     expect(at("data-card-part=\"deadlines-today\"")).toBeLessThan(at("<div data-card-part=\"own\""));
     expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines)}"));
     expect(at("data-card-part=\"others\"")).toBeLessThan(at("data-card-part=\"deadlines-soon\""));
-    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"tomorrow-row\""));
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)
+    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-tomorrow-first"));
   });
 });
 

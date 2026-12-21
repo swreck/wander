@@ -51,10 +51,12 @@ function useTodoSummary(tripId: string): TodoSummary | null {
   return s;
 }
 
-/** Ken's: each person's short story today (pages/EggsOthersPage), on a trip that has the stories */
-function useMintsShown(tripId: string): boolean {
+/** Ken's: each person's short story today (pages/EggsOthersPage), on a trip that has the stories. The trip's organizer
+ *  only (backend routes/tellKen organizer); with the switch on, reached from Settings (MintsSettingsRow), not Home */
+export function useMintsShown(tripId: string | null): boolean {
   const [show, setShow] = useState(false);
   useEffect(() => {
+    if (!tripId) return;
     let live = true;
     api.get<{ organizer?: boolean }>(`/tell-ken/trip/${tripId}/organizer`)
       .then((r) => { if (!r?.organizer) return; return api.get<{ people: unknown[] }>(`/eggs/trip/${tripId}/others?today=2000-01-01`).then((o) => { if (live) setShow(Array.isArray(o?.people) && o.people.length > 0); }); })
@@ -206,5 +208,29 @@ function Row({ l, last }: { l: HomeLink; last: boolean }) {
       </span>
       <span className="text-[#a89880] shrink-0" aria-hidden>›</span>
     </button>
+  );
+}
+
+/**
+ * "Everyone's WanderMints today" in Settings, with the switch on (Batch 236 round three: it left the new Home's list, where
+ * only the trip's organizer ever had it): the organizer only, on a trip that has the stories. Its line keeps "whether
+ * they saw it", which only the organizer reads.
+ */
+export function MintsSettingsRow() {
+  const navigate = useNavigate();
+  const [tripId] = useState<string | null>(() => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } });
+  const show = useMintsShown(tripId);
+  if (!show) return null;
+  return (
+    <section>
+      <button onClick={() => navigate("/stories")} data-settings-mints
+        className="w-full min-h-[52px] flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left">
+        <span>
+          <span className="block text-sm font-medium text-[#3a3128]">Everyone's WanderMints today</span>
+          <span className="block text-xs text-[#6b5d4a] mt-0.5">Each person's short story, and whether they saw it</span>
+        </span>
+        <span className="text-[#6b5d4a]" aria-hidden>›</span>
+      </button>
+    </section>
   );
 }

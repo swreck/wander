@@ -116,7 +116,8 @@ describe("5a. A person's last day after 5:00 PM", () => {
   it("no flight ahead: no question buttons", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
     // (Batch 236 B: with no question, Scout's one card is its first line alone, no hairline and no empty row)
-    expect(first).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
+    expect(first).toMatch(/\{!asks && offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("by day on the last day, and on other evenings, as before", () => {
     // (Batch 236 B: by day, "Where is everyone right now?" too; nothing that names tomorrow)

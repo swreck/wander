@@ -64,7 +64,8 @@ describe("2. Spacing", () => {
     // (Batch 232g: ROW_PAD above and below, no 44 pt floor, which had left a one-line line with more space under it)
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge, the time on its own line above the words; 11 pt above and below, 44 pt or more to tap)
     expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex flex-col justify-center"');
-    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: ROW_MIN }}");
+    // (Batch 236 round three, the lead's ruling after reader 236-b 4: a row whose "Directions ↗" stands at its address line's end keeps room under that line for it)
+    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: !l.directions ? ROW_PAD : l.place ? DIR_BELOW : 0, minHeight: ROW_MIN }}");
     // (Batch 232i: each list tells its rows whether any of them has a time)
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge, so no list tells its rows whether any has a time)
     expect(card).toContain("<LineRow l={l} open={() => openLine(l)} />");

@@ -58,7 +58,8 @@ describe("2. Julie opens Home on a trip day: the dates sit at the left of the ro
   it("the row: the dates in the dates' own type, never cut; the older Home's row of controls unchanged", () => {
     const first = fs.readFileSync(new URL("../../frontend/src/components/HomeFirst.tsx", import.meta.url), "utf-8");
     // (Batch 236 round two, the lead's ruling after reader 236-A 2: the row closes once the plan's answer is that it isn't on the phone)
-    expect(first).toMatch(/<div className="mt-\[3px\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 1: row 2 sits 1 pt under a row 1 of 40 pt)
+    expect(first).toMatch(/<div className="mt-px flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
     expect(first).toContain("<span className=\"shrink-0 whitespace-nowrap\" data-home-top-dates>{dates ?? \"\\u00a0\"}</span>");
     expect(home).toContain("{hasMap && <span className=\"mr-auto\" />}");
     expect(home).toContain("{simple ? null : <div className=\"flex items-center gap-1 mb-3\">");

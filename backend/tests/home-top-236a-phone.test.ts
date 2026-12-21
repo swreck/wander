@@ -36,9 +36,11 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     // (the trip's large name and dates under the map are the older Home's; the new Home's are in its two rows)
     expect(page).toMatch(/\{simple \? null : <div className="px-4 pt-3">/);
   });
-  it("row 1: 44 pt, the greeting at its left in its size and weight as before", () => {
-    expect(top).toMatch(/data-home-top-row[^>]*className="[^"]*min-h-\[44px\]/);
-    expect(top).toMatch(/text-xl font-light text-\[#3a3128\][^"]*" data-home-greeting/);
+  it("row 1: 40 pt, the greeting at its left in its size and weight as before", () => {
+    // (Batch 236 round three, the lead's ruling after reader 236-b 1: 84 pt or less from the map's foot to Scout's card: row 1 is 40 pt, the greeting's line box its words'
+    // 24 pt; search and the gear keep 44 by 44 by standing 4 pt over the map's foot)
+    expect(top).toMatch(/data-home-top-row[^>]*className="[^"]*h-10/);
+    expect(top).toMatch(/text-xl leading-6 font-light text-\[#3a3128\][^"]*" data-home-greeting/);
     expect(top).toContain("greetingWords(user?.displayName, hour)");
   });
   it("row 1's right: search, then the gear, each 44 by 44, as before; no \"?\", \"What changed\", person's name or Ideas link", () => {
@@ -51,7 +53,7 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     const s = top.indexOf('aria-label="Search the trip"'), g = top.indexOf('aria-label="Settings"');
     expect(s).toBeGreaterThan(-1);
     expect(g).toBeGreaterThan(s);
-    expect(top.match(/min-w-\[44px\] min-h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(top.match(/w-\[44px\] h-\[44px\]/g)?.length).toBeGreaterThanOrEqual(2);
   });
   it("a planner with something to review keeps \"N to review\": at row 2's right end (round two, ruling 9)", () => {
     const r = top.indexOf("to review ›"), d = top.indexOf("data-home-top-dates");
@@ -74,7 +76,8 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
   it("after the trip there is no greeting: the trip's name is in row 1, the dates alone in row 2", () => {
     expect(top).toContain("const home = !!copy && welcomeHomeShows(copy, viewerOf(user));");
     // row 1: the name, in the greeting's size and weight, opening the trip picker; the greeting only when not home
-    expect(top).toMatch(/data-trip-picker-large[^>]*>\s*<span className="truncate text-xl font-light text-\[#3a3128\]">\{title\}<\/span>/);
+    // (round three: the name's line box its words' 24 pt, as the greeting's; then the picker's one chevron)
+    expect(top).toMatch(/data-trip-picker-large[^>]*>\s*<span className="truncate text-xl leading-6 font-light text-\[#3a3128\]">\{title\}<\/span>\s*<TripCaret large \/>/);
     expect(top).toMatch(/\{home \? nameInRow1 : <p [^>]*data-home-greeting>/);
     // row 2: its name and " · " only when the name is not in row 1
     expect(top).toMatch(/\{!home && title && <>[\s\S]{0,300}data-trip-picker /);

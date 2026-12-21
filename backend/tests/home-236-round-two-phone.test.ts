@@ -56,11 +56,13 @@ describe("1. Ken at 9:30 AM: the day's rows on one left edge, parted by hairline
   it("each row is 44 pt or more to tap, about 11 pt above and below its words", () => {
     expect(H.ROW_PAD).toBe(11);
     expect(H.ROW_MIN).toBe(44);
-    expect(row).toMatch(/style=\{\{ paddingTop: ROW_PAD, paddingBottom: l\.directions \? 0 : ROW_PAD, minHeight: ROW_MIN \}\}/);
+    // (round three: a row whose "Directions ↗" stands at its address line's end keeps room under that line for it)
+    expect(row).toMatch(/style=\{\{ paddingTop: ROW_PAD, paddingBottom: !l\.directions \? ROW_PAD : l\.place \? DIR_BELOW : 0, minHeight: ROW_MIN \}\}/);
   });
   it("rows are parted by a hairline, none above a list's first row or under its last", () => {
     expect(first).toContain('const DIVIDED = "[&>li+li]:border-t [&>li+li]:border-[#efe9df]";');
-    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(3);
+    // (round three: tomorrow at other hours is a list of rows too, its fourth)
+    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(4);
   });
   it("\"See all of today ›\" or \"and N more today ›\" is the own list's last row", () => {
     const own = slice(card, "data-own-list>", "</ul>");
@@ -79,7 +81,8 @@ describe("1. Ken at 9:30 AM: the day's rows on one left edge, parted by hairline
 describe("2. Andy's plan has not reached the phone", () => {
   it("row 2 holds its height only while the plan's answer is awaited; then Scout's card is one gap under the greeting", () => {
     expect(top).toContain("const row2 = !!title || !planRefused(tripId);");
-    expect(top).toMatch(/\{row2 && \(\n\s*<div className="mt-\[3px\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
+    // (round three: row 2 sits 1 pt under a row 1 of 40 pt, Scout's card 84 pt from the map's foot)
+    expect(top).toMatch(/\{row2 && \(\n\s*<div className="mt-px flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
     expect(top).toContain('<div className={row2 ? "mb-[23px]" : "mb-3"} data-home-top>');
   });
   it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
@@ -91,14 +94,16 @@ describe("3 and 4. Directions: one name, one control style", () => {
   it("\"Directions ↗\" wherever Home says it; the whole phrase for a screen reader", () => {
     expect(H.DIRECTIONS_WORDS).toBe("Directions ↗");
     expect(first).not.toContain("Directions in Maps ↗");
-    expect(row).toMatch(/data-line-directions aria-label=\{`Directions in Maps to \$\{l\.place \|\| l\.title\}`\}\n\s+className=\{`\$\{SMALL_BUTTON\} mt-2`\}>\{DIRECTIONS_WORDS\}<\/a>/);
+    // (round three: at the end of the address line when the row has one, under the words when it has none)
+    expect(row).toMatch(/data-line-directions aria-label=\{`Directions in Maps to \$\{l\.place \|\| l\.title\}`\}\n\s+className=\{l\.place \? `\$\{SMALL_BUTTON\} absolute right-0` : `\$\{SMALL_BUTTON\} mt-2`\}[^>]*>\{DIRECTIONS_WORDS\}<\/a>/);
   });
   it("a small bordered button beside \"Show a driver the address\", the same style and height, tonight and in the box for the hotel woke in", () => {
     expect(first).toContain('const SMALL_BUTTON = "inline-flex items-center justify-center min-h-[44px] px-2.5 rounded-lg border border-[#e0d8cc] bg-white text-sm text-[#514636] whitespace-nowrap";');
-    expect(card).toMatch(/data-driver-button className=\{SMALL_BUTTON\}>\{DRIVER_BUTTON\}<\/button>/);
-    expect(card).toMatch(/data-tonight-links aria-label=[^\n]*\n\s+className=\{SMALL_BUTTON\}>\{DIRECTIONS_WORDS\}<\/a>/);
-    expect(card).toMatch(/data-woke-driver-button className=\{SMALL_BUTTON\}>\{DRIVER_BUTTON\}<\/button>/);
-    expect(card).toMatch(/data-woke-directions aria-label=[^\n]*\n\s+className=\{SMALL_BUTTON\}>\{DIRECTIONS_WORDS\}<\/a>/);
+    // (round three: the same two buttons, each growing in proportion to its words to fill the box)
+    expect(card).toMatch(/data-driver-button className=\{SMALL_BUTTON\} style=\{growBy\(DRIVER_BUTTON\)\}>\{DRIVER_BUTTON\}<\/button>/);
+    expect(card).toMatch(/data-tonight-links aria-label=[^\n]*\n\s+className=\{SMALL_BUTTON\} style=\{growBy\(DIRECTIONS_WORDS\)\}>\{DIRECTIONS_WORDS\}<\/a>/);
+    expect(card).toMatch(/data-woke-driver-button className=\{SMALL_BUTTON\} style=\{growBy\(DRIVER_BUTTON\)\}>\{DRIVER_BUTTON\}<\/button>/);
+    expect(card).toMatch(/data-woke-directions aria-label=[^\n]*\n\s+className=\{SMALL_BUTTON\} style=\{growBy\(DIRECTIONS_WORDS\)\}>\{DIRECTIONS_WORDS\}<\/a>/);
   });
   it("no underlined link on the card", () => {
     expect(card).not.toContain("underline");
@@ -108,7 +113,8 @@ describe("3 and 4. Directions: one name, one control style", () => {
 
 describe("5. One inner edge: Scout's glyph and chips, the band's words and the day's words", () => {
   it("Scout's card keeps the cards' 16 pt inside its edge, as today's card does", () => {
-    expect(first).toMatch(/data-scout-ask-row\n\s+className="w-full flex items-center gap-2\.5 min-h-\[44px\] px-4 /);
+    // (round three: the row's class also carries the hairline it has under an ask)
+    expect(first).toMatch(/data-scout-ask-row\n\s+className=\{`w-full flex items-center gap-2\.5 min-h-\[44px\] px-4 /);
     expect(first).toMatch(/data-scout-chips className="flex gap-2 overflow-x-auto pl-4 /);
     expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first');
   });
@@ -159,11 +165,13 @@ describe("9 and 10. The top's two rows", () => {
   const row1 = slice(top, "data-home-top-row", "{row2 && (");
   it("row 1 is the greeting, search and the gear; the greeting is never cut", () => {
     expect(row1).not.toContain("data-review");
-    expect(row1).toMatch(/<p className="flex-1 min-w-0 text-xl font-light text-\[#3a3128\]" data-home-greeting>/);
+    // (round three: its line box its words' 24 pt, 4 pt of margin under it so it centres on the icons' line)
+    expect(row1).toMatch(/<p className="flex-1 min-w-0 mb-1 text-xl leading-6 font-light text-\[#3a3128\]" data-home-greeting>/);
     expect(row1).not.toContain("truncate text-xl");
   });
   it("\"N to review\" is a quiet chip at row 2's right end, its 44 pt reach downward only", () => {
-    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 pb-\[22px\] -mb-\[22px\] flex items-start">/);
+    // (round three: its 22 pt chip takes the row's own 20 pt, 1 pt above and below; its reach from row 1's foot down)
+    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 -mt-px pb-\[22px\] -mb-\[23px\] flex items-start">/);
     expect(top).toMatch(/<span className="block h-\[22px\] px-2 rounded-full border border-\[#e0d8cc\] bg-white text-xs leading-5 text-\[#514636\] whitespace-nowrap">\{review\} to review ›<\/span>/);
     expect(top).not.toContain("bg-[#514636]");
   });
@@ -172,7 +180,9 @@ describe("9 and 10. The top's two rows", () => {
     // line: a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing. Row 2 sits 3 pt lower for it)
     expect(top).toMatch(/data-trip-picker className="min-w-0 pt-px pb-\[23px\] -mt-px -mb-\[23px\] flex items-center text-left">/);
     expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
-    expect(top).toMatch(/<svg data-trip-caret width="12" height="12" viewBox="0 0 12 12" className="ml-1\.5 shrink-0"/);
+    // (round three: one chevron for the picker, in row 2 and after the trip in row 1: TripCaret)
+    expect(first).toMatch(/<svg data-trip-caret width=\{large \? 14 : 12\} height=\{large \? 14 : 12\} viewBox="0 0 12 12" className="ml-1\.5 shrink-0/);
+    expect(top).toContain("<TripCaret />");
   });
 });
 

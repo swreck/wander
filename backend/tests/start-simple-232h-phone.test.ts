@@ -43,7 +43,8 @@ describe("Ken, Mon Dec 21 9:00 PM, back at the hotel with nothing left today", (
     expect(fn("tomorrowLabel")?.("2026-12-22")).toBe("Tomorrow · Tuesday, Dec 22");
   });
   it("\"Cooking class\" once on the card: the bottom Tomorrow row is not passed while tomorrow's group shows", () => {
-    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowRow\}/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow is drawn in the card's one form for Tomorrow: tomorrowFirst)
+    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
   });
   it("the \"Next for you: Tue, Dec 22 · … ›\" row is not drawn with the group (Batch 232i: the group stands at the card's foot)", () => {
     const empty = card.indexOf("data-next-empty");

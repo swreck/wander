@@ -159,23 +159,35 @@ describe("4. Directions to tonight's hotel on every day the card names one", () 
 
 describe("5. Tomorrow, under \"See all of today ›\"", () => {
   const offRow = offCard.slice(offCard.indexOf("<button onClick={() => openDay(tomorrow)}"), offCard.indexOf("</button>", offCard.indexOf("<button onClick={() => openDay(tomorrow)}")) + 9);
-  it("the switched branch draws the same row, word for word, as the switch-off card, but its count (232m-5, 232m-8)", () => {
+  it("the switched branch says what the switch-off card's row says, by its rule, in the card's form for Tomorrow", () => {
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: one form for Tomorrow on the new Home, its label over rows drawn as the day's rows, the time above the
+    // words; so the words are the switch-off row's, split where it puts " · " between the time and the words, and its count)
     expect(offRow.length).toBeGreaterThan(200);
+    const t = branch.slice(branch.indexOf("const tomorrowFirst = tomorrow <= last ? (() => {"), branch.indexOf("const backroadsLine"));
+    for (const words of [
+      "${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)}", "briefFlight(tomorrowFlight.title)", "tomorrowLeaveNote(tomorrowLeave, [])",
+      "twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/))", "${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}",
+      "tomorrowPlanFirst!.title", "${v.herGuide} lists two places", "itemTitle(tomorrowLead, data.stays, tomorrow)",
+      "Nothing set in the ${v.plan ? \"plan\" : \"Guide\"} yet", "const more = n + planStops + tomorrowTrains.length - 1;",
+    ]) { expect(t, words).toContain(words); expect(offRow + offCard, words).toContain(words.replace("tomorrowLeaveNote(tomorrowLeave, [])", "tomorrowLeave")); }
+  });
+  it("(the switch-off row, as it was)", () => {
     // (232m-5: the row opens tomorrow's page, so its count reads "and N more ›" in the rows' colour and size; 232m-8: on
     // its own line under the row's words)
     const OFF = '<span className="text-xs text-[#6b5d4a]"> and {more} more</span>';
     const ON = '<span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span>';
     expect(offRow).toContain(OFF);
-    const strip = (s: string) => s.replace(/\n\s*\/\/ \(the row opens tomorrow's page[^\n]*(\n\s*\/\/[^\n]*)*/, "").replace(/\s+/g, " ");
-    expect(strip(branch)).toContain(strip(offRow.replace(OFF, ON)));
+    // (the switched branch no longer copies this row: above)
+    expect(ON).toContain("and {more} more ›");
   });
   it("by production's own rule: every day of theirs but the last, at any hour", () => {
     expect(branch).toContain("tomorrow <= last ? (");
     expect(branch).not.toContain("tomorrowShows(");
   });
   it("the card draws it at its foot, after the deadlines (232m-7: \"See all of today ›\" is with today's lines)", () => {
-    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
-    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(card.indexOf("data-see-all-today"));
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: drawn in the card's form for Tomorrow)
+    expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
+    expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(card.indexOf("data-see-all-today"));
   });
 });
 
@@ -232,7 +244,8 @@ describe("9. to 11. The finish", () => {
   it("9. the Tonight box's links: one style, the driver's button the one button", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 4: one control style in a box: directions and the driver's button are the same small bordered button; no
     // underlined link on the card)
-    expect(card.match(/className=\{SMALL_BUTTON\}>\{(DIRECTIONS_WORDS|DRIVER_BUTTON)\}/g)?.length).toBe(4);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 7: each pair fills its box, each button growing in proportion to its words)
+    expect(card.match(/className=\{SMALL_BUTTON\} style=\{growBy\((DIRECTIONS_WORDS|DRIVER_BUTTON)\)\}>\{(DIRECTIONS_WORDS|DRIVER_BUTTON)\}/g)?.length).toBe(4);
     expect(card).not.toContain("underline");
   });
   it("10. room between Scout's cards and the map, and between the map and the calendar", () => {

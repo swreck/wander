@@ -47,10 +47,13 @@ export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: 
  * space at the top where the name and the gear are"), so what left that top is reached here: "How Wander works" (under it
  * "What each screen is for"), then "What changed", for everyone, a planner too (a planner's "Recent activity" row, shown
  * under that same name, gives way to it: one row, one name), and the Ideas row at the foot for Ideas for Wander's members.
+ * "Everyone's WanderMints today" is not on the new Home's list for anyone (round three, the lead; Ken, Dec 19 2026, on a
+ * WanderMint: "a quick Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane"):
+ * only the trip's organizer ever had the row, and reaches the page from Settings (pages/SettingsPage).
  * @param rows the list as homeRows gives it
  */
 export function newHomeRows(rows: HomeRowKey[], p: { ideas: boolean }): HomeRowKey[] {
-  return [...rows.filter((k) => k !== "history" && k !== "activity"), "help", "history", ...(p.ideas ? ["ideas" as const] : [])];
+  return [...rows.filter((k) => k !== "history" && k !== "activity" && k !== "mints"), "help", "history", ...(p.ideas ? ["ideas" as const] : [])];
 }
 
 /** TOMORROW shows in Today's card from 5:00 PM on the trip's clock; before that it is not shown */
