@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, savedGuideData, planRefused, PLAN_ARRIVED } from "../lib/guideData";
+import { guideData, savedGuideData, planRefused, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
@@ -157,6 +157,9 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
   const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone),
     !!copy && welcomeHomeShows(copy, viewerOf(user)));
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
+  // (Batch 232r PART TWO: until the plan is on the phone every question here needs it, so none is offered, as Scout's own
+  // welcome offers none; the row above still opens Scout. The card comes when the plan does: useGuideCopy hears it)
+  if (!copy && !planInHand(tripId)) return null;
   if (questions.length === 0) return null;
   return (
     <section data-scout-ask aria-label={TRY_ASKING_SCOUT} className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-3 pb-4">
