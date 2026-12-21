@@ -239,7 +239,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
                     ) : (
                       // (one someone else kept: a tap says who can change it, with no "›")
                       <button type="button" onClick={() => setNotYours((o) => (o === x.id ? null : x.id))} aria-expanded={notYours === x.id}
-                        aria-label={`${x.party}'s ${paid}${x.what ? `, ${x.what}` : ""}, kept by ${x.addedByName}`}
+                        aria-label={`${x.party}'s ${paid}${x.what ? `, ${x.what}` : ""}, added by ${x.addedByName}`}
                         className="absolute inset-0 w-full active:bg-[#f5f0ea]" />
                     )}
                     <div className="relative pointer-events-none pl-4 pr-8 py-3">
@@ -253,13 +253,14 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
                         {x.usd !== null && x.currency !== "USD" && `${usd(x.usd)} · `}
                         <span className={red ? "font-medium" : ""} style={{ color: red ? CHECK_RED : x.everyone || allPeople ? SHARED_BLUE : undefined }}>{whoFor}</span>
                       </p>
-                      <p className="text-xs text-[#6b5d4a] mt-0.5">{shortDay(x.dayDate)} · {x.paidByName ? `paid by ${x.paidByName} · ` : ""}kept by {first(x.addedByName) === first(me) ? "you" : x.addedByName}</p>
+                      {/* ("kept by you" read as private: who added it to the Budget, Batch 232r PART TWO, Q9) */}
+                      <p className="text-xs text-[#6b5d4a] mt-0.5">{shortDay(x.dayDate)} · {x.paidByName ? `paid by ${x.paidByName} · ` : ""}added by {first(x.addedByName) === first(me) ? "you" : x.addedByName}</p>
                       {/* (its receipt, for everyone to see — the Budget is shared) */}
                       {x.hasReceipt && (
                         <button type="button" onClick={() => setViewing(x.id)} className="pointer-events-auto -mb-2 min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2">Receipt</button>
                       )}
                       {!x.mayRemove && notYours === x.id && (
-                        <p data-not-yours className="text-[13px] text-[#6b5d4a] mt-1">{x.addedByName} kept this one. Ask {x.addedByName} if it needs changing.</p>
+                        <p data-not-yours className="text-[13px] text-[#6b5d4a] mt-1">{x.addedByName} added this one. Ask {x.addedByName} if it needs changing.</p>
                       )}
                     </div>
                   </li>
