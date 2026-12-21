@@ -69,13 +69,16 @@ describe("1. Ken at the curb, Sun Dec 20 9:40 PM, half an hour after landing: th
   });
   it("in tonight's box: the hotel, its address, the driver's button, then the sentence and its link, then Directions in Maps", () => {
     const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{driver && sheet && <DriverSheet"));
-    const order = ["{tonight}", "data-tonight-address", "{driverButton}", "{curb}", "{tonightLinks}"].map((k) => box.indexOf(k));
+    // (Batch 236 C: the driver's button and Directions on one row, then the sentence and its link)
+    const order = ["{tonight}", "data-tonight-address", "{driverButton}", "{tonightLinks}", "{curb}"].map((k) => box.indexOf(k));
     for (const n of order) expect(n).toBeGreaterThan(0);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
   it("tonight's one link is \"Directions in Maps ↗\", from the airport while the way on is shown", () => {
     const links = card.slice(card.indexOf("const tonightLinks = directionsHref && ("), card.indexOf("// The way from the airport (Batch 232l"));
-    expect(links).toContain("Directions in Maps ↗</a>");
+    // (Batch 236 C: "Directions ↗", beside the driver's button; the full words are what a screen reader says)
+    expect(links).toContain("{BOX_DIRECTIONS}</a>");
+    expect(links).toContain("in Maps`}");
     expect(links).not.toContain("Ask Scout");
     expect(card).toContain("const directionsHref = way ? way.mapsHref : hotelDirections || null;");
   });

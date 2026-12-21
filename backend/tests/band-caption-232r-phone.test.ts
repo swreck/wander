@@ -32,7 +32,8 @@ describe("a band's caption", () => {
   it("Home's band and the day page's band draw it after their own words, wherever a photo may come", () => {
     const band = read("components/CityPhotoBand.tsx");
     // (after the city's name, inside the words' block; held when the city may have a photo, with no words until it is drawn)
-    expect(band).toMatch(/\{name \|\| city\.name\}<\/p>\}\n(?:.*\n){0,4}\s*\{mayPhoto && <BandCaption /);
+    // (Batch 236 C: not on the new card's band when no photo is coming: no empty caption row under its words)
+    expect(band).toMatch(/\{name \|\| city\.name\}<\/p>\}\n(?:.*\n){0,4}\s*\{mayPhoto && !bare && <BandCaption /);
     expect(band).toMatch(/const shownCap = photo\?\.src \? cap : null;/);
     expect(band).not.toMatch(/<BandCaption[^>]*className=/);
     const day = read("pages/DayPage.tsx");

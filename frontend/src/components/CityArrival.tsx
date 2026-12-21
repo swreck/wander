@@ -105,6 +105,17 @@ export function cityPhotoKept(cityId: string): boolean {
   if (bandPhotos.get(cityId)?.src) return true;
   return !!keptInfo(cityId)?.image;
 }
+/** Cities whose band has no photo coming on this load (Batch 236 C): the server answered with none, or the answer or its
+ *  picture failed, and the phone keeps none. Home's new card then draws the band no taller than its words; while the
+ *  answer is out, the band keeps its photo's height, so a photo arriving moves nothing. */
+const noBandPhoto = new Set<string>();
+export const BAND_PHOTO_NONE = "wander:band-photo-none";
+export const bandPhotoNone = (cityId: string) => noBandPhoto.has(cityId) && !cityPhotoKept(cityId);
+function markNoBandPhoto(cityId: string) {
+  if (cityPhotoKept(cityId)) return;
+  noBandPhoto.add(cityId);
+  try { window.dispatchEvent(new CustomEvent(BAND_PHOTO_NONE, { detail: { cityId } })); } catch { /* no window */ }
+}
 export function useCityBandPhoto(cityId: string | null | undefined, enabled: boolean): Shown | null {
   const [shown, setShown] = useState<Shown | null>(() => (cityId && enabled ? bandPhotos.get(cityId) || null : null));
   useEffect(() => {
@@ -124,7 +135,8 @@ export function useCityBandPhoto(cityId: string | null | undefined, enabled: boo
     const kept = keptInfo(cityId);
     const online = navigator.onLine !== false;
     const first = !had && keptDrawsNow(kept, Date.now(), navigator.onLine !== false) ? Promise.resolve(draw(photoToDraw(kept, null))).catch(() => {}) : Promise.resolve();
-    if (online && !confirmed.has(cityId)) askInfo(cityId).then((fresh) => first.then(() => draw(photoToDraw(null, fresh)))).catch(() => { /* no photo: the band as it was */ });
+    // (an answer with no picture, or one that failed: no photo is coming this load, and Home's new card says so; Batch 236 C)
+    if (online && !confirmed.has(cityId)) askInfo(cityId).then((fresh) => first.then(() => { const s = photoToDraw(null, fresh); if (!s) markNoBandPhoto(cityId); return draw(s); })).catch(() => { markNoBandPhoto(cityId); /* no photo: the band as it was */ });
     return () => { live = false; };
   }, [cityId, enabled]);
   return shown;

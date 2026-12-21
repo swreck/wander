@@ -226,7 +226,8 @@ describe("8. and 12. The time column and untimed lines", () => {
 
 describe("9. to 11. The finish", () => {
   it("9. the Tonight box's links: one style, the driver's button the one button", () => {
-    const links = card.match(/className="[^"]*underline underline-offset-2[^"]*"[^>]*>(Directions in Maps ↗|Ask Scout the ways to go ›)/g) || [];
+    // (Batch 236 C: in the box the link's words are BOX_DIRECTIONS, "Directions ↗")
+    const links = card.match(/className="[^"]*underline underline-offset-2[^"]*"[^>]*>(Directions in Maps ↗|\{BOX_DIRECTIONS\}|Ask Scout the ways to go ›)/g) || [];
     expect(links.length).toBeGreaterThanOrEqual(2);
     const styles = new Set(links.map((l) => (l.match(/text-sm text-\[#514636\] underline underline-offset-2/) || [""])[0]));
     expect([...styles]).toEqual(["text-sm text-[#514636] underline underline-offset-2"]);

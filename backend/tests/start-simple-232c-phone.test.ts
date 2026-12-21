@@ -73,12 +73,13 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(card.slice(card.indexOf("const driverButton"), card.indexOf("return ("))).toContain("{DRIVER_BUTTON}</button>");
     // (Batch 232f: the links are `tonightLinks`, drawn in the box after the driver's button)
     const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
-    expect(links).toContain("Directions in Maps ↗</a>");
+    // (Batch 236 C: "Directions ↗" beside the driver's button, one row)
+    expect(links).toContain("{BOX_DIRECTIONS}</a>");
     expect(links).toContain("Ask Scout the ways to go ›</button>");
     expect(box.indexOf("{tonight}")).toBeLessThan(box.indexOf("data-tonight-address"));
     expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton}"));
     expect(box.indexOf("{driverButton}")).toBeLessThan(box.indexOf("{tonightLinks}"));
-    expect(links.indexOf("Directions in Maps ↗</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
+    expect(links.indexOf("{BOX_DIRECTIONS}</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
   });
   it("Scout is asked what the switch-off card asks, and says so when there is no signal", () => {
     expect(card).toContain('new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } })');

@@ -42,7 +42,8 @@ describe("a kept caption is drawn only with its own picture", () => {
     expect(a).toMatch(/const confirmed = new Set<string>\(\);/);
     // (the band draws kept details at once only by the rule above, then asks the server and draws its answer whole)
     expect(a).toMatch(/keptDrawsNow\(kept, Date\.now\(\), navigator\.onLine !== false\) \? Promise\.resolve\(draw\(photoToDraw\(kept, null\)\)\)/);
-    expect(a).toMatch(/if \(online && !confirmed\.has\(cityId\)\) askInfo\(cityId\)\.then\(\(fresh\) => first\.then\(\(\) => draw\(photoToDraw\(null, fresh\)\)\)\)/);
+    // (Batch 236 C: an answer with no picture also says no photo is coming, for the new card's band)
+    expect(a).toMatch(/if \(online && !confirmed\.has\(cityId\)\) askInfo\(cityId\)\.then\(\(fresh\) => first\.then\(\(\) => \{ const s = photoToDraw\(null, fresh\); if \(!s\) markNoBandPhoto\(cityId\); return draw\(s\); \}\)\)/);
     // (the first-time photo, shown once: from what the server gave since Wander opened, else asked for now)
     expect(a).toMatch(/const info: Promise<Info \| null> = confirmed\.has\(cityId\) && kept\?\.image \? Promise\.resolve\(kept\) : askInfo\(cityId, controller\.signal\);/);
   });

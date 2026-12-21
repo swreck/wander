@@ -152,11 +152,17 @@ describe("5. Spacing: one gap between rows, one larger gap between parts", () =>
   it("the gap between parts is larger than the gap between rows, and the same between every two parts", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     const gap = (H as Record<string, unknown>).PART_GAP as number;
-    expect(gap).toBeGreaterThan(2 * pad);
+    // (Batch 236 C; Ken, Dec 21 2026: "A lot of extra space". The gap between parts is 24 pt, a point under the space between
+    // two rows' words (25): every part is marked by its own heading, its box or its rule, so space alone no longer has to
+    // tell them apart. It was 32)
+    expect(gap).toBe(24);
+    expect(gap).toBeGreaterThanOrEqual(2 * pad - 1);
     // the margin above a part: the part gap less what the part before leaves under its last words and what this part
     // has above its first
     expect(fn("partMargin")?.(pad, 0)).toBe(gap - pad);
-    expect(fn("partMargin")?.(pad, 12)).toBe(gap - pad - 12);
+    expect(fn("partMargin")?.(pad, 11)).toBe(gap - pad - 11);
+    // (and never below nothing: at 24 pt, a part with 12 pt of its own above sits right under the one before)
+    expect(fn("partMargin")?.(pad, 12)).toBe(0);
     expect(fn("partMargin")?.(0, 0)).toBe(gap);
     expect(fn("partMargin")?.(40, 0)).toBe(0);
   });

@@ -17,7 +17,7 @@ import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type
 import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW,
-  DRIVER_BUTTON, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
+  DRIVER_BUTTON, BOX_DIRECTIONS, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
   partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, RAIN_CAVEAT, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
@@ -442,10 +442,12 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   // hotel, from the airport while the way on from a landing is shown, else from where the phone is. The driver's button
   // stays the one button.
   const directionsHref = way ? way.mapsHref : hotelDirections || null;
+  // (beside the driver's button, on one row: Batch 236 C, where they stood one above the other. "Directions ↗", Google
+  // Maps' own word: "Show a driver the address" (194 pt) and "Directions in Maps ↗" (134 pt) need 344 pt with their gap,
+  // and the box holds 312 at 402 pt and 303 at 393 pt. The full words are what a screen reader says)
   const tonightLinks = directionsHref && (
-    <div className="flex flex-wrap gap-x-4" data-tonight-links>
-      <a href={directionsHref} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
-    </div>
+    <a href={directionsHref} target="_blank" rel="noreferrer" data-tonight-links aria-label={`Directions to ${driver?.name || "tonight's hotel"} in Maps`}
+      className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 mt-2">{BOX_DIRECTIONS}</a>
   );
   // The way from the airport (Batch 232l, reader 5's one fact): the switch-off card's sentence, in its words, and "Ask Scout
   // the ways to go ›" right under it as its one link; never the link alone. When the plan has its own line for the way, that
@@ -540,16 +542,15 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
               <div className="flex flex-wrap items-center gap-x-4">
                 <button type="button" onClick={() => setSheet("woke")} data-woke-driver-button
                   className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>
-                <a href={wokeIn.directionsHref} target="_blank" rel="noreferrer" data-woke-directions
-                  className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 mt-2">Directions in Maps ↗</a>
+                <a href={wokeIn.directionsHref} target="_blank" rel="noreferrer" data-woke-directions aria-label={`Directions to ${wokeIn.name} in Maps`}
+                  className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 mt-2">{BOX_DIRECTIONS}</a>
               </div>
             </div>
           )}
           {tonight}
           {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
-          {driverButton}
+          {(driverButton || tonightLinks) && <div className="flex flex-wrap items-center gap-x-4" data-tonight-actions>{driverButton}{tonightLinks}</div>}
           {curb}
-          {tonightLinks}
         </div>
       )}
       {driver && sheet === "tonight" && <DriverSheet {...driver} onClose={() => setSheet(false)} />}

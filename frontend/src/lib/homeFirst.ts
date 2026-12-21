@@ -518,9 +518,10 @@ export function othersRow(l: FirstLine, names: string | null | undefined): First
 
 /** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
  *  above and below each row's words (one line of words, 19.25 pt, is then 44 pt to tap), and the space between two parts
- *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next */
+ *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next: 24 pt
+ *  (Batch 236 C; Ken, Dec 21 2026: "A lot of extra space". It was 32) */
 export const ROW_PAD = 12.5;
-export const PART_GAP = 32;
+export const PART_GAP = 24;
 /** The margin above a part: the part gap, less the empty space the part before leaves under its last words (`below`) and
  *  the empty space this part has above its first (`above`) */
 export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
@@ -625,6 +626,9 @@ export function welcomeHomeShows(data: TripGuideData, me: string | null | undefi
 // ── tonight's hotel ──
 
 export const DRIVER_BUTTON = "Show a driver the address";
+/** The link beside that button in tonight's box, on one row with it (Batch 236 C): Google Maps' own word. "Directions in
+ *  Maps ↗" beside the button needs 344 pt; the box holds 312 at 402 pt */
+export const BOX_DIRECTIONS = "Directions ↗";
 /** "Directions in Maps ↗" to tonight's hotel from where the phone is (Batch 232f): Google Maps directions with no start, the
  *  hotel found by the same words the Maps link finds it by (lib/directions directionsHref's form, written here so the
  *  switch-off build's modules keep their order) */

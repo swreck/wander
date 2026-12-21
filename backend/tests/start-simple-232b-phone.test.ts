@@ -69,10 +69,13 @@ describe("2. The way from the airport to tonight's hotel comes back, under the f
   // the same rule for when, and the plan's own line among the card's lines.)
   const offBox = glance.slice(glance.indexOf("// Her own hotel notes, quoted with their tab"), glance.indexOf("{showLeave && leave && ("));
   it("the same tap as the switch-off card", () => {
-    for (const words of ["Ask Scout the ways to go ›</button>", "Directions in Maps ↗</a>", "Scout can answer once you have signal"]) {
+    for (const words of ["Ask Scout the ways to go ›</button>", "Scout can answer once you have signal"]) {
       expect(offBox).toContain(words);
       expect(first).toContain(words);
     }
+    // (Batch 236 C: in the new card's box the link stands beside the driver's button, "Directions ↗", to fit one row)
+    expect(offBox).toContain("Directions in Maps ↗</a>");
+    expect(first).toContain("{BOX_DIRECTIONS}</a>");
     expect(offBox).toContain("question: `How do I get from ${airport} to ${hotel.name}?`");
     expect(first).toContain("question: `How do I get from ${way.airport} to ${way.hotel}?`");
   });
