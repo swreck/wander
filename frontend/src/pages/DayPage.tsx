@@ -876,9 +876,11 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
           const isNow = current?.id === b.id;
           const past = nowAt !== null && b.time && !isNow && endOf(b) <= nowAt;
           const focus = focusLine?.id === b.id ? nowWords(isNow ? 0 : startOf(b) - nowAt!) : null;
+          // (the minutes those words were made from, for the strip above the bar: reader 20, lib/daySimple stripShows)
+          const focusIn = focus ? Math.max(0, isNow ? 0 : startOf(b) - nowAt!) : null;
           const ring = highlight === b.id ? "ring-2 ring-[#c8a060] rounded-xl" : focus ? "rounded-r-xl border-l-4 bg-[#fbf3f1]" : "";
           return [...lead, (
-            <li key={b.id} id={`item-${b.id}`} data-now={focus || undefined} data-now-title={focus ? b.title.replace(/^./, (c) => c.toUpperCase()) : undefined}
+            <li key={b.id} id={`item-${b.id}`} data-now={focus || undefined} data-now-in={focusIn ?? undefined} data-now-title={focus ? b.title.replace(/^./, (c) => c.toUpperCase()) : undefined}
               className={`flex gap-3 p-3 transition-shadow ${ring} ${past && !focus ? "opacity-60" : ""}`} style={focus ? { borderLeftColor: NOW_MAROON } : undefined}>
               <div className="w-20 shrink-0 text-right text-sm text-[#3a3128] [overflow-wrap:anywhere]" title={estimate ? "Larisa's estimate" : undefined}>
                 {!focus && isNow && <span className="block text-[11px] uppercase tracking-wide text-[#8a5a1a]">Now</span>}
@@ -2027,7 +2029,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // (when it is the day's next line, it says so as the plan's own lines do: Batch 232q, Q3)
     const focus = isToday && nowLine?.key === `added-${c.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null;
     if (focus && look === "card") return (
-      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-title={c.text}
+      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={Math.max(0, nowLine!.at - tripNow)} data-now-title={c.text}
         className="day-stop rounded-xl border border-l-4 bg-[#fbf3f1] border-[#ead9d4] p-3" style={{ borderLeftColor: NOW_MAROON }}>
         <div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium" style={{ color: NOW_MAROON }}>{time}</div>
           <div className="flex-1 min-w-0"><p className="text-[12px] uppercase tracking-wide font-semibold mb-0.5" style={{ color: NOW_MAROON }}>{focus}</p>{body}</div></div>
@@ -2378,6 +2380,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
     focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : i === startedLit ? nowWords(0) : null}
+    focusIn={isToday && nowLine?.key === `item-${i.id}` ? Math.max(0, nowLine.at - tripNow) : i === startedLit ? 0 : null}
     started={underWay.includes(i) && i !== startedLit}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
@@ -3898,7 +3901,7 @@ function AskedQuestion({ i, me, owner, sources, className = "" }: { i: GuideItem
   );
 }
 
-function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, started = false, photo = null, cityId = null }: {
+function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, focusIn = null, started = false, photo = null, cityId = null }: {
   /** every deadline marked done here: the train's own row says "Not booked yet" until its booking is among them (E1) */
   doneMarks?: Map<string, Mark>;
   /** a plan trip's list where no row has a time: no time column, the mark sits at the card's edge (Nov 30 2026) */
@@ -3909,6 +3912,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   photo?: { query: string; line: string } | null; cityId?: string | null;
   /** today, the line that's now or next (NOW_MAROON): "Started" or "Next · in 25 min" */
   focus?: string | null;
+  /** The minutes `focus`'s words were made from (0 for "Started"): the strip above the bar decides from them */
+  focusIn?: number | null;
   /** today, the person's line under way while a line ahead is lit: "Started" over its time, as Home says it (reader 19) */
   started?: boolean;
   /** a deadline marked done in Wander by the person it's for (Oct 9): said as done, not amber */
@@ -4219,7 +4224,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       ? `day-stop mt-2 rounded-lg border p-2.5 transition-shadow ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone} ${highlight ? "ring-2 ring-[#c8a060]" : ""}`
       : `day-stop rounded-xl border p-3 transition-shadow ${focus && !highlight ? "border-l-4 bg-[#fbf3f1] border-[#ead9d4]" : tone} ${highlight ? "ring-2 ring-[#c8a060] shadow-md" : ""}`}
       style={focus && !highlight && !nested ? { borderLeftColor: NOW_MAROON } : undefined}
-      data-now={focus && !nested ? focus : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
+      data-now={focus && !nested ? focus : undefined} data-now-in={focus && !nested && focusIn !== null ? focusIn : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
       <div className="flex gap-3">
         <div className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
           {i.time && !split && !deadline ? (

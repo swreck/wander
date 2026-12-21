@@ -58,8 +58,13 @@ export function stripMinutes(label: string | null | undefined): number | null {
   return Number(m[1] || 0) * 60 + Number(m[2] || 0);
 }
 
-/** Whether the strip may show for this line at all (the line also has to be off the screen: NowButton) */
-export function stripShows(label: string | null | undefined): boolean {
+/** Whether the strip may show for this line at all (the line also has to be off the screen: NowButton). `minutes`: the
+ *  minutes its words were made from (the lit row's data-now-in), which decide when given (Batch 232r PART TWO, after
+ *  reader 20: countdowns round down past two hours, so the words "in 2 hr" stood for any line 2 hr to 2 hr 59 min away
+ *  and the strip showed for all of them). Without them, the words as before. */
+export function stripShows(label: string | null | undefined, minutes?: number | null): boolean {
+  // (a part of a minute is not counted, as countdownWords counts it)
+  if (typeof minutes === "number" && Number.isFinite(minutes)) return Math.floor(Math.max(0, minutes)) <= STRIP_WITHIN_MIN;
   const n = stripMinutes(label);
   return n !== null && n <= STRIP_WITHIN_MIN;
 }

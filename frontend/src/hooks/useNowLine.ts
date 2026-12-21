@@ -11,7 +11,8 @@ import { useEffect, useState } from "react";
  * evening: today, after 6 PM, with nothing timed left ([data-day-evening]), and whether the page has its Tonight and
  *   Tomorrow sections to go to.
  */
-export type NowLine = { label: string; title: string };
+/** `minutes`: the minutes its words were made from (data-now-in; 0 for "Started"), null when the row gives none */
+export type NowLine = { label: string; title: string; minutes: number | null };
 export type NowState = { line: NowLine | null; day: string | null; today: boolean; evening: boolean; tonight: boolean; tomorrow: boolean };
 
 const NONE: NowState = { line: null, day: null, today: false, evening: false, tonight: false, tomorrow: false };
@@ -21,7 +22,7 @@ function read(): NowState {
   if (!page) return NONE;
   const el = page.querySelector<HTMLElement>("[data-now]");
   return {
-    line: el ? { label: el.dataset.now || "", title: el.dataset.nowTitle || "" } : null,
+    line: el ? { label: el.dataset.now || "", title: el.dataset.nowTitle || "", minutes: el.dataset.nowIn !== undefined && el.dataset.nowIn !== "" ? Number(el.dataset.nowIn) : null } : null,
     day: page.dataset.dayDrawn || null,
     today: page.hasAttribute("data-day-today"),
     evening: page.hasAttribute("data-day-evening"),
@@ -32,7 +33,7 @@ function read(): NowState {
 
 const same = (a: NowState, b: NowState) =>
   a.day === b.day && a.today === b.today && a.evening === b.evening && a.tonight === b.tonight && a.tomorrow === b.tomorrow &&
-  a.line?.label === b.line?.label && a.line?.title === b.line?.title;
+  a.line?.label === b.line?.label && a.line?.title === b.line?.title && a.line?.minutes === b.line?.minutes;
 
 export default function useNowLine(active = true): NowState {
   const [state, setState] = useState<NowState>(NONE);
@@ -44,7 +45,7 @@ export default function useNowLine(active = true): NowState {
     const soon = () => { frame ||= requestAnimationFrame(look); };
     look();
     const mo = new MutationObserver(soon);
-    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-now", "data-now-title", "data-day-drawn", "data-day-today", "data-day-evening"] });
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-now", "data-now-in", "data-now-title", "data-day-drawn", "data-day-today", "data-day-evening"] });
     return () => { mo.disconnect(); if (frame) cancelAnimationFrame(frame); };
   }, [active]);
   return state;
