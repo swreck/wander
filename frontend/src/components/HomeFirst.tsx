@@ -485,6 +485,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {wokeIn && (
             <div data-until-you-leave className="pb-1 mb-1 border-b border-[#e6dccb]">
               <p className="text-sm text-[#3a3128] mt-1"><span className="text-[#6b5d4a]">{UNTIL_YOU_LEAVE} · </span>{wokeIn.name}</p>
+              {/* (its address in words, as Tonight shows its own; reader 19 saw none for the morning hotel) */}
+              <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-woke-address>{wokeIn.address}</p>
               <div className="flex flex-wrap items-center gap-x-4">
                 <button type="button" onClick={() => setSheet("woke")} data-woke-driver-button
                   className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>

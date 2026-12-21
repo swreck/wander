@@ -61,7 +61,7 @@ import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn } from "../lib/familyCodes";
-import { earlierTodayWords, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -3532,11 +3532,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     ...doneTrains.map(({ r }) => [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/)].filter(Boolean).join(" · "))];
                   return foldRow(earlierTodayWords(names), earlier, rest);
                   function foldRow(words: string, earlier: ReactNode[], rest: ReactNode[]) {
+                    // (the row's last words and its mark never part: "and 1 more ›" together, reader 19)
+                    const tail = earlierTodayTail(words);
                     return [
                       <li key="earlier-today">
                         <button onClick={() => setShowEarlier((s) => !s)} aria-expanded={showEarlier}
                           className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
-                          Earlier today: {words} {showEarlier ? "‹" : "›"}
+                          Earlier today: {tail[0]}{tail[0] ? " " : ""}<span className="whitespace-nowrap">{tail[1]} {showEarlier ? "‹" : "›"}</span>
                         </button>
                         {showEarlier && <ol className="space-y-2 mt-2 opacity-70">{earlier}</ol>}
                       </li>,

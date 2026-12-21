@@ -22,6 +22,12 @@ export const DayHasNotes = /* @__PURE__ */ createContext<boolean>(true);
 export function earlierTodayWords(names: string[]): string {
   return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0] || "";
 }
+/** The row's words as [what may wrap, what stays with the row's mark] (after reader 19: "more ›" sat alone on the row's
+ *  second line at 402 pt): "and 1 more" kept whole; one line's name, its last word */
+export function earlierTodayTail(words: string): [string, string] {
+  const m = words.match(/^(.*?)\s+(and \d+ more)$/) || words.match(/^(.*?)\s*(\S+)$/);
+  return m ? [m[1], m[2]] : ["", words];
+}
 
 /** The day page's lines under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM
  *  food tour and the day page's line said nothing): a timed line whose time has come that doneThrough has not put behind
