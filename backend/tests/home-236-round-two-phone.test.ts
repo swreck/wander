@@ -85,7 +85,7 @@ describe("2. Andy's plan has not reached the phone", () => {
     // (round three: row 2 sits 1 pt under a row 1 of 40 pt, Scout's card 84 pt from the map's foot)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card 10 pt under row 2's line box)
     expect(top).toMatch(/\{row2 && \(\n\s*<div ref=\{line\} className="relative z-\[1\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
-    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>');
   });
   it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
     expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-5 mb-6"');

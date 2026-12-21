@@ -40,9 +40,16 @@ const NB = " ";
 
 describe("1. row 2's words to Scout's card: the cards' own step", () => {
   it("Scout's card stands 10 pt under row 2's line box, 14 under a planner's chip", () => {
-    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>');
     // (row 2's words end 2 to 4 pt above its line box's foot: 12 to 14 pt of page, never more than 16)
     expect(10 + 4).toBeLessThanOrEqual(16);
+  });
+  it("with no row 2 (no plan on the phone) the greeting is the top's last words: Scout's card 1 pt under row 1, 12 pt under them", () => {
+    // (the no-plan walk measured 23 pt of page between the greeting and Scout's card)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top');
+  });
+  it("the strip at the top of Scout's card only under a row 2 with a target in it (after the trip, the dates alone: none)", () => {
+    expect(top).toContain('{...(named || review > 0 ? { "data-row2": true } : {})}>');
   });
   it("the row's reaches lie over a strip at the top of Scout's card, which keeps 44 pt for its first line", () => {
     expect(first).toContain('const UNDER_ROW2 = "[[data-row2]+&]:pt-[13px]";');
