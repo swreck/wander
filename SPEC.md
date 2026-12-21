@@ -1951,6 +1951,10 @@ continue".
 
 ---
 
+**Batch 232r part two (Dec 21 2026).** The older Home's line under way reads "Started" (it said "Now"); a flight's
+countdown past two hours reads whole hours ("Flight in 8 hr"), as the day page's does. The "Tomorrow ·" row keeps its
+label in its own column; the words wrap under their own first word, at the row's own size.
+
 ## 3. The Day Screen
 
 Ken's decision (Oct 4, Oct 8): first the day in a few sentences, then what you can't get wrong today, then the day by
@@ -2323,6 +2327,16 @@ trip".
 - **Privacy**: nobody else ever sees a photo its taker hasn't shared (§19).
 
 ---
+
+**Batch 232r part two (Dec 21 2026).** A countdown over a line ("Next · in …", "Then · in …") reads whole hours past two
+hours, rounded to the nearest ("Then · in 10 hr"); two hours or less keeps the minutes; Home uses the same function
+(lib/guideDisplay countdownWords). A line that has begun reads "Started" over its time (it said "Now"). "Earlier today"
+with two or more folded lines names the first and "and N more". A line's words read her family codes as the people,
+through the trip's own parties (lib/familyCodes): "(join ABC?)" on that family's line reads "Ken and Larisa may join";
+a bracket of codes whose people the line already names is not said; her cell's words stay in the data and in "From
+Larisa's sheet". "Yours ·" with every person on the trip that day reads "Everyone" (lib/guideDisplay peopleOn), never
+for someone following from home. A zero amount of rain under a 20% chance has no bracket. In a hotel card with several
+bookings, a tentative booking's tag sits after its dates, on their line.
 
 ## 4. Larisa's Guide as Master, and the Importer
 
@@ -3009,6 +3023,14 @@ Spending on tests (Ken, Sep 29): "use api when needed. Use synthetic Prisma data
 interface." Exams are named with their rough question count before a run; full runs only before a deploy.
 
 ---
+
+**Batch 232r part two (Dec 21 2026).** The direction buttons read "Walking directions in Maps", "Driving directions in
+Maps" and "Transit directions in Maps" (chat.ts DIRECTIONS_BUTTON; the phone adds "↗"). On a plan trip the GETTING THERE
+rule calls walk and taxi when nothing names a way, and transit only when the plan or a page Scout opened names a train,
+bus or metro for that leg; its words name the buttons as they read (planTrip.ts GETTING_THERE_SWAPS; Japan's prompt is
+byte for byte). A plan trip's line with no place of its own is handed to Scout with "[the plan's place for this line:
+…]", the place the plan names for its photo. The panel opened from the mic raises no keyboard (the box is not focused);
+with nothing typed the panel's mic wears Scout's dark colour, red while it listens.
 
 ## 8. Maybes (removed Dec 17 2026)
 
@@ -3698,6 +3720,9 @@ when it has no time it says when its day ends on its own clock, on the day's: "T
 
 ---
 
+**Batch 232r part two (Dec 21 2026).** Until the plan is on the phone, the To-dos page counts no one's list: it says the
+plan hasn't reached the phone, and no "Ken's to-dos · 3" under it.
+
 ## 12. Ideas for Wander
 
 Ken and Andy's place for screenshots and ideas to make Wander better, apart from the trip (Oct 15). Ken: "a place used
@@ -3847,6 +3872,11 @@ reaches it. Scout doesn't name it among the people on the trip, and is told what
 what a traveler may. The mark is the membership's role, "reviewer" (backend/src/services/reviewer.ts).
 
 ---
+
+**Batch 232r part two (Dec 21 2026).** A person on no trip who only ever joined from an invitation (one they claimed is
+kept when they are taken off), or whose traveler row is gone, gets invitedNoTrip from /auth/me and reads "You're not on
+a trip in Wander right now." / "Whoever planned your trip can add you back. When they do, it opens here." with "Look
+again", never the screen for making a trip. requireAuth is unchanged.
 
 ## 15. Offline and Updates
 
@@ -4945,6 +4975,10 @@ familyExpenses.ts, familyReceipt.ts, scoutFamilyMoney.ts; routes/expenses.ts (a 
 
 ---
 
+**Batch 232r part two (Dec 21 2026).** An entry says who added it: "added by you", "added by Larisa"; one another person
+added says "{name} added this one." When two families owe the same, the family named next is the first in the trip's
+list of families, a rule with no reason a person could be told; no words are said for it.
+
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
 
 Ken (Oct 13 2026): "Why hide rain if a legitimate forecast has it? If it is real, use it. If not, don't. Scout does
@@ -5341,6 +5375,12 @@ and recorded nothing: nobody saw one.
   guard that a screen draws the card); trip-data egg-walk.mjs (a real browser, 38 checks) and batch163-walk.mjs (the
   kept line, Undo, a mint cut short, "Later", a card left overnight; 66 checks at 393, 402 and 440).
 
+**Batch 232r part two (Dec 21 2026).** A risen WanderMint leaves the moment the person is on another screen, on both
+Homes; that leaving is recorded as nothing (not seen, not done, not one of the day's two untouched fades) and it waits
+for another open. A tap outside it that opens another screen is that screen change; one that stays on the screen
+closes it 0.35 s later, as "closed". The help: "One comes up each day after a minute on one screen, never over a day's
+plan or Scout. Left alone, it leaves by itself and may come once more that day."
+
 ## 27. Following a Trip from Home (Batch 220, Dec 18 2026)
 
 Friends at home asked to follow the December trip. Ken (Dec 18 2026): "they should see Larisa and my trip". His three
@@ -5627,5 +5667,11 @@ matches one person already on the trip who has never opened Wander goes straight
 row gives under "Show their invite". "Is this for {name}'s new phone?" is asked only of a person who has signed in
 before. Not for the person adding, someone following from home, or a name two people share. lib/addSomeone.ts;
 tests/start-simple-232l-phone.test.ts.
+
+**Batch 232r part two (Dec 21 2026).** On a day the person changes hotels, the hotel box holds "Until you leave · {the
+hotel they woke in}" above "Tonight", with its own "Show a driver the address" (that hotel's sheet) and "Directions in
+Maps ↗", until their first timed flight, train or transfer of the day begins, or noon with none (lib/homeFirst
+morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle). With no plan on
+the phone, "Try asking Scout" offers no question until the plan is in hand.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*
