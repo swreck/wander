@@ -37,6 +37,9 @@ export interface GuideItem {
   sortOrder?: number;
   /** A plan trip only: the words the plan gives for finding this line's place photo (its `photoPlaces`) */
   photoPlace?: string;
+  /** A plan trip only: the "HH:MM" a new reading of the plan moved this line from, sent until the line's day is over
+   *  (backend services/timeMoved; absent on every other line) */
+  timeWas?: string;
 }
 
 export interface GuideStatus {
@@ -170,7 +173,8 @@ function watchForNewerPlan() {
 // "6:00 PM · was 5:00 PM" in the line's own time place, on the day page and Home, for 24 hours. Worked out on this phone
 // at the moment a newer plan replaces the copy it kept, and only when it is certain: the same day, the same title
 // character for character, the same people, exactly one such line in the old copy and one in the new, and a different
-// time. Anything less certain says nothing; a phone that never held the old time sees nothing; Scout is not told.
+// time. Anything less certain says nothing. A phone that never held the old time has the plan reader's own record
+// instead (`timeWas` on the line, until its day is over), and Scout is handed that same record (movedFrom, below).
 const movedKey = (tripId: string) => `wander:moved:${tripId}`;
 export const MOVED_SAID_FOR_MS = 24 * 3_600_000;
 type Moved = { date: string; title: string; who: string; from: string; to: string; at: number };
@@ -195,11 +199,19 @@ export function noteMovedLines(tripId: string, before: GuideItem[], after: Guide
   const all = [...kept, ...found];
   try { if (all.length) localStorage.setItem(movedKey(tripId), JSON.stringify(all)); else localStorage.removeItem(movedKey(tripId)); } catch { /* full: nothing said */ }
 }
-/** The time a line had before the plan moved it, while that is under a day old and the line still has the new time */
-export function movedFrom(tripId: string, i: { date?: string | null; title: string; forWhom?: string | null; time?: string | null }, now = Date.now()): string | null {
+/**
+ * The time a line had before the plan moved it. First what this phone saw itself (under a day old, the line still at the
+ * new time); else what the plan's reader recorded (`timeWas`, the eleven-moment walk's moment 8: a person who opened
+ * Wander only after the change saw the new time alone), until the line's day is over on its own clock.
+ */
+export function movedFrom(tripId: string, i: { date?: string | null; title: string; forWhom?: string | null; time?: string | null; timeWas?: string | null; timeZone?: string | null }, now = Date.now()): string | null {
   if (!i.time) return null;
   const m = readMoved(tripId).find((x) => x.date === dayOf(i) && x.title === i.title && x.who === whoOf(i) && x.to === i.time && now - x.at < MOVED_SAID_FOR_MS);
-  return m ? m.from : null;
+  if (m) return m.from;
+  if (!i.timeWas || i.timeWas === i.time || !dayOf(i)) return null;
+  let today = "";
+  try { today = new Date(now).toLocaleDateString("en-CA", { timeZone: i.timeZone || undefined }); } catch { today = new Date(now).toISOString().slice(0, 10); }
+  return today <= dayOf(i) ? i.timeWas : null;
 }
 
 async function load(tripId: string): Promise<TripGuideData> {
