@@ -138,10 +138,11 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
     const fresh = card.indexOf("{fresh}");
     expect(empty).toBeGreaterThan(0);
     expect(empty).toBeLessThan(tonight);
-    expect(tonight).toBeLessThan(others);
-    expect(others).toBeLessThan(links);
-    expect(grp).toBeGreaterThan(links);
-    expect(grp).toBeLessThan(fresh);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: own today, Tonight, Tomorrow, the person's deadlines, then the others)
+    expect(tonight).toBeLessThan(grp);
+    expect(grp).toBeLessThan(links);
+    expect(links).toBeLessThan(others);
+    expect(others).toBeLessThan(fresh);
   });
   it("the group stands where the bottom Tomorrow row stands on other days, never both", () => {
     expect(card).toMatch(/\{tomorrowAhead \? \(/);

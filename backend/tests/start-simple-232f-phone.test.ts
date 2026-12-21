@@ -97,8 +97,9 @@ describe("1. Ken's own flight with both ends", () => {
 describe("2. A day with two cities: each city named beside its numbers, the one the person is in now first", () => {
   const f = { lo: 54, hi: 63, rain: 20, inches: 0, town: "Example Capital", also: { place: "Example City", when: "morning", lo: 77, hi: 93, rain: 73, inches: 0.15 } };
   it("Ken at 6:00 PM, before his flight leaves the morning's city: that city first", () => {
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: a rain amount reads "rain 0.22 in")
     expect(fn("bandWeather")?.(f, { left: false, noonPassed: true })).toEqual([
-      "Example City: 77–93°F · rain 73%\u00a0(.15\")", "Example Capital: 54–63°F · rain 20%\u00a0(under .01\")"]);
+      "Example City: 77–93°F · rain 0.15\u00a0in, 73% chance", "Example Capital: 54–63°F · rain under 0.01\u00a0in, 20% chance"]);
   });
   // (Batch 232p: once the flight has left, tonight's city alone; moving-day-weather-232p-phone.test.ts)
   it("Ken at 9:00 PM, his flight gone: tonight's city alone", () => {
@@ -115,7 +116,7 @@ describe("2. A day with two cities: each city named beside its numbers, the one 
   });
   it("a day trip (\"day\"): the day's place first, as production has it; one city: one line, no name", () => {
     expect((fn("bandWeather")?.({ ...f, also: { ...f.also, when: "day" } }, { left: true, noonPassed: true }) as string[])[0]).toMatch(/^Example City: /);
-    expect(fn("bandWeather")?.({ lo: 54, hi: 63, rain: 20, inches: 0 }, { left: null, noonPassed: false })).toEqual(["54–63°F · rain 20%\u00a0(under .01\")"]);
+    expect(fn("bandWeather")?.({ lo: 54, hi: 63, rain: 20, inches: 0 }, { left: null, noonPassed: false })).toEqual(["54–63°F · rain under 0.01\u00a0in, 20% chance"]);
     expect(fn("bandWeather")?.(null, { left: null, noonPassed: false })).toEqual([]);
   });
   it("the card's band draws each line, and is told when the person's own travel leaves", () => {
@@ -126,11 +127,12 @@ describe("2. A day with two cities: each city named beside its numbers, the one 
 
 describe("3. The rain amount beside the chance, as production writes it", () => {
   it("Hanoi's 20% with an amount that rounds to nothing: \"rain 20% (under .01\")\"", () => {
-    expect(H.weatherWords({ lo: 54, hi: 63, rain: 20, inches: 0 })).toBe("54–63°F · rain 20%\u00a0(under .01\")");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: "rain under 0.01 in" beside a real chance, by production's rule)
+    expect(H.weatherWords({ lo: 54, hi: 63, rain: 20, inches: 0 })).toBe("54–63°F · rain under 0.01\u00a0in, 20% chance");
   });
   it("Saigon's 73% with .15 inch: \"rain 73% (.15\")\"; an inch or more with two places", () => {
-    expect(H.weatherWords({ lo: 77, hi: 93, rain: 73, inches: 0.15 })).toBe("77–93°F · rain 73%\u00a0(.15\")");
-    expect(H.weatherWords({ lo: 70, hi: 80, rain: 90, inches: 1.2 })).toBe("70–80°F · rain 90%\u00a0(1.20\")");
+    expect(H.weatherWords({ lo: 77, hi: 93, rain: 73, inches: 0.15 })).toBe("77–93°F · rain 0.15\u00a0in, 73% chance");
+    expect(H.weatherWords({ lo: 70, hi: 80, rain: 90, inches: 1.2 })).toBe("70–80°F · rain 1.20\u00a0in, 90% chance");
   });
   it("no amount in the forecast: the chance alone; no chance of rain: as before", () => {
     expect(H.weatherWords({ lo: 71, hi: 75, rain: 20, inches: null })).toBe("71–75°F · rain 20%");
@@ -167,9 +169,10 @@ describe("5. Tomorrow, under \"See all of today ›\"", () => {
     for (const words of [
       "${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)}", "briefFlight(tomorrowFlight.title)", "tomorrowLeaveNote(tomorrowLeave, [])",
       "twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/))", "${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}",
-      "tomorrowPlanFirst!.title", "${v.herGuide} lists two places", "itemTitle(tomorrowLead, data.stays, tomorrow)",
+      "tomorrowPlanFirst!.title", "${v.herGuide} lists two places", "itemTitle(tomorrowLead, data.stays, tomorrow)".replace("tomorrowLead", "tomorrowLeadHome"),
       "Nothing set in the ${v.plan ? \"plan\" : \"Guide\"} yet", "const more = n + planStops + tomorrowTrains.length - 1;",
-    ]) { expect(t, words).toContain(words); expect(offRow + offCard, words).toContain(words.replace("tomorrowLeaveNote(tomorrowLeave, [])", "tomorrowLeave")); }
+    // (Batch 236 round four, the lead's ruling after reader 236-c 5: the new Home's tomorrow leaves out a landing today's flight row already says: tomorrowLeadHome is the switch-off row's lead over those lines)
+    ]) { expect(t, words).toContain(words); expect(offRow + offCard, words).toContain(words.replace("tomorrowLeaveNote(tomorrowLeave, [])", "tomorrowLeave").replace("tomorrowLeadHome", "tomorrowLead")); }
   });
   it("(the switch-off row, as it was)", () => {
     // (232m-5: the row opens tomorrow's page, so its count reads "and N more ›" in the rows' colour and size; 232m-8: on
@@ -186,7 +189,8 @@ describe("5. Tomorrow, under \"See all of today ›\"", () => {
   });
   it("the card draws it at its foot, after the deadlines (232m-7: \"See all of today ›\" is with today's lines)", () => {
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: drawn in the card's form for Tomorrow)
-    expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(card.indexOf('data-card-part="deadlines-soon"'));
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: own today, Tonight, Tomorrow, then the person's deadlines and the others)
+    expect(card.indexOf("data-tomorrow-first")).toBeLessThan(card.indexOf('data-card-part="deadlines-soon"'));
     expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(card.indexOf("data-see-all-today"));
   });
 });

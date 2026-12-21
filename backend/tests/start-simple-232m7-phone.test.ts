@@ -56,10 +56,11 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
     expect(card.lastIndexOf("{papersRow}")).toBeLessThan(at('data-card-part="tonight"'));
   });
   it("tomorrow, at the card's foot, a part gap under the part before it", () => {
-    expect(card).toContain("const lastBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow;");
-    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(lastBelow, 0) }}>');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow right after Tonight: the part gap under Tonight's box, or under today's own list)
+    expect(card).toContain("const tonightBelow = tonight ? 0 : ownBelow;");
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(tonightBelow, 0) }}>');
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: at other hours too, in the card's one form for Tomorrow, the same part gap)
-    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: partMargin(lastBelow, 0) }}>');
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: partMargin(tonightBelow, 0) }}>');
   });
 });
 

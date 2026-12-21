@@ -28,16 +28,17 @@ describe("1. Ken at his gate, Dec 20 6:00 PM: the rain for the city he is leavin
   // (Batch 236 round three, the lead's ruling after reader 236-b 2: "(other forecasts drier)" read like a data feed, drier than what? The caveat is Wander's own, from the
   // forecasts it compares, and the new Home says it as a short sentence after the numbers; the older Home keeps production's
   // words, components/TodayWeather)
-  it("the other forecasts drier: \"Other forecasts say less rain.\" after the rain", () => {
-    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, models: "dry" } as never)).toBe("75–91°F · rain 49%. Other forecasts say less rain.");
+  // (Batch 236 round four, the lead's ruling after reader 236-c 9: no forecast note on the band ("The forecasts differ." read as comparing two cities); the weather page keeps it)
+  it("the other forecasts drier: no note on the band", () => {
+    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, models: "dry" } as never)).toBe("75–91°F · rain 49%");
   });
-  it("the forecasts split: \"The forecasts differ.\"", () => {
-    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, models: "split" } as never)).toBe("75–91°F · rain 49%. The forecasts differ.");
+  it("the forecasts split: no note on the band", () => {
+    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, models: "split" } as never)).toBe("75–91°F · rain 49%");
   });
   it("after the amount, as production writes it", () => {
-    const amount = String(H.weatherWords({ lo: 75, hi: 91, rain: 49, inches: 0.2 } as never)).replace("75–91°F · rain 49%", "");
+    const amount = String(H.weatherWords({ lo: 75, hi: 91, rain: 49, inches: 0.2 } as never)).replace("75–91°F · rain ", "");
     expect(amount.length).toBeGreaterThan(0);
-    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, inches: 0.2, models: "dry" } as never)).toBe(`75–91°F · rain 49%${amount}. Other forecasts say less rain.`);
+    expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, inches: 0.2, models: "dry" } as never)).toBe("75–91°F · rain 0.20\u00a0in, 49% chance");
   });
   it("only where production writes one: the forecasts agree, or the chance is under 30%: no caveat", () => {
     expect(H.weatherWords({ lo: 75, hi: 91, rain: 49, models: "wet" } as never)).toBe("75–91°F · rain 49%");
@@ -47,12 +48,13 @@ describe("1. Ken at his gate, Dec 20 6:00 PM: the rain for the city he is leavin
   it("a day with two cities: each city's caveat beside its own rain", () => {
     const lines = H.bandWeather({ lo: 60, hi: 70, rain: 55, models: "split", town: "Example North",
       also: { place: "Example South", when: "morning", lo: 75, hi: 91, rain: 49, models: "dry" } } as never, { left: false, noonPassed: true });
-    expect(lines).toEqual(["Example South: 75–91°F · rain 49%. Other forecasts say less rain.", "Example North: 60–70°F · rain 55%. The forecasts differ."]);
+    expect(lines).toEqual(["Example South: 75–91°F · rain 49%", "Example North: 60–70°F · rain 55%"]);
   });
   it("the band keeps a caveat's words together on one line", () => {
     const cw = first.slice(first.indexOf("function CardWeather"), first.indexOf("/** A line of today's card"));
-    expect(cw).toContain("Object.values(RAIN_CAVEAT).find((w) => l.endsWith(w))");
-    expect(cw).toContain('<span className="whitespace-nowrap">{c.trim()}</span>');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: no note, so nothing to keep together: each line as it is)
+    expect(cw).toContain('return <span key={l} className="block" data-weather-line>{l}</span>;');
+    expect(cw).not.toContain("RAIN_CAVEAT");
   });
   it("the words are production's own, every caveat its line can write", () => {
     for (const w of [" (other forecasts drier)", " (forecasts differ)"]) expect(todayWeather).toContain(`> ${w.trim()}</span>`);

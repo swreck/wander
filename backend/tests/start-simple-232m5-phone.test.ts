@@ -99,11 +99,13 @@ describe("2. Ken at his gate, Dec 20 6:00 PM: the rain caveat sits under its own
     expect(first).not.toContain("WEATHER_HANG");
   });
   it("the words unchanged, the caveat's still together on one line", () => {
-    expect(cw).toContain('<span className="whitespace-nowrap">{c.trim()}</span>');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: no forecast note on the band)
+    expect(cw).not.toContain("{c.trim()}");
     const lines = H.bandWeather({ lo: 60, hi: 70, rain: 55, town: "Example North",
       also: { place: "Example South", when: "morning", lo: 75, hi: 91, rain: 49, models: "dry" } } as never, { left: false, noonPassed: true });
     // (Batch 236 round three, the lead's ruling after reader 236-b 2: Wander's caveat in plain words, a sentence of its own)
-    expect(lines).toEqual(["Example South: 75–91°F · rain 49%. Other forecasts say less rain.", "Example North: 60–70°F · rain 55%"]);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: no note; each city's numbers alone)
+    expect(lines).toEqual(["Example South: 75–91°F · rain 49%", "Example North: 60–70°F · rain 55%"]);
   });
 });
 

@@ -10,7 +10,7 @@
 import { othersDayWords } from "./firstSteps";
 import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
 export { LAST_LINE_HELD_MIN } from "./guideDisplay";
-import { rainInches, rainDisputed, type ModelRain } from "./forecastWords";
+import { rainInches, type ModelRain } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
 import { myDays } from "./planScreens";
 import { zoneOfDay } from "./dayZone";
@@ -141,26 +141,28 @@ export function newHomeNoteClosed() {
 // ── today's weather, in the card ──
 
 export interface CardForecast { lo: number; hi: number; rain: number | null; inches?: number | null; models?: ModelRain }
-/** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
- *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
- *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line). Where
- *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the new Home says it as a
- *  short sentence of its own after the numbers: RAIN_CAVEAT (Batch 232m-4, the sixth reader: the caveat beside Saigon's
- *  rain on Dec 20 was dropped; round three, the lead: "(other forecasts drier)" read like a data feed, drier than what?).
- *  Wander's words, from the forecasts it compares (lib/forecastWords rainDisputed), never words of her sheet. */
+/** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20%" with no amount; with one, "71–78°F · rain 0.22 in,
+ *  65% chance": the amount with its leading zero and its unit word (Batch 236 round four, the lead: '.22"' had neither),
+ *  and under a hundredth of an inch beside a chance of 20% or more "rain under 0.01 in" (production's own rule, lib/forecast
+ *  rainInches: never "0 in" beside a real chance; with a smaller chance, no amount). Ken, Oct 13: "Why hide rain if a
+ *  legitimate forecast has it?" The range alone when the forecast gives no chance; null with no forecast (then no line).
+ *  No forecast note on the band (round four: "The forecasts differ." read as comparing two cities); the weather page,
+ *  "Weather, day by day", keeps the other forecasts' word. */
 export function weatherWords(f: CardForecast | null | undefined): string | null {
   if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
   const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
   if (f.rain === null || f.rain === undefined || !Number.isFinite(f.rain)) return range;
   if (f.rain <= 0) return `${range} · no rain forecast`;
   const chance = Math.round(f.rain);
-  const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
-  const caveat = RAIN_CAVEAT[rainDisputed({ rain: f.rain, models: f.models }) ?? ""] ?? "";
-  return `${range} · rain ${chance}%${amount}${caveat ? `.${caveat}` : ""}`;
+  const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainAmount(f.inches, chance) : "";
+  return amount ? `${range} · rain ${amount}, ${chance}% chance` : `${range} · rain ${chance}%`;
 }
-/** The two caveats beside a city's rain, by lib/forecastWords rainDisputed, each its own short sentence after the numbers
- *  (production's components/TodayWeather keeps "(other forecasts drier)" and "(forecasts differ)" on the older Home) */
-export const RAIN_CAVEAT: Record<string, string> = { drier: " Other forecasts say less rain.", split: " The forecasts differ." };
+/** A rain amount in inches, as words: "0.22 in", "1.20 in", "under 0.01 in" (a no-break space before the unit); "" when
+ *  production's rule says none (lib/forecast rainInches) */
+export function rainAmount(inches: number, chance: number): string {
+  if (!rainInches(inches, chance)) return "";
+  return inches === 0 || inches.toFixed(2) === "0.00" ? "under 0.01\u00a0in" : `${inches.toFixed(2)}\u00a0in`;
+}
 
 /** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
  *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
@@ -390,6 +392,55 @@ export function nextDirections<T extends { key: string; time?: string | null; pa
   const p = (g?.place || "").trim();
   if (!g || !p || ownTravelLine(g) || g.kind === "checkout" || g.kind === "checkin" || g.kind === "flight") return lines;
   return lines.map((l) => (l === next ? { ...l, directions: hotelDirectionsHref(p) } : l));
+}
+/**
+ * Row 2 of the new Home's top, fitted to its width (Batch 236 round four, the lead: "The trip's name is never cut to make
+ * room for "N to review ›". When name, dates and pill do not fit, the dates leave whole (never cut); the name stays
+ * whole. If the name alone cannot fit beside the pill, it ends "…" with no space before the dots."). `room`: the row's
+ * width less the review chip and the name's chevron; `measure`: a text's width in the row's type. Returns whether the
+ * dates show and the name's words as drawn.
+ */
+export function fitTripRow(room: number, dates: string | null, name: string, measure: (s: string) => number): { dates: boolean; name: string } {
+  if (measure(name) > room) return { dates: false, name: cutName(name, room, measure) };
+  if (!dates || measure(`${dates} · ${name}`) <= room) return { dates: !!dates, name };
+  return { dates: false, name };
+}
+/** A name cut to a width: its longest start that fits with "…", no space, comma or dot before the dots */
+export function cutName(name: string, room: number, measure: (s: string) => number): string {
+  for (let n = name.length - 1; n > 0; n--) {
+    const head = name.slice(0, n).replace(/[\s,.;:·–-]+$/u, "");
+    if (head && measure(`${head}…`) <= room) return `${head}…`;
+  }
+  return "…";
+}
+/**
+ * A line the plan names for a part of the day, past that part (Batch 236 round four, the lead: at 2:00 PM "Morning: Hang
+ * Gai…" stood untimed at the top of Larisa's card): "Morning:" after 12:00 PM, "Afternoon:" after 5:00 PM on its own day.
+ * Home's rows only; the day's page keeps every line. `nowMin`: minutes into the day on the trip's clock.
+ */
+export function partOfDayOver(title: string, nowMin: number): boolean {
+  return (/^\s*morning\s*:/i.test(title) && nowMin >= 12 * 60) || (/^\s*afternoon\s*:/i.test(title) && nowMin >= 17 * 60);
+}
+/**
+ * The person's own flights and trains still ahead today stand first on the day's card, in the order they leave, and are
+ * not said again below (Batch 236 round four, the lead: on Jan 1 at 1:00 PM the 7:25 PM flight was the fifth row, under
+ * the morning's lines). The other lines keep their order. `ahead`: whether a line is one of those.
+ */
+export function travelFirst<T>(lines: T[], ahead: (l: T) => boolean): T[] {
+  return [...lines.filter(ahead), ...lines.filter((l) => !ahead(l))];
+}
+/**
+ * Tonight on a plane, as the new Home's box says it (Batch 236 round four, the lead: "Take off Fri 10:05 PM Thailand time —
+ * lands at Haneda 5:45 AM Sat Japan time" said the landing a second time, with a dash mid-sentence and a capital after
+ * it): the flight and where it lands, no times; the landing's time is on the flight's own row. "on the plane, JL034 to
+ * Tokyo Haneda"; a flight with no number or no "→" in its line, "on the plane overnight".
+ */
+export function planeTonightWords(flightTitle: string): string {
+  const to = flightTitle.split("→")[1];
+  const number = flightTitle.match(/^\s*([A-Z0-9]{2}\s?\d{2,4})\b/)?.[1] ?? flightTitle.match(/·\s*([A-Z0-9]{2}\s?\d{2,4})\s*$/)?.[1];
+  if (!to) return "on the plane overnight";
+  const where = to.replace(/\s*\([A-Z]{3}\)/g, "").replace(/,\s*Terminal\s*\w+/gi, "").replace(/\s*·.*$/, "").trim();
+  return number ? `on the plane, ${number} to ${where}` : `on the plane to ${where}`;
 }
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 /** The row that ends today's own list, and under NOTHING_TODAY its words for the same day page (round three) */

@@ -27,7 +27,11 @@ describe("the driver sheet", () => {
 describe("the new Home's card: rows stay where they lie", () => {
   it("nothing measures the card against the bar or moves a row", () => {
     const h = read("components/HomeFirst.tsx");
-    expect(h).not.toMatch(/useLayoutEffect|ResizeObserver|cardRef|foldShift|data-fold-shift|data-bar-glass/);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 2 and 4: row 2 measures its own width to fit the trip's name, and the fade before the bar follows the bar's height; neither measures the card or moves a row)
+    expect(h).not.toMatch(/cardRef|foldShift|data-fold-shift|data-bar-glass/);
+    expect(h.match(/new ResizeObserver\(/g)?.length).toBe(2);
+    expect(h).toContain("const seen = new ResizeObserver(measureRow);");
+    expect(h).toContain("const seen = new ResizeObserver(size);");
     expect(h).toMatch(/<section className="mb-3 rounded-xl bg-white border border-\[#e0d8cc\] px-4 pt-4 pb-2" data-home-first>/);
     expect(read("lib/homeFirst.ts")).not.toMatch(/foldShift|FOLD_EDGE|HEADING_GAP/);
   });

@@ -63,11 +63,12 @@ describe("Today's weather in the card", () => {
   });
   // (Batch 232f: the amount as production writes it, in brackets after the chance, lib/forecastWords rainInches)
   it("a chance with an amount", () => {
-    expect(H.weatherWords({ lo: 71, hi: 75, rain: 60, inches: 0.3 })).toBe("71–75°F · rain 60%\u00a0(.30\")");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: a rain amount reads "rain 0.22 in": its leading zero and its unit word)
+    expect(H.weatherWords({ lo: 71, hi: 75, rain: 60, inches: 0.3 })).toBe("71–75°F · rain 0.30\u00a0in, 60% chance");
   });
   it("a chance with no amount: the chance alone; an amount that rounds to nothing, as production says it", () => {
     expect(H.weatherWords({ lo: 71, hi: 75, rain: 20, inches: null })).toBe("71–75°F · rain 20%");
-    expect(H.weatherWords({ lo: 71, hi: 75, rain: 20, inches: 0 })).toBe("71–75°F · rain 20%\u00a0(under .01\")");
+    expect(H.weatherWords({ lo: 71, hi: 75, rain: 20, inches: 0 })).toBe("71–75°F · rain under 0.01\u00a0in, 20% chance");
   });
   it("no forecast: no line; a forecast with no chance given: the range alone", () => {
     expect(H.weatherWords(null)).toBeNull();
