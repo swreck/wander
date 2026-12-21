@@ -149,7 +149,7 @@ describe("4. After the trip: Scout's card", () => {
   it("no question buttons, \"Ask Scout\" and its line only", () => {
     expect(H.scoutQuestions(10 * 60, false, false, true)).toEqual([]);
     expect(H.scoutQuestions(18 * 60, true, true, true)).toEqual([]);
-    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
   });
   it("Scout's card reads \"after the trip\" from the phone's copy by the Welcome home card's own rule", () => {
     expect(scoutCard).toContain("!!copy && welcomeHomeShows(copy, viewerOf(user)));");

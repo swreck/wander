@@ -61,7 +61,7 @@ import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
-  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
+  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1090,8 +1090,19 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (tonight's check-in at that hotel is said by the row for tonight, not again as a line: on a landing day, Batch 232c;
     // on any day, Batch 232d, each fact once)
     // (a line the plan names "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM: round four)
+    // (a begun line leads for two hours from its start when the plan gives no end, else until its end; a flight, a train,
+    // a landing or a check-out keeps its own rule: Batch 240, lib/homeFirst leadsUntil)
+    const leadUntilOf = (l: FirstLine): number | null => {
+      if (!l.passed) return null;
+      const g = dayWithPlanAll.find((i) => i.id === l.key);
+      if (g) return !g.time || ownTravelLine(g) || isLanding(g) || ["checkin", "checkout", "deadline"].includes(g.kind) ? null
+        : leadsUntil(tripClockMinutes(g, tz), g.endTime ? tripClockMinutes({ ...g, time: g.endTime }, tz) : null);
+      const c = todayChoices.find((x) => x.id === l.key);
+      return c?.time ? leadsUntil(toMin(c.time), null) : null;
+    };
     const ahead = [...outs, ...box, ...rows].map(lineOf).filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key) && !partOfDayOver(l.title, tripNow))
-      .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name)));
+      .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name)))
+      .filter((l) => { const u = leadUntilOf(l); return u === null || tripNow < u; });
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
     // (all of the person's own lines left today when five or fewer remain; more, five and a "Later today" row: Batch 232i)
     const nextLines = ownLinesToday(ahead, ownToday);
@@ -1272,6 +1283,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             // No line in the Guide for tomorrow: say where you'll be, plainly
             const d = data.days.find((x) => ymd(x.date) === tomorrow);
             const where = cityRowFor(data, me, tomorrow)?.name || d?.city?.name;
+            // (a day with nothing of the person's: the city and Wander's words for it, never the city alone; Batch 240)
+            if (where && d?.dayType !== "guided") return tomorrowCityWords(where);
             return [where, d?.dayType === "guided" ? "with Backroads" : null].filter(Boolean).join(", ") || `Nothing set in the ${v.plan ? "plan" : "Guide"} yet`;
           })());
       // (one thing her two tabs both name, at one time, counts once — round 13: "Une Immersion and 1 more" was the same

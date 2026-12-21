@@ -141,8 +141,10 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
     // (Batch 236 round four, the lead's ruling after reader 236-c 8: own today, Tonight, Tomorrow, the person's deadlines, then the others)
     expect(tonight).toBeLessThan(grp);
     expect(grp).toBeLessThan(links);
-    expect(links).toBeLessThan(others);
-    expect(others).toBeLessThan(fresh);
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    expect(tonight).toBeLessThan(others);
+    expect(others).toBeLessThan(grp);
+    expect(links).toBeLessThan(fresh);
   });
   it("the group stands where the bottom Tomorrow row stands on other days, never both", () => {
     expect(card).toMatch(/\{tomorrowAhead \? \(/);
@@ -172,7 +174,8 @@ describe("5. One left edge per list", () => {
     expect(card).not.toMatch(/const (own|others|tomorrow)Timed/);
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a list of rows too)
     // (Batch 236 round five, the lead after reader 236-d: a list another part follows also ends with its own hairline)
-    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow): the others' list closes when Tomorrow or the deadlines follow it
+    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow|others)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
   });
 });
 

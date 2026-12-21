@@ -64,7 +64,8 @@ describe("1. Ken at 9:30 AM: the day's rows on one left edge, parted by hairline
     expect(first).toContain('const DIVIDED = "[&>li+li]:border-t [&>li+li]:border-[#efe9df]";');
     // (round three: tomorrow at other hours is a list of rows too, its fourth)
     // (Batch 236 round five, the lead after reader 236-d: a list another part follows also ends with its own hairline, so the section step never depends on a line's letters)
-    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow): the others' list closes when Tomorrow or the deadlines follow it
+    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow|others)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
   });
   it("\"See all of today ›\" or \"and N more today ›\" is the own list's last row", () => {
     const own = slice(card, "data-own-list>", "</ul>");

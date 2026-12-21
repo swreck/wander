@@ -78,8 +78,9 @@ describe("the others' lines", () => {
 });
 
 describe("Scout is asked, never Home guessing", () => {
-  it("by day \"Where is everyone right now?\" is among Scout's questions", () => {
-    expect(H.scoutQuestions(10 * 60 + 30, false)).toContain("Where is everyone right now?");
+  it("by day \"Where should everyone be now?\" is among Scout's questions", () => {
+    // (Batch 240, the lead after three fresh readers: "Where is everyone right now?" reads "Where should everyone be now?", Wander cannot see people)
+    expect(H.scoutQuestions(10 * 60 + 30, false)).toContain("Where should everyone be now?");
   });
   it("nothing on Home claims to know where a person is", () => {
     for (const s of [first, branch]) expect(s).not.toMatch(/navigator\.geolocation|is now at|is at the|You are at/);

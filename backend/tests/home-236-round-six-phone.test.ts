@@ -38,7 +38,8 @@ describe("1. one hairline above the deadlines", () => {
   it("the deadlines' own top line is not drawn on the new Home: the list above ends with the one hairline", () => {
     const part = between(card, 'data-card-part="deadlines-soon"', "</div>}");
     const one = between(card, "const DEADLINES_ONE_LINE = ", "\n");
-    expect(part).toContain("className={`${DEADLINES_ONE_LINE}");
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow): nothing follows the deadlines, so they close with no line
+    expect(part).toContain("className={DEADLINES_ONE_LINE}");
     expect(one).toContain("[&>div:first-child]:mt-0 [&>div:first-child]:pt-0 [&>div:first-child]:border-t-0");
     expect(part).toContain("style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}");
     expect(H.SECTION_TOP.deadlines).toBeUndefined();
@@ -118,12 +119,14 @@ describe("4. the day card's foot", () => {
     }
     expect(card).toContain('<section className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4" style={{ paddingBottom: cardFoot }} data-home-first>');
     expect(card).toContain('const cardFoot = cardEnd === "rows" ? (hasTail(words(endWords)) ? CARD_FOOT.rows : CARD_FOOT.rowsNoTail) : CARD_FOOT[cardEnd];');
-    expect(card).toContain('const cardEnd = othersShown ? "rows" : deadlinesSoon ? "deadlines" : tomorrowShown ? "rows" : tonight ? "box" : "rows";');
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    expect(card).toContain('const cardEnd = deadlinesSoon ? "deadlines" : tomorrowShown ? "rows" : othersShown ? "rows" : tonight ? "box" : "rows";');
   });
   it("a list ends with a hairline only when another part follows it", () => {
     expect(card).toContain("const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;");
-    expect(card).toContain("const tomorrowClosed = !!deadlinesSoon || othersShown;");
-    expect(card).toContain('<div data-card-part="deadlines-soon" className={`${DEADLINES_ONE_LINE}${othersShown ? ` pb-1.5 ${CLOSED}` : ""}`}');
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    expect(card).toContain("const tomorrowClosed = !!deadlinesSoon;");
+    expect(card).toContain('<div data-card-part="deadlines-soon" className={DEADLINES_ONE_LINE}');
   });
 });
 
@@ -171,8 +174,9 @@ describe("5. before your flight", () => {
 
 describe("6. the questions' row fades at its left edge once scrolled", () => {
   it("at rest the right edge alone; once moved, both", () => {
-    expect(first).toContain('const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 28px), transparent)";');
-    expect(first).toContain('const CHIPS_FADE_BOTH = "linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent)";');
+    // (Batch 240, the lead after three fresh readers: the fade ends 8 pt before the edge, over 40 pt, at every width)
+    expect(first).toContain('const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 48px), transparent calc(100% - 8px))";');
+    expect(first).toContain('const CHIPS_FADE_BOTH = "linear-gradient(to right, transparent 8px, #000 48px, #000 calc(100% - 48px), transparent calc(100% - 8px))";');
     expect(scout).toContain("const [moved, setMoved] = useState(false);");
     expect(scout).toContain("onScroll={(e) => setMoved(e.currentTarget.scrollLeft > 0.5)}");
     expect(scout).toContain("const fade = moved ? CHIPS_FADE_BOTH : CHIPS_FADE;");
