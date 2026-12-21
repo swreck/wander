@@ -16,6 +16,12 @@ import { whoseWords } from "../contexts/AuthContext";
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
 export const DayHasNotes = /* @__PURE__ */ createContext<boolean>(true);
 
+/** The folded "Earlier today" row's words: one line by its name; two or more, the first and how many more (Batch 232r
+ *  PART TWO: at 7:05 PM two folded lines were named in full and the row ran four lines on a phone) */
+export function earlierTodayWords(names: string[]): string {
+  return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0] || "";
+}
+
 /** The strip's window: the next thing starts within two hours, or is under way */
 export const STRIP_WITHIN_MIN = 120;
 

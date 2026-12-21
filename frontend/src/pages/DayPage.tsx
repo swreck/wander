@@ -60,7 +60,7 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -3487,7 +3487,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     const doneKeys = new Set(doneLines.map((i) => i.id));
                     const noClockLeft = guidedNoClock && listItems.some((i) => !done.has(i.id) && !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
                     const names = doneLines.map((i) => itemTitle(i, stays, date));
-                    return foldRow(names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join("; "),
+                    return foldRow(earlierTodayWords(names),
                       out.filter((n) => doneKeys.has(keyOf(n))),
                       out.filter((n) => !doneKeys.has(keyOf(n)) && (keyOf(n) !== "sets-times" || noClockLeft)));
                   }
@@ -3519,7 +3519,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   const rest = out.filter((n) => !isDone(n) && !(allLeadDone && !!n && typeof n === "object" && "key" in n && (n as { key: unknown }).key === "untimed-note"));
                   const names = [...listItems.filter((i) => doneIds.has(i.id)).map((i) => itemTitle(i, stays, date)), ...doneLegs.map(({ r }) => [colOf(r.cols, /^route$/), colOf(r.cols, /^mode$/)].filter(Boolean).join(" · ")),
                     ...doneTrains.map(({ r }) => [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/)].filter(Boolean).join(" · "))];
-                  return foldRow(names.join("; "), earlier, rest);
+                  return foldRow(earlierTodayWords(names), earlier, rest);
                   function foldRow(words: string, earlier: ReactNode[], rest: ReactNode[]) {
                     return [
                       <li key="earlier-today">
