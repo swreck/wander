@@ -3943,6 +3943,8 @@ async function runTool(
         back: ["back", "Back to where you were"],
         now: ["/now", "See what's next"], actions: ["/?actions=1", "Open Actions"], people: ["/people", "Open People on this trip"],
         home: ["/", "Open Home"], history: ["/history", "Open What's changed"], help: ["/guide", "Open How Wander works"],
+        // (a plan trip's only: its tool offers this target, Japan's does not. Batch 239)
+        budget: ["/money", "Open Budget"],
       };
       if (input.target === "day") {
         const date = String(input.date || "").slice(0, 10);

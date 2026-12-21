@@ -155,7 +155,7 @@ describe("RIGHT NOW's words for the others", () => {
   });
   it("7:05 PM: one line for all of them, the food tour under way", () => {
     const words = S.othersNowWords(free, people, "Quinn", DAY, ZONE, hm(19, 5));
-    expect(words).toContain(`Rae, Sam and Tess: under way, "Food tour", at Hoi An Old Town, which began at 6:00 PM; no more timed lines today.`);
+    expect(words).toContain(`Rae, Sam and Tess: under way, "Food tour", at Hoi An Old Town, which began at 6:00 PM; no more lines with a time today.`);
   });
   it("a line with an end says until when", () => {
     expect(S.othersNowWords(free, people, "Sam", DAY, ZONE, hm(10))).toContain(`Quinn and Rae: under way, "Cooking class", at Ben Thanh Market, which began at 9:00 AM and runs until 11:30 AM;`);

@@ -396,11 +396,16 @@ ${PLAN_NO_MAYBES}
   is. Then the plan, as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out
   for yourself which line is under way. The line under way for them, by its name and its place, and the time it
   began; then their next line and its time, so the person can meet them there instead. People on different lines:
-  each line with who is on it. Call directions to the place of the line under way, as GETTING THERE gives it; when
-  that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way: the line
-  that began last and the next one, with its time. A line with no place in the plan: say the line and that the plan
-  gives no place, never a guess at where it is and never a button for it. Last, in a few words: a text to them
-  confirms it.
+  each line with who is on it, the people said as RIGHT NOW names them, the way a guide says them aloud ("the rest
+  of your family, with Ken and Larisa"). Call directions to the place of the line under way, as GETTING THERE gives
+  it; when that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way:
+  the line that began last and the next one, with its time. A line the plan gives no time has no time: say that it
+  has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and
+  never the word "untimed". A line whose own words name a place ("coffee on Train Street"): say the place in those
+  words ("the plan has them out with coffee on Train Street"), never that the plan gives no place, and call
+  directions with those words and the town; say the button searches Maps for those words, so they check the place
+  it finds. A line whose words name no place: say the line and that the plan gives no place, never a guess at where
+  it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
   others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
@@ -649,7 +654,8 @@ const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] =
   { tool: "add_phrase", was: "Add a line to the shared trip phrase card.", now: "Add a line to the shared trip phrase card, on the tab of one country (country)." },
   { tool: "add_phrase", was: "'how do you say X in Japanese'", now: "'how do you say X in Vietnamese' (or Khmer, or Japanese)" },
   // (Dec 17 2026: Maybes left Wander, and its screen with it)
-  { tool: "show_in_wander", was: "a day (by date), a city's ideas, Now,", now: "a day (by date), Now," },
+  // (Batch 239: Budget, so "who pays next?" ends on a button to where a payment is added)
+  { tool: "show_in_wander", was: "a day (by date), a city's ideas, Now,", now: "a day (by date), Now, Budget (who pays next, and where a payment is added)," },
   { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
 ];
 
@@ -762,7 +768,7 @@ function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
     if (t.name === "show_in_wander") {
       const props = copy.input_schema?.properties;
       if (!Array.isArray(props?.target?.enum) || !props.target.enum.includes("ideas") || !props.city || !props.markedBy) throw new Error("Scout's tool show_in_wander no longer has its ideas screen");
-      props.target.enum = props.target.enum.filter((x: string) => x !== "ideas");
+      props.target.enum = [...props.target.enum.filter((x: string) => x !== "ideas"), "budget"];
       delete props.city;
       delete props.markedBy;
     }

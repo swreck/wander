@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode, type CSSProperties } from "react";
+import { Fragment, useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -26,6 +26,7 @@ import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
 import { directionLabels } from "../lib/directionLabels";
+import { dayMarks } from "../lib/scoutDayMarks";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -1812,6 +1813,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // conversation's own space, measured again as that space changes)
   const chipsRef = useRef<HTMLDivElement | null>(null);
   const [chipsFit, setChipsFit] = useState(4);
+  // (Batch 239: once the panel is open, a question never appears late. Reader B saw a third one arrive under the
+  // others when the mic took the cursor and the space kept for the keyboard's bar went; fewer may show as the space
+  // shrinks, never more, until the panel is opened again)
+  const chipsCap = useRef<number | null>(null);
+  useEffect(() => { if (!open) chipsCap.current = null; }, [open]);
   const typing = input.trim().length > 0;
   useLayoutEffect(() => {
     const box = chipsRef.current, log = scrollRef.current;
@@ -1823,7 +1829,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const bottom = log.getBoundingClientRect().bottom - parseFloat(getComputedStyle(log).paddingBottom || "0");
       const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
       chips.forEach((c, i) => { c.style.display = was[i]; });
-      setChipsFit(whole);
+      // (not yet laid out: no cap from a panel with no height)
+      if (log.getBoundingClientRect().height < 100) { setChipsFit(whole); return; }
+      const n = chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);
+      chipsCap.current = n;
+      setChipsFit(n);
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -1907,9 +1917,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     );
   }
 
+  // The day marks between messages of different days (lib/scoutDayMarks; Batch 239)
+  const marks = dayMarks(messages);
   // On a phone the panel is a sheet: half height by default (the page stays in view above it), full
   // height to type or read long answers, and with the keyboard up it fits the space above the keyboard.
-  const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 640px)").matches;
+  const wide =typeof window !== "undefined" && window.matchMedia?.("(min-width: 640px)").matches;
   const visibleH = vp?.h ?? (typeof window !== "undefined" ? window.innerHeight : 800);
   const keyboardUp = (vp?.kb ?? 0) > 80;
   // On an iPad (wide): above the bottom bar, so it never covers the bar's Scout button (it sat 24 pt from the screen's
@@ -2105,7 +2117,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             </div>
           )}
           {messages.map((msg, i) => (
-            <div key={i} data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+            <Fragment key={i}>
+            {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
+            {marks[i] && <p data-day-mark className="pt-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
+            <div data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
                 // Scout's answers use the panel's width, so a short answer fits without scrolling (round 12 delight audit)
                 className={`${msg.role === "user" ? "max-w-[85%]" : "w-full"} rounded-2xl px-3.5 py-2 text-base leading-relaxed ${
@@ -2303,6 +2318,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 )}
               </div>
             </div>
+            </Fragment>
           ))}
           {/* Scout's first word, when there's already a conversation: after it, the latest thing said */}
           {messages.length > 0 && !sending && helloBlock}

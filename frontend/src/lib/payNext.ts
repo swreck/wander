@@ -42,3 +42,15 @@ export function evenFamiliesLine(f: Pick<FamilyLedger, "balance">, names: string
     : `${amount} ${c < 0 ? "less" : "more"} than its share`;
   return `Each has paid ${against}, so ${names.length === 2 ? "either" : "any of them"} can pay next.`;
 }
+
+/** In a tie, the one family that each of those named together would pay exactly what it is behind (the server's
+ *  scoutFamilyMoney tiedEvenTo, the same rule): their "To be even now" sentences would say again the amount the line
+ *  above has said, so they become one sentence without it. Null when that isn't so. Batch 239 (reader C: $34.54 three
+ *  times in three sentences). */
+export function tiedEvenTo(f: Pick<FamilyLedger, "balance" | "even">, names: string[]): string | null {
+  if (names.length < 2) return null;
+  const theirs = names.map((p) => f.even.filter((e) => e.from === p));
+  if (theirs.some((t) => t.length !== 1)) return null;
+  const to = theirs[0][0].to;
+  return theirs.every((t, i) => t[0].to === to && cents(t[0].usd) === -cents(f.balance[names[i]]) && cents(t[0].usd) === cents(theirs[0][0].usd)) ? to : null;
+}

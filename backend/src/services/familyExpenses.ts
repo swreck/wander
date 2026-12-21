@@ -17,6 +17,7 @@ import { ratesPerDollar, toDollars, type Rates, type Currency, type Foreign } fr
 import { tripToday, dayZone, countryOfDayRow, morningCountry } from "./dayCountry.js";
 import { logChange, tellScreens, mayChange, mayChangeAs, organizerOf, keepReceipt, moneyWords } from "./expenses.js";
 import type { PaperFile } from "./papers.js";
+import { landsLaterToday, type Landing } from "./landsLater.js";
 
 export type Roster = {
   /** the families in their order */
@@ -71,6 +72,9 @@ export type FamilyLedger = {
   /** each day of the trip and the money of its country (null where Wander keeps no rate for it), so the entry sheet
    *  opens on the money a person is holding that day; `morning` only on a day that crosses a border */
   days: { date: string; money: Foreign | null; morning?: Foreign }[];
+  /** today's first-day people whose plan has them landing later than now: a payment for today leaves them out unless
+   *  someone counts them (services/landsLater.ts; Batch 239) */
+  landsLater: Landing[];
 };
 
 /** The money of a day's country, for the countries Wander keeps a rate for; null for any other, never a guess
@@ -214,11 +218,13 @@ export async function familyLedger(tripId: string, roster: Roster, who?: { trave
   const withReceipt = new Set((await prisma.expenseReceipt.findMany({ where: { tripId }, select: { expenseId: true } })).map((r) => r.expenseId));
   const org = await organizerOf(tripId);
   const me = who?.displayName ? roster.people.find((p) => firstWord(p.name) === firstWord(who.displayName!)) : undefined;
+  const zone = await dayZone(tripId, today);
   return {
     unit: "USD",
     parties: roster.families.map(L),
     people: roster.people.map((p) => ({ name: p.name, party: L(p.family), abroadFrom: p.abroadFrom, abroadTo: p.abroadTo })),
-    today, zone: await dayZone(tripId, today),
+    today, zone,
+    landsLater: await landsLaterToday(tripId, roster.people, today, zone),
     here: roster.families.filter((f) => abroadOn(roster.people, today).some((p) => p.family === f)).map(L),
     paid: byLabel(math.paid), share: byLabel(math.share), balance: byLabel(math.balance),
     next: math.next === null ? null : L(math.next),
@@ -258,7 +264,9 @@ async function ledgerDays(tripId: string): Promise<{ date: string; money: Foreig
   });
 }
 
-export type FamilyKept = { id: string; party: string; paidByName: string | null; amount: number; currency: Currency; usd: number; rate: number | null; rateDate: string | null; approx: boolean; forPeople: string[] | null; dayDate: string; again?: boolean };
+export type FamilyKept = { id: string; party: string; paidByName: string | null; amount: number; currency: Currency; usd: number; rate: number | null; rateDate: string | null; approx: boolean; forPeople: string[] | null; dayDate: string; again?: boolean;
+  /** left out because their plan has them landing later today (Batch 239) */
+  leftOut?: Landing[] };
 
 /** A payment: who paid (a family, or anyone in it), how much, in which money, for what, on which day, for whom */
 export async function addFamilyExpense(roster: Roster, input: { tripId: string; paidBy: string; amount: number; currency?: unknown; what?: string | null; dayDate?: string | null; forPeople?: unknown;
@@ -278,13 +286,22 @@ export async function addFamilyExpense(roster: Roster, input: { tripId: string; 
   if (!currency) return { error: "Which money was it in? Wander keeps dong, riel, yen and US dollars." };
   const amount = amountKept(input.amount, currency);
   if (amount === null) return { error: "That amount doesn't look right. How much was it?" };
-  const who = forListOf(roster, input.forPeople);
-  if ("error" in who) return who;
+  const said = forListOf(roster, input.forPeople);
+  if ("error" in said) return said;
+  let who: { list: string[] | null } = said;
   const party = roster.label[payer.family];
   if (who.list && who.list.every((n) => roster.people.find((p) => p.name === n)?.family === payer.family)) return { error: ownOnly(party) };
   const m = await moneyOf(amount, currency);
   if (m.usdCents < 1) return { error: "That's under a cent. How much was it?" };
-  const dayDate = typeof input.dayDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.dayDate) ? input.dayDate : await tripToday(input.tripId);
+  const today = await tripToday(input.tripId);
+  const dayDate = typeof input.dayDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.dayDate) ? input.dayDate : today;
+  // (no one named, for today: those whose plan has them landing later than now are left out, and said so. Batch 239)
+  let leftOut: Landing[] = [];
+  if (!who.list && dayDate === today) {
+    const late = await landsLaterToday(input.tripId, roster.people, today, await dayZone(input.tripId, today));
+    const here = abroadOn(roster.people, today).map((p) => p.name).filter((n) => !late.some((l) => l.name === n));
+    if (late.length && here.length && !here.every((n) => roster.people.find((p) => p.name === n)?.family === payer.family)) { who = { list: here }; leftOut = late; }
+  }
   let row;
   try {
     row = await prisma.tripExpense.create({ data: { tripId: input.tripId, party, family: payer.family, paidByName: payer.person, amount, currency, yen: m.yen, rate: m.rate, usdCents: m.usdCents, rateDate: m.rateDate,
@@ -298,7 +315,7 @@ export async function addFamilyExpense(roster: Roster, input: { tripId: string; 
   if (input.receipt) await keepReceipt(input.tripId, row.id, input.receipt).catch((e) => console.warn("[budget] receipt not kept:", e?.message || e));
   await logChange(input.tripId, row.id, { travelerId: input.addedById, displayName: input.addedByName }, `added ${moneyWords(amount, currency)} (${party})${forWords(who.list)}`);
   tellScreens(input.tripId, input.addedByName);
-  return { id: row.id, party, paidByName: payer.person, amount, currency, usd: dollars(m.usdCents), rate: m.rate, rateDate: m.rateDate, approx: m.approx, forPeople: who.list, dayDate };
+  return { id: row.id, party, paidByName: payer.person, amount, currency, usd: dollars(m.usdCents), rate: m.rate, rateDate: m.rateDate, approx: m.approx, forPeople: who.list, dayDate, ...(leftOut.length ? { leftOut } : {}) };
 }
 
 /** Changed: how much, in which money, who paid, what for, who it was for, which day. By who kept it, or the trip's

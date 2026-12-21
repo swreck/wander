@@ -13,6 +13,7 @@ import { removeExpense, restoreExpense, moneyWords } from "./expenses.js";
 import { CLOSE_CENTS } from "./familyLedger.js";
 import { dayCountry, tripToday } from "./dayCountry.js";
 import { ratesPerDollar, type Currency, type Foreign } from "./rates.js";
+import { landingWords } from "./landsLater.js";
 
 type Who = { travelerId: string; displayName: string };
 type Told = { result: any; actionDescription?: string };
@@ -86,22 +87,41 @@ function evenFamiliesLine(l: Pick<FamilyLedger, "balance">, names: string[]): st
   return `Each has paid ${against}, so ${names.length === 2 ? "either" : "any of them"} can pay next.`;
 }
 
+/** In a tie, the families named together who would each pay one same family exactly what they are behind: their
+ *  sentences say again the amount the tie's sentence has said, so they become one, without it (the phone's lib/payNext
+ *  tiedEvenTo, the same rule. Batch 239: $34.54 was said three times in three sentences). Null when that isn't so. */
+export function tiedEvenTo(l: Pick<FamilyLedger, "balance" | "even">, names: string[]): string | null {
+  if (names.length < 2) return null;
+  const c = (n: number | undefined) => Math.round((n ?? 0) * 100);
+  const theirs = names.map((p) => l.even.filter((e) => e.from === p));
+  if (theirs.some((t) => t.length !== 1)) return null;
+  const to = theirs[0][0].to;
+  return theirs.every((t, i) => t[0].to === to && c(t[0].usd) === -c(l.balance[names[i]]) && c(t[0].usd) === c(theirs[0][0].usd)) ? to : null;
+}
+
 /** Who pays next and what would make the families even, in dollars: the two things every money answer ends on. Who
  *  pays next is what Budget's screen names, so Scout says what the screen says (Batch 236 E: Budget named both
  *  families of a tie, Scout one). */
 export const moneyStanding = (l: Pick<FamilyLedger, "next" | "parties" | "here" | "balance" | "settled" | "even">) => {
   const names = payNextFamilies(l);
+  const tiedTo = tiedEvenTo(l, names);
+  const lines = l.even.length ? evenLines(l as FamilyLedger) : [];
   return {
     whoPaysNext: names.length ? orWords(names) : (l.settled ? "no one: the families are within a dollar of even"
       : l.here.length < 2 ? "no one yet: fewer than two families are on the trip today"
       : "no one: the families on the trip today are within a dollar of each other"),
     ...(names.length > 1 ? {
       tiedSentence: evenFamiliesLine(l, names),
-      sayWhoPaysNext: "Budget names these families together: say them all, as whoPaysNext gives them, with its sentence. Never one of them alone.",
+      sayWhoPaysNext: `Budget names these families together: say them all, as whoPaysNext gives them, with its sentence. Never one of them alone.${tiedTo ? " The amount is said once, in that sentence." : ""}`,
     } : {}),
-    toBeEven: l.even.length ? evenLines(l as FamilyLedger) : "even",
+    toBeEven: !l.even.length ? "even"
+      : tiedTo ? [`Each would pay ${tiedTo} that amount to be even.`, ...lines.filter((s) => !names.some((p) => s.startsWith(`${p} would pay `)))]
+      : lines,
   };
 };
+
+/** How a money answer ends (Batch 239, the lead's ruling): the way to add a payment, as a button to Budget */
+export const ADD_A_PAYMENT = "End with the way to add a payment: call show_in_wander with target budget and go false, so a button to Budget is under your answer, and say in a few words that the next payment is added there, or by telling you what was paid.";
 
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const forOf = (x: FamilyItem) => (x.forNobody ? "no one yet" : x.everyone ? `everyone on the trip that day (${people(x.forNames.length)})` : x.forNames.join(", "));
@@ -159,7 +179,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
       })),
       takenAway: off.map((x) => ({ id: x.id, paidBy: x.party, amount: words(x.amount, x.currency), what: x.what, keptBy: x.addedByName })),
       // (Scout offered Larisa "tell me which and I'll take them off" for Andy's entries, then couldn't; user-larisa3)
-      say: "Say who pays next and what would make the families even, in dollars, in a line or two. What each family has paid, and the payments, only if asked (Ken: people don't want to be reminded how much they've paid). Offer to change or take a payment away only when it's youMayRemove: true; for others, say who kept it and that they (or Ken) can.",
+      say: `Say who pays next and what would make the families even, in dollars, in a line or two. What each family has paid, and the payments, only if asked (Ken: people don't want to be reminded how much they've paid). Offer to change or take a payment away only when it's youMayRemove: true; for others, say who kept it and that they (or Ken) can. ${ADD_A_PAYMENT}`,
     } };
   }
 
@@ -232,6 +252,8 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
       ...(r.currency !== "USD" && r.rate ? { inDollars: `${usdWords(Math.round(r.usd * 100))} at ${rateLine(r.currency, { rate: r.rate, asOf: r.rateDate, approx: r.approx })}` } : {}),
       for: x ? forOf(x) : r.forPeople ? r.forPeople.join(", ") : "everyone on the trip that day",
       ...notesOf(l, r.id), ...moneyStanding(l),
+      // (Batch 239: someone whose plan has them landing later today is left out, and Scout says so in its one line)
+      ...(r.leftOut?.length ? { leftOut: landingWords(r.leftOut), leftOutHow: `Say leftOut in a few words, and that saying "count ${r.leftOut.map((x) => x.name).join(" and ")} too" adds ${r.leftOut.length === 1 ? "them" : "them all"} (change_expense with forPeople, everyone on the trip today).` } : {}),
       say: "One or two short lines: kept for which family and how much (with its dollars when it wasn't in dollars), its day from \"day\" (\"today\" stands alone, never \"on today\"; a date takes \"on\": \"on Thu, Dec 31\"), then who pays next and, when they aren't even, what would make them even now, as toBeEven has it. Not what each family has paid (Ken: people don't want to be reminded how much they've paid). No lists. With noOneThatDay, ask which day it was.",
     },
     actionDescription: `Kept: ${r.party} paid ${amount}`,

@@ -19,7 +19,8 @@ import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
 import { START_SIMPLE } from "../lib/startSimple";
-import { payNextFamilies, evenFamiliesLine } from "../lib/payNext";
+import { payNextFamilies, evenFamiliesLine, tiedEvenTo } from "../lib/payNext";
+import { forByDefault, landingLine, countThemWords } from "../lib/landsLater";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
@@ -127,8 +128,14 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   // pay B $21.36 and C $16.24.")
   const nextOnes = payNextFamilies(f);
   const evenOnesLine = evenFamiliesLine(f, nextOnes);
-  const evenLines = [...new Set(f.even.map((e) => e.from))].map((from) =>
-    `${from} would pay ${f.even.filter((e) => e.from === from).map((e) => `${e.to} ${usd(e.usd)}`).join(" and ")}.`);
+  // (in a tie whose families would each pay one family just what they are behind, one sentence, without the amount the
+  // line above has said: lib/payNext tiedEvenTo, Batch 239)
+  const tiedTo = tiedEvenTo(f, nextOnes);
+  const evenLines = [
+    ...(tiedTo ? [`each would pay ${tiedTo} that amount.`] : []),
+    ...[...new Set(f.even.map((e) => e.from))].filter((from) => !(tiedTo && nextOnes.includes(from))).map((from) =>
+      `${from} would pay ${f.even.filter((e) => e.from === from).map((e) => `${e.to} ${usd(e.usd)}`).join(" and ")}.`),
+  ];
   // Why no one is named to pay next: the first later day on which people of two families are abroad (the count only
   // grows on someone's first day abroad, so that day is always one of those), or the one family here now
   const familiesOn = (d: string) => new Set(f.people.filter((p) => p.abroadFrom.slice(0, 10) <= d && d <= p.abroadTo.slice(0, 10)).map((p) => p.party)).size;
@@ -173,8 +180,9 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
           <h1 data-pays-next className="text-[32px] font-light text-[#2f3a2a] leading-tight flex flex-wrap items-center gap-x-2 gap-y-1">
             {nextOnes.map((p, i) => (
               <span key={p} className="contents">
-                {i > 0 && i === nextOnes.length - 1 && <span>or</span>}
+                {/* ("or" goes with the family after it, so a line never ends on it: Batch 239, reader C's "Ken & Larisa or") */}
                 <span className="inline-flex items-center gap-2 min-w-0">
+                  {i > 0 && i === nextOnes.length - 1 && <span data-pays-next-or>or</span>}
                   <PayNextBadge party={p} color={colorOf(p)} />
                   <span className="min-w-0">{p}{i < nextOnes.length - 2 ? "," : ""}</span>
                 </span>
@@ -366,6 +374,8 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
   const [dayOpen, setDayOpen] = useState(false);
   // Who it's for: null is everyone on the trip that day (the usual); else the people chosen
   const [forSome, setForSome] = useState<string[] | null>(item && !item.everyone ? item.forNames : null);
+  // (Batch 239: "Count … too" was tapped: the plain "Everyone on the trip that day" again, the late lander in it)
+  const [countLate, setCountLate] = useState(false);
   // A kept entry for everyone on the trip (a deposit before anyone travels) opens as it reads in the list, one blue
   // "Everyone on the trip (10)", its names folded until "Not everyone?" (a fresh review, Nov 24: opened to change the
   // amount, the ten names looked like some other split)
@@ -436,7 +446,11 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
   // such and sent as the list of everyone. It follows the day: a day with people on the trip goes back to "that day"
   const noneYet = !item && forSome === null && !there.length;
   const everyoneNames = f.people.map((p) => p.name);
-  const forList = forSome ?? (noneYet ? everyoneNames : there.map((p) => p.name));
+  // A new payment for today leaves out whoever the plan has landing later than now, said in one line with one tap to
+  // count them (lib/landsLater; Batch 239: a 9 PM dinner was split with someone landing at 11:05 PM)
+  const byDefault = !item && forSome === null && !noneYet && !countLate ? forByDefault(there.map((p) => p.name), f.landsLater, day, f.today) : { names: there.map((p) => p.name), late: [] };
+  const late = byDefault.late;
+  const forList = forSome ?? (noneYet ? everyoneNames : byDefault.names);
   const partyOf = (name: string) => f.people.find((p) => p.name === name)?.party;
   const ownOnly = !!paidBy && forList.length > 0 && forList.every((name) => partyOf(name) === paidBy);
   // "about $… each" is the dollar figure shown above, divided (spec §11.2)
@@ -447,7 +461,7 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
     : forSome === null
     ? (!there.length ? { words: "No one is on the trip that day. Change the day, or choose who it's for.", red: true }
       : ownOnly ? { words: `Only ${paidBy}'s family is on the trip that day, so this changes nothing between families.` }
-      : each ? { words: split(there.length, true) } : null)
+      : each ? { words: split(forList.length, true) } : null)
     : (ownOnly ? { words: `That's all ${paidBy}'s own, so there's nothing to share.` }
       : each && forSome.length ? { words: split(forSome.length, false) } : null);
   const sameNames = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
@@ -514,7 +528,9 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
     if (!item) {
       setBusy(true); setError(null);
       // (no list: everyone on the trip that day; before anyone is travelling, the list of everyone on the trip)
-      const forPeople = forSome ?? (noneYet ? everyoneNames : null);
+      // (and when someone lands later today, the list of the others, so the split is the one the sheet showed)
+      // (the server's own default leaves a late lander out, so a tap that counts them sends the day's whole list)
+      const forPeople = forSome ?? (noneYet ? everyoneNames : late.length ? byDefault.names : countLate ? there.map((p) => p.name) : null);
       const words = JSON.stringify([paidBy, n, currency, what.trim(), day, forPeople && [...forPeople].sort()]);
       if (keepKey.current?.words !== words) keepKey.current = { words, key: keepKeyFor(tripId, words) };
       ({ err, again } = await addPayment(tripId, { paidBy, amount: n, currency, what: what.trim() || undefined, dayDate: day, ...(forPeople ? { forPeople } : {}),
@@ -549,7 +565,8 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
 
   // (iOS plain buttons carry no underline: batch 115)
   const plain = "min-h-[44px] text-[15px] font-medium text-[#514636]";
-  const title = item ? "Change entry" : "Add entry";
+  // (the sheet is named as the button that opened it: "+ Add a payment" opens "Add a payment". Batch 239)
+  const title = item ? "Change entry" : START_SIMPLE ? "Add a payment" : "Add entry";
   return (
     <EntryFrame label={title} onClose={close} head={<>
       {/* Cancel, the sheet's name, Save: Save always in view, whatever the sheet's length (it sat under the fold) */}
@@ -647,9 +664,9 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
         ) : forSome === null ? (
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
             <span data-for-everyone className="min-h-[44px] px-3.5 rounded-full text-[14px] font-medium text-white inline-flex items-center" style={{ background: SHARED_BLUE }}>
-              {noneYet ? `✓ Everyone on the trip (${everyoneNames.length})` : `✓ Everyone on the trip that day (${there.length})`}
+              {noneYet ? `✓ Everyone on the trip (${everyoneNames.length})` : late.length ? `✓ Everyone on the trip now (${byDefault.names.length})` : `✓ Everyone on the trip that day (${there.length})`}
             </span>
-            <button type="button" data-not-everyone onClick={() => setForSome(noneYet ? everyoneNames : there.map((p) => p.name))} className={plain}>Not everyone?</button>
+            <button type="button" data-not-everyone onClick={() => setForSome(noneYet ? everyoneNames : byDefault.names)} className={plain}>Not everyone?</button>
           </div>
         ) : (
           <div className="flex flex-col gap-1">
@@ -676,6 +693,12 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
                 </div>
               );
             })}
+          </div>
+        )}
+        {forSome === null && late.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 mt-1">
+            <p data-lands-later className="text-[13px] text-[#514636]">{landingLine(late)}</p>
+            <button type="button" data-count-them onClick={() => setCountLate(true)} className={plain}>{countThemWords(late)}</button>
           </div>
         )}
         {/* (said once: while the red message under Save says the same, this line waits) */}

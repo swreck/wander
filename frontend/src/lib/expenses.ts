@@ -52,6 +52,9 @@ export type FamilyLedger = {
   rates: Rates;
   /** each day of the trip and the money of its country (null where Wander keeps no rate for it) */
   days: { date: string; money: Foreign | null; morning?: Foreign }[];
+  /** today's first-day people whose plan has them landing later than now (the server's services/landsLater.ts):
+   *  a payment for today leaves them out unless counted. Absent from a server older than Batch 239. */
+  landsLater?: { name: string; time: string; at: string }[];
 };
 
 export type Ledger = {
