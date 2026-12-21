@@ -17,7 +17,8 @@ describe("One name that fits: \"What changed\"", () => {
   it("the planner's top button, the row on Home and in More, and the History page's heading say \"What changed\"", () => {
     const h = src("components/HomeLinks.tsx");
     expect(h).toMatch(/key: "history", title: START_SIMPLE \? "What changed" : "What changed in the plan"|key: "history", title: "What changed"/);
-    expect(h).toMatch(/title: START_SIMPLE \? "What changed" : "Recent activity"/);
+    // (Batch 236 A: a planner's "Recent activity" row, which said "What changed", gave way to this same row)
+    expect(h).not.toMatch(/title: [^,]*"Recent activity"/);
     expect(src("pages/TripOverview.tsx")).toMatch(/\{START_SIMPLE \? "What changed" : "History"\}/);
     expect(src("pages/HistoryPage.tsx")).toMatch(/START_SIMPLE \? "What changed" : "What's changed in Wander"/);
   });

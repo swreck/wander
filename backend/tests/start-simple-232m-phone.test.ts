@@ -151,7 +151,11 @@ describe("C. The note: Larisa's first open of the new Home", () => {
     expect(note.indexOf("useEffect(")).toBeLessThan(note.indexOf("if (!open) return null;"));
   });
   it("only on the new Home, above the greeting that counts the visit", () => {
-    expect(overview).toContain("{simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></>");
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop, which counts nothing; the visit is counted by the offer's
+    // spot further down the page, so the note still decides this phone's first open before Home's first visit is counted)
+    expect(overview).toContain("{simple ? <><NewHomeNote />\n          <HomeTop tripId={trip!.id}");
+    expect(overview.indexOf("<NewHomeNote />")).toBeLessThan(overview.indexOf("{simple && <OfferSpot tripId={trip!.id}>"));
+    expect(read("components/HomeFirst.tsx")).toMatch(/export function OfferSpot\([^)]*\) \{\n  const visit = useHomeVisit\(tripId\);/);
     expect(overview).toContain("const simple = START_SIMPLE && !fromHome;");
   });
 });

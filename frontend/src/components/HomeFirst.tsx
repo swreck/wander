@@ -1,23 +1,24 @@
 /**
  * A traveler's first screen of Home (Batch 232, behind lib/startSimple). Ken (Dec 19 2026): "10 nontechnical people would
- * like their vacation to be better… They should have the product expose its functionality to them." Top to bottom: a
- * greeting, today's card (TripGlance hands it the day), Scout with three questions to tap, then the visit's one offer.
+ * like their vacation to be better… They should have the product expose its functionality to them." Top to bottom, under
+ * the map: the top's two rows (HomeTop), the row that opens Scout, today's card (TripGlance hands it the day), Scout with
+ * its questions to tap, then the visit's one offer.
  * The rules are lib/homeFirst.ts.
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, savedGuideData, planRefused, planInHand, PLAN_ARRIVED } from "../lib/guideData";
+import { guideData, savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import { takeVisitAsk } from "../lib/visitAsks";
 import {
-  greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
+  greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
   DRIVER_BUTTON, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
-  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, RAIN_CAVEAT, type FirstLine, type NextForYou,
+  partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, RAIN_CAVEAT, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -63,21 +64,66 @@ function useGuideCopy(tripId: string) {
   return savedGuideData(tripId);
 }
 
-/** "Good morning, Andy." above today's card; on the first two visits, one line under it. Not above "Welcome home, Ken."
- *  after the trip (Batch 232b). `askRow`: the "Ask Scout anything about the trip" row is right under it, so the line is
- *  its first sentence alone (Batch 232l). Never to a person who opened Wander before the new Home (Batch 232m-3). */
-export function HomeGreeting({ tripId, askRow = false }: { tripId: string; askRow?: boolean }) {
+/**
+ * The new Home's top, under the map (Batch 236 A; Ken, Dec 21 2026: "Almost a half inch wasted space at the top where the
+ * name and the gear are"): two rows, the same for a planner and for everyone else.
+ * Row 1, 44 pt: "Good morning, Andy." at the left; at the right "N to review" for a planner with something to review, then
+ * search and the gear, each 44 by 44. Row 2, one line of small words: the trip's name and its ▾ (the trip picker, 44 pt to
+ * tap without making the row taller), " · ", the dates; a long name is cut with "…", the dates never. After the trip, under
+ * "Welcome home" (no greeting there, Batch 232b), the trip's name stands in row 1 and the dates alone in row 2. `children`:
+ * the line for a stop the map can't show, under row 2. "?", "What changed", the person's name and the Ideas chip left the
+ * top for Home's list and Settings; "This is your trip, day by day." left with them (the card under it says so).
+ * `title` and `dates` are null until the person's own plan is on the phone (Batch 232p): the row keeps its height.
+ */
+export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSearch, onSettings, children }: {
+  tripId: string; title: string | null; dates: string | null; onPicker: () => void; review: number; onReview: () => void;
+  onSearch: () => void; onSettings: () => void; children?: ReactNode }) {
   const { user } = useAuth();
-  const visit = useHomeVisit(tripId);
   const hour = useHour();
   const copy = useGuideCopy(tripId);
-  if (copy && welcomeHomeShows(copy, viewerOf(user))) return null;
+  const home = !!copy && welcomeHomeShows(copy, viewerOf(user));
+  // (after the trip: the trip's name where the greeting stands, in its size and weight)
+  const nameInRow1 = title ? (
+    <button type="button" onClick={onPicker} data-trip-picker-large className="flex-1 min-w-0 min-h-[44px] flex items-center text-left">
+      <span className="truncate text-xl font-light text-[#3a3128]">{title}</span>
+      <span aria-hidden className="ml-1.5 shrink-0 text-sm text-[#6b5d4a]">&#9662;</span>
+    </button>
+  ) : <span className="flex-1" />;
   return (
-    <div className="mb-2" data-home-greeting>
-      <p className="text-xl font-light text-[#3a3128]">{greetingWords(user?.displayName, hour)}</p>
-      {/* (not while the plan is refused: there is no trip day by day below it yet, only the sentence that the plan hasn't
-          reached the phone; Batch 232p) */}
-      {introShows(visit, knewOldHome()) && !planRefused(tripId) && <p className="text-sm text-[#514636] mt-1" data-home-intro>{homeIntro(askRow)}</p>}
+    <div className="mb-3" data-home-top>
+      <div data-home-top-row className="flex items-center min-h-[44px]">
+        {home ? nameInRow1 : <p className="flex-1 min-w-0 truncate text-xl font-light text-[#3a3128]" data-home-greeting>{greetingWords(user?.displayName, hour)}</p>}
+        {review > 0 && (
+          <button type="button" onClick={onReview} data-review className="shrink-0 min-h-[44px] flex items-center pl-2 pr-0.5">
+            <span className="text-xs bg-[#514636] text-white px-2.5 py-1.5 rounded-full whitespace-nowrap">{review} to review</span>
+          </button>
+        )}
+        {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
+        <button type="button" onClick={onSearch} aria-label="Search the trip" data-search-open
+          className="shrink-0 text-[#6b5d4a] min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        </button>
+        {/* (the gear's own edge on the page's right edge, the cards' edge below it: its 44 pt reach past it) */}
+        <button type="button" onClick={onSettings} aria-label="Settings"
+          className="shrink-0 -mr-[13px] text-[#6b5d4a] min-w-[44px] min-h-[44px] flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.32 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+      <p className="flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>
+        {!home && title && <>
+          {/* (its 44 pt reach above and below the line's own 20, the row no taller) */}
+          <button type="button" onClick={onPicker} data-trip-picker className="min-w-0 py-3 -my-3 flex items-center text-left">
+            <span className="truncate">{title}</span>
+            <span aria-hidden className="ml-1 shrink-0 text-xs">&#9662;</span>
+          </button>
+          <span aria-hidden className="shrink-0 whitespace-pre"> · </span>
+        </>}
+        <span className="shrink-0 whitespace-nowrap" data-home-top-dates>{dates ?? "\u00a0"}</span>
+      </p>
+      {children}
     </div>
   );
 }

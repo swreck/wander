@@ -87,9 +87,12 @@ describe("F. A new person (made up: Quinn), opened from the invitation: the line
 
 describe("G. The greeting asks it", () => {
   it("HomeGreeting shows the line only where introShows says so, with whether this phone knew the old Home", () => {
+    // (Batch 236 A: the line is gone from the new Home for everyone, Larisa and a new person alike; the greeting is row 1
+    // of the top, HomeTop, and draws no line under it. The rules above stay true of the line's own test)
     const first = read("components/HomeFirst.tsx");
-    const greeting = first.slice(first.indexOf("export function HomeGreeting("), first.indexOf("/** The note for a person who knew the old Home"));
-    // (and not while the plan is refused: Batch 232p)
-    expect(greeting).toContain("{introShows(visit, knewOldHome()) && !planRefused(tripId) && <p className=\"text-sm text-[#514636] mt-1\" data-home-intro>{homeIntro(askRow)}</p>}");
+    const top = first.slice(first.indexOf("export function HomeTop("), first.indexOf("/** The note for a person who knew the old Home"));
+    expect(top).toContain("data-home-greeting");
+    expect(first).not.toContain("data-home-intro");
+    expect(first).not.toMatch(/introShows\(|homeIntro\(/);
   });
 });

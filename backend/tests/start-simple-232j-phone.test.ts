@@ -45,12 +45,15 @@ describe("1. Ken, Mon Dec 21 9:00 AM, opening Home: the trip's map is the first 
 
 describe("2. Under the map, the rest in its order: the trip's name and dates as production sets them, then the greeting and the card", () => {
   it("the trip's name sits under the map with production's space above it (no 20 pt of a map-less top)", () => {
+    // (Batch 236 A: that name and its dates are the older Home's; the new Home's top, HomeTop, starts 4 pt under the map,
+    // its 44 pt row leaving 8 more above the greeting's words)
     const title = page.slice(page.indexOf("{/* The trip's name, below the map"), page.indexOf("{tripTitle}"));
-    expect(title).toContain("<div className=\"px-4 pt-3\" style={simple ? { paddingTop: 12 } : undefined}>");
+    expect(title).toContain("{simple ? null : <div className=\"px-4 pt-3\">");
     expect(title).not.toContain("paddingTop: 20");
+    expect(page).toContain("max-w-2xl mx-auto px-4 pt-1 ${FOOT_ROOM}");
   });
   it("the greeting, then today's card, then Scout's card", () => {
-    const g = page.indexOf("<HomeGreeting"), c = page.indexOf("<TripGlance"), s = page.indexOf("<ScoutAsk tripId");
+    const g = page.indexOf("<HomeTop"), c = page.indexOf("<TripGlance"), s = page.indexOf("<ScoutAsk tripId");
     expect(g).toBeGreaterThan(0);
     expect(c).toBeGreaterThan(g);
     expect(s).toBeGreaterThan(c);
@@ -82,11 +85,11 @@ describe("4. A new person told \"ask it anything\": Scout is one tap from the fi
     expect(rowFn).not.toMatch(/<input|<textarea|contentEditable|focus\(/);
   });
   it("on Home it sits straight under the greeting (and so under the first-open line) and above today's card and its band", () => {
-    // (Batch 232l: the greeting is told the row is under it, so its first-open line says Scout once)
-    const G = "<HomeGreeting tripId={trip!.id} askRow />";
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop, and the first-open line is gone; the row comes right after)
+    const G = "</HomeTop>";
     const g = page.indexOf(G), r = page.indexOf("<ScoutAskRow />"), c = page.indexOf("<TripGlance");
     expect(g).toBeGreaterThan(0);
-    expect(r).toBe(g + G.length);
+    expect(page.slice(g + G.length, r).trim()).toBe("");
     expect(c).toBeGreaterThan(r);
   });
   it("Scout's card keeps its three questions under \"Try asking Scout\" and loses its \"Ask Scout\" button and its line", () => {

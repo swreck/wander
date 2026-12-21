@@ -182,8 +182,11 @@ describe("5c. After the trip: no greeting above \"Welcome home\"", () => {
     expect(H.welcomeHomeShows(data(), "Ken", new Date("2027-01-10T12:00:00Z"))).toBe(true);
   });
   it("the greeting reads it from the phone's copy, after every hook", () => {
-    const g = first.slice(first.indexOf("export function HomeGreeting"), first.indexOf("export function OfferSpot"));
-    expect(g).toContain("if (copy && welcomeHomeShows(copy, viewerOf(user))) return null;");
-    expect(g.indexOf("useGuideCopy(tripId)")).toBeLessThan(g.indexOf("return null"));
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop; above "Welcome home" the trip's name stands there instead)
+    const g = first.slice(first.indexOf("export function HomeTop"), first.indexOf("export function NewHomeNote"));
+    expect(g).toContain("const home = !!copy && welcomeHomeShows(copy, viewerOf(user));");
+    expect(g).toMatch(/\{home \? nameInRow1 : <p [^>]*data-home-greeting>/);
+    expect(g.indexOf("useGuideCopy(tripId)")).toBeLessThan(g.indexOf("const home ="));
+    expect(g).not.toMatch(/return null/);
   });
 });

@@ -5,7 +5,7 @@
  * backend/tests/start-simple-224-phone.test.ts checks them.
  */
 
-export type HomeRowKey = "papers" | "todos" | "whole" | "weather" | "story" | "people" | "mints" | "history" | "activity";
+export type HomeRowKey = "papers" | "todos" | "whole" | "weather" | "story" | "people" | "mints" | "history" | "activity" | "help" | "ideas";
 
 export interface HomeRowPerson {
   planner: boolean;
@@ -40,6 +40,17 @@ export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: 
   if (!p.planner) rows.push("history");
   if (p.planner && p.activity) rows.push("activity");
   return rows;
+}
+
+/**
+ * The list's last rows on the new Home (Batch 236 A). Its top keeps two rows (Ken, Dec 21 2026: "Almost a half inch wasted
+ * space at the top where the name and the gear are"), so what left that top is reached here: "How Wander works" (under it
+ * "What each screen is for"), then "What changed", for everyone, a planner too (a planner's "Recent activity" row, shown
+ * under that same name, gives way to it: one row, one name), and the Ideas row at the foot for Ideas for Wander's members.
+ * @param rows the list as homeRows gives it
+ */
+export function newHomeRows(rows: HomeRowKey[], p: { ideas: boolean }): HomeRowKey[] {
+  return [...rows.filter((k) => k !== "history" && k !== "activity"), "help", "history", ...(p.ideas ? ["ideas" as const] : [])];
 }
 
 /** TOMORROW shows in Today's card from 5:00 PM on the trip's clock; before that it is not shown */

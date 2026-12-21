@@ -49,7 +49,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
-import { HomeGreeting, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
+import { HomeTop, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
 import { noteFirstCity } from "../lib/signInPhoto";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -538,9 +538,8 @@ export default function TripOverview() {
   // "Vietnam and Cambodia", joining in 16 days, the menu read "Vietnam, Cambodia and Japan · Showing · starts in 5 days").
   const ownHeading = trip ? ownTrip(savedGuideData(trip.id), viewerOf(user)) : null;
   const tripTitle = ownHeading?.countries ? namesInWords(ownHeading.countries) : trip?.name;
-  // (a traveler's Home under the start-simple switch: the dates at the left of the row of controls, one row less above
-  // the day, Batch 232l-2. A planner's keeps production's two rows: "What changed" does not fit beside the dates at 402 pt)
-  const datesInRow = START_SIMPLE && !fromHome && !isPlanner && !!hasMap && !!trip?.startDate && !!trip?.endDate;
+  // (the new Home's top is two rows, the same for a planner and for everyone else: components/HomeTop, Batch 236 A. It
+  // replaced Batch 232l-2's dates at the left of the row of controls)
   // The person's own plan is on this phone (Batch 232p). Until it is, nothing of the whole group's is shown as theirs: no
   // dates under the trip's name, no calendar (the map draws no stops: HomeTripMap; today's card says the plan hasn't
   // reached the phone: TripGlance). Reader-13, Batch 232o's 2a: refused, a person who joins Dec 20 and leaves Jan 1 read
@@ -590,9 +589,8 @@ export default function TripOverview() {
           <HomeTripMap tripId={trip.id} cities={mapCities} allCities={cities} days={days}
             onOpenDay={(d) => navigate(`/day/${d}`)} capHeight={simple ? (SIMPLE_HOME === "B" ? 150 : 180) : undefined} />
           {/* The trip's name, below the map — over it, it hid the map's lower part and Google's logo and credit */}
-          {/* (under the switch, production's 12 pt under the map, Batch 232j; written as a style so the switch-off build is
-              unchanged) */}
-          <div className="px-4 pt-3" style={simple ? { paddingTop: 12 } : undefined}>
+          {/* (the new Home's name and dates are the small second row of its top, components/HomeTop; Batch 236 A) */}
+          {simple ? null : <div className="px-4 pt-3">
             <div className="max-w-2xl mx-auto">
               <button
                 onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
@@ -607,7 +605,7 @@ export default function TripOverview() {
               </button>
               {/* (no line under the name: Ken, Dec 5 2026, on "The plan Larisa and Ken are building": "get rid of the
                   line… It's time to start looking at Wander as it will be used." The trip picker still names the source.) */}
-              {!datesInRow && <p className="text-sm text-[#6b5d4a] mt-1">
+              <p className="text-sm text-[#6b5d4a] mt-1">
                 {/* Just the trip's dates: the Today card says where each person is in it (Julie's trip
                     starts later than Ken's; a "Day 12 of 25" count was wrong for her and went stale overnight) */}
                 {/* (the line keeps its height while the plan isn't here, so nothing moves when the dates come; Batch 232p) */}
@@ -616,7 +614,7 @@ export default function TripOverview() {
                 ) : (
                   <span>{days.length} days planned · Dates TBD</span>
                 )}
-              </p>}
+              </p>
               {/* A stop the map can't show, said plainly — Shirakabeso was simply missing while the calendar showed it
                   (tester t2) */}
               {cities.filter((c) => !c.hidden && inTripCountry(c) && (!c.latitude || !c.longitude) && days.some((d) => d.cityId === c.id)).map((c) => {
@@ -629,21 +627,22 @@ export default function TripOverview() {
                 );
               })}
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
-      {/* (a traveler's first screen under the start-simple switch, Batch 232: 12 pt less above the row of controls, so the
-          greeting, today's card and Scout's three questions fit above the bar at 393 pt) */}
+      {/* (a traveler's first screen under the start-simple switch: 4 pt above its top's first row, whose 44 pt leave 8 more
+          above the greeting's words; Batch 236 A, 12 pt in Batch 232) */}
       {/* (and under it, Batch 232f, the foot: the page's last line ends a little above the bar on every phone, FOOT_ROOM; the
           switch's bar has Scout in it, so no bubble floats there. 144 pt under it read as about 150 pt of empty page) */}
-      <div className={simple ? `max-w-2xl mx-auto px-4 pt-3 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
+      <div className={simple ? `max-w-2xl mx-auto px-4 pt-1 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
         {/* Header and controls in one row, so Today starts near the top (delight audit: the trip's name, its source and
             its dates took a third of a small screen before Today; the designer and Andy both flagged it) */}
         {/* The day's weather and "Go to today ›", one line under the trip's dates — filled by the Today card
             (TripGlance → TodayWeather), only on the days it shows (Ken, Oct 13) */}
         <div data-today-weather-slot />
-        <div className="flex items-center gap-1 mb-3">
+        {/* (the older Home's and a follower's row of controls; the new Home's top is components/HomeTop, below, Batch 236 A) */}
+        {simple ? null : <div className="flex items-center gap-1 mb-3">
           {!hasMap && (
             <button
               onClick={() => showSwitcherArrow && setShowTripSwitcher(true)}
@@ -658,9 +657,7 @@ export default function TripOverview() {
               </span>
             </button>
           )}
-          {hasMap && (datesInRow
-            ? <span className="mr-auto min-w-0 truncate text-sm text-[#6b5d4a]" data-dates-in-row>{planHere ? rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!) : ""}</span>
-            : <span className="mr-auto" />)}
+          {hasMap && <span className="mr-auto" />}
           {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
           <button
             onClick={() => { flushSync(() => setShowSearch(true)); document.getElementById("trip-search-input")?.focus(); }}
@@ -680,14 +677,14 @@ export default function TripOverview() {
           </button>
           {/* Ideas for Wander — Ken and Andy only (components/IdeasLink.tsx) */}
           <IdeasLink tripId={trip?.id} />
-          {/* (under the start-simple switch, a planner's only: for everyone else it is the list's last row, Batch 224) */}
-          {(!simple || isPlanner) && <button
+          {/* (on the new Home it is the list's last row, for a planner too: Batch 236 A) */}
+          <button
             onClick={() => navigate("/history")}
             className={START_SIMPLE ? "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center whitespace-nowrap" : "text-sm text-[#6b5d4a] hover:text-[#6b5d4a] transition-colors px-2 py-2.5 min-h-[44px] flex items-center"}
           >
             {/* (one name for it, Batch 230; "What changed", on one line, Batch 231) */}
             {START_SIMPLE ? "What changed" : "History"}
-          </button>}
+          </button>
           </>)}
           <button
             onClick={() => navigate("/settings")}
@@ -710,7 +707,7 @@ export default function TripOverview() {
           
           <button onClick={() => navigate(fromHome ? "/settings" : "/profile")} className="text-sm text-[#6b5d4a] hover:text-[#514636] transition-colors underline decoration-dotted underline-offset-2 px-1 py-2.5 min-h-[44px] min-w-[44px] justify-center flex items-center">{user?.displayName}</button>
           {/* (no ☑ here — the Actions tab below opens the same list; delight audit: an unlabelled second way in) */}
-        </div>
+        </div>}
 
         {/* Edit trip form */}
         {editingTrip && (
@@ -806,11 +803,28 @@ export default function TripOverview() {
         {simple ? null : settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
         {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
-        {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch:
-            "Good morning, Andy.", Batch 232) */}
-        {/* (and under the greeting, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the
-            first screen) */}
-        {simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+        {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch: the
+            top's two rows, "Good morning, Andy." with search and the gear, then the trip's name and dates; Batch 236 A) */}
+        {/* (and under them, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the first
+            screen) */}
+        {simple ? <><NewHomeNote />
+          <HomeTop tripId={trip!.id} title={headingTitle ?? null}
+            dates={planHere ? (trip.startDate && trip.endDate ? rowDates(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`) : null}
+            onPicker={() => setShowTripSwitcher(true)} review={isPlanner ? pendingApprovals : 0} onReview={() => setShowApprovals(true)}
+            onSearch={() => { flushSync(() => setShowSearch(true)); document.getElementById("trip-search-input")?.focus(); }}
+            onSettings={() => navigate("/settings")}>
+            {/* A stop the map can't show, said plainly, under the trip's name and dates (as under the older Home's) */}
+            {hasMap && cities.filter((c) => !c.hidden && inTripCountry(c) && (!c.latitude || !c.longitude) && days.some((d) => d.cityId === c.id)).map((c) => {
+              const ds = days.filter((d) => d.cityId === c.id).map((d) => d.date.slice(0, 10)).sort();
+              const fmt = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+              return (
+                <p key={c.id} className="text-xs text-[#6b5d4a] mt-1">
+                  {c.name} ({fmt(ds[0])}{ds.length > 1 ? `–${fmt(ds[ds.length - 1]).replace(/^[A-Za-z]+ /, "")}` : ""}) isn't on the map — Wander doesn't know exactly where it is yet.
+                </p>
+              );
+            })}
+          </HomeTop>
+          <ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
         {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
             card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,

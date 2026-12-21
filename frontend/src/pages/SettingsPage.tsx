@@ -13,6 +13,7 @@ import { showMeAround } from "../components/ShowMeAround";
 import TellKenSettings from "../components/TellKenSettings";
 import EggSettings from "../components/EggSettings";
 import { IdeasSettingsRow } from "../components/IdeasLink";
+import { START_SIMPLE } from "../lib/startSimple";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -54,6 +55,21 @@ export default function SettingsPage() {
             <span className="text-[#6b5d4a]">{faceIdHere ? " · Face ID is on for this phone" : " · Face ID isn't set up on this phone yet"}</span>
           </p>
         )}
+
+        {/* Your profile: on the new Home the person's name left the top (Batch 236 A), so this is the way to it */}
+        {START_SIMPLE && !fromHome && <section>
+          <button
+            onClick={() => navigate("/profile")}
+            className="w-full min-h-[52px] flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left"
+            data-settings-profile
+          >
+            <span>
+              <span className="block text-sm font-medium text-[#3a3128]">Your profile</span>
+              <span className="block text-xs text-[#6b5d4a] mt-0.5">What you like, your documents, and what Scout has picked up from you</span>
+            </span>
+            <span className="text-[#6b5d4a]" aria-hidden>›</span>
+          </button>
+        </section>}
 
         {!fromHome && (<>
         {/* People on this trip — who's in, and sending someone their link */}
