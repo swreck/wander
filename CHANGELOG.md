@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 237: a moved start time says what it was, for everyone; Scout's mic raises no keyboard
+
+- **A time the plan moved**: when a new reading of the plan moves a line's start and the reader is sure it is the same
+  line (same day, same words), the line keeps the time it had (guide_items.time_was, a new nullable column: the deploy
+  pushes the schema before the code). Every person now sees "was 5:00 PM" beside the new time on the day page and on
+  Home's rows for today and tomorrow until that day is over, including someone who never saw the old time. Scout is
+  told the same for that line on a plan trip and may say the time moved; it never works a move out for itself.
+  A new line, or one whose words changed too, claims nothing. Japan's sheet trip is unchanged. SPEC § A newer plan.
+- **Scout's mic in its panel** no longer puts the cursor in the text box, so on an iPhone no keyboard rises while a
+  person talks; the words still land in the box and wait for Send, and a tap on the box still raises the keyboard.
+
 ## 2026-12-21 — Batch 236, round three: the lead's rulings after reader 236-b (behind the start-simple switch)
 
 - **The top**: 84 pt from the map's foot to Scout's card, a planner's too. Row 1 is 40 pt; search and the gear keep 44

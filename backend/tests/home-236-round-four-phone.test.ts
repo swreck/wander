@@ -108,7 +108,8 @@ describe("5. Ken on Jan 1 at 1:00 PM: a night on a plane", () => {
   it("tomorrow does not repeat the landing the flight's row carries", () => {
     expect(branch).toContain("const landingSaid = !!planeTonight || cardLines.some((l) => !!l.lands);");
     expect(branch).toContain("const tomorrowHome = landingSaid ? tomorrowItems.filter((i) => !isLanding(i)) : tomorrowItems;");
-    expect(branch).toContain(": tomorrowLeadHome\n");
+    expect(branch).toContain("const tomorrowLeadHome = leadItem(tomorrowHome);");
+    expect(branch).toContain("const tomorrowLead = tomorrowLeadHome;");
   });
 });
 

@@ -1177,10 +1177,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
     const tomorrowOwn = withOwnTravel(
       tomorrowHome.filter((x, k) => !tomorrowHome.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
-        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true })),
+        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
       [
         ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
-          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true })),
+          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true, was: wasOf(b) })),
         ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
       ],
       (l): DayPlace => {
@@ -1241,6 +1241,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // the label, then rows as the day's rows are, time above the words; no label column, "and N more ›" at the card's edge).
     // backend/tests/start-simple-232f-phone.test.ts keeps the words the same as the switch-off row's.
     const tomorrowFirst = tomorrow <= last ? (() => {
+      // (tomorrow's lead over its lines less a landing today's flight row already says: round four)
+      const tomorrowLead = tomorrowLeadHome;
       // (the switch-off row's time and words, split where it puts " · " between them)
       const lead = (time: string | null, title: string): FirstLine => ({ key: `tomorrow-first`, time, title, place: null, mine: true });
       const line: FirstLine = tomorrowFlight
@@ -1250,12 +1252,12 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         : trainLeadsHome
         ? lead(twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/)), `${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}`)
         : planLeadsHome
-        ? lead(timeLabel(tomorrowPlanFirst!, on(tomorrow)) || null, tomorrowPlanFirst!.title)
-        : tomorrowLeadHome
+        ? { ...lead(timeLabel(tomorrowPlanFirst!, on(tomorrow)) || null, tomorrowPlanFirst!.title), was: wasOf(tomorrowPlanFirst!) }
+        : tomorrowLead
         // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
         // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-        ? lead(tomorrowLeadHome.time ? timeLabel(tomorrowLeadHome, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLeadHome, on(tomorrow))) ? zoneTag(tomorrowLeadHome) : "") || null : null,
-            /tab lists \d+ places for this date and time/.test(tomorrowLeadHome.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLeadHome, data.stays, tomorrow))
+        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") || null : null,
+            /tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)), was: wasOf(tomorrowLead) }
         : lead(null, (() => {
             // No line in the Guide for tomorrow: say where you'll be, plainly
             const d = data.days.find((x) => ymd(x.date) === tomorrow);

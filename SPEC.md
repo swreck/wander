@@ -3962,6 +3962,15 @@ again", never the screen for making a trip. requireAuth is unchanged.
   Offline or refused, what is shown stays (lib/guideData checkForNewerPlan). A line whose time moved shows "was 5:00 PM"
   under its new time for 24 hours, on the day page and Home, when the phone held the old copy and the match is certain:
   the same day, title and people, one such line before and after, a different time (lib/guideData movedFrom).
+  A phone that never held the old copy shows it too (Batch 237, Dec 21 2026): when a new reading of the plan moves a
+  line's start, and the reader is sure it is the same line (the same day, the same words and the same words under it,
+  one such line in the old reading and one in the new, both timed), it records the old time on the line
+  (guide_items.time_was, nullable; a second move keeps the time before the latest move; a reading that changes
+  nothing keeps it). The items route sends it as `timeWas` until the line's day is over on its own clock, and the
+  phone shows "was 5:00 PM" beside the new time on the day page and on Home's rows for today and tomorrow. The
+  whole-trip page names a plan line without its time, so it has nothing to correct. On a plan trip Scout's context
+  marks that line "[MOVED: … from 5:00 PM to 5:30 PM …]" for the same span, and Scout says the time moved only from
+  that mark (services/timeMoved). A sheet trip's lines and Scout's prompt are as they were.
 - **A new version of Wander** loads by itself, but waits until no box on the screen holds unsent words (Oct 15). (Claude)
   The service worker's stale bundle is the main trap when checking a deploy; the global rule in ~/.claude/CLAUDE.md says
   how to tell.

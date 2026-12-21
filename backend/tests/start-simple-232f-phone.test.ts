@@ -169,10 +169,11 @@ describe("5. Tomorrow, under \"See all of today ›\"", () => {
     for (const words of [
       "${clock(tomorrowFlight.time)}${zoneTag(tomorrowFlight)}", "briefFlight(tomorrowFlight.title)", "tomorrowLeaveNote(tomorrowLeave, [])",
       "twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/))", "${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}",
-      "tomorrowPlanFirst!.title", "${v.herGuide} lists two places", "itemTitle(tomorrowLead, data.stays, tomorrow)".replace("tomorrowLead", "tomorrowLeadHome"),
+      "tomorrowPlanFirst!.title", "${v.herGuide} lists two places", "itemTitle(tomorrowLead, data.stays, tomorrow)",
       "Nothing set in the ${v.plan ? \"plan\" : \"Guide\"} yet", "const more = n + planStops + tomorrowTrains.length - 1;",
-    // (Batch 236 round four, the lead's ruling after reader 236-c 5: the new Home's tomorrow leaves out a landing today's flight row already says: tomorrowLeadHome is the switch-off row's lead over those lines)
-    ]) { expect(t, words).toContain(words); expect(offRow + offCard, words).toContain(words.replace("tomorrowLeaveNote(tomorrowLeave, [])", "tomorrowLeave").replace("tomorrowLeadHome", "tomorrowLead")); }
+    ]) { expect(t, words).toContain(words); expect(offRow + offCard, words).toContain(words.replace("tomorrowLeaveNote(tomorrowLeave, [])", "tomorrowLeave")); }
+    // (Batch 236 round four, the lead's ruling after reader 236-c 5: the new Home's tomorrowLead is the switch-off row's lead over tomorrow's lines less a landing today's flight row already says)
+    expect(t).toContain("const tomorrowLead = tomorrowLeadHome;");
   });
   it("(the switch-off row, as it was)", () => {
     // (232m-5: the row opens tomorrow's page, so its count reads "and N more ›" in the rows' colour and size; 232m-8: on
