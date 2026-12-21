@@ -37,11 +37,14 @@ describe("(a) a place said once in a row", () => {
 
 describe("(b) the Tomorrow row's label keeps its own column", () => {
   const glance = read("components/TripGlance.tsx");
-  it("both copies: the label does not shrink, the words are a column of their own", () => {
+  it("the switch-off card's row: the label does not shrink, the words are a column of their own", () => {
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the new Home's Tomorrow has one form, its label above rows drawn as the day's rows, and no label column
+    // anywhere on it; the switch-off card's row, the one copy left, keeps its column)
     const rows = glance.split('<button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">').length - 1;
-    expect(rows).toBe(2);
-    expect(glance.split('<span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>').length - 1).toBe(2);
+    expect(rows).toBe(1);
+    expect(glance.split('<span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>').length - 1).toBe(1);
     // (the column at the row's own size, so its wrapped line sits as close as the card's other lines)
-    expect(glance.split('<span className="flex-1 min-w-0 text-sm">\n').length - 1).toBe(2);
+    expect(glance.split('<span className="flex-1 min-w-0 text-sm">\n').length - 1).toBe(1);
+    expect(glance).toContain("tomorrow={tomorrowAhead ? null : tomorrowFirst}");
   });
 });

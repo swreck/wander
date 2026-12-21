@@ -44,19 +44,25 @@ describe("2. Julie opens Home on a trip day: the dates sit at the left of the ro
     expect(rowDates!("2026-12-14T00:00:00.000Z", "2027-12-14T00:00:00.000Z")).toBe("Dec 14, 2026 – Dec 14, 2027");
     expect(rowDates!("2026-12-14T00:00:00.000Z", "2028-01-08T00:00:00.000Z")).toBe("Dec 14, 2026 – Jan 8, 2028");
   });
-  it("only on a traveler's Home under the switch, with the map, and with dates", () => {
-    expect(home).toContain("const datesInRow = START_SIMPLE && !fromHome && !isPlanner && !!hasMap && !!trip?.startDate && !!trip?.endDate;");
+  // (Batch 236 A replaced the dates at the left of the row of controls: on the new Home, for everyone, a planner too, they
+  // are row 2 of its top, after the trip's name, in the same short form; backend/tests/home-top-236a-phone.test.ts)
+  it("only on the new Home, for everyone with dates (a planner too), until the plan is on the phone nothing", () => {
+    expect(home).not.toContain("datesInRow");
+    expect(home).toContain("dates={planHere ? (trip.startDate && trip.endDate ? rowDates(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`) : null}");
   });
-  it("production's dates line under the trip's name is drawn only where the dates are not in the row", () => {
-    const at = home.indexOf("{!datesInRow && <p className=\"text-sm text-[#6b5d4a] mt-1\">");
+  it("production's dates line under the trip's name stays the older Home's", () => {
+    const at = home.indexOf("{simple ? null : <div className=\"px-4 pt-3\">");
     expect(at).toBeGreaterThan(-1);
-    expect(home.slice(at, at + 700)).toContain("{formatDate(ownHeading?.dates?.from || trip.startDate)} — {formatDate(ownHeading?.dates?.to || trip.endDate)}");
+    expect(home.slice(at, at + 1500)).toContain("{formatDate(ownHeading?.dates?.from || trip.startDate)} — {formatDate(ownHeading?.dates?.to || trip.endDate)}");
   });
-  it("the row: the dates at its left in the dates' own type, the controls unchanged at its right", () => {
-    // (empty until the person's own plan is on the phone: Batch 232p)
-    expect(home).toContain("? <span className=\"mr-auto min-w-0 truncate text-sm text-[#6b5d4a]\" data-dates-in-row>{planHere ? rowDates(ownHeading?.dates?.from || trip.startDate!, ownHeading?.dates?.to || trip.endDate!) : \"\"}</span>");
-    expect(home).toContain(": <span className=\"mr-auto\" />)}");
-    // ("What changed" stays a planner's, as before)
-    expect(home).toContain("{(!simple || isPlanner) && <button");
+  it("the row: the dates in the dates' own type, never cut; the older Home's row of controls unchanged", () => {
+    const first = fs.readFileSync(new URL("../../frontend/src/components/HomeFirst.tsx", import.meta.url), "utf-8");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 2: the row closes once the plan's answer is that it isn't on the phone)
+    // (Batch 236 round three, the lead's ruling after reader 236-b 1: row 2 sits 1 pt under a row 1 of 40 pt)
+    // (Batch 236 round four, the lead's ruling after reader 236-c 1 and 2: row 2 measured for its fit; the dates leave whole when the row cannot hold them, never cut)
+    expect(first).toMatch(/<div ref=\{line\} className="relative z-\[1\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
+    expect(first).toContain("{datesShown && <span className=\"shrink-0 whitespace-nowrap\" data-home-top-dates>{dates ?? \"\\u00a0\"}</span>}");
+    expect(home).toContain("{hasMap && <span className=\"mr-auto\" />}");
+    expect(home).toContain("{simple ? null : <div className=\"flex items-center gap-1 mb-3\">");
   });
 });

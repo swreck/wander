@@ -17,7 +17,6 @@ import { takeTurnsWithActiveTrip } from "./active-trip-lock.js";
 // Switches the active trip: takes turns with the other files that do
 takeTurnsWithActiveTrip();
 
-process.env.ACCESS_CODES = "DATE1:DatePlanner";
 process.env.JWT_SECRET = "test-secret-dateless";
 
 const { app } = await import("../src/index.js");
@@ -31,6 +30,10 @@ const TEST_TRIP_NAMES = [
 let token: string;
 let datelessTripId: string;
 let datedTripId: string;
+// (signed in as a person of its own, Dec 21 2026: with the old shared code and no person, "the active trip" is whichever
+// active trip in the whole test database was opened last, and another file reading its own trip at the same moment won)
+const PLANNER = `dtl-${Date.now()}-Planner`;
+let plannerId = "";
 
 afterAll(async () => {
   for (const name of TEST_TRIP_NAMES) {
@@ -39,6 +42,7 @@ afterAll(async () => {
       await prisma.trip.delete({ where: { id: t.id } });
     }
   }
+  if (plannerId) await prisma.traveler.delete({ where: { id: plannerId } }).catch(() => {});
   await prisma.$disconnect();
 });
 
@@ -46,9 +50,12 @@ afterAll(async () => {
 
 describe("Setup", () => {
   it("logs in", async () => {
+    plannerId = (await prisma.traveler.create({ data: { displayName: PLANNER } })).id;
     const res = await request(app)
       .post("/api/auth/login")
-      .send({ code: "DATE1" });
+      .send({ code: PLANNER });
+    expect(res.status).toBe(200);
+    expect(res.body.travelerId).toBe(plannerId);
     token = res.body.token;
   });
 });

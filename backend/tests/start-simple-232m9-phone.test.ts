@@ -71,7 +71,9 @@ describe("1. Larisa, Dec 30, 9:00 AM: a deadline today that asks nothing goes fi
 });
 
 describe("2. Larisa, Dec 30, 9:00 AM: the border's row inside her day's lines, above the row that ends them", () => {
-  const ul = card.slice(card.indexOf("{next.lines.map((l) => <li key={l.key}><LineRow"), card.indexOf("</ul>", card.indexOf("{next.lines.map((l) => <li key={l.key}><LineRow")));
+  // (Batch 236 round two, the lead's ruling after reader 236-A 1: one list, whether or not the day has lines of hers)
+  // (Batch 236 round six: the own lines are drawn with "Before your flight" before the first jumped line, the same list)
+  const ul = card.slice(card.indexOf("next.lines.map((l) => <Fragment key={l.key}>"), card.indexOf("</ul>", card.indexOf("next.lines.map((l) => <Fragment key={l.key}>")));
   it("in the list of today's lines: after the last line, directly above \"and N more today ›\" or \"See all of today ›\"", () => {
     expect(ul).toContain("{papersRow && <li>{papersRow}</li>}");
     expect(ul.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeGreaterThan(ul.indexOf("next.lines.map"));
@@ -79,15 +81,17 @@ describe("2. Larisa, Dec 30, 9:00 AM: the border's row inside her day's lines, a
     expect(ul.indexOf("{moreToday")).toBeLessThan(ul.indexOf("data-see-all-today"));
   });
   it("with no line of hers left today: above \"See all of today ›\"", () => {
-    const empty = card.slice(card.indexOf("data-next-empty"), card.indexOf("data-no-flight-home"));
-    expect(empty.indexOf("{papersRow}")).toBeGreaterThan(0);
-    expect(empty.indexOf("{papersRow}")).toBeLessThan(empty.indexOf("<div data-see-all-today>"));
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one list; with no line of hers it starts "Nothing on the plan for you today." and ends with the same row)
+    const empty = card.slice(card.indexOf("data-next-empty"), card.indexOf("</ul>", card.indexOf("data-next-empty")));
+    expect(empty.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeGreaterThan(0);
+    expect(empty.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeLessThan(empty.indexOf("<li data-see-all-today>"));
   });
   it("drawn there only: nothing after the row that ends the lines, the kept-papers row with it, under the lines' titles", () => {
     expect(card.split("data-papers-own").length - 1).toBe(1);
-    expect(card.split("{papersRow}").length - 1).toBe(2);
+    expect(card.split("{papersRow}").length - 1).toBe(1);
     expect(card).not.toContain("{papers && (");
-    expect(card).toContain('{next.lines.length > 0 && ownTimed && <span className="w-[4.75rem] shrink-0" aria-hidden />}');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge: under the lines' words, at the card's inner edge)
+    expect(card).not.toContain('w-[4.75rem]');
   });
   it("inside the border's landing window: the card's first row, unchanged", () => {
     expect(card).toContain('{papersFirst && <div data-card-part="papers-first">{papersFirst}</div>}');

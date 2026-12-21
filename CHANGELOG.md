@@ -2,6 +2,123 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
+
+- **The evening question and the nightly ask** in Scout's card stand 12.5 pt under their hairline, as their answers stand
+  12 pt above the card's edge (16.5 above before). Nothing else on Home moved. SPEC §28.
+
+## 2026-12-21 — Batch 236, round six: the lead's rulings after reader 236-e (behind the start-simple switch)
+
+- **One hairline above the deadlines**: two lines stood 19 pt apart with nothing between, then 15.5 pt to the heading;
+  now the one hairline and one section step. The walks' check fails on two hairlines with nothing between. SPEC §28.
+- **Tonight's box padded evenly**: 12 pt above its first words, at each side and under its last buttons (8 under them
+  before); the night flight's one line centred; the move day's divider 12 pt from the buttons above and the words below.
+- **Taps meant for Scout open Scout**: a planner's review chip reached 12 pt into Scout's card; its reach now ends above
+  the card, as the trip's name's does. A tap 2 pt inside the card's top edge opens Scout at five places across.
+- **The day card's foot** is 16 to 20 pt under its last words at every moment (20.5 to 24.5 before).
+- **"Before your flight"**: on Jan 1 at 1 PM, the shuttle, PG908 and JL034 first, then under "BEFORE YOUR FLIGHT" the
+  temple shuttle, the biking and the brunch, which read as still ahead under the 10:05 PM flight.
+- **The questions' row fades at its left edge** once scrolled, as at its right.
+
+## 2026-12-21 — Batch 236, round five: the lead's rulings after reader 236-d (behind the start-simple switch)
+
+- **One spacing scale** on the new Home: between two cards 12 to 16 pt; inside the day's card one section step, 19 pt,
+  above Tonight's box, Tomorrow, the deadlines and "The others today", where it measured 22.5 to 28 before; a list
+  another part follows ends with its own hairline. A planner's "N to review ›" chip is the row's 20 pt. SPEC §28.
+- **The way to the airport goes with its flight**: on Jan 1 at 1 PM, "Shuttle to Siem Reap airport" stands directly above
+  the 7:25 PM flight it leads to, no time added. SPEC §28.
+
+## 2026-12-21 — Batch 236, round four: the lead's rulings after reader 236-c (behind the start-simple switch)
+
+- **The top**: from row 2's words to Scout's card is the cards' own step, 12 to 16 pt; 71 pt from the map's foot to
+  Scout's card (74 for a planner). A planner's trip name is never cut for "N to review ›": the dates leave whole first,
+  and a name too long alone ends "…" with no space before it. SPEC §28.
+- **Scout's card**: "Ask Scout anything about the trip" and its questions at every hour; the evening question or the
+  nightly ask under them, answered with outlined buttons. Even padding: its first line centred in 44 pt from its top
+  edge, 8 pt above and below each chip. SPEC §28.
+- **The day's card**: the person's own flight or train still ahead is the first row ("For you today" over it when it
+  stands above an earlier line); "Morning:" lines leave after noon
+  and "Afternoon:" after 5:00 PM; own today, Tonight, Tomorrow, then the others; a night on a plane says the landing
+  once ("Tonight · on the plane, JL034 to Tokyo Haneda"); "Directions ↗" centred on its row; the band says "rain
+  0.22 in, 65% chance" and no forecast note. SPEC §28.
+- **The foot**: the page fades into its background before the floating bar, so no half-letters show under it. SPEC §28.
+
+## 2026-12-21 — Batch 237: a moved start time says what it was, for everyone; Scout's mic raises no keyboard
+
+- **A time the plan moved**: when a new reading of the plan moves a line's start and the reader is sure it is the same
+  line (same day, same words), the line keeps the time it had (guide_items.time_was, a new nullable column: the deploy
+  pushes the schema before the code). Every person now sees "was 5:00 PM" beside the new time on the day page and on
+  Home's rows for today and tomorrow until that day is over, including someone who never saw the old time. Scout is
+  told the same for that line on a plan trip and may say the time moved; it never works a move out for itself.
+  A new line, or one whose words changed too, claims nothing. Japan's sheet trip is unchanged. SPEC § A newer plan.
+- **Scout's mic in its panel** no longer puts the cursor in the text box, so on an iPhone no keyboard rises while a
+  person talks; the words still land in the box and wait for Send, and a tap on the box still raises the keyboard.
+
+## 2026-12-21 — Batch 236, round three: the lead's rulings after reader 236-b (behind the start-simple switch)
+
+- **The top**: 84 pt from the map's foot to Scout's card, a planner's too. Row 1 is 40 pt; search and the gear keep 44
+  by 44 by standing 4 pt over the map's foot. Row 2 reads "Dec 14 – Jan 8 · Vietnam, Cambodia and Japan ⌄", the name
+  and its chevron one target at the row's end; the same chevron after the trip. A tap on the greeting's words still opens
+  nothing. SPEC §28.
+- **One Scout card at every hour**: the evening question and the nightly ask stand in Scout's card at the top, in its
+  light style, their answers where its questions stand; when each shows and what each answer does are unchanged. SPEC §28.
+- **The day's card**: the next timed line has "Directions ↗" before it begins when the plan holds its place, at the end
+  of its address line; "See everyone's day ›" under "Nothing on the plan for you today."; Tonight's two buttons fill the
+  box; Tomorrow in one form at every hour; the band's weather wraps to its own edge and says "Other forecasts say less
+  rain."; a deeper shade behind the band's words over a bright photo. SPEC §28.
+- **Home's list**: "Everyone's WanderMints today" left it; the trip's organizer, the only person who had the row, finds
+  it in Settings. After the trip, the three rows in one weight with hairlines. The calendar's "Dec – Jan 2027" takes the
+  short dash. SPEC §28.
+
+## 2026-12-21 — Batch 236, round two: the lead's rulings after the fresh reader (behind the start-simple switch)
+
+- **The day's rows** start at the card's inner edge, with no time column: a time is a small grey line above the words
+  ("Started 4:00 PM", "6:00 PM · was 5:30 PM"). Rows are parted by hairlines, 44 pt or more to tap; "See all of today ›"
+  ends the list. The card's parts are 22 pt apart, so no band of 24 pt with nothing in it stands on the first screen.
+  SPEC §28.
+- **"Directions ↗"** is Home's one name for directions, a small bordered button beside "Show a driver the address" and
+  under a line under way; no underlined link on the card. Scout's card, the band and the day's words share one inner
+  edge. SPEC §28.
+- **The slept-in moment**: with nothing of the person's own left today, the others' lines under way stand right under
+  "Nothing on the plan for you today.", on the first screen. SPEC §28.
+- **The top**: "N to review" is a quiet chip at row 2's right end; row 2 has a drawn chevron, and sits 3 pt lower so the
+  trip name's 44 pt reach stays 10 pt clear of the greeting's words (a tap on them opens nothing); from the map's foot to
+  Scout's card is 90 pt (92 with "N to review"). With no plan on the phone row 2 closes once the answer is in. A city with no photo is remembered on the phone. "Ideas for Wander" has a light bulb.
+  No Scout tip in the new Home's offer spot. SPEC §28.
+
+## 2026-12-21 — Batch 236 E: Scout on where everyone is, and who pays next as Budget says it
+
+- **"Where is everyone?" on a plan trip** (backend, the plan trip's prompt only; Japan's byte for byte): one clause
+  that Wander can't see where anyone is, then the plan: the line under way for them by its name, its place and when
+  it began, and their next line with its time; direction buttons to the place the plan holds; a line with no place
+  is said with no place and no button; a text to them comes last, short. It came to "text your family". Wander works
+  out the line under way and sends it with RIGHT NOW, by Home's own rule for "Started"; Scout reads it and never works
+  it out (services/planUnderWay.ts; a test holds it to Home's answer at every minute). SPEC §Scout.
+- **Who pays next, in Scout's words**, names every family Budget names on a tie ("A or B"), with Budget's line under
+  them word for word ("Each has paid $30.00 less than its share, so either can pay next."), in every money tool's
+  answer. Rule 61's words are unchanged. SPEC §Scout money.
+
+## 2026-12-21 — Batch 236: the new Home reworked to Ken's three faults (behind the start-simple switch)
+
+Ken, Dec 21, on the new Home on his phone: "A lot of extra space, split scout that's confusing even though there's no
+other way to do it. Almost a half inch wasted space at the top where the name and the gear are." The older Home and a
+follower's Home are unchanged to the pixel.
+- **The top is two rows under the map**, the same for a planner and for everyone else: the greeting with "N to review"
+  (a planner with something to review), search and the gear; then, small, the trip's name with its ▾ (the trip picker)
+  and the short dates. After the trip the name stands in row 1. "?", "What changed", the person's name, the Ideas chip
+  and "This is your trip, day by day." left the top: Home's list ends with "How Wander works" (What each screen is for)
+  and "What changed" for everyone, a planner too, and the Ideas row for Ken and Andy; Settings has "Your profile", and
+  How Wander works says so. From the map's foot to Scout: 80 pt (208 before). SPEC §28.
+- **Scout is one card**, right under the top: "Ask Scout anything about the trip" (the bar's Scout glyph; it opens
+  Scout with its box empty), and under a hairline the questions as chips in a row that scrolls sideways, its right edge
+  fading. By day four questions, "Where is everyone right now?" second. "Try asking Scout" is gone. 91 pt. SPEC §28.
+- **The day's card has no empty bands**: the band with no photo coming is its words with 12 pt above and below (88 pt,
+  122 before), and keeps the photo's height while the photo's answer is out; tonight's box has "Show a driver the
+  address" and "Directions ↗" on one row ("Directions in Maps ↗" beside the button does not fit at 402 pt); 24 pt
+  between the card's parts (32 before). SPEC §28.
+- **A line under way whose place the plan holds** (the person's own or the others') has its place, whole, and one link
+  "Directions in Maps ↗" under its words; no place in the plan, no link. The others' begun line says "Started". SPEC §28.
+
 ## 2026-12-21 — Batch 232r, part two: countdowns in hours, a move day's two hotels, her family codes said as people, Scout's direction buttons, and smaller fixes
 
 - **A countdown never says more time than there is.** Past two hours it reads whole hours, rounded down ("Then · in

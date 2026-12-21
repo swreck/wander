@@ -19,7 +19,8 @@ describe("the story's waiting screen", () => {
   });
   it("round two: \"Back to the trip\" is underlined, as Wander's other links in a page are (\"Directions in Maps\")", () => {
     const back = (story.match(/className="([^"]*)" data-plan-waiting-back>Back to the trip</) || [])[1] ?? "";
-    const maps = (fs.readFileSync(`${SRC}/components/HomeFirst.tsx`, "utf-8").match(/className="([^"]*)">Directions in Maps ↗</) || [])[1] ?? "";
+    // (Batch 236 round two, the lead's ruling after reader 236-A 4: the new Home's card has no text link now; the older card's and the day page's "Directions in Maps ↗" keep it)
+    const maps = (fs.readFileSync(`${SRC}/components/TripGlance.tsx`, "utf-8").match(/className="([^"]*)">Directions in Maps ↗</) || [])[1] ?? "";
     for (const k of ["underline", "underline-offset-2", "text-sm", "text-[#514636]", "min-h-[44px]"]) {
       expect(back.split(/\s+/), k).toContain(k);
       expect(maps.split(/\s+/), k).toContain(k);

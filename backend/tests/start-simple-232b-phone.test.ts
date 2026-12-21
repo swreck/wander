@@ -54,7 +54,9 @@ describe("1. A person's own flight or train today stays in the card, passed or n
     expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
     expect(branch).toContain("...trainsOn(today).map(");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
+    // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
+    // (Batch 236 round six: the card's lines carry the label over the lines a lifted flight or train jumped)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}");
   });
   it("in the day page's words: the same title rule as the day page's list (landingTitle over itemTitle; a passed own landing keeps its words from before, Batch 232e)", () => {
     // (Batch 232l: through ownLandingLine, which leads with the flight's number once its time has passed)
@@ -69,10 +71,13 @@ describe("2. The way from the airport to tonight's hotel comes back, under the f
   // the same rule for when, and the plan's own line among the card's lines.)
   const offBox = glance.slice(glance.indexOf("// Her own hotel notes, quoted with their tab"), glance.indexOf("{showLeave && leave && ("));
   it("the same tap as the switch-off card", () => {
-    for (const words of ["Ask Scout the ways to go ›</button>", "Directions in Maps ↗</a>", "Scout can answer once you have signal"]) {
+    for (const words of ["Ask Scout the ways to go ›</button>", "Scout can answer once you have signal"]) {
       expect(offBox).toContain(words);
       expect(first).toContain(words);
     }
+    // (Batch 236 C: in the new card's box the link stands beside the driver's button, "Directions ↗", to fit one row)
+    expect(offBox).toContain("Directions in Maps ↗</a>");
+    expect(first).toContain("{DIRECTIONS_WORDS}</a>");
     expect(offBox).toContain("question: `How do I get from ${airport} to ${hotel.name}?`");
     expect(first).toContain("question: `How do I get from ${way.airport} to ${way.hotel}?`");
   });
@@ -112,11 +117,14 @@ describe("5a. A person's last day after 5:00 PM", () => {
   });
   it("no flight ahead: no question buttons", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
-    // (232j: with no question, no card at all: its heading alone is never shown)
-    expect(first).toContain("if (questions.length === 0) return null;");
+    // (Batch 236 B: with no question, Scout's one card is its first line alone, no hairline and no empty row)
+    // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
+    // (Batch 236 round four, the lead's ruling after reader 236-c 10: the questions stay at every hour)
+    expect(first).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("by day on the last day, and on other evenings, as before", () => {
-    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "What's for dinner tonight?"]);
+    // (Batch 236 B: by day, "Where is everyone right now?" too; nothing that names tomorrow)
+    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
     expect(H.scoutQuestions(18 * 60, false, true)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
   });
   const items = [
@@ -182,8 +190,11 @@ describe("5c. After the trip: no greeting above \"Welcome home\"", () => {
     expect(H.welcomeHomeShows(data(), "Ken", new Date("2027-01-10T12:00:00Z"))).toBe(true);
   });
   it("the greeting reads it from the phone's copy, after every hook", () => {
-    const g = first.slice(first.indexOf("export function HomeGreeting"), first.indexOf("export function OfferSpot"));
-    expect(g).toContain("if (copy && welcomeHomeShows(copy, viewerOf(user))) return null;");
-    expect(g.indexOf("useGuideCopy(tripId)")).toBeLessThan(g.indexOf("return null"));
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop; above "Welcome home" the trip's name stands there instead)
+    const g = first.slice(first.indexOf("export function HomeTop"), first.indexOf("export function NewHomeNote"));
+    expect(g).toContain("const home = !!copy && welcomeHomeShows(copy, viewerOf(user));");
+    expect(g).toMatch(/\{home \? nameInRow1 : <p [^>]*data-home-greeting>/);
+    expect(g.indexOf("useGuideCopy(tripId)")).toBeLessThan(g.indexOf("const home ="));
+    expect(g).not.toMatch(/return null/);
   });
 });

@@ -52,7 +52,11 @@ describe("nothing floats over content", () => {
   // spot is components/HomeFirst OfferSpot, data-ask-slot)
   it("Scout's tip is in the page's flow, in Home's one spot for the visit's offer, under Scout's card", () => {
     expect(src("components/ScoutTip.tsx")).toMatch(/data-floating-ask="tip" data-scout-tip=\{shown\.key\} className="mb-3"/);
-    expect(src("pages/TripOverview.tsx")).toMatch(/<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <ScoutAsk tripId=\{trip!\.id\} \/>\}\n[\s\S]{0,400}\{simple && <OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1400}<ScoutTip tripId=\{trip!\.id\} scoutCard \/>\n\s+<\/OfferSpot>\}/); // (232j: two children, one each)
+    // (Batch 236 B: Scout's one card is at the top, above today's card; the offer's spot follows today's card at once)
+    expect(src("pages/TripOverview.tsx")).toMatch(/<ScoutUnit tripId=\{trip!\.id\} \/>[\s\S]{0,200}<TripGlance [^\n]*\/>\n[\s\S]{0,1200}\{simple && <OfferSpot tripId=\{trip!\.id\}>[\s\S]{0,1600}<\/OfferSpot>\}/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: the new Home's offer spot draws no Scout tip: Scout's one card is at its top)
+    expect(src("pages/TripOverview.tsx")).not.toContain("<ScoutTip");
+    expect(src("pages/TripOverview.tsx")).not.toMatch(/<ScoutAsk tripId/);
     expect(src("components/HomeFirst.tsx")).toMatch(/return <div data-ask-slot>\{children\}<\/div>;/);
   });
   // (Batch 232 took this back: Ken, Dec 19 2026, on WanderMints, "their original concept as a quick Easter egg you can
@@ -84,12 +88,16 @@ describe("a person's own lines come first on their day page", () => {
 describe("one name per thing", () => {
   it("\"What changed\" for History and Recent activity", () => {
     const h = src("components/HomeLinks.tsx");
-    expect(h).toMatch(/title: START_SIMPLE \? "What changed" : "Recent activity"/);
+    // (Batch 236 A: one row of that name on the new Home's list, a planner's too, where "Recent activity" was)
+    expect(h).toMatch(/if \(k === "history"\) return \{ key: "history", title: "What changed",/);
+    expect(h).not.toMatch(/title: [^,]*"Recent activity"/);
     expect(src("pages/TripOverview.tsx")).toMatch(/\{START_SIMPLE \? "What changed" : "History"\}/);
     expect(src("pages/HistoryPage.tsx")).toMatch(/START_SIMPLE \? "What changed" : "What's changed in Wander"/);
   });
-  it("\"Recent activity\" shows its line once: the row's line goes while the list is open", () => {
-    expect(src("components/HomeLinks.tsx")).toMatch(/sub: START_SIMPLE && activityOpen \? "" : oneLine\(activityWords\(feed\[0\]\)\)/);
+  it("\"Recent activity\" shows its line once: under the planner's one \"What changed\" row, the newest line", () => {
+    // (Batch 236 A: the row opens What changed, so there is no list opened in place to say the line a second time)
+    expect(src("components/HomeLinks.tsx")).toMatch(/sub: START_SIMPLE && isPlanner && feed\[0\] \? oneLine\(activityWords\(feed\[0\]\)\)/);
+    expect(src("components/HomeLinks.tsx")).not.toMatch(/ActivityFeed tripId=\{props\.tripId\} inPlace/);
   });
   it("Phrases, on the sheet as on the bar; Edit, the iPhone's own word", () => {
     const p = src("components/PhraseCard.tsx");

@@ -23,6 +23,7 @@ import { currentSummaries } from "../services/guide/daySummaries.js";
 import { tripDocumentsOf, dayMomentsOf } from "../services/guide/tripDocuments.js";
 import { tabsOfCopy, cellsOfItem, completeCells, spotsOf } from "../services/guide/sources.js";
 import { withDaySwaps } from "../services/guide/daySwaps.js";
+import { timeWasShown } from "../services/timeMoved.js";
 import { withoutFinancialDetails, holdsPersonalNumbers } from "../services/sources/filter.js";
 import { isPlanKind, planSourcesOf, planOpenNightsOf, withPhotoPlaces } from "../services/planTrip.js";
 import { ownDays } from "../services/abroad.js";
@@ -128,7 +129,14 @@ router.get("/items/:tripId", async (req: AuthRequest, res) => {
   // settling "your tabs differ" was a reason to open the sheet instead). Completed as Scout's lines are (sources.ts).
   const snap = await prisma.guideSnapshot.findFirst({ where: { tripId, status: "current" }, orderBy: { importedAt: "desc" }, select: { id: true, sourceKind: true } });
   const tabs = snap ? await tabsOfCopy(snap.id) : [];
-  const rows = items.map(({ cells, ...i }) => ({ ...i, spots: spotsOf(completeCells(`${i.title}\n${i.detail || ""}`, cellsOfItem({ cells, sourceRef: i.sourceRef }, tabs), tabs, i.source)) }));
+  // (a line a new reading of the plan moved carries `timeWas`, the time it had, until its day is over — services/timeMoved;
+  // every other line, and every line of a sheet trip, has no such key: their response is as it was)
+  const now = new Date();
+  const rows = items.map(({ cells, timeWas: _was, ...i }) => {
+    // (a line of her other list standing in for a day's lines is never one the plan moved)
+    const was = String(i.id).startsWith("swap-") ? null : timeWasShown({ ...i, timeWas: _was }, now);
+    return { ...i, ...(was ? { timeWas: was } : {}), spots: spotsOf(completeCells(`${i.title}\n${i.detail || ""}`, cellsOfItem({ cells, sourceRef: i.sourceRef }, tabs), tabs, i.source)) };
+  });
   // (a plan trip only: the plan names a place for some lines' photos, kept in the trip's config — Beauty 2, Dec 1 2026. A
   // sheet trip reads nothing more and its response is as it was, with no `photoPlace` key.)
   if (snap && isPlanKind(snap.sourceKind)) {

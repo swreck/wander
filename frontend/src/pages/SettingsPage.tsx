@@ -13,6 +13,8 @@ import { showMeAround } from "../components/ShowMeAround";
 import TellKenSettings from "../components/TellKenSettings";
 import EggSettings from "../components/EggSettings";
 import { IdeasSettingsRow } from "../components/IdeasLink";
+import { START_SIMPLE } from "../lib/startSimple";
+import { MintsSettingsRow } from "../components/HomeLinks";
 
 export default function SettingsPage() {
   const navigate = useNavigate();
@@ -55,6 +57,21 @@ export default function SettingsPage() {
           </p>
         )}
 
+        {/* Your profile: on the new Home the person's name left the top (Batch 236 A), so this is the way to it */}
+        {START_SIMPLE && !fromHome && <section>
+          <button
+            onClick={() => navigate("/profile")}
+            className="w-full min-h-[52px] flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left"
+            data-settings-profile
+          >
+            <span>
+              <span className="block text-sm font-medium text-[#3a3128]">Your profile</span>
+              <span className="block text-xs text-[#6b5d4a] mt-0.5">What you like, your documents, and what Scout has picked up from you</span>
+            </span>
+            <span className="text-[#6b5d4a]" aria-hidden>›</span>
+          </button>
+        </section>}
+
         {!fromHome && (<>
         {/* People on this trip — who's in, and sending someone their link */}
         <section>
@@ -93,6 +110,8 @@ export default function SettingsPage() {
 
         <TellKenSettings />
         <EggSettings />
+        {/* (the organizer's page of everyone's WanderMints, which left the new Home's list: Batch 236 round three) */}
+        {START_SIMPLE && <MintsSettingsRow />}
         <IdeasSettingsRow />
         </>)}
         <FaceIdSetup variant="settings" />

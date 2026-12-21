@@ -27,7 +27,8 @@ const first = src("components/HomeFirst.tsx");
 /** TripGlance's switched branch: from "if (START_SIMPLE && simple) {" to the switch-off card's return */
 const branch = glance.slice(glance.indexOf("if (START_SIMPLE && simple) {"), glance.indexOf("return (\n    <section className={card}>"));
 const card = first.slice(first.indexOf("export function FirstCard"));
-const scoutCard = first.slice(first.indexOf("export function ScoutAsk"), first.indexOf("/** Today's weather where the person sleeps"));
+// (Batch 236 B: Scout's one card, ScoutUnit)
+const scoutCard = first.slice(first.indexOf("export function ScoutUnit"), first.indexOf("/** Today's weather where the person sleeps"));
 
 describe("1. The heading: \"Next for you\" while the first line is ahead, \"For you today\" once it has passed", () => {
   it("a landed flight first in the card: \"For you today\"", () => {
@@ -45,7 +46,7 @@ describe("1. The heading: \"Next for you\" while the first line is ahead, \"For 
     expect(H.timedLinePassed("tour", null, 16 * 60)).toBe(false);
   });
   it("the card draws the heading from its lines, and each line says whether it has passed", () => {
-    expect(card).toContain("{cardHeading(next.lines)}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
     expect(card).not.toContain(">Next for you</h3>");
     expect(branch).toContain("passed: timedLinePassed(");
   });
@@ -72,12 +73,13 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
     expect(card.slice(card.indexOf("const driverButton"), card.indexOf("return ("))).toContain("{DRIVER_BUTTON}</button>");
     // (Batch 232f: the links are `tonightLinks`, drawn in the box after the driver's button)
     const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("return (\n    <section"));
-    expect(links).toContain("Directions in Maps ↗</a>");
+    // (Batch 236 C: "Directions ↗" beside the driver's button, one row)
+    expect(links).toContain("{DIRECTIONS_WORDS}</a>");
     expect(links).toContain("Ask Scout the ways to go ›</button>");
     expect(box.indexOf("{tonight}")).toBeLessThan(box.indexOf("data-tonight-address"));
     expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton}"));
     expect(box.indexOf("{driverButton}")).toBeLessThan(box.indexOf("{tonightLinks}"));
-    expect(links.indexOf("Directions in Maps ↗</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
+    expect(links.indexOf("{DIRECTIONS_WORDS}</a>")).toBeLessThan(links.indexOf("Ask Scout the ways to go ›</button>"));
   });
   it("Scout is asked what the switch-off card asks, and says so when there is no signal", () => {
     expect(card).toContain('new CustomEvent("wander:ask-scout", { detail: { question: `How do I get from ${way.airport} to ${way.hotel}?` } })');
@@ -147,13 +149,15 @@ describe("4. After the trip: Scout's card", () => {
   it("no question buttons, \"Ask Scout\" and its line only", () => {
     expect(H.scoutQuestions(10 * 60, false, false, true)).toEqual([]);
     expect(H.scoutQuestions(18 * 60, true, true, true)).toEqual([]);
-    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
   });
   it("Scout's card reads \"after the trip\" from the phone's copy by the Welcome home card's own rule", () => {
-    expect(scoutCard).toContain("welcomeHomeShows(copy, viewerOf(user))");
+    expect(scoutCard).toContain("!!copy && welcomeHomeShows(copy, viewerOf(user)));");
+    expect(scoutCard).toContain("{ASK_SCOUT_ROW}");
   });
   it("the same gap above it as between today's card and Scout's (12 pt), behind the switch only", () => {
-    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2"');
+    // (Batch 236 round six, the lead after reader 236-e: the card's foot one size, CARD_FOOT under its last row, 16 to 20 pt under its last words)
+    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4" style={{ paddingBottom: cardFoot }}');
     expect(glance).toContain('<section className={START_SIMPLE && simple ? "mb-3 rounded-2xl overflow-hidden border border-[#e0d8cc] bg-white" : "rounded-2xl overflow-hidden border border-[#e0d8cc] bg-white"}>');
   });
 });

@@ -11,10 +11,11 @@ import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { guideData, savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { loadMarks, savedMarks } from "../lib/actionMarks";
 import { todoSummary, type TodoRow, type TodoSummary } from "../lib/todoSummary";
-import { homeRows, oneLine } from "../lib/homeSimple";
+import { homeRows, newHomeRows, oneLine } from "../lib/homeSimple";
 import { usePapersRow } from "./BorderPapers";
-import ActivityFeed, { useActivity, activityWords } from "./ActivityFeed";
+import { useActivity, activityWords } from "./ActivityFeed";
 import { START_SIMPLE } from "../lib/startSimple";
+import { ideasUnseen } from "../lib/wanderIdeas";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
@@ -50,10 +51,12 @@ function useTodoSummary(tripId: string): TodoSummary | null {
   return s;
 }
 
-/** Ken's: each person's short story today (pages/EggsOthersPage), on a trip that has the stories */
-function useMintsShown(tripId: string): boolean {
+/** Ken's: each person's short story today (pages/EggsOthersPage), on a trip that has the stories. The trip's organizer
+ *  only (backend routes/tellKen organizer); with the switch on, reached from Settings (MintsSettingsRow), not Home */
+export function useMintsShown(tripId: string | null): boolean {
   const [show, setShow] = useState(false);
   useEffect(() => {
+    if (!tripId) return;
     let live = true;
     api.get<{ organizer?: boolean }>(`/tell-ken/trip/${tripId}/organizer`)
       .then((r) => { if (!r?.organizer) return; return api.get<{ people: unknown[] }>(`/eggs/trip/${tripId}/others?today=2000-01-01`).then((o) => { if (live) setShow(Array.isArray(o?.people) && o.people.length > 0); }); })
@@ -90,6 +93,9 @@ export const ICONS = {
   papers: <I><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M8.5 17h7" /></I>,
   history: <I><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3 4v4h4" /><path d="M12 7.5V12l3 2" /></I>,
   activity: <I><path d="M4 6h16M4 12h10M4 18h7" /><circle cx="18.5" cy="16.5" r="2.5" /></I>,
+  // (Batch 236: the "?" that stood at Home's top; for Ideas for Wander a light bulb, nothing like the WanderMints' sparkle)
+  help: <I><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.8" /><path d="M12 17h.01" /></I>,
+  ideas: <I><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" /></I>,
 };
 
 export interface HomeLink { key: keyof typeof ICONS; title: string; sub: string; onOpen: () => void; strong?: boolean; quiet?: boolean; open?: boolean }
@@ -114,11 +120,23 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
   return { links, todos };
 }
 
+/** Ideas for Wander's members (Ken and Andy) and what is new there since they last looked; null until Wander knows */
+function useIdeasMember(tripId: string): { member: boolean; unseen: number } | null {
+  const [state, setState] = useState<{ member: boolean; unseen: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    ideasUnseen(tripId).then((r) => { if (live) setState({ member: !!r.member, unseen: r.unseen || 0 }); }).catch(() => { /* no signal: the row waits */ });
+    return () => { live = false; };
+  }, [tripId]);
+  return state;
+}
+
 /**
  * Home's list under the start-simple switch (Batch 224; lib/homeSimple homeRows): a row shows only when it is this
  * person's now. The papers walk-through is a plain row under People for someone with a border ahead and nothing kept; to-dos for a
- * planner always, for anyone else only with one open; "What changed" last for everyone who isn't a planner
- * (History stays in a planner's row of controls); for a planner, "Recent activity" last, opening its list in place.
+ * planner always, for anyone else only with one open. Batch 236 A (lib/homeSimple newHomeRows): Home's top keeps two rows,
+ * so its last rows are "How Wander works" and "What changed", for a planner too (their newest line under it, as the
+ * "Recent activity" row that gives way to it had), and the Ideas row at the foot for Ken and Andy.
  */
 function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos, on }: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; on: boolean }) {
   const navigate = useNavigate();
@@ -126,21 +144,21 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const isPlanner = user?.role === "planner";
   const papers = usePapersRow(tripId, on);
   const feed = useActivity(tripId, on && isPlanner);
-  const [activityOpen, setActivityOpen] = useState(false);
+  const ideas = useIdeasMember(tripId);
   const base = useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos });
   const byKey = new Map(base.links.map((l) => [l.key, l] as const));
-  const keys = homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
-    { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") });
+  const keys = newHomeRows(homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
+    { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") }), { ideas: !!ideas?.member });
   const links: HomeLink[] = keys.map((k): HomeLink => {
     if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open };
-    if (k === "history") return { key: "history", title: START_SIMPLE ? "What changed" : "What changed in the plan", sub: "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
-    // (Batch 230: one name for this, and its newest line said once: in the row while closed, in the list once open. The
-    // second judge read three names for one thing, and the line twice. Batch 231: the name is "What changed", which fits
-    // a planner's top row on one line)
-    if (k === "activity") return { key: "activity", title: START_SIMPLE ? "What changed" : "Recent activity", sub: START_SIMPLE && activityOpen ? "" : oneLine(activityWords(feed[0])), onOpen: () => setActivityOpen((o) => !o), open: activityOpen };
+    // (Batch 230: one name for this, and its newest line said once. Batch 236 A: a planner's row opens What changed as
+    // everyone's does; the newest line of what people did stays under its name)
+    if (k === "history") return { key: "history", title: "What changed", sub: START_SIMPLE && isPlanner && feed[0] ? oneLine(activityWords(feed[0])) : "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
+    if (k === "help") return { key: "help", title: "How Wander works", sub: "What each screen is for", onOpen: () => navigate("/guide") };
+    if (k === "ideas") return { key: "ideas", title: "Ideas for Wander", sub: ideas?.unseen ? `${ideas.unseen} new since you last looked` : "Screenshots and ideas to make Wander better. Just Ken and Andy.", onOpen: () => navigate("/ideas-for-wander"), strong: !!ideas?.unseen };
     return byKey.get(k)!;
   });
-  return { links, sheet: papers.sheet, activityOpen: activityOpen && feed.length > 0 };
+  return { links, sheet: papers.sheet };
 }
 
 /** One card, every row alike (Ken, Dec 11 2026: three layouts tried, a fresh judge picked this one: "the only trial where
@@ -151,15 +169,16 @@ export default function HomeLinks(props: { tripId: string; showWeather: boolean;
 }
 
 function SimpleHomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode }) {
-  const { links, sheet, activityOpen } = useSimpleLinks({ ...props, on: true });
+  const { links, sheet } = useSimpleLinks({ ...props, on: true });
   return (
-    <div data-home-links="list" data-home-links-simple className="mt-6 mb-6">
+    // (the cards' one step above the list, 13 pt drawn: with no plan on the phone it stands right under the card that says
+    // so, 21 pt apart before; Batch 236 round five, the lead: between two cards 12 to 16 pt)
+    <div data-home-links="list" data-home-links-simple className="mt-[13px] mb-6">
       {props.budget}
       <div className="rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
         {links.map((l, i) => <Row key={l.key} l={l} last={i === links.length - 1} />)}
       </div>
-      {/* (Recent activity, opened in place under the row that opened it) */}
-      {activityOpen && <div className="mt-2"><ActivityFeed tripId={props.tripId} inPlace /></div>}
+      {/* (a planner's Recent activity, opened in place under its row, gave way to "What changed" in Batch 236 A) */}
       {sheet}
     </div>
   );
@@ -189,5 +208,29 @@ function Row({ l, last }: { l: HomeLink; last: boolean }) {
       </span>
       <span className="text-[#a89880] shrink-0" aria-hidden>›</span>
     </button>
+  );
+}
+
+/**
+ * "Everyone's WanderMints today" in Settings, with the switch on (Batch 236 round three: it left the new Home's list, where
+ * only the trip's organizer ever had it): the organizer only, on a trip that has the stories. Its line keeps "whether
+ * they saw it", which only the organizer reads.
+ */
+export function MintsSettingsRow() {
+  const navigate = useNavigate();
+  const [tripId] = useState<string | null>(() => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } });
+  const show = useMintsShown(tripId);
+  if (!show) return null;
+  return (
+    <section>
+      <button onClick={() => navigate("/stories")} data-settings-mints
+        className="w-full min-h-[52px] flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left">
+        <span>
+          <span className="block text-sm font-medium text-[#3a3128]">Everyone's WanderMints today</span>
+          <span className="block text-xs text-[#6b5d4a] mt-0.5">Each person's short story, and whether they saw it</span>
+        </span>
+        <span className="text-[#6b5d4a]" aria-hidden>›</span>
+      </button>
+    </section>
   );
 }

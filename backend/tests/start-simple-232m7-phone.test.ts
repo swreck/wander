@@ -30,20 +30,24 @@ const heading = (H as Record<string, unknown>).cardHeading as (l: { passed?: boo
 
 describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
   it("every line listed: \"See all of today ›\" is the row at the end of today's own lines, where \"and N more today ›\" stands", () => {
-    expect(card).toContain('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAll.words, place: null, mine: true }} open={seeAll.open} timed={ownTimed} /></li>');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own list's last row, one left edge)
+    // (Batch 236 round three, the lead's ruling after reader 236-b 5: under "Nothing on the plan for you today." the row says "See everyone's day ›", the same page)
+    expect(card).toContain('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>');
     expect(card).toMatch(/\{moreToday\s*\? <li data-more-today>[^\n]+\n\s*: <li data-see-all-today>/);
   });
   it("the day has none of her own lines: the same row, after \"Nothing …\" and the later day's row", () => {
     const empty = at("data-next-empty");
-    const row = card.indexOf('<div data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAll.words, place: null, mine: true }} open={seeAll.open} /></div>', empty);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one list whether or not the day has lines of hers; the same row ends it)
+    const row = card.indexOf('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>', empty);
     expect(row).toBeGreaterThan(at("data-next-later"));
     expect(row).toBeLessThan(at('data-card-part="tonight"'));
   });
   it("the underlined link under the deadlines is gone: no links part, and the words drawn only in those two rows", () => {
     expect(card).not.toContain('data-card-part="links"');
     expect(card).not.toContain("{seeAll.words}</button>");
-    expect(card.split("title: seeAll.words").length - 1).toBe(2);
-    expect(card.split("open={seeAll.open}").length - 1).toBe(2);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one row for both, the own list's last)
+    expect(card.split("title: seeAllWords(seeAll.words, next)").length - 1).toBe(1);
+    expect(card.split("open={seeAll.open}").length - 1).toBe(1);
   });
   it("the border row and the kept-papers row directly above that row (232m-9; they followed it), above Tonight", () => {
     const papers = at("{papersRow && <li>{papersRow}</li>}");
@@ -52,9 +56,11 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
     expect(card.lastIndexOf("{papersRow}")).toBeLessThan(at('data-card-part="tonight"'));
   });
   it("tomorrow, at the card's foot, a part gap under the part before it", () => {
-    expect(card).toContain("const lastBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow;");
-    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(lastBelow, 0) }}>');
-    expect(card).toContain('{tomorrow && <div data-card-part="tomorrow-row" style={{ marginTop: partMargin(lastBelow, 0) }}>{tomorrow}</div>}');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow right after Tonight: the part gap under Tonight's box, or under today's own list)
+    // (Batch 236 round five, the lead after reader 236-d: Tomorrow takes the one section step, from the hairline that ends today's list or Tonight's box's foot)
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>');
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: at other hours too, in the card's one form for Tomorrow, the same part gap)
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>');
   });
 });
 
@@ -73,8 +79,10 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
     expect(heading([{ passed: true, time: "9:10 PM" }, { time: "10:00 PM" }])).toBe("For you today");
   });
   it("the card draws it from the lines it lists; which lines show does not change", () => {
-    expect(card).toContain("{cardHeading(next.lines)}");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
+    // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
+    // (Batch 236 round six: the card's lines carry the label over the lines a lifted flight or train jumped)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}");
   });
 });
 
