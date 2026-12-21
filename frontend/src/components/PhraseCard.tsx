@@ -12,7 +12,7 @@ import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { markUsed } from "../lib/used";
 import { OPEN_PHRASES } from "./SimpleBar";
-import { ownCitiesOf } from "../lib/cityFor";
+import { ownCitiesOf, citiesWherePhoneIs } from "../lib/cityFor";
 import { BAR_ICON, BAR_KEEP, BAR_LABEL, BAR_SLOT, barTone, barWeight } from "./barSlot";
 import { START_SIMPLE } from "../lib/startSimple";
 
@@ -472,9 +472,12 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
         // (a plan trip: the languages of this person's own cities, from this phone's copy of the trip, waited for only
         // when the phone has none yet; "Japanese" was offered to people who fly home from Cambodia. Batch 157, Dec 8 2026)
         const copy = t?.plan === true ? savedGuideData(tripId) ?? await guideData(tripId).catch(() => null) : null;
-        if (t?.plan === true) t = { ...t, cities: ownCitiesOf(copy, user?.displayName, t?.cities || []) };
+        // (no copy of the plan on this phone yet: only the country the phone is in now, and never the trip's name's
+        // whole list; reader-16: a person who skips Japan was offered Japanese. Batch 232r)
+        const before = t?.plan === true && !copy;
+        if (t?.plan === true) t = { ...t, cities: before ? citiesWherePhoneIs(t?.cities || []) : ownCitiesOf(copy, user?.displayName, t?.cities || []) };
         const visited = t?.plan === true ? countriesInVisitOrder(t?.cities || []) : [];
-        const countries = visited.length ? visited : detectCountries(t?.name || "", t?.cities || []);
+        const countries = visited.length ? visited : before ? [] : detectCountries(t?.name || "", t?.cities || []);
         if (t?.id || t?.name) rememberCountries(tripId, countries);
         // (an answer about a trip that's no longer the open one changes nothing on screen: on a weak signal Japan's came
         // back after December's, and December's card stayed Japanese-only; Nov 22 2026)

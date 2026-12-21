@@ -8,6 +8,7 @@
  */
 import { othersDayWords } from "./firstSteps";
 import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
+export { LAST_LINE_HELD_MIN } from "./guideDisplay";
 import { rainInches, rainDisputed, type ModelRain } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
 import { myDays } from "./planScreens";
@@ -257,7 +258,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** the time the plan gave this line before it moved, said for a day under its time (lib/guideData movedFrom, Batch 232q) */
   was?: string | null;
   /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
-  lands?: string | null }
+  lands?: string | null;
+  /** its start has passed and it has no end: "Started" over its time (Batch 232r, startedLine) */
+  started?: boolean }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -345,6 +348,17 @@ export const ownLandingLine = (title: string): string => {
   const bare = /^You were due to land at (.+)$/.exec(title);
   return bare ? `Landing at ${bare[1].trim()}` : title;
 };
+/**
+ * A line of today's card that has begun (Batch 232r, Q4c; a fresh reader at 6:30 PM read "For you today · 6:00 PM · Food
+ * tour" as still ahead): its time has passed and the plan gives it no end, so the card says "Started" over its time. It
+ * stays on the card by the day page's own rule for the line under way (lib/guideDisplay doneThrough: an hour from its
+ * start, or to its end), except the person's last timed line of the day, which stays three hours (LAST_LINE_HELD_MIN,
+ * the same on the day page). Never a flight, a train or a landing (they stay
+ * all day with their own words, Batch 232b) or a check-out (an hour to be out by, not a thing that starts).
+ */
+export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
+  return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
+}
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {

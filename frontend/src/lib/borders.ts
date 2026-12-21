@@ -40,6 +40,8 @@ const ZONE_COUNTRY: Record<string, string> = {
   "Asia/Seoul": "South Korea", "Asia/Bangkok": "Thailand", "Asia/Singapore": "Singapore", "Asia/Hong_Kong": "Hong Kong",
   "Asia/Taipei": "Taiwan", "Asia/Vientiane": "Laos", "Asia/Kuala_Lumpur": "Malaysia", "Asia/Manila": "Philippines",
 };
+/** The country a clock's zone is in, or null (Batch 232r: Convert and Phrases before the plan is on the phone) */
+export const countryOfZone = (zone: string | null | undefined): string | null => (zone ? ZONE_COUNTRY[zone] ?? null : null);
 const COUNTRY_ZONE: Record<string, string> = Object.fromEntries(Object.entries(ZONE_COUNTRY).filter(([z]) => z !== "Asia/Saigon").map(([z, c]) => [c.toLowerCase(), z]));
 const same = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.toLowerCase().replace(/[^a-z]/g, "") === b.toLowerCase().replace(/[^a-z]/g, "");
 const HOME = "home";

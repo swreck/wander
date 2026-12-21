@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode, type CSSProperties } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -18,6 +18,7 @@ import SelectText from "./SelectText";
 import { noSampleText } from "../lib/samples";
 import { copyWords, freshPress, reportCopy, watchPresses } from "../lib/copyWords";
 import { isPlanTrip } from "../lib/planTrip";
+import { planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { keepDayForecast } from "../lib/forecast";
 import VaultPaper, { type VaultPaperRef } from "./VaultPaper";
 import { NearBorderPapers } from "./BorderPapers";
@@ -1787,6 +1788,41 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     return () => clearTimeout(t);
   }, []);
 
+  // Batch 232r (reader-16, a person whose plan had not reached the phone): on a trip built from a plan, the welcome says "I've read the plan" only once the
+  // plan is on this phone, and its four questions about the plan wait with it, as the page waits ("Your plan hasn't
+  // reached this phone yet"); they come when it arrives (lib/guideData PLAN_ARRIVED)
+  const [, planCame] = useState(0);
+  useEffect(() => {
+    const came = () => planCame((n) => n + 1);
+    window.addEventListener(PLAN_ARRIVED, came);
+    return () => window.removeEventListener(PLAN_ARRIVED, came);
+  }, []);
+  const planHere = !isPlanTrip() || (!!context?.tripId && planInHand(context.tripId));
+  // (reader-16's q2 7 and 9: "What's the plan today?" sat half under the "Tell Ken" tip with a question half typed. A
+  // suggested question is whole or absent: none while words wait in the box, and only those that fit whole in the
+  // conversation's own space, measured again as that space changes)
+  const chipsRef = useRef<HTMLDivElement | null>(null);
+  const [chipsFit, setChipsFit] = useState(4);
+  const typing = input.trim().length > 0;
+  useLayoutEffect(() => {
+    const box = chipsRef.current, log = scrollRef.current;
+    if (!box || !log || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const chips = [...box.children] as HTMLElement[];
+      const was = chips.map((c) => c.style.display);
+      chips.forEach((c) => { c.style.display = ""; });
+      const bottom = log.getBoundingClientRect().bottom - parseFloat(getComputedStyle(log).paddingBottom || "0");
+      const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
+      chips.forEach((c, i) => { c.style.display = was[i]; });
+      setChipsFit(whole);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(log);
+    const stop = () => watch.disconnect();
+    return stop;
+  }, [open, typing, planHere, messages.length]);
+
   if (!open) {
     // Scout stepped aside: a bar above the tabs keeps the conversation going ("I got it — now take me
     // back"). Its words on top; ↩ Back, a place to ask, the microphone and ✕ below.
@@ -2033,16 +2069,21 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* A first word for this person comes before the introduction, with its question right under it — the
                   question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
               {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
+                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
+                  questions under them are only those that fit whole (chipsFit, below) */}
               {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
               {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
-              <p className={helloBlock ? "mt-4" : "mt-1"}>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
+              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
-              {/* Tap one to ask it */}
-              <div className="mt-4 flex flex-col items-start gap-1.5">
-                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q) => (
+              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
+              {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
+                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
                   <button
                     key={q}
+                    style={i < chipsFit ? undefined : { display: "none" }}
                     onClick={() => sendMessage(q, true)}
                     // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
                     disabled={sending || !online}
@@ -2051,7 +2092,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                     {q}
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
           )}
           {messages.map((msg, i) => (

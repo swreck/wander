@@ -5,8 +5,9 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
-import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
-import { ownCitiesOf } from "../lib/cityFor";
+import { guideData, savedGuideData, planInHand, PLAN_ARRIVED } from "../lib/guideData";
+import { isPlanTrip } from "../lib/planTrip";
+import { ownCitiesOf, citiesWherePhoneIs } from "../lib/cityFor";
 import useBackToClose from "../hooks/useBackToClose";
 import useDragToClose from "../hooks/useDragToClose";
 import { screenShift } from "../lib/screenShift";
@@ -59,7 +60,8 @@ export default function ConvertCard({ onBar = true, onOffered }: { onBar?: boole
   const me = useAuth().user?.displayName;
   const [copied, setCopied] = useState(0);
   const trip = useMemo(
-    () => (read && idRef.current ? { ...read, cities: ownCitiesOf(savedGuideData(idRef.current), me, read.cities) } : read),
+    // (until the plan is on this phone, only the country the phone is in now: never a country they may not visit; Batch 232r)
+    () => (read && idRef.current ? { ...read, cities: isPlanTrip(idRef.current) && !planInHand(idRef.current) ? citiesWherePhoneIs(read.cities) : ownCitiesOf(savedGuideData(idRef.current), me, read.cities) } : read),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [read, me, copied],
   );

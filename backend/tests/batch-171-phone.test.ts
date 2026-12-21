@@ -43,8 +43,11 @@ describe("(1) the line I'm on stays current for its first hour", () => {
   it("at 5:30 PM the today list's timed line is the tour (Home says it as now)", () => {
     expect(G.todayInOrder(sorted(), "Kai", at(17, 30), O).nextTimed?.id).toBe(tour.id);
   });
-  it("at 6:00 PM, an hour on, the tour is behind him", () => {
-    expect(G.doneThrough(sorted(), "Kai", at(18, 0), O).has(tour.id)).toBe(true);
+  // (the tour is his last timed line of the day: it stays three hours, Batch 232r round two, the lead's ruling; a line
+  // with a later one keeps its hour, below)
+  it("at 6:00 PM, an hour on, the tour (his last line today) is still current; at 8:00 PM, three hours on, behind him", () => {
+    expect(G.doneThrough(sorted(), "Kai", at(18, 0), O).has(tour.id)).toBe(false);
+    expect(G.doneThrough(sorted(), "Kai", at(20, 0), O).has(tour.id)).toBe(true);
   });
   it("a line with its own end stays current until it", () => {
     const long = { ...tour, id: "long", endTime: "20:00" };

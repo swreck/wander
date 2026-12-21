@@ -15,6 +15,7 @@
 import type { TripGuideData } from "./guideData";
 import { isFor, ymd } from "./guideDisplay";
 import { isPlanTrip, openNightsOf } from "./planTrip";
+import { countryOfZone } from "./borders";
 
 export interface CityFacts {
   /** the day's own city, by date (YYYY-MM-DD) */
@@ -86,6 +87,15 @@ export function ownCityDays(data: TripGuideData | null | undefined, me: string |
 export function ownCityIds(data: TripGuideData | null | undefined, me: string | null | undefined, days: { date: string; cityId?: string | null }[]): Set<string> | null {
   const list = ownCityDays(data, me, days);
   return list ? new Set(list.map((x) => x.cityId)) : null;
+}
+
+/** Before the plan is on the phone (Batch 232r; reader-16, for a person whose plan had not reached the phone: Convert offered "Japan" and Phrases
+ *  "Japanese", the whole trip's, to a person who skips Japan): only the trip's cities in the country the phone is in now,
+ *  by its clock's zone. Nothing is said of a country the person may not visit; a phone in none of them gets none, and
+ *  the tool waits for the plan. Money and words where you stand need no plan. */
+export function citiesWherePhoneIs<C extends { country?: string | null }>(cities: C[], zone: string = Intl.DateTimeFormat().resolvedOptions().timeZone): C[] {
+  const here = countryOfZone(zone);
+  return here ? cities.filter((c) => (c.country || "").trim().toLowerCase() === here.toLowerCase()) : [];
 }
 
 /** A list of the trip's cities narrowed to this person's own (Batch 157, Dec 8 2026: Convert offered "Japan", the phrase

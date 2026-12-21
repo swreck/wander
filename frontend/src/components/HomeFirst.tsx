@@ -229,7 +229,8 @@ function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; ope
     <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3"
       style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>
       {/* (the time on the words' own line height, so a timed row is no taller than an untimed one) */}
-      {(l.time || timed) && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.time}
+      {/* (a line that has begun and has no end: "Started" over its time, Batch 232r) */}
+      {(l.time || timed) && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}{l.time}
         {/* (a time the plan moved: what it was, for a day; Batch 232q) */}
         {l.was && <span className="block text-xs text-[#8a3a1a]" data-was>was {l.was}</span>}</span>}
       <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
@@ -245,8 +246,9 @@ function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; ope
 }
 
 /** The sheet "Show a driver the address" opens over Home: the hotel's name, its address large enough to read at arm's
- *  length, and the three ways on (components/AddressCopy's copy and Grab buttons; Maps). */
-function DriverSheet({ name, address, country, mapsHref, onClose }: { name: string; address: string; country: string | null; mapsHref: string; onClose: () => void }) {
+ *  length, the hotel's phone number when the plan holds one (a tap calls it; Batch 232r), and the three ways on
+ *  (components/AddressCopy's copy and Grab buttons; Maps). */
+function DriverSheet({ name, address, phone, country, mapsHref, onClose }: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string; onClose: () => void }) {
   const [grab, setGrab] = useState<AddressCopyModule | null>(null);
   useEffect(() => {
     let live = true;
@@ -263,11 +265,13 @@ function DriverSheet({ name, address, country, mapsHref, onClose }: { name: stri
       <div role="dialog" aria-label={`The address of ${name}`} className="w-full sm:max-w-md sm:mx-4 bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()} style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
         <div className="px-4 pt-4 pb-2 border-b border-[#f0ece5] flex items-center justify-between">
-          <h3 className="text-sm font-medium text-[#3a3128]">{name}</h3>
+          <h3 className="text-base font-medium text-[#3a3128]">{name}</h3>
           <button onClick={onClose} aria-label="Close" className="min-h-[44px] min-w-[44px] text-[#6b5d4a] hover:text-[#6b5d4a] text-lg">&times;</button>
         </div>
         <div className="px-4 pt-3">
           <p className="text-[28px] leading-tight font-semibold text-[#3a3128] [overflow-wrap:anywhere]" style={{ userSelect: "text", WebkitUserSelect: "text" }} data-driver-address>{address}</p>
+          {/* (the hotel's own number, as the day page's night card gives it: a driver who can't find the door can call; Batch 232r) */}
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} data-driver-phone className="inline-flex items-center min-h-[44px] mt-1 text-[20px] text-[#3a3128] underline underline-offset-2 tabular-nums">{phone}</a>}
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={address} what={`address of ${name}`} label="Copy address" className="flex-1 min-w-[118px]! px-2! whitespace-nowrap" />
             {grab && grab.grabRunsIn(country) && <grab.GrabButton address={address} name={name} />}
@@ -323,7 +327,7 @@ export interface FirstCardProps {
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
   /** tonight's one hotel with an address: the button and its sheet */
-  driver: { name: string; address: string; country: string | null; mapsHref: string } | null;
+  driver: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string } | null;
   /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
   hotelDirections?: string | null;
   /** "See all of today ›": when every own line left today is listed, or the day has none, the row at the end of today's

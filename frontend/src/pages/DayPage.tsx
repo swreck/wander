@@ -37,7 +37,7 @@ import {
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
 import SheetSpots from "../components/SheetSpots";
-import SendOut, { dayMessage, bookingText, sleepNames, type SendLine } from "../components/SendOut";
+import SendOut, { dayMessage, bookingText, sleepNames, addedPlanText, addedPlanPlace, type SendLine } from "../components/SendOut";
 import { directionsHref } from "../lib/directions";
 import { appleGuides, savedAppleGuides, type GuidesByDay } from "../lib/appleGuides";
 import { guidePictures, savedGuidePictures, type GuidePicture } from "../lib/guidePictures";
@@ -60,7 +60,7 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows } from "../lib/daySimple";
+import { opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -1078,6 +1078,7 @@ import { DayPapers } from "../components/Papers";
 import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
 import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import BandCaption from "../components/BandCaption";
 import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 import { cityRowFor } from "../lib/cityFor";
@@ -1662,7 +1663,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const bandCity = trip?.cities.find((c) => c.id === (ownCity?.id || day?.cityId || night.stays[0]?.stay.cityId));
   // (another day's city for this person, for "Play tomorrow")
   const cityOnDay = (d: string) => cityRowFor(data, me, d)?.name ?? trip?.cities.find((c) => c.id === days.find((x) => ymd(x.date) === d)?.cityId)?.name;
-  const bandPhoto = useCityBandPhoto(bandCity?.id, !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id)));
+  const bandMayPhoto = !!bandCity && !!trip && cityInTrip(bandCity, trip.cities, isPlanTrip(trip.id));
+  const bandPhoto = useCityBandPhoto(bandCity?.id, bandMayPhoto);
   // A tap on the band's photo: the city full screen, then the places planned there (Ken, Dec 3 2026). The city's name
   // keeps its own tap (the arrival photo again), as do "Send this day" and anything else in the band with a job.
   const [bandFrame, setBandFrame] = useState<GalleryStop | null>(null);
@@ -1833,7 +1835,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     return (
       <div className="min-h-[100dvh] bg-[#faf8f5] flex flex-col items-center justify-center p-6 text-center" data-plan-waiting>
         <p className="text-base text-[#3a3128] mb-5">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
-        <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]">Back to the trip</button>
+        <button onClick={() => navigate("/")} className="inline-flex items-center min-h-[44px] px-5 text-sm text-[#514636] underline underline-offset-2" data-plan-waiting-back>Back to the trip</button>
       </div>
     );
   }
@@ -1844,7 +1846,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         <p className="text-base text-[#3a3128] mb-1">Wander can't reach the trip right now.</p>
         <p className="text-sm text-[#6b5d4a] mb-5">This phone hasn't saved this trip yet. It will open once you're back online.</p>
         <button onClick={() => window.location.reload()} className="min-h-[44px] px-5 rounded-xl bg-[#514636] text-white text-sm mb-2">Try again</button>
-        <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]">Back to the trip</button>
+        <button onClick={() => navigate("/")} className="inline-flex items-center min-h-[44px] px-5 text-sm text-[#514636] underline underline-offset-2">Back to the trip</button>
       </div>
     );
   }
@@ -1984,6 +1986,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const timedOwn = ownPlans.filter((c) => !!c.time).sort((a, b) => a.time!.localeCompare(b.time!));
   const untimedOwn = ownPlans.filter((c) => !c.time);
   const addedPlan = (c: DayChoice, look: "card" | "row") => {
+    // (Batch 232r, Q8: the place its words name, for the way there the plan's rows have; none when they name none)
+    const placeQ = addedPlanPlace(c.text);
     const body = (
       <div className="flex-1 min-w-0">
         <p className="text-[15px] leading-snug text-[#3a3128] [overflow-wrap:anywhere]">{c.text}</p>
@@ -1992,7 +1996,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             ? "Saved on this phone — waiting for signal"
             : c.fromGuideIdea
               ? `Put on this day by ${c.addedBy} · one of ${owner || "Larisa"}'s ideas`
-              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy} · not in ${v.guide}`}
+              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy}`}
         </p>
         {confirmRemove === c.id ? (
           <div className="flex items-center gap-2 mt-1">
@@ -2001,7 +2005,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             <button onClick={() => setConfirmRemove(null)} className="min-h-[44px] px-3 text-sm text-[#514636]">Keep</button>
           </div>
         ) : (
+          <>
+          {/* (the way there, as a plan row with a place has it: today and days ahead Walk, Train or Taxi; a day gone, Maps) */}
+          {placeQ && (date >= today ? <GetThere href={mapsLink(placeQ)} name={c.text} />
+            : <a href={mapsLink(placeQ)} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">{placeQ} ↗</a>)}
           <div className="flex flex-wrap gap-x-4">
+            {/* (that one plan, to a friend or the group, as a plan row's "Share ›") */}
+            {!fromHome && !c._pending && <SendOut label="Share ›" title={c.text} text={() => addedPlanText(c, date)} />}
             {owner && !v.plan && me !== owner && !c._pending && (
               <button onClick={async () => setNotice(await sendToGuideOwner(owner, planMessage(owner, c, me)))} className="min-h-[44px] text-sm text-[#514636]">
                 Tell {owner}
@@ -2009,6 +2019,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
             )}
             <button onClick={() => setConfirmRemove(c.id)} aria-label={`Take ${c.text} off this day`} className="min-h-[44px] text-sm text-[#6b5d4a]">Take off this day</button>
           </div>
+          </>
         )}
       </div>
     );
@@ -2054,6 +2065,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const routeInBand = !!cityName && (!!day || (!!first && date >= first && date <= last)) && !onTheWay && route !== cityName;
   // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
   // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
+  // (Home asks the same question with the same words: the person's last timed line of the day stays open here, quieter
+  // as a begun line is, three hours from its start. Batch 232r round two)
   const staysTonight = sleepsSomewhere(myTonight);
   // (the night I arrive with no flight of mine in Wander: my check-in is never behind me — Batch 169)
   const arrivalUnknown = v.plan && isToday && arrivalHourUnknown(items, me, date);
@@ -2148,6 +2161,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   }
   const nestedTrains = new Set([...trainsUnder.values()].flat().map(railKey));
   const listDrawn = !(dayItems.length === 0 && choices.length === 0 && planBlocks.length === 0);
+  // (Batch 232r, Q4: a plan day with no line of this person's and no plan they added: the page says so where the list
+  // starts, has no "Play the day", and the others' lines sit under their own heading. lib/daySimple)
+  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && c.addedBy === me).length }) && !planBlocks.length;
   // "Play the day" on a day her Guide gives no timed plan (Oct 15 2026 — Ken: "Create play every day. Use what you have
   // from the backroads content."): a Backroads day is their itinerary's moments in its order, in their words, with her
   // own lines where they are those moments (the 8:30 meeting, her dinner, the check-out); any other day is her lines in
@@ -2564,19 +2580,6 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   ? <CityBandStrip key={`${bandCity.id}:${date}`} city={bandCity} photo={bandPhoto} places={data ? () => cityGalleryStops(data, me, bandCity.id) : undefined} onFrame={setBandFrame} dots="top" />
                   : <img src={bandPhoto.src} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
                 <div className="absolute inset-0 pointer-events-none" style={{ background: "linear-gradient(180deg, rgba(24,16,8,.30) 0%, rgba(24,16,8,.48) 55%, rgba(24,16,8,.66) 100%)" }} aria-hidden />
-                {(cap.place || cap.credit) && (
-                  // (one line; a long sight's name gives way, never the photographer's: on a phone Tokyo's read
-                  // "North Observation Deck, Tokyo Metropolitan G…" with no credit at all — fresh judge, Nov 17)
-                  // The photographer's span never shrinks (a shrink of a tenth of a pixel is enough to cost it its last
-                  // letters); a credit longer than the caption's 60% runs on to the left, up to the band's width.
-                  // The "·" ends the sight's name, so when a long credit leaves the name no room the dot goes with it (it began the
-                  // caption, "· Photo: …", Nov 17 later list). A soft shadow keeps the small words readable over a bright photo
-                  // (Hanoi's flowers at 402, fresh judge, Nov 17).
-                  <p className="absolute right-3 bottom-0.5 text-[10px] text-white/85 [text-shadow:0_1px_2px_rgba(0,0,0,.6)] max-w-[60%] flex justify-end whitespace-nowrap pointer-events-none" data-band-caption>
-                    {cap.place && <span className="min-w-0 truncate">{cap.place}{cap.credit ? "\u00a0·" : ""}</span>}
-                    {cap.credit && <span className={`shrink-0 max-w-[160%] truncate${cap.place ? " pl-[0.3em]" : ""}`}>{cap.credit}</span>}
-                  </p>
-                )}
               </>
             )}
             {/* Just the city: the date and the way here ("Tokyo → Nikko") are in the bar above, and Backroads in the
@@ -2619,6 +2622,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               </div>
               {backroadsDay > 0 && <p className="text-sm text-[#514636] mt-1">With Backroads · day {backroadsDay} of {guidedDays.length}</p>}
               {weather}
+              {/* The photo's caption, place and photographer, on its own row under the band's words and held from the first
+                  frame (Batch 232r round two: laid over the photo, it printed over the forecast line; components/BandCaption).
+                  The photographer's credit is always there in full (fresh judge, Nov 17 2026). */}
+              {bandMayPhoto && <BandCaption place={bandPhoto?.src ? cap.place : null} credit={bandPhoto?.src ? cap.credit : null} />}
             </div>
           </div>
         );
@@ -3331,9 +3338,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">{timelineTrains.length ? "Also today" : `Also in ${v.herGuide} for today`}</h2>
             )}
             {/* (every day plays — a Backroads day from their itinerary, any other from her lines; Ken, Oct 15) */}
-            {!planBlocks.length && docAsked && dayPlay.moments.length > 0 && (
+            {!planBlocks.length && docAsked && dayPlay.moments.length > 0 && !noneMine && (
               <DayPlay tripId={tripId} cityId={bandCity?.id} date={date} moments={dayPlay.moments} places={dayPlay.places}
-                stops={docDay && dayPlay.stops.length ? { ids: dayPlay.stops, head: `${docDay.from}' general itinerary for their Day ${docDay.day} — Play the day shows each, in their words.` } : null}
+                stops={docDay && dayPlay.stops.length ? { ids: dayPlay.stops, head: `${docDay.from}' general itinerary for their Day ${docDay.day}. Play the day shows each, in their words.` } : null}
                 heading={docDay ? "The day with Backroads" : v.plan ? "The day's plan" : `The day in ${v.herGuide}`}
                 outline={docDay ? (() => {
                   // (their own moments, by their titles and lengths; her check-out, meeting and dinner are in the list below)
@@ -3363,6 +3370,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
               {sampleLines.length > 0 && <ol className="space-y-2 mt-2">{sampleLines.map((x) => x.node)}</ol>}
               </>
             ) : (
+              <>
+              {/* (Batch 232r, Q4: nothing of theirs this day, said where their list would start; with the switch off the
+                  others' lines follow under their own heading, with it on they fold under "What the others do…" as before) */}
+              {noneMine && <p data-none-mine className="text-[15px] text-[#3a3128] mb-3">{nothingForYouWords(isToday ? "today" : "this day")}</p>}
+              {noneMine && !START_SIMPLE && <h2 data-others-heading className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-2">{othersDayHeading(isToday ? "today" : "this day")}</h2>}
               <ol className="space-y-2">
                 {headline && (
                   <li id={`item-${headline.id}`} className="text-[13px] text-[#514636] day-stop">
@@ -3536,6 +3548,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   }
                 })()}
               </ol>
+              </>
             )}
 
             {/* Same-day plans added in Wander — the group's own, beside the Guide */}

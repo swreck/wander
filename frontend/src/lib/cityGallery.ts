@@ -5,7 +5,8 @@
  * only the places this phone already holds are in it (lib/placePhotos keeps every place Wander has checked).
  */
 import type { TripGuideData, GuideItem } from "./guideData";
-import { ymd, nightOf, myNight, stayMapsQuery, countryOfCity, besideHotel, isFor } from "./guideDisplay";
+import { ymd, nightOf, myNight, stayMapsQuery, countryOfCity, besideHotel, isFor, leavesMorningTownAt, zonedMoment } from "./guideDisplay";
+import { cityRowFor } from "./cityFor";
 import { dayIsElsewhere, countryOfDay } from "./dayZone";
 import { photoQueryOf, photoLineOf, planMapHref, type MapContext } from "./linePlaces";
 import { keptPlacePhotos, type PlaceHit } from "./placePhotos";
@@ -42,16 +43,41 @@ export function cityCover(city: { id: string; name: string }, photo: { src: stri
 /** The most a city's gallery holds: one dot each fits a phone's width */
 const MOST = 24;
 
+const dayBefore = (d: string) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10); };
+/**
+ * The city a line of the plan is lived in, for this person (Batch 232r, the 2d notes: the War Remnants Museum, Ken and
+ * Larisa's 10:30 AM in Ho Chi Minh City on Dec 20, was in Hanoi's band: the plan's day is Hanoi's, the day they fly there
+ * at 7:00 PM). On a day the person moves (the night before in one city, tonight in another, by lib/cityFor's one rule), a
+ * line whose time comes before they leave the morning's town (guideDisplay leavesMorningTownAt) is the morning's city;
+ * every other line is tonight's. A line with no time, or a move whose hour the plan doesn't give, stays tonight's, as it
+ * was. Her Guide's trip (Japan): the day's city, as before.
+ */
+export function lineCityId(data: TripGuideData, me: string | null | undefined, i: GuideItem): string | null {
+  const date = ymd(i.date);
+  const dayCity = data.days.find((d) => ymd(d.date) === date)?.cityId ?? null;
+  const tonight = cityRowFor(data, me, date)?.id ?? dayCity;
+  const from = data.status?.mine?.from;
+  if (!i.time || !/^\d{2}:\d{2}/.test(i.time) || !from || dayBefore(date) < from) return tonight;
+  const morning = cityRowFor(data, me, dayBefore(date))?.id ?? null;
+  if (!morning || morning === tonight) return tonight;
+  const zone = data.trip.timeZone || "Asia/Tokyo";
+  const leaves = leavesMorningTownAt(data.items, me, date, zone);
+  if (leaves === null) return tonight;
+  const at = zonedMoment(date, Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)), i.timeZone || zone).getTime();
+  return at < leaves ? morning : tonight;
+}
+
 /** Each place the plan has you at in this city, once, in the order of the trip, with its first photo: the places this
  *  phone already holds, asked for by the same words the day's screen asks by. Someone else's line is left out. */
 export function cityGalleryStops(data: TripGuideData, me: string | null | undefined, cityId: string): Stop[] {
   const plan = isPlanTrip(data.trip.id);
-  const dates = data.days.filter((d) => d.cityId === cityId).map((d) => ymd(d.date)).sort();
+  // (a plan trip: every day, each line by the city it is lived in, lineCityId; Batch 232r)
+  const dates = (plan ? data.days : data.days.filter((d) => d.cityId === cityId)).map((d) => ymd(d.date)).sort();
   const asked: { query: string; line: string; title: string; date: string; map: string | null }[] = [];
   for (const date of dates) {
     if (plan) {
       // (a plan trip's row, as the day's screen asks for its place: the plan's own words for it, or the row's title)
-      const rows = data.items.filter((i) => ymd(i.date) === date && isFor(i, me) && (!!i.photoPlace || ["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)))
+      const rows = data.items.filter((i) => ymd(i.date) === date && isFor(i, me) && (!!i.photoPlace || ["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind)) && lineCityId(data, me, i) === cityId)
         .sort((a, b) => (a.time || "99").localeCompare(b.time || "99") || (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
       for (const i of rows) {
         const name = i.title.replace(/^(Check (in|out)) · /, "").trim();

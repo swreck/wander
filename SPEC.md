@@ -1641,7 +1641,9 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   at 11:30 PM on a family's arrival night it read as done). On a plan trip the line you are on stays out of the fold
   for its first hour, or until its own end, or until your next timed line begins, and Home says it as **Now** (Batch
   171: at 5:30 PM a 5:00 PM food tour was folded and Home showed nothing for the evening; a person running late looks
-  for the meeting place in that hour). The lines before it fold as before. A flight folds when it leaves. A line the
+  for the meeting place in that hour). Your last timed line of the day stays out of the fold three hours from its
+  start, on the day page and on Home alike, by one shared rule (Batch 232r: at 7:05 PM a traveler on the 6:00 PM food
+  tour found it folded under "Earlier today"). The lines before it fold as before. A flight folds when it leaves. A line the
   day's untimed lines follow before your next timed one folds at its hour, as before: those lines are lived after it
   (Dec 25: the 10:30 meeting, then the tour's orientation and walk).
 
@@ -2098,7 +2100,7 @@ taxi · no booking"). Her untimed lines sit right after the train or leg that go
 untimed lines come after you land, and the airport leg follows the landing. The others' trains fold to one line ("Ken &
 Larisa's trains today (4) ›").
 
-**Plans added in Wander** sit at their time, "Added by you · not in Larisa's Guide" (or by whoever added them), with
+**Plans added in Wander** sit at their time, "Added by you" (or by whoever added them; Batch 232r: "Share ›" sends that one plan, and words that name a place by the plan's own "at …" rule get the way there a plan row has), with
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
@@ -3353,7 +3355,8 @@ stops with their photos (or her plan's lines in her words, or her Itinerary's li
 own words from Notes exactly, and **Play the day** / **Open the day**. It is headed "The story so far" during the trip
 and "The story of the trip" after it. No AI writing. On a trip built from a plan (§22), which has no lines of her
 plan, a day shows each of its places once in the day's order, named in the plan's own words, with the photo its day's
-screen shows (Dec 3 2026). Only places Wander has already looked at appear; the story looks nothing up.
+screen shows (Dec 3 2026). Only places Wander has already looked at appear; the story looks nothing up. A city photo's
+caption has a row of its own under the city's name and days, as on the city band (Batch 232r).
 
 Photos: shared photos lead their day (§3.8), whole over a soft blur of themselves so a tall photo keeps its shape; your
 own private ones show to you, marked "just you". Its full-screen viewer follows the live photos, so Delete and "Keep it
@@ -3937,10 +3940,10 @@ what a traveler may. The mark is the membership's role, "reviewer" (backend/src/
   city's own, on the days the trip is there: §22.2.) Tapping the city's name on any of its days brings it
   back. The photo comes through Wander's server, so no Google key reaches the phone.
 - **The city band** on every day carries the same photo, already chosen for the season, with the photographer credited
-  (§3.1). The caption is one line in the band's lower right, the sight's name then the photographer. The photographer
-  is always shown whole; a sight's name too long for the line ends in "…", and when the photographer's name leaves no
-  room for the sight's, the caption is the photographer alone. The small words carry a soft shadow so they read over a
-  bright photo. "Wander in pictures", idea 1.
+  (§3.1). The caption, the sight's name then the photographer, has a row of its own under the band's words, small and
+  to the right, here and on Home's card (Batch 232r: laid over the photo, it lay on the day's words). It is never over
+  other words; a long one wraps at whole words, with nothing cut and no "…"; the row holds one line's height from the
+  first frame wherever a photo may come, so a usual caption arriving moves nothing. "Wander in pictures", idea 1.
 - **Her Kyoto map, by day**: her illustrated Kyoto map's panel for each Kyoto day, under the band; a tap opens the whole
   map (§3.1). Cut once from her picture, which is never changed; a new map in a new copy of her Guide retires the old
   panels.
@@ -5239,15 +5242,21 @@ first time each day. It might even have a small button that says "want these to 
 Japan's surprises sat on one screen, gave up on a slow load or an early touch, found people by a name that had changed,
 and recorded nothing: nobody saw one.
 
-- **The card.** On the first open of a person's day (their phone's date), on whatever screen Wander opens, one second
-  after it shows, a card slides up just above the bottom bar. Home stays visible. Left, a photo of the city; right, one
-  or two sentences, 25 words at most, no heading. Under them, small: "Want these to stop?", "Later" and "More?". In the
+- **The card.** On the first open of a person's day (their phone's date), once the person has had a screen to
+  themselves for a minute, a card slides up just above the bottom bar (Batch 232r: never on a day page, never in a
+  screen's first 60 seconds, counted again from a new screen, from Wander coming back to the front and from Scout or
+  another card going away; never while the person scrolls or types, nor while a box on the screen holds words not yet
+  saved or sent; it had risen over a day's page and over Home's card as people read them). Home stays visible. Left, a photo of the city; right, one or two sentences, 25 words at most, no
+  heading. Along its foot, three separate buttons with space between, each 44 points tall, in Ken's words: "Later",
+  "More?" and "Want these to stop?" (Batch 232r: they had been three small underlined words run together). In the
   lower right corner, smaller still, "WanderMint®" (Ken: "a smaller finer text of WanderMint with a registered trademark
   symbol to the right of it, which would be a joke, not a legal statement"). The card is periwinkle, #e6e8fd, a light
   pastel no other screen uses (Ken: "so it pops without being garish … make sure there's contrast with the small text"):
   its words are #262a52 (11:1), its buttons and mark #4a4f86 (6:1). It fades once there has been time
-  to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds (Batch 165: it had been 8 seconds whatever
-  its length; the line about where mints are kept counts as nine words). A mint that belongs to no city has no picture
+  to read it once: 3 seconds and 0.4 of a second a word, never under 8 seconds and never over 30 (Batch 165: it had been
+  8 seconds whatever its length; the line about where mints are kept counts as nine words). Faded with no finger ever on
+  it, it has only faded: not done for the day, it may come once more on another open; faded so twice, it is done for
+  the day (Batch 232r). A mint that belongs to no city has no picture
   box, where an empty one had stood. A finger resting on it holds it; the ✕ in its top right corner (Batch 183, Dec 12 2026: Ken, "The wandermints need a clear way to be dismissed immediately. The classic is an X"), a tap anywhere else (which still does its job) or a swipe down closes it.
   Later opens that day show nothing. A mint cut short comes back: if Wander is left before the card fades or is
   closed, its seconds stop, start over on the return, and a fresh open that day shows it again as the day's first
@@ -5538,7 +5547,9 @@ With the switch on:
   and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's first field for it under it, whole, its
   carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
-  and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). A line that has begun and has
+  no end says "Started" over its time while the day page keeps it as the line under way (an hour, or to its end); the
+  person's last timed line of the day stays three hours from its start, as the day page keeps it (Batch 232r). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
   (Batch 232h): at the card's foot, where the Tomorrow row stands on other days (Batch 232i: today first, "Nothing more
   …" and "See all of today ›" (Batch 232m-7), Tonight, the others, then tomorrow), and in place of the "Next for
@@ -5551,7 +5562,8 @@ With the switch on:
   the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
-  address", whose sheet holds the hotel's name, its address in large type, "Copy address", "Paste in Grab ↗" (where Grab
+  address", whose sheet holds the hotel's name, its address in large type, its phone as a number to tap when the plan holds one
+  (Batch 232r; the card's rows lie as drawn, and one may pass under the bottom bar), "Copy address", "Paste in Grab ↗" (where Grab
   runs) and "Maps ↗"; on a day the person crosses a border with a paper kept for it, one plain row "A backup of your
   travel papers ›" (the papers row's words) opening the papers kept (Batch 232b); on that day with no paper kept and at
   least one answer from the plan for the desk, one plain row "Entering Cambodia today · If the officer asks ›" (the

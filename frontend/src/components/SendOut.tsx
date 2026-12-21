@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { sendCopy } from "../lib/tripNotes";
-import { clock, tabsDiffer, zoneWords, type voiceFor } from "../lib/guideDisplay";
+import { clock, tabsDiffer, zoneWords, mapsQueryFor, type voiceFor } from "../lib/guideDisplay";
 import type { GuideItem } from "../lib/guideData";
 import { isPlanTrip } from "../lib/planTrip";
 
@@ -111,6 +111,17 @@ export function bookingText(i: GuideItem, date: string): string {
     i.forWhom && !/^everyone$/i.test(i.forWhom) ? `For ${i.forWhom}` : "",
     i.confirmation ? `Confirmation: ${i.confirmation}` : "",
   ].filter(Boolean).join("\n");
+}
+
+/** A plan someone added in Wander, sent on its own from its "Share ›" (Batch 232r, Q8): its words, then its day and its
+ *  time when it has one. What, when; where is in its words. */
+export function addedPlanText(c: { text: string; time?: string | null }, date: string): string {
+  return [c.text, `${longDay(date)}${c.time ? `, ${clock(c.time)}` : ""}`].join("\n");
+}
+/** The place an added plan's words name, by the plan's own rule for a line's "at …" (a tour line's: "Egg coffee at Cafe
+ *  Giang" → "Cafe Giang"; "Coffee with the kids" → none; "at the hotel" alone names no place). Batch 232r, Q8. */
+export function addedPlanPlace(text: string): string | null {
+  return mapsQueryFor({ kind: "tour", title: text, detail: null, place: null } as unknown as GuideItem);
 }
 
 /** "Send this day ›" / "Send ›": the share sheet, or "Copied. Paste it into a message." */
