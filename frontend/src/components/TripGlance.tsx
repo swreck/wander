@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, placeBeyondTitle,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1031,7 +1031,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         // (the person's own landing reads as it did before its time, never "You were due to land", Batch 232e)
         // (and once its time has passed, its number first when the plan gives one, Batch 232l)
         const title = ownLandingLine(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
-        const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
+        // (a place the words already say is not said again under them: only what they lack, Batch 232r PART TWO)
+        const place = placeBeyondTitle(title, r.guide.place);
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
           passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide),
@@ -1182,8 +1183,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // trip's days; the switch-off card shows it at every hour). backend/tests/start-simple-232f-phone.test.ts keeps the two
     // copies the same.
     const tomorrowRow = tomorrow <= last ? (
-            <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px]">
-              <span className="text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow · </span>
+            <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
+              {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
+              <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
+              <span className="flex-1 min-w-0">
               <span className="text-sm text-[#3a3128]">
                 {tomorrowFlight
                   // The night before a flight: the flight itself, and when to leave (Wander's estimate)
@@ -1218,6 +1221,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                 // wrapped line "30 minutes and 5 more ›" read as a length of time, Batch 232m-8)
                 return more > 0 ? <span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span> : null;
               })()}
+              </span>
             </button>
     ) : null;
     // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
@@ -1696,8 +1700,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
 
       {/* (Batch 224, behind the start-simple switch: from 5:00 PM on the trip's clock only) */}
       {tomorrow <= last && (!simple || tomorrowShows(tripNow)) && (
-        <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px]">
-          <span className="text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow · </span>
+        <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
+          {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
+          <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
+          <span className="flex-1 min-w-0">
           <span className="text-sm text-[#3a3128]">
             {tomorrowFlight
               // The night before a flight: the flight itself, and when to leave (Wander's estimate)
@@ -1728,6 +1734,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             const more = n + planStops + tomorrowTrains.length - 1;
             return more > 0 ? <span className="text-xs text-[#6b5d4a]"> and {more} more</span> : null;
           })()}
+          </span>
         </button>
       )}
 
