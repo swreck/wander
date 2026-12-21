@@ -1489,13 +1489,17 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
  * Nothing else is guessed from the hour. `nowMin`: minutes into this day on the trip's clock. Returns line ids.
  */
 /** A countdown in words, one for Home and the day page alike (Batch 232r PART TWO, the lead's ruling: "IN 7 HR 59 MIN" at
- *  10:00 AM for a 6:00 PM line). More than two hours ahead it says whole hours, rounded to the nearest ("in 8 hr"); two
- *  hours or less it keeps the minutes ("in 1 hr 40 min", "in 25 min"). Nothing ahead: "now". */
+ *  10:00 AM for a 6:00 PM line). It never says more time than there is (after reader 19: "LEAVE IN 3 HR" with 2 hr 31
+ *  min left). More than two hours ahead it says whole hours, rounded down ("in 7 hr" at 7 hr 59 min); two hours or less
+ *  it keeps the minutes, a part of a minute not counted ("in 1 hr 40 min", "in 24 min" at 24 min 36 s; under one minute,
+ *  "in 1 min"). `minutesWithin`: how far ahead the minutes are kept; leaving for the airport and the flight itself keep
+ *  them under six hours (LEAVE_MINUTES_WITHIN: "Leave in 2 hr 31 min"). Nothing ahead: "now". */
 export const COUNTDOWN_MINUTES_WITHIN = 120;
-export function countdownWords(mins: number): string {
+export const LEAVE_MINUTES_WITHIN = 360;
+export function countdownWords(mins: number, minutesWithin = COUNTDOWN_MINUTES_WITHIN): string {
   if (mins <= 0) return "now";
-  const n = Math.max(1, Math.round(mins));
-  if (n > COUNTDOWN_MINUTES_WITHIN) return `in ${Math.round(n / 60)} hr`;
+  const n = Math.max(1, Math.floor(mins));
+  if (n > minutesWithin) return `in ${Math.floor(n / 60)} hr`;
   if (n < 60) return `in ${n} min`;
   const h = Math.floor(n / 60);
   const m = n % 60;

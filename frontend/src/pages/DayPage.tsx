@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, peopleOn, partiesOf, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords,
+  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords, LEAVE_MINUTES_WITHIN,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -1266,6 +1266,8 @@ function sampleLinesFor(samples: Sample[], date: string, tripZone: string): { at
 
 /** The countdown: lib/guideDisplay countdownWords, the one Home uses (Batch 232r PART TWO) */
 const inWords = countdownWords;
+/** "Leave in…" and "Flight in…": the minutes kept under six hours (after reader 19: "LEAVE IN 3 HR" with 2 hr 31 min left) */
+const leaveIn = (m: number) => countdownWords(m, LEAVE_MINUTES_WITHIN);
 
 /**
  * now: the Now tab — today's day as the phone sees it (the first day before the trip, the last after),
@@ -2452,7 +2454,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const leaveCard = leave && flightAt !== null && flightNow < flightAt ? (
     <div data-leave-card className={`mb-3 rounded-xl p-4 text-white ${flightNow > leave.minutes ? "bg-[#8a5a1a]" : "bg-[#514636]"}`}>
       <p className="text-xs uppercase tracking-wide text-white/70">
-        {flightNow > leave.minutes ? `Flight ${inWords(flightAt - flightNow)}` : `Leave ${inWords(leave.minutes - flightNow)}`}
+        {flightNow > leave.minutes ? `Flight ${leaveIn(flightAt - flightNow)}` : `Leave ${leaveIn(leave.minutes - flightNow)}`}
       </p>
       <p className="text-lg leading-snug mt-1">
         {flightNow > leave.minutes ? lateLeaveWords(leave, myFlight!, flightNow) : leave.text}
@@ -2477,7 +2479,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const flightCard = !leaveCard && v.plan && isToday && myFlight && flightAt !== null && flightNow < flightAt && !myLanding && !!sameDayLanding(items, me, date) ? (
     <div data-leave-card="plan" className="mb-3 rounded-xl p-4 text-white bg-[#514636]">
       <p className="text-xs uppercase tracking-wide text-white/70">
-        {rideAt !== null && tripNow < rideAt ? `Leave ${inWords(rideAt - tripNow)}` : `Flight ${inWords(flightAt - flightNow)}`}
+        {rideAt !== null && tripNow < rideAt ? `Leave ${leaveIn(rideAt - tripNow)}` : `Flight ${leaveIn(flightAt - flightNow)}`}
       </p>
       <p className="text-lg leading-snug mt-1">
         {rideLeads ? `${planRide!.title} at ${clock(planRide!.time)}` : `${clock(myFlight.time)} ${zoneWords(myFlight.timeZone || tripZone)} · ${myFlight.title}`}
