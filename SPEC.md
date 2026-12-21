@@ -1641,7 +1641,9 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   at 11:30 PM on a family's arrival night it read as done). On a plan trip the line you are on stays out of the fold
   for its first hour, or until its own end, or until your next timed line begins, and Home says it as **Now** (Batch
   171: at 5:30 PM a 5:00 PM food tour was folded and Home showed nothing for the evening; a person running late looks
-  for the meeting place in that hour). The lines before it fold as before. A flight folds when it leaves. A line the
+  for the meeting place in that hour). Your last timed line of the day stays out of the fold three hours from its
+  start, on the day page and on Home alike, by one shared rule (Batch 232r: at 7:05 PM a traveler on the 6:00 PM food
+  tour found it folded under "Earlier today"). The lines before it fold as before. A flight folds when it leaves. A line the
   day's untimed lines follow before your next timed one folds at its hour, as before: those lines are lived after it
   (Dec 25: the 10:30 meeting, then the tour's orientation and walk).
 
@@ -3353,7 +3355,8 @@ stops with their photos (or her plan's lines in her words, or her Itinerary's li
 own words from Notes exactly, and **Play the day** / **Open the day**. It is headed "The story so far" during the trip
 and "The story of the trip" after it. No AI writing. On a trip built from a plan (§22), which has no lines of her
 plan, a day shows each of its places once in the day's order, named in the plan's own words, with the photo its day's
-screen shows (Dec 3 2026). Only places Wander has already looked at appear; the story looks nothing up.
+screen shows (Dec 3 2026). Only places Wander has already looked at appear; the story looks nothing up. A city photo's
+caption has a row of its own under the city's name and days, as on the city band (Batch 232r).
 
 Photos: shared photos lead their day (§3.8), whole over a soft blur of themselves so a tall photo keeps its shape; your
 own private ones show to you, marked "just you". Its full-screen viewer follows the live photos, so Delete and "Keep it
@@ -5546,7 +5549,7 @@ With the switch on:
   carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
   and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). A line that has begun and has
   no end says "Started" over its time while the day page keeps it as the line under way (an hour, or to its end); the
-  person's last timed line of the day stays three hours from its start (Batch 232r). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  person's last timed line of the day stays three hours from its start, as the day page keeps it (Batch 232r). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
   (Batch 232h): at the card's foot, where the Tomorrow row stands on other days (Batch 232i: today first, "Nothing more
   …" and "See all of today ›" (Batch 232m-7), Tonight, the others, then tomorrow), and in place of the "Next for
