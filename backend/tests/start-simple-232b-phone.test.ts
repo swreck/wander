@@ -112,11 +112,12 @@ describe("5a. A person's last day after 5:00 PM", () => {
   });
   it("no flight ahead: no question buttons", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
-    // (232j: with no question, no card at all: its heading alone is never shown)
-    expect(first).toContain("if (questions.length === 0) return null;");
+    // (Batch 236 B: with no question, Scout's one card is its first line alone, no hairline and no empty row)
+    expect(first).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("by day on the last day, and on other evenings, as before", () => {
-    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "What's for dinner tonight?"]);
+    // (Batch 236 B: by day, "Where is everyone right now?" too; nothing that names tomorrow)
+    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
     expect(H.scoutQuestions(18 * 60, false, true)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
   });
   const items = [

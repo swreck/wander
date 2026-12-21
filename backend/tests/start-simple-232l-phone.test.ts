@@ -125,7 +125,8 @@ describe("4. A new person's first open: \"This is your trip, day by day.\" and t
   });
   it("Home draws the greeting with the row, and says so to it", () => {
     // (Batch 236 A: the first-open line is gone from the new Home; the top's two rows, then the row, Scout said once)
-    expect(home).toMatch(/<\/HomeTop>\s*<ScoutAskRow \/>/);
+    // (Batch 236 B: the row is the first line of Scout's one card)
+    expect(home).toMatch(/<\/HomeTop>\s*<ScoutUnit tripId=\{trip!\.id\} \/>/);
     expect(first).not.toContain("data-home-intro");
     expect(first).not.toContain("homeIntro(");
   });

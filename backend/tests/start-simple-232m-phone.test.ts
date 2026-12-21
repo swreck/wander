@@ -114,7 +114,9 @@ describe("C. The note: Larisa's first open of the new Home", () => {
       button: "Got it",
     });
     expect(H.NEW_HOME_NOTE.title).not.toMatch(/what changed/i);
-    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** One row under the greeting"));
+    // (Batch 236 B: the row that followed the note in the file is gone; the visit's one offer follows it now)
+    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** The visit's one offer"));
+    expect(note.length).toBeGreaterThan(200);
     expect(note.match(/<button/g)?.length).toBe(1);
   });
   it("whose phone: one where Home was drawn before and the new Home never was", () => {
@@ -140,7 +142,7 @@ describe("C. The note: Larisa's first open of the new Home", () => {
     expect(visitNow.indexOf("newHomeFirstOpen();")).toBeLessThan(visitNow.indexOf("localStorage.setItem(key"));
   });
   it("\"Got it\", a tap outside it and Escape each close it for good; it takes the visit's one ask", () => {
-    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** One row under the greeting"));
+    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** The visit's one offer"));
     expect(note).toContain("if (due) takeVisitAsk(NEW_HOME_ASK);");
     expect(note).toContain("const close = () => { newHomeNoteClosed(); setOpen(false); };");
     expect(note).toContain("bg-black/20\" onClick={close} data-new-home-note>");

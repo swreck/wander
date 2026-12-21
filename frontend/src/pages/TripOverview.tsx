@@ -49,7 +49,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
-import { HomeTop, ScoutAskRow, ScoutAsk, OfferSpot, NewHomeNote } from "../components/HomeFirst";
+import { HomeTop, ScoutUnit, OfferSpot, NewHomeNote } from "../components/HomeFirst";
 import { noteFirstCity } from "../lib/signInPhoto";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -805,8 +805,8 @@ export default function TripOverview() {
         {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
         {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch: the
             top's two rows, "Good morning, Andy." with search and the gear, then the trip's name and dates; Batch 236 A) */}
-        {/* (and under them, Scout's one row, Batch 232j: the map is above the card now, Scout's card below the first
-            screen) */}
+        {/* (and under them, Scout's one card: "Ask Scout anything about the trip" and its questions together, where Batch
+            232j's row was; the "Try asking Scout" card that stood under today's card is gone. Batch 236 B) */}
         {simple ? <><NewHomeNote />
           <HomeTop tripId={trip!.id} title={headingTitle ?? null}
             dates={planHere ? (trip.startDate && trip.endDate ? rowDates(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`) : null}
@@ -824,14 +824,12 @@ export default function TripOverview() {
               );
             })}
           </HomeTop>
-          <ScoutAskRow /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+          <ScoutUnit tripId={trip!.id} /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
         <TripGlance tripId={trip.id} simple={simple} />
-        {/* Scout's card straight under today's card, then the visit's one offer, in the page's flow and never above today's
-            card: the tour's offer, Face ID's card, the evening question, Scout's nightly ask and Scout's tips, in that order,
-            one a visit (lib/visitAsks), none on a person's first visit (Batch 232, behind the start-simple switch). The day's
-            WanderMint floats, as it does with the switch off (components/EggCard). Written as the tip's line was, so the
-            switch-off build is unchanged. */}
-        {simple && <ScoutAsk tripId={trip!.id} />}
+        {/* The visit's one offer under today's card, in the page's flow and never above it: the tour's offer, Face ID's card,
+            the evening question, Scout's nightly ask and Scout's tips, in that order, one a visit (lib/visitAsks), none on a
+            person's first visit (Batch 232, behind the start-simple switch). The day's WanderMint floats, as it does with the
+            switch off (components/EggCard). (Scout's card stood between them until Batch 236 B put it at the top) */}
         {/* (the map under today's card, Batch 224's design A, is gone: one map on the page, at its top; Batch 232j. The offer
             took its place among the page's children, so the switch-off build is unchanged) */}
         {simple && <OfferSpot tripId={trip!.id}>
@@ -847,7 +845,7 @@ export default function TripOverview() {
               const own = myDays(copy.status?.mine, String(trip!.startDate).slice(0, 10), String(trip!.endDate).slice(0, 10));
               return d >= own.first && d < own.last ? d : null;
             })() : null} />
-            {/* (Scout's card is right above: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
+            {/* (Scout's card is on this Home, at its top: its "ask" tip, the same offer again, never shows here; Batch 232f) */}
             <ScoutTip tripId={trip!.id} scoutCard />
           </OfferSpot>}
         {/* Scout's three tips (Batch 224): last in line, only on a visit no other card took */}

@@ -121,19 +121,20 @@ describe("The others' row", () => {
 
 describe("Scout's three questions, by the trip's clock", () => {
   it("until 5:00 PM", () => {
-    expect(H.scoutQuestions(16 * 60 + 59, false)).toEqual(["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    // (Batch 236 B: four by day, "Where is everyone right now?" second)
+    expect(H.scoutQuestions(16 * 60 + 59, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
   });
   it("from 5:00 PM: the edge", () => {
     expect(H.scoutQuestions(17 * 60, false)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
   });
   it("the last day abroad: the questions about tomorrow are left out", () => {
-    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "What's for dinner tonight?"]);
+    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
     expect(H.scoutQuestions(18 * 60, true).some((q: string) => /tomorrow/.test(q))).toBe(false);
   });
   it("the card's words", () => {
-    // (Batch 232j: the card's "Ask Scout" and its line became the row under the greeting; the card is "Try asking Scout")
+    // (Batch 236 B: one card, its first line "Ask Scout anything about the trip", its questions under it; no heading)
     expect(H.ASK_SCOUT_ROW).toBe("Ask Scout anything about the trip");
-    expect(H.TRY_ASKING_SCOUT).toBe("Try asking Scout");
+    expect(H.TRY_ASKING_SCOUT).toBeUndefined();
     expect(H.DRIVER_BUTTON).toBe("Show a driver the address");
   });
 });
@@ -151,9 +152,10 @@ describe("One offer a visit, none on the first; the WanderMint waits for the thi
   it("Home draws every offer in one spot under Scout's card, and only from the second visit", () => {
     const t = src("pages/TripOverview.tsx");
     const at = (s: string) => t.indexOf(s);
-    // (232j: "<ScoutAsk tripId", Scout's card; the row under the greeting is <ScoutAskRow />)
-    expect(at("<ScoutAsk tripId")).toBeGreaterThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
-    expect(at("<OfferSpot")).toBeGreaterThan(at("<ScoutAsk tripId"));
+    // (Batch 236 B: Scout's one card is above today's card; the offer's spot is under today's card)
+    expect(at("<ScoutUnit tripId")).toBeGreaterThan(0);
+    expect(at("<ScoutUnit tripId")).toBeLessThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
+    expect(at("<OfferSpot")).toBeGreaterThan(at("<TripGlance tripId={trip.id} simple={simple} />"));
     const spot = t.slice(at("<OfferSpot"), at("</OfferSpot>"));
     for (const c of ["<WelcomeOnce", "<FaceIdSetup", "<EveningNudgeOffer", "<ScoutTip", "<EveningQuestion"]) expect(spot).toContain(c);
     expect(src("components/HomeFirst.tsx")).toMatch(/offersMayShow\(visit\)/);

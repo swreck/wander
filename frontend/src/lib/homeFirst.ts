@@ -1,8 +1,9 @@
 /**
  * Home's first screen (Batch 232, behind lib/startSimple; trip-data's batch-232 plan). Ken (Dec 19 2026): "they've never
  * seen the app before. They tapped on it for the first time, and their thought is, how can it help me?" A traveler's first
- * screen is a greeting, today's card with what is next for them and where they sleep, and Scout with three questions they
- * can tap. One offer a visit sits under Scout's card, none on a first visit, and a WanderMint waits for the third.
+ * screen is a greeting, Scout's one card with the questions they can tap (Batch 236 B), and today's card with what is next
+ * for them and where they sleep. One offer a visit sits under today's card, none on a first visit, and a WanderMint waits
+ * for the third.
  * These are the screen's pure rules; components/HomeFirst.tsx draws them, components/TripGlance.tsx hands them the day,
  * and backend/tests/start-simple-232-phone.test.ts checks them.
  */
@@ -567,18 +568,20 @@ export function lineHref(date: string, id: string | null | undefined, ids: Itera
 
 // ── Scout's card ──
 
-/** The row under the greeting (Batch 232j): Scout one tap from the first screen, the map now above the card */
+/** Line 1 of Scout's one card on Home (Batch 232j's row under the greeting; Batch 236 B: the card's first line, its
+ *  questions under it): Scout one tap from the first screen, the map above */
 export const ASK_SCOUT_ROW = "Ask Scout anything about the trip";
-/** Scout's card's heading over its three questions (Batch 232j; the row above opens Scout with its box empty) */
-export const TRY_ASKING_SCOUT = "Try asking Scout";
-const DAY_QUESTIONS = ["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"];
+/** By day, four (Batch 236 B, the lead's order): "Where is everyone right now?" for the person who slept in; Scout answers
+ *  from the plan, never from where anyone's phone is */
+const DAY_QUESTIONS = ["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"];
 const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
 /** From 5:00 PM on the trip's clock, the evening's questions */
 export const EVENING_FROM = 17 * 60;
 /** A person's last evening abroad with a flight of theirs still ahead in the plan (Batch 232b, the lead's ruling) */
 export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get to the airport?"];
 /**
- * The three questions Scout's card offers, by the trip's clock (minutes since its midnight). On the person's last day
+ * The questions Scout's card offers, by the trip's clock (minutes since its midnight): four by day, three in the evening
+ * (Batch 236 B). On the person's last day
  * abroad no question names tomorrow: by day the two about today; from 5:00 PM the flight home's two while a flight of
  * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line). After
  * the trip (`afterTrip`: "Welcome home" shows), none (Batch 232c, the lead's ruling).

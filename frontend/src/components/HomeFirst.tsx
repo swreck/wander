@@ -1,8 +1,8 @@
 /**
  * A traveler's first screen of Home (Batch 232, behind lib/startSimple). Ken (Dec 19 2026): "10 nontechnical people would
  * like their vacation to be better… They should have the product expose its functionality to them." Top to bottom, under
- * the map: the top's two rows (HomeTop), the row that opens Scout, today's card (TripGlance hands it the day), Scout with
- * its questions to tap, then the visit's one offer.
+ * the map: the top's two rows (HomeTop), Scout's one card with its questions to tap (ScoutUnit), today's card (TripGlance
+ * hands it the day), then the visit's one offer.
  * The rules are lib/homeFirst.ts.
  */
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,7 +16,7 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import { takeVisitAsk } from "../lib/visitAsks";
 import {
-  greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
+  greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW,
   DRIVER_BUTTON, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
   partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, RAIN_CAVEAT, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
@@ -161,21 +161,7 @@ export function NewHomeNote() {
   );
 }
 
-/** One row under the greeting, above today's card (Batch 232j): with the map back at the top, Scout's card is below the
- *  first screen, and a new person told "ask it anything" must see where. Ken (Dec 20 2026): "Agent first in Wander means
- *  Scout speaks first". A button, never a text field, so nothing on Home brings up the keyboard; a tap opens Scout with its
- *  box empty, as the card's "Ask Scout" did. */
-export function ScoutAskRow() {
-  return (
-    <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
-      className="mb-3 w-full flex items-center gap-2.5 min-h-[44px] px-3 rounded-xl bg-white border border-[#e0d8cc] text-left text-sm text-[#6b5d4a]">
-      <ScoutBubble />
-      {ASK_SCOUT_ROW}
-    </button>
-  );
-}
-
-/** The visit's one offer, under Scout's card: nothing on a person's first visit */
+/** The visit's one offer, under today's card: nothing on a person's first visit */
 export function OfferSpot({ tripId, children }: { tripId: string; children: ReactNode }) {
   const visit = useHomeVisit(tripId);
   if (!offersMayShow(visit)) return null;
@@ -188,10 +174,21 @@ const ScoutBubble = () => (
   </span>
 );
 
-/** Scout's card, straight under today's card: "Try asking Scout" and three questions by the trip's clock. A question
- *  tapped is asked at once (the person chose those words). Its "Ask Scout" button and line went to the row under the
- *  greeting (ScoutAskRow, Batch 232j); with no question to ask, there is no card. */
-export function ScoutAsk({ tripId }: { tripId: string }) {
+/** The row of questions fades at its right edge, so a question the edge cuts reads as "more this way" (Batch 236 B) */
+const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 28px), transparent)";
+
+/**
+ * Scout on Home, one card (Batch 236 B; Ken, Dec 21 2026: "split scout that's confusing even though there's no other way
+ * to do it"), right under the top's two rows. It replaced Batch 232j's row "Ask Scout anything about the trip" and the
+ * "Try asking Scout" card far below it. Line 1, 44 pt: the bar's Scout glyph and "Ask Scout anything about the trip", a
+ * button (never a text field, so nothing on Home brings up the keyboard) that opens Scout with its box empty. Under a
+ * hairline, line 2: the questions by the trip's clock as chips in one row that scrolls sideways, each one line of words and
+ * 44 pt to tap; a tap asks at once (the person chose those words). The row's right edge fades and no scrollbar shows; room
+ * at its end lets the last chip stand clear of the fade. Until the plan is on the phone every question needs it, so none
+ * is offered (Batch 232r PART TWO, as Scout's own welcome offers none); with none, line 1 alone, no hairline. The questions
+ * come when the plan does: useGuideCopy hears it.
+ */
+export function ScoutUnit({ tripId }: { tripId: string }) {
   const { user } = useAuth();
   const copy = useGuideCopy(tripId);
   const zone = copy?.trip.timeZone || "Asia/Tokyo";
@@ -202,20 +199,29 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
   // After the trip, when "Welcome home" shows, none: Batch 232c)
   const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone),
     !!copy && welcomeHomeShows(copy, viewerOf(user)));
+  const offered = !copy && !planInHand(tripId) ? [] : questions;
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
-  // (Batch 232r PART TWO: until the plan is on the phone every question here needs it, so none is offered, as Scout's own
-  // welcome offers none; the row above still opens Scout. The card comes when the plan does: useGuideCopy hears it)
-  if (!copy && !planInHand(tripId)) return null;
-  if (questions.length === 0) return null;
   return (
-    <section data-scout-ask aria-label={TRY_ASKING_SCOUT} className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-3 pb-4">
-      <p className="text-base font-semibold text-[#3a3128]" data-scout-try>{TRY_ASKING_SCOUT}</p>
-      <div className="mt-2 flex flex-col gap-1">
-        {questions.map((q) => (
-          <button key={q} type="button" onClick={() => ask(q)} data-scout-question
-            className="w-full text-left min-h-[44px] px-3 rounded-lg bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</button>
-        ))}
-      </div>
+    <section data-scout-unit aria-label="Scout" className="mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
+        className="w-full flex items-center gap-2.5 min-h-[44px] px-3 text-left text-sm text-[#6b5d4a]">
+        <ScoutBubble />
+        {ASK_SCOUT_ROW}
+      </button>
+      {offered.length > 0 && (
+        <div className="border-t border-[#efe9df]">
+          <div data-scout-chips className="flex gap-2 overflow-x-auto pl-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style={{ maskImage: CHIPS_FADE, WebkitMaskImage: CHIPS_FADE, overscrollBehaviorX: "contain" }}>
+            {offered.map((q) => (
+              <button key={q} type="button" onClick={() => ask(q)} data-scout-question className="shrink-0 min-h-[44px] flex items-center">
+                <span className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</span>
+              </button>
+            ))}
+            {/* (room at the row's end, under the fade, so the last question can be scrolled clear of it) */}
+            <span aria-hidden className="shrink-0 w-5" />
+          </div>
+        </div>
+      )}
     </section>
   );
 }
