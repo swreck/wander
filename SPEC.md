@@ -5745,7 +5745,7 @@ With no plan on the phone, Scout's card offers no question until the plan is in 
 
 **Batch 236 (Dec 21 2026): the new Home reworked to Ken's three faults.** Ken, on the new Home on his phone: "A lot of
 extra space, split scout that's confusing even though there's no other way to do it. Almost a half inch wasted space at
-the top where the name and the gear are." The top is two rows (70 pt from the map's foot to Scout after round four, 74 for a planner, 208 before); Scout is
+the top where the name and the gear are." The top is two rows (71 pt from the map's foot to Scout after round four, 74 for a planner, 208 before); Scout is
 one card under it, 91 pt, its questions with it; the day's band with no photo coming is no taller than its words (88 pt,
 122 before); tonight's box keeps its two ways to the hotel on one row; the card's parts are 24 pt apart; a begun line
 whose place the plan holds gives directions there. The older Home and a follower's Home are unchanged to the pixel.
@@ -5772,15 +5772,18 @@ whose place the plan holds gives directions there. The older Home and a follower
   weight and the day rows' hairlines. The calendar's months take the short dash. The band's shade deepens from just
   above its first words, so white words read at 4.5 to 1 or better on a near-white sky. Test:
   tests/home-236-round-three-phone.test.ts.
-  After reader 236-c (round four): from row 2's drawn words to Scout's card is the cards' own step, 12 to 15 pt (Scout's
-  card 10 pt under row 2's line box, 14 under a planner's chip, 12 under its outline); row 2's 44 pt reaches lie over a 13 pt strip at the top
-  of Scout's card, which keeps its first line's own 44 pt; row 2 sits 1 pt higher, still 10 pt clear of the greeting's
-  words. Row 2 fits its width (lib/homeFirst fitTripRow): the dates leave whole before the trip's name is cut, and a name
+  After reader 236-c (round four): from row 2's drawn words to Scout's card is the cards' own step, 12 to 16 pt (Scout's
+  card 11 pt under row 2's line box, 14 under a planner's chip, 12 under its outline; 1 pt under row 1, 12 under the
+  greeting's words, when row 2 is closed). Round four-B: Scout's card has even padding, its first line 44 pt from its top
+  edge with its words centred, the chips' row 8 pt above and below each chip; the trip name's 44 pt reach is centred on its
+  words (11 pt above its line, over the band under the greeting, and 13 below, 2 pt over the card's top border); the review
+  chip, under the gear, keeps its reach from row 1's foot down. A tap on the greeting's words opens nothing. Row 2 fits its width (lib/homeFirst fitTripRow): the dates leave whole before the trip's name is cut, and a name
   too long alone ends "…" with no space before the dots. "Directions ↗" on a row is centred top to bottom at its right, a
   32 pt outline in a 44 pt reach, the row's words wrapping at one width that leaves it room. The page fades into its
   background before the floating bar (HomeBarFade, one layer under the bar, no touch). A night on a plane: Tonight says
   "on the plane, JL034 to Tokyo Haneda" (planeTonightWords), no times; the landing stands once, on the flight's row (its airport
-  not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst).
+  not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst); when one
+  stands above an earlier or untimed line, the heading reads "For you today" (the rows are not in order).
   A line the plan starts "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM (partOfDayOver; the day's
   page keeps every line). The card's order for everyone: own today, Tonight, Tomorrow, their deadlines of the next few
   days, then "The others today" (an others' line under way stays under "Nothing on the plan for you today."). The band

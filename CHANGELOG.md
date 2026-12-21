@@ -4,12 +4,14 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 
 ## 2026-12-21 — Batch 236, round four: the lead's rulings after reader 236-c (behind the start-simple switch)
 
-- **The top**: from row 2's words to Scout's card is the cards' own step, 12 to 15 pt; 70 pt from the map's foot to
+- **The top**: from row 2's words to Scout's card is the cards' own step, 12 to 16 pt; 71 pt from the map's foot to
   Scout's card (74 for a planner). A planner's trip name is never cut for "N to review ›": the dates leave whole first,
   and a name too long alone ends "…" with no space before it. SPEC §28.
 - **Scout's card**: "Ask Scout anything about the trip" and its questions at every hour; the evening question or the
-  nightly ask under them, answered with outlined buttons. SPEC §28.
-- **The day's card**: the person's own flight or train still ahead is the first row; "Morning:" lines leave after noon
+  nightly ask under them, answered with outlined buttons. Even padding: its first line centred in 44 pt from its top
+  edge, 8 pt above and below each chip. SPEC §28.
+- **The day's card**: the person's own flight or train still ahead is the first row ("For you today" over it when it
+  stands above an earlier line); "Morning:" lines leave after noon
   and "Afternoon:" after 5:00 PM; own today, Tonight, Tomorrow, then the others; a night on a plane says the landing
   once ("Tonight · on the plane, JL034 to Tokyo Haneda"); "Directions ↗" centred on its row; the band says "rain
   0.22 in, 65% chance" and no forecast note. SPEC §28.
