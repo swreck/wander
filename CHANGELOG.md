@@ -6,13 +6,16 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 
 - **A WanderMint never rises over what a person is reading.** None on a day page, none in a screen's first 60 seconds
   (counted again from a new screen, from Wander coming back to the front, and from Scout or another card going away),
-  none while the person scrolls or types (lib/eggs mintMayRise). Untouched, it leaves when its time to read is up (8
-  seconds or more by its length, as since Batch 165, now never over 30) and comes again on another open, not done for
-  the day. Its choices are three separate buttons in Ken's words: "Later", "More?" and "Want these to stop?". The help says when one comes.
+  none while the person scrolls or types, none while a box on the screen holds words not yet saved or sent (lib/eggs
+  mintMayRise). Untouched, it leaves when its time to read is up (8 seconds or more by its length, as since Batch 165,
+  now never over 30) and may come once more on another open; left untouched twice, it is done for the day. Its choices
+  are three separate buttons in Ken's words, each 44 points tall: "Later", "More?" and "Want these to stop?". The help
+  says when one comes.
 - **A day with nothing for this person** (a plan trip, both Homes): "Nothing on the plan for you this day." where the
   list starts, no "Play the day", and the others' lines under their own heading ("What the others do this day": the
   row that folds them, or a heading over them with the switch off). Home's card: a timed line that has begun and has no end says "Started" over its
-  time, for as long as the day page keeps it as the line under way (an hour, or to its end).
+  time, for as long as the day page keeps it as the line under way (an hour, or to its end); the person's last timed
+  line of the day stays three hours from its start (a 6:00 PM food tour is still there at 7:05 PM).
 - **The driver sheet** (new Home): the hotel's name one size larger and its phone under the address, a number to tap,
   when the plan holds one. The card's rows stay where they lie: a row may pass under the bottom bar, as in any phone
   app, and nothing is moved to clear it (a first build moved rows down and left an empty band in the hotel's box once
@@ -20,13 +23,16 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - **A plan someone added**: "Added by you" or the adder's name, "Share ›" sending that one plan, and the way there when
   its words name a place.
 - **City photos.** A caption is only ever drawn with its own picture (kept details trusted six days; the server asked at
-  each open; a newer picture changes photo and caption together). A caption takes two lines before anything is cut,
-  then only the place's last whole words, never the photographer's credit. A city's band holds only the places lived in
+  each open; a newer picture changes photo and caption together). On Home and the day page the caption has a row of
+  its own under the band's words, small and to the right, never over other words; a long one wraps at whole words with
+  nothing cut, and the row holds one line's height from the first frame. A city's band holds only the places lived in
   that city: on a day the person moves, a line before they leave the morning's town is that town's.
 - **With the plan not yet on the phone**: Scout's welcome claims the plan only once it is here, and its four plan
   questions wait with it; Convert and Phrases name only the country the phone is in; the story's waiting screen has
-  "Back to the trip". A suggested question in Scout is whole or absent (none while words wait in the box).
-- SPEC: §3.7's name, the added plans' line, the WanderMint card, the driver sheet; the rest is said where each screen is described.
+  "Back to the trip", underlined as Wander's links are. Scout's opening words come first, whole, then as many
+  suggested questions as fit whole (none while words wait in the box).
+- SPEC: §3.7's name, the added plans' line, the WanderMint card, the driver sheet, the city band's caption, the new
+  Home's last line; the rest is said where each screen is described.
 
 ## 2026-12-21 — Batch 232q: what the four readers met first: the Home Screen icon, a plan that changed, Scout's tips, "Send this day ›" and one order for a day
 
