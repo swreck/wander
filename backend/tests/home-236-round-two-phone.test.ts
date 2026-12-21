@@ -79,8 +79,8 @@ describe("1. Ken at 9:30 AM: the day's rows on one left edge, parted by hairline
 describe("2. Andy's plan has not reached the phone", () => {
   it("row 2 holds its height only while the plan's answer is awaited; then Scout's card is one gap under the greeting", () => {
     expect(top).toContain("const row2 = !!title || !planRefused(tripId);");
-    expect(top).toMatch(/\{row2 && \(\n\s*<div className="flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
-    expect(top).toContain('<div className={review > 0 && row2 ? "mb-[22px]" : row2 ? "mb-4" : "mb-3"} data-home-top>');
+    expect(top).toMatch(/\{row2 && \(\n\s*<div className="mt-\[3px\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
+    expect(top).toContain('<div className={row2 ? "mb-[23px]" : "mb-3"} data-home-top>');
   });
   it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
     expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-5 mb-6"');
@@ -167,8 +167,11 @@ describe("9 and 10. The top's two rows", () => {
     expect(top).toMatch(/<span className="block h-\[22px\] px-2 rounded-full border border-\[#e0d8cc\] bg-white text-xs leading-5 text-\[#514636\] whitespace-nowrap">\{review\} to review ›<\/span>/);
     expect(top).not.toContain("bg-[#514636]");
   });
-  it("the trip's name: a chevron after a clear space; 8 pt of reach above its line and 16 below", () => {
-    expect(top).toMatch(/data-trip-picker className="min-w-0 pt-2 pb-4 -mt-2 -mb-4 flex items-center text-left">/);
+  it("the trip's name: a chevron after a clear space; its reach 1 pt above its line and 23 below, 10 pt clear of the greeting's words", () => {
+    // (a real tap 1 pt inside the greeting's lower edge opened the picker while its reach came within 8 pt of the greeting's
+    // line: a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing. Row 2 sits 3 pt lower for it)
+    expect(top).toMatch(/data-trip-picker className="min-w-0 pt-px pb-\[23px\] -mt-px -mb-\[23px\] flex items-center text-left">/);
+    expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
     expect(top).toMatch(/<svg data-trip-caret width="12" height="12" viewBox="0 0 12 12" className="ml-1\.5 shrink-0"/);
   });
 });

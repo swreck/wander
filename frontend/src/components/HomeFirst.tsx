@@ -78,8 +78,10 @@ function useGuideCopy(tripId: string) {
  * then one gap under the greeting.
  * After reader 236-A: row 1 is always the greeting, search and the gear, and never cuts the greeting. A planner's "N to
  * review" is a quiet chip at row 2's right end ("3 to review ›"), its 44 pt reach going downward only, so it never catches
- * a tap meant for search or the gear; row 2 then sits 22 pt over Scout's card. The trip's name has a clear chevron after
- * it, and its 44 pt reach takes 8 pt above its line (below the greeting's words, which are untouched) and 16 below.
+ * a tap meant for search or the gear. The trip's name has a clear chevron after it, and its 44 pt reach takes 1 pt above
+ * its line and 23 below: a touch snaps to a control up to 8 pt away (measured; at 10 pt, nothing), so row 2 sits 3 pt
+ * lower and the reach stays 10 pt clear of the greeting's words, which open nothing. Scout's card is 23 pt under row 2,
+ * the end of both reaches.
  */
 export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSearch, onSettings, children }: {
   tripId: string; title: string | null; dates: string | null; onPicker: () => void; review: number; onReview: () => void;
@@ -98,7 +100,7 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
   // (row 2 closes once the plan's answer is that it isn't on the phone; held while that answer is awaited)
   const row2 = !!title || !planRefused(tripId);
   return (
-    <div className={review > 0 && row2 ? "mb-[22px]" : row2 ? "mb-4" : "mb-3"} data-home-top>
+    <div className={row2 ? "mb-[23px]" : "mb-3"} data-home-top>
       <div data-home-top-row className="flex items-center min-h-[44px]">
         {home ? nameInRow1 : <p className="flex-1 min-w-0 text-xl font-light text-[#3a3128]" data-home-greeting>{greetingWords(user?.displayName, hour)}</p>}
         {/* Search the trip: opened and its box focused in the same tap, so the iPhone's keyboard comes up with it */}
@@ -116,10 +118,10 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
         </button>
       </div>
       {row2 && (
-        <div className="flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>
+        <div className="mt-[3px] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>
           {!home && title && <>
-            {/* (its 44 pt reach: 8 pt above its line, under the greeting's words, and 16 below, the row no taller) */}
-            <button type="button" onClick={onPicker} data-trip-picker className="min-w-0 pt-2 pb-4 -mt-2 -mb-4 flex items-center text-left">
+            {/* (its 44 pt reach: 1 pt above its line and 23 below, 10 pt clear of the greeting's words; see HomeTop) */}
+            <button type="button" onClick={onPicker} data-trip-picker className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left">
               <span className="truncate">{title}</span>
               <svg data-trip-caret width="12" height="12" viewBox="0 0 12 12" className="ml-1.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
             </button>

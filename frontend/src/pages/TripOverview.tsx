@@ -630,11 +630,11 @@ export default function TripOverview() {
         </div>
       )}
 
-      {/* (a traveler's first screen under the start-simple switch: 4 pt above its top's first row, whose 44 pt leave 8 more
-          above the greeting's words; Batch 236 A, 12 pt in Batch 232) */}
+      {/* (a traveler's first screen under the start-simple switch: its top's first row starts at the map's foot, its 44 pt
+          leaving 8 above the greeting's words; Batch 236 round two, 4 pt in A, 12 pt in Batch 232) */}
       {/* (and under it, Batch 232f, the foot: the page's last line ends a little above the bar on every phone, FOOT_ROOM; the
           switch's bar has Scout in it, so no bubble floats there. 144 pt under it read as about 150 pt of empty page) */}
-      <div className={simple ? `max-w-2xl mx-auto px-4 pt-1 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
+      <div className={simple ? `max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}` : "max-w-2xl mx-auto px-4 pt-6 pb-36"}>{/* room at the bottom so nothing ends under the tab bar or Scout's bubble */}
         {/* Header and controls in one row, so Today starts near the top (delight audit: the trip's name, its source and
             its dates took a third of a small screen before Today; the designer and Andy both flagged it) */}
         {/* The day's weather and "Go to today ›", one line under the trip's dates — filled by the Today card

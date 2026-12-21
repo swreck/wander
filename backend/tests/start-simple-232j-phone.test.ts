@@ -50,7 +50,8 @@ describe("2. Under the map, the rest in its order: the trip's name and dates as 
     const title = page.slice(page.indexOf("{/* The trip's name, below the map"), page.indexOf("{tripTitle}"));
     expect(title).toContain("{simple ? null : <div className=\"px-4 pt-3\">");
     expect(title).not.toContain("paddingTop: 20");
-    expect(page).toContain("max-w-2xl mx-auto px-4 pt-1 ${FOOT_ROOM}");
+    // (round two: the top's first row starts at the map's foot; its 44 pt leave 8 pt above the greeting's words)
+    expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
   });
   it("the greeting, then today's card, then Scout's card", () => {
     // (Batch 236 B: Scout's one card stands between the top and today's card; none under today's card)

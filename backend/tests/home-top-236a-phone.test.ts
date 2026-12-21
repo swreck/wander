@@ -62,7 +62,7 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
   it("row 2: the trip's name and its ▾ open the trip picker, 44 pt to tap without making the row taller", () => {
     expect(top).toMatch(/data-home-top-line/);
     // (round two, ruling 10: 8 pt of reach above its line, under the greeting's words, and 16 below; a drawn chevron)
-    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-2 pb-4 -mt-2 -mb-4/);
+    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-px pb-\[23px\] -mt-px -mb-\[23px\]/);
     expect(top).toContain("data-trip-caret");
     expect(page).toMatch(/onPicker=\{\(\) => setShowTripSwitcher\(true\)\}/);
   });
