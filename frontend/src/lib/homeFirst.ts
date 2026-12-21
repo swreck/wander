@@ -547,6 +547,17 @@ export function placeBeyondTitle(title: string, place: string | null | undefined
   return parts.slice(k).join(", ");
 }
 
+/** Above "Tonight" on a day the person changes hotels, the hotel they woke in (Batch 232r PART TWO, the lead's ruling:
+ *  Larisa on Dec 30 at 9:00 AM, still in Hoi An, tapped "Show a driver the address" and got the Siem Reap hotel) */
+export const UNTIL_YOU_LEAVE = "Until you leave";
+/** With no timed flight, train or transfer of the person's own that day, the morning's hotel is said until noon */
+export const MORNING_HOTEL_UNTIL = 12 * 60;
+/** Whether the hotel the person woke in is still said: until their first timed flight, train or transfer line of the
+ *  day begins (`moves`: those lines' starts, in minutes on the trip's clock), or noon with none. `nowMin` the same clock. */
+export function morningHotelStill(moves: number[], nowMin: number): boolean {
+  return nowMin < (moves.length ? Math.min(...moves) : MORNING_HOTEL_UNTIL);
+}
+
 /** Where a tapped line opens: its day, at the line when the day still holds it (a line taken out of the plan since
  *  opens its day at the top) */
 export function lineHref(date: string, id: string | null | undefined, ids: Iterable<string>): string {
