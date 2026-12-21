@@ -156,7 +156,8 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
     expect(own).toContain("data-next-later");
     expect(own).not.toContain("data-tomorrow-ahead");
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own list always ends with its one-line last row, "See all of today ›" or "and N more today ›")
-    expect(card).toContain("const ownBelow = ONE_LINE_PAD;");
+    // (Batch 236 round five, the lead after reader 236-d: the own list ends with its own hairline when a part follows it)
+    expect(card).toContain("const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;");
   });
 });
 
@@ -170,7 +171,8 @@ describe("5. One left edge per list", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge needs no list to say whether it has a time)
     expect(card).not.toMatch(/const (own|others|tomorrow)Timed/);
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a list of rows too)
-    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(4);
+    // (Batch 236 round five, the lead after reader 236-d: a list another part follows also ends with its own hairline)
+    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
   });
 });
 

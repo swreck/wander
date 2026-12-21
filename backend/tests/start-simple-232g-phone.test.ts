@@ -162,7 +162,8 @@ describe("5. Spacing: one gap between rows, one larger gap between parts", () =>
     }
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own part ends with its one-line last row, ONE_LINE_PAD under its words; Batch 232i: tomorrow's group is
     // at the card's foot, not in it)
-    expect(card).toContain("const ownBelow = ONE_LINE_PAD;");
+    // (Batch 236 round five, the lead after reader 236-d: the own list ends with its own hairline when a part follows it, and the part above takes the one section step)
+    expect(card).toContain("const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;");
   });
   it("rows are parted by a hairline; parts by 22 pt and their own heading or box, the same between every two parts", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;

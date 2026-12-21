@@ -171,9 +171,9 @@ export default function HomeLinks(props: { tripId: string; showWeather: boolean;
 function SimpleHomeLinks(props: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void; budget?: ReactNode }) {
   const { links, sheet } = useSimpleLinks({ ...props, on: true });
   return (
-    // (20 pt above the list: with no plan on the phone it stands right under the card that says so, and 24 read as empty;
-    // Batch 236, after reader 236-A)
-    <div data-home-links="list" data-home-links-simple className="mt-5 mb-6">
+    // (the cards' one step above the list, 13 pt drawn: with no plan on the phone it stands right under the card that says
+    // so, 21 pt apart before; Batch 236 round five, the lead: between two cards 12 to 16 pt)
+    <div data-home-links="list" data-home-links-simple className="mt-[13px] mb-6">
       {props.budget}
       <div className="rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
         {links.map((l, i) => <Row key={l.key} l={l} last={i === links.length - 1} />)}

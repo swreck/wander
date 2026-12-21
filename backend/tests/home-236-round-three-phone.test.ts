@@ -55,13 +55,15 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
     // (Batch 236 round four-B, the lead: no strip in Scout's card; the name's reach centred on its words, 11 above and 13 below; the card 11 pt under the line)
     expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    // (Batch 236 round five, the lead after reader 236-d: a planner's Scout card 13 pt under the row)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[13px]" : "mb-[11px]"} data-home-top>');
     // 40 (row 1) + 20 (row 2's words) + 11 = 71
     expect(40 + 20 + 11).toBeLessThanOrEqual(84);
   });
   it("the review chip takes row 2's own 20 pt, its 44 pt reach from row 1's foot down", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
-    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[22px] -mb-[24px] flex items-start"');
+    // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[24px] -mb-[26px] flex items-start"');
   });
 });
 
@@ -123,7 +125,8 @@ describe("4. directions to the next timed line before it begins", () => {
   });
   it("the card hands it on, and the button stands at the end of the address line", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 3: the button centred on its row at the right; the row's words share one width)
-    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead);");
+    // (Batch 236 round five, the lead after reader 236-d: the way to the airport goes with its flight)
+    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));");
     expect(glance).toContain("const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
     expect(first).toContain('className="absolute right-0 top-1/2 -translate-y-1/2 h-[44px] flex items-center"');
   });

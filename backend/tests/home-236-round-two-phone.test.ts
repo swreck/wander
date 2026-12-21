@@ -63,7 +63,8 @@ describe("1. Ken at 9:30 AM: the day's rows on one left edge, parted by hairline
   it("rows are parted by a hairline, none above a list's first row or under its last", () => {
     expect(first).toContain('const DIVIDED = "[&>li+li]:border-t [&>li+li]:border-[#efe9df]";');
     // (round three: tomorrow at other hours is a list of rows too, its fourth)
-    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(4);
+    // (Batch 236 round five, the lead after reader 236-d: a list another part follows also ends with its own hairline, so the section step never depends on a line's letters)
+    expect((card.match(/<ul className=\{DIVIDED\}/g)?.length ?? 0) + (card.match(/<ul className=\{(own|tomorrow)Closed \? `\$\{DIVIDED\} \$\{CLOSED\}` : DIVIDED\}/g)?.length ?? 0)).toBe(4);
   });
   it("\"See all of today ›\" or \"and N more today ›\" is the own list's last row", () => {
     const own = slice(card, "data-own-list>", "</ul>");
@@ -86,10 +87,12 @@ describe("2. Andy's plan has not reached the phone", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card 10 pt under row 2's line box)
     expect(top).toMatch(/\{row2 && \(\n\s*<div ref=\{line\} className="relative z-\[1\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
     // (Batch 236 round four-B, the lead: Scout's card 11 pt under row 2's line box, no strip)
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    // (Batch 236 round five, the lead after reader 236-d: a planner's Scout card 13 pt under the row)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[13px]" : "mb-[11px]"} data-home-top>');
   });
   it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
-    expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-5 mb-6"');
+    // (Batch 236 round five, the lead after reader 236-d: between two cards 12 to 16 pt: the no-plan card to the list measured 21)
+    expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-[13px] mb-6"');
   });
 });
 
@@ -178,8 +181,9 @@ describe("9 and 10. The top's two rows", () => {
   it("\"N to review\" is a quiet chip at row 2's right end, its 44 pt reach downward only", () => {
     // (round three: its 22 pt chip takes the row's own 20 pt, 1 pt above and below; its reach from row 1's foot down)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
-    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 pb-\[22px\] -mb-\[24px\] flex items-start">/);
-    expect(top).toMatch(/<span className="block h-\[22px\] px-2 rounded-full border border-\[#e0d8cc\] bg-white text-xs leading-5 text-\[#514636\] whitespace-nowrap">\{review\} to review ›<\/span>/);
+    // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt)
+    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 pb-\[24px\] -mb-\[26px\] flex items-start">/);
+    expect(top).toMatch(/<span className="block h-\[20px\] px-2 rounded-full border border-\[#e0d8cc\] bg-white text-xs leading-\[18px\] text-\[#514636\] whitespace-nowrap">\{review\} to review ›<\/span>/);
     expect(top).not.toContain("bg-[#514636]");
   });
   it("the trip's name: a chevron after a clear space; its reach 1 pt above its line and 23 below, 10 pt clear of the greeting's words", () => {

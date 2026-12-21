@@ -42,13 +42,15 @@ describe("1. row 2's words to Scout's card: the cards' own step", () => {
   it("Scout's card stands 11 pt under row 2's line box, 14 under a planner's chip; 1 pt under row 1 with no row 2", () => {
     // (Batch 236 round four-B, the lead: the ask line sat about 25 pt under the card's top edge, the chips 6 pt from the divider and the foot: even padding, no strip)
     // (row 2's words end 2 to 4 pt above its line box's foot: 13 to 15 pt of page, never more than 16; the chip's outline 12)
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    // (Batch 236 round five, the lead after reader 236-d: a planner's chip is the row's 20 pt, Scout's card 13 pt under the row: 12 under the chip, 16 or less under the words)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[13px]" : "mb-[11px]"} data-home-top>');
     expect(11 + 4).toBeLessThanOrEqual(16);
   });
   it("no strip at the top of Scout's card: its first line 44 pt, the line centred, from the card's top edge", () => {
     expect(first).not.toContain("UNDER_ROW2");
     expect(first).not.toContain("data-row2");
-    expect(unit).toContain('<section data-scout-unit aria-label="Scout" className="mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">');
+    // (Batch 236 round five, the lead after reader 236-d: between two cards 12 to 16 pt drawn: Scout's card 13 pt above the day's card (11.5 drawn before))
+    expect(unit).toContain('<section data-scout-unit aria-label="Scout" className="mb-[13px] rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">');
   });
   it("the chips' row: the same space above and below the chips, 8 pt each", () => {
     // (a 44 pt button around a 32 pt chip leaves 6 pt each side; 2 pt of row padding above and below makes 8)
@@ -59,7 +61,8 @@ describe("1. row 2's words to Scout's card: the cards' own step", () => {
     expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
     expect(11 + 20 + 13).toBe(44);
     // (the chip under the gear keeps its reach from row 1's foot down)
-    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[22px] -mb-[24px] flex items-start"');
+    // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt; its reach still starts at row 1's foot)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[24px] -mb-[26px] flex items-start"');
   });
 });
 
@@ -141,7 +144,8 @@ describe("6. the person's own flight or train still ahead is the card's first ro
   it("the card's lines go through it, a flight that has left stays where it was", () => {
     // (Batch 236 round four-B, the lead: the order a lift makes is kept for the heading: unlifted, then lifted)
     expect(branch).toContain("const unlifted = withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
-    expect(branch).toContain("const lifted = travelFirst(unlifted, travelAhead);");
+    // (Batch 236 round five, the lead after reader 236-d: the way to the airport goes with its flight)
+    expect(branch).toContain("const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));");
     expect(branch).toContain('return !l.passed && (l.key.startsWith("train-") || (!!g && !isLanding(g) && (g.kind === "flight" || g.kind === "train")));');
   });
 });
