@@ -2332,14 +2332,20 @@ trip".
 "Then · in …") it reads whole hours past two hours, rounded down ("Then · in 10 hr", "in 2 hr" at 2 hr 31 min); two hours
 or less keeps the minutes, a part of a minute not counted ("in 1 min" under one). "Leave in…" and "Flight in…" keep
 their minutes under six hours ("Leave in 2 hr 31 min"), whole hours rounded down from six (LEAVE_MINUTES_WITHIN). Home
-uses the same function (lib/guideDisplay countdownWords). The person's line under way (begun, not yet behind them by
+uses the same function (lib/guideDisplay countdownWords). The strip above the bar (start simple) shows for the lit line
+when it is under way or two hours ahead or less, decided from the minutes its words were made from (each lit row's
+data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 120 minutes yes, at 121 no
+(lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
 doneThrough, no end of its own, never a flight, train, landing or check-out: lib/daySimple underWayOnDay) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
 its time, as both Homes do. "Earlier today" with two or more folded lines names the first and "and N more"; the row's
 last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
-(lib/familyCodes): "(join ABC?)" on that family's line reads "Ken and Larisa may join", and to the signed-in person
-their own name is "you", first ("You and Larisa may join", "You may join", "(with you, Eve, Xu & Eli)"), never to
-someone following from home;
+(lib/familyCodes). "(join ABC?)" on that family's line makes the family the line's firm people and the rest of its
+people those who may join (joinSplit). The whose row, open and closed, names only the firm people (joinWhose): to one of
+them "Yours · Bo, Cy & Al", with "Ken and Larisa may join" under it; to a reader who only may join, one row in place of
+the two, "Bo, Cy & Al · you and Larisa may join" ("you may join" alone); to someone following from home the names, never
+"you". The line stays in the day of everyone on it, and filters as before. In the named-people form the signed-in
+person's own name is "you", first ("(with you, Eve, Xu & Eli)"), never to someone following from home;
 a bracket of codes whose people the line already names is not said; her cell's words stay in the data and in "From
 Larisa's sheet". "Yours ·" with every person on the trip that day reads "Everyone" (lib/guideDisplay peopleOn), never
 for someone following from home. A zero amount of rain under a 20% chance has no bracket. In a hotel card with several

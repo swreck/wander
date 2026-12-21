@@ -7,7 +7,9 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - **A countdown never says more time than there is.** Past two hours it reads whole hours, rounded down ("Then · in
   10 hr", "in 2 hr" at 2 hr 31 min); two hours or less keeps the minutes, a part of a minute not counted. "Leave in…" and
   "Flight in…" keep their minutes under six hours ("Leave in 2 hr 31 min"), whole hours rounded down from six. One
-  function for Home and the day page (lib/guideDisplay countdownWords). SPEC §2, §3.
+  function for Home and the day page (lib/guideDisplay countdownWords). The strip above the bar shows for a line two
+  hours ahead or less, decided from the minutes its words were made from, not read back from "in 2 hr": at 120 minutes
+  yes, at 121 no (lib/daySimple stripShows). SPEC §2, §3.
 - **A line that has begun reads "Started"**, on the older Home (it said "Now"), and on the day page: the person's line
   under way is lit "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit it
   says "Started" over its time, as both Homes do (lib/daySimple underWayOnDay). SPEC §2, §3.
@@ -26,10 +28,12 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   SPEC §17, §26.
 - **With no plan on the phone**: the new Home's "Try asking Scout" card offers no question until the plan is in hand;
   the older To-dos page shows no one's count. SPEC §11, §28.
-- **Her family codes said as people** on the day page ("(join ABC?)" on that family's line reads "Ken and Larisa may
-  join", and to Ken "You and Larisa may join": the reader is "you", first, never to someone following from home; "(ABC
-  & DEXE)" says nothing where the line's own people already include them), read through the trip's own
-  parties, never a list in code. Her cell's words are untouched in the data and in "From Larisa's sheet". "Yours ·"
+- **Her family codes said as people** on the day page, read through the trip's own parties, never a list in code.
+  "(join ABC?)" on that family's line: the family is who the line is for, and the rest of its people may join. Its whose
+  row names only the family, "Yours ·" first only to one of them, with "Ken and Larisa may join" under it; to Ken, who
+  only may join, one row in place of the two: "Bo, Cy & Al · you and Larisa may join"; someone following from home reads
+  the names, never "you". The line stays in the day of everyone on it. "(ABC & DEXE)" says nothing where the line's own
+  people already include them. Her cell's words are untouched in the data and in "From Larisa's sheet". "Yours ·"
   with every person on the trip that day reads "Everyone" (never for someone following from home). A zero amount of
   rain under a 20% chance has no bracket. SPEC §3, §22.
 - **A tentative booking's tag** sits with its dates in a hotel card with several bookings. SPEC §3.
