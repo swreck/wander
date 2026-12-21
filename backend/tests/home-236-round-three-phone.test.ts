@@ -54,7 +54,7 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card stands 10 pt under row 2's line box; the name's reach lies over a strip at the card's top)
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
     expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left"');
-    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[13px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
+    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
     // 40 (row 1) + 1 + 20 (row 2's words) + 10 = 71
     expect(40 + 1 + 20 + 10).toBeLessThanOrEqual(84);
   });

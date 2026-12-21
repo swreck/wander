@@ -86,7 +86,7 @@ function useGuideCopy(tripId: string) {
  * greeting's words (a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing).
  * Round four (the lead: an empty band is measured on what is drawn, never on a tap area; from row 2's drawn words to the
  * top of Scout's card is the cards' own step, 12 pt, never more than 16): Scout's card stands 10 pt under row 2's line box
- * (13 pt under a planner's chip, whose outline reaches lower), and the name's and the chip's 44 pt reaches lie over the
+ * (14 pt under a planner's chip, whose outline reaches 2 pt lower: 12 pt under it), and the name's and the chip's 44 pt reaches lie over the
  * top of Scout's card, which keeps that strip as padding above its first line (ScoutUnit), so every target keeps 44 pt.
  * Row 2 fits its width (lib/homeFirst fitTripRow): the dates leave whole before the name is cut, and a name too long
  * even alone ends "…" with no space before the dots.
@@ -133,7 +133,7 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
   }, [named, title, dates, review]);
   const datesShown = !named || !fit || fit.dates;
   return (
-    <div className={!row2 ? "mb-3" : review > 0 ? "mb-[13px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>
+    <div className={!row2 ? "mb-3" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>
       {/* (40 pt: search and the gear stand 4 pt over the map's foot to keep 44 by 44, above it; see HomeTop) */}
       <div data-home-top-row className="relative z-[1] flex items-center h-10">
         {home ? nameInRow1 : <p className="flex-1 min-w-0 mb-1 text-xl leading-6 font-light text-[#3a3128]" data-home-greeting>{greetingWords(user?.displayName, hour)}</p>}

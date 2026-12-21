@@ -39,8 +39,8 @@ const branch = between(glance, "if (START_SIMPLE && simple) {", "\n  return (\n 
 const NB = " ";
 
 describe("1. row 2's words to Scout's card: the cards' own step", () => {
-  it("Scout's card stands 10 pt under row 2's line box, 13 under a planner's chip", () => {
-    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[13px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
+  it("Scout's card stands 10 pt under row 2's line box, 14 under a planner's chip", () => {
+    expect(top).toContain('<div className={!row2 ? "mb-3" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(row2 ? { "data-row2": true } : {})}>');
     // (row 2's words end 2 to 4 pt above its line box's foot: 12 to 14 pt of page, never more than 16)
     expect(10 + 4).toBeLessThanOrEqual(16);
   });
