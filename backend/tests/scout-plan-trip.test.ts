@@ -287,8 +287,15 @@ describe("S7 the plan trip's prompt", () => {
   them, so none of them is named beside "your family", and none is named as another family. A line for the asker's
   family alone: "your family", or "you, Quinn and Rae". A line for them and other families' people: "your family and
   Sam, Tess and Uma", where Sam, Tess and Uma are other families' people.
-- "Where is everyone?", "where is Ken?": first, in a clause, that Wander can't see where anyone is; then what the
-  plan has for them now; a text to them finds out.
+- "Where is everyone?", "where is Ken?", "where are the others?": one clause first, that Wander can't see where anyone
+  is. Then the plan, as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out
+  for yourself which line is under way. The line under way for them, by its name and its place, and the time it
+  began; then their next line and its time, so the person can meet them there instead. People on different lines:
+  each line with who is on it. Call directions to the place of the line under way, as GETTING THERE gives it; when
+  that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way: the line
+  that began last and the next one, with its time. A line with no place in the plan: say the line and that the plan
+  gives no place, never a guess at where it is and never a button for it. Last, in a few words: a text to them
+  confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
   others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
@@ -1483,5 +1490,39 @@ describe("F14 near the hotel, places from Google around the hotel (234i)", () =>
     const tool = (sentToModel[0].tools as any[]).find((t) => t.name === "places_near_hotel");
     expect(tool.input_schema.required).toEqual(["kind"]);
     expect(tool.description).toContain("never from their phone");
+  });
+});
+
+// Batch 236 E (Dec 21 2026): a traveler slept in, 10:30 AM Tue Dec 22, and asked Scout where the others were and how
+// to get there. A fresh reader found the answer came to "text your family": the bullet said only "what the plan has
+// for them now; a text to them finds out". A guide answers with the plan: what they are doing now and where, what is
+// next and when, a button to go there, and a text last.
+describe("F15 \"where is everyone?\" is answered from the plan, as a guide would (236 E)", () => {
+  const one = () => PLAN_BLOCK.replace(/\n  /g, " ");
+  const bullet = () => one().slice(one().indexOf('- "Where is everyone?"'), one().indexOf('- "What are we doing today?"'));
+  it("one clause first: Wander can't see where anyone is", () => {
+    expect(bullet()).toContain("one clause first, that Wander can't see where anyone is.");
+  });
+  it("then the line under way, by its name, its place and when it began; then the next and its time", () => {
+    expect(bullet()).toContain("The line under way for them, by its name and its place, and the time it began;");
+    expect(bullet()).toContain("then their next line and its time, so the person can meet them there instead.");
+  });
+  it("a direction button to the place the plan holds; none for a line with no place, and never a guess", () => {
+    expect(bullet()).toContain("Call directions to the place of the line under way, as GETTING THERE gives it;");
+    expect(bullet()).toContain("A line with no place in the plan: say the line and that the plan gives no place, never a guess at where it is and never a button for it.");
+  });
+  it("Wander works out what is under way; Scout reads it (E2)", () => {
+    expect(bullet()).toContain(`as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out for yourself which line is under way.`);
+    expect(bullet()).not.toContain("the last of their lines today that has begun");
+  });
+  it("nothing under way: what began last and what is next", () => {
+    expect(bullet()).toContain("Nothing under way: the line that began last and the next one, with its time.");
+  });
+  it("a text comes last and short, never as the answer", () => {
+    expect(bullet().trim().endsWith("Last, in a few words: a text to them confirms it.")).toBe(true);
+    expect(bullet()).not.toContain("a text to them finds out");
+  });
+  it("the bullet has no dash inside a sentence", () => {
+    expect(bullet()).not.toMatch(/[–—]| - /);
   });
 });

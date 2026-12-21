@@ -4961,7 +4961,9 @@ untouched.
   default; when it might be either, Scout asks in one line first.
 - **The answer**: in a line or two, kept for which family, its dollars when it wasn't in dollars ("about $17.44"), its
   day, and who pays next. Never what a family has paid unless asked. When no one was on the trip that day, Scout
-  says so and asks which day it was.
+  says so and asks which day it was. Who pays next is what Budget names (Batch 236 E): families tied to pay next are
+  all named, "A or B", with Budget's sentence under them word for word ("Each has paid $30.00 less than its share, so
+  either can pay next."), tiedSentence (scoutFamilyMoney moneyStanding, the phone's lib/payNext word for word).
 - **A day in Scout's words** is "today" or "Thu, Dec 31", never 2026-12-31. This holds for a payment just kept, the
   note that no one was on the trip that day, the payments Scout names when asked how things stand, and each payment
   it lists.
@@ -5186,7 +5188,15 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     for…?" and what a place is like under 110 words (100 since 234i), at most three things, plain sentences with no headings, bold or bullets; ideas
     for free time only when asked what to do.
   - People by name: "everyone" only when a line is for every person on the trip; never a relation ("your wife").
-    "Where is everyone?": Wander can't see where anyone is, then what the plan has for them now; a text finds out.
+    "Where is everyone?" (Batch 236 E): one clause that Wander can't see where anyone is; then the plan as RIGHT NOW
+    gives it: the line under way for them, by its name and place and when it began (with none, the line that began
+    last), and their next line with its time; direction buttons to the place of the line under way (the next line's
+    when it has none or nothing is under way); a line with no place in the plan is said with no place and no button;
+    last, short, a text to them confirms it. Wander works out the line under way, never Scout (E2): RIGHT NOW carries
+    "Where the others are by the plan right now" for each of the others (following from home, everyone), people on
+    the same lines together, by Home's own rule for "Started" (services/planUnderWay.ts, the phone's sortDay,
+    doneThrough and startedLine copied word for word: a begun line keeps its hour, the last timed line of the day
+    three hours). A line the plan gives an end is under way until that end; Home shows it by its hours.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the

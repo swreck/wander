@@ -2,6 +2,18 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236 E: Scout on where everyone is, and who pays next as Budget says it
+
+- **"Where is everyone?" on a plan trip** (backend, the plan trip's prompt only; Japan's byte for byte): one clause
+  that Wander can't see where anyone is, then the plan: the line under way for them by its name, its place and when
+  it began, and their next line with its time; direction buttons to the place the plan holds; a line with no place
+  is said with no place and no button; a text to them comes last, short. It came to "text your family". Wander works
+  out the line under way and sends it with RIGHT NOW, by Home's own rule for "Started"; Scout reads it and never works
+  it out (services/planUnderWay.ts; a test holds it to Home's answer at every minute). SPEC §Scout.
+- **Who pays next, in Scout's words**, names every family Budget names on a tie ("A or B"), with Budget's line under
+  them word for word ("Each has paid $30.00 less than its share, so either can pay next."), in every money tool's
+  answer. Rule 61's words are unchanged. SPEC §Scout money.
+
 ## 2026-12-21 — Batch 232r, part two: countdowns in hours, a move day's two hotels, her family codes said as people, Scout's direction buttons, and smaller fixes
 
 - **A countdown never says more time than there is.** Past two hours it reads whole hours, rounded down ("Then · in
