@@ -225,11 +225,14 @@ export function flightEnds(f: { kind: string; title: string; date: string | null
 export function withFlightEnds<L extends FirstLine>(line: L, ends: FlightEnds | null, now: Date = new Date()): L | FirstLine {
   if (!ends) return line;
   const t = now.getTime();
+  const named = [line.title, line.place].some((s) => !!s && s.includes(ends.airport));
+  // (on another clock or another day, its day and clock; the airport only when the line does not name it already: round
+  // four, Jan 1's JL034 said "Tokyo Haneda (HND), Terminal 3" on its title and again on its landing line)
+  const words = named ? ends.words.replace(`Lands at ${ends.airport} · `, "Lands ") : ends.words;
   if (t < ends.departs.getTime()) {
-    const named = [line.title, line.place].some((s) => !!s && s.includes(ends.airport));
-    return { ...line, lands: !ends.sameClock ? ends.words : named ? `Lands ${ends.clock}` : `Lands ${ends.clock} · ${ends.airport}` };
+    return { ...line, lands: !ends.sameClock ? words : named ? `Lands ${ends.clock}` : `Lands ${ends.clock} · ${ends.airport}` };
   }
-  if (!ends.sameClock) return t >= ends.lands.getTime() ? line : { ...line, lands: ends.words };
+  if (!ends.sameClock) return t >= ends.lands.getTime() ? line : { ...line, lands: words };
   // (after its scheduled landing, the flight's number leads: Batch 232l)
   if (t >= ends.lands.getTime()) return { key: line.key, time: ends.clock, title: dueToLand(ends.number, ends.airport), place: null, mine: true, passed: true };
   return { key: line.key, time: ends.clock, title: `You land at ${ends.airport} · ${ends.number}`, place: null, mine: true, passed: false };

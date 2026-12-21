@@ -76,10 +76,14 @@ describe("1. Ken's own flight with both ends", () => {
     expect(e.sameClock).toBe(false);
     const line = { key: "f2", time: "10:05 PM", title: night.title, place: null, mine: true };
     const before = fn("withFlightEnds")?.(line, e, at("2027-01-01T12:00:00Z")) as Record<string, unknown>;
-    expect(before.lands).toBe("Lands at Far Away (FAR), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 5: the landing said once; the airport the title already
+    // names is not said again on the landing line)
+    expect(before.lands).toBe("Lands Sat, Jan 2, 5:45 AM Japan time");
+    expect((fn("withFlightEnds")?.({ ...line, title: "XX 34 · Example City to Far Away" }, e, at("2027-01-01T12:00:00Z")) as Record<string, unknown>).lands)
+      .toBe("Lands at Far Away (FAR), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time");
     const air = fn("withFlightEnds")?.(line, e, at("2027-01-01T16:00:00Z")) as Record<string, unknown>;
     expect(air.title).toBe(night.title);
-    expect(air.lands).toBe("Lands at Far Away (FAR), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time");
+    expect(air.lands).toBe("Lands Sat, Jan 2, 5:45 AM Japan time");
   });
   it("a landing line, a flight with no landing words, and a train: nothing", () => {
     expect(fn("flightEnds")?.({ ...flight, title: "Land at Example Capital (EXA)" }, "Asia/Ho_Chi_Minh", "2026-12-20")).toBeNull();

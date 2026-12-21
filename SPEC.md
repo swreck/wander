@@ -5779,8 +5779,8 @@ whose place the plan holds gives directions there. The older Home and a follower
   too long alone ends "…" with no space before the dots. "Directions ↗" on a row is centred top to bottom at its right, a
   32 pt outline in a 44 pt reach, the row's words wrapping at one width that leaves it room. The page fades into its
   background before the floating bar (HomeBarFade, one layer under the bar, no touch). A night on a plane: Tonight says
-  "on the plane, JL034 to Tokyo Haneda" (planeTonightWords), no times; the landing stands once, on the flight's row, and
-  tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst).
+  "on the plane, JL034 to Tokyo Haneda" (planeTonightWords), no times; the landing stands once, on the flight's row (its airport
+  not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst).
   A line the plan starts "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM (partOfDayOver; the day's
   page keeps every line). The card's order for everyone: own today, Tonight, Tomorrow, their deadlines of the next few
   days, then "The others today" (an others' line under way stays under "Nothing on the plan for you today."). The band

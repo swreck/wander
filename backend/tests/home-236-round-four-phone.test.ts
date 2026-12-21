@@ -105,6 +105,16 @@ describe("5. Ken on Jan 1 at 1:00 PM: a night on a plane", () => {
     expect(H.planeTonightWords("Overnight bus")).toBe("on the plane overnight");
     expect(branch).toContain("{night.away.length > 0 ? planeTonight ?? night.away[0].text : <>");
   });
+  it("the flight's row says the landing airport once: on its title, not again on its landing line", () => {
+    // (with the flights first on the card, Jan 1's two flight rows took the first screen at 393 pt with a photo; the
+    // landing line said the airport the title already names)
+    const ends = { departs: new Date("2027-01-01T15:05:00Z"), lands: new Date("2027-01-01T20:45:00Z"), clock: "5:45 AM", airport: "Tokyo Haneda (HND), Terminal 3",
+      number: "JL034", sameClock: false, words: "Lands at Tokyo Haneda (HND), Terminal 3 · Sat, Jan 2, 5:45 AM Japan time" };
+    const before = new Date("2027-01-01T06:00:00Z");
+    const named = { key: "f", time: "10:05 PM", title: "JL034 · Bangkok Suvarnabhumi (BKK) → Tokyo Haneda (HND), Terminal 3", place: null, mine: true };
+    expect(H.withFlightEnds(named, ends, before).lands).toBe("Lands Sat, Jan 2, 5:45 AM Japan time");
+    expect(H.withFlightEnds({ ...named, title: "JL034 · Bangkok to Tokyo" }, ends, before).lands).toBe(ends.words);
+  });
   it("tomorrow does not repeat the landing the flight's row carries", () => {
     expect(branch).toContain("const landingSaid = !!planeTonight || cardLines.some((l) => !!l.lands);");
     expect(branch).toContain("const tomorrowHome = landingSaid ? tomorrowItems.filter((i) => !isLanding(i)) : tomorrowItems;");
