@@ -8,6 +8,7 @@
  */
 import { othersDayWords } from "./firstSteps";
 import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
+export { LAST_LINE_HELD_MIN } from "./guideDisplay";
 import { rainInches, rainDisputed, type ModelRain } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
 import { myDays } from "./planScreens";
@@ -351,12 +352,10 @@ export const ownLandingLine = (title: string): string => {
  * A line of today's card that has begun (Batch 232r, Q4c; a fresh reader at 6:30 PM read "For you today · 6:00 PM · Food
  * tour" as still ahead): its time has passed and the plan gives it no end, so the card says "Started" over its time. It
  * stays on the card by the day page's own rule for the line under way (lib/guideDisplay doneThrough: an hour from its
- * start, or to its end), except the person's last timed line of the day, which stays three hours (LAST_LINE_HELD_MIN). Never a flight, a train or a landing (they stay
+ * start, or to its end), except the person's last timed line of the day, which stays three hours (LAST_LINE_HELD_MIN,
+ * the same on the day page). Never a flight, a train or a landing (they stay
  * all day with their own words, Batch 232b) or a check-out (an hour to be out by, not a thing that starts).
  */
-/** How long the person's last timed line of the day stays on the new Home from its start, marked "Started" (Batch 232r
- *  round two, the lead's ruling: a 6:00 PM food tour is still there at 7:05 PM). Every other begun line keeps its hour. */
-export const LAST_LINE_HELD_MIN = 180;
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
 }

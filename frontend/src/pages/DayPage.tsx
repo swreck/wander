@@ -2065,6 +2065,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const routeInBand = !!cityName && (!!day || (!!first && date >= first && date <= last)) && !onTheWay && route !== cityName;
   // Plan trip, today (Nov 30 2026): the day has no clock, so what is behind me and what is left come from the order of
   // the lines (lib/guideDisplay doneThrough / todayInOrder). Plain values, not hooks: they sit below every hook.
+  // (Home asks the same question with the same words: the person's last timed line of the day stays open here, quieter
+  // as a begun line is, three hours from its start. Batch 232r round two)
   const staysTonight = sleepsSomewhere(myTonight);
   // (the night I arrive with no flight of mine in Wander: my check-in is never behind me — Batch 169)
   const arrivalUnknown = v.plan && isToday && arrivalHourUnknown(items, me, date);

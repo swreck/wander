@@ -1,8 +1,9 @@
 /**
  * Batch 232r round two, the fresh reader at 7:05 PM: Ken was on the 6:00 PM food tour and the new Home read "Nothing
- * more on the plan for you today." Fixed means (the lead's ruling): the person's last timed line of the day stays on the
- * new Home, marked "Started", for three hours from its start; every other begun line keeps its one hour; the switch-off
- * Home and the day page keep their hour. Made-up people ("Kai") and made-up lines.
+ * more on the plan for you today." Fixed means (the lead's ruling): the person's last timed line of the day stays on
+ * Home, marked "Started", for three hours from its start; every other begun line keeps its one hour. The lead's second
+ * ruling: the day page and Home use one shared rule, so they cannot disagree (day-page-last-line-232r has the day page's
+ * folds against 5535c39). Made-up people ("Kai") and made-up lines.
  * Rules from frontend/src (B232Q_SRC points at the commit before, to see them fail).
  */
 import { describe, it, expect, beforeEach } from "vitest";
@@ -28,7 +29,7 @@ const morning = mk("plan", "Morning: the market and the silk street");
 const cooking = mk("tour", "Cooking class", { time: "16:00" });
 const tour = mk("tour", "Food tour and train station", { time: "18:00" });
 const day = () => G.sortDay([morning, cooking, tour], VN, true, "Kai");
-const HOME = () => ({ tripZone: VN, staysTonight: true, lastHeldMin: H.LAST_LINE_HELD_MIN });
+const HOME = () => ({ tripZone: VN, staysTonight: true });
 const DAY_PAGE = { tripZone: VN, staysTonight: true };
 
 beforeEach(() => { store.clear(); P.forgetPlanTripsInMemory(); store.set("wander:last-trip-id", "t1"); P.notePlanTrip("t1", true, ["Larisa's sheet"], []); });
@@ -48,12 +49,15 @@ describe("the day's last timed line on the new Home", () => {
     expect(G.doneThrough(day(), "Kai", at(16, 59), HOME()).has(cooking.id)).toBe(false);
     expect(G.doneThrough(day(), "Kai", at(17, 0), HOME()).has(cooking.id)).toBe(true);
   });
-  it("the day page (and the switch-off Home) keep the hour", () => {
-    expect(G.doneThrough(day(), "Kai", at(19, 5), DAY_PAGE).has(tour.id)).toBe(true);
-    const g = read("components/TripGlance.tsx");
-    expect(g).toMatch(/const held = START_SIMPLE && simple \? \{ lastHeldMin: LAST_LINE_HELD_MIN \} : \{\};/);
-    expect(g).toMatch(/doneThrough\(todays, me, tripNow, \{ tripZone: tz, staysTonight, arrivalUnknown, \.\.\.held \}\)/);
-    expect(g).toMatch(/todayInOrder\(todays, me, tripNow, \{ tripZone: tz, staysTonight, arrivalUnknown, \.\.\.held \}\)/);
-    expect(read("pages/DayPage.tsx")).not.toMatch(/lastHeldMin/);
+  it("the day page and every Home ask the one rule with the same words, so they cannot disagree", () => {
+    expect(G.LAST_LINE_HELD_MIN).toBe(180);
+    expect(G.doneThrough(day(), "Kai", at(19, 5), DAY_PAGE).has(tour.id)).toBe(false);
+    const g = read("components/TripGlance.tsx"), dp = read("pages/DayPage.tsx");
+    expect(g).toMatch(/doneThrough\(todays, me, tripNow, \{ tripZone: tz, staysTonight, arrivalUnknown \}\)/);
+    expect(g).toMatch(/todayInOrder\(todays, me, tripNow, \{ tripZone: tz, staysTonight, arrivalUnknown \}\)/);
+    expect(dp).toMatch(/doneThrough\(dayItems, me, tripNow, \{ tripZone, staysTonight, arrivalUnknown \}\)/);
+    expect(dp).toMatch(/todayInOrder\(dayItems, me, tripNow, \{ tripZone, staysTonight, arrivalUnknown \}\)/);
+    // (no caller may ask for a different hold: the option is gone)
+    for (const f of ["lib/guideDisplay.ts", "components/TripGlance.tsx", "pages/DayPage.tsx", "lib/homeFirst.ts"]) expect(read(f), f).not.toMatch(/lastHeldMin/);
   });
 });
