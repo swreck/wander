@@ -35,9 +35,11 @@ describe("1. one spacing scale", () => {
     expect(H.sectionMargin(H.SECTION_TOP.heading)).toBe(H.SECTION_STEP - H.SECTION_TOP.heading);
   });
   it("every section inside the day's card takes it: Tonight's box, Tomorrow (both forms), the deadlines, the others", () => {
-    expect(card).toContain("style={{ marginTop: sectionMargin(SECTION_TOP.box) }}>");
-    expect(card.split("style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>").length - 1).toBe(2);
-    expect(card).toContain("style={{ marginTop: sectionMargin(SECTION_TOP.deadlines) }}>{deadlinesSoon}</div>}");
+    // (Batch 236 round six, the lead after reader 236-e: the box padded evenly, its padding beside the step)
+    expect(card).toContain("style={{ marginTop: sectionMargin(SECTION_TOP.box), paddingTop: boxTop, paddingBottom: boxFoot(boxEnd) }}>");
+    expect(card.split("style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>").length - 1).toBe(3);
+    // (Batch 236 round six, the lead after reader 236-e: two hairlines stood 19 pt apart above the deadlines; the hairline that ends the list above is their one line, one step to their heading's words)
+    expect(card).toContain("style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>{deadlinesSoon}</div>}");
     expect(card).toContain("style={{ marginTop: sectionMargin(othersAsRows ? SECTION_TOP.heading : SECTION_TOP.countRow) }}>");
     // (no part below today's own lines keeps the old part gap)
     const below = card.slice(card.indexOf('data-card-part="tonight"'));
@@ -74,7 +76,9 @@ describe("2. the way to the airport goes with its flight", () => {
     expect(H.travelFirst(ls, fly, way).map((l: L) => l.k)).toEqual(["XX 1", "Shuttle to Example airport", "Lunch"]);
   });
   it("the card lifts it so, the heading rule of four-B unchanged", () => {
-    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    // (Batch 236 round six, the lead after reader 236-e: the lines a lifted flight or train jumped stand last, under "Before your flight"; travelSections, travelFirst's order)
+    expect(glance).toContain("const sections = travelSections(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    expect(glance).toContain("const lifted = [...sections.first, ...sections.before];");
     expect(glance).toContain("const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);");
   });
 });

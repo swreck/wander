@@ -125,7 +125,8 @@ describe("5. One inner edge: Scout's glyph and chips, the band's words and the d
     expect(first).toMatch(/data-scout-ask-row\n\s+className="w-full flex items-center gap-2\.5 min-h-\[44px\] px-4 /);
     // (Batch 236 round four-B, the lead: the chips' row 2 pt above and below: 8 pt of card each side of a chip)
     expect(first).toMatch(/data-scout-chips className="flex gap-2 overflow-x-auto py-0\.5 pl-4 /);
-    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first');
+    // (Batch 236 round six, the lead after reader 236-e: the card's foot one size, CARD_FOOT under its last row, 16 to 20 pt under its last words)
+    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4" style={{ paddingBottom: cardFoot }} data-home-first');
   });
 });
 
@@ -182,7 +183,8 @@ describe("9 and 10. The top's two rows", () => {
     // (round three: its 22 pt chip takes the row's own 20 pt, 1 pt above and below; its reach from row 1's foot down)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
     // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt)
-    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 pb-\[24px\] -mb-\[26px\] flex items-start">/);
+    // (Batch 236 round six, the lead after reader 236-e: the chip's reach ran 12 pt into Scout's card; now 32 pt, from the gear's foot to the card's top edge, 8 pt past the chip at each side)
+    expect(top).toMatch(/data-review className="ml-auto shrink-0 pl-2 pr-2 -mr-2 pb-\[12px\] -mb-\[12px\] flex items-start">/);
     expect(top).toMatch(/<span className="block h-\[20px\] px-2 rounded-full border border-\[#e0d8cc\] bg-white text-xs leading-\[18px\] text-\[#514636\] whitespace-nowrap">\{review\} to review ›<\/span>/);
     expect(top).not.toContain("bg-[#514636]");
   });
@@ -191,7 +193,8 @@ describe("9 and 10. The top's two rows", () => {
     // line: a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing. Row 2 sits 3 pt lower for it)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: the same reach, over a strip at the top of Scout's card)
     // (Batch 236 round four-B, the lead: the reach centred on the words, 11 pt above and 13 below; a tap on the greeting's words still opens nothing (measured))
-    expect(top).toMatch(/data-trip-picker aria-label=\{title!\} className="min-w-0 pt-\[11px\] pb-\[13px\] -mt-\[11px\] -mb-\[13px\] flex items-center text-left">/);
+    // (Batch 236 round six, the lead after reader 236-e: no control's reach covers Scout's card; the name's reach 12 pt above its line and 11 below (43 pt), ending on the card's top edge and 10 pt under the greeting's middle, where a tap snapped to it at 9)
+    expect(top).toMatch(/data-trip-picker aria-label=\{title!\} className="min-w-0 pt-\[12px\] pb-\[11px\] -mt-\[12px\] -mb-\[11px\] flex items-center text-left">/);
     expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
     // (round three: one chevron for the picker, in row 2 and after the trip in row 1: TripCaret)
     expect(first).toMatch(/<svg data-trip-caret width=\{large \? 14 : 12\} height=\{large \? 14 : 12\} viewBox="0 0 12 12" className="ml-1\.5 shrink-0/);

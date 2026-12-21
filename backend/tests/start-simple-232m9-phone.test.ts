@@ -72,7 +72,8 @@ describe("1. Larisa, Dec 30, 9:00 AM: a deadline today that asks nothing goes fi
 
 describe("2. Larisa, Dec 30, 9:00 AM: the border's row inside her day's lines, above the row that ends them", () => {
   // (Batch 236 round two, the lead's ruling after reader 236-A 1: one list, whether or not the day has lines of hers)
-  const ul = card.slice(card.indexOf("next.lines.map((l) => <li key={l.key}><LineRow"), card.indexOf("</ul>", card.indexOf("next.lines.map((l) => <li key={l.key}><LineRow")));
+  // (Batch 236 round six: the own lines are drawn with "Before your flight" before the first jumped line, the same list)
+  const ul = card.slice(card.indexOf("next.lines.map((l) => <Fragment key={l.key}>"), card.indexOf("</ul>", card.indexOf("next.lines.map((l) => <Fragment key={l.key}>")));
   it("in the list of today's lines: after the last line, directly above \"and N more today ›\" or \"See all of today ›\"", () => {
     expect(ul).toContain("{papersRow && <li>{papersRow}</li>}");
     expect(ul.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeGreaterThan(ul.indexOf("next.lines.map"));

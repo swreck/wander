@@ -32,7 +32,8 @@ describe("the new Home's card: rows stay where they lie", () => {
     expect(h.match(/new ResizeObserver\(/g)?.length).toBe(2);
     expect(h).toContain("const seen = new ResizeObserver(measureRow);");
     expect(h).toContain("const seen = new ResizeObserver(size);");
-    expect(h).toMatch(/<section className="mb-3 rounded-xl bg-white border border-\[#e0d8cc\] px-4 pt-4 pb-2" data-home-first>/);
+    // (Batch 236 round six, the lead after reader 236-e: the card's foot one size, CARD_FOOT under its last row, 16 to 20 pt under its last words)
+    expect(h).toMatch(/<section className="mb-3 rounded-xl bg-white border border-\[#e0d8cc\] px-4 pt-4" style=\{\{ paddingBottom: cardFoot \}\} data-home-first>/);
     expect(read("lib/homeFirst.ts")).not.toMatch(/foldShift|FOLD_EDGE|HEADING_GAP/);
   });
 });

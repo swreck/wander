@@ -436,6 +436,11 @@ export function partOfDayOver(title: string, nowMin: number): boolean {
  * or transfer (`way`, waysToTravel), stands directly above it. Nothing is added to it: no time the plan lacks.
  */
 export function travelFirst<T>(lines: T[], ahead: (l: T) => boolean, way: (l: T) => boolean = () => false): T[] {
+  const lifted = liftedTravel(lines, ahead, way);
+  return [...lifted, ...lines.filter((l) => !lifted.includes(l))];
+}
+/** travelFirst's lifted lines, in order: each flight or train still ahead, its way just before it */
+function liftedTravel<T>(lines: T[], ahead: (l: T) => boolean, way: (l: T) => boolean): T[] {
   const lifted: T[] = [];
   lines.forEach((l, k) => {
     if (!ahead(l)) return;
@@ -443,10 +448,28 @@ export function travelFirst<T>(lines: T[], ahead: (l: T) => boolean, way: (l: T)
     if (before && !ahead(before) && way(before) && !lifted.includes(before)) lifted.push(before);
     lifted.push(l);
   });
-  return [...lifted, ...lines.filter((l) => !lifted.includes(l))];
+  return lifted;
 }
 /** A line's words say it is the way to a flight or a train: airport, station or transfer (round five) */
 export const waysToTravel = (title: string): boolean => /\b(airports?|stations?|transfers?)\b/i.test(title);
+/**
+ * The lines a lifted flight or train jumped (round six, the lead: on Jan 1 at 1 PM "Early shuttle to Angkor Wat", the
+ * biking and the brunch stood under the 10:05 PM flight and read as still ahead): travelFirst's order, in two parts.
+ * `first`: the lifted flights and trains with their ways, then the plan's lines after the last of them; `before`: the
+ * plan's lines before it, which stand under "Before your flight" (or train), `travel` naming the first flight or train
+ * they come before. Nothing jumped: `before` is empty and no label stands.
+ */
+export function travelSections<T>(lines: T[], ahead: (l: T) => boolean, way: (l: T) => boolean = () => false): { first: T[]; before: T[]; travel: T | null } {
+  const lifted = liftedTravel(lines, ahead, way);
+  const liftedSet = new Set(lifted);
+  const last = Math.max(-1, ...lifted.map((l) => lines.indexOf(l)));
+  const before = lines.filter((l, k) => !liftedSet.has(l) && k < last);
+  const after = lines.filter((l, k) => !liftedSet.has(l) && k > last);
+  const travel = before.length ? lines.find((l, k) => ahead(l) && k > lines.indexOf(before[0])) ?? null : null;
+  return { first: [...lifted, ...after], before, travel };
+}
+export const BEFORE_YOUR_FLIGHT = "Before your flight";
+export const BEFORE_YOUR_TRAIN = "Before your train";
 /**
  * Tonight on a plane, as the new Home's box says it (Batch 236 round four, the lead: "Take off Fri 10:05 PM Thailand time —
  * lands at Haneda 5:45 AM Sat Japan time" said the landing a second time, with a dash mid-sentence and a capital after
@@ -472,6 +495,8 @@ export interface NextForYou {
   empty: string | null;
   /** a flight or train of theirs was lifted to the first row above an earlier or untimed line (cardHeading) */
   outOfOrder?: boolean;
+  /** the first of the lines that lifted flight or train jumped, and the label over them (round six: travelSections) */
+  before?: { key: string; label: string } | null;
 }
 /** The card's own lines (Batch 232g, the lead: Ken's one timed line on Dec 21, the 6:00 PM food tour, was off the card
  *  under two untimed ones): three. Home's switch-off list keeps lib/homeSimple's NEXT_LINES. */
@@ -663,11 +688,35 @@ export const partMargin = (below: number, above: number): number => Math.max(0, 
  */
 export const SECTION_STEP = 19;
 /** a section's first drawn pixel below its box's top, measured in the walks: Tonight's box, its own fill (it measured
- *  half a point nearer the hairline above than its margin: -0.5); a small capitals heading, its letters' tops (2.5); the
- *  deadlines' lists, their own rule, whose 8 pt margin folds into the section's (0); the others' count row under no
+ *  half a point nearer the hairline above than its margin: -0.5); a small capitals heading, its letters' tops (2.5), the
+ *  deadlines' heading among them (round six: their lists' own top rule is not drawn on the new Home, so the hairline that
+ *  ends the list above is their one line; two stood 19 pt apart with nothing between); the others' count row under no
  *  heading, its words' tops in its 44 pt (16) */
-export const SECTION_TOP = { box: -0.5, heading: 2.5, deadlines: 0, countRow: 16 } as const;
+export const SECTION_TOP = { box: -0.5, heading: 2.5, countRow: 16 } as const;
 export const sectionMargin = (firstDrawn: number): number => Math.max(0, SECTION_STEP - firstDrawn);
+/**
+ * Tonight's box, padded evenly (round six, the lead after reader 236-e: 12.5 pt above its first words, 12 at each side, 8
+ * under its last buttons; a one-line box 16.5 above its words and 10 under them; on a move day the divider 4.5 pt under the
+ * first buttons and 8.5 above "Tonight"): BOX_PAD on every side, from the box's edge to its first words' tops, its side
+ * edges and its last buttons' edge; a box that ends in words, BOX_PAD under their lowest letters, so one line stands
+ * centred. A line of the box's words (14 pt type on a 20 pt line) draws its first pixel WORDS_TOP under the line's top and
+ * its last WORDS_FOOT above the line's foot, measured in the walks. The move day's divider: BOX_PAD under the first buttons
+ * and BOX_PAD above Tonight's words. "Ask Scout the ways to go ›", a box's last row on a landing day, is 44 pt to tap with
+ * its words centred: the box keeps no padding under it ("ask").
+ */
+export const BOX_PAD = 12;
+export const WORDS_TOP = 4.5;
+export const WORDS_FOOT = 2;
+export const boxTop = BOX_PAD - WORDS_TOP;
+export const boxFoot = (end: "buttons" | "words" | "ask"): number => (end === "buttons" ? BOX_PAD : end === "words" ? BOX_PAD - WORDS_FOOT : 0);
+/** The day card's padding under its last row (round six, the lead: the foot measured 15.5 to 24.5 pt under the last
+ *  words; one size, 16 to 20), by what ends the card, as measured in the walks: a row of the day's whose last words have
+ *  a letter with a tail (g, j, p, q, y, a comma or a bracket), 12 pt above its foot, 4 more makes 16; with none, 16.5,
+ *  3.5 more makes 20; a deadline's row (its second line 7.5 above its foot: 10 more makes 17.5); Tonight's box, when
+ *  nothing follows it (its own edge: 16) */
+export const CARD_FOOT = { rows: 4, rowsNoTail: 3.5, deadlines: 10, box: 16 } as const;
+/** A line of words draws below its baseline (round six: the card's foot is measured to its lowest letter) */
+export const hasTail = (words: string): boolean => /[gjpqy,;()[\]{}Q]/.test(words);
 
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
 export function othersRowWords(n: number): string | null {

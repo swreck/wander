@@ -47,7 +47,9 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
   it("a hairline, then the questions as chips in one row that scrolls sideways, its right edge fading, no scrollbar", () => {
     expect(unit).toMatch(/border-t border-\[#efe9df\]/);
     expect(unit).toMatch(/data-scout-chips[^>]*className="[^"]*flex[^"]*overflow-x-auto[^"]*\[scrollbar-width:none\][^"]*\[&::-webkit-scrollbar\]:hidden/);
-    expect(unit).toMatch(/maskImage: CHIPS_FADE, WebkitMaskImage: CHIPS_FADE/);
+    // (Batch 236 round six, the lead after reader 236-e: once the row has moved, its left edge fades too; at rest the right edge alone)
+    expect(unit).toMatch(/maskImage: fade, WebkitMaskImage: fade/);
+    expect(unit).toContain("const fade = moved ? CHIPS_FADE_BOTH : CHIPS_FADE;");
     expect(first).toMatch(/const CHIPS_FADE = "linear-gradient\(to right, #000 calc\(100% - \d+px\), transparent\)";/);
   });
   it("each chip is one line of words, never cut, 44 pt to tap, and asks at once", () => {
