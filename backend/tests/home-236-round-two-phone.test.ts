@@ -82,6 +82,9 @@ describe("2. Andy's plan has not reached the phone", () => {
     expect(top).toMatch(/\{row2 && \(\n\s*<div className="flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
     expect(top).toContain('<div className={review > 0 && row2 ? "mb-[22px]" : row2 ? "mb-4" : "mb-3"} data-home-top>');
   });
+  it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
+    expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-5 mb-6"');
+  });
 });
 
 describe("3 and 4. Directions: one name, one control style", () => {
