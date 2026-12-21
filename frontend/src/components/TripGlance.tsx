@@ -1199,7 +1199,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
               {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
               <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
-              <span className="flex-1 min-w-0">
+              <span className="flex-1 min-w-0 text-sm">
               <span className="text-sm text-[#3a3128]">
                 {tomorrowFlight
                   // The night before a flight: the flight itself, and when to leave (Wander's estimate)
@@ -1717,7 +1717,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
           {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
           <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
-          <span className="flex-1 min-w-0">
+          <span className="flex-1 min-w-0 text-sm">
           <span className="text-sm text-[#3a3128]">
             {tomorrowFlight
               // The night before a flight: the flight itself, and when to leave (Wander's estimate)

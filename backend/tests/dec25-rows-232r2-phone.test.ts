@@ -41,6 +41,7 @@ describe("(b) the Tomorrow row's label keeps its own column", () => {
     const rows = glance.split('<button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">').length - 1;
     expect(rows).toBe(2);
     expect(glance.split('<span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>').length - 1).toBe(2);
-    expect(glance.split('<span className="flex-1 min-w-0">\n').length - 1).toBeGreaterThanOrEqual(2);
+    // (the column at the row's own size, so its wrapped line sits as close as the card's other lines)
+    expect(glance.split('<span className="flex-1 min-w-0 text-sm">\n').length - 1).toBe(2);
   });
 });
