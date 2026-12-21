@@ -1951,9 +1951,9 @@ continue".
 
 ---
 
-**Batch 232r part two (Dec 21 2026).** The older Home's line under way reads "Started" (it said "Now"); a flight's
-countdown past two hours reads whole hours ("Flight in 8 hr"), as the day page's does. The "Tomorrow ·" row keeps its
-label in its own column; the words wrap under their own first word, at the row's own size.
+**Batch 232r part two (Dec 21 2026).** The older Home's line under way reads "Started" (it said "Now"); past the
+time to leave for a flight, "Flight in…" keeps its minutes under six hours, whole hours rounded down from six, as the
+day page's does. The "Tomorrow ·" row keeps its label in its own column; the words wrap under their own first word, at the row's own size.
 
 ## 3. The Day Screen
 
@@ -2328,11 +2328,24 @@ trip".
 
 ---
 
-**Batch 232r part two (Dec 21 2026).** A countdown over a line ("Next · in …", "Then · in …") reads whole hours past two
-hours, rounded to the nearest ("Then · in 10 hr"); two hours or less keeps the minutes; Home uses the same function
-(lib/guideDisplay countdownWords). A line that has begun reads "Started" over its time (it said "Now"). "Earlier today"
-with two or more folded lines names the first and "and N more". A line's words read her family codes as the people,
-through the trip's own parties (lib/familyCodes): "(join ABC?)" on that family's line reads "Ken and Larisa may join";
+**Batch 232r part two (Dec 21 2026).** A countdown never says more time than there is. Over a line ("Next · in …",
+"Then · in …") it reads whole hours past two hours, rounded down ("Then · in 10 hr", "in 2 hr" at 2 hr 31 min); two hours
+or less keeps the minutes, a part of a minute not counted ("in 1 min" under one). "Leave in…" and "Flight in…" keep
+their minutes under six hours ("Leave in 2 hr 31 min"), whole hours rounded down from six (LEAVE_MINUTES_WITHIN). Home
+uses the same function (lib/guideDisplay countdownWords). The strip above the bar (start simple) shows for the lit line
+when it is under way or two hours ahead or less, decided from the minutes its words were made from (each lit row's
+data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 120 minutes yes, at 121 no
+(lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
+doneThrough, no end of its own, never a flight, train, landing or check-out: lib/daySimple underWayOnDay) is lit
+"Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
+its time, as both Homes do. "Earlier today" with two or more folded lines names the first and "and N more"; the row's
+last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
+(lib/familyCodes). "(join ABC?)" on that family's line makes the family the line's firm people and the rest of its
+people those who may join (joinSplit). The whose row, open and closed, names only the firm people (joinWhose): to one of
+them "Yours · Bo, Cy & Al", with "Ken and Larisa may join" under it; to a reader who only may join, one row in place of
+the two, "Bo, Cy & Al · you and Larisa may join" ("you may join" alone); to someone following from home the names, never
+"you". The line stays in the day of everyone on it, and filters as before. In the named-people form the signed-in
+person's own name is "you", first ("(with you, Eve, Xu & Eli)"), never to someone following from home;
 a bracket of codes whose people the line already names is not said; her cell's words stay in the data and in "From
 Larisa's sheet". "Yours ·" with every person on the trip that day reads "Everyone" (lib/guideDisplay peopleOn), never
 for someone following from home. A zero amount of rain under a 20% chance has no bracket. In a hotel card with several
@@ -3031,8 +3044,8 @@ the name before the first comma of what Scout said, or Google's name (each route
 lib/directionLabels). Two buttons that would still read the same use the fuller words Maps is given. On a plan trip the GETTING THERE
 rule calls walk and taxi when nothing names a way, and transit only when the plan or a page Scout opened names a train,
 bus or metro for that leg; its words name the buttons as they read (planTrip.ts GETTING_THERE_SWAPS; Japan's prompt is
-byte for byte). A plan trip's line with no place of its own is handed to Scout with "[the plan's place for this line:
-…]", the place the plan names for its photo. The panel opened from the mic raises no keyboard (the box is not focused);
+byte for byte). A line's photo place (planExtras.photoPlaces) never reaches Scout: it was chosen for a picture, not
+as where the line happens; Scout is handed a line's place only when the line has one of its own. The panel opened from the mic raises no keyboard (the box is not focused);
 with nothing typed the panel's mic wears Scout's dark colour, red while it listens.
 
 ## 8. Maybes (removed Dec 17 2026)
@@ -4948,7 +4961,9 @@ untouched.
   default; when it might be either, Scout asks in one line first.
 - **The answer**: in a line or two, kept for which family, its dollars when it wasn't in dollars ("about $17.44"), its
   day, and who pays next. Never what a family has paid unless asked. When no one was on the trip that day, Scout
-  says so and asks which day it was.
+  says so and asks which day it was. Who pays next is what Budget names (Batch 236 E): families tied to pay next are
+  all named, "A or B", with Budget's sentence under them word for word ("Each has paid $30.00 less than its share, so
+  either can pay next."), tiedSentence (scoutFamilyMoney moneyStanding, the phone's lib/payNext word for word).
 - **A day in Scout's words** is "today" or "Thu, Dec 31", never 2026-12-31. This holds for a payment just kept, the
   note that no one was on the trip that day, the payments Scout names when asked how things stand, and each payment
   it lists.
@@ -4982,8 +4997,9 @@ familyExpenses.ts, familyReceipt.ts, scoutFamilyMoney.ts; routes/expenses.ts (a 
 added says "{name} added this one." When families on the trip today are even with each other (paid − share within a
 dollar of the lowest, the server's own measure of even, familyLedger CLOSE_CENTS), the server names the first listed;
 the phone names every one of them, in the families' order ("A or B", "A, B or C"), on Budget's heading and Home's line
-(lib/payNext). Under Budget's heading: "The two families are even: each has paid $30.00 less than its share." (to the
-cent when they match; "about $32", in whole dollars, when a few cents part them; "close to its share" near nothing).
+(lib/payNext). Under Budget's heading: "Each has paid $30.00 less than its share, so either can pay next." ("any of
+them" for three or more; to the cent when they match; "about $32", in whole dollars, when a few cents part them; "close
+to its share" near nothing; "exactly its share"), with no count word and no "even".
 Home's line then gives no amount, and the bar's Budget button shows no one family's initials.
 
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
@@ -5172,7 +5188,15 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     for…?" and what a place is like under 110 words (100 since 234i), at most three things, plain sentences with no headings, bold or bullets; ideas
     for free time only when asked what to do.
   - People by name: "everyone" only when a line is for every person on the trip; never a relation ("your wife").
-    "Where is everyone?": Wander can't see where anyone is, then what the plan has for them now; a text finds out.
+    "Where is everyone?" (Batch 236 E): one clause that Wander can't see where anyone is; then the plan as RIGHT NOW
+    gives it: the line under way for them, by its name and place and when it began (with none, the line that began
+    last), and their next line with its time; direction buttons to the place of the line under way (the next line's
+    when it has none or nothing is under way); a line with no place in the plan is said with no place and no button;
+    last, short, a text to them confirms it. Wander works out the line under way, never Scout (E2): RIGHT NOW carries
+    "Where the others are by the plan right now" for each of the others (following from home, everyone), people on
+    the same lines together, by Home's own rule for "Started" (services/planUnderWay.ts, the phone's sortDay,
+    doneThrough and startedLine copied word for word: a begun line keeps its hour, the last timed line of the day
+    three hours). A line the plan gives an end is under way until that end; Home shows it by its hours.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the
@@ -5705,8 +5729,8 @@ before. Not for the person adding, someone following from home, or a name two pe
 tests/start-simple-232l-phone.test.ts.
 
 **Batch 232r part two (Dec 21 2026).** On a day the person changes hotels, the hotel box holds "Until you leave · {the
-hotel they woke in}" above "Tonight", with its own "Show a driver the address" (that hotel's sheet) and beside it
-"Directions ↗" (Batch 236 C), until their first timed flight, train or transfer of the day begins, or noon with none
+hotel they woke in}" above "Tonight", with that stay's address under its name, its own "Show a driver the address"
+(that hotel's sheet) and beside it "Directions ↗" (Batch 236 C), until their first timed flight, train or transfer of the day begins, or noon with none
 (lib/homeFirst morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle).
 With no plan on the phone, Scout's card offers no question until the plan is in hand (its first line still opens Scout).
 

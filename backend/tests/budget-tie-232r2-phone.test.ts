@@ -39,13 +39,13 @@ describe("two or more families even with each other", () => {
     expect(f.balance["Andy & Julie"]).toBe(f.balance["Ken & Larisa"]);
     expect(P.payNextFamilies(f)).toEqual(["Ken & Larisa", "Andy & Julie"]);
     expect(P.orWords(P.payNextFamilies(f))).toBe("Ken & Larisa or Andy & Julie");
-    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("The two families are even: each has paid $200.00 less than its share.");
+    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("Each has paid $200.00 less than its share, so either can pay next.");
   });
   it("three even of four: all three, the same way", () => {
     const f = ledger([0, 1, 2, 3], 3, 80_000);
     expect(P.payNextFamilies(f)).toEqual(["Ken & Larisa", "Andy & Julie", "the Oak family"]);
     expect(P.orWords(P.payNextFamilies(f))).toBe("Ken & Larisa, Andy & Julie or the Oak family");
-    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("The three families are even: each has paid $200.00 less than its share.");
+    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("Each has paid $200.00 less than its share, so any of them can pay next.");
   });
   it("a leftover cent handed out by the families' order: still even, said in whole dollars", () => {
     // ($96.37 for three families of two: $32.12 each and a cent left over, which goes to the first listed)
@@ -53,7 +53,7 @@ describe("two or more families even with each other", () => {
     expect(f.next).toBe("Ken & Larisa");
     expect(f.balance["Andy & Julie"]).not.toBe(f.balance["Ken & Larisa"]);
     expect(P.payNextFamilies(f)).toEqual(["Ken & Larisa", "Andy & Julie"]);
-    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("The two families are even: each has paid about $32 less than its share.");
+    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("Each has paid about $32 less than its share, so either can pay next.");
   });
   it("a dollar apart is not even (the server's own measure): one family, and no line", () => {
     const f = { ...ledger([0, 1, 2], 2, 60_000) };
@@ -62,7 +62,7 @@ describe("two or more families even with each other", () => {
     expect(P.evenFamiliesLine(f, ["Ken & Larisa"])).toBeNull();
   });
   it("even close to nothing: no $0", () => {
-    expect(P.evenFamiliesLine({ balance: { A: -0.4, B: 0.3 } }, ["A", "B"])).toBe("The two families are even: each has paid close to its share.");
+    expect(P.evenFamiliesLine({ balance: { A: -0.4, B: 0.3 } }, ["A", "B"])).toBe("Each has paid close to its share, so either can pay next.");
   });
   it("a family not on the trip today is not named, even when even", () => {
     const f = { ...ledger([0, 1, 2], 2, 60_000), here: ["Ken & Larisa", "the Oak family"] };

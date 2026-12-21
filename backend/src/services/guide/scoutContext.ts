@@ -55,7 +55,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 }
 
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
-import { isPlanKind, planExtrasOf, planOpenNightsOf, planPhotoPlacesOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
+import { isPlanKind, planExtrasOf, planOpenNightsOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
 import { FOLLOWER, notOfTheTrip } from "../follower.js";
@@ -122,12 +122,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const W = (guide: string, planWords: string) => (plan ? planWords : guide);
   // (a plan has no tabs of Larisa's text, pictures or maps: nothing from them reaches Scout on a plan trip)
   const notes = plan ? [] : allNotes;
-  // (Batch 232r PART TWO, F2: the place the plan names for a line, kept for its photo, by the line's sourceRef. Scout told
-  // Ken the plan gives no place for Tầm Vị at 1:00 PM on Dec 24; the plan holds "Tầm Vị, 4B Yen The Street, Ba Dinh,
-  // Hanoi" for that line. A plan trip only)
-  const linePlaces: Record<string, string> = plan
-    ? planPhotoPlacesOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null))?.tabMappings)
-    : {};
+  // (a line's photo place, planExtras.photoPlaces, never reaches Scout: it was chosen for a picture, not as where the line
+  // happens. Batch 232r PART TWO, after reader 19: "Dinner in Hoi An" would have handed Scout "Hoi An Ancient Town")
 
   // Every line carries its source (sources.ts). A heading or an instruction to Scout has none.
   const out: ContextLine[] = [];
@@ -365,7 +361,6 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         `${i.kind}: ${asPeople(i.title)}`,
         i.detail ? `— ${asPeople(i.detail)}` : null,
         i.place ? `at ${i.place}` : null,
-        !i.place && i.sourceRef && linePlaces[i.sourceRef] ? `[the plan's place for this line: ${linePlaces[i.sourceRef]}]` : null,
         i.forWhom ? `For ${i.forWhom}` : null,
         // (a plan trip, Dec 1 2026: the same caution without "line" or "she": Scout told a traveler "no line brings you back")
         i.kind === "checkout" && i.time && earliestOther && earliestOther < i.time && plan

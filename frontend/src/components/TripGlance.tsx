@@ -53,7 +53,7 @@ import {
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone,
   airportWords,
-  landsLine, briefFlight, countdownWords,
+  landsLine, briefFlight, countdownWords, LEAVE_MINUTES_WITHIN,
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
@@ -92,8 +92,6 @@ function nowMinutes() {
 
 const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : -1);
 
-/** "in 1 hr 5 min", "in 8 hr": lib/guideDisplay countdownWords, the one the day page uses (Batch 232r PART TWO) */
-const flightIn = countdownWords;
 
 /** "Ken & Larisa" → "Ken & Larisa's" booking; "Everyone" → nothing to add */
 function whose(i: GuideItem, me: string | null | undefined) {
@@ -1476,7 +1474,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         {showLeave && leave && (
           <div className={`mt-2 rounded-lg px-3 py-2 ${flightNow > leave.minutes ? "bg-[#8a5a1a] text-white" : "bg-[#514636] text-white"}`}>
             <p className="text-base leading-snug">
-              {flightNow > leave.minutes ? `Flight ${flightIn(flightAt - flightNow)} — ${lateLeaveWords(leave, flight!, flightNow).replace(/^Past the time to leave for [^—]+— /, "").replace(/^./, (c) => c.toLowerCase())}` : leave.text}
+              {flightNow > leave.minutes ? `Flight ${countdownWords(flightAt - flightNow, LEAVE_MINUTES_WITHIN)} — ${lateLeaveWords(leave, flight!, flightNow).replace(/^Past the time to leave for [^—]+— /, "").replace(/^./, (c) => c.toLowerCase())}` : leave.text}
             </p>
             <p className="text-xs text-white/85 mt-0.5">{clock(flight!.time)} {zoneWords(flight!.timeZone || tz)} · {flight!.title}</p>
             {flightNow > leave.minutes && flight!.confirmation && <p className="text-xs text-white/85">Confirmation {flight!.confirmation}</p>}

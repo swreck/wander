@@ -10,6 +10,7 @@
 import prisma from "./db.js";
 import { addFamilyExpense, changeFamilyExpense, familyLedger, currencySaid, moneyOfCountry, usdWords, ratePrinted, type Roster, type FamilyLedger, type FamilyItem } from "./familyExpenses.js";
 import { removeExpense, restoreExpense, moneyWords } from "./expenses.js";
+import { CLOSE_CENTS } from "./familyLedger.js";
 import { dayCountry, tripToday } from "./dayCountry.js";
 import { ratesPerDollar, type Currency, type Foreign } from "./rates.js";
 
@@ -61,13 +62,46 @@ function evenLines(l: FamilyLedger): string[] {
   });
 }
 
-/** Who pays next and what would make the families even, in dollars: the two things every money answer ends on */
-const standing = (l: FamilyLedger) => ({
-  whoPaysNext: l.next ?? (l.settled ? "no one: the families are within a dollar of even"
-    : l.here.length < 2 ? "no one yet: fewer than two families are on the trip today"
-    : "no one: the families on the trip today are within a dollar of each other"),
-  toBeEven: l.even.length ? evenLines(l) : "even",
-});
+/** The families Budget names to pay next (Batch 232r PART TWO; the phone's frontend/src/lib/payNext.ts, word for word):
+ *  the one the server names and every family on the trip today within a dollar of it (CLOSE_CENTS, the server's own
+ *  measure of even), in the families' order. Between those, the server's pick came down to the order they are listed
+ *  in, which no one can see. */
+function payNextFamilies(l: Pick<FamilyLedger, "next" | "parties" | "here" | "balance">): string[] {
+  if (!l.next) return [];
+  const cents = (n: number | undefined) => Math.round((n ?? 0) * 100);
+  const low = cents(l.balance[l.next]);
+  const even = l.parties.filter((p) => l.here.includes(p) && Math.abs(cents(l.balance[p]) - low) < CLOSE_CENTS);
+  return even.includes(l.next) ? even : [l.next];
+}
+const orWords = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
+/** Budget's line under two or more families named to pay next (the phone's evenFamiliesLine, word for word) */
+function evenFamiliesLine(l: Pick<FamilyLedger, "balance">, names: string[]): string {
+  const all = names.map((p) => Math.round((l.balance[p] ?? 0) * 100));
+  const same = all.every((c) => c === all[0]);
+  const c = all[0];
+  const amount = same ? usdWords(Math.abs(c)) : `about $${Math.round(Math.abs(c) / 100).toLocaleString("en-US")}`;
+  const against = same && c === 0 ? "exactly its share"
+    : !same && Math.round(Math.abs(c) / 100) === 0 ? "close to its share"
+    : `${amount} ${c < 0 ? "less" : "more"} than its share`;
+  return `Each has paid ${against}, so ${names.length === 2 ? "either" : "any of them"} can pay next.`;
+}
+
+/** Who pays next and what would make the families even, in dollars: the two things every money answer ends on. Who
+ *  pays next is what Budget's screen names, so Scout says what the screen says (Batch 236 E: Budget named both
+ *  families of a tie, Scout one). */
+export const moneyStanding = (l: Pick<FamilyLedger, "next" | "parties" | "here" | "balance" | "settled" | "even">) => {
+  const names = payNextFamilies(l);
+  return {
+    whoPaysNext: names.length ? orWords(names) : (l.settled ? "no one: the families are within a dollar of even"
+      : l.here.length < 2 ? "no one yet: fewer than two families are on the trip today"
+      : "no one: the families on the trip today are within a dollar of each other"),
+    ...(names.length > 1 ? {
+      tiedSentence: evenFamiliesLine(l, names),
+      sayWhoPaysNext: "Budget names these families together: say them all, as whoPaysNext gives them, with its sentence. Never one of them alone.",
+    } : {}),
+    toBeEven: l.even.length ? evenLines(l as FamilyLedger) : "even",
+  };
+};
 
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const forOf = (x: FamilyItem) => (x.forNobody ? "no one yet" : x.everyone ? `everyone on the trip that day (${people(x.forNames.length)})` : x.forNames.join(", "));
@@ -113,7 +147,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     // because it's probably an error")
     const check = l.items.filter((x) => x.forNobody || x.notCounted).map((x) => `${words(x.amount, x.currency)}${x.what ? ` (${x.what})` : ""}, paid by ${x.party}${x.dayDate ? (x.dayDate === l.today ? " today" : ` on ${sayDay(x.dayDate, l.today)}`) : ""}: ${x.notCounted ? "Wander can't tell which family paid, so it is in no sum" : "no one was on the trip that day"}`);
     return { result: {
-      unit: "US dollars", ...standing(l), ...(l.mine ? { yourFamily: l.mine } : {}),
+      unit: "US dollars", ...moneyStanding(l), ...(l.mine ? { yourFamily: l.mine } : {}),
       families: Object.fromEntries(l.parties.map((party) => [party, l.people.filter((p) => p.party === party).map((p) => p.name)])),
       onTheTripToday: l.here,
       paid: Object.fromEntries(l.parties.map((party) => [party, usdWords(Math.round((l.paid[party] || 0) * 100))])),
@@ -133,7 +167,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     const r = await removeExpense(tripId, id, who);
     if (r === "not-yours") return { result: { error: "Only whoever kept that payment, or Ken, can take it away." } };
     if (!r) return { result: { error: "That payment isn't there — look at money_so_far for its id." } };
-    return { result: { removed: true, ...standing(await now()), say: "One line: it's taken away, and who pays next now." }, actionDescription: "Payment taken away" };
+    return { result: { removed: true, ...moneyStanding(await now()), say: "One line: it's taken away, and who pays next now." }, actionDescription: "Payment taken away" };
   }
 
   if (toolName === "put_back_expense") {
@@ -141,8 +175,8 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     if (r === "not-yours") return { result: { error: "Only whoever kept that payment, or Ken, can put it back." } };
     if (r === "gone") return { result: { error: "That payment isn't there — look at money_so_far's takenAway list for its id." } };
     const l = await now();
-    if (r === "already") return { result: { already: "It already counts — it was never taken away, or someone put it back.", ...standing(l) } };
-    return { result: { putBack: `${r.party}, ${words(r.amount, r.currency)}`, ...notesOf(l, id), ...standing(l), say: "One line: it's back and counts again, and who pays next now." }, actionDescription: "Payment put back" };
+    if (r === "already") return { result: { already: "It already counts — it was never taken away, or someone put it back.", ...moneyStanding(l) } };
+    return { result: { putBack: `${r.party}, ${words(r.amount, r.currency)}`, ...notesOf(l, id), ...moneyStanding(l), say: "One line: it's back and counts again, and who pays next now." }, actionDescription: "Payment put back" };
   }
 
   const saidMoney = String(input?.currency ?? "").trim();
@@ -167,7 +201,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     // (a new amount or a new money that isn't dollars: its dollars now, as a kept payment's are said)
     const x = l.items.find((i) => i.id === id);
     const newMoney = !!r.said && (input?.amount !== undefined && input?.amount !== null || !!saidMoney) && !!x && x.currency !== "USD" && x.usd !== null;
-    return { result: { changed: r.said || "nothing to change — it already says that", ...(newMoney ? { nowInDollars: usdWords(Math.round(x!.usd! * 100)) } : {}), ...notesOf(l, id), ...standing(l),
+    return { result: { changed: r.said || "nothing to change — it already says that", ...(newMoney ? { nowInDollars: usdWords(Math.round(x!.usd! * 100)) } : {}), ...notesOf(l, id), ...moneyStanding(l),
       say: "One line: what changed (with nowInDollars when it's given: \"about $22.14\"), and who pays next now." }, actionDescription: r.said ? `Changed: ${r.said}` : undefined };
   }
 
@@ -197,7 +231,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
       kept: true, id: r.id, paidBy: r.party, day: sayDay(r.dayDate, l.today), amount,
       ...(r.currency !== "USD" && r.rate ? { inDollars: `${usdWords(Math.round(r.usd * 100))} at ${rateLine(r.currency, { rate: r.rate, asOf: r.rateDate, approx: r.approx })}` } : {}),
       for: x ? forOf(x) : r.forPeople ? r.forPeople.join(", ") : "everyone on the trip that day",
-      ...notesOf(l, r.id), ...standing(l),
+      ...notesOf(l, r.id), ...moneyStanding(l),
       say: "One or two short lines: kept for which family and how much (with its dollars when it wasn't in dollars), its day from \"day\" (\"today\" stands alone, never \"on today\"; a date takes \"on\": \"on Thu, Dec 31\"), then who pays next and, when they aren't even, what would make them even now, as toBeEven has it. Not what each family has paid (Ken: people don't want to be reminded how much they've paid). No lists. With noOneThatDay, ask which day it was.",
     },
     actionDescription: `Kept: ${r.party} paid ${amount}`,

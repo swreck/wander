@@ -556,6 +556,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {wokeIn && (
             <div data-until-you-leave className="pb-1 mb-1 border-b border-[#e6dccb]">
               <p className="text-sm text-[#3a3128] mt-1"><span className="text-[#6b5d4a]">{UNTIL_YOU_LEAVE} · </span>{wokeIn.name}</p>
+              {/* (its address in words, as Tonight shows its own; reader 19 saw none for the morning hotel) */}
+              <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-woke-address>{wokeIn.address}</p>
               <div className="flex flex-wrap items-center gap-2 mt-2" data-woke-actions>
                 <button type="button" onClick={() => setSheet("woke")} data-woke-driver-button className={SMALL_BUTTON}>{DRIVER_BUTTON}</button>
                 <a href={wokeIn.directionsHref} target="_blank" rel="noreferrer" data-woke-directions aria-label={`Directions to ${wokeIn.name} in Maps`}

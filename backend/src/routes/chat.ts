@@ -5696,6 +5696,8 @@ router.post("/", async (req: AuthRequest, res) => {
     // …and what the plan holds for the person asking (their own days and countries, tonight's stay or that it has none),
     // worked out by Wander and sent with RIGHT NOW. "" on every other trip, and nothing is added to its text.
     let planAskerNow = "";
+    // …and where the others are by the plan right now (services/planUnderWay). "" on every other trip.
+    let planOthersNow = "";
     // (the same person, days and date, for places_near_hotel: tonight's hotel is the one RIGHT NOW gives. Batch 234i)
     let planHotelAsker: { person: string; own: { from: string | null; to: string | null }; today: string | null } | null = null;
     if (tripId && (await isPlanTrip(tripId))) {
@@ -5711,6 +5713,11 @@ router.post("/", async (req: AuthRequest, res) => {
           const tripDate = following ? await (await import("../services/dayCountry.js")).tripToday(tripId) : null;
           planHotelAsker = { person: following?.name || req.user.displayName, own: await ownDays(tripId, req.user.travelerId), today: following ? tripDate : validDay ? clientTime.localDate : null };
           planAskerNow = await planAskerLine(tripId, planHotelAsker.person, planHotelAsker.own, planHotelAsker.today, !following);
+          // (where the others are by the plan this minute, by Home's own rule for "Started": Scout reads it and never works
+          // out which line is under way. Following from home, everyone. Batch 236 E2)
+          const { planOthersNowLine } = await import("../services/planUnderWay.js");
+          const at = !following && typeof clientTime?.iso === "string" && !isNaN(Date.parse(clientTime.iso)) ? new Date(clientTime.iso) : new Date();
+          planOthersNow = await planOthersNowLine(tripId, following ? null : req.user.displayName, planHotelAsker.today, at).catch(() => "");
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }
@@ -6100,6 +6107,7 @@ RULES:
       nowLine,
       followingLine,
       ...(planAskerNow ? [planAskerNow] : []),
+      ...(planOthersNow ? [planOthersNow] : []),
       liveLines.length ? `(What ${planTripNow ? "the plan's" : "her Guide's"} deadlines and flights stand at right now is in the document "${LIVE_TITLE}".)` : "",
       ...otherFreshness,
       ...nearLines,

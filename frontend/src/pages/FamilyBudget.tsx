@@ -168,7 +168,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
       ) : f.next ? (
         <>
           <p className="text-[15px] text-[#514636] mt-1">Who pays next</p>
-          {/* (two or more even with each other: each is named, "A or B", and a line says they are even. Batch 232r PART
+          {/* (two or more even with each other: each is named, "A or B", and a line says either can pay next. Batch 232r PART
               TWO, the lead's ruling; lib/payNext) */}
           <h1 data-pays-next className="text-[32px] font-light text-[#2f3a2a] leading-tight flex flex-wrap items-center gap-x-2 gap-y-1">
             {nextOnes.map((p, i) => (

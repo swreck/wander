@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, peopleOn, partiesOf, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords,
+  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords, LEAVE_MINUTES_WITHIN,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -60,8 +60,8 @@ import { loadSamples, mergeSamples, sampleFor, withoutMarker, type Sample, type 
 import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
-import { familyCodeWords, everyoneWho, namesIn } from "../lib/familyCodes";
-import { earlierTodayWords, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { familyCodeWords, everyoneWho, namesIn, joinSplit, joinWhose } from "../lib/familyCodes";
+import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -876,9 +876,11 @@ function PlanSection({ blocks, overview, me, highlight, picked, onPick, onUndo, 
           const isNow = current?.id === b.id;
           const past = nowAt !== null && b.time && !isNow && endOf(b) <= nowAt;
           const focus = focusLine?.id === b.id ? nowWords(isNow ? 0 : startOf(b) - nowAt!) : null;
+          // (the minutes those words were made from, for the strip above the bar: reader 20, lib/daySimple stripShows)
+          const focusIn = focus ? Math.max(0, isNow ? 0 : startOf(b) - nowAt!) : null;
           const ring = highlight === b.id ? "ring-2 ring-[#c8a060] rounded-xl" : focus ? "rounded-r-xl border-l-4 bg-[#fbf3f1]" : "";
           return [...lead, (
-            <li key={b.id} id={`item-${b.id}`} data-now={focus || undefined} data-now-title={focus ? b.title.replace(/^./, (c) => c.toUpperCase()) : undefined}
+            <li key={b.id} id={`item-${b.id}`} data-now={focus || undefined} data-now-in={focusIn ?? undefined} data-now-title={focus ? b.title.replace(/^./, (c) => c.toUpperCase()) : undefined}
               className={`flex gap-3 p-3 transition-shadow ${ring} ${past && !focus ? "opacity-60" : ""}`} style={focus ? { borderLeftColor: NOW_MAROON } : undefined}>
               <div className="w-20 shrink-0 text-right text-sm text-[#3a3128] [overflow-wrap:anywhere]" title={estimate ? "Larisa's estimate" : undefined}>
                 {!focus && isNow && <span className="block text-[11px] uppercase tracking-wide text-[#8a5a1a]">Now</span>}
@@ -1266,6 +1268,8 @@ function sampleLinesFor(samples: Sample[], date: string, tripZone: string): { at
 
 /** The countdown: lib/guideDisplay countdownWords, the one Home uses (Batch 232r PART TWO) */
 const inWords = countdownWords;
+/** "Leave in…" and "Flight in…": the minutes kept under six hours (after reader 19: "LEAVE IN 3 HR" with 2 hr 31 min left) */
+const leaveIn = (m: number) => countdownWords(m, LEAVE_MINUTES_WITHIN);
 
 /**
  * now: the Now tab — today's day as the phone sees it (the first day before the trip, the last after),
@@ -2025,7 +2029,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // (when it is the day's next line, it says so as the plan's own lines do: Batch 232q, Q3)
     const focus = isToday && nowLine?.key === `added-${c.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null;
     if (focus && look === "card") return (
-      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-title={c.text}
+      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={Math.max(0, nowLine!.at - tripNow)} data-now-title={c.text}
         className="day-stop rounded-xl border border-l-4 bg-[#fbf3f1] border-[#ead9d4] p-3" style={{ borderLeftColor: NOW_MAROON }}>
         <div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium" style={{ color: NOW_MAROON }}>{time}</div>
           <div className="flex-1 min-w-0"><p className="text-[12px] uppercase tracking-wide font-semibold mb-0.5" style={{ color: NOW_MAROON }}>{focus}</p>{body}</div></div>
@@ -2129,7 +2133,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // the same people's — once for the page, from the lines its list draws: lib/daySimple closedWhoseShows)
   // (Batch 230: on a plan trip, other people's lines fold under one row after the person's own; decided from their own,
   // and each of the others' says whose it is: closedWhoseShowsMine)
-  const whoseShows = START_SIMPLE ? closedWhoseShowsMine(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me) })), fromHome, !!v.plan && !fromHome) : true;
+  // (a "(Join CODE?)" line says its own row, lib/familyCodes joinWhose: reader 20)
+  const listParties = v.plan ? partiesOf(items).map(namesIn) : [];
+  const joinWordsOf = (o: GuideItem) => { const s = v.plan ? joinSplit(o.detail, o.forWhom, listParties) : null; return s ? joinWhose(s, fromHome ? null : me) : null; };
+  const whoseShows = START_SIMPLE ? closedWhoseShowsMine(listItems.map((o) => ({ forWhom: o.forWhom, mine: isFor(o, me), words: joinWordsOf(o) })), fromHome, !!v.plan && !fromHome) : true;
   // A plan trip's guided day starts where its people meet: that itinerary's lines with no time follow the meeting, as a
   // landing day's follow the landing (S3d: Dec 25 listed the day's walks and its hotel check-in above "10:30 AM Meet the
   // Backroads leaders"). Only when the meeting is the day's first line with a time, and never on your landing day.
@@ -2352,6 +2359,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     if (trains[0] && (!first || depOf(trains[0])! <= lineAt(first))) return { key: `train-${railKey(trains[0])}`, at: depOf(trains[0])! };
     return first ? { key: `item-${first.id}`, at: lineAt(first) } : null;
   })();
+  // The person's line under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM food
+  // tour and this page's line said nothing): lit "Started" and open, where "Now" used to be, when nothing ahead is lit;
+  // while a line ahead is lit, "Started" over its time, as Home says it (lib/daySimple underWayOnDay)
+  const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
+  const startedLit = startedLitOf(underWay, (i) => tripClockMinutes(i, tripZone), !!nowLine);
   // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
   // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
   const dayOver = isToday && !nowLine && tripNow >= 18 * 60;
@@ -2364,10 +2376,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
   const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact phoneOnCard={phoneOnCard}
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
-    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` }) : nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
+    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
-    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null}
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : i === startedLit ? nowWords(0) : null}
+    focusIn={isToday && nowLine?.key === `item-${i.id}` ? Math.max(0, nowLine.at - tripNow) : i === startedLit ? 0 : null}
+    started={underWay.includes(i) && i !== startedLit}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
   // Where her Guide has a train at another time: with the train on other days (today it's said at the top)
@@ -2452,7 +2466,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const leaveCard = leave && flightAt !== null && flightNow < flightAt ? (
     <div data-leave-card className={`mb-3 rounded-xl p-4 text-white ${flightNow > leave.minutes ? "bg-[#8a5a1a]" : "bg-[#514636]"}`}>
       <p className="text-xs uppercase tracking-wide text-white/70">
-        {flightNow > leave.minutes ? `Flight ${inWords(flightAt - flightNow)}` : `Leave ${inWords(leave.minutes - flightNow)}`}
+        {flightNow > leave.minutes ? `Flight ${leaveIn(flightAt - flightNow)}` : `Leave ${leaveIn(leave.minutes - flightNow)}`}
       </p>
       <p className="text-lg leading-snug mt-1">
         {flightNow > leave.minutes ? lateLeaveWords(leave, myFlight!, flightNow) : leave.text}
@@ -2477,7 +2491,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const flightCard = !leaveCard && v.plan && isToday && myFlight && flightAt !== null && flightNow < flightAt && !myLanding && !!sameDayLanding(items, me, date) ? (
     <div data-leave-card="plan" className="mb-3 rounded-xl p-4 text-white bg-[#514636]">
       <p className="text-xs uppercase tracking-wide text-white/70">
-        {rideAt !== null && tripNow < rideAt ? `Leave ${inWords(rideAt - tripNow)}` : `Flight ${inWords(flightAt - flightNow)}`}
+        {rideAt !== null && tripNow < rideAt ? `Leave ${leaveIn(rideAt - tripNow)}` : `Flight ${leaveIn(flightAt - flightNow)}`}
       </p>
       <p className="text-lg leading-snug mt-1">
         {rideLeads ? `${planRide!.title} at ${clock(planRide!.time)}` : `${clock(myFlight.time)} ${zoneWords(myFlight.timeZone || tripZone)} · ${myFlight.title}`}
@@ -3524,11 +3538,13 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                     ...doneTrains.map(({ r }) => [colOf(r.cols, /^train$/), colOf(r.cols, /^route$/)].filter(Boolean).join(" · "))];
                   return foldRow(earlierTodayWords(names), earlier, rest);
                   function foldRow(words: string, earlier: ReactNode[], rest: ReactNode[]) {
+                    // (the row's last words and its mark never part: "and 1 more ›" together, reader 19)
+                    const tail = earlierTodayTail(words);
                     return [
                       <li key="earlier-today">
                         <button onClick={() => setShowEarlier((s) => !s)} aria-expanded={showEarlier}
                           className="w-full text-left min-h-[44px] px-3 rounded-xl border border-[#efe8dc] bg-white/60 text-sm text-[#6b5d4a]">
-                          Earlier today: {words} {showEarlier ? "‹" : "›"}
+                          Earlier today: {tail[0]}{tail[0] ? " " : ""}<span className="whitespace-nowrap">{tail[1]} {showEarlier ? "‹" : "›"}</span>
                         </button>
                         {showEarlier && <ol className="space-y-2 mt-2 opacity-70">{earlier}</ol>}
                       </li>,
@@ -3885,7 +3901,7 @@ function AskedQuestion({ i, me, owner, sources, className = "" }: { i: GuideItem
   );
 }
 
-function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, photo = null, cityId = null }: {
+function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, focusIn = null, started = false, photo = null, cityId = null }: {
   /** every deadline marked done here: the train's own row says "Not booked yet" until its booking is among them (E1) */
   doneMarks?: Map<string, Mark>;
   /** a plan trip's list where no row has a time: no time column, the mark sits at the card's edge (Nov 30 2026) */
@@ -3896,6 +3912,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   photo?: { query: string; line: string } | null; cityId?: string | null;
   /** today, the line that's now or next (NOW_MAROON): "Started" or "Next · in 25 min" */
   focus?: string | null;
+  /** The minutes `focus`'s words were made from (0 for "Started"): the strip above the bar decides from them */
+  focusIn?: number | null;
+  /** today, the person's line under way while a line ahead is lit: "Started" over its time, as Home says it (reader 19) */
+  started?: boolean;
   /** a deadline marked done in Wander by the person it's for (Oct 9): said as done, not amber */
   doneMark?: Mark;
   i: GuideItem; date: string; today: string; tripZone: string; stays: TripGuideData["stays"]; me: string | null; highlight: boolean; day: GuideItem[];
@@ -4006,6 +4026,12 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   // (someone following from home keeps every name, as before: start-simple-230)
   const whoShown = fromHome ? i.forWhom : everyoneWho(i.forWhom, all ? peopleOn(date, all) : []);
   const partyNames = all ? partiesOf(all).map(namesIn) : [];
+  // A line her sheet gives a "(Join CODE?)" bracket says whose it is once (Batch 232r PART TWO, after reader 20: "You and
+  // Larisa may join" sat over "Yours · Ken, Larisa, …"): the code's people are firm and alone in its whose row; to a
+  // reader who only may join, one row, "Bo, Cy & Al · you and Larisa may join" (lib/familyCodes joinWhose). The line
+  // stays in that reader's day as before (theirs, isFor).
+  const joinAt = v.plan ? joinSplit(i.detail, i.forWhom, partyNames) : null;
+  const joinRow = joinAt ? joinWhose(joinAt, fromHome ? null : me) : null;
   const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
   // (one row standing for several bookings at a hotel names the others, on the closed row too: oneRowEachHotel)
   const alsoLine = allLines.find((l) => /^Also checking (in|out): /.test(l)) || null;
@@ -4030,8 +4056,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     .map((l) => (/^Lands at /.test(l) ? landsLine(l) : v.plan ? ownSheetWords(l, me) : l))
     // Lines Wander wrote about her Guide, in her voice to her ("the stop your tab lists"); her own words untouched
     .map((l) => (/^(Where:|Wander |Still open in the Guide|Times are|Her [^.:]+ tab lists this under )/.test(l) ? v.say(l) : l))
-    // Her family codes, said as the people (Q7): "(Join ABC?)" on a line of theirs reads "Ken and Larisa may join"
-    .map((l) => (v.plan ? familyCodeWords(l, i.forWhom, partyNames) : l)).filter((l): l is string => l !== null);
+    // Her family codes, said as the people (Q7): "(Join ABC?)" on a line of theirs reads "Ken and Larisa may join"; to
+    // Ken or Larisa nothing here, since the whose row says it once ("Bo, Cy & Al · you and Larisa may join": reader 20,
+    // joinRow); never "you" to someone following from home
+    .map((l) => (v.plan ? familyCodeWords(l, i.forWhom, partyNames, fromHome ? null : me) : l)).filter((l): l is string => l !== null);
   const why = v.say(whyAt >= 0 ? allLines.slice(whyAt).join("\n") : "");
   // (her note runs on over the lines after it until a line Wander or a booking adds — "For …:", "Still open…", "Booked…")
   const noteAt = shown.findIndex((l) => /^(Larisa's|Your) travel note: /.test(l));
@@ -4108,6 +4136,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split && !deadline ? (
               <>
+                {started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}
                 <span className={`block text-sm font-medium ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>{keepClock(timeLabel(i, day))}</span>
                 {was && <span className="block text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</span>}
                 {i.endTime && i.kind !== "flight" && <span className="block text-xs text-[#6b5d4a] whitespace-nowrap">{["travel", "train"].includes(i.kind) ? "→ " : "to "}{clock(i.endTime)}</span>}
@@ -4127,7 +4156,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               <>
                 {/* (not when the line's own title names them first, "Ken & Larisa · …" or "Andy … land at": said one way, as
                     Home says it, Batch 230) */}
-                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(whoShown, isFor(i, me), fromHome); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
+                {(() => { const whose = whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && (joinRow ?? closedWhose(whoShown, isFor(i, me), fromHome)); return whose ? <span className="block text-sm text-[#514636] mt-0.5" data-closed-whose>{whose}</span> : null; })()}
                 {doneWords ? <span className="block text-sm mt-0.5 text-[#3f5a2a]">{doneWords}</span>
                   : timing && <span className={`block text-sm mt-0.5 ${othersJob ? "text-[#6b5d4a]" : "text-[#8a5a1a]"}`}>{timing}</span>}
               </>
@@ -4195,13 +4224,14 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
       ? `day-stop mt-2 rounded-lg border p-2.5 transition-shadow ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone} ${highlight ? "ring-2 ring-[#c8a060]" : ""}`
       : `day-stop rounded-xl border p-3 transition-shadow ${focus && !highlight ? "border-l-4 bg-[#fbf3f1] border-[#ead9d4]" : tone} ${highlight ? "ring-2 ring-[#c8a060] shadow-md" : ""}`}
       style={focus && !highlight && !nested ? { borderLeftColor: NOW_MAROON } : undefined}
-      data-now={focus && !nested ? focus : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
+      data-now={focus && !nested ? focus : undefined} data-now-in={focus && !nested && focusIn !== null ? focusIn : undefined} data-now-title={focus && !nested ? itemTitle(i, stays, date) : undefined}>
       <div className="flex gap-3">
         <div className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
           {i.time && !split && !deadline ? (
             <>
               {/* (a time is never split from its AM/PM: in this narrow column "by 11:00 AM" broke as "by 11:00 / AM";
                   now it breaks as "by / 11:00 AM") */}
+              {started && <div className="text-xs text-[#6b5d4a]" data-started>Started</div>}
               <div className="text-sm font-medium text-[#3a3128]">{keepClock(timeLabel(i, day))}</div>
               {/* (a time the plan moved: what it was, for a day; lib/guideData movedFrom, Batch 232q) */}
               {was && <div className="text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</div>}
@@ -4298,7 +4328,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             ? <GuideText text={why} className="text-sm text-[#6b5d4a] mt-1" />
             : <button onClick={() => setShowWhy(true)} className="min-h-[44px] text-sm text-[#514636]">Why this date? ›</button>)}
           <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 text-xs">
-            {i.forWhom && !theirs && <span className="text-[#514636]">{/^everyone$/i.test(whoShown || "") ? "Everyone" : whoseWords(isFor(i, me), whoShown || i.forWhom, fromHome)}</span>}
+            {i.forWhom && !theirs && <span className="text-[#514636]">{joinRow ?? (/^everyone$/i.test(whoShown || "") ? "Everyone" : whoseWords(isFor(i, me), whoShown || i.forWhom, fromHome))}</span>}
             {i.confirmation && !split && <span className="text-[#514636] [overflow-wrap:anywhere]">Confirmation {confirmationWords(i.confirmation)}</span>}
           </div>
           {/* Side by side with room between them (delight audit: "Find in Maps ↗Michelin page ↗" ran together, 0 px apart) */}

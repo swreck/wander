@@ -1,0 +1,284 @@
+/**
+ * Where the others are by the plan, worked out by Wander and sent with RIGHT NOW (Batch 236 E2, the lead's ruling, Dec 21
+ * 2026: Scout was left to work out which line was under way, and Scout must never say a line is under way that Home does
+ * not mark "Started" at the same minute, nor the reverse). For each of the others: the line under way, by Home's own rule
+ * for "Started"; with none, the line that began last; then their next line with its time. People on the same lines are
+ * said together.
+ *
+ * The rule is the phone's, copied word for word below, and must change with it: the plan day's order (frontend/src/lib/
+ * guideDisplay.ts sortPlanDay), what is behind a person (guideDisplay doneThrough, LAST_LINE_HELD_MIN), Home's "passed"
+ * and "Started" (lib/homeFirst.ts timedLinePassed, startedLine, ownTravelLine), over the lines Home lists (TripGlance's
+ * `on`: no to-dos, stops, weather, her tab's blocks, planning notes or bare fragments). One difference, said: a line the
+ * plan gives an end is under way until that end, as doneThrough keeps it; Home draws that line by its hours and never
+ * writes "Started" over it. backend/tests/plan-under-way-236e.test.ts holds the server and the phone to the same answer.
+ */
+import prisma from "./db.js";
+import { withDaySwaps } from "./guide/daySwaps.js";
+import { planNightsOf, planOpenNightsOf, openNightFor } from "./planTrip.js";
+import { dayZone } from "./dayCountry.js";
+
+/** A line of the day as the phone is given it (routes/guide.ts /items: its date an ISO string) */
+export interface PlanLine {
+  id: string;
+  date: string | null;
+  time: string | null;
+  endTime: string | null;
+  timeZone: string | null;
+  kind: string;
+  title: string;
+  detail: string | null;
+  forWhom: string | null;
+  place: string | null;
+  source: string;
+  sourceRef?: string | null;
+}
+
+// ── Copied from frontend/src/lib/guideDisplay.ts ──
+const ymd = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
+const mins = (t: string | null | undefined) => {
+  const m = (t || "").match(/^(\d{1,2}):(\d{2})$/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const isLanding = (i: PlanLine) => i.kind === "flight" && /^Land at/i.test(i.title);
+const isEveningLine = (i: PlanLine) => i.kind === "deadline" || /\bdinner\b/i.test(i.title)
+  || (i.kind === "meal" && !/\b(lunch|brunch|breakfast)\b/i.test(i.title));
+const isPlanEveningLine = (i: PlanLine) => isEveningLine(i)
+  || (i.kind !== "checkin" && i.kind !== "checkout" && /\b(night|evening)\b/i.test(i.title));
+const firstNameOf = (name: string) => name.trim().split(/\s+/)[0].toLowerCase();
+const hasName = (party: string | null | undefined, name: string | null | undefined) => {
+  if (!party || !name) return false;
+  const p = party.toLowerCase();
+  const said = (n: string) => new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(p);
+  const full = name.trim().toLowerCase();
+  const first = firstNameOf(full);
+  return said(full) || (first !== full && first.length >= 2 && said(first));
+};
+export function isFor(i: { forWhom?: string | null }, name: string | null | undefined): boolean {
+  if (!i.forWhom || /^everyone$/i.test(i.forWhom) || !name) return true;
+  return hasName(i.forWhom, name);
+}
+const peopleOverlap = (a: string | null | undefined, b: string | null | undefined): boolean => {
+  if (!a || !b || /^everyone$/i.test(a) || /^everyone$/i.test(b)) return true;
+  return a.split(/\s*(?:&|,|\band\b)\s*/).some((n) => !!n.trim() && hasName(b, n.trim()));
+};
+const isRide = (i: PlanLine) => !!i.time && ["flight", "train", "travel"].includes(i.kind);
+function zoneOffsetMinutes(zone: string, at: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(at);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute"));
+  return Math.round((asUtc - at.getTime()) / 60000);
+}
+function zonedMoment(date: string, minutes: number, zone: string): Date {
+  const guess = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)), 0, minutes));
+  return new Date(guess.getTime() - zoneOffsetMinutes(zone, guess) * 60000);
+}
+export function nowMinutesOn(date: string, zone: string, at: Date = new Date()): number {
+  return Math.floor((at.getTime() - zonedMoment(date, 0, zone).getTime()) / 60000);
+}
+function tripClockMinutes(i: PlanLine, tripZone: string = "Asia/Tokyo"): number {
+  const own = mins(i.time) ?? 0;
+  if (!i.timeZone || i.timeZone === tripZone || !i.date) return own;
+  const date = ymd(i.date);
+  return Math.round((zonedMoment(date, own, i.timeZone).getTime() - zonedMoment(date, 0, tripZone).getTime()) / 60000);
+}
+function sortPlanDay(list: PlanLine[], tripZone: string, wayInOf: string | null = null): PlanLine[] {
+  const checkouts = list.filter((i) => i.kind === "checkout");
+  const rest = list.filter((i) => i.kind !== "checkout");
+  const untimed = rest.filter((i) => !i.time && i.kind !== "deadline");
+  const lastDays = rest.filter((i) => !i.time && i.kind === "deadline");
+  const tailAt = untimed.findIndex(isPlanEveningLine);
+  const tail = tailAt < 0 ? [] : untimed.slice(tailAt);
+  const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
+  const clockOf = (i: PlanLine) => tripClockMinutes(i, tripZone);
+  const timed = rest.filter((i) => i.time).sort((a, b) => clockOf(a) - clockOf(b));
+  const opener = timed.find((i) => i.kind !== "checkin" && i.kind !== "deadline");
+  let follow: PlanLine[] = [];
+  if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
+  else if (opener && isLanding(opener)) follow = dayPart.filter((i) => peopleOverlap(i.forWhom, opener.forWhom));
+  const after = new Map<PlanLine, PlanLine[]>();
+  for (const c of rest.filter((i) => i.kind === "checkin")) {
+    const rides = timed.filter((r) => isRide(r) && peopleOverlap(r.forWhom, c.forWhom));
+    if (!rides.length) continue;
+    const last = rides.reduce((a, b) => (clockOf(b) >= clockOf(a) ? b : a));
+    if (c.time && clockOf(last) <= clockOf(c)) continue;
+    after.set(last, [...(after.get(last) || []), c]);
+  }
+  const lineOf = (i: PlanLine) => { const m = /^(plan:day:[\d-]+:line:)(\d+)$/.exec(i.sourceRef || ""); return m ? { day: m[1], n: Number(m[2]) } : null; };
+  const afterLine = new Map<PlanLine, PlanLine[]>();
+  for (const u of untimed) {
+    const mine = lineOf(u);
+    if (!mine) continue;
+    let anchor: PlanLine | null = null, at = 0;
+    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } }
+    if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
+  }
+  const moved = new Set([...after.values(), ...afterLine.values()].flat());
+  const placed = (i: PlanLine) => !moved.has(i);
+  const followHere = follow.filter(placed);
+  const wayIn = wayInOf ? timed.filter((i) => i.kind === "flight" && isFor(i, wayInOf)).slice(-1)[0] : undefined;
+  const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
+  const out: PlanLine[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
+  for (const t of timed.filter(placed)) {
+    out.push(t, ...(afterLine.get(t) || []));
+    if (t === opener) out.push(...followHere);
+    if (t === wayIn) out.push(...afterWayIn);
+    for (const [ride, cs] of after) if (ride === t) out.push(...cs);
+  }
+  out.push(...tail.filter(placed), ...lastDays);
+  return out;
+}
+export const LAST_LINE_HELD_MIN = 180;
+type DoneOpts = { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean };
+function doneThrough(sorted: PlanLine[], me: string | null | undefined, nowMin: number, opts: DoneOpts = {}): Set<string> {
+  const zone = opts.tripZone || "Asia/Tokyo";
+  const mine = sorted.filter((i) => isFor(i, me) && i.kind !== "deadline");
+  const clockOf = (i: PlanLine) => tripClockMinutes(i, zone);
+  const endOf = (i: PlanLine) => (i.endTime ? clockOf({ ...i, time: i.endTime }) : clockOf(i));
+  const evening = nowMin >= 18 * 60 && !!opts.staysTonight;
+  const untimed = mine.filter((i) => !i.time);
+  const tailAt = untimed.findIndex(isPlanEveningLine);
+  const dayPartLast = (tailAt < 0 ? untimed : untimed.slice(0, tailAt)).slice(-1)[0];
+  const hasCheckin = mine.some((i) => i.kind === "checkin");
+  let last = -1;
+  mine.forEach((i, n) => {
+    let anchor = false;
+    if (i.time && i.kind !== "checkin" && i.kind !== "deadline") anchor = nowMin >= clockOf(i);
+    else if (i.kind === "checkin" && evening && !opts.arrivalUnknown && (!i.time || nowMin >= clockOf(i))) {
+      const before = mine.slice(0, n);
+      anchor = before.every((b) => !isRide(b) || nowMin >= endOf(b))
+        && !before.some((b) => b.kind === "flight" && !!b.time)
+        && !before.some((b) => !b.time && /\b(evening|night|late)\b/i.test(`${b.title} ${b.detail || ""}`));
+    } else if (!hasCheckin && evening && i === dayPartLast) anchor = true;
+    if (anchor) last = n;
+  });
+  const lastLine = last >= 0 ? mine[last] : undefined;
+  const aside = (i: PlanLine) => ["checkin", "checkout", "deadline"].includes(i.kind);
+  const after = mine.slice(last + 1);
+  const nextTimedAt = after.findIndex((i) => !!i.time && !aside(i));
+  const keepUntil = (i: PlanLine) => (i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 ? LAST_LINE_HELD_MIN : 60));
+  const followed = (nextTimedAt < 0 ? after : after.slice(0, nextTimedAt)).some((i) => !i.time && !aside(i));
+  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && !followed && nowMin < keepUntil(lastLine);
+  const behind = mine.slice(0, onNow ? last : last + 1);
+  const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)))
+    || (onNow && lastLine!.kind !== "meal" && lastLine!.kind !== "checkout");
+  const outBy = (i: PlanLine) => (i.time ? clockOf(i) : 12 * 60);
+  return new Set(behind.filter((i) => i.kind !== "checkout" || movedOn || nowMin >= outBy(i)).map((i) => i.id));
+}
+export function arrivalHourUnknown(items: PlanLine[], me: string | null | undefined, date: string): boolean {
+  const firstNight = items.filter((i) => i.kind === "checkin" && !!i.date && isFor(i, me)).map((i) => ymd(i.date)).sort()[0];
+  return !!firstNight && date <= firstNight && !items.some((i) => i.kind === "flight" && !!i.date && ymd(i.date) <= firstNight && isFor(i, me));
+}
+const isPlanningNote = (i: PlanLine) => i.kind === "note" && /\b(budget|placeholder|amount|cost|price|paid|deposit|lose 1 day|nites)\b/i.test(`${i.title} ${i.detail || ""}`);
+const isFragmentTitle = (i: PlanLine) => ["plan", "note"].includes(i.kind) && /^\s*(see above\s*[-–]?\s*)?[\d/½]+\s*(day|days|nite|nites|night|nights)\s*$/i.test(i.title);
+// ── Copied from frontend/src/lib/homeFirst.ts ──
+const timedLinePassed = (kind: string, at: number | null, nowMin: number): boolean => at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+const ownTravelLine = (i: { kind: string; title: string }) =>
+  i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
+// ── End of the copies ──
+
+/** Today's lines as Home lists them (TripGlance's `on`), in the plan's order for this person: on their own first day
+ *  (`firstDay`), the lines with no hour follow the flight that brings them */
+export function homeDay(items: PlanLine[], date: string, zone: string, me: string, firstDay: string | null): PlanLine[] {
+  const day = items.filter((i) => ymd(i.date) === date && !["deadline", "stop", "weather", "block"].includes(i.kind) && !isPlanningNote(i) && !isFragmentTitle(i));
+  return sortPlanDay(day, zone, date === firstDay ? me : null);
+}
+
+export interface WhereByPlan {
+  /** the line Home marks "Started" for them (or, with an end the plan gives, the line until that end); null with none */
+  underWay: PlanLine | null;
+  /** with nothing under way: their line that began last today */
+  lastBegun: PlanLine | null;
+  /** their lines with no time, not behind them, before the next timed one */
+  noTime: PlanLine[];
+  /** their next timed line (never a check-in or a check-out) */
+  next: PlanLine | null;
+  /** they have no line at all today */
+  nothingToday: boolean;
+}
+
+/** Where the plan has one person at a minute: `sorted`, homeDay's lines; `nowMin`, minutes into today on the day's clock */
+export function whereByPlan(sorted: PlanLine[], me: string, nowMin: number, opts: DoneOpts): WhereByPlan {
+  const zone = opts.tripZone || "Asia/Tokyo";
+  const done = doneThrough(sorted, me, nowMin, opts);
+  const mine = sorted.filter((i) => isFor(i, me) && i.kind !== "deadline");
+  const at = (i: PlanLine) => tripClockMinutes(i, zone);
+  const passed = (i: PlanLine) => timedLinePassed(i.kind, i.time ? at(i) : null, nowMin);
+  // (Home's rows are the lines not behind them; "Started" is a passed one that is not travel or a check-out)
+  const underWay = mine.find((i) => !done.has(i.id) && passed(i) && i.kind !== "checkout" && !ownTravelLine(i)) || null;
+  const begun = mine.filter((i) => passed(i) && i.kind !== "checkout");
+  const lastBegun = underWay ? null : begun.sort((a, b) => at(a) - at(b)).slice(-1)[0] || null;
+  const next = mine.find((i) => !done.has(i.id) && !!i.time && !["checkin", "checkout"].includes(i.kind) && at(i) >= nowMin) || null;
+  const from = underWay || lastBegun;
+  const fromAt = from ? mine.indexOf(from) : -1;
+  const toAt = next ? mine.indexOf(next) : mine.length;
+  const noTime = mine.filter((i, n) => n > fromAt && n < toAt && !i.time && !done.has(i.id) && !["checkin", "checkout"].includes(i.kind));
+  return { underWay, lastBegun, noTime, next, nothingToday: !mine.some((i) => !["checkin", "checkout"].includes(i.kind)) };
+}
+
+const clock = (t: string | null) => {
+  const m = mins(t);
+  if (m === null) return "";
+  const h = Math.floor(m / 60), mm = m % 60;
+  return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+};
+const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+// (a flight, a train or a ride names its own places in its words: never "no place" for it, Dec 21's landing)
+const placeOf = (i: PlanLine) => (i.place?.trim() ? `, at ${i.place.trim()}` : ["flight", "train", "travel"].includes(i.kind) ? "" : ", a line the plan gives no place");
+
+/** One group's words: who, then the plan's line under way (or the one that began last), its lines with no time, the next */
+export function whereWords(names: string[], w: WhereByPlan): string {
+  if (w.nothingToday) return `${and(names)}: the plan has no line for ${names.length > 1 ? "them" : "this person"} today.`;
+  const parts: string[] = [];
+  if (w.underWay) parts.push(`under way, "${w.underWay.title}"${placeOf(w.underWay)}, which began at ${clock(w.underWay.time)}${w.underWay.endTime ? ` and runs until ${clock(w.underWay.endTime)}` : ""}`);
+  else if (w.lastBegun) parts.push(`nothing under way; the line that began last was "${w.lastBegun.title}"${placeOf(w.lastBegun)}, at ${clock(w.lastBegun.time)}`);
+  else parts.push("nothing under way; none of today's timed lines has begun");
+  if (w.noTime.length) parts.push(`then lines the plan gives no time: ${and(w.noTime.slice(0, 3).map((i) => `"${i.title}"`))}${w.noTime.length > 3 ? ` and ${w.noTime.length - 3} more` : ""}`);
+  parts.push(w.next ? `next, "${w.next.title}"${placeOf(w.next)}, at ${clock(w.next.time)}` : "no more timed lines today");
+  return `${and(names)}: ${parts.join("; ")}.`;
+}
+
+export const OTHERS_NOW_HEAD = "Where the others are by the plan right now, worked out by Wander";
+export const OTHERS_NOW_TAIL = "Asked where anyone is, say this as given. Never work out for yourself which line is under way.";
+
+/** The line for RIGHT NOW: each of the others (everyone on the trip today but the asker; following from home, everyone),
+ *  grouped by the lines the plan has them on */
+export function othersNowWords(items: PlanLine[], people: { name: string; from: string; to: string; staysTonight: boolean }[], asker: string | null, today: string, zone: string, nowMin: number): string {
+  const groups = new Map<string, { names: string[]; w: WhereByPlan }>();
+  for (const p of people) {
+    if (today < p.from || today > p.to) continue;
+    if (asker && firstNameOf(p.name) === firstNameOf(asker)) continue;
+    const sorted = homeDay(items, today, zone, p.name, p.from);
+    const w = whereByPlan(sorted, p.name, nowMin, { tripZone: zone, staysTonight: p.staysTonight, arrivalUnknown: arrivalHourUnknown(items, p.name, today) });
+    const key = w.nothingToday ? "none" : [w.underWay?.id, w.lastBegun?.id, w.next?.id, ...w.noTime.map((i) => i.id)].join("|");
+    const g = groups.get(key);
+    if (g) g.names.push(p.name.trim());
+    else groups.set(key, { names: [p.name.trim()], w });
+  }
+  if (!groups.size) return "";
+  const now = Math.max(0, Math.min(nowMin, 24 * 60 - 1));
+  const day = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return `${OTHERS_NOW_HEAD}, at ${clock(`${Math.floor(now / 60)}:${String(now % 60).padStart(2, "0")}`)} on ${day}: ${[...groups.values()].map((g) => whereWords(g.names, g.w)).join(" ")} ${OTHERS_NOW_TAIL}`;
+}
+
+/** The same, read from the trip: `asker` null for someone following from home (everyone is said) */
+export async function planOthersNowLine(tripId: string, asker: string | null, today: string | null, at: Date): Promise<string> {
+  if (!today || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return "";
+  const [rows, people, stays, cfg, zone] = await Promise.all([
+    prisma.guideItem.findMany({ where: { tripId }, orderBy: [{ date: "asc" }, { time: "asc" }, { sortOrder: "asc" }] }),
+    prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, abroadFrom: true, abroadTo: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []),
+    prisma.accommodation.findMany({ where: { tripId }, select: { forWhom: true, checkInDate: true, checkOutDate: true } }),
+    prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
+    dayZone(tripId, today),
+  ]);
+  const items: PlanLine[] = (await withDaySwaps(tripId, rows)).map((i: any) => ({
+    id: i.id, date: i.date ? new Date(i.date).toISOString() : null, time: i.time ?? null, endTime: i.endTime ?? null, timeZone: i.timeZone ?? null,
+    kind: i.kind, title: i.title, detail: i.detail ?? null, forWhom: i.forWhom ?? null, place: i.place ?? null, source: i.source, sourceRef: i.sourceRef ?? null,
+  }));
+  const open = planOpenNightsOf(cfg?.tabMappings);
+  // (whether they sleep somewhere tonight, as the asker's own line reads it: a stay for them, or a city with no hotel chosen)
+  const sleeps = (name: string, from: string, to: string) => {
+    const me = firstNameOf(name);
+    return planNightsOf(stays, me, (k) => k >= from && k <= to).has(today) || !!openNightFor(open, me, today);
+  };
+  return othersNowWords(items, people.map((p) => ({ name: p.name, from: p.abroadFrom, to: p.abroadTo, staysTonight: sleeps(p.name, p.abroadFrom, p.abroadTo) })), asker, today, zone, nowMinutesOn(today, zone, at));
+}

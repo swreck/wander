@@ -4,8 +4,8 @@
  * "balance"); between families within a dollar of each other, which the server itself counts as even (familyLedger
  * CLOSE_CENTS), that comes down to the order the families are listed in, or to a leftover cent that order handed out:
  * nothing a person can see. So the phone names every family on the trip today within a dollar of the one the server
- * names, in the families' order ("A or B", "A, B or C"), and one line under them says they are even and what was
- * measured.
+ * names, in the families' order ("A or B", "A, B or C"), and one line under them says what was measured and that
+ * either can pay next.
  */
 import type { FamilyLedger } from "./expenses";
 import { money } from "./rates";
@@ -27,10 +27,10 @@ export function orWords(names: string[]): string {
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`;
 }
 
-const COUNT = ["", "", "two", "three", "four", "five", "six"];
-
-/** The line under two or more families named to pay next: they are even, and what each has paid against its share
- *  (to the cent when they match; "about", in whole dollars, when a few cents part them) */
+/** The line under two or more families named to pay next: what each has paid against its share (to the cent when they
+ *  match; "about", in whole dollars, when a few cents part them), and that either, or any of them, can pay next. No
+ *  count word and no "even" (reader 19, clause 1n: "The two families are even: …" sat right above "To be even now, …",
+ *  "even" twice in two meanings; the lead's words) */
 export function evenFamiliesLine(f: Pick<FamilyLedger, "balance">, names: string[]): string | null {
   if (names.length < 2) return null;
   const all = names.map((p) => cents(f.balance[p]));
@@ -40,5 +40,5 @@ export function evenFamiliesLine(f: Pick<FamilyLedger, "balance">, names: string
   const against = same && c === 0 ? "exactly its share"
     : !same && Math.round(Math.abs(c) / 100) === 0 ? "close to its share"
     : `${amount} ${c < 0 ? "less" : "more"} than its share`;
-  return `The ${COUNT[names.length] || names.length} families are even: each has paid ${against}.`;
+  return `Each has paid ${against}, so ${names.length === 2 ? "either" : "any of them"} can pay next.`;
 }
