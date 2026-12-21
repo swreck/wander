@@ -64,7 +64,8 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
   it("row 2: the trip's name and its ▾ open the trip picker, 44 pt to tap without making the row taller", () => {
     expect(top).toMatch(/data-home-top-line/);
     // (round two, ruling 10: 8 pt of reach above its line, under the greeting's words, and 16 below; a drawn chevron)
-    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-px pb-\[23px\] -mt-px -mb-\[23px\]/);
+    // (Batch 236 round four-B, the lead: the reach centred on its words: 11 pt above and 13 below)
+    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-\[11px\] pb-\[13px\] -mt-\[11px\] -mb-\[13px\]/);
     expect(top).toContain("data-trip-caret");
     expect(page).toMatch(/onPicker=\{\(\) => setShowTripSwitcher\(true\)\}/);
   });
@@ -83,7 +84,7 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     // row 2: its name and " · " only when the name is not in row 1
     // (Batch 236 round four, the lead's ruling after reader 236-c 2: named: not home, and a name)
     expect(top).toContain("const named = !home && !!title;");
-    expect(top).toMatch(/\{named && <>[\s\S]{0,300}data-trip-picker /);
+    expect(top).toMatch(/\{named && <>[\s\S]{0,400}data-trip-picker /);
   });
   it("a stop the map can't show is still said, under row 2", () => {
     const t = page.indexOf("<HomeTop");

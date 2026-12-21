@@ -79,8 +79,9 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
     expect(heading([{ passed: true, time: "9:10 PM" }, { time: "10:00 PM" }])).toBe("For you today");
   });
   it("the card draws it from the lines it lists; which lines show does not change", () => {
-    expect(card).toContain("{cardHeading(next.lines)}");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
+    // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
   });
 });
 

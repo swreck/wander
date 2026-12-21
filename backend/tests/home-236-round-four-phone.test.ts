@@ -39,24 +39,27 @@ const branch = between(glance, "if (START_SIMPLE && simple) {", "\n  return (\n 
 const NB = " ";
 
 describe("1. row 2's words to Scout's card: the cards' own step", () => {
-  it("Scout's card stands 10 pt under row 2's line box, 14 under a planner's chip", () => {
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>');
-    // (row 2's words end 2 to 4 pt above its line box's foot: 12 to 14 pt of page, never more than 16)
-    expect(10 + 4).toBeLessThanOrEqual(16);
+  it("Scout's card stands 11 pt under row 2's line box, 14 under a planner's chip; 1 pt under row 1 with no row 2", () => {
+    // (Batch 236 round four-B, the lead: the ask line sat about 25 pt under the card's top edge, the chips 6 pt from the divider and the foot: even padding, no strip)
+    // (row 2's words end 2 to 4 pt above its line box's foot: 13 to 15 pt of page, never more than 16; the chip's outline 12)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    expect(11 + 4).toBeLessThanOrEqual(16);
   });
-  it("with no row 2 (no plan on the phone) the greeting is the top's last words: Scout's card 1 pt under row 1, 12 pt under them", () => {
-    // (the no-plan walk measured 23 pt of page between the greeting and Scout's card)
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top');
+  it("no strip at the top of Scout's card: its first line 44 pt, the line centred, from the card's top edge", () => {
+    expect(first).not.toContain("UNDER_ROW2");
+    expect(first).not.toContain("data-row2");
+    expect(unit).toContain('<section data-scout-unit aria-label="Scout" className="mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">');
   });
-  it("the strip at the top of Scout's card only under a row 2 with a target in it (after the trip, the dates alone: none)", () => {
-    expect(top).toContain('{...(named || review > 0 ? { "data-row2": true } : {})}>');
+  it("the chips' row: the same space above and below the chips, 8 pt each", () => {
+    // (a 44 pt button around a 32 pt chip leaves 6 pt each side; 2 pt of row padding above and below makes 8)
+    expect(unit).toContain('data-scout-chips className="flex gap-2 overflow-x-auto py-0.5 pl-4 ');
   });
-  it("the row's reaches lie over a strip at the top of Scout's card, which keeps 44 pt for its first line", () => {
-    expect(first).toContain('const UNDER_ROW2 = "[[data-row2]+&]:pt-[13px]";');
-    expect(unit).toContain("overflow-hidden ${UNDER_ROW2}");
+  it("row 2's 44 pt reach centred on its words: 11 pt above its 20 pt line and 13 below, never over search or the gear", () => {
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
-    // the name's reach: 1 + 20 + 23 = 44 pt from row 1's foot, 10 + 13 = 23 pt of it under the line box
-    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left"');
+    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
+    expect(11 + 20 + 13).toBe(44);
+    // (the chip under the gear keeps its reach from row 1's foot down)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[22px] -mb-[24px] flex items-start"');
   });
 });
 
@@ -136,8 +139,27 @@ describe("6. the person's own flight or train still ahead is the card's first ro
     expect(H.travelFirst(ls, (l: { fly: boolean }) => l.fly).map((l: { k: string }) => l.k)).toEqual(["PG908", "JL034", "shuttle", "brunch"]);
   });
   it("the card's lines go through it, a flight that has left stays where it was", () => {
-    expect(branch).toContain("const cardLines = nextDirections(travelFirst(withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
+    // (Batch 236 round four-B, the lead: the order a lift makes is kept for the heading: unlifted, then lifted)
+    expect(branch).toContain("const unlifted = withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
+    expect(branch).toContain("const lifted = travelFirst(unlifted, travelAhead);");
     expect(branch).toContain('return !l.passed && (l.key.startsWith("train-") || (!!g && !isLanding(g) && (g.kind === "flight" || g.kind === "train")));');
+  });
+});
+
+describe("6-B. the heading over a flight lifted to the first row", () => {
+  // (Batch 236 round four-B, the lead: "Your day, in order" over rows no longer in order is false; Jan 1, 1 PM)
+  const lines = [{ time: "7:25 PM", passed: false }, { time: null, passed: false }];
+  it("a lifted row above an earlier or untimed line: \"For you today\"", () => {
+    expect(H.cardHeading(lines, true)).toBe("For you today");
+  });
+  it("nothing lifted out of order: as it was", () => {
+    expect(H.cardHeading(lines)).toBe("Your day, in order");
+    expect(H.cardHeading([{ time: "9:00 AM", passed: false }], false)).toBe("Next for you");
+  });
+  it("the card knows when the order changed, and says so in its heading", () => {
+    expect(branch).toContain("const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);");
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
   });
 });
 

@@ -85,12 +85,15 @@ function useGuideCopy(tripId: string) {
  * and the review chip, reach 44 pt from row 1's foot downward only: never over search or the gear, and 10 pt clear of the
  * greeting's words (a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing).
  * Round four (the lead: an empty band is measured on what is drawn, never on a tap area; from row 2's drawn words to the
- * top of Scout's card is the cards' own step, 12 pt, never more than 16): Scout's card stands 10 pt under row 2's line box
- * (14 pt under a planner's chip, whose outline reaches 2 pt lower: 12 pt under it), and the name's and the chip's 44 pt reaches lie over the
- * top of Scout's card, which keeps that strip as padding above its first line (ScoutUnit), so every target keeps 44 pt.
+ * top of Scout's card is the cards' own step, 12 pt, never more than 16): Scout's card stands 11 pt under row 2's line box
+ * (14 pt under a planner's chip, whose outline reaches 2 pt lower: 12 pt under it). Round four-B (the lead: even padding in
+ * Scout's card, no strip): the name's 44 pt reach is centred on its words, 11 pt above its line and 13 below, lying over
+ * the band under the greeting (nothing to tap there) and 2 pt over the card's top border; 1 pt under the greeting's line
+ * box, so a tap on the greeting's words opens nothing (measured). The review chip, under the gear, keeps its reach from row
+ * 1's foot down, never over search or the gear.
  * Row 2 fits its width (lib/homeFirst fitTripRow): the dates leave whole before the name is cut, and a name too long
  * even alone ends "…" with no space before the dots. With no row 2 (no plan on the phone), Scout's card is 1 pt under row
- * 1, 12 pt under the greeting's words; with no target in row 2 (after the trip, the dates alone), its card keeps no strip.
+ * 1, 12 pt under the greeting's words.
  */
 export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSearch, onSettings, children }: {
   tripId: string; title: string | null; dates: string | null; onPicker: () => void; review: number; onReview: () => void;
@@ -134,7 +137,7 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
   }, [named, title, dates, review]);
   const datesShown = !named || !fit || fit.dates;
   return (
-    <div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>
+    <div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>
       {/* (40 pt: search and the gear stand 4 pt over the map's foot to keep 44 by 44, above it; see HomeTop) */}
       <div data-home-top-row className="relative z-[1] flex items-center h-10">
         {home ? nameInRow1 : <p className="flex-1 min-w-0 mb-1 text-xl leading-6 font-light text-[#3a3128]" data-home-greeting>{greetingWords(user?.displayName, hour)}</p>}
@@ -159,8 +162,9 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
           {datesShown && <span className="shrink-0 whitespace-nowrap" data-home-top-dates>{dates ?? "\u00a0"}</span>}
           {named && <>
             {dates && datesShown && <span aria-hidden className="shrink-0 whitespace-pre"> · </span>}
-            {/* (its 44 pt reach: from 1 pt above row 1's foot downward, 10 pt clear of the greeting's words, over the top of Scout's card) */}
-            <button type="button" onClick={onPicker} data-trip-picker aria-label={title!} className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left">
+            {/* (its 44 pt reach centred on its words: 11 pt above the line, over the band under the greeting, and 13 below,
+                2 pt over Scout's card's top border; see HomeTop) */}
+            <button type="button" onClick={onPicker} data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left">
               <span className="whitespace-nowrap overflow-hidden" data-trip-name>{fit ? fit.name : title}</span>
               <TripCaret />
             </button>
@@ -262,9 +266,6 @@ const ScoutBubble = () => (
   </span>
 );
 
-/** Scout's card right under the top's row 2 (HomeTop's data-row2): the strip at its top that the row's reaches lie over,
- *  13 pt, so its first line keeps 44 pt of its own (round four) */
-const UNDER_ROW2 = "[[data-row2]+&]:pt-[13px]";
 /** The row of questions fades at its right edge, so a question the edge cuts reads as "more this way" (Batch 236 B) */
 const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 28px), transparent)";
 
@@ -281,8 +282,8 @@ const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 28px), transparen
  * One Scout card at every hour (round three, the lead). Round four: "Ask Scout anything about the trip" with its glyph is
  * the card's first line at every hour and the questions stay; the evening question or the nightly ask, when the visit's
  * offer gives it (lib/scoutAsk), stands under them in the same card, its answers outlined buttons (an answer never looks
- * like a question). Under the top's row 2 the card keeps a strip of padding above its first line: the row's 44 pt reaches
- * lie over it (HomeTop), and the card's first line keeps its own 44 pt.
+ * like a question). Even padding (round four-B): the first line 44 pt from the card's top edge, its words centred; the
+ * chips' row 2 pt above and below its 44 pt buttons, so 8 pt of card above and below each chip.
  */
 export function ScoutUnit({ tripId }: { tripId: string }) {
   const { user } = useAuth();
@@ -299,7 +300,7 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
   const asks = useSyncExternalStore(onScoutAsk, scoutAskNow, scoutAskNow);
   return (
-    <section data-scout-unit aria-label="Scout" className={`mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden ${UNDER_ROW2}`}>
+    <section data-scout-unit aria-label="Scout" className="mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
         className="w-full flex items-center gap-2.5 min-h-[44px] px-4 text-left text-sm text-[#6b5d4a]">
         <ScoutBubble />
@@ -307,7 +308,7 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
       </button>
       {offered.length > 0 && (
         <div className="border-t border-[#efe9df]">
-          <div data-scout-chips className="flex gap-2 overflow-x-auto pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          <div data-scout-chips className="flex gap-2 overflow-x-auto py-0.5 pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             style={{ maskImage: CHIPS_FADE, WebkitMaskImage: CHIPS_FADE, overscrollBehaviorX: "contain" }}>
             {offered.map((q) => (
               <button key={q} type="button" onClick={() => ask(q)} data-scout-question className="shrink-0 min-h-[44px] flex items-center">
@@ -644,7 +645,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : papersFirst ? { marginTop: partMargin(TAP_PAD, 0) } : undefined}>
         {/* "Next for you", or "For you today" once the first line has passed (Batch 232c); "Your day, in order" when any
             listed line has no clock time (Batch 232m-7) */}
-        {next.lines.length > 0 && <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines)}</h3>}
+        {next.lines.length > 0 && <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines, next.outOfOrder)}</h3>}
         {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
         <ul className={DIVIDED} style={next.lines.length > 0 ? { marginTop: 6 - ROW_PAD } : undefined} data-own-list>
           {next.lines.length > 0

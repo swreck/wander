@@ -53,10 +53,11 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
   it("row 2 sits 1 pt under row 1, the name reaches 44 pt from row 1's foot down, and Scout's card is 23 pt under its words", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card stands 10 pt under row 2's line box; the name's reach lies over a strip at the card's top)
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
-    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left"');
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>');
-    // 40 (row 1) + 1 + 20 (row 2's words) + 10 = 71
-    expect(40 + 1 + 20 + 10).toBeLessThanOrEqual(84);
+    // (Batch 236 round four-B, the lead: no strip in Scout's card; the name's reach centred on its words, 11 above and 13 below; the card 11 pt under the line)
+    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    // 40 (row 1) + 20 (row 2's words) + 11 = 71
+    expect(40 + 20 + 11).toBeLessThanOrEqual(84);
   });
   it("the review chip takes row 2's own 20 pt, its 44 pt reach from row 1's foot down", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
@@ -122,7 +123,8 @@ describe("4. directions to the next timed line before it begins", () => {
   });
   it("the card hands it on, and the button stands at the end of the address line", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 3: the button centred on its row at the right; the row's words share one width)
-    expect(glance).toContain("const cardLines = nextDirections(travelFirst(withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
+    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead);");
+    expect(glance).toContain("const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
     expect(first).toContain('className="absolute right-0 top-1/2 -translate-y-1/2 h-[44px] flex items-center"');
   });
 });

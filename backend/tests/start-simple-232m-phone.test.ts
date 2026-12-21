@@ -84,7 +84,7 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
     const at = (s: string) => { const k = card.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k; };
     expect(at("{band(weatherLines.length")).toBeLessThan(at("data-card-part=\"deadlines-today\""));
     expect(at("data-card-part=\"deadlines-today\"")).toBeLessThan(at("<div data-card-part=\"own\""));
-    expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines)}"));
+    expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines, next.outOfOrder)}"));
     // (Batch 236 round four, the lead's ruling after reader 236-c 8: the person's own deadlines of the next few days before the others' plans)
     expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"others\""));
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)

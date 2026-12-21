@@ -85,7 +85,8 @@ describe("2. Andy's plan has not reached the phone", () => {
     // (round three: row 2 sits 1 pt under a row 1 of 40 pt, Scout's card 84 pt from the map's foot)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card 10 pt under row 2's line box)
     expect(top).toMatch(/\{row2 && \(\n\s*<div ref=\{line\} className="relative z-\[1\] flex items-center min-w-0 text-sm text-\[#6b5d4a\]" data-home-top-line>/);
-    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[10px]"} data-home-top {...(named || review > 0 ? { "data-row2": true } : {})}>');
+    // (Batch 236 round four-B, the lead: Scout's card 11 pt under row 2's line box, no strip)
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
   });
   it("its list stands 20 pt under the card that says the plan is on its way: no 24 pt band with nothing in it", () => {
     expect(links).toContain('data-home-links="list" data-home-links-simple className="mt-5 mb-6"');
@@ -119,7 +120,8 @@ describe("5. One inner edge: Scout's glyph and chips, the band's words and the d
     // (round three: the row's class also carries the hairline it has under an ask)
     // (Batch 236 round four, the lead's ruling after reader 236-c 10: the card's first line at every hour, with its glyph)
     expect(first).toMatch(/data-scout-ask-row\n\s+className="w-full flex items-center gap-2\.5 min-h-\[44px\] px-4 /);
-    expect(first).toMatch(/data-scout-chips className="flex gap-2 overflow-x-auto pl-4 /);
+    // (Batch 236 round four-B, the lead: the chips' row 2 pt above and below: 8 pt of card each side of a chip)
+    expect(first).toMatch(/data-scout-chips className="flex gap-2 overflow-x-auto py-0\.5 pl-4 /);
     expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2" data-home-first');
   });
 });
@@ -184,7 +186,8 @@ describe("9 and 10. The top's two rows", () => {
     // (a real tap 1 pt inside the greeting's lower edge opened the picker while its reach came within 8 pt of the greeting's
     // line: a touch snaps to a control up to 8 pt away, measured; at 10 pt, nothing. Row 2 sits 3 pt lower for it)
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: the same reach, over a strip at the top of Scout's card)
-    expect(top).toMatch(/data-trip-picker aria-label=\{title!\} className="min-w-0 pt-px pb-\[23px\] -mt-px -mb-\[23px\] flex items-center text-left">/);
+    // (Batch 236 round four-B, the lead: the reach centred on the words, 11 pt above and 13 below; a tap on the greeting's words still opens nothing (measured))
+    expect(top).toMatch(/data-trip-picker aria-label=\{title!\} className="min-w-0 pt-\[11px\] pb-\[13px\] -mt-\[11px\] -mb-\[13px\] flex items-center text-left">/);
     expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
     // (round three: one chevron for the picker, in row 2 and after the trip in row 1: TripCaret)
     expect(first).toMatch(/<svg data-trip-caret width=\{large \? 14 : 12\} height=\{large \? 14 : 12\} viewBox="0 0 12 12" className="ml-1\.5 shrink-0/);

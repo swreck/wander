@@ -282,8 +282,11 @@ export const FOR_YOU_TODAY = "For you today";
 export const YOUR_DAY_IN_ORDER = "Your day, in order";
 /** a line's time is a clock time: it has the clock's digits ("9:00 AM", "by 12:00 PM"), never words alone */
 export const hasClockTime = (l: { time?: string | null }): boolean => !!l.time && /\d/.test(l.time);
-export const cardHeading = (lines: { passed?: boolean; time?: string | null }[]): string =>
-  (lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+/** `outOfOrder`: the person's own flight or train was lifted to the first row above an earlier or untimed line (travelFirst),
+ *  so the rows are no longer "in order": "For you today" (Batch 236 round four-B, the lead: Jan 1 at 1 PM read "Your day, in
+ *  order" over the 7:25 PM and 10:05 PM flights above the morning's untimed lines) */
+export const cardHeading = (lines: { passed?: boolean; time?: string | null }[], outOfOrder = false): string =>
+  (outOfOrder ? FOR_YOU_TODAY : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
 /** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
  *  opens a window and a to-do's closes one: neither is a line that has passed. */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
@@ -455,6 +458,8 @@ export interface NextForYou {
   lines: FirstLine[];
   /** when there are none: NOTHING_TODAY (no line of their own today) or NOTHING_MORE (all of them past) */
   empty: string | null;
+  /** a flight or train of theirs was lifted to the first row above an earlier or untimed line (cardHeading) */
+  outOfOrder?: boolean;
 }
 /** The card's own lines (Batch 232g, the lead: Ken's one timed line on Dec 21, the 6:00 PM food tour, was off the card
  *  under two untimed ones): three. Home's switch-off list keeps lib/homeSimple's NEXT_LINES. */

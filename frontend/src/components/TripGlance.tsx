@@ -1142,10 +1142,14 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const g = mineToday.find((i) => i.id === l.key && !theirs(i));
       return !l.passed && (l.key.startsWith("train-") || (!!g && !isLanding(g) && (g.kind === "flight" || g.kind === "train")));
     };
-    const cardLines = nextDirections(travelFirst(withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {
+    const unlifted = withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {
       const f = mineToday.find((i) => i.id === l.key && !theirs(i));
       return f ? withFlightEnds(l, flightEnds(f, tz, today)) : l;
-    }), travelAhead), (key) => dayWithPlanAll.find((i) => i.id === key));
+    });
+    const lifted = travelFirst(unlifted, travelAhead);
+    // (a row lifted above an earlier or untimed line: the rows are not in order, and the heading says so; round four-B)
+    const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);
+    const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));
     // A night on a plane (round four): Tonight names the flight and where it lands, no times; the landing is said once, on
     // the flight's own row, so tomorrow's lines here leave it out
     const overnight = night && night.away.length > 0 && !night.away[0].open
@@ -1392,7 +1396,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             </CityPhotoBand>
           : <div className="mb-2">{todayHeading}{weatherLine}{backroadsLine}</div>}
         forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today), zone: tz, leaves }}
-        next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}
+        next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={border.first ? null : border.row}
