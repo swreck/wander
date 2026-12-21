@@ -126,7 +126,14 @@ const usable = (s: Settled | undefined) => (s && Number.isFinite(s.height) && s.
 // (a view this phone kept when the map was taller is not used either: its zoom and centre were fitted to that height,
 // so the map is fitted afresh under today's cap — Dec 1 2026, the map became a header)
 const underCap = (s: Settled | undefined) => (s && typeof window !== "undefined" && s.height > homeMapHeight(window.innerHeight) ? undefined : s);
-const settledView = (viewKey: string) => underCap(usable(settledViews.get(viewKey))) ?? underCap(usable(fromPhone<Settled>(VIEWS_ON_PHONE, viewKey)));
+// A map drawn at one height (`cap`, the new Home's 180 pt) uses only a view kept at that height (Batch 238, Ken's iPhone,
+// Dec 21 2026: a view the older Home kept 234 pt tall, its zoom fitted to that height, was drawn in the 180 pt box and cut
+// Hanoi at the top edge, and kept again on every visit). Such a map keeps its views under its own key (keyFor), so the
+// older Home never meets them and the new Home never meets the older Home's; the height is checked as well.
+const atCap = (s: Settled | undefined, cap: number) => (s && Math.abs(s.height - cap) <= 2 ? s : undefined);
+const settledView = (viewKey: string, cap?: number) => (cap
+  ? atCap(usable(settledViews.get(viewKey)), cap) ?? atCap(usable(fromPhone<Settled>(VIEWS_ON_PHONE, viewKey)), cap)
+  : underCap(usable(settledViews.get(viewKey))) ?? underCap(usable(fromPhone<Settled>(VIEWS_ON_PHONE, viewKey))));
 const keepSettledView = (viewKey: string, s: Settled) => { if (!usable(s)) return; settledViews.set(viewKey, s); toPhone(VIEWS_ON_PHONE, viewKey, s, 4); };
 
 /** Google refused the key (its error box would cover the map) */
@@ -252,11 +259,12 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
   // …then, once drawn, exactly as tall as the markers and names need (a stop drawn inside a shared marker left its own
   // place as empty sea — map review round 4) — remembered, so coming back to Home it's that height at once, no jump
   // (the part opened on is in the key: a view a phone kept when the map opened on every stop is never shown again)
-  const viewKey = `${tripId}:${order.join(",")}${part ? `|${part.ids.join(",")}` : ""}`;
-  const [fitted, setFitted] = useState<number | null>(() => settledView(viewKey)?.height ?? null);
+  // (a map of one height keeps its views apart, at that height: Batch 238)
+  const viewKey = `${tripId}:${order.join(",")}${part ? `|${part.ids.join(",")}` : ""}${capHeight ? `|h${capHeight}` : ""}`;
+  const [fitted, setFitted] = useState<number | null>(() => settledView(viewKey, capHeight)?.height ?? null);
   // (opened at the view it settled on last time — passing through Google's default view first meant laying the map out
   // for a view nobody saw)
-  const startView = settledView(viewKey);
+  const startView = settledView(viewKey, capHeight);
   const height = capHeight ?? fitted ?? estimate;
   // "Whole trip": back to the fitted view after a pinch or a drag (there was no way back but leaving Home — tester t4)
   const [refit, setRefit] = useState(0);
@@ -341,12 +349,12 @@ export default function HomeTripMap({ tripId, cities, allCities, days, onOpenDay
           backgroundColor="#e8e1d2"
           style={{ width: "100%", height: "100%" }}
         >
-          <Fit stops={shown} again={refit} viewKey={viewKey} />
+          <Fit stops={shown} again={refit} viewKey={viewKey} cap={capHeight} />
           <FullView stops={stops} full={full} onBack={back} />
           {inHand && <Markers hold={full || quiet} wide={full} onPin={() => { pinAt.current = Date.now(); }}
             stops={stops} order={order} allCities={allCities} today={today} noHere={noHere} finished={finished} onOpenDay={onOpenDay} onHeight={capHeight ? () => {} : setFitted}
             canResize={(want) => !capHeight && (refit > 0 || want > (fitted ?? estimate) || (fitted ?? estimate) > homeMapHeight(window.innerHeight) || Date.now() - openedAt.current < 300)}
-            again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} layoutKey={stopsKey}
+            again={refit} onWholeTrip={() => setRefit((n) => n + 1)} viewKey={viewKey} cap={capHeight} layoutKey={stopsKey}
             part={part?.ids ?? null} backTo={part?.name ?? "Whole trip"} />}
         </GoogleMap>
       </APIProvider>
@@ -408,19 +416,19 @@ function FullView({ stops, full, onBack }: { stops: Stop[]; full: boolean; onBac
 }
 
 /** The view: the trip's cities, filling the map */
-function Fit({ stops, again, viewKey }: { stops: Stop[]; again: number; viewKey: string }) {
+function Fit({ stops, again, viewKey, cap }: { stops: Stop[]; again: number; viewKey: string; cap?: number }) {
   const map = useMap();
   useEffect(() => {
     if (!map) return;
     // (back on Home: the view it settled on last time, as it was — "Whole trip" fits afresh)
-    const kept = again === 0 ? settledView(viewKey) : undefined;
+    const kept = again === 0 ? settledView(viewKey, cap) : undefined;
     if (kept) { map.setZoom(kept.zoom); map.setCenter(kept.center); return; }
     if (stops.length === 1) { map.setCenter({ lat: stops[0].city.latitude!, lng: stops[0].city.longitude! }); map.setZoom(10); return; }
     const b = new google.maps.LatLngBounds();
     for (const s of stops) b.extend({ lat: s.city.latitude!, lng: s.city.longitude! });
     // room for a marker and its name at every edge
     map.fitBounds(b, { top: 36, bottom: 36, left: 44, right: 44 });
-  }, [map, stops, again, viewKey]);
+  }, [map, stops, again, viewKey, cap]);
   return null;
 }
 
@@ -490,7 +498,7 @@ function measureWidths(stops: Stop[], today: string): NameWidths {
   return { dot: width(" · ", 400), byCity };
 }
 
-function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, layoutKey, hold = false, wide = false, onPin, part = null, backTo = "Whole trip" }: {
+function Markers({ stops, order, allCities, today, noHere = false, finished = false, onOpenDay, onHeight, canResize, again, onWholeTrip, viewKey, cap, layoutKey, hold = false, wide = false, onPin, part = null, backTo = "Whole trip" }: {
   stops: Stop[]; order: string[]; allCities: City[]; today: string; onOpenDay: (date: string) => void; onHeight: (h: number) => void;
   /** the cities of the part of the trip the map opens on (null: all): the map is sized and centred on their markers,
    *  names and legs alone, and the rest is left past the edge */
@@ -513,6 +521,8 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
   again: number; onWholeTrip: () => void;
   /** whose settled view this is, to keep for the next visit to Home */
   viewKey: string;
+  /** the one height the map is drawn at (the new Home): its view is kept for that height */
+  cap?: number;
   /** what the stops are made of — with the view, the key to a layout already worked out */
   layoutKey: string;
 }) {
@@ -615,8 +625,8 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
       if (c) keepSettledView(viewKey, { height, zoom: view.zoom, center: c.toJSON() });
     };
     // (back on Home with the view kept from last time: it's already settled)
-    if (fits.current === 0 && again === 0 && settledView(viewKey)) {
-      const kept = settledView(viewKey)!;
+    if (fits.current === 0 && again === 0 && settledView(viewKey, cap)) {
+      const kept = settledView(viewKey, cap)!;
       if (Math.abs(kept.zoom - view.zoom) < 0.01 && Math.abs(kept.height - view.h) <= 2) { settled.current = { zoom: view.zoom, cx: cxNow, cy: cyNow }; return; }
     }
     // (the lines too: a leg arcing below the names ran into Google's credit)
@@ -632,13 +642,15 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     // (never shrinking under someone already reading Home: the map keeps its height this visit — its content centred — and
     // the right height is kept for next time; re-audit 2: on a first open the map settled late and shrank, moving the page)
     const resizable = canResize(want);
-    if (fits.current >= 4) { settle(resizable ? view.h : want); return; }
-    if ((Math.abs(want - view.h) <= 6 || !resizable) && !off) { settle(resizable ? view.h : want); return; }
+    // (a map of one height keeps its view at that height, the height it is drawn at next time: Batch 238)
+    const keepAt = cap ? view.h : resizable ? view.h : want;
+    if (fits.current >= 4) { settle(keepAt); return; }
+    if ((Math.abs(want - view.h) <= 6 || !resizable) && !off) { settle(keepAt); return; }
     fits.current++;
     if (resizable) onHeight(want);
     map.setCenter(place(cx, cy, view.zoom));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, view, fresh, onHeight, again, viewKey, hold, part]);
+  }, [map, view, fresh, onHeight, again, viewKey, cap, hold, part]);
 
   // During the trip: today's city dark, the ones already visited quieter; before it, the start ringed; after it, every
   // city in its own color (Nov 15)
