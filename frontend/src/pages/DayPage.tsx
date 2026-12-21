@@ -3686,15 +3686,20 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                         const top = (
                           <>
                             <p className="text-[15px] text-[#3a3128]">{s.name}{bookings.every((b) => b.stay.tentative) && <TentativeTag />}</p>
-                            {bookings.map(({ stay: b, who }) => (
+                            {bookings.map(({ stay: b, who }) => {
+                              // (the tag goes with the dates it is about, on their line: beside a family's names it pushed
+                              // their dates onto a line of their own; Batch 232r PART TWO)
+                              const tagHere = several && b.tentative && !bookings.every((x) => x.stay.tentative);
+                              return (
                               <div key={b.id} className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-[#514636]" data-stay-booking>
-                                {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}{several && b.tentative && !bookings.every((x) => x.stay.tentative) && <TentativeTag />}</span>}
+                                {who && <span>{/^everyone$/i.test(who) ? "Everyone" : who}{tagHere && !stayNights(b) && <TentativeTag />}</span>}
                                 {/* (how long they're here, with its dates: "Tue, Dec 15 to Sat, Dec 19 · 4 nights"; Dec 14 2026) */}
-                                {stayNights(b) && <span data-stay-dates>{stayNights(b)}</span>}
+                                {stayNights(b) && <span data-stay-dates className="whitespace-nowrap">{stayNights(b)}{tagHere && <TentativeTag />}</span>}
                                 {ymd(b.checkInDate) === date && b.checkInTime && <span>Check in from {/^\d{1,2}:\d{2}$/.test(b.checkInTime) ? clock(b.checkInTime) : b.checkInTime}</span>}
                                 {b.confirmationNumber && <span className="[overflow-wrap:anywhere]">Confirmation {confirmationWords(b.confirmationNumber)}</span>}
                               </div>
-                            ))}
+                              );
+                            })}
                           </>
                         );
                         return (
