@@ -16,9 +16,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   ("15 Ngo Quyen Street"). **"Tomorrow ·"** keeps its own column; the words wrap under their own first word. SPEC §28.
 - **A WanderMint that has risen leaves the moment the person is on another screen**, on the new Home and the older; it
   is recorded as nothing (not seen, not done, not one of the day's two untouched fades) and waits for another open. A
-  tap outside it that opens another screen counts as that screen change. The help: "One comes up each day after a
-  minute on one screen, never over a day's plan or Scout. Left alone, it leaves by itself and may come once more that
-  day." SPEC §17, §26.
+  tap outside it that opens another screen counts as that screen change. **A WanderMint rises on Home only** (both
+  Homes), never on Notes, Budget or any other screen. The help: "One may come up on Home each day, once you have been
+  there a minute and are not scrolling or typing. Left alone, it leaves by itself and may come once more that day."
+  SPEC §17, §26.
 - **With no plan on the phone**: the new Home's "Try asking Scout" card offers no question until the plan is in hand;
   the older To-dos page shows no one's count. SPEC §11, §28.
 - **Her family codes said as people** on the day page ("(join ABC?)" on that family's line reads "Ken and Larisa may
@@ -27,7 +28,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   with every person on the trip that day reads "Everyone" (never for someone following from home). A zero amount of
   rain under a 20% chance has no bracket. SPEC §3, §22.
 - **A tentative booking's tag** sits with its dates in a hotel card with several bookings. SPEC §3.
-- **Budget**: "added by you", "added by" the person, "{name} added this one." SPEC §24.
+- **Budget**: "added by you", "added by" the person, "{name} added this one." **Families even with each other** (within
+  a dollar, the server's own measure of even) are all named to pay next, in the families' order ("A or B", "A, B or
+  C") on Budget and on Home's line, with "The two families are even: each has paid $30.00 less than its
+  share." under Budget's heading ("about $32" when a few cents part them); the bar's Budget button shows no one
+  family's initials then. SPEC §24.
 - **Scout's panel**: opened from the mic it raises no keyboard; with nothing typed the mic wears Scout's dark colour.
   SPEC §7.
 - **A person only ever invited, now on no trip**, reads "You're not on a trip in Wander right now." / "Whoever planned

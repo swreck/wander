@@ -4976,8 +4976,12 @@ familyExpenses.ts, familyReceipt.ts, scoutFamilyMoney.ts; routes/expenses.ts (a 
 ---
 
 **Batch 232r part two (Dec 21 2026).** An entry says who added it: "added by you", "added by Larisa"; one another person
-added says "{name} added this one." When two families owe the same, the family named next is the first in the trip's
-list of families, a rule with no reason a person could be told; no words are said for it.
+added says "{name} added this one." When families on the trip today are even with each other (paid − share within a
+dollar of the lowest, the server's own measure of even, familyLedger CLOSE_CENTS), the server names the first listed;
+the phone names every one of them, in the families' order ("A or B", "A, B or C"), on Budget's heading and Home's line
+(lib/payNext). Under Budget's heading: "The two families are even: each has paid $30.00 less than its share." (to the
+cent when they match; "about $32", in whole dollars, when a few cents part them; "close to its share" near nothing).
+Home's line then gives no amount, and the bar's Budget button shows no one family's initials.
 
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
 
@@ -5378,8 +5382,9 @@ and recorded nothing: nobody saw one.
 **Batch 232r part two (Dec 21 2026).** A risen WanderMint leaves the moment the person is on another screen, on both
 Homes; that leaving is recorded as nothing (not seen, not done, not one of the day's two untouched fades) and it waits
 for another open. A tap outside it that opens another screen is that screen change; one that stays on the screen
-closes it 0.35 s later, as "closed". The help: "One comes up each day after a minute on one screen, never over a day's
-plan or Scout. Left alone, it leaves by itself and may come once more that day."
+closes it 0.35 s later, as "closed". Then the lead's ruling: it rises on Home only (both Homes), never on Notes,
+Budget or any other screen (lib/eggs mintMayRise). The help: "One may come up on Home each day, once you have been
+there a minute and are not scrolling or typing. Left alone, it leaves by itself and may come once more that day."
 
 ## 27. Following a Trip from Home (Batch 220, Dec 18 2026)
 
