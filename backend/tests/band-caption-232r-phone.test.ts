@@ -39,4 +39,17 @@ describe("a band's caption", () => {
     expect(day).toMatch(/\{weather\}\n(?:.*\n){0,4}\s*\{bandMayPhoto && <BandCaption place=\{bandPhoto\?\.src \? cap\.place : null\} credit=\{bandPhoto\?\.src \? cap\.credit : null\} \/>\}/);
     expect(day).not.toMatch(/<BandCaption[^>]*className=/);
   });
+  it("round two: the story's city cover draws it the same way, on its own row under the city's words", () => {
+    const story = read("pages/TripStoryPage.tsx");
+    // (no caption of its own laid over the photo)
+    expect(story).not.toMatch(/<p data-band-caption/);
+    expect(story).toMatch(/import BandCaption from "\.\.\/components\/BandCaption";/);
+    // (inside the words' block, after the days line)
+    expect(story).toMatch(/\{days\} day\{days === 1 \? "" : "s"\}<\/p>\n(?:.*\n){0,3}\s*\{!!cityId && <BandCaption /);
+    // (the words' block is in the cover's flow, never positioned over the photo's words)
+    const words = (story.match(/<div className=\{`([^`]*)`\}>\n\s*<h2 className="text-2xl font-light/) || [])[1] ?? "";
+    expect(words).not.toBe("");
+    expect(words).not.toMatch(/\babsolute\b/);
+    expect(story).toMatch(/data-story-cover className=\{`[^`]*min-h-\[132px\][^`]*flex items-end/);
+  });
 });

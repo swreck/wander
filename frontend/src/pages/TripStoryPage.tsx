@@ -23,6 +23,7 @@ import { photosOf, PHOTOS_CHANGED, useShowable, type TripPhoto } from "../lib/tr
 import { PhotoViewer } from "../components/DayPhotos";
 import PlaceGallery, { type GalleryStop } from "../components/PlaceGallery";
 import CityBandStrip, { bandCaption } from "../components/CityBandStrip";
+import BandCaption from "../components/BandCaption";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { tripCountryOf, cityInTrip } from "../lib/cityColors";
 import { isPlanTrip } from "../lib/planTrip";
@@ -52,16 +53,18 @@ function CitySection({ name, cityId, days, children, places }: { name: string; c
   const cap = photo ? bandCaption(photo, frame) : null;
   return (
     <section className="mb-10">
-      <div data-story-cover className={`relative overflow-hidden rounded-2xl h-[132px] mb-4 bg-[#e9e0d2]${opens ? " cursor-pointer" : ""}`}>
+      <div data-story-cover className={`relative overflow-hidden rounded-2xl min-h-[132px] mb-4 bg-[#e9e0d2] flex items-end${opens ? " cursor-pointer" : ""}`}>
         {opens
           ? <CityBandStrip key={cityId!} city={{ id: cityId!, name }} photo={photo!} places={places} onFrame={setFrame} dots="top" />
           : photo?.src && <img src={photo.src} alt="" className="absolute inset-0 w-full h-full object-cover motion-safe:animate-[fadeIn_.6s_ease-out]" />}
         <div className="absolute inset-0 pointer-events-none" style={{ background: photo?.src ? "linear-gradient(180deg, rgba(24,16,8,.15) 0%, rgba(24,16,8,.65) 100%)" : "none" }} />
-        <div className={`absolute left-4 bottom-3 pointer-events-none ${photo?.src ? "text-white [text-shadow:0_1px_4px_rgba(0,0,0,.5)]" : "text-[#3a3128]"}`}>
+        <div className={`relative w-full px-4 pb-2.5 pointer-events-none ${photo?.src ? "text-white [text-shadow:0_1px_4px_rgba(0,0,0,.5)]" : "text-[#3a3128]"}`}>
           <h2 className="text-2xl font-light leading-tight">{name}</h2>
           <p className="text-[13px] opacity-90">{days} day{days === 1 ? "" : "s"}</p>
+          {/* The photo's caption on its own row under the city's words, as on Home's band and the day page's (Batch 232r
+              round two: laid over the photo, it was one cut line beside the city's words; components/BandCaption) */}
+          {!!cityId && <BandCaption place={photo?.src ? (cap?.place && cap.place.length > 34 ? cap.place.split(",")[0] : cap?.place) : null} credit={photo?.src ? cap?.credit : null} />}
         </div>
-        {cap && (cap.place || cap.credit) && <p data-band-caption className="absolute right-3 bottom-1 text-[10px] text-white/75 max-w-[55%] truncate pointer-events-none">{[cap.place, cap.credit].filter(Boolean).join(" · ")}</p>}
       </div>
       {children}
     </section>
