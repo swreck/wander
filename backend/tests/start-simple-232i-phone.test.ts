@@ -146,29 +146,30 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
   it("the group stands where the bottom Tomorrow row stands on other days, never both", () => {
     expect(card).toMatch(/\{tomorrowAhead \? \(/);
     const grp = card.indexOf("data-tomorrow-ahead");
-    expect(card.indexOf("{tomorrow}")).toBeGreaterThan(grp);
-    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowRow\}/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)
+    expect(card.indexOf("data-tomorrow-first")).toBeGreaterThan(grp);
+    expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
   });
-  it("the own part keeps the \"Next for you: <day> · … ›\" row for a later day, and ends ROW_PAD under its words", () => {
+  it("the own part keeps the \"Next for you: <day> · … ›\" row for a later day, and ends one line's 44 pt under its words", () => {
     const own = card.slice(card.indexOf('data-card-part="own"'), card.indexOf('data-card-part="tonight"'));
     expect(own).toContain("data-next-later");
     expect(own).not.toContain("data-tomorrow-ahead");
-    expect(card).toContain("const ownBelow = ROW_PAD;");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own list always ends with its one-line last row, "See all of today ›" or "and N more today ›")
+    expect(card).toContain("const ownBelow = ONE_LINE_PAD;");
   });
 });
 
 describe("5. One left edge per list", () => {
   it("a row with no time in a list where some row has one: an empty time column, its words at the words column", () => {
-    expect(row).toContain("timed");
-    expect(row).toContain("{(l.time || timed) && <span");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: no time column: the words at the card's inner edge, the time on its own line above them)
+    expect(row).not.toContain("timed");
+    expect(row.indexOf("data-line-time")).toBeLessThan(row.indexOf("{l.title}"));
   });
   it("each list says whether any of its rows has a time: the own lines, the others', tomorrow's", () => {
-    expect(card).toMatch(/const ownTimed = [^;]*\.some\(\(l\) => !!l\.time\)/);
-    expect(card).toMatch(/const othersTimed = [^;]*\.some\(\(l\) => !!l\.time\)/);
-    expect(card).toMatch(/const tomorrowTimed = [^;]*\.some\(\(l\) => !!l\.time\)/);
-    expect(card).toContain("timed={ownTimed}");
-    expect(card).toContain("timed={othersTimed}");
-    expect(card).toContain("timed={tomorrowTimed}");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge needs no list to say whether it has a time)
+    expect(card).not.toMatch(/const (own|others|tomorrow)Timed/);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a list of rows too)
+    expect(card.match(/<ul className=\{DIVIDED\}/g)?.length).toBe(4);
   });
 });
 

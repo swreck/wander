@@ -92,16 +92,18 @@ describe("1. Larisa, Wed Dec 30, at the desk in Siem Reap with nothing kept: one
 
 describe("2. Ken at his gate, Dec 20 6:00 PM: the rain caveat sits under its own city", () => {
   const cw = first.slice(first.indexOf("function CardWeather"), first.indexOf("/** A line of today's card"));
-  it("each city's line is a block with a hanging indent: what wraps sits in from its city's first line", () => {
-    expect(cw).toContain('<span key={l} className="block" style={{ paddingLeft: WEATHER_HANG, textIndent: -WEATHER_HANG }} data-weather-line>');
-    expect(first).toMatch(/const WEATHER_HANG = \d+;/);
-    expect(Number(first.match(/const WEATHER_HANG = (\d+);/)?.[1])).toBeGreaterThanOrEqual(12);
+  it("each city's line is a block; what wraps starts at the band's own edge", () => {
+    // (Batch 236 round three, the lead's ruling after reader 236-b 2: the hanging indent put the wrapped caveat 15 pt in from every other edge on the screen; a wrapped band
+    // line starts at the same 33 pt edge as every other)
+    expect(cw).toContain('<span key={l} className="block" data-weather-line>');
+    expect(first).not.toContain("WEATHER_HANG");
   });
   it("the words unchanged, the caveat's still together on one line", () => {
     expect(cw).toContain('<span className="whitespace-nowrap">{c.trim()}</span>');
     const lines = H.bandWeather({ lo: 60, hi: 70, rain: 55, town: "Example North",
       also: { place: "Example South", when: "morning", lo: 75, hi: 91, rain: 49, models: "dry" } } as never, { left: false, noonPassed: true });
-    expect(lines).toEqual(["Example South: 75–91°F · rain 49% (other forecasts drier)", "Example North: 60–70°F · rain 55%"]);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 2: Wander's caveat in plain words, a sentence of its own)
+    expect(lines).toEqual(["Example South: 75–91°F · rain 49%. Other forecasts say less rain.", "Example North: 60–70°F · rain 55%"]);
   });
 });
 
@@ -128,7 +130,8 @@ describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today", () => {
   });
   it("the card draws one row, in the rows' colour and size, 44 pt to tap (LineRow), opening the day page at the first of them", () => {
     // (Batch 232m-7: the row is one arm of the end-of-lines row, "See all of today ›" the other when every line is listed)
-    expect(card).toContain('? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} timed={ownTimed} /></li>');
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the list's last row; no time column, so no 'timed')
+    expect(card).toContain('? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} /></li>');
     expect(card).toMatch(/\{moreToday\s*\n\s*\? <li data-more-today>/);
     expect(branch).toContain("moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}");
   });
@@ -141,15 +144,19 @@ describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today", () => {
 });
 
 describe("4. Tomorrow's count, under \"See all of today ›\": the row opens tomorrow's page, so it reads \"and N more ›\"", () => {
-  const row = branch.slice(branch.indexOf("const tomorrowRow = tomorrow <= last ? ("), branch.indexOf(") : null;", branch.indexOf("const tomorrowRow = tomorrow <= last ? (")));
-  it("the whole row is one button that opens tomorrow's page", () => {
-    expect(row).toContain("<button onClick={() => openDay(tomorrow)}");
-  });
-  it("its count in the rows' colour and size with a chevron, as \"and N more today ›\"", () => {
-    // (232m-8: on its own line under the row's words)
-    expect(row).toContain('<span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span>');
-    expect(row).not.toContain('<span className="text-xs text-[#6b5d4a]"> and {more} more</span>');
-  });
+  // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow's first line and "and N more ›" are rows of the card's one form for Tomorrow, each opening
+  // tomorrow's page; 8: "and N more ›" at the card's edge, as "See all of today ›")
+  const row = branch.slice(branch.indexOf("const tomorrowFirst = tomorrow <= last ? (() => {"), branch.indexOf("const backroadsLine"));
+  const part = first.slice(first.indexOf("data-tomorrow-first"), first.indexOf("{fresh}"));
+  it("the line and its count each open tomorrow's page", () => {
+      expect(row).toContain("open: () => openDay(tomorrow)");
+      expect(part).toContain("<li><LineRow l={tomorrow.line} open={tomorrow.open} /></li>");
+      expect(part).toContain("open={tomorrow.open} /></li>}");
+    });
+    it("its count in the rows' colour and size with a chevron, as \"and N more today ›\"", () => {
+      expect(part).toContain("{tomorrow.more > 0 && <li data-tomorrow-more><LineRow l={{ key: \"tomorrow-more\", time: null, title: `and ${tomorrow.more} more ›`, place: null, mine: true }}");
+      expect(part).not.toContain('<span className="text-xs text-[#6b5d4a]"> and {more} more</span>');
+    });
   it("the switch-off card's own row is as it was", () => {
     expect(offCard).toContain('<span className="text-xs text-[#6b5d4a]"> and {more} more</span>');
   });

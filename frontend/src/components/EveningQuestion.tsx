@@ -3,7 +3,7 @@
  * today?" — the same machinery as Notes (it opens Notes for that day). Not when a note about today is already written,
  * and "Not tonight" puts it away until tomorrow.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { guideData, savedGuideData, type GuideItem, type TripGuideData } from "../lib/guideData";
 import { isFor, isLanding, homeOnJapanDate, mealUnderWay, arrivalHourUnknown } from "../lib/guideDisplay";
@@ -15,6 +15,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { holdKeyboard } from "../lib/keyboardHold";
 import { momentOn, livedDay, dayIsElsewhere } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
+import { setScoutAsk, scoutAskNow } from "../lib/scoutAsk";
+
+const EVENING_WORDS = "Anything worth remembering from today?";
+const EVENING_MORE = "A line or a page. Every word is kept exactly, just for you unless you share it.";
 
 /** Whether to ask tonight, from the trip's lines (the day it's for, or null) */
 function askFor(g: TripGuideData, tripId: string, me: string | null): string | null {
@@ -66,7 +70,9 @@ function askFor(g: TripGuideData, tripId: string, me: string | null): string | n
   return tripDays.includes(today) && today >= own.first && today < own.last && hour >= 18 && !dismissed && !wroteToday && !landedToday && !stillAhead && !stillHome && !otherAsk && !elsewhere && !firstDayUnknown && !notHereYet ? today : null;
 }
 
-export default function EveningQuestion({ tripId, className = "" }: { tripId: string | null | undefined; className?: string }) {
+/** `inScout`: on the new Home, the question stands in Scout's one card at the top (lib/scoutAsk; Batch 236 round three)
+ *  and nothing is drawn here; when it shows, what its answers do and how it is put away are the same */
+export default function EveningQuestion({ tripId, className = "", inScout = false }: { tripId: string | null | undefined; className?: string; inScout?: boolean }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const me = user?.displayName || null;
@@ -100,20 +106,30 @@ export default function EveningQuestion({ tripId, className = "" }: { tripId: st
     return () => { alive = false; clearInterval(every); };
   }, [tripId, me]);
 
-  if (!ask) return null;
   // ("Not tonight" hands the rest of the visit on, as the nightly question's "No" does: to the tour's offer while one is
   // owed (a new person whose first open is an evening met this card and no tour; Batch 165's walk), else to the day's
   // mint (Batch 223b, as Face ID's card does)
   const putAway = () => { try { localStorage.setItem(`wander:evening-question:${ask}`, "done"); } catch { /* storage off */ } setAsk(null); passVisitAsk("evening", askAfterSetup(user?.travelerId)); };
+  const writeNote = () => { holdKeyboard(); navigate(`/notes?from=evening&day=${ask}`); };
+  // (the new Home: handed to Scout's card before the screen is painted, so nothing moves; taken back only if it is ours)
+  useLayoutEffect(() => {
+    if (!inScout) return;
+    if (ask) setScoutAsk({ name: "evening", label: "Scout's evening question", words: EVENING_WORDS, more: EVENING_MORE,
+      answers: [{ words: "Write a note", onClick: writeNote, first: true }, { words: "Not tonight", onClick: putAway }] });
+    else if (scoutAskNow()?.name === "evening") setScoutAsk(null);
+  });
+  useEffect(() => () => { if (inScout && scoutAskNow()?.name === "evening") setScoutAsk(null); }, [inScout]);
+
+  if (!ask || inScout) return null;
   return (
     <section data-floating-ask="evening" className={`rounded-xl bg-[#3f3830] text-white p-4 ${className}`} aria-label="Scout's evening question">
       <p className="text-xs uppercase tracking-wide text-white/70">Scout asks</p>
-      <p className="text-lg leading-snug mt-1">Anything worth remembering from today?</p>
-      <p className="text-sm text-white/80 mt-1">A line or a page. Every word is kept exactly, just for you unless you share it.</p>
+      <p className="text-lg leading-snug mt-1">{EVENING_WORDS}</p>
+      <p className="text-sm text-white/80 mt-1">{EVENING_MORE}</p>
       <div className="flex flex-wrap gap-2 mt-3">
         {/* (it stays until a note about today is written — opening Notes and leaving without one put it away for the
             night; tester t1) */}
-        <button onClick={() => { holdKeyboard(); navigate(`/notes?from=evening&day=${ask}`); }} className="min-h-[44px] px-4 rounded-xl bg-white text-[#3a3128] text-sm font-medium">Write a note</button>
+        <button onClick={writeNote} className="min-h-[44px] px-4 rounded-xl bg-white text-[#3a3128] text-sm font-medium">Write a note</button>
         <button onClick={putAway} className="min-h-[44px] px-4 rounded-xl text-white/85 text-sm">Not tonight</button>
       </div>
     </section>

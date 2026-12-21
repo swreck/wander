@@ -45,15 +45,21 @@ describe("1. Ken, Mon Dec 21 9:00 AM, opening Home: the trip's map is the first 
 
 describe("2. Under the map, the rest in its order: the trip's name and dates as production sets them, then the greeting and the card", () => {
   it("the trip's name sits under the map with production's space above it (no 20 pt of a map-less top)", () => {
+    // (Batch 236 A: that name and its dates are the older Home's; the new Home's top, HomeTop, starts 4 pt under the map,
+    // its 44 pt row leaving 8 more above the greeting's words)
     const title = page.slice(page.indexOf("{/* The trip's name, below the map"), page.indexOf("{tripTitle}"));
-    expect(title).toContain("<div className=\"px-4 pt-3\" style={simple ? { paddingTop: 12 } : undefined}>");
+    expect(title).toContain("{simple ? null : <div className=\"px-4 pt-3\">");
     expect(title).not.toContain("paddingTop: 20");
+    // (round two: the top's first row starts at the map's foot; its 44 pt leave 8 pt above the greeting's words)
+    expect(page).toContain("max-w-2xl mx-auto px-4 pt-0 ${FOOT_ROOM}");
   });
   it("the greeting, then today's card, then Scout's card", () => {
-    const g = page.indexOf("<HomeGreeting"), c = page.indexOf("<TripGlance"), s = page.indexOf("<ScoutAsk tripId");
+    // (Batch 236 B: Scout's one card stands between the top and today's card; none under today's card)
+    const g = page.indexOf("<HomeTop"), c = page.indexOf("<TripGlance"), s = page.indexOf("<ScoutUnit tripId");
     expect(g).toBeGreaterThan(0);
-    expect(c).toBeGreaterThan(g);
-    expect(s).toBeGreaterThan(c);
+    expect(s).toBeGreaterThan(g);
+    expect(c).toBeGreaterThan(s);
+    expect(page).not.toMatch(/<ScoutAsk tripId/);
   });
 });
 
@@ -67,11 +73,13 @@ describe("3. Ken, Sat Dec 26 9:00 AM: one row to the rest of today (232m-5 repla
 });
 
 describe("4. A new person told \"ask it anything\": Scout is one tap from the first screen, under the greeting", () => {
-  const rowFn = first.slice(first.indexOf("export function ScoutAskRow"), first.indexOf("/** The visit's one offer"));
-  const cardFn = first.slice(first.indexOf("export function ScoutAsk("), first.indexOf("/** Today's weather where the person sleeps"));
+  // (Batch 236 B: the row and the card are one card, ScoutUnit: the row is its first line, the questions under it)
+  const rowFn = first.slice(first.indexOf("export function ScoutUnit("), first.indexOf("/** Today's weather where the person sleeps"));
+  const cardFn = rowFn;
   it("the row's words and the card's new heading", () => {
     expect((H as Record<string, unknown>).ASK_SCOUT_ROW).toBe("Ask Scout anything about the trip");
-    expect((H as Record<string, unknown>).TRY_ASKING_SCOUT).toBe("Try asking Scout");
+    // (no heading over the questions: the first line says what they are for)
+    expect((H as Record<string, unknown>).TRY_ASKING_SCOUT).toBeUndefined();
   });
   it("the row is a button, never a text field (no keyboard on Home), with Scout's mark, opening what the card's \"Ask Scout\" opened", () => {
     expect(rowFn).toContain("<button type=\"button\"");
@@ -82,25 +90,29 @@ describe("4. A new person told \"ask it anything\": Scout is one tap from the fi
     expect(rowFn).not.toMatch(/<input|<textarea|contentEditable|focus\(/);
   });
   it("on Home it sits straight under the greeting (and so under the first-open line) and above today's card and its band", () => {
-    // (Batch 232l: the greeting is told the row is under it, so its first-open line says Scout once)
-    const G = "<HomeGreeting tripId={trip!.id} askRow />";
-    const g = page.indexOf(G), r = page.indexOf("<ScoutAskRow />"), c = page.indexOf("<TripGlance");
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop, and the first-open line is gone; the row comes right after)
+    const G = "</HomeTop>";
+    const g = page.indexOf(G), r = page.indexOf("<ScoutUnit tripId={trip!.id} />"), c = page.indexOf("<TripGlance");
     expect(g).toBeGreaterThan(0);
-    expect(r).toBe(g + G.length);
+    expect(page.slice(g + G.length, r).trim()).toBe("");
     expect(c).toBeGreaterThan(r);
   });
   it("Scout's card keeps its three questions under \"Try asking Scout\" and loses its \"Ask Scout\" button and its line", () => {
-    expect(cardFn).toContain("{TRY_ASKING_SCOUT}");
+    // (Batch 236 B: the questions sit under the card's first line, which is the one thing that opens Scout empty)
+    expect(cardFn).not.toContain("TRY_ASKING_SCOUT");
     expect(cardFn).not.toContain("{ASK_SCOUT}");
     expect(cardFn).not.toContain("ASK_SCOUT_LINE");
-    expect(cardFn).not.toContain("wander-open-chat");
-    expect(cardFn).toContain("data-scout-question");
+    expect(cardFn.split("wander-open-chat").length - 1).toBe(1);
+    expect(cardFn.indexOf("{ASK_SCOUT_ROW}")).toBeLessThan(cardFn.indexOf("data-scout-question"));
     expect(first).not.toContain("Anything about the trip. Type it or say it.");
   });
   it("a card with no question to ask (after the trip) is not drawn: a heading alone is never shown", () => {
-    expect(cardFn).toContain("if (questions.length === 0) return null;");
+    // (Batch 236 B: with no question, the card is its first line alone; no hairline, no empty row of questions)
+    // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
+    expect(cardFn).toMatch(/\{!asks && offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("232f's rule holds: Scout's \"ask\" tip never shows on this Home", () => {
-    expect(page).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: no Scout tip on the new Home at all)
+    expect(page).not.toContain("<ScoutTip");
   });
 });

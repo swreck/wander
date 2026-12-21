@@ -1,4 +1,5 @@
 import { planSourceNames } from "./guideDisplay";
+import { START_SIMPLE } from "./startSimple";
 
 // Each paragraph that speaks of Larisa has her own version, written as sentences — to Larisa it's "your Guide"
 // (round 13: swapping her name for "you" by rule produced "Ask you or Ken" and "your Guide is the plan." mid-text)
@@ -99,7 +100,8 @@ Choose **Everyone's**, **Mine**, **From others** or **Scout** to see whose notes
   {
     id: "travel-info",
     title: "Your Travel Info",
-    body: `Tap your name at the top of Home for your Profile. Passport, visa and insurance details go in your vault, which opens with a PIN you choose (or Face ID). No one else sees those details, and Scout never reads them out.`,
+    // (the new Home's top has no name to tap: the profile opens from Settings, Batch 236 A)
+    body: `${START_SIMPLE ? "Tap the gear at the top of Home, then **Your profile**." : "Tap your name at the top of Home for your Profile."} Passport, visa and insurance details go in your vault, which opens with a PIN you choose (or Face ID). No one else sees those details, and Scout never reads them out.`,
   },
   {
     id: "feedback",

@@ -86,7 +86,8 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
     expect(at("data-card-part=\"deadlines-today\"")).toBeLessThan(at("<div data-card-part=\"own\""));
     expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines)}"));
     expect(at("data-card-part=\"others\"")).toBeLessThan(at("data-card-part=\"deadlines-soon\""));
-    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"tomorrow-row\""));
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)
+    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-tomorrow-first"));
   });
 });
 
@@ -94,8 +95,8 @@ describe("B. Larisa's WanderMint on a later visit to Home", () => {
   // (Scout's "ask" tip never shows on Home under the switch: Scout's card is there, and ScoutTip is drawn with scoutCard.
   // The mint and Face ID's card read the tip without that, and gave way, on every visit, to a tip that never came.)
   it("the mint and the first steps read Scout's tips as Home shows them", () => {
-    expect(overview).toContain("<ScoutTip tripId={trip!.id} scoutCard />");
-    expect(overview.match(/<ScoutTip /g)?.length).toBe(1);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 12: the new Home draws no Scout tip, so Home shows none; the mint still asks the tip's own rule)
+    expect(overview).not.toContain("<ScoutTip");
     expect(read("components/EggCard.tsx")).toContain("tipDue: !!user?.displayName && !!tipNow(tripId, user.displayName, usedNow(me || \"\"), true),");
     expect(read("lib/firstStepsHere.ts")).toContain("return !!me && !!id && !!tripId && !!tipNow(tripId, me, usedNow(id), true);");
   });
@@ -114,7 +115,9 @@ describe("C. The note: Larisa's first open of the new Home", () => {
       button: "Got it",
     });
     expect(H.NEW_HOME_NOTE.title).not.toMatch(/what changed/i);
-    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** One row under the greeting"));
+    // (Batch 236 B: the row that followed the note in the file is gone; the visit's one offer follows it now)
+    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** The visit's one offer"));
+    expect(note.length).toBeGreaterThan(200);
     expect(note.match(/<button/g)?.length).toBe(1);
   });
   it("whose phone: one where Home was drawn before and the new Home never was", () => {
@@ -140,7 +143,7 @@ describe("C. The note: Larisa's first open of the new Home", () => {
     expect(visitNow.indexOf("newHomeFirstOpen();")).toBeLessThan(visitNow.indexOf("localStorage.setItem(key"));
   });
   it("\"Got it\", a tap outside it and Escape each close it for good; it takes the visit's one ask", () => {
-    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** One row under the greeting"));
+    const note = first.slice(first.indexOf("export function NewHomeNote()"), first.indexOf("/** The visit's one offer"));
     expect(note).toContain("if (due) takeVisitAsk(NEW_HOME_ASK);");
     expect(note).toContain("const close = () => { newHomeNoteClosed(); setOpen(false); };");
     expect(note).toContain("bg-black/20\" onClick={close} data-new-home-note>");
@@ -151,7 +154,11 @@ describe("C. The note: Larisa's first open of the new Home", () => {
     expect(note.indexOf("useEffect(")).toBeLessThan(note.indexOf("if (!open) return null;"));
   });
   it("only on the new Home, above the greeting that counts the visit", () => {
-    expect(overview).toContain("{simple ? <><NewHomeNote /><HomeGreeting tripId={trip!.id} askRow /><ScoutAskRow /></>");
+    // (Batch 236 A: the greeting is row 1 of the top, HomeTop, which counts nothing; the visit is counted by the offer's
+    // spot further down the page, so the note still decides this phone's first open before Home's first visit is counted)
+    expect(overview).toContain("{simple ? <><NewHomeNote />\n          <HomeTop tripId={trip!.id}");
+    expect(overview.indexOf("<NewHomeNote />")).toBeLessThan(overview.indexOf("{simple && <OfferSpot tripId={trip!.id}>"));
+    expect(read("components/HomeFirst.tsx")).toMatch(/export function OfferSpot\([^)]*\) \{\n  const visit = useHomeVisit\(tripId\);/);
     expect(overview).toContain("const simple = START_SIMPLE && !fromHome;");
   });
 });

@@ -57,16 +57,19 @@ describe("1. Larisa, Dec 30, 9:00 AM: a deadline that falls today looks like the
 });
 
 describe("2. Larisa, Dec 30: the Tomorrow row's count on its own line", () => {
-  const row = branch.slice(branch.indexOf("const tomorrowRow = "), branch.indexOf("const backroadsLine"));
-  it("\"and N more ›\" a line of its own, in the rows' colour and size, a row's gap under the words, no leading space", () => {
-    expect(row).toContain('<span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span>');
-    expect(row).not.toContain("> and {more} more ›");
+  // (Batch 236 round three, the lead's ruling after reader 236-b 8 and 9: "and N more ›" is a row of its own at the card's edge, under tomorrow's first line, as "See all of
+  // today ›" ends today's; it opens tomorrow's page)
+  const first = src("components/HomeFirst.tsx");
+  const part = first.slice(first.indexOf("data-tomorrow-first"), first.indexOf("{fresh}"));
+  it("\"and N more ›\" a row of its own, in the rows' colour and size, no leading space", () => {
+    expect(part).toContain("title: `and ${tomorrow.more} more ›`");
+    expect(part).not.toContain("> and {more} more ›");
   });
-  it("still inside the one button that opens tomorrow's page", () => {
-    const open = row.indexOf("<button onClick={() => openDay(tomorrow)}");
+  it("it opens tomorrow's page, as the line above it does", () => {
+    const open = part.indexOf("<li><LineRow l={tomorrow.line} open={tomorrow.open} /></li>");
     expect(open).toBeGreaterThan(-1);
-    expect(row.indexOf("data-tomorrow-more")).toBeGreaterThan(open);
-    expect(row.indexOf("data-tomorrow-more")).toBeLessThan(row.indexOf("</button>", open));
+    expect(part.indexOf("data-tomorrow-more")).toBeGreaterThan(open);
+    expect(part.slice(part.indexOf("data-tomorrow-more"))).toContain("open={tomorrow.open}");
   });
 });
 

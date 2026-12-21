@@ -52,18 +52,23 @@ describe("2. Spacing", () => {
     expect(box).toContain("{tonightLinks}");
     const links = card.slice(card.indexOf("const tonightLinks"), card.indexOf("// The way from the airport (Batch 232l"));
     expect(links).toContain("data-tonight-links");
-    expect(links).toContain("min-h-[44px]");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 4: a small bordered button, 44 pt tall)
+    expect(links).toContain("className={SMALL_BUTTON}");
+    expect(first).toContain('const SMALL_BUTTON = "inline-flex items-center justify-center min-h-[44px] ');
     expect(links).not.toContain("Ask Scout");
     expect(first).not.toContain("useLinksOneRow");
   });
-  it("each of the card's lines has the same space above and below its words, one line or two (12 pt each side)", () => {
+  it("each of the card's lines has the same space above and below its words, one line or two (11 pt each side, 44 pt or more)", () => {
     // (Batch 232f: a line is drawn by LineRow, the person's own and the others' alike)
     const row = first.slice(first.indexOf("function LineRow"), first.indexOf("export function FirstCard"));
     // (Batch 232g: ROW_PAD above and below, no 44 pt floor, which had left a one-line line with more space under it)
-    expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3"');
-    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge, the time on its own line above the words; 11 pt above and below, 44 pt or more to tap)
+    expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex flex-col justify-center"');
+    // (Batch 236 round three, the lead's ruling after reader 236-b 4: a row whose "Directions ↗" stands at its address line's end keeps room under that line for it)
+    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: !l.directions ? ROW_PAD : l.place ? DIR_BELOW : 0, minHeight: ROW_MIN }}");
     // (Batch 232i: each list tells its rows whether any of them has a time)
-    expect(card).toContain("<LineRow l={l} open={() => openLine(l)} timed={ownTimed} />");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge, so no list tells its rows whether any has a time)
+    expect(card).toContain("<LineRow l={l} open={() => openLine(l)} />");
     expect(first).not.toContain("py-1.5 min-h-[44px]");
   });
 });

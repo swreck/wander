@@ -1,8 +1,9 @@
 /**
  * Home's first screen (Batch 232, behind lib/startSimple; trip-data's batch-232 plan). Ken (Dec 19 2026): "they've never
  * seen the app before. They tapped on it for the first time, and their thought is, how can it help me?" A traveler's first
- * screen is a greeting, today's card with what is next for them and where they sleep, and Scout with three questions they
- * can tap. One offer a visit sits under Scout's card, none on a first visit, and a WanderMint waits for the third.
+ * screen is a greeting, Scout's one card with the questions they can tap (Batch 236 B), and today's card with what is next
+ * for them and where they sleep. One offer a visit sits under today's card, none on a first visit, and a WanderMint waits
+ * for the third.
  * These are the screen's pure rules; components/HomeFirst.tsx draws them, components/TripGlance.tsx hands them the day,
  * and backend/tests/start-simple-232-phone.test.ts checks them.
  */
@@ -143,8 +144,10 @@ export interface CardForecast { lo: number; hi: number; rain: number | null; inc
 /** "49–62°F · no rain forecast" at a 0% chance; "54–63°F · rain 20% (under .01")" otherwise, the amount beside the chance
  *  as production's line writes it (lib/forecastWords rainInches; Batch 232f. Ken, Oct 13: "Why hide rain if a legitimate
  *  forecast has it?"); the range alone when the forecast gives no chance; null with no forecast (then no line). Where
- *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the same words after it:
- *  RAIN_CAVEAT (Batch 232m-4, the sixth reader: "(other forecasts drier)" beside Saigon's rain on Dec 20 was dropped) */
+ *  production's line (components/TodayWeather) says the other forecasts don't share the rain, the new Home says it as a
+ *  short sentence of its own after the numbers: RAIN_CAVEAT (Batch 232m-4, the sixth reader: the caveat beside Saigon's
+ *  rain on Dec 20 was dropped; round three, the lead: "(other forecasts drier)" read like a data feed, drier than what?).
+ *  Wander's words, from the forecasts it compares (lib/forecastWords rainDisputed), never words of her sheet. */
 export function weatherWords(f: CardForecast | null | undefined): string | null {
   if (!f || !Number.isFinite(f.lo) || !Number.isFinite(f.hi)) return null;
   const range = `${Math.round(f.lo)}–${Math.round(f.hi)}°F`;
@@ -153,11 +156,11 @@ export function weatherWords(f: CardForecast | null | undefined): string | null 
   const chance = Math.round(f.rain);
   const amount = typeof f.inches === "number" && Number.isFinite(f.inches) ? rainInches(f.inches, chance) : "";
   const caveat = RAIN_CAVEAT[rainDisputed({ rain: f.rain, models: f.models }) ?? ""] ?? "";
-  return `${range} · rain ${chance}%${amount}${caveat}`;
+  return `${range} · rain ${chance}%${amount}${caveat ? `.${caveat}` : ""}`;
 }
-/** Production's two caveats beside a city's rain, in its words (components/TodayWeather), by lib/forecastWords
- *  rainDisputed */
-export const RAIN_CAVEAT: Record<string, string> = { drier: " (other forecasts drier)", split: " (forecasts differ)" };
+/** The two caveats beside a city's rain, by lib/forecastWords rainDisputed, each its own short sentence after the numbers
+ *  (production's components/TodayWeather keeps "(other forecasts drier)" and "(forecasts differ)" on the older Home) */
+export const RAIN_CAVEAT: Record<string, string> = { drier: " Other forecasts say less rain.", split: " The forecasts differ." };
 
 /** A forecast with the day's second place, as lib/forecast keeps it: `town` where the person sleeps tonight; `also` the
  *  morning's town on a day that moves ("morning") or a day trip's place ("day") */
@@ -260,7 +263,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
   lands?: string | null;
   /** its start has passed and it has no end: "Started" over its time (Batch 232r, startedLine) */
-  started?: boolean }
+  started?: boolean;
+  /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
+  directions?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -359,7 +364,37 @@ export const ownLandingLine = (title: string): string => {
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
 }
+/**
+ * Directions to a line that is under way, the slept-in moment (Batch 236 D, the lead: a traveler wakes late and opens
+ * Home): when the line has begun ("Started") and the plan holds its place, Google Maps' directions there from where the
+ * phone is, by the place's own words, as the day page finds it. Wander never knows where anyone is; the plan knows what is
+ * under way and where. No place in the plan, or not under way: null, nothing invented.
+ */
+export function startedDirections(l: { started?: boolean }, place: string | null | undefined): string | null {
+  const p = (place || "").trim();
+  return l.started && p ? hotelDirectionsHref(p) : null;
+}
+/**
+ * Directions to the person's next timed line before it begins (Batch 236 round three, the lead: on the move day at 9:00 AM
+ * the 10:30 meeting showed its street address and no way there; directions came only once a line had begun, after the
+ * moment they are needed). The first line with a time that has not passed; when the plan holds its place, Google Maps'
+ * directions there from where the phone is, by the place's own words. Never a flight, a train, a landing, a check-out or a
+ * check-in (their own rows and Tonight's box give the way), never a line that is not next, and nothing invented when the
+ * plan holds no place. `lineOf`: the plan's line for a row's key.
+ */
+export function nextDirections<T extends { key: string; time?: string | null; passed?: boolean; directions?: string | null }>(
+  lines: T[], lineOf: (key: string) => { kind: string; title: string; place?: string | null } | null | undefined): T[] {
+  const next = lines.find((l) => !!l.time && !l.passed);
+  if (!next || next.directions) return lines;
+  const g = lineOf(next.key);
+  const p = (g?.place || "").trim();
+  if (!g || !p || ownTravelLine(g) || g.kind === "checkout" || g.kind === "checkin" || g.kind === "flight") return lines;
+  return lines.map((l) => (l === next ? { ...l, directions: hotelDirectionsHref(p) } : l));
+}
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
+/** The row that ends today's own list, and under NOTHING_TODAY its words for the same day page (round three) */
+export const SEE_ALL_TODAY = "See all of today ›";
+export const SEE_EVERYONES_DAY = "See everyone's day ›";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
   /** up to FIRST_CARD_LINES of the person's own lines still ahead, in the day's order */
@@ -506,22 +541,46 @@ export const THE_OTHERS_TODAY = "The others today";
  * Another person's line on the card (Batch 232g): one row laid out as an own line, the names first, the plan's own words
  * for the rest, no address and no "For …" under it. A line that starts with the names already stays as it is ("Andy &
  * Julie land at …"); Wander's own "Check in · <hotel>" and "Check out · <hotel>" read "Andy & Julie check in · <hotel>";
- * any other line, "Andy & Julie · <the plan's words>".
+ * any other line, "Andy & Julie · <the plan's words>". A line of theirs under way (Batch 236 D, the slept-in moment) says
+ * "Started" over its time, as the person's own does, and keeps its place and its directions there when the plan holds
+ * them: it is where they are meant to be now.
  */
 export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
   const title = !names || l.title.startsWith(names) ? l.title
     : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
     : `${names} · ${l.title}`;
-  return { key: l.key, time: l.time, title, place: null, mine: false, passed: l.passed };
+  return { key: l.key, time: l.time, title, place: l.started ? l.place : null, mine: false, passed: l.passed,
+    ...(l.started ? { started: true, directions: l.directions ?? null } : {}) };
 }
 
-/** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
- *  above and below each row's words (one line of words, 19.25 pt, is then 44 pt to tap), and the space between two parts
- *  (own lines, Tonight, the others, the links), from the last words or edge of one to the first of the next */
-export const ROW_PAD = 12.5;
-export const PART_GAP = 32;
+/**
+ * The slept-in moment, Home's answer (Batch 236, the lead's ruling after reader 236-A): with no line of the person's own
+ * left today, the others' lines under way now stand directly under "Nothing on the plan for you today.", in the order
+ * they began, and are not said again under "The others today". Lines of theirs not yet begun stay where they are. With
+ * a line of the person's own left, nothing moves. `rows`: the others' lines in the day's order, each with its start in
+ * minutes on the trip's clock.
+ */
+export function begunOthersFirst(ownLeft: number, rows: { line: FirstLine; at: number | null }[]): { begun: FirstLine[]; rest: FirstLine[] } {
+  const begun = ownLeft === 0 ? rows.filter((r) => !!r.line.started).sort((a, b) => (a.at ?? 0) - (b.at ?? 0)) : [];
+  return { begun: begun.map((r) => r.line), rest: rows.filter((r) => !begun.includes(r)).map((r) => r.line) };
+}
+
+/**
+ * The card's spacing, the rule in force (Batch 236, after reader 236-A; Ken, Dec 21 2026: "A lot of extra space"). Rows
+ * of a list are parted by a hairline: about 11 pt above and below a row's words (ROW_PAD), each row at least 44 pt to tap
+ * (ROW_MIN), so a one-line row has ONE_LINE_PAD above and below its words. Parts (own lines, Tonight, the others, tomorrow)
+ * are parted by PART_GAP and their own heading, box or rule: 22 pt, from the last words or edge of one to the first of the
+ * next, so no band of 24 pt or more with nothing in it stands between them (24 read as empty to the fresh reader). Batch
+ * 232g's "one larger gap between parts" rule (32, then 24) gave way to it: the hairline now tells rows apart.
+ */
+export const ROW_PAD = 11;
+export const ROW_MIN = 44;
+/** The space above and below one line of a row's words (19.25 pt) in its 44 pt */
+export const ONE_LINE_PAD = (ROW_MIN - 19.25) / 2;
+export const PART_GAP = 22;
 /** The margin above a part: the part gap, less the empty space the part before leaves under its last words (`below`) and
- *  the empty space this part has above its first (`above`) */
+ *  the empty space this part has above its first (`above`); never below nothing (then the two parts' own space is already
+ *  the gap or more) */
 export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
 
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
@@ -567,18 +626,20 @@ export function lineHref(date: string, id: string | null | undefined, ids: Itera
 
 // ── Scout's card ──
 
-/** The row under the greeting (Batch 232j): Scout one tap from the first screen, the map now above the card */
+/** Line 1 of Scout's one card on Home (Batch 232j's row under the greeting; Batch 236 B: the card's first line, its
+ *  questions under it): Scout one tap from the first screen, the map above */
 export const ASK_SCOUT_ROW = "Ask Scout anything about the trip";
-/** Scout's card's heading over its three questions (Batch 232j; the row above opens Scout with its box empty) */
-export const TRY_ASKING_SCOUT = "Try asking Scout";
-const DAY_QUESTIONS = ["What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?"];
+/** By day, four (Batch 236 B, the lead's order): "Where is everyone right now?" for the person who slept in; Scout answers
+ *  from the plan, never from where anyone's phone is */
+const DAY_QUESTIONS = ["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"];
 const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
 /** From 5:00 PM on the trip's clock, the evening's questions */
 export const EVENING_FROM = 17 * 60;
 /** A person's last evening abroad with a flight of theirs still ahead in the plan (Batch 232b, the lead's ruling) */
 export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get to the airport?"];
 /**
- * The three questions Scout's card offers, by the trip's clock (minutes since its midnight). On the person's last day
+ * The questions Scout's card offers, by the trip's clock (minutes since its midnight): four by day, three in the evening
+ * (Batch 236 B). On the person's last day
  * abroad no question names tomorrow: by day the two about today; from 5:00 PM the flight home's two while a flight of
  * theirs is still ahead (`flightAhead`), and none when no flight is (Scout's card keeps "Ask Scout" and its line). After
  * the trip (`afterTrip`: "Welcome home" shows), none (Batch 232c, the lead's ruling).
@@ -622,6 +683,11 @@ export function welcomeHomeShows(data: TripGuideData, me: string | null | undefi
 // ── tonight's hotel ──
 
 export const DRIVER_BUTTON = "Show a driver the address";
+/** Directions on Home, one name wherever it stands (Batch 236, after reader 236-A: tonight's box, the hotel the person
+ *  woke in, a line under way): Google Maps' own word, on a small bordered button beside or under what it goes to. A screen
+ *  reader hears the whole phrase, "Directions to … in Maps". ("Directions in Maps ↗" beside the driver's button needs 344
+ *  pt; the box holds 312 at 402 pt.) */
+export const DIRECTIONS_WORDS = "Directions ↗";
 /** "Directions in Maps ↗" to tonight's hotel from where the phone is (Batch 232f): Google Maps directions with no start, the
  *  hotel found by the same words the Maps link finds it by (lib/directions directionsHref's form, written here so the
  *  switch-off build's modules keep their order) */

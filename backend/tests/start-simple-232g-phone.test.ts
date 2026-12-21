@@ -43,7 +43,8 @@ describe("1. Own lines: three, the next timed one always among them", () => {
     const ahead = ["a", "b", "c", "d", "e"].map((k, n) => line(k, true, `${9 + n}:00 AM`));
     expect(keys(H.nextForYou(ahead, 5))).toEqual(["a", "b", "c"]);
     expect((H as Record<string, unknown>).FIRST_CARD_LINES).toBe(3);
-    expect(card).toContain("title: seeAll.words");
+    // (Batch 236 round three, the lead's ruling after reader 236-b 5: under "Nothing on the plan for you today." the same row reads "See everyone's day ›")
+    expect(card).toContain("title: seeAllWords(seeAll.words, next)");
   });
   it("a day whose first three own lines have no time and the fourth has one: the timed one takes the third place", () => {
     const ahead = [line("a", true, null), line("b", true, null), line("c", true, null), line("x", false, "2:00 PM"), line("d", true, "7:30 PM"), line("e", true, "9:00 PM")];
@@ -70,7 +71,8 @@ describe("2. Order, the same on every day", () => {
     expect(at('data-card-part="own"')).toBeLessThan(at("data-see-all-today"));
     expect(at("data-see-all-today")).toBeLessThan(at('data-card-part="tonight"'));
     expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
-    expect(at('data-card-part="others"')).toBeLessThan(at("{tomorrow}"));
+    // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a part of its own, in the form of tomorrow's lines)
+    expect(at('data-card-part="others"')).toBeLessThan(at("data-tomorrow-first"));
     expect(card).not.toContain('data-card-part="links"');
   });
   it("the others' count row (three or more) sits in the others' place, under no label", () => {
@@ -130,33 +132,49 @@ describe("4. Tonight: one look on every day", () => {
 });
 
 describe("5. Spacing: one gap between rows, one larger gap between parts", () => {
-  it("every row has the same space above and below its words, and one line is 44 pt to tap", () => {
+  it("every row has the same space above and below its words, and is 44 pt or more to tap", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     expect(pad).toBeGreaterThan(0);
-    expect(19.25 + 2 * pad).toBeGreaterThanOrEqual(44);
-    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: ROW_PAD");
-    expect(row).not.toContain("min-h-[44px]");
-    // (the time and the words on one line height, so a timed row is no taller than an untimed one)
-    expect(row).toMatch(/w-\[4\.75rem\][^"]*leading-snug/);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: about 11 pt above and below the words, and a 44 pt floor, the words centred in it)
+    expect(pad).toBe(11);
+    expect((H as Record<string, unknown>).ROW_MIN).toBe(44);
+    // (Batch 236 round three, the lead's ruling after reader 236-b 4: room under the address line for "Directions ↗" at its end)
+    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: !l.directions ? ROW_PAD : l.place ? DIR_BELOW : 0, minHeight: ROW_MIN");
+    // (the floor is ROW_MIN in the row's style; the directions under a line under way are the card's small button)
+    const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
+    expect(button).not.toContain("min-h-[44px]");
+    expect(row).toContain("SMALL_BUTTON");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the time on its own small line above the words, the words in their own size)
+    expect(row).toMatch(/text-xs leading-4 text-\[#6b5d4a\] tabular-nums" data-line-time/);
+    expect(row).toMatch(/<span className="block text-sm text-\[#3a3128\] leading-snug">/);
   });
   it("Ken, Mon Dec 21 9:00 PM: \"Next for you: Tue, Dec 22 · …\" on two lines keeps the row's space, so the gap to Tonight holds", () => {
     // (a 44 pt floor centred two lines with 2 pt above and below them: the part gap fell from 32 to 24 in the picture)
     for (const attr of ["data-next-later", "data-others-row"]) {
       const tag = card.slice(card.lastIndexOf("<button", card.indexOf(attr)), card.indexOf(">", card.indexOf(attr)) + 200);
-      expect(tag).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
+      // (Batch 236 round two, the lead's ruling after reader 236-A 1: ROW_PAD above and below the words, two lines or one, and a 44 pt floor under that)
+      expect(tag).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN }}");
       expect(tag.slice(0, tag.indexOf("}}>") + 3)).not.toContain("min-h-[44px]");
     }
-    // (the own part ends ROW_PAD under its last words; Batch 232i: tomorrow's group is at the card's foot, not in it)
-    expect(card).toContain("const ownBelow = ROW_PAD;");
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own part ends with its one-line last row, ONE_LINE_PAD under its words; Batch 232i: tomorrow's group is
+    // at the card's foot, not in it)
+    expect(card).toContain("const ownBelow = ONE_LINE_PAD;");
   });
-  it("the gap between parts is larger than the gap between rows, and the same between every two parts", () => {
+  it("rows are parted by a hairline; parts by 22 pt and their own heading or box, the same between every two parts", () => {
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     const gap = (H as Record<string, unknown>).PART_GAP as number;
-    expect(gap).toBeGreaterThan(2 * pad);
+    // (Batch 236 round two, the lead's ruling after reader 236-A 1 and 13. Ken, Dec 21 2026: "A lot of extra space". The rule in force: rows of a list are parted by a hairline;
+    // parts are 22 pt apart and marked by their own heading, box or rule, so no band of 24 pt or more holds nothing. It was
+    // 32, then 24)
+    expect(gap).toBe(22);
+    expect(first).toContain('const DIVIDED = "[&>li+li]:border-t [&>li+li]:border-[#efe9df]";');
+    expect(src("lib/homeFirst.ts")).toContain("Rows\n * of a list are parted by a hairline");
     // the margin above a part: the part gap less what the part before leaves under its last words and what this part
     // has above its first
     expect(fn("partMargin")?.(pad, 0)).toBe(gap - pad);
-    expect(fn("partMargin")?.(pad, 12)).toBe(gap - pad - 12);
+    expect(fn("partMargin")?.(pad, 11)).toBe(gap - pad - 11);
+    // (and never below nothing: at 24 pt, a part with 12 pt of its own above sits right under the one before)
+    expect(fn("partMargin")?.(pad, 12)).toBe(0);
     expect(fn("partMargin")?.(0, 0)).toBe(gap);
     expect(fn("partMargin")?.(40, 0)).toBe(0);
   });
