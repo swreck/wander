@@ -241,7 +241,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     else return { result: { kept: false, question: `Which money was it in? Wander keeps ${FOUR}. Nothing is kept yet.` } };
   }
   const r = await addFamilyExpense(roster, { tripId, paidBy: payer(input?.paidBy), amount: Number(input?.amount), currency, what: typeof input?.what === "string" ? input.what : null,
-    dayDate: date, forPeople: forWho(input?.forPeople), addedById: who.travelerId, addedByName: who.displayName });
+    dayDate: date, forPeople: forWho(input?.forPeople), addedById: who.travelerId, addedByName: who.displayName, leaveOutLateLanders: true });
   if ("error" in r) return { result: { kept: false, question: r.error } };
   const l = await now();
   const x = l.items.find((i) => i.id === r.id);

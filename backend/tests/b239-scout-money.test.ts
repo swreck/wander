@@ -20,6 +20,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import request from "supertest";
 
 vi.mock("@anthropic-ai/sdk", async (orig) => {
   const real: any = await orig();
@@ -35,6 +36,8 @@ const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const M: any = await import("../src/services/scoutFamilyMoney.js");
 const F: any = await import("../src/services/familyExpenses.js");
 const { forgetRates } = await import("../src/services/rates.js");
+const { app } = await import("../src/index.js");
+const { signToken } = await import("../src/middleware/auth.js");
 const prisma = new PrismaClient();
 
 const ZONE = "Asia/Ho_Chi_Minh";
@@ -75,9 +78,9 @@ describe("1. where the others are: what Wander sends Scout", () => {
     expect(words()).toContain("Wes, Xan and Yul: the plan has no line for them today.");
     expect(words()).not.toContain("Vic");
   });
-  it("a line whose words name no place still says the plan gives none", () => {
+  it("a line whose words name no place: the plan holds no address for it (round two's words)", () => {
     const walk = [line({ title: "Lantern walk", time: "15:00", forWhom: "Sam & Tess" })];
-    expect(U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(15, 30))).toContain(`"Lantern walk", a line the plan gives no place`);
+    expect(U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(15, 30))).toContain(`"Lantern walk" (the plan holds no address for it)`);
   });
 });
 
@@ -85,7 +88,7 @@ describe("1. the prompt (December's only)", () => {
   const bullet = () => one(PLAN_BLOCK).slice(one(PLAN_BLOCK).indexOf('- "Where is everyone?"'), one(PLAN_BLOCK).indexOf('- "What are we doing today?"'));
   it("a place in a line's own words is said in those words, with a button that searches for them", () => {
     expect(bullet()).toContain(`A line whose own words name a place ("coffee on Train Street"): say the place in those words`);
-    expect(bullet()).toContain("never that the plan gives no place, and call directions with those words and the town; say the button searches Maps for those words");
+    expect(bullet()).toContain("never that the plan names no place, and call directions with those words and the town; say the button searches Maps for those words");
   });
   it("a line with no time: never under way or not, never \"nothing's under way\", never \"untimed\"", () => {
     expect(bullet()).toContain(`A line the plan gives no time has no time: say that it has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and never the word "untimed".`);
@@ -183,5 +186,78 @@ describe("5. a payment for today leaves out whoever lands later than now", () =>
     expect((r as any).result.leftOut).toBeUndefined();
     const row = await prisma.tripExpense.findFirst({ where: { tripId, dayDate: "2026-12-22" } });
     expect(row!.forPeople).toBeNull();
+  });
+  // (round two, the lead: what a sheet showed is what is kept. An older phone's sheet says "Everyone on the trip that
+  // day" and sends no list: the server keeps everyone on the trip that day, the late lander too. Only Scout's add
+  // leaves a late lander out by default)
+  const post = async (body: Record<string, unknown>) => {
+    const tok = signToken({ code: "Bzs", displayName: "Bzs", travelerId: ids.Bzs });
+    const r = await request(app).post(`/api/expenses/trip/${tripId}`).set("Authorization", `Bearer ${tok}`).send({ paidBy: "Bzs", amount: 300000, currency: "VND", ...body });
+    expect(r.status).toBe(200);
+    return prisma.tripExpense.findUnique({ where: { id: r.body.id } });
+  };
+  it("a sheet that sends no list (an older phone's \"Everyone\"): everyone on the trip that day, the late lander too", async () => {
+    const row = await post({ what: "older sheet" });
+    expect(row!.forPeople).toBeNull();
+  });
+  it("the new sheet's default with a late lander: the list it showed, without them", async () => {
+    const row = await post({ what: "new sheet", forPeople: ["Bzq", "Bzr", "Bzs", "Bzt", "Bzu", "Bzv", "Bzx"] });
+    expect([...(row!.forPeople as string[])].sort()).toEqual(["Bzq", "Bzr", "Bzs", "Bzt", "Bzu", "Bzv", "Bzx"]);
+  });
+  it("the new sheet after \"Count Bzw too\": the whole day's list, the late lander in it", async () => {
+    const row = await post({ what: "counted", forPeople: ["Bzq", "Bzr", "Bzs", "Bzt", "Bzu", "Bzv", "Bzw", "Bzx"] });
+    expect([...(row!.forPeople as string[])].sort()).toEqual(["Bzq", "Bzr", "Bzs", "Bzt", "Bzu", "Bzv", "Bzw", "Bzx"]);
+  });
+});
+
+describe("round two, 1. a place in a line's own words: only a real one", () => {
+  it("a booking site after \"booked on\" is no place; the next \"at\" in the line is tried", () => {
+    expect(U.placeInWords("Ninh Binh private tour, booked on Viator")).toBeNull();
+    expect(U.placeInWords("Street food tour, booked on Viator, pick-up at the Hôtel des Arts")).toBe("Hôtel des Arts");
+    expect(U.placeInWords("Cooking class, reserved at Klook")).toBeNull();
+    expect(U.placeInWords("Tickets, bought on GetYourGuide")).toBeNull();
+    expect(U.placeInWords("Dinner, paid at Counter")).toBeNull();
+  });
+  it("a name runs through de, des, du, la, le, of, the, and, & when a capitalised word follows", () => {
+    expect(U.placeInWords("Breakfast at Hôtel des Arts")).toBe("Hôtel des Arts");
+    expect(U.placeInWords("Morning at the Temple of Literature")).toBe("Temple of Literature");
+    expect(U.placeInWords("Drinks at Maison de la Mer")).toBe("Maison de la Mer");
+    expect(U.placeInWords("Lunch at Pho & Co")).toBe("Pho & Co");
+    expect(U.placeInWords("Coffee at Cafe Giang and then a walk")).toBe("Cafe Giang");
+  });
+  it("a weekday, a month or a lone generic word is no place", () => {
+    expect(U.placeInWords("Dinner together on Monday")).toBeNull();
+    expect(U.placeInWords("Party on Dec 25")).toBeNull();
+    expect(U.placeInWords("Rest at Hotel")).toBeNull();
+    expect(U.placeInWords("Breakfast at Hôtel")).toBeNull();
+    expect(U.placeInWords("Evening at Home")).toBeNull();
+    expect(U.placeInWords("Meet at the Airport")).toBeNull();
+    expect(U.placeInWords("Wait at Station")).toBeNull();
+  });
+  it("the places that read right still read the same", () => {
+    expect(U.placeInWords("City exploration, coffee on Train Street")).toBe("Train Street");
+    expect(U.placeInWords("Aquarium and shopping at Lotte Mall West Lake")).toBe("Lotte Mall West Lake");
+    expect(U.placeInWords("Morning at Quán Thánh Temple")).toBe("Quán Thánh Temple");
+    expect(U.placeInWords("Blessing at Wat Thmey")).toBe("Wat Thmey");
+    expect(U.placeInWords("Lunch at Bun Cha 34")).toBe("Bun Cha 34");
+  });
+});
+
+describe("round two, 2. a line whose words name no place: the plan holds no address for it", () => {
+  it("RIGHT NOW says no address, never \"no place\"", () => {
+    const walk = [line({ title: "Ninh Binh private tour", time: "08:00", forWhom: "Sam & Tess" })];
+    const w = U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(9, 0));
+    expect(w).toContain(`"Ninh Binh private tour" (the plan holds no address for it)`);
+    expect(w).not.toMatch(/no place/);
+  });
+  it("three families on one line: one run of names after \"with\", never \"… and … and …\"", () => {
+    const walk = [line({ title: "Ninh Binh private tour", time: "08:00", forWhom: "Sam & Tess" })];
+    const w = U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(9, 0));
+    expect(w).toContain("the rest of your family (Rae), with Wes, Xan, Yul, Uma and Vic: the plan has no line for them today.");
+  });
+  it("the December prompt says the same", () => {
+    const b = one(PLAN_BLOCK).slice(one(PLAN_BLOCK).indexOf('- "Where is everyone?"'), one(PLAN_BLOCK).indexOf('- "What are we doing today?"'));
+    expect(b).toContain("A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where it is and never a button for it.");
+    expect(b).not.toMatch(/gives no place/);
   });
 });

@@ -20,6 +20,13 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   payment", as its button.
 - **Scout's panel**: a day mark ("Yesterday", "Today") between messages of different days; no suggested question
   appears after the panel has opened.
+- **Round two (the lead's reading of the diff)**: a place is read from a line's words only when it is one. "booked on
+  Viator" names where it was booked, so the next "at" is tried ("pick-up at the Hôtel des Arts"); a name runs through
+  "des", "de la", "of the" and "&" ("Hôtel des Arts", "Temple of Literature"); a weekday, a month, or a lone "Hotel",
+  "Home", "Airport" or "Station" is no place. A line whose words name no place is said as one "the plan holds no
+  address for" ("no place" read false beside "Ninh Binh private tour"). Three families on one line are said as one run
+  of names after "with". A payment kept from a phone's sheet with no list is shared by everyone on the trip that day,
+  as that sheet said: only Scout's add leaves a later lander out by itself.
 
 ## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
 

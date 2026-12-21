@@ -270,7 +270,10 @@ export type FamilyKept = { id: string; party: string; paidByName: string | null;
 
 /** A payment: who paid (a family, or anyone in it), how much, in which money, for what, on which day, for whom */
 export async function addFamilyExpense(roster: Roster, input: { tripId: string; paidBy: string; amount: number; currency?: unknown; what?: string | null; dayDate?: string | null; forPeople?: unknown;
-  addedById: string | null; addedByName: string; clientKey?: string | null; receipt?: PaperFile | null }): Promise<FamilyKept | { error: string }> {
+  addedById: string | null; addedByName: string; clientKey?: string | null; receipt?: PaperFile | null;
+  /** leave out, when no one is named, those whose plan has them landing later today (Scout's add only: a phone's sheet
+   *  sends no list when it showed everyone, and what it showed is what is kept) */
+  leaveOutLateLanders?: boolean }): Promise<FamilyKept | { error: string }> {
   const clientKey = typeof input.clientKey === "string" && /^[\w-]{8,64}$/.test(input.clientKey) ? input.clientKey : null;
   // The same Keep again (its reply lost on a weak signal, then Keep tapped again): the payment already kept
   const already = async (): Promise<FamilyKept | null> => {
@@ -295,9 +298,10 @@ export async function addFamilyExpense(roster: Roster, input: { tripId: string; 
   if (m.usdCents < 1) return { error: "That's under a cent. How much was it?" };
   const today = await tripToday(input.tripId);
   const dayDate = typeof input.dayDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.dayDate) ? input.dayDate : today;
-  // (no one named, for today: those whose plan has them landing later than now are left out, and said so. Batch 239)
+  // (Scout's add, no one named, for today: those whose plan has them landing later than now are left out, and said so.
+  // Batch 239. A phone's sheet with no list keeps everyone on the trip that day, as its "Everyone" said)
   let leftOut: Landing[] = [];
-  if (!who.list && dayDate === today) {
+  if (input.leaveOutLateLanders && !who.list && dayDate === today) {
     const late = await landsLaterToday(input.tripId, roster.people, today, await dayZone(input.tripId, today));
     const here = abroadOn(roster.people, today).map((p) => p.name).filter((n) => !late.some((l) => l.name === n));
     if (late.length && here.length && !here.every((n) => roster.people.find((p) => p.name === n)?.family === payer.family)) { who = { list: here }; leftOut = late; }

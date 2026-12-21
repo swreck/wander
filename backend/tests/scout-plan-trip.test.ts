@@ -297,9 +297,9 @@ describe("S7 the plan trip's prompt", () => {
   the line that began last and the next one, with its time. A line the plan gives no time has no time: say that it
   has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and
   never the word "untimed". A line whose own words name a place ("coffee on Train Street"): say the place in those
-  words ("the plan has them out with coffee on Train Street"), never that the plan gives no place, and call
+  words ("the plan has them out with coffee on Train Street"), never that the plan names no place, and call
   directions with those words and the town; say the button searches Maps for those words, so they check the place
-  it finds. A line whose words name no place: say the line and that the plan gives no place, never a guess at where
+  it finds. A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where
   it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
@@ -1515,7 +1515,7 @@ describe("F15 \"where is everyone?\" is answered from the plan, as a guide would
   it("a direction button to the place the plan holds; none for a line with no place, and never a guess", () => {
     expect(bullet()).toContain("Call directions to the place of the line under way, as GETTING THERE gives it;");
     // (Batch 239: "no place" only when the line's own words name none; a place they name is said, with a search)
-    expect(bullet()).toContain("A line whose words name no place: say the line and that the plan gives no place, never a guess at where it is and never a button for it.");
+    expect(bullet()).toContain("A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where it is and never a button for it.");
   });
   it("Wander works out what is under way; Scout reads it (E2)", () => {
     expect(bullet()).toContain(`as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out for yourself which line is under way.`);

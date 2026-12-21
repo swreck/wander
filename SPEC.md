@@ -5024,7 +5024,9 @@ the heading never ends a line on it. The entry sheet is named as its button: "+ 
 A new payment for today, with no one named, leaves out each person whose plan has them landing later than now (their
 own "Land at …" line on their first day, with its hour: services/landsLater.ts, Budget's `landsLater`): the pill reads
 "✓ Everyone on the trip now (9)", one line says "<name> lands at 11:05 PM, so isn't counted.", and "Count <name> too"
-counts them. Kept by Scout the same way, and Scout says so. "Who pays next?" in Scout ends with a button to Budget
+counts them. The sheet sends its list in both cases. Kept by Scout the same way, and Scout says so (addFamilyExpense's
+leaveOutLateLanders, Scout's add only). A payment sent with no list, as an older phone's sheet sends "Everyone on the
+trip that day", is shared by everyone on the trip that day: what the sheet showed is what is kept. "Who pays next?" in Scout ends with a button to Budget
 (show_in_wander's "budget", a plan trip's only) and a few words that the next payment is added there.
 
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
@@ -5224,10 +5226,14 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     three hours). A line the plan gives an end is under way until that end; Home shows it by its hours.
     Batch 239 (Dec 21 2026): a line with no place of its own whose words name one ("City exploration, coffee on Train
     Street": the capitalised name after "on" or "at", services/planUnderWay placeInWords) is sent as that place, and
-    Scout says it in those words with a directions button that searches Maps for them, said as a search; only a line
-    whose words name no place is "no place, no button". A line with no time is never said to be under way or not:
-    RIGHT NOW says they may be on it now, and the prompt forbids "nothing's under way" and "untimed". The people come
-    family by family, the asker's own first as "the rest of your family (…)", then "with" the others.
+    Scout says it in those words with a directions button that searches Maps for them, said as a search. The name is
+    never one after "booked", "reserved", "paid" or "bought" (the line's next "on" or "at" is tried), runs through
+    de, des, du, la, le, of, the, and, & when a capitalised word follows, may follow "at the", and is never a weekday,
+    a month, or a lone Hotel, Hôtel, Home, Airport or Station. A line whose words name no place is said as one "the
+    plan holds no address for", with no guess and no button. A line with no time is never said to be under way or
+    not: RIGHT NOW says they may be on it now, and the prompt forbids "nothing's under way" and "untimed". The people
+    come family by family, the asker's own first as "the rest of your family (…)", then "with" the others in one run
+    of names.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the

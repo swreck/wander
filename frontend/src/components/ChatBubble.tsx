@@ -1921,7 +1921,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const marks = dayMarks(messages);
   // On a phone the panel is a sheet: half height by default (the page stays in view above it), full
   // height to type or read long answers, and with the keyboard up it fits the space above the keyboard.
-  const wide =typeof window !== "undefined" && window.matchMedia?.("(min-width: 640px)").matches;
+  const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 640px)").matches;
   const visibleH = vp?.h ?? (typeof window !== "undefined" ? window.innerHeight : 800);
   const keyboardUp = (vp?.kb ?? 0) > 80;
   // On an iPad (wide): above the bottom bar, so it never covers the bar's Scout button (it sat 24 pt from the screen's
