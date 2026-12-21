@@ -2,6 +2,11 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
+
+- **The evening question and the nightly ask** in Scout's card stand 12.5 pt under their hairline, as their answers stand
+  12 pt above the card's edge (16.5 above before). Nothing else on Home moved. SPEC §28.
+
 ## 2026-12-21 — Batch 236, round six: the lead's rulings after reader 236-e (behind the start-simple switch)
 
 - **One hairline above the deadlines**: two lines stood 19 pt apart with nothing between, then 15.5 pt to the heading;

@@ -5812,6 +5812,8 @@ whose place the plan holds gives directions there. The older Home and a follower
   "Before your flight" (or "Before your train") in Tomorrow's small capitals, one section step under the hairline above
   it; lines the plan holds after it follow it (travelSections); no label when nothing was jumped. The questions' row fades
   at its left edge once it has been scrolled, as at its right. Test: tests/home-236-round-six-phone.test.ts.
+  After reader 236-f (round seven): in Scout's card the evening question and the nightly ask keep as much drawn space under
+  their hairline as under their answers, 12.5 pt and 12 (16.5 above before). Test: tests/home-236-round-seven-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
 TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
 lib/helpSections.ts, lib/scoutAsk.ts. Tests:

@@ -330,8 +330,9 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
         </div>
       )}
       {/* (the evening question or the nightly ask, under the questions; its answers outlined buttons, 44 pt) */}
+      {/* (as much drawn space under its hairline as under its answers, 12.5 pt each; round seven: 16.5 above, 12.5 below) */}
       {asks && (
-        <div data-scout-asks={asks.name} role="group" aria-label={asks.label} className="border-t border-[#efe9df] px-4 pt-3 pb-3">
+        <div data-scout-asks={asks.name} role="group" aria-label={asks.label} className="border-t border-[#efe9df] px-4 pt-2 pb-3">
           <p className="text-[15px] leading-snug text-[#3a3128]" data-scout-asks-words>{asks.words}</p>
           {asks.more && <p className="text-xs text-[#6b5d4a] mt-0.5">{asks.more}</p>}
           {asks.answers.length > 0 && (
