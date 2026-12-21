@@ -81,7 +81,8 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
   it("the card draws it from the lines it lists; which lines show does not change", () => {
     expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
     // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
+    // (Batch 236 round six: the card's lines carry the label over the lines a lifted flight or train jumped)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}");
   });
 });
 

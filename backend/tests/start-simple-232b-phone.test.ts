@@ -55,7 +55,8 @@ describe("1. A person's own flight or train today stays in the card, passed or n
     expect(branch).toContain("...trainsOn(today).map(");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
     // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
+    // (Batch 236 round six: the card's lines carry the label over the lines a lifted flight or train jumped)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}");
   });
   it("in the day page's words: the same title rule as the day page's list (landingTitle over itemTitle; a passed own landing keeps its words from before, Batch 232e)", () => {
     // (Batch 232l: through ownLandingLine, which leads with the flight's number once its time has passed)

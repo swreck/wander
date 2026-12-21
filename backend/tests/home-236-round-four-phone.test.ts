@@ -56,13 +56,15 @@ describe("1. row 2's words to Scout's card: the cards' own step", () => {
     // (a 44 pt button around a 32 pt chip leaves 6 pt each side; 2 pt of row padding above and below makes 8)
     expect(unit).toContain('data-scout-chips className="flex gap-2 overflow-x-auto py-0.5 pl-4 ');
   });
-  it("row 2's 44 pt reach centred on its words: 11 pt above its 20 pt line and 13 below, never over search or the gear", () => {
+  it("row 2's reach: 12 pt above its 20 pt line and 11 below, never over search, the gear or Scout's card", () => {
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
-    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
-    expect(11 + 20 + 13).toBe(44);
+    // (Batch 236 round six, the lead after reader 236-e: no control's reach covers Scout's card; the name's reach 12 pt above its line and 11 below (43 pt), ending on the card's top edge and 10 pt under the greeting's middle, where a tap snapped to it at 9)
+    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[12px] pb-[11px] -mt-[12px] -mb-[11px] flex items-center text-left"');
+    expect(12 + 20 + 11).toBe(43);
     // (the chip under the gear keeps its reach from row 1's foot down)
     // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt; its reach still starts at row 1's foot)
-    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[24px] -mb-[26px] flex items-start"');
+    // (Batch 236 round six, the lead after reader 236-e: the chip's reach ran 12 pt into Scout's card; now 32 pt, from the gear's foot to the card's top edge, 8 pt past the chip at each side)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pr-2 -mr-2 pb-[12px] -mb-[12px] flex items-start"');
   });
 });
 
@@ -145,7 +147,9 @@ describe("6. the person's own flight or train still ahead is the card's first ro
     // (Batch 236 round four-B, the lead: the order a lift makes is kept for the heading: unlifted, then lifted)
     expect(branch).toContain("const unlifted = withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
     // (Batch 236 round five, the lead after reader 236-d: the way to the airport goes with its flight)
-    expect(branch).toContain("const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    // (Batch 236 round six, the lead after reader 236-e: the lines a lifted flight or train jumped stand last, under "Before your flight"; travelSections, travelFirst's order)
+    expect(branch).toContain("const sections = travelSections(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    expect(branch).toContain("const lifted = [...sections.first, ...sections.before];");
     expect(branch).toContain('return !l.passed && (l.key.startsWith("train-") || (!!g && !isLanding(g) && (g.kind === "flight" || g.kind === "train")));');
   });
 });
@@ -162,7 +166,8 @@ describe("6-B. the heading over a flight lifted to the first row", () => {
   });
   it("the card knows when the order changed, and says so in its heading", () => {
     expect(branch).toContain("const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
+    // (Batch 236 round six: the card's lines carry the label over the lines a lifted flight or train jumped)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}");
     expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
   });
 });

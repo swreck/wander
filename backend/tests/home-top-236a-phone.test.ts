@@ -65,7 +65,8 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     expect(top).toMatch(/data-home-top-line/);
     // (round two, ruling 10: 8 pt of reach above its line, under the greeting's words, and 16 below; a drawn chevron)
     // (Batch 236 round four-B, the lead: the reach centred on its words: 11 pt above and 13 below)
-    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-\[11px\] pb-\[13px\] -mt-\[11px\] -mb-\[13px\]/);
+    // (Batch 236 round six, the lead after reader 236-e: no control's reach covers Scout's card; the name's reach 12 pt above its line and 11 below (43 pt), ending on the card's top edge and 10 pt under the greeting's middle, where a tap snapped to it at 9)
+    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-\[12px\] pb-\[11px\] -mt-\[12px\] -mb-\[11px\]/);
     expect(top).toContain("data-trip-caret");
     expect(page).toMatch(/onPicker=\{\(\) => setShowTripSwitcher\(true\)\}/);
   });

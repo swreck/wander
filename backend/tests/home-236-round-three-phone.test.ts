@@ -54,7 +54,8 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card stands 10 pt under row 2's line box; the name's reach lies over a strip at the card's top)
     expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
     // (Batch 236 round four-B, the lead: no strip in Scout's card; the name's reach centred on its words, 11 above and 13 below; the card 11 pt under the line)
-    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
+    // (Batch 236 round six, the lead after reader 236-e: no control's reach covers Scout's card; the name's reach 12 pt above its line and 11 below (43 pt), ending on the card's top edge and 10 pt under the greeting's middle, where a tap snapped to it at 9)
+    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[12px] pb-[11px] -mt-[12px] -mb-[11px] flex items-center text-left"');
     // (Batch 236 round five, the lead after reader 236-d: a planner's Scout card 13 pt under the row)
     expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[13px]" : "mb-[11px]"} data-home-top>');
     // 40 (row 1) + 20 (row 2's words) + 11 = 71
@@ -63,7 +64,8 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
   it("the review chip takes row 2's own 20 pt, its 44 pt reach from row 1's foot down", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
     // (Batch 236 round five, the lead after reader 236-d: the chip is the row's 20 pt)
-    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[24px] -mb-[26px] flex items-start"');
+    // (Batch 236 round six, the lead after reader 236-e: the chip's reach ran 12 pt into Scout's card; now 32 pt, from the gear's foot to the card's top edge, 8 pt past the chip at each side)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pr-2 -mr-2 pb-[12px] -mb-[12px] flex items-start"');
   });
 });
 
@@ -126,7 +128,9 @@ describe("4. directions to the next timed line before it begins", () => {
   it("the card hands it on, and the button stands at the end of the address line", () => {
     // (Batch 236 round four, the lead's ruling after reader 236-c 3: the button centred on its row at the right; the row's words share one width)
     // (Batch 236 round five, the lead after reader 236-d: the way to the airport goes with its flight)
-    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    // (Batch 236 round six, the lead after reader 236-e: the lines a lifted flight or train jumped stand last, under "Before your flight"; travelSections, travelFirst's order)
+    expect(glance).toContain("const sections = travelSections(unlifted, travelAhead, (l) => waysToTravel(l.title));");
+    expect(glance).toContain("const lifted = [...sections.first, ...sections.before];");
     expect(glance).toContain("const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
     expect(first).toContain('className="absolute right-0 top-1/2 -translate-y-1/2 h-[44px] flex items-center"');
   });

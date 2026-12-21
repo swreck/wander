@@ -156,7 +156,8 @@ describe("4. After the trip: Scout's card", () => {
     expect(scoutCard).toContain("{ASK_SCOUT_ROW}");
   });
   it("the same gap above it as between today's card and Scout's (12 pt), behind the switch only", () => {
-    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4 pb-2"');
+    // (Batch 236 round six, the lead after reader 236-e: the card's foot one size, CARD_FOOT under its last row, 16 to 20 pt under its last words)
+    expect(card).toContain('className="mb-3 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-4" style={{ paddingBottom: cardFoot }}');
     expect(glance).toContain('<section className={START_SIMPLE && simple ? "mb-3 rounded-2xl overflow-hidden border border-[#e0d8cc] bg-white" : "rounded-2xl overflow-hidden border border-[#e0d8cc] bg-white"}>');
   });
 });

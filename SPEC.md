@@ -5798,6 +5798,20 @@ whose place the plan holds gives directions there. The older Home and a follower
   goes with its flight: when a flight or train is lifted to the first row, the plan's line just before it, when its words
   say airport, station or transfer, stands directly above it (waysToTravel); nothing is added to it. Test:
   tests/home-236-round-five-phone.test.ts.
+  After reader 236-e (round six): one hairline at most between two things drawn. The deadlines take the hairline that ends
+  the list above as their one line, one section step to their heading's words; a second deadline list's line stands at
+  its rows' foot. Tonight's box is padded 12 pt (lib/homeFirst BOX_PAD) above its first words, at each side and under its
+  last buttons; a box that ends in words keeps 12 pt under them, so one line stands centred; on a move day the divider
+  stands 12 pt under the first buttons and 12 pt above "Tonight". No control's reach covers any drawn point of Scout's
+  card: a planner's "N to review ›" reaches 32 pt, from the gear's foot to 1 pt above the card, 8 pt past the chip at
+  each side; the trip's name's reach is 12 pt above its line and 11 below (43 pt), ending on the card's top edge and
+  10 pt under the greeting's middle, so a tap on the greeting's words opens nothing. The day card's foot is 16 to 20 pt
+  under its last words (CARD_FOOT, by what ends the card and whether its last words have a letter with a tail); a list
+  that ends the card has no
+  hairline under it. When a flight or train is lifted above lines the plan holds before it, those lines stand last, under
+  "Before your flight" (or "Before your train") in Tomorrow's small capitals, one section step under the hairline above
+  it; lines the plan holds after it follow it (travelSections); no label when nothing was jumped. The questions' row fades
+  at its left edge once it has been scrolled, as at its right. Test: tests/home-236-round-six-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
 TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
 lib/helpSections.ts, lib/scoutAsk.ts. Tests:

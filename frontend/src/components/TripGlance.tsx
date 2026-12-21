@@ -61,7 +61,7 @@ import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
-  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, travelFirst, waysToTravel, planeTonightWords,
+  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1146,8 +1146,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const f = mineToday.find((i) => i.id === l.key && !theirs(i));
       return f ? withFlightEnds(l, flightEnds(f, tz, today)) : l;
     });
-    // (the way to the airport or station, the plan's line just before a lifted flight or train, goes with it: round five)
-    const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));
+    // (the way to the airport or station, the plan's line just before a lifted flight or train, goes with it: round five;
+    // the plan's lines before it that it jumped stand last, under "Before your flight" or "Before your train": round six)
+    const sections = travelSections(unlifted, travelAhead, (l) => waysToTravel(l.title));
+    const lifted = [...sections.first, ...sections.before];
+    const trainLine = (l: FirstLine | null) => !!l && (l.key.startsWith("train-") || mineToday.some((i) => i.id === l.key && i.kind === "train"));
+    const beforeTravel = sections.before.length > 0 && sections.first.length > 0
+      ? { key: sections.before[0].key, label: trainLine(sections.travel) ? BEFORE_YOUR_TRAIN : BEFORE_YOUR_FLIGHT } : null;
     // (a row lifted above an earlier or untimed line: the rows are not in order, and the heading says so; round four-B)
     const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);
     const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));
@@ -1397,7 +1402,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             </CityPhotoBand>
           : <div className="mb-2">{todayHeading}{weatherLine}{backroadsLine}</div>}
         forecast={{ tripId, date: today, japanToday, away: dayIsElsewhere(data.days, today), zone: tz, leaves }}
-        next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}
+        next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
         papers={border.first ? null : border.row}

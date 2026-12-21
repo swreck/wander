@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round six: the lead's rulings after reader 236-e (behind the start-simple switch)
+
+- **One hairline above the deadlines**: two lines stood 19 pt apart with nothing between, then 15.5 pt to the heading;
+  now the one hairline and one section step. The walks' check fails on two hairlines with nothing between. SPEC §28.
+- **Tonight's box padded evenly**: 12 pt above its first words, at each side and under its last buttons (8 under them
+  before); the night flight's one line centred; the move day's divider 12 pt from the buttons above and the words below.
+- **Taps meant for Scout open Scout**: a planner's review chip reached 12 pt into Scout's card; its reach now ends above
+  the card, as the trip's name's does. A tap 2 pt inside the card's top edge opens Scout at five places across.
+- **The day card's foot** is 16 to 20 pt under its last words at every moment (20.5 to 24.5 before).
+- **"Before your flight"**: on Jan 1 at 1 PM, the shuttle, PG908 and JL034 first, then under "BEFORE YOUR FLIGHT" the
+  temple shuttle, the biking and the brunch, which read as still ahead under the 10:05 PM flight.
+- **The questions' row fades at its left edge** once scrolled, as at its right.
+
 ## 2026-12-21 — Batch 236, round five: the lead's rulings after reader 236-d (behind the start-simple switch)
 
 - **One spacing scale** on the new Home: between two cards 12 to 16 pt; inside the day's card one section step, 19 pt,
