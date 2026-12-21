@@ -61,7 +61,7 @@ import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
-  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, travelFirst, planeTonightWords,
+  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, travelFirst, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1146,7 +1146,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const f = mineToday.find((i) => i.id === l.key && !theirs(i));
       return f ? withFlightEnds(l, flightEnds(f, tz, today)) : l;
     });
-    const lifted = travelFirst(unlifted, travelAhead);
+    // (the way to the airport or station, the plan's line just before a lifted flight or train, goes with it: round five)
+    const lifted = travelFirst(unlifted, travelAhead, (l) => waysToTravel(l.title));
     // (a row lifted above an earlier or untimed line: the rows are not in order, and the heading says so; round four-B)
     const outOfOrder = lifted.some((l, k) => l.key !== unlifted[k]?.key);
     const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));

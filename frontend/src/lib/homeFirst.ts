@@ -431,10 +431,22 @@ export function partOfDayOver(title: string, nowMin: number): boolean {
  * The person's own flights and trains still ahead today stand first on the day's card, in the order they leave, and are
  * not said again below (Batch 236 round four, the lead: on Jan 1 at 1:00 PM the 7:25 PM flight was the fifth row, under
  * the morning's lines). The other lines keep their order. `ahead`: whether a line is one of those.
+ * The way there goes with it (round five, the lead: on Jan 1 "Shuttle to Siem Reap airport" stood sixth, after the
+ * flights it leads to): the line directly before a lifted one in the plan's order, when its words say airport, station
+ * or transfer (`way`, waysToTravel), stands directly above it. Nothing is added to it: no time the plan lacks.
  */
-export function travelFirst<T>(lines: T[], ahead: (l: T) => boolean): T[] {
-  return [...lines.filter(ahead), ...lines.filter((l) => !ahead(l))];
+export function travelFirst<T>(lines: T[], ahead: (l: T) => boolean, way: (l: T) => boolean = () => false): T[] {
+  const lifted: T[] = [];
+  lines.forEach((l, k) => {
+    if (!ahead(l)) return;
+    const before = k > 0 ? lines[k - 1] : null;
+    if (before && !ahead(before) && way(before) && !lifted.includes(before)) lifted.push(before);
+    lifted.push(l);
+  });
+  return [...lifted, ...lines.filter((l) => !lifted.includes(l))];
 }
+/** A line's words say it is the way to a flight or a train: airport, station or transfer (round five) */
+export const waysToTravel = (title: string): boolean => /\b(airports?|stations?|transfers?)\b/i.test(title);
 /**
  * Tonight on a plane, as the new Home's box says it (Batch 236 round four, the lead: "Take off Fri 10:05 PM Thailand time —
  * lands at Haneda 5:45 AM Sat Japan time" said the landing a second time, with a dash mid-sentence and a capital after
@@ -641,6 +653,21 @@ export const PART_GAP = 22;
  *  the empty space this part has above its first (`above`); never below nothing (then the two parts' own space is already
  *  the gap or more) */
 export const partMargin = (below: number, above: number): number => Math.max(0, PART_GAP - below - above);
+/**
+ * ONE section step inside the day's card on the new Home (Batch 236 round five, the lead after reader 236-d: the steps above
+ * Tonight's box, "TOMORROW", "THE OTHERS TODAY" and the deadlines measured 22.5, 24, 24.5, 25 and 28; one step, 18 to 20 pt,
+ * the same everywhere): from the last thing drawn above a section to the first thing drawn of it, 19 pt. A list a section
+ * follows ends with its own hairline (a line's last letters, with or without a tail, would move the step by 3 pt), so the
+ * last thing drawn above is always an edge: that hairline, or Tonight's box's own foot. sectionMargin(firstDrawn): the
+ * margin over a section whose first drawn pixel sits `firstDrawn` pt below its box's top.
+ */
+export const SECTION_STEP = 19;
+/** a section's first drawn pixel below its box's top, measured in the walks: Tonight's box, its own fill (it measured
+ *  half a point nearer the hairline above than its margin: -0.5); a small capitals heading, its letters' tops (2.5); the
+ *  deadlines' lists, their own rule, whose 8 pt margin folds into the section's (0); the others' count row under no
+ *  heading, its words' tops in its 44 pt (16) */
+export const SECTION_TOP = { box: -0.5, heading: 2.5, deadlines: 0, countRow: 16 } as const;
+export const sectionMargin = (firstDrawn: number): number => Math.max(0, SECTION_STEP - firstDrawn);
 
 /** The one row that says other people have lines today, in the day page's own words and count; null with none */
 export function othersRowWords(n: number): string | null {

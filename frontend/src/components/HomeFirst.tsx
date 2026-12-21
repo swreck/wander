@@ -18,8 +18,8 @@ import { takeVisitAsk } from "../lib/visitAsks";
 import { onScoutAsk, scoutAskNow } from "../lib/scoutAsk";
 import {
   greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW,
-  DRIVER_BUTTON, DIRECTIONS_WORDS, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD, ROW_MIN, ONE_LINE_PAD,
-  partMargin, fitTripRow, SEE_ALL_TOMORROW, SEE_ALL_TODAY, SEE_EVERYONES_DAY, NOTHING_TODAY, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, type FirstLine, type NextForYou,
+  DRIVER_BUTTON, DIRECTIONS_WORDS, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD, ROW_MIN,
+  partMargin, sectionMargin, SECTION_TOP, fitTripRow, SEE_ALL_TOMORROW, SEE_ALL_TODAY, SEE_EVERYONES_DAY, NOTHING_TODAY, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
 // (components/AddressCopy's Grab button, fetched when the sheet opens: imported here directly it would move the module ahead
@@ -137,7 +137,7 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
   }, [named, title, dates, review]);
   const datesShown = !named || !fit || fit.dates;
   return (
-    <div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>
+    <div className={!row2 ? "mb-px" : review > 0 ? "mb-[13px]" : "mb-[11px]"} data-home-top>
       {/* (40 pt: search and the gear stand 4 pt over the map's foot to keep 44 by 44, above it; see HomeTop) */}
       <div data-home-top-row className="relative z-[1] flex items-center h-10">
         {home ? nameInRow1 : <p className="flex-1 min-w-0 mb-1 text-xl leading-6 font-light text-[#3a3128]" data-home-greeting>{greetingWords(user?.displayName, hour)}</p>}
@@ -171,10 +171,11 @@ export function HomeTop({ tripId, title, dates, onPicker, review, onReview, onSe
           </>}
           {/* (a planner with something to review: a quiet chip that ends the row, its reach downward only) */}
           {review > 0 && (
-            // (its 22 pt chip takes the row's 20 pt, its foot 2 pt below the row, so the row stays where it is; its 44 pt reach
-            // starts at row 1's foot, under the gear's box, never over it)
-            <button type="button" onClick={onReview} data-review className="ml-auto shrink-0 pl-2 pb-[22px] -mb-[24px] flex items-start">
-              <span className="block h-[22px] px-2 rounded-full border border-[#e0d8cc] bg-white text-xs leading-5 text-[#514636] whitespace-nowrap">{review} to review ›</span>
+            // (its 20 pt chip in the row's 20 pt, 1 pt under row 1's foot; its 44 pt reach starts there, under the gear's box,
+            // never over it. Round five: the 22 pt chip's foot stood 2 pt below the row's words, so Scout's card could not be
+            // 12 pt under the chip and 16 or less under the words at once)
+            <button type="button" onClick={onReview} data-review className="ml-auto shrink-0 pl-2 pb-[24px] -mb-[26px] flex items-start">
+              <span className="block h-[20px] px-2 rounded-full border border-[#e0d8cc] bg-white text-xs leading-[18px] text-[#514636] whitespace-nowrap">{review} to review ›</span>
             </button>
           )}
         </div>
@@ -300,7 +301,7 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
   const asks = useSyncExternalStore(onScoutAsk, scoutAskNow, scoutAskNow);
   return (
-    <section data-scout-unit aria-label="Scout" className="mb-3 rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
+    <section data-scout-unit aria-label="Scout" className="mb-[13px] rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
       <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
         className="w-full flex items-center gap-2.5 min-h-[44px] px-4 text-left text-sm text-[#6b5d4a]">
         <ScoutBubble />
@@ -558,13 +559,12 @@ export interface FirstCardProps {
 /** The empty space above and below the words of a 44 pt button of one line (text-sm, 20 pt): the card's spacing counts it
  *  (Batch 232g) */
 const TAP_PAD = 12;
-/** The switch-off card's deadline rows and lists, as drawn (Batch 232m): under a row's last words, its 6 pt of padding
- *  (a row's words, two lines or more, are taller than its 44 pt); above a list's heading, its 8 pt margin, its line and its
- *  12 pt of padding */
+/** The switch-off card's deadline rows, as drawn (Batch 232m): under a row's last words, its 6 pt of padding (a row's
+ *  words, two lines or more, are taller than its 44 pt). The deadlines' lists after Tomorrow take the one section step
+ *  (round five, SECTION_TOP.deadlines) */
 const DEADLINE_ROW_BELOW = 6;
 /** …and above a deadline row's first words, its 6 pt of padding (Batch 232m-5: under the border's row) */
 const DEADLINE_ROW_ABOVE = 6;
-const DEADLINE_LIST_ABOVE = 21;
 
 /* (Tonight's two links, Batch 232d's "one close pair" measured side by side, are one link since Batch 232l: the way from
    the airport has its own sentence and link above it) */
@@ -617,19 +617,16 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   // person (Batch 236 round four, the lead: a new person's own next thing, tomorrow at 5:00 PM, stood under two lines of
   // the others' plans): the person's own lines ending "See all of today ›", Tonight, Tomorrow, their deadlines of the next
   // few days, then "The others today". The one exception stays in the own list: an others' line under way now, right under
-  // "Nothing on the plan for you today.". Rows parted by a hairline, parts by PART_GAP and their own heading or box
-  // (lib/homeFirst, the rule in force after reader 236-A): each part's margin is the part gap less the empty space the part
-  // before leaves under its last words and this part has above its first.
-  // (the own part ends with its one-line last row, "See all of today ›" or "and N more today ›")
-  const ownBelow = ONE_LINE_PAD;
-  const tonightBelow = tonight ? 0 : ownBelow;
+  // "Nothing on the plan for you today.". Rows parted by a hairline; parts by ONE section step (round five, lib/homeFirst
+  // SECTION_STEP): a list another part follows ends with its own hairline, and each part's margin is the step less the
+  // space above its own first drawn pixel.
   const tomorrowShown = !!tomorrowAhead || !!tomorrow;
-  const tomorrowBelow = tomorrowShown ? ROW_PAD : tonightBelow;
-  const deadlinesBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : tomorrowBelow;
   const othersAsRows = !!othersLines && othersLines.length > 0;
   const othersShown = othersAsRows || !!others;
-  // (the count row under no label, right under today's own list with nothing between: a hairline above it, as its rows have)
-  const othersUnderOwn = !othersAsRows && !tonight && !tomorrowShown && !deadlinesSoon;
+  // (which lists another part follows: they end with a hairline)
+  const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;
+  const tomorrowClosed = !!deadlinesSoon || othersShown;
+  const CLOSED = "border-b border-[#efe9df]";
   // The border's row outside its landing window, inside today's own lines: directly above the row that ends them, "and N
   // more today ›" or "See all of today ›", under the lines' titles when they have times (Batch 232m-9, readers 9 and 10:
   // after that row it read as a line left over after the list ended; Batch 232m-6 had it there, never under the
@@ -647,7 +644,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
             listed line has no clock time (Batch 232m-7) */}
         {next.lines.length > 0 && <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines, next.outOfOrder)}</h3>}
         {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
-        <ul className={DIVIDED} style={next.lines.length > 0 ? { marginTop: 6 - ROW_PAD } : undefined} data-own-list>
+        <ul className={ownClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={next.lines.length > 0 ? { marginTop: 6 - ROW_PAD } : undefined} data-own-list>
           {next.lines.length > 0
             ? next.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} /></li>)
             : <li><p className="text-sm text-[#3a3128]" style={{ paddingBottom: ROW_PAD }} data-next-empty>{next.empty}</p></li>}
@@ -671,7 +668,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           on every night the plan holds it (Batch 232m-4), the driver's button and the ways on */}
       {tonight && (
         <div data-card-part="tonight" data-tonight-box className="rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2"
-          style={{ marginTop: partMargin(ownBelow, 0) }}>
+          style={{ marginTop: sectionMargin(SECTION_TOP.box) }}>
           {/* (a move day before the person leaves: the hotel they woke in, its own driver button and Maps link, above
               tonight's; Batch 232r PART TWO) */}
           {wokeIn && (
@@ -699,9 +696,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           today's, a part of its own (the part gap under the part before), where the Tomorrow row stands on every other
           day; that row is not drawn with them */}
       {tomorrowAhead ? (
-        <div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(tonightBelow, 0) }}>
+        <div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrowAhead.label}</h3>
-          <ul className={DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
+          <ul className={tomorrowClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
             {tomorrowAhead.lines.map((l) => <li key={l.key}><LineRow l={l} open={() => tomorrowAhead.open(l)} /></li>)}
             {/* (more of tomorrow than listed: the list's last row, in the rows' style; Batch 236, no text link on the card) */}
             {tomorrowAhead.more && <li data-see-all-tomorrow><LineRow l={{ key: "see-all-tomorrow", time: null, title: SEE_ALL_TOMORROW, place: null, mine: true }} open={tomorrowAhead.openAll} /></li>}
@@ -712,9 +709,9 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           Home): its label, its first timed line as a row, and "and N more ›" as the list's last row at the card's edge, as
           "See all of today ›" stands. The switch-off card's own row and words decide what the line is: TripGlance) */}
       {tomorrow && (
-        <div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: partMargin(tonightBelow, 0) }}>
+        <div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrow.label}</h3>
-          <ul className={DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
+          <ul className={tomorrowClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
             <li><LineRow l={tomorrow.line} open={tomorrow.open} /></li>
             {tomorrow.more > 0 && <li data-tomorrow-more><LineRow l={{ key: "tomorrow-more", time: null, title: `and ${tomorrow.more} more ›`, place: null, mine: true }} open={tomorrow.open} /></li>}
           </ul>
@@ -722,17 +719,15 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       )}
       {/* (the next few days' deadlines, the person's own: after Tomorrow and before the others' plans, round four. The
           switch-off card's lists, each with its line above its heading; Batch 232m) */}
-      {deadlinesSoon && <div data-card-part="deadlines-soon" style={{ marginTop: partMargin(tomorrowBelow, DEADLINE_LIST_ABOVE) }}>{deadlinesSoon}</div>}
+      {deadlinesSoon && <div data-card-part="deadlines-soon" className={othersShown ? `pb-1.5 ${CLOSED}` : undefined} style={{ marginTop: sectionMargin(SECTION_TOP.deadlines) }}>{deadlinesSoon}</div>}
       {/* (the second "See all of today ›" that stood here, under the deadlines, is gone: it opened the same day page as
           "and N more today ›", in another style and far from it; the row at the end of today's own lines is the one way.
           Batch 232m-7) */}
       {/* The others' plans today, last (Batch 232f; round four): one or two of their lines themselves under their own label, one row each with
           the names first (Batch 232g); three or more, the one row with their count, under no label */}
       {othersShown && (
-        // (the count row under no label, right under today's own list, keeps a hairline above it: its own 44 pt and the
-        // list's last row would otherwise leave 24.75 pt of nothing between them)
-        <div data-card-part="others" className={othersUnderOwn ? "border-t border-[#efe9df]" : undefined}
-          style={{ marginTop: othersUnderOwn ? 0 : partMargin(deadlinesBelow, othersAsRows ? 0 : ONE_LINE_PAD) }}>
+        // (one section step above it, from the hairline that ends the part before; round five)
+        <div data-card-part="others" style={{ marginTop: sectionMargin(othersAsRows ? SECTION_TOP.heading : SECTION_TOP.countRow) }}>
           {othersAsRows ? (
             <>
               <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-others-label>{THE_OTHERS_TODAY}</h3>
