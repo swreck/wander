@@ -11,6 +11,7 @@
  */
 import { createContext } from "react";
 import { whoseWords } from "../contexts/AuthContext";
+import { startedLine } from "./homeFirst";
 
 /** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
@@ -20,6 +21,22 @@ export const DayHasNotes = /* @__PURE__ */ createContext<boolean>(true);
  *  PART TWO: at 7:05 PM two folded lines were named in full and the row ran four lines on a phone) */
 export function earlierTodayWords(names: string[]): string {
   return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0] || "";
+}
+
+/** The day page's lines under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM
+ *  food tour and the day page's line said nothing): a timed line whose time has come that doneThrough has not put behind
+ *  the person (`done`), by Home's own rule for "Started" (homeFirst startedLine: no end the plan gives, never a flight, a
+ *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock. */
+export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
+  lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
+  return lines.filter((l) => !!l.time && !done.has(l.id) && startOf(l) <= nowMin
+    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title }));
+}
+/** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
+ *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
+export function startedLitOf<T>(underWay: T[], startOf: (l: T) => number, aheadLit: boolean): T | null {
+  if (aheadLit || !underWay.length) return null;
+  return [...underWay].sort((a, b) => startOf(a) - startOf(b))[underWay.length - 1];
 }
 
 /** The strip's window: the next thing starts within two hours, or is under way */

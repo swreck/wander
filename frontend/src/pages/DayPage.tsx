@@ -61,7 +61,7 @@ import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn } from "../lib/familyCodes";
-import { earlierTodayWords, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -2354,6 +2354,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     if (trains[0] && (!first || depOf(trains[0])! <= lineAt(first))) return { key: `train-${railKey(trains[0])}`, at: depOf(trains[0])! };
     return first ? { key: `item-${first.id}`, at: lineAt(first) } : null;
   })();
+  // The person's line under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM food
+  // tour and this page's line said nothing): lit "Started" and open, where "Now" used to be, when nothing ahead is lit;
+  // while a line ahead is lit, "Started" over its time, as Home says it (lib/daySimple underWayOnDay)
+  const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
+  const startedLit = startedLitOf(underWay, (i) => tripClockMinutes(i, tripZone), !!nowLine);
   // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
   // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
   const dayOver = isToday && !nowLine && tripNow >= 18 * 60;
@@ -2366,10 +2371,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
   const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact phoneOnCard={phoneOnCard}
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
-    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` }) : nowLine?.key === `item-${i.id}`} past={pastLine(i)} far={farIds.has(i.id)}
+    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
-    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null}
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : i === startedLit ? nowWords(0) : null}
+    started={underWay.includes(i) && i !== startedLit}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
   // Where her Guide has a train at another time: with the train on other days (today it's said at the top)
@@ -3887,7 +3893,7 @@ function AskedQuestion({ i, me, owner, sources, className = "" }: { i: GuideItem
   );
 }
 
-function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, photo = null, cityId = null }: {
+function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, owner, sources, tripId, nested = false, wayAbove = false, quotedAbove, phoneOnCard, compact = false, autoOpen = false, past = false, far = false, noClock = false, tourDay = false, doneMark, doneMarks, focus = null, started = false, photo = null, cityId = null }: {
   /** every deadline marked done here: the train's own row says "Not booked yet" until its booking is among them (E1) */
   doneMarks?: Map<string, Mark>;
   /** a plan trip's list where no row has a time: no time column, the mark sits at the card's edge (Nov 30 2026) */
@@ -3898,6 +3904,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   photo?: { query: string; line: string } | null; cityId?: string | null;
   /** today, the line that's now or next (NOW_MAROON): "Started" or "Next · in 25 min" */
   focus?: string | null;
+  /** today, the person's line under way while a line ahead is lit: "Started" over its time, as Home says it (reader 19) */
+  started?: boolean;
   /** a deadline marked done in Wander by the person it's for (Oct 9): said as done, not amber */
   doneMark?: Mark;
   i: GuideItem; date: string; today: string; tripZone: string; stays: TripGuideData["stays"]; me: string | null; highlight: boolean; day: GuideItem[];
@@ -4112,6 +4120,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split && !deadline ? (
               <>
+                {started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}
                 <span className={`block text-sm font-medium ${past ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>{keepClock(timeLabel(i, day))}</span>
                 {was && <span className="block text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</span>}
                 {i.endTime && i.kind !== "flight" && <span className="block text-xs text-[#6b5d4a] whitespace-nowrap">{["travel", "train"].includes(i.kind) ? "→ " : "to "}{clock(i.endTime)}</span>}
@@ -4206,6 +4215,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             <>
               {/* (a time is never split from its AM/PM: in this narrow column "by 11:00 AM" broke as "by 11:00 / AM";
                   now it breaks as "by / 11:00 AM") */}
+              {started && <div className="text-xs text-[#6b5d4a]" data-started>Started</div>}
               <div className="text-sm font-medium text-[#3a3128]">{keepClock(timeLabel(i, day))}</div>
               {/* (a time the plan moved: what it was, for a day; lib/guideData movedFrom, Batch 232q) */}
               {was && <div className="text-[11px] leading-tight whitespace-nowrap text-[#8a3a1a]" data-was>was {clock(was)}</div>}
