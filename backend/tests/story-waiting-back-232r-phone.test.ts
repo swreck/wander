@@ -25,4 +25,13 @@ describe("the story's waiting screen", () => {
       expect(maps.split(/\s+/), k).toContain(k);
     }
   });
+  it("round two: Today's waiting screen's \"Back to the trip\" looks the same as the story's", () => {
+    const back = (story.match(/className="([^"]*)" data-plan-waiting-back>Back to the trip</) || [])[1] ?? "";
+    const today = (day.match(/className="([^"]*)" data-plan-waiting-back>Back to the trip</) || [])[1] ?? "";
+    expect(today).not.toBe("");
+    expect(today).toBe(back);
+    expect(day).toMatch(/data-plan-waiting>[\s\S]{0,400}data-plan-waiting-back>Back to the trip<\/button>/);
+    // (and the one under "Try again" when Wander can't reach the trip: a link too, not grey words)
+    for (const m of day.matchAll(/className="([^"]*)"[^>]*>Back to the trip</g)) expect(m[1].split(/\s+/)).toContain("underline");
+  });
 });

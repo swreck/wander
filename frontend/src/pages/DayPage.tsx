@@ -1835,7 +1835,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     return (
       <div className="min-h-[100dvh] bg-[#faf8f5] flex flex-col items-center justify-center p-6 text-center" data-plan-waiting>
         <p className="text-base text-[#3a3128] mb-5">Your plan hasn't reached this phone yet, and Wander keeps trying.</p>
-        <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]">Back to the trip</button>
+        <button onClick={() => navigate("/")} className="inline-flex items-center min-h-[44px] px-5 text-sm text-[#514636] underline underline-offset-2" data-plan-waiting-back>Back to the trip</button>
       </div>
     );
   }
@@ -1846,7 +1846,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         <p className="text-base text-[#3a3128] mb-1">Wander can't reach the trip right now.</p>
         <p className="text-sm text-[#6b5d4a] mb-5">This phone hasn't saved this trip yet. It will open once you're back online.</p>
         <button onClick={() => window.location.reload()} className="min-h-[44px] px-5 rounded-xl bg-[#514636] text-white text-sm mb-2">Try again</button>
-        <button onClick={() => navigate("/")} className="min-h-[44px] px-5 text-sm text-[#514636]">Back to the trip</button>
+        <button onClick={() => navigate("/")} className="inline-flex items-center min-h-[44px] px-5 text-sm text-[#514636] underline underline-offset-2">Back to the trip</button>
       </div>
     );
   }
