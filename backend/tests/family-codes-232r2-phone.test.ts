@@ -65,7 +65,7 @@ describe("\"Yours ·\" with every person on the trip that day: \"Everyone\"", ()
   it("who is on the trip that day comes from the plan's parties and their days", () => {
     expect(typeof G.peopleOn).toBe("function");
     const day = read("pages/DayPage.tsx");
-    expect(day).toMatch(/const whoShown = everyoneWho\(i\.forWhom, all \? peopleOn\(date, all\) : \[\]\);/);
+    expect(day).toMatch(/const whoShown = fromHome \? i\.forWhom : everyoneWho\(i\.forWhom, all \? peopleOn\(date, all\) : \[\]\);/);
     expect(day).toMatch(/closedWhose\(whoShown, isFor\(i, me\), fromHome\)/);
   });
 });

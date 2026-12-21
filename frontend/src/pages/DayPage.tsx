@@ -4003,7 +4003,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const tentRow = tentativeRow(i, stays);
   // (Batch 232r PART TWO, Q7: whose it is, "Everyone" when it is every person on the trip that day; and her family codes
   // in its words said as the people, read through the plan's own parties. Her cell's words are untouched in the data)
-  const whoShown = everyoneWho(i.forWhom, all ? peopleOn(date, all) : []);
+  // (someone following from home keeps every name, as before: start-simple-230)
+  const whoShown = fromHome ? i.forWhom : everyoneWho(i.forWhom, all ? peopleOn(date, all) : []);
   const partyNames = all ? partiesOf(all).map(namesIn) : [];
   const allLines = (windowWords ? (i.detail || "").replace(/^Any day from [^\n]*\n?/, "") : (i.detail || "")).split("\n").filter((l) => !(tentRow && l.trim() === "Tentative"));
   // (one row standing for several bookings at a hotel names the others, on the closed row too: oneRowEachHotel)

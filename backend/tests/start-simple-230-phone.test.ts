@@ -127,6 +127,9 @@ describe("one name per thing", () => {
     expect(e).toMatch(/START_SIMPLE && useEffect\(\(\) => \{\n\s*const again = \(\) => \{ if \(flow && path\.current === "\/"\) look\(\); \};\n\s*window\.addEventListener\(USED_CHANGED, again\);/);
   });
   it("someone following from home keeps every name, on Home and on the day page", () => {
-    expect(src("pages/DayPage.tsx")).toContain("whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(i.forWhom, isFor(i, me), fromHome)");
+    // (Batch 232r PART TWO: the names go through whoShown, which says "Everyone" for every person on the trip that day,
+    // never for someone following from home: they keep every name, as this test has always asked)
+    expect(src("pages/DayPage.tsx")).toContain("whoseShows && (fromHome || !lineTitle.startsWith(String(i.forWhom))) && closedWhose(whoShown, isFor(i, me), fromHome)");
+    expect(src("pages/DayPage.tsx")).toContain("const whoShown = fromHome ? i.forWhom : everyoneWho(");
   });
 });
