@@ -383,6 +383,7 @@ model GuideItem {
   windowStartTime String? @map("window_start_time") // an opening: the clock time on windowStart, HH:MM on the row's own timeZone
   timeText     String?   @map("time_text")         // a day-plan block's time exactly as she wrote it ("~8:30–9:15", "Morning")
   cells        Json?                                // her exact words at each source cell (or picture), recorded at import — Scout's "Sources"
+  timeWas      String?   @map("time_was")           // "HH:MM" a new reading of the plan moved this line's start from (same day, same words); null when none
 
   trip     Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
   snapshot GuideSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)

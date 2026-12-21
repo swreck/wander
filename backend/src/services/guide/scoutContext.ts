@@ -57,6 +57,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
 import { isPlanKind, planExtrasOf, planOpenNightsOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
+import { timeWasShown } from "../timeMoved.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
 import { FOLLOWER, notOfTheTrip } from "../follower.js";
 const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -358,6 +359,11 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         // (a plan trip: a line on another clock than its DAY's says so in words, "[California time]"; one on the day's own says nothing)
         plan ? (i.timeZone && i.timeZone !== dayClock ? `[${zoneWords(i.timeZone)}]` : null)
           : i.timeZone && i.timeZone !== (trip.timeZone || "Asia/Tokyo") ? `[${i.timeZone} time]` : null,
+        // (a plan trip: a line whose start a new reading of the plan moved says so, as the plan's reader recorded it, until
+        // the line's day is over — services/timeMoved. Scout never works a move out for itself; a sheet trip has no record)
+        plan && timeWasShown(i, opts.now ?? new Date(), dayClock)
+          ? `[MOVED: the plan's latest update moved this from ${clockOf(toMin(i.timeWas))} to ${clockOf(toMin(i.time))}; say so when its time matters to the answer. Only a line marked MOVED has moved]`
+          : null,
         `${i.kind}: ${asPeople(i.title)}`,
         i.detail ? `— ${asPeople(i.detail)}` : null,
         i.place ? `at ${i.place}` : null,
