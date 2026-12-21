@@ -2491,8 +2491,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               onChange={(e) => { addFiles(Array.from(e.target.files || []).map((f) => new File([f], "Photo", { type: f.type || "image/jpeg" }))); e.target.value = ""; }} />
             {hasSpeechRecognition && (
               <button
-                // the cursor goes to the box as it starts listening (Ken, Oct 2)
-                onClick={() => { if (!listening) inputRef.current?.focus(); toggleVoice(); }}
+                // No cursor in the box while it listens, and none when it stops: on an iPhone the cursor raises the
+                // keyboard over half the screen while he talks (the eleven-moment walk, moment 9; the bar's mic has
+                // done this since Batch 232r PART TWO, Q11). Opened ready to type, the box gives the cursor back as
+                // listening starts. What is said still lands in the box and waits for Send; a tap on the box brings
+                // the keyboard. (Before: the cursor went to the box as it started listening, Ken, Oct 2.)
+                onClick={() => { if (!listening) inputRef.current?.blur(); toggleVoice(); }}
                 type="button"
                 disabled={!online}
                 // (red while it listens, as before; with nothing typed yet, Scout's dark colour: the one button that stands
