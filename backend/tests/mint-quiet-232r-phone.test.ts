@@ -33,8 +33,8 @@ describe("when a WanderMint may rise", () => {
   it("never on a day page, however long the person has been on it", () => {
     expect(E.mintMayRise(quiet({ path: "/day/2026-12-21" }), T + 10 * 60_000)).toBe(false);
     expect(E.mintMayRise(quiet({ path: "/day/2026-12-23" }), T + 10 * 60_000)).toBe(false);
-    // (other screens, after their own minute: yes)
-    for (const p of ["/people", "/notes", "/settings", "/whole-trip", "/weather"]) expect(E.mintMayRise(quiet({ path: p }), T + 60_000), p).toBe(true);
+    // (other screens: no, however long. Batch 232r PART TWO, the lead's ruling: Home only, both Homes)
+    for (const p of ["/people", "/notes", "/settings", "/whole-trip", "/weather"]) expect(E.mintMayRise(quiet({ path: p }), T + 10 * 60_000), p).toBe(false);
   });
   it("never while the person is typing, or within 2 seconds of a scroll or a key", () => {
     expect(E.mintMayRise(quiet({ typing: true }), T + 5 * 60_000)).toBe(false);
