@@ -7,7 +7,8 @@
 import { useState, useEffect, Fragment } from "react";
 import { api } from "../lib/api";
 import { useToast } from "../contexts/ToastContext";
-import { guideData, planRefused, PLAN_ARRIVED, type TripGuideData } from "../lib/guideData";
+import { guideData, planRefused, planInHand, PLAN_ARRIVED, type TripGuideData } from "../lib/guideData";
+import { isPlanTrip } from "../lib/planTrip";
 import { deadlineTimeWords, deadlineWhen, bookedByName, bookedWords, voiceFor, isFreeCancel, FREE_CANCEL_WORDS, isFor, samePerson, rowToOpen } from "../lib/guideDisplay";
 import { useAuth } from "../contexts/AuthContext";
 import { sourcesData, railAudience, beforeTravelSteps, sourceWordsFor, type OtherSource } from "../lib/sources";
@@ -332,7 +333,11 @@ export default function ActionsPanel({ tripId, onClose, onNavigate }: Props) {
   const upcoming = actions.filter(a => !isDone(a) && isMine(a) && !isPastDue(a.dueDate, todayStart));
   const earlier = actions.filter(a => !isDone(a) && isMine(a) && isPastDue(a.dueDate, todayStart));
   const open = [...upcoming, ...earlier];
-  const othersLists = [...actions.filter((a) => !isDone(a) && !isMine(a)).reduce((m, a) => {
+  // (Batch 232r PART TWO: until the plan is on the phone no one's list is counted here. The page said the plan had not
+  // reached the phone, then "Ken's to-dos · 3" under it: the trip-maker's count, read by a person just joining. This is
+  // the row PART ONE met on the older Home's to-dos, the same panel)
+  const noPlanYet = !guide && isPlanTrip(tripId) && !planInHand(tripId);
+  const othersLists = noPlanYet ? [] : [...actions.filter((a) => !isDone(a) && !isMine(a)).reduce((m, a) => {
     const label = (whoFor(a) || []).join(" & ");
     return m.set(label, [...(m.get(label) || []), a]);
   }, new Map<string, PlanningAction[]>())];
@@ -643,7 +648,7 @@ export default function ActionsPanel({ tripId, onClose, onNavigate }: Props) {
 
         {/* ── Section 2: your to-dos (and everyone's) first, then earlier ones the Guide still lists; then each other
             person's list as one quiet row, opened in place (Ken, Oct 9: "actions not for me") ── */}
-        {(open.length > 0 || othersLists.length > 0) && (
+        {(open.length > 0 || othersLists.length > 0 || (!guide && planRefused(tripId))) && (
           <div className="mb-6">
             <div className="text-xs text-[#6b5d4a] uppercase tracking-wider font-medium mb-2">
               {/* (not "Coming up": a to-do with no date — her April "Activities", TBD — isn't coming up; round 12) */}
