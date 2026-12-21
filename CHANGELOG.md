@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round two: the lead's rulings after the fresh reader (behind the start-simple switch)
+
+- **The day's rows** start at the card's inner edge, with no time column: a time is a small grey line above the words
+  ("Started 4:00 PM", "6:00 PM · was 5:30 PM"). Rows are parted by hairlines, 44 pt or more to tap; "See all of today ›"
+  ends the list. The card's parts are 22 pt apart, so no band of 24 pt with nothing in it stands on the first screen.
+  SPEC §28.
+- **"Directions ↗"** is Home's one name for directions, a small bordered button beside "Show a driver the address" and
+  under a line under way; no underlined link on the card. Scout's card, the band and the day's words share one inner
+  edge. SPEC §28.
+- **The slept-in moment**: with nothing of the person's own left today, the others' lines under way stand right under
+  "Nothing on the plan for you today.", on the first screen. SPEC §28.
+- **The top**: "N to review" is a quiet chip at row 2's right end; row 2 has a drawn chevron, and sits 3 pt lower so the
+  trip name's 44 pt reach stays 10 pt clear of the greeting's words (a tap on them opens nothing); from the map's foot to
+  Scout's card is 90 pt (92 with "N to review"). With no plan on the phone row 2 closes once the answer is in. A city with no photo is remembered on the phone. "Ideas for Wander" has a light bulb.
+  No Scout tip in the new Home's offer spot. SPEC §28.
+
 ## 2026-12-21 — Batch 236: the new Home reworked to Ken's three faults (behind the start-simple switch)
 
 Ken, Dec 21, on the new Home on his phone: "A lot of extra space, split scout that's confusing even though there's no
