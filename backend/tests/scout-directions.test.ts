@@ -51,7 +51,10 @@ describe("her own place, best first", () => {
   it("the pin of the place she linked", async () => {
     const r = await go("Pen Shop Main Showroom (Yotsuya)", "Tokyo", "walk");
     expect(dest(r.apple)).toBe("35.1111111,139.2222222");
-    expect(r.label).toBe("Walk to Pen Shop Main Showroom");
+    // (Batch 232r PART TWO, Q5: named for what it opens; Scout's answer names the place)
+    expect(r.label).toBe("Walking directions in Maps");
+    // (the place it goes, as the old label named it: two places in one answer, each button names its own)
+    expect((r as { place?: string }).place).toBe("Pen Shop Main Showroom");
     expect(r.google).toContain("destination=35.1111111%2C139.2222222");
   });
   it("the address she wrote, for either of her lines' names", async () => {
@@ -96,7 +99,7 @@ describe("the way of travel", () => {
     const [w, t, x] = [await go("Nowhere Cafe", "Kyoto", "walk"), await go("Nowhere Cafe", "Kyoto", "train"), await go("Nowhere Cafe", "Kyoto", "taxi")];
     expect([new URL(w.apple).searchParams.get("dirflg"), new URL(t.apple).searchParams.get("dirflg"), new URL(x.apple).searchParams.get("dirflg")]).toEqual(["w", "r", "d"]);
     expect([w.google, t.google, x.google].map((g) => new URL(g).searchParams.get("travelmode"))).toEqual(["walking", "transit", "driving"]);
-    expect([w.label, t.label, x.label]).toEqual(["Walk to Nowhere Cafe", "Train to Nowhere Cafe", "Taxi to Nowhere Cafe"]);
+    expect([w.label, t.label, x.label]).toEqual(["Walking directions in Maps", "Transit directions in Maps", "Driving directions in Maps"]);
   });
   it("a made-up way is walking; no place is an error, not a button", async () => {
     expect(new URL((await go("Nowhere Cafe", "Kyoto", "rickshaw")).apple).searchParams.get("dirflg")).toBe("w");

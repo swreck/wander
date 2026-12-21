@@ -19,6 +19,7 @@ import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
 import { START_SIMPLE } from "../lib/startSimple";
+import { payNextFamilies, evenFamiliesLine } from "../lib/payNext";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
@@ -124,6 +125,8 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   const popupItem = popup ? f.items.find((x) => x.id === popup) || null : null;
   // What would make the families even, one sentence for each family that would pay (to one family, or to two: "A would
   // pay B $21.36 and C $16.24.")
+  const nextOnes = payNextFamilies(f);
+  const evenOnesLine = evenFamiliesLine(f, nextOnes);
   const evenLines = [...new Set(f.even.map((e) => e.from))].map((from) =>
     `${from} would pay ${f.even.filter((e) => e.from === from).map((e) => `${e.to} ${usd(e.usd)}`).join(" and ")}.`);
   // Why no one is named to pay next: the first later day on which people of two families are abroad (the count only
@@ -165,10 +168,20 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
       ) : f.next ? (
         <>
           <p className="text-[15px] text-[#514636] mt-1">Who pays next</p>
-          <h1 className="text-[32px] font-light text-[#2f3a2a] leading-tight flex items-center gap-2">
-            <PayNextBadge party={f.next} color={colorOf(f.next)} />
-            <span className="min-w-0">{f.next}</span>
+          {/* (two or more even with each other: each is named, "A or B", and a line says either can pay next. Batch 232r PART
+              TWO, the lead's ruling; lib/payNext) */}
+          <h1 data-pays-next className="text-[32px] font-light text-[#2f3a2a] leading-tight flex flex-wrap items-center gap-x-2 gap-y-1">
+            {nextOnes.map((p, i) => (
+              <span key={p} className="contents">
+                {i > 0 && i === nextOnes.length - 1 && <span>or</span>}
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  <PayNextBadge party={p} color={colorOf(p)} />
+                  <span className="min-w-0">{p}{i < nextOnes.length - 2 ? "," : ""}</span>
+                </span>
+              </span>
+            ))}
           </h1>
+          {evenOnesLine && <p data-even-families className={UNDER}>{evenOnesLine}</p>}
           {evenLines.map((l) => <p key={l} className={UNDER}>To be even now, {l}</p>)}
         </>
       ) : f.settled ? (
@@ -239,7 +252,7 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
                     ) : (
                       // (one someone else kept: a tap says who can change it, with no "›")
                       <button type="button" onClick={() => setNotYours((o) => (o === x.id ? null : x.id))} aria-expanded={notYours === x.id}
-                        aria-label={`${x.party}'s ${paid}${x.what ? `, ${x.what}` : ""}, kept by ${x.addedByName}`}
+                        aria-label={`${x.party}'s ${paid}${x.what ? `, ${x.what}` : ""}, added by ${x.addedByName}`}
                         className="absolute inset-0 w-full active:bg-[#f5f0ea]" />
                     )}
                     <div className="relative pointer-events-none pl-4 pr-8 py-3">
@@ -253,13 +266,14 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
                         {x.usd !== null && x.currency !== "USD" && `${usd(x.usd)} · `}
                         <span className={red ? "font-medium" : ""} style={{ color: red ? CHECK_RED : x.everyone || allPeople ? SHARED_BLUE : undefined }}>{whoFor}</span>
                       </p>
-                      <p className="text-xs text-[#6b5d4a] mt-0.5">{shortDay(x.dayDate)} · {x.paidByName ? `paid by ${x.paidByName} · ` : ""}kept by {first(x.addedByName) === first(me) ? "you" : x.addedByName}</p>
+                      {/* ("kept by you" read as private: who added it to the Budget, Batch 232r PART TWO, Q9) */}
+                      <p className="text-xs text-[#6b5d4a] mt-0.5">{shortDay(x.dayDate)} · {x.paidByName ? `paid by ${x.paidByName} · ` : ""}added by {first(x.addedByName) === first(me) ? "you" : x.addedByName}</p>
                       {/* (its receipt, for everyone to see — the Budget is shared) */}
                       {x.hasReceipt && (
                         <button type="button" onClick={() => setViewing(x.id)} className="pointer-events-auto -mb-2 min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2">Receipt</button>
                       )}
                       {!x.mayRemove && notYours === x.id && (
-                        <p data-not-yours className="text-[13px] text-[#6b5d4a] mt-1">{x.addedByName} kept this one. Ask {x.addedByName} if it needs changing.</p>
+                        <p data-not-yours className="text-[13px] text-[#6b5d4a] mt-1">{x.addedByName} added this one. Ask {x.addedByName} if it needs changing.</p>
                       )}
                     </div>
                   </li>

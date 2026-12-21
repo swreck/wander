@@ -53,14 +53,14 @@ import {
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone,
   airportWords,
-  landsLine, briefFlight,
+  landsLine, briefFlight, countdownWords, LEAVE_MINUTES_WITHIN,
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, placeBeyondTitle, morningHotelStill,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -92,13 +92,6 @@ function nowMinutes() {
 
 const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : -1);
 
-/** "in 2 hr 5 min" */
-function flightIn(mins: number) {
-  if (mins <= 0) return "now";
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h ? `in ${h} hr${m ? ` ${m} min` : ""}` : `in ${m} min`;
-}
 
 /** "Ken & Larisa" → "Ken & Larisa's" booking; "Everyone" → nothing to add */
 function whose(i: GuideItem, me: string | null | undefined) {
@@ -1036,7 +1029,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         // (the person's own landing reads as it did before its time, never "You were due to land", Batch 232e)
         // (and once its time has passed, its number first when the plan gives one, Batch 232l)
         const title = ownLandingLine(landingTitle(r.guide, me, itemTitle(r.guide, data.stays, today)));
-        const place = r.guide.place && !title.toLowerCase().includes(r.guide.place.toLowerCase()) ? r.guide.place : null;
+        // (a place the words already say is not said again under them: only what they lack, Batch 232r PART TWO)
+        const place = placeBeyondTitle(title, r.guide.place);
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
           passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide),
@@ -1052,6 +1046,19 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     };
     // Tonight's one hotel, and whether today is a day this person lands with it ahead (Batch 232c: one box for tonight)
     const one = night && night.away.length === 0 && night.stays.length === 1 ? night.stays[0].stay : null;
+    // The hotel the person woke in, on a day they change hotels (Batch 232r PART TWO, the lead's ruling): said above
+    // tonight's, with its own driver sheet and Maps link, until their first timed flight, train or transfer of the day
+    // begins, or noon with none. Larisa on Dec 30 at 9:00 AM, still in Hoi An, was shown the Siem Reap hotel's address.
+    const lastNight = myNight(nightOf(addDays(today, -1), data.stays, data.items, tripWide, true), me);
+    const woke = lastNight && lastNight.away.length === 0 && lastNight.stays.length === 1 ? lastNight.stays[0].stay : null;
+    const movesToday = mineToday.filter((i) => ["flight", "train", "travel"].includes(i.kind) && !!i.time && !isLanding(i)).map((i) => tripClockMinutes(i, tz));
+    const wokeCity = cityOn(addDays(today, -1)) || cityOn(today);
+    const wokeIn = woke && woke.address && night && night.stays.length > 0 && !night.stays.some((s) => s.stay.id === woke.id || s.stay.name === woke.name)
+      && morningHotelStill(movesToday, tripNow)
+      ? { name: woke.name, address: woke.address, phone: stayPhone(woke, data.items), country: countryOfCity(data.trip.cities, woke.cityId),
+          mapsHref: mapsLink(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))),
+          directionsHref: hotelDirectionsHref(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))) }
+      : null;
     const landingDay = !!landedToday && !!one;
     // The untimed lines behind the person now, the way the day's page orders them (Batch 232c): a check-out from noon, a
     // line before a timed line that has passed, and on the last evening everything of the day but the evening's
@@ -1187,8 +1194,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // trip's days; the switch-off card shows it at every hour). backend/tests/start-simple-232f-phone.test.ts keeps the two
     // copies the same.
     const tomorrowRow = tomorrow <= last ? (
-            <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px]">
-              <span className="text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow · </span>
+            <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
+              {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
+              <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
+              <span className="flex-1 min-w-0 text-sm">
               <span className="text-sm text-[#3a3128]">
                 {tomorrowFlight
                   // The night before a flight: the flight itself, and when to leave (Wander's estimate)
@@ -1223,6 +1232,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
                 // wrapped line "30 minutes and 5 more ›" read as a length of time, Batch 232m-8)
                 return more > 0 ? <span className="block text-sm text-[#3a3128]" style={{ paddingTop: 2 * ROW_PAD }} data-tomorrow-more>and {more} more ›</span> : null;
               })()}
+              </span>
             </button>
     ) : null;
     // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
@@ -1356,6 +1366,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         others={othersWords ? { words: othersWords, open: () => navigate(`/day/${today}#others`) } : null}
         othersLines={othersLines}
         tonight={tonight}
+        wokeIn={wokeIn}
         driver={one && one.address ? { name: one.name, address: one.address, phone: stayPhone(one, data.items), country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
         seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
@@ -1447,7 +1458,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         {showLeave && leave && (
           <div className={`mt-2 rounded-lg px-3 py-2 ${flightNow > leave.minutes ? "bg-[#8a5a1a] text-white" : "bg-[#514636] text-white"}`}>
             <p className="text-base leading-snug">
-              {flightNow > leave.minutes ? `Flight ${flightIn(flightAt - flightNow)} — ${lateLeaveWords(leave, flight!, flightNow).replace(/^Past the time to leave for [^—]+— /, "").replace(/^./, (c) => c.toLowerCase())}` : leave.text}
+              {flightNow > leave.minutes ? `Flight ${countdownWords(flightAt - flightNow, LEAVE_MINUTES_WITHIN)} — ${lateLeaveWords(leave, flight!, flightNow).replace(/^Past the time to leave for [^—]+— /, "").replace(/^./, (c) => c.toLowerCase())}` : leave.text}
             </p>
             <p className="text-xs text-white/85 mt-0.5">{clock(flight!.time)} {zoneWords(flight!.timeZone || tz)} · {flight!.title}</p>
             {flightNow > leave.minutes && flight!.confirmation && <p className="text-xs text-white/85">Confirmation {flight!.confirmation}</p>}
@@ -1583,7 +1594,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           </div>
         ) : next && !listNext && !(showLeave && next === flight) ? (
           <div className="relative mt-2 rounded-lg bg-[#f6f1e8] px-3 py-2">
-            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Now" : "Next"}</p>
+            <p className="text-xs text-[#6b5d4a]">{legBefore || unownedSoon ? "After that" : next === underWay ? "Started" : "Next"}</p>
             <ul><ItemLine i={next} me={me} stays={data.stays} date={today} day={dayWithPlan} picks={choices} all={data.items} tz={tz} railSaysIt={railSaysIt(next)} railArrives={railArrives(next)} sources={otherSources} onOpen={() => openDay(today, next.id)} photo={photoOf(next)} photoN={photoNOf(next)} photoSoon={photoSoonOf(next)} next was={wasOf(next)} /></ul>
           </div>
         ) : todays.length === 0 && todayChoices.length === 0 && plan.all.length === 0 && !guidedToday ? (
@@ -1701,8 +1712,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
 
       {/* (Batch 224, behind the start-simple switch: from 5:00 PM on the trip's clock only) */}
       {tomorrow <= last && (!simple || tomorrowShows(tripNow)) && (
-        <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px]">
-          <span className="text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow · </span>
+        <button onClick={() => openDay(tomorrow)} className="w-full text-left pt-3 border-t border-[#efe9df] min-h-[44px] flex items-baseline gap-1">
+          {/* (the label keeps its own column; the words wrap under their own first word: Batch 232r PART TWO, reader-18 on Dec 25) */}
+          <span className="shrink-0 text-xs uppercase tracking-wide text-[#6b5d4a]">Tomorrow ·</span>
+          <span className="flex-1 min-w-0 text-sm">
           <span className="text-sm text-[#3a3128]">
             {tomorrowFlight
               // The night before a flight: the flight itself, and when to leave (Wander's estimate)
@@ -1733,6 +1746,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
             const more = n + planStops + tomorrowTrains.length - 1;
             return more > 0 ? <span className="text-xs text-[#6b5d4a]"> and {more} more</span> : null;
           })()}
+          </span>
         </button>
       )}
 

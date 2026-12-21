@@ -116,6 +116,7 @@ export function fadeAfterMs(text: string, keptLine: boolean): number {
 // Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." So: never on a day
 // page; never in a screen's first minute (counted again from a new screen, from Wander coming back to the front, and
 // from Scout's panel or another card going away: components/EggCard); never while the person scrolls or types.
+// (Batch 232r PART TWO, the lead's ruling: on Home only, both Homes, never on Notes, Budget or any other screen)
 export const QUIET_SCREEN_MS = 60_000;
 /** A scroll or a key this recent means the person is still at it */
 export const STILL_MS = 2_000;
@@ -124,7 +125,7 @@ export type RiseState = { path: string; screenSince: number; lastScroll: number;
    *  rise 2 seconds after Ken stopped typing a note he had not saved) */
   wordsWaiting?: boolean };
 export function mintMayRise(s: RiseState, now = Date.now()): boolean {
-  if (s.path.startsWith("/day/")) return false;
+  if (s.path !== "/") return false;
   if (now - s.screenSince < QUIET_SCREEN_MS) return false;
   if (s.typing || s.wordsWaiting) return false;
   return now - s.lastScroll >= STILL_MS && now - s.lastKey >= STILL_MS;

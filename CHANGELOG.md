@@ -2,6 +2,58 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 232r, part two: countdowns in hours, a move day's two hotels, her family codes said as people, Scout's direction buttons, and smaller fixes
+
+- **A countdown never says more time than there is.** Past two hours it reads whole hours, rounded down ("Then · in
+  10 hr", "in 2 hr" at 2 hr 31 min); two hours or less keeps the minutes, a part of a minute not counted. "Leave in…" and
+  "Flight in…" keep their minutes under six hours ("Leave in 2 hr 31 min"), whole hours rounded down from six. One
+  function for Home and the day page (lib/guideDisplay countdownWords). The strip above the bar shows for a line two
+  hours ahead or less, decided from the minutes its words were made from, not read back from "in 2 hr": at 120 minutes
+  yes, at 121 no (lib/daySimple stripShows). SPEC §2, §3.
+- **A line that has begun reads "Started"**, on the older Home (it said "Now"), and on the day page: the person's line
+  under way is lit "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit it
+  says "Started" over its time, as both Homes do (lib/daySimple underWayOnDay). SPEC §2, §3.
+- **"Earlier today" with two folded lines** names the first and "and 1 more", as it did with three; the row's last
+  words and its mark never part ("and 1 more ›" together). SPEC §3.
+- **A move day, the new Home's hotel box**: "Until you leave · {the hotel they woke in}" above "Tonight", with its
+  address under its name, its own "Show a driver the address" (that hotel's sheet) and "Directions in Maps ↗", until
+  the person's first timed flight, train or transfer of the day begins, or noon with none. Then the box is as before. SPEC §28.
+- **A place said once in a row** on the new Home: the grey place under a line says only what the line's words lack
+  ("15 Ngo Quyen Street"). **"Tomorrow ·"** keeps its own column; the words wrap under their own first word. SPEC §28.
+- **A WanderMint that has risen leaves the moment the person is on another screen**, on the new Home and the older; it
+  is recorded as nothing (not seen, not done, not one of the day's two untouched fades) and waits for another open. A
+  tap outside it that opens another screen counts as that screen change. **A WanderMint rises on Home only** (both
+  Homes), never on Notes, Budget or any other screen. The help: "One may come up on Home each day, once you have been
+  there a minute and are not scrolling or typing. Left alone, it leaves by itself and may come once more that day."
+  SPEC §17, §26.
+- **With no plan on the phone**: the new Home's "Try asking Scout" card offers no question until the plan is in hand;
+  the older To-dos page shows no one's count. SPEC §11, §28.
+- **Her family codes said as people** on the day page, read through the trip's own parties, never a list in code.
+  "(join ABC?)" on that family's line: the family is who the line is for, and the rest of its people may join. Its whose
+  row names only the family, "Yours ·" first only to one of them, with "Ken and Larisa may join" under it; to Ken, who
+  only may join, one row in place of the two: "Bo, Cy & Al · you and Larisa may join"; someone following from home reads
+  the names, never "you". The line stays in the day of everyone on it. "(ABC & DEXE)" says nothing where the line's own
+  people already include them. Her cell's words are untouched in the data and in "From Larisa's sheet". "Yours ·"
+  with every person on the trip that day reads "Everyone" (never for someone following from home). A zero amount of
+  rain under a 20% chance has no bracket. SPEC §3, §22.
+- **A tentative booking's tag** sits with its dates in a hotel card with several bookings. SPEC §3.
+- **Budget**: "added by you", "added by" the person, "{name} added this one." **Families even with each other** (within
+  a dollar, the server's own measure of even) are all named to pay next, in the families' order ("A or B", "A, B or
+  C") on Budget and on Home's line, with "Each has paid $30.00 less than its share, so either can pay next." under
+  Budget's heading ("any of them" for three or more; "about $32" when a few cents part them); the bar's Budget button
+  shows no one family's initials then. SPEC §24.
+- **Scout's panel**: opened from the mic it raises no keyboard; with nothing typed the mic wears Scout's dark colour.
+  SPEC §7.
+- **A person only ever invited, now on no trip**, reads "You're not on a trip in Wander right now." / "Whoever planned
+  your trip can add you back. When they do, it opens here." with "Look again", never the screen for making a trip
+  (/auth/me invitedNoTrip). SPEC §14.
+- **Scout** (backend): its direction buttons read "Walking directions in Maps", "Driving directions in Maps",
+  "Transit directions in Maps"; on a plan trip transit only when the plan or a page it opened names it, and its words
+  name the buttons as they read (Japan's prompt byte for byte). When one answer's buttons go to more than one place,
+  each names its place ("Walking directions to Cong Caphe"); each route carries its place, the phone chooses the
+  words (lib/directionLabels). A line's photo place never reaches Scout: it was chosen for a picture, not as where
+  the line happens. SPEC §7.
+
 ## 2026-12-21 — Batch 232r, part one: what people met first: a WanderMint over a page, a day with nothing for them, the driver sheet's phone, captions, and four stops
 
 - **A WanderMint never rises over what a person is reading.** None on a day page, none in a screen's first 60 seconds

@@ -40,7 +40,7 @@ const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const { executeTool, scoutTools } = await import("../src/routes/chat.js");
 const { PLAN_PACKING_RULE, PLAN_ADVISORY_RULE, PLAN_FOOD_SENTENCE, FOOD_SENTENCE_START, FOOD_SENTENCE_END, planAskerLine,
-  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW,
+  REMINDER_RULE_WAS, REMINDER_RULE_ADDED, SHOW_FROM_RULE_WAS, SHOW_FROM_RULE_ADDED, VAULT_RULE_WAS, VAULT_RULE_NOW, GETTING_THERE_SWAPS,
   PLAN_NO_MAYBES, PLAN_IDEAS_RULE, MAYBES_TOOLS, MAYBES_READ_TOOL, PLAN_BLOCK } = await import("../src/services/planTrip.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -370,6 +370,8 @@ describe("S7 the plan trip's prompt", () => {
     // (rule 18's locked papers, Dec 13 2026: the button under the answer — scout-vault-button.test.ts)
     [VAULT_RULE_WAS, VAULT_RULE_NOW],
     // (rule 62, Dec 17 2026: the section a day's photos are under is "Notes and photos from the day")
+    // (Batch 232r PART TWO, Q5: the directions rule's two sentences — scout-directions-232r2.test.ts)
+    ...GETTING_THERE_SWAPS,
     ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;

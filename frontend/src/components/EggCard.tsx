@@ -50,6 +50,9 @@ const UNCOVERED_FOR_MS = 1000;
 // (how long it stays: lib/eggs fadeAfterMs, Batch 165)
 // (long enough to read the word and reach "Undo": it was 3.5 s with no way back but Settings. Part C, Dec 9 2026)
 const STOPPED_WORD_MS = 6000;
+// (a tap outside it is "closed" this long after the finger comes down, unless that tap opened another screen: then it
+// left with the screen, unrecorded. Batch 232r PART TWO)
+const AWAY_SETTLES_MS = 350;
 // (it waits while Scout's panel is up, and while a message from the group stands in the same place: logistics first)
 const scoutUp = () => !!document.querySelector('[role="dialog"][aria-label="Scout"], [role="region"][aria-label="Scout"], [data-trip-alert]');
 // (and while a card that asks for something stands in the same place, Face ID's or the welcome's: the mint covered "Set
@@ -114,6 +117,9 @@ export default function EggCard() {
   // (Batch 232r: a finger has been on the card on hand; and a card that faded untouched rests until another open)
   const touched = useRef(false);
   const rested = useRef(false);
+  // (Batch 232r PART TWO: the screen the card on hand rose on, and whether it has left because the person went to another)
+  const shownOn = useRef<string | null>(null);
+  const gone = useRef(false);
   const fade = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchY = useRef<number | null>(null);
   const blocked = !user || location.pathname === "/login" || location.pathname.startsWith("/join");
@@ -225,6 +231,8 @@ export default function EggCard() {
   // so it never rises under a moving finger or over a word being typed; a new card on hand starts untouched, unrisen)
   useEffect(() => {
     touched.current = false;
+    shownOn.current = null;
+    gone.current = false;
     if (!card) { risen.current = false; return; }
     const scrolled = () => { quiet.current.scroll = Date.now(); };
     const keyed = () => { quiet.current.key = Date.now(); };
@@ -241,6 +249,7 @@ export default function EggCard() {
   // (Batch 230, behind the switch: on Home only, where its place in the page's flow is)
   const onScreen = START_SIMPLE ? !!card && !hidden && !blocked && (!flow || location.pathname === "/") : !!card && !hidden && !blocked;
   useEffect(() => { if (onScreen) risen.current = true; }, [onScreen]);
+  useEffect(() => { if (onScreen && shownOn.current === null) shownOn.current = location.pathname; }, [onScreen]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!onScreen || !card) return;
     const s = eggDay(card.tripId, card.egg.day);
@@ -264,7 +273,7 @@ export default function EggCard() {
   }, []);
   useEffect(() => () => { if (stopWord.current) clearTimeout(stopWord.current); }, []);
   const close = useCallback((kind: "closed" | "faded" | "later" | "stopped" | "more") => {
-    if (!card) return;
+    if (!card || gone.current) return;
     if (fade.current) clearTimeout(fade.current);
     // (the stopped word is up: a tap anywhere only puts it away, and nothing more is recorded)
     if (stopped) { leave(); return; }
@@ -292,6 +301,20 @@ export default function EggCard() {
     eggEvent(card.tripId, card.egg.day, kind, card.egg.id);
     leave();
   }, [card, stopped, leave]);
+  // (Batch 232r PART TWO, the lead's ruling: a risen mint that the person leaves for another screen is gone at once, on the
+  // new Home and the older alike. It is recorded as nothing: not seen, not done, not one of the day's two untouched
+  // fades; it waits for another open, as an untouched fade does. reader-18: on the older Home it stayed over a day page
+  // for up to 30 seconds)
+  useEffect(() => {
+    if (!card || shownOn.current === null || location.pathname === shownOn.current) return;
+    gone.current = true;
+    rested.current = true;
+    if (fade.current) clearTimeout(fade.current);
+    if (stopWord.current) clearTimeout(stopWord.current);
+    setCard(null);
+    setStopped(false);
+    passVisitAsk("egg", "tour");
+  }, [location.pathname, card]);
   // "Undo" on the stopped word: they are on again, and today's mint is back as it was, with its time to read (the fade
   // below re-arms when the word goes)
   const undo = useCallback(() => {
@@ -349,9 +372,11 @@ export default function EggCard() {
   // (not in the page's flow, Batch 230: there a finger that starts a scroll would close it)
   useEffect(() => {
     if ((START_SIMPLE && flow) || !onScreen) return;
-    const away = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close("closed"); };
+    // (Batch 232r PART TWO: heard a moment later, so a tap that opens another screen leaves it unrecorded, above)
+    let later: ReturnType<typeof setTimeout> | null = null;
+    const away = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) { if (later) clearTimeout(later); later = setTimeout(() => close("closed"), AWAY_SETTLES_MS); } };
     document.addEventListener("pointerdown", away, true);
-    return () => document.removeEventListener("pointerdown", away, true);
+    return () => { document.removeEventListener("pointerdown", away, true); if (later) clearTimeout(later); };
   }, [onScreen, close]);
   // (Batch 232, behind the switch: the first scroll closes it too. With the switch off a finger that starts a scroll
   // outside it closes it, as any tap there does, and a scroll by wheel, trackpad or keys leaves it up. Armed a moment after

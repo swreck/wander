@@ -122,6 +122,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const W = (guide: string, planWords: string) => (plan ? planWords : guide);
   // (a plan has no tabs of Larisa's text, pictures or maps: nothing from them reaches Scout on a plan trip)
   const notes = plan ? [] : allNotes;
+  // (a line's photo place, planExtras.photoPlaces, never reaches Scout: it was chosen for a picture, not as where the line
+  // happens. Batch 232r PART TWO, after reader 19: "Dinner in Hoi An" would have handed Scout "Hoi An Ancient Town")
 
   // Every line carries its source (sources.ts). A heading or an instruction to Scout has none.
   const out: ContextLine[] = [];

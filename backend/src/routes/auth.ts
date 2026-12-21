@@ -293,15 +293,32 @@ router.post("/login", async (req, res) => {
 });
 
 // ── GET /me ────────────────────────────────────────────────────
+/**
+ * On no trip now, and either only ever joined a trip from an invitation (an invitation they claimed is kept when they
+ * are taken off the trip) or their traveler row is gone (Batch 232r PART TWO, the lead's ruling). Such a person met the
+ * screen for making a trip, which asked them for a PDF; the phone says plain words instead. A person with a trip, or
+ * who never claimed an invitation, is as before.
+ */
+async function invitedWithNoTrip(travelerId: string): Promise<boolean> {
+  const [me, trips, claimed] = await Promise.all([
+    prisma.traveler.findUnique({ where: { id: travelerId }, select: { id: true } }),
+    prisma.tripMember.count({ where: { travelerId } }),
+    prisma.tripInvite.count({ where: { claimedByTravelerId: travelerId } }),
+  ]);
+  return trips === 0 && (!me || claimed > 0);
+}
+
 router.get("/me", requireAuth, async (req: AuthRequest, res) => {
   // Their role on their own current trip
   const role = req.user!.travelerId ? await roleOnCurrentTrip(req.user!.travelerId) : undefined;
+  const invitedNoTrip = req.user!.travelerId ? await invitedWithNoTrip(req.user!.travelerId).catch(() => false) : false;
   res.json({
     code: req.user!.code,
     displayName: req.user!.displayName,
     travelerId: req.user!.travelerId,
     role: role || req.user!.role,
     ...(req.user!.travelerId ? await followsOnCurrentTrip(req.user!.travelerId) : {}),
+    ...(invitedNoTrip ? { invitedNoTrip: true } : {}),
   });
 });
 

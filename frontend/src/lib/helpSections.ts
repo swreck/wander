@@ -184,7 +184,7 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
   out.splice(out.findIndex((s) => s.id === "phrases") + 1, 0, {
     id: "wandermints",
     title: "WanderMints",
-    body: `A WanderMint is a small card with something true about where you are. One comes up each day, once you have been on a screen for a minute. It leaves by itself if you don't touch it. **More?** opens a web page about it.
+    body: `A WanderMint is a small card with something true about where you are. One may come up on Home each day, once you have been there a minute and are not scrolling or typing. Left alone, it leaves by itself and may come once more that day. **More?** opens a web page about it.
 
 Every one so far is in **Settings → My WanderMints**. **A WanderMint each day**, just below it, turns them off or on.`,
   });

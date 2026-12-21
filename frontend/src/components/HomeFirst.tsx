@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
-import { guideData, savedGuideData, planRefused, PLAN_ARRIVED } from "../lib/guideData";
+import { guideData, savedGuideData, planRefused, planInHand, PLAN_ARRIVED } from "../lib/guideData";
 import { livedDay } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { nowMinutesOn } from "../lib/guideDisplay";
@@ -16,7 +16,7 @@ import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type
 import { takeVisitAsk } from "../lib/visitAsks";
 import {
   greetingWords, homeIntro, introShows, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW, TRY_ASKING_SCOUT,
-  DRIVER_BUTTON, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
+  DRIVER_BUTTON, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD,
   partMargin, SEE_ALL_TOMORROW, NEW_HOME_NOTE, NEW_HOME_ASK, newHomeNoteDue, newHomeNoteClosed, knewOldHome, RAIN_CAVEAT, type FirstLine, type NextForYou,
 } from "../lib/homeFirst";
 import CopyButton from "./CopyButton";
@@ -157,6 +157,9 @@ export function ScoutAsk({ tripId }: { tripId: string }) {
   const questions = scoutQuestions(nowMinutesOn(day.date, day.zone), !!own && day.date === own.last, !!copy && flightStillAhead(copy.items, viewerOf(user), zone),
     !!copy && welcomeHomeShows(copy, viewerOf(user)));
   const ask = (question: string) => window.dispatchEvent(new CustomEvent("wander:ask-scout", { detail: { question } }));
+  // (Batch 232r PART TWO: until the plan is on the phone every question here needs it, so none is offered, as Scout's own
+  // welcome offers none; the row above still opens Scout. The card comes when the plan does: useGuideCopy hears it)
+  if (!copy && !planInHand(tripId)) return null;
   if (questions.length === 0) return null;
   return (
     <section data-scout-ask aria-label={TRY_ASKING_SCOUT} className="mb-4 rounded-xl bg-white border border-[#e0d8cc] px-4 pt-3 pb-4">
@@ -326,6 +329,9 @@ export interface FirstCardProps {
   othersLines?: FirstLine[] | null;
   /** "Tonight · …" as TripGlance words it, or nothing */
   tonight: ReactNode;
+  /** on a day the person changes hotels, before they leave: the hotel they woke in, said above tonight's with its own
+   *  driver sheet and Maps link (Batch 232r PART TWO; TripGlance decides when) */
+  wokeIn?: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string; directionsHref: string } | null;
   /** tonight's one hotel with an address: the button and its sheet */
   driver: { name: string; address: string; phone: string | null; country: string | null; mapsHref: string } | null;
   /** directions in Maps from where the phone is to tonight's one hotel, on every day the card names it (Batch 232f) */
@@ -364,8 +370,9 @@ const DEADLINE_LIST_ABOVE = 21;
 export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, tonight, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
-  const [sheet, setSheet] = useState(false);
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, tonight, wokeIn = null, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
+  // (which hotel's sheet is up: tonight's, or on a move day the one the person woke in)
+  const [sheet, setSheet] = useState<false | "tonight" | "woke">(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
   const way = landing?.way || null;
@@ -376,7 +383,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const weatherLines = bandWeather(weather.f, { left: forecast.leaves === null ? null : Date.now() >= forecast.leaves, noonPassed });
   // (the driver's button, in tonight's box on every day, Batch 232g)
   const driverButton = driver && (
-    <button type="button" onClick={() => setSheet(true)} data-driver-button
+    <button type="button" onClick={() => setSheet("tonight")} data-driver-button
       className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>
   );
   // Tonight's link, one style (Batch 232f, the reader's A8): "Directions in Maps ↗" on every day the card names tonight's
@@ -473,6 +480,21 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       {tonight && (
         <div data-card-part="tonight" data-tonight-box className="rounded-lg bg-[#f6f1e8] px-3 pt-1 pb-2"
           style={{ marginTop: partMargin(ownBelow, 0) }}>
+          {/* (a move day before the person leaves: the hotel they woke in, its own driver button and Maps link, above
+              tonight's; Batch 232r PART TWO) */}
+          {wokeIn && (
+            <div data-until-you-leave className="pb-1 mb-1 border-b border-[#e6dccb]">
+              <p className="text-sm text-[#3a3128] mt-1"><span className="text-[#6b5d4a]">{UNTIL_YOU_LEAVE} · </span>{wokeIn.name}</p>
+              {/* (its address in words, as Tonight shows its own; reader 19 saw none for the morning hotel) */}
+              <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-woke-address>{wokeIn.address}</p>
+              <div className="flex flex-wrap items-center gap-x-4">
+                <button type="button" onClick={() => setSheet("woke")} data-woke-driver-button
+                  className="min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-sm text-[#514636] mt-2 bg-white">{DRIVER_BUTTON}</button>
+                <a href={wokeIn.directionsHref} target="_blank" rel="noreferrer" data-woke-directions
+                  className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 mt-2">Directions in Maps ↗</a>
+              </div>
+            </div>
+          )}
           {tonight}
           {driver && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-tonight-address>{driver.address}</p>}
           {driverButton}
@@ -480,7 +502,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {tonightLinks}
         </div>
       )}
-      {driver && sheet && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
+      {driver && sheet === "tonight" && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
+      {wokeIn && sheet === "woke" && <DriverSheet name={wokeIn.name} address={wokeIn.address} phone={wokeIn.phone} country={wokeIn.country} mapsHref={wokeIn.mapsHref} onClose={() => setSheet(false)} />}
       {/* The others' plans today (Batch 232f): one or two of their lines themselves under their own label, one row each with
           the names first (Batch 232g); three or more, the one row with their count, under no label */}
       {othersShown && (

@@ -25,6 +25,7 @@ import { NearBorderPapers } from "./BorderPapers";
 import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
+import { directionLabels } from "../lib/directionLabels";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -221,8 +222,9 @@ interface ChatMessage {
   photoThumb?: string;
   /** What else went with it — files by name, pictures by a small copy (nothing is kept) */
   files?: { name: string; thumb?: string }[];
-  /** Directions Scout offered, from wherever the phone is ("Walk to Tokyodo Main Showroom", "Taxi to …") */
-  routes?: { label: string; apple: string; google: string; search?: string }[];
+  /** Directions Scout offered, from wherever the phone is ("Walking directions in Maps"; kept before Batch 232r PART
+   *  TWO: "Walk to Tokyodo Main Showroom"), each with the place it goes to (lib/directionLabels) */
+  routes?: { label: string; apple: string; google: string; search?: string; place?: string }[];
   /** Scout needed where they are and couldn't see it: a "Use my location" button under the answer (Oct 12) */
   askHere?: boolean;
   /** The asker's own locked papers Scout read: "Show my passport" under the answer, behind Face ID (Dec 13 2026) */
@@ -1718,7 +1720,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   /** Open the conversation. "type" opens it tall with the keyboard up, in the same tap (iPhone only
    *  raises the keyboard for a focus that happens inside the tap itself). */
-  function openPanel(how: "read" | "type") {
+  function openPanel(how: "read" | "type" | "listen") {
+    // (opened from the mic, already listening: drawn inside the tap, so the microphone starts in it, and the box is not
+    // focused, so no keyboard rises over a person talking with one hand. Batch 232r PART TWO, Q11: Ken, walking, met the
+    // keyboard, and his buttons dropped when it went)
+    if (how === "listen") {
+      flushSync(() => { setSize("half"); setOpen(true); });
+      return;
+    }
     if (how === "type") {
       // A quick follow-up: the half sheet, so the page asked about stays in view
       flushSync(() => { setSize("half"); setOpen(true); });
@@ -1865,7 +1874,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             {hasSpeechRecognition && (
               // (open, cursor in the box, listening — all inside the tap: started a quarter second later, an iPhone could
               // turn the microphone on and never send a word back; Ken, Oct 2)
-              <button onClick={() => { openPanel("type"); toggleVoice(); }} className="shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl" aria-label="Talk to Scout">
+              <button onClick={() => { openPanel("listen"); toggleVoice(); }} className="shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl" aria-label="Talk to Scout">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" />
                 </svg>
@@ -2193,10 +2202,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                     dinner from the right address — Ken: "Please have the map link go to Google Maps") */}
                 {msg.routes && msg.routes.length > 0 && (
                   <div className="mt-2 flex flex-col items-start gap-1">
-                    {msg.routes.map((w) => (
+                    {/* (buttons to more than one place each name theirs: "Walking directions to …") */}
+                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }) => (
                       <div key={w.google}>
                         <div className="flex flex-wrap items-center gap-x-3">
-                          <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636]">{w.label} ↗</a>
+                          <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] py-2 px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">{label} ↗</a>
                         </div>
                         {/* (nothing of hers gives where it is: the map app only searches — said, never hidden. Not "her Guide has
                             no address": a place found online isn't hers, and Scout may have given the address itself; verify15) */}
@@ -2485,9 +2495,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 onClick={() => { if (!listening) inputRef.current?.focus(); toggleVoice(); }}
                 type="button"
                 disabled={!online}
+                // (red while it listens, as before; with nothing typed yet, Scout's dark colour: the one button that stands
+                // out, since Send waits for words. Batch 232r PART TWO, Q11)
+                data-scout-mic
                 className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors disabled:opacity-30 ${
                   listening
                     ? "bg-red-500 text-white animate-pulse"
+                    : !input.trim() && !files.length
+                    ? "bg-[#514636] text-[#faf8f5]"
                     : "bg-[#f0ebe3] text-[#6b5d4a] hover:bg-[#e0d8cc]"
                 }`}
                 aria-label={listening ? "Stop listening" : "Voice input"}

@@ -11,26 +11,60 @@
  */
 import { createContext } from "react";
 import { whoseWords } from "../contexts/AuthContext";
+import { startedLine } from "./homeFirst";
 
 /** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
 export const DayHasNotes = /* @__PURE__ */ createContext<boolean>(true);
 
+/** The folded "Earlier today" row's words: one line by its name; two or more, the first and how many more (Batch 232r
+ *  PART TWO: at 7:05 PM two folded lines were named in full and the row ran four lines on a phone) */
+export function earlierTodayWords(names: string[]): string {
+  return names.length > 1 ? `${names[0]} and ${names.length - 1} more` : names[0] || "";
+}
+/** The row's words as [what may wrap, what stays with the row's mark] (after reader 19: "more ›" sat alone on the row's
+ *  second line at 402 pt): "and 1 more" kept whole; one line's name, its last word */
+export function earlierTodayTail(words: string): [string, string] {
+  const m = words.match(/^(.*?)\s+(and \d+ more)$/) || words.match(/^(.*?)\s*(\S+)$/);
+  return m ? [m[1], m[2]] : ["", words];
+}
+
+/** The day page's lines under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM
+ *  food tour and the day page's line said nothing): a timed line whose time has come that doneThrough has not put behind
+ *  the person (`done`), by Home's own rule for "Started" (homeFirst startedLine: no end the plan gives, never a flight, a
+ *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock. */
+export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
+  lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
+  return lines.filter((l) => !!l.time && !done.has(l.id) && startOf(l) <= nowMin
+    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title }));
+}
+/** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
+ *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
+export function startedLitOf<T>(underWay: T[], startOf: (l: T) => number, aheadLit: boolean): T | null {
+  if (aheadLit || !underWay.length) return null;
+  return [...underWay].sort((a, b) => startOf(a) - startOf(b))[underWay.length - 1];
+}
+
 /** The strip's window: the next thing starts within two hours, or is under way */
 export const STRIP_WITHIN_MIN = 120;
 
-/** Minutes until the line the day page lights, read from its own words (DayPage's nowWords: "Now", "Next · in 25 min",
+/** Minutes until the line the day page lights, read from its own words (DayPage's nowWords: "Started", "Next · in 25 min",
  *  "Then · in 1 hr 30 min"); null for words that are not a time (the strip then never promises one). */
 export function stripMinutes(label: string | null | undefined): number | null {
   const w = (label || "").trim();
-  if (/^Now\b/.test(w)) return 0;
+  if (/^(Now|Started)\b/.test(w)) return 0;
   const m = w.match(/·\s*in\s+(?:(\d+)\s*hr)?\s*(?:(\d+)\s*min)?\s*$/);
   if (!m || (m[1] === undefined && m[2] === undefined)) return null;
   return Number(m[1] || 0) * 60 + Number(m[2] || 0);
 }
 
-/** Whether the strip may show for this line at all (the line also has to be off the screen: NowButton) */
-export function stripShows(label: string | null | undefined): boolean {
+/** Whether the strip may show for this line at all (the line also has to be off the screen: NowButton). `minutes`: the
+ *  minutes its words were made from (the lit row's data-now-in), which decide when given (Batch 232r PART TWO, after
+ *  reader 20: countdowns round down past two hours, so the words "in 2 hr" stood for any line 2 hr to 2 hr 59 min away
+ *  and the strip showed for all of them). Without them, the words as before. */
+export function stripShows(label: string | null | undefined, minutes?: number | null): boolean {
+  // (a part of a minute is not counted, as countdownWords counts it)
+  if (typeof minutes === "number" && Number.isFinite(minutes)) return Math.floor(Math.max(0, minutes)) <= STRIP_WITHIN_MIN;
   const n = stripMinutes(label);
   return n !== null && n <= STRIP_WITHIN_MIN;
 }
@@ -50,14 +84,16 @@ export function closedWhose(forWhom: string | null | undefined, mine: boolean, f
 /** Batch 225b (Fable, Dec 19 2026: "A fact on every line tells nobody anything"): whose it is shows on the closed lines
  *  only when the day's lines are not all the same people's. Worked out once per day page from the lines it draws for
  *  this person: two or more different words from closedWhose (an everyone's line counts as its own, saying nothing)
- *  and each closed line says its own; all the same, or one line only, and none does. The open line always says whose. */
-export function closedWhoseShows(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean): boolean {
-  return new Set(lines.map((l) => closedWhose(l.forWhom, l.mine, fromHome))).size > 1;
+ *  and each closed line says its own; all the same, or one line only, and none does. The open line always says whose.
+ *  `words`: a line's own whose row when it is not closedWhose's (a "(Join CODE?)" line, lib/familyCodes joinWhose). */
+type WhoseLine = { forWhom?: string | null; mine: boolean; words?: string | null };
+export function closedWhoseShows(lines: ReadonlyArray<WhoseLine>, fromHome: boolean): boolean {
+  return new Set(lines.map((l) => (l.words != null ? l.words : closedWhose(l.forWhom, l.mine, fromHome)))).size > 1;
 }
 
 /** The same, when other people's lines fold under one row after the person's own (Batch 230): decided from the person's
  *  own lines, since the folded ones sit under a row that already says they are the others' */
-export function closedWhoseShowsMine(lines: ReadonlyArray<{ forWhom?: string | null; mine: boolean }>, fromHome: boolean, folds: boolean): boolean {
+export function closedWhoseShowsMine(lines: ReadonlyArray<WhoseLine>, fromHome: boolean, folds: boolean): boolean {
   return closedWhoseShows(folds && lines.some((l) => !l.mine) ? lines.filter((l) => l.mine) : lines, fromHome);
 }
 
