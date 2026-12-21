@@ -113,7 +113,9 @@ describe("3. No forecast to be had: the band is no taller than its words", () =>
 
 describe("5a. A person's last day after 5:00 PM", () => {
   it("a flight of theirs still ahead: the flight home's two questions, none about tomorrow", () => {
-    expect(H.scoutQuestions(18 * 60, true, true)).toEqual(["When is my flight home?", "How do I get to the airport?"]);
+    // (Batch 240, the lead after three fresh readers: from 6 PM to 11 PM "Who pays next?" first)
+    expect(H.scoutQuestions(18 * 60, true, true)).toEqual(["Who pays next?", "When is my flight home?", "How do I get to the airport?"]);
+    expect(H.scoutQuestions(17 * 60, true, true)).toEqual(["When is my flight home?", "How do I get to the airport?"]);
   });
   it("no flight ahead: no question buttons", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
@@ -124,8 +126,9 @@ describe("5a. A person's last day after 5:00 PM", () => {
   });
   it("by day on the last day, and on other evenings, as before", () => {
     // (Batch 236 B: by day, "Where is everyone right now?" too; nothing that names tomorrow)
-    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
-    expect(H.scoutQuestions(18 * 60, false, true)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
+    expect(H.scoutQuestions(10 * 60, true, true)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?"]);
+    // (Batch 240, the lead after three fresh readers: from 6 PM to 11 PM "Who pays next?" first)
+    expect(H.scoutQuestions(18 * 60, false, true)).toEqual(["Who pays next?", "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
   });
   const items = [
     { id: "a", date: "2027-01-08T00:00:00.000Z", time: "21:25", timeZone: "Asia/Tokyo", kind: "flight", title: "XX 26 · Tokyo Narita (NRT) → San Francisco (SFO)", forWhom: "Ken & Larisa" },

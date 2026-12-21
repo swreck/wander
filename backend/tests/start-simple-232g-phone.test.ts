@@ -73,7 +73,8 @@ describe("2. Order, the same on every day", () => {
     expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a part of its own, in the form of tomorrow's lines)
     // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow before the others)
-    expect(at("data-tomorrow-first")).toBeLessThan(at('data-card-part="others"'));
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    expect(at('data-card-part="others"')).toBeLessThan(at("data-tomorrow-first"));
     expect(card).not.toContain('data-card-part="links"');
   });
   it("the others' count row (three or more) sits in the others' place, under no label", () => {

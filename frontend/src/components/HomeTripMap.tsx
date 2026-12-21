@@ -684,6 +684,9 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
       {placed.map(({ group, spot, gap }) => {
         const anyHere = group.stops.some((s) => stateOf(s) === "here");
         const soloHere = group.stops.length === 1 && anyHere;
+        // ("start" and "end" on today's dark label, on the new Home: light, as its name is; Batch 240, all three fresh readers
+        // called the brown word on the dark label nearly invisible. The older Home's map is as it was)
+        const tagOn = (past: boolean) => (soloHere && cap ? DARK_LABEL_TAG : past ? "text-[#a39886]" : "text-[#6b5d4a]");
         const isStart = group.stops.some((s) => s.visits.includes(1)) && !tripStarted;
         // A city opens on today when the trip is there today, otherwise on its first day (tapping Tokyo on Oct 16 opened
         // Oct 13 — a glance showed the wrong day's plan; tester t2)
@@ -738,8 +741,8 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
                       {/* (the secondary text color — lighter, "start"/"end" were hard for older eyes; round 8) */}
                       {/* (…and as quiet as its name once visited — "start" stayed darker than a faded "Okayama"; fresh review) */}
                       {end && (spot.stacked && group.stops.length === 1
-                        ? <span className={`block ${st === "past" ? "text-[#a39886]" : "text-[#6b5d4a]"}`}>{end}</span>
-                        : <span className={st === "past" ? "text-[#a39886]" : "text-[#6b5d4a]"}> {end}</span>)}
+                        ? <span className={`block ${tagOn(st === "past")}`}>{end}</span>
+                        : <span className={tagOn(st === "past")}> {end}</span>)}
                     </span>
                   );
                 })}
@@ -770,6 +773,9 @@ function Markers({ stops, order, allCities, today, noHere = false, finished = fa
     </>
   );
 }
+
+/** A word beside today's city on its dark label (#514636): 8 to 1 against it */
+const DARK_LABEL_TAG = "text-[#e7e1d7]";
 
 /** Which of a shared marker's cities: a sheet from the foot of the screen, everything behind it dimmed (a tap there
  *  closes it — only the map dimmed, the page below looked still live; map review round 3) */

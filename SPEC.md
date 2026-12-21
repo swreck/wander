@@ -5819,6 +5819,16 @@ whose place the plan holds gives directions there. The older Home and a follower
   at its left edge once it has been scrolled, as at its right. Test: tests/home-236-round-six-phone.test.ts.
   After reader 236-f (round seven): in Scout's card the evening question and the nightly ask keep as much drawn space under
   their hairline as under their answers, 12.5 pt and 12 (16.5 above before). Test: tests/home-236-round-seven-phone.test.ts.
+  Batch 240, after three fresh readers walked eleven moments: the day's question "Where should everyone be now?" (it read
+  "Where is everyone right now?", and Wander cannot see people). From 6 PM to 11 PM the row's first question is "Who
+  pays next?", asked of Scout as the others are. "What the others do today" stands after Tonight and above Tomorrow, with
+  today's things; a Tomorrow with nothing of the person's reads "<city> · Nothing on the plan for you tomorrow.". Scout's
+  nightly ask stands in Scout's card only from 5 PM on the phone's clock; its second sentence: "If Scout takes a while to
+  answer a question of yours, your phone will tell you when the answer is ready." A begun line with no end leads the
+  card for two hours from its start, one with an end until its end; then the next line, or "Nothing more on the plan for
+  you today." (the day page keeps its own rule). On the new Home's map, "start" and "end" on today's dark label are light.
+  The questions' row fades out 8 pt before its edge, over 40 pt, at every width. The older Home is unchanged. Test:
+  tests/home-240-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
 TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
 lib/helpSections.ts, lib/scoutAsk.ts. Tests:

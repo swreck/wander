@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 240: seven things fresh readers found on the new Home (behind the start-simple switch)
+
+- **"Where should everyone be now?"** replaces "Where is everyone right now?": Wander cannot see people, and a question it
+  offers no longer suggests it can.
+- **"Who pays next?"** leads the questions from 6 PM to 11 PM, so the evening says Wander keeps it.
+- **The others' plans today** stand above Tomorrow, with today's things; a Tomorrow with nothing for the person says so
+  beside the city.
+- **Scout's nightly ask** shows on the new Home only from 5 PM, and says plainly what the phone will do.
+- **A begun thing leads the card for two hours**, or until its end: "Started 3:00 PM · Coffee at Cafe Dinh" no longer
+  leads at 9 PM.
+- **"start" on the map's dark label** is readable on the new Home.
+- **The questions' row fades** before its edge at every width.
+
 ## 2026-12-21 — Batch 238: the new Home's map no longer cuts off a city on a phone that used the older Home
 
 - **The map fits the new Home's 180 pt box** on a phone that kept a view from the older Home, when it drew the map 216 to

@@ -123,13 +123,13 @@ describe("The others' row", () => {
 describe("Scout's three questions, by the trip's clock", () => {
   it("until 5:00 PM", () => {
     // (Batch 236 B: four by day, "Where is everyone right now?" second)
-    expect(H.scoutQuestions(16 * 60 + 59, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    expect(H.scoutQuestions(16 * 60 + 59, false)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
   });
   it("from 5:00 PM: the edge", () => {
     expect(H.scoutQuestions(17 * 60, false)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
   });
   it("the last day abroad: the questions about tomorrow are left out", () => {
-    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
+    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?"]);
     expect(H.scoutQuestions(18 * 60, true).some((q: string) => /tomorrow/.test(q))).toBe(false);
   });
   it("the card's words", () => {
