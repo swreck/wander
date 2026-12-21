@@ -56,10 +56,11 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
     expect(card.lastIndexOf("{papersRow}")).toBeLessThan(at('data-card-part="tonight"'));
   });
   it("tomorrow, at the card's foot, a part gap under the part before it", () => {
-    expect(card).toContain("const lastBelow = deadlinesSoon ? DEADLINE_ROW_BELOW : othersBelow;");
-    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(lastBelow, 0) }}>');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow right after Tonight: the part gap under Tonight's box, or under today's own list)
+    expect(card).toContain("const tonightBelow = tonight ? 0 : ownBelow;");
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-ahead style={{ marginTop: partMargin(tonightBelow, 0) }}>');
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: at other hours too, in the card's one form for Tomorrow, the same part gap)
-    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: partMargin(lastBelow, 0) }}>');
+    expect(card).toContain('<div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: partMargin(tonightBelow, 0) }}>');
   });
 });
 
@@ -78,8 +79,9 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
     expect(heading([{ passed: true, time: "9:10 PM" }, { time: "10:00 PM" }])).toBe("For you today");
   });
   it("the card draws it from the lines it lists; which lines show does not change", () => {
-    expect(card).toContain("{cardHeading(next.lines)}");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
+    // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
   });
 });
 

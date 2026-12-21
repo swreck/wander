@@ -51,14 +51,17 @@ describe("1. 84 pt or less from the map's foot to Scout's card", () => {
     expect(page).toContain('<div className={simple ? "relative isolate" : undefined}>');
   });
   it("row 2 sits 1 pt under row 1, the name reaches 44 pt from row 1's foot down, and Scout's card is 23 pt under its words", () => {
-    expect(top).toContain('<div className="mt-px flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
-    expect(top).toContain('data-trip-picker className="min-w-0 pt-px pb-[23px] -mt-px -mb-[23px] flex items-center text-left"');
-    expect(top).toContain('<div className={row2 ? "mb-[23px]" : "mb-3"} data-home-top>');
-    // 40 (row 1) + 1 + 20 (row 2's words) + 23 = 84
-    expect(40 + 1 + 20 + 23).toBeLessThanOrEqual(84);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 1: Scout's card stands 10 pt under row 2's line box; the name's reach lies over a strip at the card's top)
+    expect(top).toContain('<div ref={line} className="relative z-[1] flex items-center min-w-0 text-sm text-[#6b5d4a]" data-home-top-line>');
+    // (Batch 236 round four-B, the lead: no strip in Scout's card; the name's reach centred on its words, 11 above and 13 below; the card 11 pt under the line)
+    expect(top).toContain('data-trip-picker aria-label={title!} className="min-w-0 pt-[11px] pb-[13px] -mt-[11px] -mb-[13px] flex items-center text-left"');
+    expect(top).toContain('<div className={!row2 ? "mb-px" : review > 0 ? "mb-[14px]" : "mb-[11px]"} data-home-top>');
+    // 40 (row 1) + 20 (row 2's words) + 11 = 71
+    expect(40 + 20 + 11).toBeLessThanOrEqual(84);
   });
   it("the review chip takes row 2's own 20 pt, its 44 pt reach from row 1's foot down", () => {
-    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 -mt-px pb-[22px] -mb-[23px] flex items-start"');
+    // (Batch 236 round four, the lead's ruling after reader 236-c 1: row 2 one point higher; the chip's reach still starts at row 1's foot)
+    expect(top).toContain('data-review className="ml-auto shrink-0 pl-2 pb-[22px] -mb-[24px] flex items-start"');
   });
 });
 
@@ -67,9 +70,10 @@ describe("2. the band's weather line", () => {
     expect(first).toContain('<span key={l} className="block" data-weather-line>');
     expect(first).not.toContain("WEATHER_HANG");
   });
-  it("Wander's caveat is a plain sentence of its own after the numbers", () => {
-    expect(H.weatherWords({ lo: 71, hi: 78, rain: 65, models: "dry" })).toBe("71–78°F · rain 65%. Other forecasts say less rain.");
-    expect(H.weatherWords({ lo: 71, hi: 78, rain: 65, models: "split" })).toBe("71–78°F · rain 65%. The forecasts differ.");
+  it("no forecast note on the band", () => {
+    // (Batch 236 round four, the lead's ruling after reader 236-c 9: the band carries no forecast note; the weather page keeps it)
+    expect(H.weatherWords({ lo: 71, hi: 78, rain: 65, models: "dry" })).toBe("71–78°F · rain 65%");
+    expect(H.weatherWords({ lo: 71, hi: 78, rain: 65, models: "split" })).toBe("71–78°F · rain 65%");
     expect(H.weatherWords({ lo: 71, hi: 78, rain: 65 })).toBe("71–78°F · rain 65%");
   });
 });
@@ -82,11 +86,11 @@ describe("3. one Scout card at every hour", () => {
     expect(nudge).toContain('if (state === "none" || inScout) return null;');
     expect(asks).toContain("export function setScoutAsk(");
   });
-  it("Scout's card draws the ask as its first line, its answers where the questions stand, the glyph once", () => {
+  it("Scout's card draws the ask inside it, the glyph once", () => {
+    // (Batch 236 round four, the lead's ruling after reader 236-c 10: the card's first line and its questions stay at every hour; the ask stands under them)
     expect(first).toContain("const asks = useSyncExternalStore(onScoutAsk, scoutAskNow, scoutAskNow);");
     expect(first).toContain("data-scout-asks={asks.name}");
-    expect(first).toContain("{!asks && <ScoutBubble />}");
-    expect(first).toContain("{!asks && offered.length > 0 && (");
+    expect(first.split("<ScoutBubble />").length - 1).toBe(1);
   });
   it("the older Home keeps its own dark cards (no inScout there)", () => {
     expect(page).toContain('{simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}');
@@ -118,9 +122,10 @@ describe("4. directions to the next timed line before it begins", () => {
     }
   });
   it("the card hands it on, and the button stands at the end of the address line", () => {
-    expect(glance).toContain("const cardLines = nextDirections(withOwnTravel(nextLines.lines, travel, placeOf).map((l) => {");
-    expect(first).toContain("className={l.place ? `${SMALL_BUTTON} absolute right-0` : `${SMALL_BUTTON} mt-2`} style={l.place ? { bottom: DIR_BOTTOM } : undefined}");
-    expect(first).toContain("style={l.directions ? { paddingRight: DIR_ROOM } : undefined} data-line-place");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 3: the button centred on its row at the right; the row's words share one width)
+    expect(glance).toContain("const lifted = travelFirst(unlifted, travelAhead);");
+    expect(glance).toContain("const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
+    expect(first).toContain('className="absolute right-0 top-1/2 -translate-y-1/2 h-[44px] flex items-center"');
   });
 });
 
@@ -135,10 +140,11 @@ describe("5. under \"Nothing on the plan for you today.\"", () => {
 describe("6. row 2 ends on the trip's name and its chevron", () => {
   const top = topOf(first);
   it("the dates first, plain; then the name and the chevron, one target", () => {
-    const dates = top.indexOf("data-home-top-dates"), picker = top.indexOf("data-trip-picker className");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 2: the name is fitted to the row, never cut by CSS with a space before the dots)
+    const dates = top.indexOf("data-home-top-dates"), picker = top.indexOf("data-trip-picker aria-label");
     expect(dates).toBeGreaterThan(0);
     expect(picker).toBeGreaterThan(dates);
-    expect(top).toContain('<span className="truncate">{title}</span>\n              <TripCaret />');
+    expect(top).toContain('<span className="whitespace-nowrap overflow-hidden" data-trip-name>{fit ? fit.name : title}</span>\n              <TripCaret />');
   });
   it("after the trip, the same chevron, never \"▾\"", () => {
     expect(top).toContain("<TripCaret large />");

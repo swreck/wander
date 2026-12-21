@@ -64,12 +64,14 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
   it("row 2: the trip's name and its ▾ open the trip picker, 44 pt to tap without making the row taller", () => {
     expect(top).toMatch(/data-home-top-line/);
     // (round two, ruling 10: 8 pt of reach above its line, under the greeting's words, and 16 below; a drawn chevron)
-    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-px pb-\[23px\] -mt-px -mb-\[23px\]/);
+    // (Batch 236 round four-B, the lead: the reach centred on its words: 11 pt above and 13 below)
+    expect(top).toMatch(/data-trip-picker[^>]*className="[^"]*pt-\[11px\] pb-\[13px\] -mt-\[11px\] -mb-\[13px\]/);
     expect(top).toContain("data-trip-caret");
     expect(page).toMatch(/onPicker=\{\(\) => setShowTripSwitcher\(true\)\}/);
   });
   it("row 2: a long name is cut with \"…\"; the dates are never cut", () => {
-    expect(top).toMatch(/<span className="truncate">\{title\}<\/span>/);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 2: the dates leave whole before the name is cut; a name cut alone ends "…" with no space)
+    expect(top).toMatch(/<span className="whitespace-nowrap overflow-hidden" data-trip-name>\{fit \? fit\.name : title\}<\/span>/);
     expect(top).toMatch(/className="shrink-0 whitespace-nowrap" data-home-top-dates/);
     expect(page).toMatch(/dates=\{planHere \? \(trip\.startDate && trip\.endDate \? rowDates\(/);
   });
@@ -80,7 +82,9 @@ describe("Ken opens the new Home: two rows under the map, then Scout", () => {
     expect(top).toMatch(/data-trip-picker-large[^>]*>\s*<span className="truncate text-xl leading-6 font-light text-\[#3a3128\]">\{title\}<\/span>\s*<TripCaret large \/>/);
     expect(top).toMatch(/\{home \? nameInRow1 : <p [^>]*data-home-greeting>/);
     // row 2: its name and " · " only when the name is not in row 1
-    expect(top).toMatch(/\{!home && title && <>[\s\S]{0,300}data-trip-picker /);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 2: named: not home, and a name)
+    expect(top).toContain("const named = !home && !!title;");
+    expect(top).toMatch(/\{named && <>[\s\S]{0,400}data-trip-picker /);
   });
   it("a stop the map can't show is still said, under row 2", () => {
     const t = page.indexOf("<HomeTop");

@@ -46,7 +46,7 @@ describe("1. The heading: \"Next for you\" while the first line is ahead, \"For 
     expect(H.timedLinePassed("tour", null, 16 * 60)).toBe(false);
   });
   it("the card draws the heading from its lines, and each line says whether it has passed", () => {
-    expect(card).toContain("{cardHeading(next.lines)}");
+    expect(card).toContain("{cardHeading(next.lines, next.outOfOrder)}");
     expect(card).not.toContain(">Next for you</h3>");
     expect(branch).toContain("passed: timedLinePassed(");
   });

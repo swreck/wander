@@ -48,7 +48,7 @@ import AddToHomeScreen, { isIPhoneSafari, isHomeScreenApp } from "../components/
 import { signedInWithPasskeyHere } from "../lib/passkeys";
 import IdeasLink from "../components/IdeasLink";
 import WhoPaysNextLine from "../components/WhoPaysNextLine";
-import { HomeTop, ScoutUnit, OfferSpot, NewHomeNote } from "../components/HomeFirst";
+import { HomeTop, ScoutUnit, OfferSpot, NewHomeNote, HomeBarFade } from "../components/HomeFirst";
 import { noteFirstCity } from "../lib/signInPhoto";
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "";
@@ -808,7 +808,7 @@ export default function TripOverview() {
             top's two rows, "Good morning, Andy." with search and the gear, then the trip's name and dates; Batch 236 A) */}
         {/* (and under them, Scout's one card: "Ask Scout anything about the trip" and its questions together, where Batch
             232j's row was; the "Try asking Scout" card that stood under today's card is gone. Batch 236 B) */}
-        {simple ? <><NewHomeNote />
+        {simple ? <><NewHomeNote /><HomeBarFade />
           <HomeTop tripId={trip!.id} title={headingTitle ?? null}
             dates={planHere ? (trip.startDate && trip.endDate ? rowDates(ownHeading?.dates?.from || trip.startDate, ownHeading?.dates?.to || trip.endDate) : `${days.length} days planned · Dates TBD`) : null}
             onPicker={() => setShowTripSwitcher(true)} review={isPlanner ? pendingApprovals : 0} onReview={() => setShowApprovals(true)}

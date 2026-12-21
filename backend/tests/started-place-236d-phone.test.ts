@@ -40,7 +40,9 @@ describe("Julie slept in: a line under way whose place the plan holds", () => {
   it("under the line's words and place: one \"Directions ↗\", outside the line's own button, 44 pt to tap", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 3 and 4: Home's one name for directions, on the card's small bordered button; the rubric's R4 amended)
     // (Batch 236 round three, the lead's ruling after reader 236-b 4: at the end of the address line when the row has one; under the words when it has none)
-    expect(row).toMatch(/<a href=\{l\.directions\} target="_blank" rel="noreferrer" data-line-directions[^>]*\n\s+className=\{l\.place \? `\$\{SMALL_BUTTON\} absolute right-0` : `\$\{SMALL_BUTTON\} mt-2`\}[^>]*>\{DIRECTIONS_WORDS\}<\/a>/);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 3: centred on its row at the right, a compact outline in a 44 pt reach)
+    expect(row).toMatch(/<a href=\{l\.directions\} target="_blank" rel="noreferrer" data-line-directions[^>]*\n\s+className="absolute right-0 top-1\/2 -translate-y-1\/2 h-\[44px\] flex items-center">/);
+    expect(row).toContain("<span className={DIR_OUTLINE}>{DIRECTIONS_WORDS}</span>");
     // (the link is not inside the button: a link in a button is neither)
     const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
     expect(button).not.toContain("data-line-directions");
@@ -51,8 +53,9 @@ describe("Julie slept in: a line under way whose place the plan holds", () => {
   it("the link sits in the words' column, under the words", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one left edge: the button at the words' edge, right under the line's button)
     // (Batch 236 round three, the lead's ruling after reader 236-b 4: over the row at its address line's end, its left the address's room; with no address, under the words)
-    expect(row).toMatch(/\{row\}\n\s+\{directions\}/);
-    expect(row).toContain("style={l.directions ? { paddingRight: DIR_ROOM } : undefined} data-line-place");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 3: over the row at its right, the row's words wrapping at one width that leaves it room)
+    expect(row).toMatch(/\{row\}\n\s+\{\/\* \(centred on the row/);
+    expect(row).toContain("...(l.directions ? { paddingRight: DIR_ROOM } : {})");
     expect(row).not.toContain("w-[4.75rem]");
   });
 });

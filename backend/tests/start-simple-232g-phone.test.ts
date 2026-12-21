@@ -72,11 +72,13 @@ describe("2. Order, the same on every day", () => {
     expect(at("data-see-all-today")).toBeLessThan(at('data-card-part="tonight"'));
     expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a part of its own, in the form of tomorrow's lines)
-    expect(at('data-card-part="others"')).toBeLessThan(at("data-tomorrow-first"));
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow before the others)
+    expect(at("data-tomorrow-first")).toBeLessThan(at('data-card-part="others"'));
     expect(card).not.toContain('data-card-part="links"');
   });
   it("the others' count row (three or more) sits in the others' place, under no label", () => {
-    const others = card.slice(at('data-card-part="others"'), at('data-card-part="deadlines-soon"'));
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: the others' part is the card's last before its foot)
+    const others = card.slice(at('data-card-part="others"'), at("{fresh}"));
     expect(others).toContain("data-others-row");
   });
 });
@@ -139,11 +141,13 @@ describe("5. Spacing: one gap between rows, one larger gap between parts", () =>
     expect(pad).toBe(11);
     expect((H as Record<string, unknown>).ROW_MIN).toBe(44);
     // (Batch 236 round three, the lead's ruling after reader 236-b 4: room under the address line for "Directions ↗" at its end)
-    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: !l.directions ? ROW_PAD : l.place ? DIR_BELOW : 0, minHeight: ROW_MIN");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 3: the row keeps its 11 pt; directions take room at its right)
+    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN, ...(l.directions ? { paddingRight: DIR_ROOM } : {})");
     // (the floor is ROW_MIN in the row's style; the directions under a line under way are the card's small button)
     const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
     expect(button).not.toContain("min-h-[44px]");
-    expect(row).toContain("SMALL_BUTTON");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 3: the directions' compact outline, the card's small button's look in 32 pt)
+    expect(row).toContain("DIR_OUTLINE");
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: the time on its own small line above the words, the words in their own size)
     expect(row).toMatch(/text-xs leading-4 text-\[#6b5d4a\] tabular-nums" data-line-time/);
     expect(row).toMatch(/<span className="block text-sm text-\[#3a3128\] leading-snug">/);

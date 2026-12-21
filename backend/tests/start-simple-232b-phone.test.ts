@@ -54,7 +54,8 @@ describe("1. A person's own flight or train today stays in the card, passed or n
     expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
     expect(branch).toContain("...trainsOn(today).map(");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
-    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null } : nextLines}");
+    // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)
+    expect(branch).toContain("next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder } : nextLines}");
   });
   it("in the day page's words: the same title rule as the day page's list (landingTitle over itemTitle; a passed own landing keeps its words from before, Batch 232e)", () => {
     // (Batch 232l: through ownLandingLine, which leads with the flight's number once its time has passed)
@@ -117,7 +118,8 @@ describe("5a. A person's last day after 5:00 PM", () => {
     expect(H.scoutQuestions(17 * 60, true, false)).toEqual([]);
     // (Batch 236 B: with no question, Scout's one card is its first line alone, no hairline and no empty row)
     // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
-    expect(first).toMatch(/\{!asks && offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 10: the questions stay at every hour)
+    expect(first).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("by day on the last day, and on other evenings, as before", () => {
     // (Batch 236 B: by day, "Where is everyone right now?" too; nothing that names tomorrow)

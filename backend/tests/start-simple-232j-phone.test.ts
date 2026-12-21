@@ -109,7 +109,8 @@ describe("4. A new person told \"ask it anything\": Scout is one tap from the fi
   it("a card with no question to ask (after the trip) is not drawn: a heading alone is never shown", () => {
     // (Batch 236 B: with no question, the card is its first line alone; no hairline, no empty row of questions)
     // (Batch 236 round three, the lead's ruling after reader 236-b 3: no question chips while the evening question or the nightly ask stands in the card)
-    expect(cardFn).toMatch(/\{!asks && offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
+    // (Batch 236 round four, the lead's ruling after reader 236-c 10: the questions stay at every hour)
+    expect(cardFn).toMatch(/\{offered\.length > 0 && \(\n\s*<div className="border-t border-\[#efe9df\]">/);
   });
   it("232f's rule holds: Scout's \"ask\" tip never shows on this Home", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 12: no Scout tip on the new Home at all)

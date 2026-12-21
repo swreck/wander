@@ -84,10 +84,11 @@ describe("A. Larisa on Dec 26 and Dec 30: her deadline stays on Home", () => {
     const at = (s: string) => { const k = card.indexOf(s); expect(k, s).toBeGreaterThan(-1); return k; };
     expect(at("{band(weatherLines.length")).toBeLessThan(at("data-card-part=\"deadlines-today\""));
     expect(at("data-card-part=\"deadlines-today\"")).toBeLessThan(at("<div data-card-part=\"own\""));
-    expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines)}"));
-    expect(at("data-card-part=\"others\"")).toBeLessThan(at("data-card-part=\"deadlines-soon\""));
+    expect(at("<div data-card-part=\"own\"")).toBeLessThan(at("{cardHeading(next.lines, next.outOfOrder)}"));
+    // (Batch 236 round four, the lead's ruling after reader 236-c 8: the person's own deadlines of the next few days before the others' plans)
+    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-card-part=\"others\""));
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: the bottom Tomorrow in the card's one form for Tomorrow)
-    expect(at("data-card-part=\"deadlines-soon\"")).toBeLessThan(at("data-tomorrow-first"));
+    expect(at("data-tomorrow-first")).toBeLessThan(at("data-card-part=\"deadlines-soon\""));
   });
 });
 
@@ -156,7 +157,8 @@ describe("C. The note: Larisa's first open of the new Home", () => {
   it("only on the new Home, above the greeting that counts the visit", () => {
     // (Batch 236 A: the greeting is row 1 of the top, HomeTop, which counts nothing; the visit is counted by the offer's
     // spot further down the page, so the note still decides this phone's first open before Home's first visit is counted)
-    expect(overview).toContain("{simple ? <><NewHomeNote />\n          <HomeTop tripId={trip!.id}");
+    // (Batch 236 round four, the lead's ruling after reader 236-c 4: the fade before the bar stands beside the note, the new Home's only)
+    expect(overview).toContain("{simple ? <><NewHomeNote /><HomeBarFade />\n          <HomeTop tripId={trip!.id}");
     expect(overview.indexOf("<NewHomeNote />")).toBeLessThan(overview.indexOf("{simple && <OfferSpot tripId={trip!.id}>"));
     expect(read("components/HomeFirst.tsx")).toMatch(/export function OfferSpot\([^)]*\) \{\n  const visit = useHomeVisit\(tripId\);/);
     expect(overview).toContain("const simple = START_SIMPLE && !fromHome;");
