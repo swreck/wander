@@ -17,6 +17,9 @@ interface User {
   followsTripId?: string;
   followsNames?: string[];
   scout?: boolean;
+  /** On no trip, and only ever joined a trip from an invitation, or their traveler row is gone (Batch 232r PART TWO):
+   *  they meet plain words, never the screen for making a trip. Absent for everyone else. */
+  invitedNoTrip?: boolean;
 }
 
 /** Whose trip the screens are drawn for: the person this phone's person follows from home, else themselves */

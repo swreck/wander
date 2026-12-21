@@ -101,6 +101,13 @@ function savedAtWords(iso: string) {
   return sameDay ? `today at ${time}` : `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} at ${time}`;
 }
 
+/** What a person who was only ever invited reads when they are on no trip (Batch 232r PART TWO) */
+const NO_TRIP_INVITED = {
+  head: "You're not on a trip in Wander right now.",
+  line: "Whoever planned your trip can add you back. When they do, it opens here.",
+  button: "Look again",
+};
+
 export default function TripOverview() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -426,6 +433,18 @@ export default function TripOverview() {
         <p className="text-base text-[#3a3128] mb-1">Wander can't reach the trip right now.</p>
         <p className="text-sm text-[#6b5d4a] mb-5">It looks like there's no signal. Once this phone has opened the trip with a signal, it keeps a copy for times like this.</p>
         <button onClick={() => loadTrips()} className="min-h-[44px] px-5 rounded-xl bg-[#514636] text-white text-sm">Try again</button>
+      </div>
+    );
+  }
+
+  // A person who was only ever invited and is on no trip now (taken off it, or their account's row is gone): plain words,
+  // never the screen for making a trip, which asked them for a PDF. Batch 232r PART TWO; the server tells (invitedNoTrip)
+  if (!showCreate && !trip && allTrips.length === 0 && user?.invitedNoTrip) {
+    return (
+      <div data-no-trip-invited className="min-h-[100dvh] flex flex-col items-center justify-center bg-[#faf8f5] p-6 text-center">
+        <p className="text-base text-[#3a3128] mb-1">{NO_TRIP_INVITED.head}</p>
+        <p className="text-sm text-[#6b5d4a] mb-5">{NO_TRIP_INVITED.line}</p>
+        <button onClick={() => loadTrips()} className="min-h-[44px] px-5 rounded-xl bg-[#514636] text-white text-sm">{NO_TRIP_INVITED.button}</button>
       </div>
     );
   }
