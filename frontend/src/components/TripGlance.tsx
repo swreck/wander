@@ -53,7 +53,7 @@ import {
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone,
   airportWords,
-  landsLine, briefFlight,
+  landsLine, briefFlight, countdownWords,
 } from "../lib/guideDisplay";
 import { START_SIMPLE } from "../lib/startSimple";
 import { HOME_NO_HOTEL } from "../lib/firstSteps";
@@ -92,13 +92,8 @@ function nowMinutes() {
 
 const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : -1);
 
-/** "in 2 hr 5 min" */
-function flightIn(mins: number) {
-  if (mins <= 0) return "now";
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h ? `in ${h} hr${m ? ` ${m} min` : ""}` : `in ${m} min`;
-}
+/** "in 1 hr 5 min", "in 8 hr": lib/guideDisplay countdownWords, the one the day page uses (Batch 232r PART TWO) */
+const flightIn = countdownWords;
 
 /** "Ken & Larisa" → "Ken & Larisa's" booking; "Everyone" → nothing to add */
 function whose(i: GuideItem, me: string | null | undefined) {

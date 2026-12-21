@@ -32,7 +32,7 @@ import {
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
-  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe,
+  airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -1261,13 +1261,8 @@ function sampleLinesFor(samples: Sample[], date: string, tripZone: string): { at
   }).sort((a, b) => a.at - b.at);
 }
 
-function inWords(mins: number) {
-  if (mins <= 0) return "now";
-  if (mins < 60) return `in ${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m ? `in ${h} hr ${m} min` : `in ${h} hr`;
-}
+/** The countdown: lib/guideDisplay countdownWords, the one Home uses (Batch 232r PART TWO) */
+const inWords = countdownWords;
 
 /**
  * now: the Now tab — today's day as the phone sees it (the first day before the trip, the last after),

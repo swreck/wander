@@ -1480,6 +1480,19 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
  * a flight, an evening line) says I'm not there yet; or, with no check-in today, the last of the day's lines before dinner.
  * Nothing else is guessed from the hour. `nowMin`: minutes into this day on the trip's clock. Returns line ids.
  */
+/** A countdown in words, one for Home and the day page alike (Batch 232r PART TWO, the lead's ruling: "IN 7 HR 59 MIN" at
+ *  10:00 AM for a 6:00 PM line). More than two hours ahead it says whole hours, rounded to the nearest ("in 8 hr"); two
+ *  hours or less it keeps the minutes ("in 1 hr 40 min", "in 25 min"). Nothing ahead: "now". */
+export const COUNTDOWN_MINUTES_WITHIN = 120;
+export function countdownWords(mins: number): string {
+  if (mins <= 0) return "now";
+  if (mins > COUNTDOWN_MINUTES_WITHIN) return `in ${Math.round(mins / 60)} hr`;
+  if (mins < 60) return `in ${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m ? `in ${h} hr ${m} min` : `in ${h} hr`;
+}
+
 /** How long the person's last timed line of the day stays under way from its start, on Home and on the day page alike,
  *  by the one rule below (Batch 232r round two, the lead's ruling: at 7:05 PM Ken was on the 6:00 PM food tour; Home read
  *  "Nothing more on the plan for you today." and the day page had folded it into "Earlier today"). Every other begun
