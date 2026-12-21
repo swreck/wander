@@ -5736,7 +5736,7 @@ With no plan on the phone, Scout's card offers no question until the plan is in 
 
 **Batch 236 (Dec 21 2026): the new Home reworked to Ken's three faults.** Ken, on the new Home on his phone: "A lot of
 extra space, split scout that's confusing even though there's no other way to do it. Almost a half inch wasted space at
-the top where the name and the gear are." The top is two rows (90 pt from the map's foot to Scout after round two, 208 before); Scout is
+the top where the name and the gear are." The top is two rows (84 pt from the map's foot to Scout after round three, 208 before); Scout is
 one card under it, 91 pt, its questions with it; the day's band with no photo coming is no taller than its words (88 pt,
 122 before); tonight's box keeps its two ways to the hotel on one row; the card's parts are 24 pt apart; a begun line
 whose place the plan holds gives directions there. The older Home and a follower's Home are unchanged to the pixel.
@@ -5745,8 +5745,27 @@ whose place the plan holds gives directions there. The older Home and a follower
   slept-in moment's lines first, a city with no photo remembered on the phone (its band never jumps on a later open),
   "N to review" a quiet chip in row 2, row 2's chevron, "Ideas for Wander" with a light bulb, and no Scout tip in the
   offer's spot. Test: tests/home-236-round-two-phone.test.ts.
+  After reader 236-b (round three): row 1 is 40 pt, the greeting's line box its words' 24 pt; search and the gear keep 44
+  by 44 by standing 4 pt over the map's foot, above it (the map is a layer of its own under them); row 2 reads the dates,
+  then the trip's name and one chevron, one target at the row's end (the same chevron after the trip), a planner's "N to
+  review ›" chip ending it, the name shortening before the dates; row 2's targets reach 44 pt from row 1's foot down,
+  10 pt clear of the greeting's words; 84 pt from the map's foot to Scout's card for everyone. The band's weather lines
+  start at the band's edge when they wrap, and Wander's own rain caveat is a sentence ("Other forecasts say less rain.",
+  "The forecasts differ."; the older Home keeps "(other forecasts drier)"). One Scout card at every hour: the evening
+  question and the nightly ask, decided where they were (the visit's one offer), stand in Scout's card as its first line
+  with the glyph, their answers as chips where the questions stand, "Ask Scout anything about the trip" under them
+  (lib/scoutAsk). The person's next timed line, before it begins, has "Directions ↗" to the place the plan holds for it
+  (never a flight, a check-out or a check-in; lib/homeFirst nextDirections), at the right end of its address line, as a
+  begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". Tonight's two
+  buttons fill the box, each in proportion to its words, on one row. Tomorrow has one form at every hour: its label,
+  then rows as the day's rows ("and N more ›" a row at the card's edge). "Everyone's WanderMints today" left Home's list
+  (only the trip's organizer had it); the organizer reaches it from Settings. After the trip the three rows share one
+  weight and the day rows' hairlines. The calendar's months take the short dash. The band's shade deepens from just
+  above its first words, so white words read at 4.5 to 1 or better on a near-white sky. Test:
+  tests/home-236-round-three-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
-TripGlance, TripOverview, SettingsPage, lib/homeFirst.ts, lib/homeSimple.ts, lib/helpSections.ts. Tests:
+TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
+lib/helpSections.ts, lib/scoutAsk.ts. Tests:
 tests/home-top-236a-phone.test.ts, tests/scout-unit-236b-phone.test.ts, tests/day-card-236c-phone.test.ts,
 tests/started-place-236d-phone.test.ts.
 

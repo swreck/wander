@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236, round three: the lead's rulings after reader 236-b (behind the start-simple switch)
+
+- **The top**: 84 pt from the map's foot to Scout's card, a planner's too. Row 1 is 40 pt; search and the gear keep 44
+  by 44 by standing 4 pt over the map's foot. Row 2 reads "Dec 14 – Jan 8 · Vietnam, Cambodia and Japan ⌄", the name
+  and its chevron one target at the row's end; the same chevron after the trip. A tap on the greeting's words still opens
+  nothing. SPEC §28.
+- **One Scout card at every hour**: the evening question and the nightly ask stand in Scout's card at the top, in its
+  light style, their answers where its questions stand; when each shows and what each answer does are unchanged. SPEC §28.
+- **The day's card**: the next timed line has "Directions ↗" before it begins when the plan holds its place, at the end
+  of its address line; "See everyone's day ›" under "Nothing on the plan for you today."; Tonight's two buttons fill the
+  box; Tomorrow in one form at every hour; the band's weather wraps to its own edge and says "Other forecasts say less
+  rain."; a deeper shade behind the band's words over a bright photo. SPEC §28.
+- **Home's list**: "Everyone's WanderMints today" left it; the trip's organizer, the only person who had the row, finds
+  it in Settings. After the trip, the three rows in one weight with hairlines. The calendar's "Dec – Jan 2027" takes the
+  short dash. SPEC §28.
+
 ## 2026-12-21 — Batch 236, round two: the lead's rulings after the fresh reader (behind the start-simple switch)
 
 - **The day's rows** start at the card's inner edge, with no time column: a time is a small grey line above the words
