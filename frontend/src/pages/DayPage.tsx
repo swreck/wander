@@ -1099,7 +1099,8 @@ function KeepPostal({ text }: { text: string }) {
 }
 /** A clock time held to its AM/PM (a no-break space), so a narrow column breaks before the time, never inside it */
 const keepClock = (s: string) => s.replace(/(\d) ([AP]M)\b/g, "$1 $2");
-const nowWords = (startsIn: number) => (startsIn <= 0 ? "Now" : `Next · in ${startsIn < 60 ? `${Math.max(1, Math.round(startsIn))} min` : `${Math.floor(startsIn / 60)} hr${startsIn % 60 ? ` ${Math.round(startsIn % 60)} min` : ""}`}`);
+// (its countdown is countdownWords, Home's: "THEN · IN 10 HR 11 MIN" at 7:49 AM for a 6:00 PM line, Batch 232r PART TWO)
+const nowWords = (startsIn: number) => (startsIn <= 0 ? "Now" : `Next · ${countdownWords(startsIn)}`);
 
 /**
  * A place's checked photos, more than one (Ken, Oct 16: "Add more visuals to next" and, on today's line that stands out,

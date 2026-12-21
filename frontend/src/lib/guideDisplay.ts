@@ -1486,10 +1486,11 @@ export function arrivedForTonight(dayLines: GuideItem[], me: string | null | und
 export const COUNTDOWN_MINUTES_WITHIN = 120;
 export function countdownWords(mins: number): string {
   if (mins <= 0) return "now";
-  if (mins > COUNTDOWN_MINUTES_WITHIN) return `in ${Math.round(mins / 60)} hr`;
-  if (mins < 60) return `in ${mins} min`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
+  const n = Math.max(1, Math.round(mins));
+  if (n > COUNTDOWN_MINUTES_WITHIN) return `in ${Math.round(n / 60)} hr`;
+  if (n < 60) return `in ${n} min`;
+  const h = Math.floor(n / 60);
+  const m = n % 60;
   return m ? `in ${h} hr ${m} min` : `in ${h} hr`;
 }
 

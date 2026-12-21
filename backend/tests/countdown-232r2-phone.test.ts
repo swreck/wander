@@ -30,6 +30,11 @@ describe("the countdown, one for Home and the day page", () => {
     expect(G.countdownWords(0)).toBe("now");
     expect(G.countdownWords(-5)).toBe("now");
   });
+  it("a part of a minute counts as a whole one, as the day page's label did", () => {
+    expect(G.countdownWords(0.3)).toBe("in 1 min");
+    expect(G.countdownWords(24.6)).toBe("in 25 min");
+    expect(G.countdownWords(479.5)).toBe("in 8 hr");
+  });
   it("the day page's strip still reads its own words: a rounded countdown is past its two hours", () => {
     expect(D.stripMinutes(`Then · ${G.countdownWords(611)}`)).toBe(600);
     expect(D.stripShows(`Then · ${G.countdownWords(611)}`)).toBe(false);
@@ -39,6 +44,8 @@ describe("the countdown, one for Home and the day page", () => {
     const day = read("pages/DayPage.tsx"), home = read("components/TripGlance.tsx");
     expect(day).toMatch(/const inWords = countdownWords;/);
     expect(home).toMatch(/const flightIn = countdownWords;/);
+    // the day page's own "Next · in …" / "Then · in …" over a line's time (where "THEN · IN 10 HR 11 MIN" was met)
+    expect(day).toMatch(/const nowWords = \(startsIn: number\) => \(startsIn <= 0 \? "[A-Za-z]+" : `Next · \$\{countdownWords\(startsIn\)\}`\);/);
     expect(day).not.toMatch(/function inWords\(/);
     expect(home).not.toMatch(/function flightIn\(/);
   });
