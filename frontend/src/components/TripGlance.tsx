@@ -1161,10 +1161,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
     const tomorrowOwn = withOwnTravel(
       tomorrowItems.filter((x, k) => !tomorrowItems.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
-        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true })),
+        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
       [
         ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
-          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true })),
+          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true, was: wasOf(b) })),
         ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
       ],
       (l): DayPlace => {
@@ -1233,12 +1233,12 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         : trainLeadsTomorrow
         ? lead(twelveHour(colOf(tomorrowTrains[0].r.cols, /^depart/)), `${colOf(tomorrowTrains[0].r.cols, /^train$/)} · ${colOf(tomorrowTrains[0].r.cols, /^route$/)}`)
         : planLeadsTomorrow
-        ? lead(timeLabel(tomorrowPlanFirst!, on(tomorrow)) || null, tomorrowPlanFirst!.title)
+        ? { ...lead(timeLabel(tomorrowPlanFirst!, on(tomorrow)) || null, tomorrowPlanFirst!.title), was: wasOf(tomorrowPlanFirst!) }
         : tomorrowLead
         // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
         // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-        ? lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") || null : null,
-            /tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow))
+        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") || null : null,
+            /tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)), was: wasOf(tomorrowLead) }
         : lead(null, (() => {
             // No line in the Guide for tomorrow: say where you'll be, plainly
             const d = data.days.find((x) => ymd(x.date) === tomorrow);

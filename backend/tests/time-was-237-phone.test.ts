@@ -44,3 +44,21 @@ describe("the plan reader's own record of a moved time, on a phone that never he
     expect(GD.movedFrom("trip-b", tour(), now)).toBe("16:30");
   });
 });
+
+// Home (the lead, Batch 237): "was 5:00 PM" right beside the time on today's rows and on Tomorrow's rows. HomeFirst's
+// LineRow already draws a row's `was` beside its time (232q, home-236-round-two-phone); today's rows carry it from
+// TripGlance's lineOf. Tomorrow's rows, as TripGlance builds them, must carry it too.
+const fs = await import("node:fs");
+const glance = fs.readFileSync(`${SRC}/components/TripGlance.tsx`, "utf8");
+const tomorrowOwn = glance.slice(glance.indexOf("const tomorrowOwn = "), glance.indexOf("const tomorrowGrp = "));
+const tomorrowFirst = glance.slice(glance.indexOf("const tomorrowFirst = "), glance.indexOf("No line in the Guide for tomorrow"));
+describe("Home's Tomorrow rows say what a moved time was", () => {
+  it("tomorrow's own lines and the plan's timed lines carry it", () => {
+    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(i\) \}/);
+    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(b\) \}/);
+  });
+  it("the one Tomorrow row at other hours carries it when that row is a plan line or the day's first appointment", () => {
+    expect(tomorrowFirst).toMatch(/was: wasOf\(tomorrowPlanFirst!\)/);
+    expect(tomorrowFirst).toMatch(/was: wasOf\(tomorrowLead\)/);
+  });
+});
