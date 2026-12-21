@@ -1769,7 +1769,7 @@ async function runTool(
   scoutSaid?: string[],
   // where they are and what they sent with this message (tell_ken keeps the screen and one picture)
   asked?: { screen?: string | null; image?: { mediaType: string; data: string } | null },
-): Promise<{ result: any; actionDescription?: string; placeCards?: any[]; navigate?: { path: string; label: string; go: boolean; headline?: string }; route?: { label: string; apple: string; google: string; search?: string }; forecasts?: { date: string; weather: unknown }[]; vault?: { id: string; type: string; label?: string }[] }> {
+): Promise<{ result: any; actionDescription?: string; placeCards?: any[]; navigate?: { path: string; label: string; go: boolean; headline?: string }; route?: { label: string; apple: string; google: string; search?: string; place?: string }; forecasts?: { date: string; weather: unknown }[]; vault?: { id: string; type: string; label?: string }[] }> {
   // Larisa's own items (her ideas, stops, hotels, days) come from her Guide; the next read of it
   // would silently undo any change Scout made to them, losing what the person meant. So Scout
   // doesn't change them — it adds a note or a same-day plan, which always survive.
@@ -3924,6 +3924,9 @@ async function runTool(
           : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place ${onPlan ? "as the plan has it" : "in her Guide"} (in Google Maps)` },
         route: {
           label: DIRECTIONS_BUTTON[way],
+          // (the place, as the old label named it: when one answer's buttons go to more than one place, each names
+          // its own on the phone — frontend lib/directionLabels)
+          place: dest.split(",")[0].trim(),
           apple: `https://maps.apple.com/?daddr=${encodeURIComponent(where)}&dirflg=${how.apple}`,
           google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}&travelmode=${how.google}`,
           ...(searchOnly && { search: onPlan ? asSaid : where.replace(/, Japan$/, "") }),
@@ -5428,6 +5431,7 @@ function walkRouteTo(p: { name: string; lat: number; lng: number }, way?: unknow
   const at = `${p.lat},${p.lng}`;
   return {
     label: DIRECTIONS_BUTTON[way === "train" ? "train" : way === "taxi" ? "taxi" : "walk"],
+    place: p.name,
     apple: `https://maps.apple.com/?daddr=${encodeURIComponent(at)}&dirflg=${how.apple}`,
     google: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(at)}&travelmode=${how.google}`,
   };
@@ -6046,7 +6050,7 @@ RULES:
     // Screens Scout opened or offered ("Open Wed, Oct 14 · Tokyo")
     const shows: { path: string; label: string; go: boolean; headline?: string }[] = [];
     // Directions Scout offered ("Walk to Tokyodo Main Showroom", "Taxi to …")
-    const routes: { label: string; apple: string; google: string; search?: string }[] = [];
+    const routes: { label: string; apple: string; google: string; search?: string; place?: string }[] = [];
     // The forecasts Scout read (get_weather), for the phone to keep as the day page's copy
     const forecastsRead: { date: string; weather: unknown }[] = [];
     // The asker's own locked papers Scout read (a plan trip): a "Show my passport" button under the answer
@@ -6431,7 +6435,7 @@ RULES:
         if (toolBlock.name === "directions" && nearFound.has(flatName(String((toolBlock.input as any)?.place || "")))) {
           const r = walkRouteTo(nearFound.get(flatName(String((toolBlock.input as any).place)))!, (toolBlock.input as any)?.way);
           if (!routes.some((w) => w.apple === r.apple) && routes.length < 3) routes.push(r);
-          toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify({ ok: true, shown: `a button with ${r.label.toLowerCase()} directions from where they're standing (in Google Maps)` }) });
+          toolResults.push({ type: "tool_result", tool_use_id: toolBlock.id, content: JSON.stringify({ ok: true, shown: `a button that opens ${r.label.replace(/ in Maps$/, "").toLowerCase()} from where they're standing to ${r.place} (in Google Maps)` }) });
           continue;
         }
         try {

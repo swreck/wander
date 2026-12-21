@@ -512,7 +512,7 @@ export const GETTING_THERE_SWAPS: [string, string][] = [
   ["otherwise the way her plan names for that leg; otherwise call it twice, walk and train.",
     "otherwise the way the plan names for that leg; otherwise call it twice, walk and taxi. Transit (way: train) only when the plan names a train, bus or metro for that leg, or a page you opened while answering does; never by default."],
   ["just say the button below gives the route from where they're standing.",
-    "just say the button below (\"Walking directions in Maps\", \"Driving directions in Maps\" or \"Transit directions in Maps\") gives the route from where they're standing."],
+    "just say the button below (\"Walking directions in Maps\", \"Driving directions in Maps\" or \"Transit directions in Maps\") gives the route from where they're standing. When your buttons go to more than one place, each names its place instead (\"Walking directions to\" the place)."],
 ];
 const SWAPS: [string, string][] = [
   ["the amount as said, yen unless they said dollars, and what it was for", "the amount as said, the currency only if they said one (on a day in Japan, yen unless they said dollars), and what it was for"],

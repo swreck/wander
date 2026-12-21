@@ -25,6 +25,7 @@ import { NearBorderPapers } from "./BorderPapers";
 import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
+import { directionLabels } from "../lib/directionLabels";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -221,8 +222,9 @@ interface ChatMessage {
   photoThumb?: string;
   /** What else went with it — files by name, pictures by a small copy (nothing is kept) */
   files?: { name: string; thumb?: string }[];
-  /** Directions Scout offered, from wherever the phone is ("Walk to Tokyodo Main Showroom", "Taxi to …") */
-  routes?: { label: string; apple: string; google: string; search?: string }[];
+  /** Directions Scout offered, from wherever the phone is ("Walking directions in Maps"; kept before Batch 232r PART
+   *  TWO: "Walk to Tokyodo Main Showroom"), each with the place it goes to (lib/directionLabels) */
+  routes?: { label: string; apple: string; google: string; search?: string; place?: string }[];
   /** Scout needed where they are and couldn't see it: a "Use my location" button under the answer (Oct 12) */
   askHere?: boolean;
   /** The asker's own locked papers Scout read: "Show my passport" under the answer, behind Face ID (Dec 13 2026) */
@@ -2200,10 +2202,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                     dinner from the right address — Ken: "Please have the map link go to Google Maps") */}
                 {msg.routes && msg.routes.length > 0 && (
                   <div className="mt-2 flex flex-col items-start gap-1">
-                    {msg.routes.map((w) => (
+                    {/* (buttons to more than one place each name theirs: "Walking directions to …") */}
+                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }) => (
                       <div key={w.google}>
                         <div className="flex flex-wrap items-center gap-x-3">
-                          <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636]">{w.label} ↗</a>
+                          <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] py-2 px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">{label} ↗</a>
                         </div>
                         {/* (nothing of hers gives where it is: the map app only searches — said, never hidden. Not "her Guide has
                             no address": a place found online isn't hers, and Scout may have given the address itself; verify15) */}

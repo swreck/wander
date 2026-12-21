@@ -3025,7 +3025,10 @@ interface." Exams are named with their rough question count before a run; full r
 ---
 
 **Batch 232r part two (Dec 21 2026).** The direction buttons read "Walking directions in Maps", "Driving directions in
-Maps" and "Transit directions in Maps" (chat.ts DIRECTIONS_BUTTON; the phone adds "↗"). On a plan trip the GETTING THERE
+Maps" and "Transit directions in Maps" (chat.ts DIRECTIONS_BUTTON; the phone adds "↗"). One answer holds up to three;
+when they go to more than one place (more than one destination in Maps), each names its place, "Walking directions to"
+the name before the first comma of what Scout said, or Google's name (each route's `place`; frontend
+lib/directionLabels). Two buttons that would still read the same use the fuller words Maps is given. On a plan trip the GETTING THERE
 rule calls walk and taxi when nothing names a way, and transit only when the plan or a page Scout opened names a train,
 bus or metro for that leg; its words name the buttons as they read (planTrip.ts GETTING_THERE_SWAPS; Japan's prompt is
 byte for byte). A plan trip's line with no place of its own is handed to Scout with "[the plan's place for this line:

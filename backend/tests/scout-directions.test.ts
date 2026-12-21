@@ -53,6 +53,8 @@ describe("her own place, best first", () => {
     expect(dest(r.apple)).toBe("35.1111111,139.2222222");
     // (Batch 232r PART TWO, Q5: named for what it opens; Scout's answer names the place)
     expect(r.label).toBe("Walking directions in Maps");
+    // (the place it goes, as the old label named it: two places in one answer, each button names its own)
+    expect((r as { place?: string }).place).toBe("Pen Shop Main Showroom");
     expect(r.google).toContain("destination=35.1111111%2C139.2222222");
   });
   it("the address she wrote, for either of her lines' names", async () => {

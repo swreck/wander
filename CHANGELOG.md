@@ -40,7 +40,9 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   (/auth/me invitedNoTrip). SPEC §14.
 - **Scout** (backend): its direction buttons read "Walking directions in Maps", "Driving directions in Maps",
   "Transit directions in Maps"; on a plan trip transit only when the plan or a page it opened names it, and its words
-  name the buttons as they read (Japan's prompt byte for byte). A plan trip's line with no place of its own carries
+  name the buttons as they read (Japan's prompt byte for byte). When one answer's buttons go to more than one place,
+  each names its place ("Walking directions to Cong Caphe"); each route carries its place, the phone chooses the
+  words (lib/directionLabels). A plan trip's line with no place of its own carries
   the plan's place for it, labelled as the plan's ("Tầm Vị, 4B Yen The Street, Ba Dinh, Hanoi"). SPEC §7.
 
 ## 2026-12-21 — Batch 232r, part one: what people met first: a WanderMint over a page, a day with nothing for them, the driver sheet's phone, captions, and four stops
