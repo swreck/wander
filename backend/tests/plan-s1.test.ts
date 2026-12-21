@@ -371,7 +371,9 @@ describe("a person's days (D5, D9)", () => {
     expect(to).not.toContain(outside.id);
     expect(to).not.toContain(after.id);
     expect(to).not.toContain(starts.id);
-    expect(sent.map((s) => s.to).sort()).toEqual([inside.name, whole.name].sort());
+    // (only this file's own people: the nudge sweeps every trip in the shared test database, and another file's trip
+    // with a plan and a phone on it can be alive at this moment; day-own-place's did on Dec 21 2026)
+    expect(sent.map((s) => s.to).filter((n) => n.startsWith(`${TAG}-`)).sort()).toEqual([inside.name, whole.name].sort());
     // (the next night it reaches them; and a first day that is the trip's own is nobody's "later" first day)
     pushed.length = 0;
     await nudgeNow(new Date("2026-12-21T14:30:00Z"));
