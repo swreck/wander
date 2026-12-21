@@ -5514,21 +5514,36 @@ With the switch on:
   today ›"); today's card, its NEXT two lines at most, TOMORROW from 5:00 PM on the trip's clock; then the map, the
   calendar, and one list whose rows show only when they apply (to-dos, weather, the whole trip, the story, people,
   "A backup of your travel papers" as a plain row, WanderMints, then "What changed in the plan" for anyone not a
-  planner, or "Recent activity" for planners, opening in place). The border's papers card shows on Home and the
+  planner, or "Recent activity" for planners, opening in place). On the new Home (Batch 236 A) the list ends "How
+  Wander works" (under it "What each screen is for", opening the help) then "What changed" for everyone, a planner too
+  (its newest line under it, where the planner's "Recent activity" row stood under the same name), and, for Ideas for
+  Wander's members (Ken and Andy), "Ideas for Wander" at its foot. The border's papers card shows on Home and the
   landing day's page only for someone who has kept a paper; for everyone else the way in is the list's row (Batch 231b).
 - **A traveler's first screen** (Batch 232; someone following from home keeps their Home). At the very top, the trip's
   map, 180 pt tall (production's is about 236), the whole route in view, its taps as production's; it is the page's one
   map (Batch 232j; Ken, Dec 20 2026: "such a beautiful trip overview. It's hard for me to do anything that makes it
-  secondary"; Batch 224 had drawn it under today's card). Under it the trip's name and dates, then the row of controls.
-  Under the row of controls:
-  "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59 PM, evening 5:00 PM to
-  4:59 AM), and on the person's first two visits to the trip's Home "This is your trip, day by day." (Batch 232l; it
-  went on "Ask Scout anything about it." straight above the row that says so). Never to a person who opened Wander
-  before the new Home: not on her first open of it, under the note, and not on her next visit; she gets the greeting
-  alone, as a later visit shows it. "Opened before" is the note's own test, kept on the phone once true so the next
-  page load still knows (Batch 232m-3). Then one row, "Ask Scout anything about the trip" with Scout's mark, a button in a white box 44 pt tall
-  (never a text field: nothing on Home brings up the keyboard), opening Scout with its box empty (Batch 232j). Then
-  today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
+  secondary"; Batch 224 had drawn it under today's card). Under it, the top's two rows, the same for a planner and for
+  everyone else (Batch 236 A; Ken, Dec 21 2026: "Almost a half inch wasted space at the top where the name and the gear
+  are"): row 1, 44 pt, "Good morning, Andy." by the phone's clock (morning 5:00 to 11:59 AM, afternoon noon to 4:59
+  PM, evening 5:00 PM to 4:59 AM) at the left, and at the right "N to review" for a planner with something to review,
+  then search and the gear, each 44 by 44, the gear's edge on the cards' edge; row 2, one line of small words in the
+  dates' colour, the trip's name with its ▾ (the trip picker, 44 pt to tap, the row no taller), " · ", the short dates
+  ("Dec 14 – Jan 8"); a long name is cut with "…", the dates never. Until the plan is on the phone, row 2 is empty and
+  keeps its height. After the trip, under "Welcome home", there is no greeting: the trip's name stands in row 1 and the
+  dates alone in row 2. A stop the map can't show is said under row 2. "?", "What changed", the person's name, the
+  Ideas chip and the first-visits line "This is your trip, day by day." are not on the new Home's top: the list's last
+  rows, Settings' "Your profile" (How Wander works: "Tap the gear at the top of Home, then Your profile") and the
+  Ideas row reach them. From the map's foot to Scout's card: 80 pt (208 before). Then Scout's one card (Batch 236 B;
+  Ken: "split scout that's confusing"), 91 pt tall: line 1, 44 pt, the bar's Scout glyph and "Ask Scout anything about
+  the trip", a button (never a text field: nothing on Home brings up the keyboard) opening Scout with its box empty,
+  the one thing on Home outside the bar that does; under a hairline, the questions by the trip's clock as chips in one
+  row that scrolls sideways, each one line of words and 44 pt to tap, asked at once when tapped, the row's right edge
+  fading so a chip it cuts reads as more this way, no scrollbar. By day (before 5:00 PM on the trip's clock) four: "What
+  should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?";
+  from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
+  person's last day the questions about tomorrow are left out, and from 5:00 PM that day "When is my flight home?" and
+  "How do I get to the airport?" while a flight of theirs is still ahead (Batch 232b). With no plan on the phone, no
+  question for the hour, or after the trip: line 1 alone, no hairline. Then today's card: the photo band, "TODAY · MONDAY, DEC 21", the city, and under it today's weather where
   the person sleeps ("49–62°F · no rain forecast", "71–75°F · rain 60%, 0.3 in"; it opens Weather, day by day; no
   forecast, no line, and once it is known there is none to be had the band is no taller than its words, Batch 232b);
   On a day with two cities the band names each beside its numbers, the city the person is in now first ("Hanoi: 54–63°F
@@ -5540,7 +5555,10 @@ With the switch on:
   city's first line and never reads as the next city's (Batch 232m-5). On a Backroads day the band
   carries, under the weather, the switch-off card's own sentence with a comma where its dash is, "With Backroads today,
   day 2 of 8. Their guides lead the day." (Batch 232i; the comma, Batch 232m-8). The band's words start 30 pt from its top on every day, and the band (at least 104 pt) grows
-  down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day).
+  down for a second city or the Backroads line (Batch 232i; the label had stood 20 pt higher on a two-city day). With no
+  photo coming (the server answered with none, or the answer or its picture failed, and the phone keeps none) the band
+  is its words with 12 pt above and 12 below, no caption row; while the photo's answer is out it keeps the photo's
+  height, so a photo arriving moves nothing (Batch 236 C).
   "NEXT FOR YOU" (or "FOR YOU TODAY" once the first line's time has passed, Batch 232c; "YOUR DAY, IN ORDER" when any
   listed line has no clock time, as on a Backroads day, since Next goes by the clock and Wander cannot know such a line
   is over, Batch 232m-7) and the person's own lines
@@ -5581,9 +5599,11 @@ With the switch on:
   Ken, Dec 17 2026: "If you had simply put the flight number instead of the phrase your flight, I would know where to
   find my luggage by looking at the board."), never "Landed". The card's order is the same every day (Batch
   232g): the person's own lines; Tonight, one tinted box on every day (the row, the address by the rules above, the
-  driver's button, a landing day's sentence for the way from the airport and its "Ask Scout the ways to go ›", and
-  "Directions in Maps ↗" to tonight's one hotel, Batch 232f, its one link, Batch 232l); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
-  the plan's words for the rest, no address and no "For …" line ("10:25 PM Andy & Julie land at {airport}", "Andy &
+  driver's button and beside it, on one row, "Directions ↗" to tonight's one hotel (Batch 232f, its one link, Batch
+  232l; one row and Google Maps' word, Batch 236 C: "Directions in Maps ↗" beside the button needs 344 pt and the box
+  holds 312 at 402 pt; a screen reader hears "Directions to {hotel} in Maps"), then a landing day's sentence for the way
+  from the airport and its "Ask Scout the ways to go ›"); the others' one or two lines under "THE OTHERS TODAY", each one row laid out as an own line, the names first,
+  the plan's words for the rest, no address and no "For …" line unless it has begun (below) ("10:25 PM Andy & Julie land at {airport}", "Andy &
   Julie check in · {hotel}"), or with three or more of their lines the count row under no label; the next few days'
   deadlines; and, a part gap under them, the switch-off card's own "TOMORROW · …" row, word for word (Batch 232f), but for its count: the whole row opens
   tomorrow's page, so the count reads "and 3 more ›" in the rows' colour and size (Batch 232m-5; it was small, grey
@@ -5592,12 +5612,16 @@ With the switch on:
   edge. One left edge per list (Batch 232i): in a list (the own lines, the others', tomorrow's) where some row has a
   time, a row with none leaves the time column empty and its words start at the words column; in a list with no time,
   every row is flush left. Each link is 44 pt to tap (Batch 232d's two links side by side ended with Batch 232l); the card's rows have 12.5 pt above and below their words, one line or two, with no 44 pt floor,
-  and the card's parts are 32 pt apart (Batch 232d, 232g). A flight
+  and the card's parts are 24 pt apart (Batch 232d, 232g; 32 until Batch 236 C), each marked by its heading, box or rule. A flight
   the plan gives no time (kind travel, "Flight to Siem Reap…") has the plan's first field for it under it, whole, its
   carrier ("{carrier} (Backroads books it)"); the plan's note, which says again the flight's length, the shuttle
   and the time change, is left to the day page (Batch 232i; Batch 232d had the whole note). A line that has begun and has
   no end says "Started" over its time while the day page keeps it as the line under way (an hour, or to its end); the
-  person's last timed line of the day stays three hours from its start, as the day page keeps it (Batch 232r). With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
+  person's last timed line of the day stays three hours from its start, as the day page keeps it (Batch 232r). A line of
+  the person's own or of the others' that has begun, and whose place the plan holds, has under its words the place,
+  whole, and one link "Directions in Maps ↗" to it from where the phone is; with no place in the plan, no link (Batch
+  236 D, the slept-in moment: Wander never knows where anyone is; the plan knows what is under way and where). The
+  others' begun line says "Started" too. With no line, "Nothing on the plan for you today." or "Nothing more on the plan for you today."
   and "Next for you: Thu, Dec 24 · 6:00 PM · {name} ›". When the person's next own line is tomorrow, tomorrow is said once
   (Batch 232h): at the card's foot, where the Tomorrow row stands on other days (Batch 232i: today first, "Nothing more
   …" and "See all of today ›" (Batch 232m-7), Tonight, the others, then tomorrow), and in place of the "Next for
@@ -5625,21 +5649,15 @@ With the switch on:
   the border's landing window (lib/borders landingWindow, the hours production's papers card is in its "landing"
   phase: two hours before the landing to three after; with no landing time, as on Dec 30, noon that day to 3 AM the
   next on that country's clock), when it is the card's first row, above a deadline and "Next for you", and moves there
-  by itself while Home is open. No papers box in the card. Then Scout's card: "Try asking Scout" (Batch 232j; its "Ask Scout" button and
-  line "Anything about the trip. Type it or say it." went to the row under the greeting), and three questions that are
-  asked at once when tapped: until
-  5:00 PM on the trip's clock "What should I wear today?", "What's for dinner tonight?", "What are we doing tomorrow?";
-  from 5:00 PM "What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"; on the
-  person's last day the questions about tomorrow are left out, and from 5:00 PM that day "When is my flight home?" and
-  "How do I get to the airport?" while a flight of theirs is still ahead, else no question and no card (Batch 232b,
-  232j). After the trip, when the card says "Welcome home, Ken.", no greeting above it (Batch 232b), and no Scout's
-  card (Batch 232j; the "Ask Scout anything about the trip" row stays). "What changed"
+  by itself while Home is open. No papers box in the card. (The "Try asking Scout" card that stood here, Batch 232j, is
+  gone: its questions are in Scout's one card at the top, Batch 236 B.) After the trip, when the card says "Welcome home,
+  Ken.", no greeting above it (Batch 232b). "What changed"
   (History) lists the plan's own lines first (a plan added in Wander, a day, a hotel, a route, a booking, a city, the
   trip's dates), then the rest, each newest first, and never a line about another person's document (Batch 232c;
   lib/whatChanged). A line about a to-do (added, ticked, a reminder) or a done-mark shows to the person who wrote it,
   and to anyone else only when that to-do or deadline is still in the plan and is for them or for everyone; no line about
   a maybe; the same line on one to-do repeated with nothing between shows once (Batch 232d; lib/whoseTodos reads the
-  to-dos). Under it, the visit's one offer (the tour's offer, Face
+  to-dos). Under today's card, the visit's one offer (the tour's offer, Face
   ID's card, the evening question, Scout's nightly ask, Scout's tips, in that order), none on the first visit; the tour's
   offer no longer says "Hi {name}." A WanderMint floats as with the switch off, never on the first two visits to Home,
   and the first scroll closes it too. Where: lib/homeFirst.ts, components/HomeFirst.tsx, TripGlance, TripOverview,
@@ -5663,7 +5681,8 @@ With the switch on:
 - **An invitation promises only what comes next** (Batch 232l). With the switch on, the invite sheet ends "Then {name}
   taps Let's go." and the invitation has no "Next, you'll set up Face ID, then put Wander on your Home Screen.": Face
   ID and the Home Screen are offered on a later visit. Switch off: production's words.
-- **The dates in the row of controls, on a traveler's Home** (Batch 232l-2, the lead's ruling). Under the trip's name a
+- **The dates in the row of controls, on a traveler's Home** (Batch 232l-2, the lead's ruling; replaced by Batch 236 A's
+  two rows, above, for everyone). Under the trip's name a
   traveler's Home has no dates line: the dates sit at the left of the row of controls, "Dec 20 – Jan 1" in the dates'
   own type (14 pt), no years unless the trip ends twelve months or more after it starts, and everything below moves up
   24 pt (a traveler, Dec 21 9:00 AM: the greeting at 304 pt from the top, was 328). A planner's Home (Ken, Larisa) keeps
@@ -5677,9 +5696,20 @@ before. Not for the person adding, someone following from home, or a name two pe
 tests/start-simple-232l-phone.test.ts.
 
 **Batch 232r part two (Dec 21 2026).** On a day the person changes hotels, the hotel box holds "Until you leave · {the
-hotel they woke in}" above "Tonight", with its own "Show a driver the address" (that hotel's sheet) and "Directions in
-Maps ↗", until their first timed flight, train or transfer of the day begins, or noon with none (lib/homeFirst
-morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle). With no plan on
-the phone, "Try asking Scout" offers no question until the plan is in hand.
+hotel they woke in}" above "Tonight", with its own "Show a driver the address" (that hotel's sheet) and beside it
+"Directions ↗" (Batch 236 C), until their first timed flight, train or transfer of the day begins, or noon with none
+(lib/homeFirst morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle).
+With no plan on the phone, Scout's card offers no question until the plan is in hand (its first line still opens Scout).
+
+**Batch 236 (Dec 21 2026): the new Home reworked to Ken's three faults.** Ken, on the new Home on his phone: "A lot of
+extra space, split scout that's confusing even though there's no other way to do it. Almost a half inch wasted space at
+the top where the name and the gear are." The top is two rows (80 pt from the map's foot to Scout, 208 before); Scout is
+one card under it, 91 pt, its questions with it; the day's band with no photo coming is no taller than its words (88 pt,
+122 before); tonight's box keeps its two ways to the hotel on one row; the card's parts are 24 pt apart; a begun line
+whose place the plan holds gives directions there. The older Home and a follower's Home are unchanged to the pixel.
+Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
+TripGlance, TripOverview, SettingsPage, lib/homeFirst.ts, lib/homeSimple.ts, lib/helpSections.ts. Tests:
+tests/home-top-236a-phone.test.ts, tests/scout-unit-236b-phone.test.ts, tests/day-card-236c-phone.test.ts,
+tests/started-place-236d-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*

@@ -2,6 +2,27 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-21 — Batch 236: the new Home reworked to Ken's three faults (behind the start-simple switch)
+
+Ken, Dec 21, on the new Home on his phone: "A lot of extra space, split scout that's confusing even though there's no
+other way to do it. Almost a half inch wasted space at the top where the name and the gear are." The older Home and a
+follower's Home are unchanged to the pixel.
+- **The top is two rows under the map**, the same for a planner and for everyone else: the greeting with "N to review"
+  (a planner with something to review), search and the gear; then, small, the trip's name with its ▾ (the trip picker)
+  and the short dates. After the trip the name stands in row 1. "?", "What changed", the person's name, the Ideas chip
+  and "This is your trip, day by day." left the top: Home's list ends with "How Wander works" (What each screen is for)
+  and "What changed" for everyone, a planner too, and the Ideas row for Ken and Andy; Settings has "Your profile", and
+  How Wander works says so. From the map's foot to Scout: 80 pt (208 before). SPEC §28.
+- **Scout is one card**, right under the top: "Ask Scout anything about the trip" (the bar's Scout glyph; it opens
+  Scout with its box empty), and under a hairline the questions as chips in a row that scrolls sideways, its right edge
+  fading. By day four questions, "Where is everyone right now?" second. "Try asking Scout" is gone. 91 pt. SPEC §28.
+- **The day's card has no empty bands**: the band with no photo coming is its words with 12 pt above and below (88 pt,
+  122 before), and keeps the photo's height while the photo's answer is out; tonight's box has "Show a driver the
+  address" and "Directions ↗" on one row ("Directions in Maps ↗" beside the button does not fit at 402 pt); 24 pt
+  between the card's parts (32 before). SPEC §28.
+- **A line under way whose place the plan holds** (the person's own or the others') has its place, whole, and one link
+  "Directions in Maps ↗" under its words; no place in the plan, no link. The others' begun line says "Started". SPEC §28.
+
 ## 2026-12-21 — Batch 232r, part two: countdowns in hours, a move day's two hotels, her family codes said as people, Scout's direction buttons, and smaller fixes
 
 - **A countdown past two hours reads whole hours** ("Then · in 10 hr", "Flight in 8 hr"), rounded to the nearest; two
