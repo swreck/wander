@@ -1718,7 +1718,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   /** Open the conversation. "type" opens it tall with the keyboard up, in the same tap (iPhone only
    *  raises the keyboard for a focus that happens inside the tap itself). */
-  function openPanel(how: "read" | "type") {
+  function openPanel(how: "read" | "type" | "listen") {
+    // (opened from the mic, already listening: drawn inside the tap, so the microphone starts in it, and the box is not
+    // focused, so no keyboard rises over a person talking with one hand. Batch 232r PART TWO, Q11: Ken, walking, met the
+    // keyboard, and his buttons dropped when it went)
+    if (how === "listen") {
+      flushSync(() => { setSize("half"); setOpen(true); });
+      return;
+    }
     if (how === "type") {
       // A quick follow-up: the half sheet, so the page asked about stays in view
       flushSync(() => { setSize("half"); setOpen(true); });
@@ -1865,7 +1872,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             {hasSpeechRecognition && (
               // (open, cursor in the box, listening — all inside the tap: started a quarter second later, an iPhone could
               // turn the microphone on and never send a word back; Ken, Oct 2)
-              <button onClick={() => { openPanel("type"); toggleVoice(); }} className="shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl" aria-label="Talk to Scout">
+              <button onClick={() => { openPanel("listen"); toggleVoice(); }} className="shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl" aria-label="Talk to Scout">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" />
                 </svg>
@@ -2485,9 +2492,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 onClick={() => { if (!listening) inputRef.current?.focus(); toggleVoice(); }}
                 type="button"
                 disabled={!online}
+                // (red while it listens, as before; with nothing typed yet, Scout's dark colour: the one button that stands
+                // out, since Send waits for words. Batch 232r PART TWO, Q11)
+                data-scout-mic
                 className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors disabled:opacity-30 ${
                   listening
                     ? "bg-red-500 text-white animate-pulse"
+                    : !input.trim() && !files.length
+                    ? "bg-[#514636] text-[#faf8f5]"
                     : "bg-[#f0ebe3] text-[#6b5d4a] hover:bg-[#e0d8cc]"
                 }`}
                 aria-label={listening ? "Stop listening" : "Voice input"}
