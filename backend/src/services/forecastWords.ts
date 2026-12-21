@@ -20,7 +20,9 @@ export const rainInches = (x: number | null | undefined, chance?: number | null)
   // (an amount that rounds to nothing beside a real chance of 20% or more is said as under .01 inch: "45% chance of
   // rain (0 inches)" read as a contradiction — verify52, Oct 14)
   // (a no-break space: at 375 pt "(1.91")" wrapped away from its "47%" — verify32)
-  x == null ? "" : ` (${x >= 1 ? x.toFixed(2) : x === 0 ? ((chance ?? 0) >= 20 ? "under .01" : "0") : "." + x.toFixed(2).split(".")[1]}")`;
+  // (and with a smaller chance, no amount at all: "0% chance of rain (0")" said it twice. Batch 232r PART TWO)
+  x == null ? "" : x === 0 || x.toFixed(2) === "0.00" ? ((chance ?? 0) >= 20 ? ` (under .01")` : "")
+    : ` (${x >= 1 ? x.toFixed(2) : "." + x.toFixed(2).split(".")[1]}")`;
 
 /** When in the day the rain is most likely, said after the chance: ", most likely 9–11 AM and 4–8 PM" (Ken's weather
  *  plan item 3, agreed Oct 13: the hourly rain window on the days just ahead). On today, only the hours still to come,
