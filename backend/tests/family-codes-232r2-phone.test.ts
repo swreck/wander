@@ -50,7 +50,8 @@ describe("her family codes, read through the trip's parties", () => {
   });
   it("the day page reads every line of a plan line's words through it; her cell's own words are not changed", () => {
     const day = read("pages/DayPage.tsx");
-    expect(day).toMatch(/\.map\(\(l\) => \(v\.plan \? familyCodeWords\(l, i\.forWhom, partyNames\) : l\)\)\.filter\(\(l\): l is string => l !== null\);/);
+    // (the reader too, after reader 19: family-codes-you-232r2b-phone)
+    expect(day).toMatch(/\.map\(\(l\) => \(v\.plan \? familyCodeWords\(l, i\.forWhom, partyNames, fromHome \? null : me\) : l\)\)\.filter\(\(l\): l is string => l !== null\);/);
     expect(day).toMatch(/const partyNames = all \? partiesOf\(all\)\.map\(namesIn\) : \[\];/);
   });
 });

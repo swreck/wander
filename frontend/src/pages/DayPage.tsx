@@ -4030,8 +4030,10 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     .map((l) => (/^Lands at /.test(l) ? landsLine(l) : v.plan ? ownSheetWords(l, me) : l))
     // Lines Wander wrote about her Guide, in her voice to her ("the stop your tab lists"); her own words untouched
     .map((l) => (/^(Where:|Wander |Still open in the Guide|Times are|Her [^.:]+ tab lists this under )/.test(l) ? v.say(l) : l))
-    // Her family codes, said as the people (Q7): "(Join ABC?)" on a line of theirs reads "Ken and Larisa may join"
-    .map((l) => (v.plan ? familyCodeWords(l, i.forWhom, partyNames) : l)).filter((l): l is string => l !== null);
+    // Her family codes, said as the people (Q7): "(Join ABC?)" on a line of theirs reads "Ken and Larisa may join", and
+    // to Ken "You and Larisa may join" (reader 19: the reader was spoken of in the third person); never "you" to someone
+    // following from home
+    .map((l) => (v.plan ? familyCodeWords(l, i.forWhom, partyNames, fromHome ? null : me) : l)).filter((l): l is string => l !== null);
   const why = v.say(whyAt >= 0 ? allLines.slice(whyAt).join("\n") : "");
   // (her note runs on over the lines after it until a line Wander or a booking adds — "For …:", "Still open…", "Booked…")
   const noteAt = shown.findIndex((l) => /^(Larisa's|Your) travel note: /.test(l));

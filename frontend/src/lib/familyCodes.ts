@@ -41,6 +41,14 @@ export function codePeople(code: string, parties: string[][]): string[] | null {
 
 const join = (names: string[], and: string) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`);
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** The reader's own name among `names` as "you", first; the others in their order (reader 19, clause 1n: "Ken and
+ *  Larisa may join" on Ken's own phone spoke of him in the third person) */
+const youFirst = (names: string[], reader: string | null | undefined) => {
+  const own = (reader || "").trim().split(/\s+/)[0];
+  const at = own ? names.findIndex((n) => same(n, own)) : -1;
+  return at < 0 ? names : ["you", ...names.filter((_, k) => k !== at)];
+};
+const capital = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
 
 /**
  * A line of a plan line's words, read for her codes. A line that is only a bracket of codes:
@@ -48,9 +56,11 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  *   join"); nobody else on it: nothing.
  * - "(ABC & DEXE)", "(with DEXEN)": nothing when the line's own people already include everyone the codes name (its
  *   "Yours ·" row says them); otherwise the names in the code's place.
+ * `reader`: the signed-in person's name (none for someone following from home). Their own name is "you", first in the
+ * list: "You and Larisa may join", "You may join", "(with you, Eve, Xu & Eli)". Everyone else reads the names.
  * Any other words, or a code the trip's parties cannot tell: the line as it is. Null: the line is not said.
  */
-export function familyCodeWords(line: string, forWhom: string | null | undefined, parties: string[][]): string | null {
+export function familyCodeWords(line: string, forWhom: string | null | undefined, parties: string[][], reader?: string | null): string | null {
   const m = line.trim().match(/^\((.*)\)$/);
   if (!m) return line;
   const inner = m[1].trim();
@@ -67,11 +77,12 @@ export function familyCodeWords(line: string, forWhom: string | null | undefined
   if (allOn) {
     if (!joins) return null;
     const others = onLine.filter((o) => !named.some((n) => same(o, n)));
-    return others.length ? `${join(others, "and")} may join` : null;
+    return others.length ? `${capital(join(youFirst(others, reader), "and"))} may join` : null;
   }
   // (the codes' people as one list, after her own "join" or "with": "(with Dee, Eve, Xu & Eli)")
   const lead = inner.match(/^(join|with)\b/i)?.[1];
-  return `(${lead ? `${lead} ` : ""}${join(named, "&")}${joins ? "?" : ""})`;
+  const list = join(youFirst(named, reader), "&");
+  return `(${lead ? `${lead} ${list}` : capital(list)}${joins ? "?" : ""})`;
 }
 
 /** "Yours ·" with every person on the trip that day says "Everyone" (finding 23); `dayPeople` from lib/guideDisplay
