@@ -61,7 +61,8 @@ describe("2. Spacing", () => {
     const row = first.slice(first.indexOf("function LineRow"), first.indexOf("export function FirstCard"));
     // (Batch 232g: ROW_PAD above and below, no 44 pt floor, which had left a one-line line with more space under it)
     expect(row).toContain('{ "data-next-for-you": true })} className="w-full text-left flex gap-3"');
-    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}");
+    // (Batch 236 D: a line under way with its directions under it ends at its words; the link's own 44 pt is below)
+    expect(row).toContain("style={{ paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: l.directions ? 44 : undefined }}");
     // (Batch 232i: each list tells its rows whether any of them has a time)
     expect(card).toContain("<LineRow l={l} open={() => openLine(l)} timed={ownTimed} />");
     expect(first).not.toContain("py-1.5 min-h-[44px]");

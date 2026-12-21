@@ -60,7 +60,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, placeBeyondTitle, morningHotelStill,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1034,10 +1034,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         // (a place the words already say is not said again under them: only what they lack, Batch 232r PART TWO)
         const place = placeBeyondTitle(title, r.guide.place);
         // (a flight the plan gives no time carries the plan's own note under it, Batch 232d)
+        const passed = timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow);
+        // (begun, with no end: "Started" over its time, Batch 232r)
+        const started = startedLine({ passed, endTime: r.guide.endTime, kind: r.guide.kind, title: r.guide.title });
         return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
-          passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), note: untimedFlightNote(r.guide),
-          // (begun, with no end: "Started" over its time, Batch 232r)
-          started: startedLine({ passed: timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow), endTime: r.guide.endTime, kind: r.guide.kind, title: r.guide.title }) };
+          passed, note: untimedFlightNote(r.guide), started,
+          // (under way, and the plan holds its place: directions there, the slept-in moment; Batch 236 D)
+          directions: startedDirections({ started }, r.guide.place) };
       }
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
         passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow),

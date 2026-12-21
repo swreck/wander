@@ -134,8 +134,12 @@ describe("5. Spacing: one gap between rows, one larger gap between parts", () =>
     const pad = (H as Record<string, unknown>).ROW_PAD as number;
     expect(pad).toBeGreaterThan(0);
     expect(19.25 + 2 * pad).toBeGreaterThanOrEqual(44);
-    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: ROW_PAD");
-    expect(row).not.toContain("min-h-[44px]");
+    // (Batch 236 D: a line under way with its directions under it: its words, then the link's own 44 pt)
+    expect(row).toContain("paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: l.directions ? 44 : undefined");
+    // (no 44 pt floor on the line's own button: only the link under a line under way has its 44 pt)
+    const button = row.slice(row.indexOf("<button"), row.indexOf("</button>"));
+    expect(button).not.toContain("min-h-[44px]");
+    expect(row.split("min-h-[44px]").length - 1).toBe(1);
     // (the time and the words on one line height, so a timed row is no taller than an untimed one)
     expect(row).toMatch(/w-\[4\.75rem\][^"]*leading-snug/);
   });

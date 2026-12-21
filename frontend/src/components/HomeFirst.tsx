@@ -277,12 +277,13 @@ const WEATHER_HANG = 14;
  *  edge per list (Batch 232i, the fourth reader's zigzag): in a list where some row has a time (`timed`), a row with none
  *  keeps the time column empty and its words start at the words column; in a list with no time, every row is flush left. */
 function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; open: () => void; others?: boolean; timed?: boolean }) {
-  return (
+  const row = (
     // (the same space above and below each line's words, one line or two, and no floor: Batch 232d's 44 pt floor left a
     // one-line line with more space under it than a two-line one, the lead's Dec 21 picture, Batch 232g. ROW_PAD above and
-    // below one line of words is 44 pt to tap.)
+    // below one line of words is 44 pt to tap. A line with its directions under it ends at its words, the link's own 44 pt
+    // below them, and keeps 44 pt to tap: Batch 236 D)
     <button type="button" onClick={open} {...(others ? { "data-others-line": true } : { "data-next-for-you": true })} className="w-full text-left flex gap-3"
-      style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD }}>
+      style={{ paddingTop: ROW_PAD, paddingBottom: l.directions ? 0 : ROW_PAD, minHeight: l.directions ? 44 : undefined }}>
       {/* (the time on the words' own line height, so a timed row is no taller than an untimed one) */}
       {/* (a line that has begun and has no end: "Started" over its time, Batch 232r) */}
       {(l.time || timed) && <span className="w-[4.75rem] shrink-0 text-left text-sm text-[#3a3128] tabular-nums leading-snug">{l.started && <span className="block text-xs text-[#6b5d4a]" data-started>Started</span>}{l.time}
@@ -290,13 +291,27 @@ function LineRow({ l, open, others = false, timed = false }: { l: FirstLine; ope
         {l.was && <span className="block text-xs text-[#8a3a1a]" data-was>was {l.was}</span>}</span>}
       <span className="flex-1 min-w-0 text-sm text-[#3a3128] leading-snug">
         {l.title}
-        {l.place && <span className="block text-xs text-[#6b5d4a] mt-0.5 truncate">{l.place}</span>}
+        {/* (under a line under way with its directions, the place whole: it is where the person is going; Batch 236 D) */}
+        {l.place && <span className={`block text-xs text-[#6b5d4a] mt-0.5 ${l.directions ? "[overflow-wrap:anywhere]" : "truncate"}`}>{l.place}</span>}
         {/* (a person's own flight before it lands: when and where, Batch 232f) */}
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
         {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
         {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
       </span>
     </button>
+  );
+  if (!l.directions) return row;
+  // A line under way whose place the plan holds (Batch 236 D, the slept-in moment): one link under its words and place,
+  // in the words' column, to that place. Its own element beside the line's button: a link in a button is neither.
+  return (
+    <div data-line-with-directions>
+      {row}
+      <div className="flex gap-3">
+        {(l.time || timed) && <span className="w-[4.75rem] shrink-0" aria-hidden />}
+        <a href={l.directions} target="_blank" rel="noreferrer" data-line-directions aria-label={`Directions in Maps to ${l.place || l.title}`}
+          className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Directions in Maps ↗</a>
+      </div>
+    </div>
   );
 }
 

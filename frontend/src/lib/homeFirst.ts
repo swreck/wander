@@ -261,7 +261,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** under a person's own flight before it lands: when and where it lands (Batch 232f) */
   lands?: string | null;
   /** its start has passed and it has no end: "Started" over its time (Batch 232r, startedLine) */
-  started?: boolean }
+  started?: boolean;
+  /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
+  directions?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -359,6 +361,16 @@ export const ownLandingLine = (title: string): string => {
  */
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
+}
+/**
+ * Directions to a line that is under way, the slept-in moment (Batch 236 D, the lead: a traveler wakes late and opens
+ * Home): when the line has begun ("Started") and the plan holds its place, Google Maps' directions there from where the
+ * phone is, by the place's own words, as the day page finds it. Wander never knows where anyone is; the plan knows what is
+ * under way and where. No place in the plan, or not under way: null, nothing invented.
+ */
+export function startedDirections(l: { started?: boolean }, place: string | null | undefined): string | null {
+  const p = (place || "").trim();
+  return l.started && p ? hotelDirectionsHref(p) : null;
 }
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
@@ -507,13 +519,16 @@ export const THE_OTHERS_TODAY = "The others today";
  * Another person's line on the card (Batch 232g): one row laid out as an own line, the names first, the plan's own words
  * for the rest, no address and no "For …" under it. A line that starts with the names already stays as it is ("Andy &
  * Julie land at …"); Wander's own "Check in · <hotel>" and "Check out · <hotel>" read "Andy & Julie check in · <hotel>";
- * any other line, "Andy & Julie · <the plan's words>".
+ * any other line, "Andy & Julie · <the plan's words>". A line of theirs under way (Batch 236 D, the slept-in moment) says
+ * "Started" over its time, as the person's own does, and keeps its place and its directions there when the plan holds
+ * them: it is where they are meant to be now.
  */
 export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
   const title = !names || l.title.startsWith(names) ? l.title
     : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
     : `${names} · ${l.title}`;
-  return { key: l.key, time: l.time, title, place: null, mine: false, passed: l.passed };
+  return { key: l.key, time: l.time, title, place: l.started ? l.place : null, mine: false, passed: l.passed,
+    ...(l.started ? { started: true, directions: l.directions ?? null } : {}) };
 }
 
 /** The card's spacing (Batch 232g, the lead: "One gap between rows, one larger gap between the card's parts"): the space
