@@ -347,7 +347,9 @@ export function untimedFlightNote(i: { kind: string; title: string; time?: strin
 export function onlyLineNote(i: { kind: string; detail?: string | null; sourceRef?: string | null }): string | null {
   if (["checkin", "checkout", "flight", "train", "deadline"].includes(i.kind)) return null;
   if (!/^plan:day:[\d-]+:(line|need):\d+$/.test(i.sourceRef || "")) return null;
-  const first = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
+  // (a paragraph wholly in brackets is the words her line ended with, "(ABC & DEXE)": her short names for families, never
+  // said to a person; the day page turns them into people. Never on Home)
+  const first = (i.detail || "").split("\n").map((s) => s.trim()).find((s) => !!s && !/^\(.*\)$/.test(s));
   return first || null;
 }
 

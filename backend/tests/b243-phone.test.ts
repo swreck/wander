@@ -116,6 +116,9 @@ describe("C. one own line left today: the plan's note under it", () => {
     expect(H.onlyLineNote?.({ ...dinnerLine, sourceRef: "plan:day:2027-03-04:need:1", kind: "meeting" })).toBe("Sign \"Backroads\" on the bill: dinner is on them tonight.");
   });
   it("no note, a hotel row, a flight or a train, a to-do, or a row not from the plan's day: nothing", () => {
+    // (the words in brackets her line ended with are her short names for families: never on Home)
+    expect(H.onlyLineNote?.({ ...dinnerLine, detail: "(ABC & DEF)" })).toBeNull();
+    expect(H.onlyLineNote?.({ ...dinnerLine, detail: "(ABC & DEF)\nMeet at the north gate." })).toBe("Meet at the north gate.");
     expect(H.onlyLineNote?.({ ...dinnerLine, detail: null })).toBeNull();
     expect(H.onlyLineNote?.({ ...dinnerLine, detail: "  " })).toBeNull();
     for (const kind of ["checkin", "checkout", "flight", "train", "deadline"]) expect(H.onlyLineNote?.({ ...dinnerLine, kind })).toBeNull();
