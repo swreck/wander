@@ -2,6 +2,41 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Bold where a cited part begins or ends keeps its space
+
+- The join above missed bold at the meeting point: "since" + "**the plan**" and "**Train Street**" + "then" still ran
+  together. Bold now counts as the word it wraps. A "**" opens or has closed only when the marks before it pair up,
+  so an open one keeps to its word ("**" + "Hanoi**"); two digits still never part, and a single "*" is left alone.
+  Test: answer-sources.test.ts (two new; the bold shapes failed before, the pins passed before and after).
+
+## 2026-12-22 — Scout's words no longer run together where a cited part begins
+
+- The final walk's moment 6 read "walking shoes, sincethe plan has your family" and "Train Street, andthe cooking
+  class"; the exam's "Japan timeon ZIPAIR" was the same. Each was where a cited part of the answer begins: the API
+  sends it as a new piece without its leading space, and the join added a space only after a finished sentence or
+  before a bracket. Now a word or number after a word, a number, a comma or a closing mark gets its space. Two digits
+  never part (also across a thousands comma), and an apostrophe, hyphen or mark at a piece's start stays on its word.
+  Test: answer-sources.test.ts (two new; the seen shapes failed before, the pins passed before and after). Both
+  trips' answers go through this join.
+
+## 2026-12-22 — The day page draws every row it is given exactly once
+
+- A timed line now brings the untimed lines written after it wherever it is drawn: at the evening's end (a late to-do)
+  or after a ride (a check-in with an hour). Before, those lines were lost. A check-in that follows a ride is no longer
+  also drawn after the line written before it, where it showed twice. Both came from older rules (7f9a8d0 failed 20 of
+  400 generated days, 8310b16 18); no day in today's plan has either shape, and all 156 real lists keep every row once.
+  Test: guided-day-order-phone.test.ts (a late to-do with a line after it, failing on 1f44be4; 400 generated days, each
+  row exactly once, 18 failing on 1f44be4).
+
+## 2026-12-22 — A to-do that ends at 11:59 PM comes after the evening's dinner
+
+- The day-order check on every day from Dec 20 to Jan 1, for each traveler, found one move the check-in change did not
+  mean. On one family's Dec 30, a free cancellation ending at 11:59 PM in Tokyo sat between the check-in and the dinner.
+  A to-do that ends with its day (from 11 PM on its own clock) and after the day's last timed line now comes after the
+  evening's lines, before the to-dos with no time. An earlier hour keeps its place. Across all 156 lists, only Dec 26 and
+  Dec 30 differ from 7f9a8d0, each by the check-in coming before the dinner. Test: guided-day-order-phone.test.ts (4 new;
+  3 failed on 8310b16, the fourth pins an earlier hour in place).
+
 ## 2026-12-22 — Backroads' app days: the check-in before an untimed dinner; "Backroads sets the times." only with no times; an unspaced em dash
 
 - Scout's plan-trip answers: an em dash with no spaces between two words ("Train Street—the plan sets no time") is mended

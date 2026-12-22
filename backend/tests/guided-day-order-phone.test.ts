@@ -86,6 +86,73 @@ describe("an untimed check-in comes before the day's untimed dinner", () => {
   });
 });
 
+// (Dec 22 2026, the day-order proof on every day and person: one family's Dec 30 drew its 11:59 PM free cancellation
+// between the check-in and the dinner, once the dinner joined the evening)
+describe("a deadline that ends with the day (from 11 PM) comes after the evening", () => {
+  const D = "2026-12-30", d = mk(D, VN);
+  const day = () => [
+    d("travel", "Shuttle from reception to lunch", { time: "11:30", ...line(D, 4) }),
+    d("travel", "Flight to Siem Reap", line(D, 5)),
+    d("meal", "Dinner at Raffles, your choice of two restaurants", line(D, 6)),
+    d("checkin", "Check in · Raffles Grand Hotel d'Angkor", { timeZone: KH, sourceRef: "plan:stay:siem-reap:in" }),
+  ];
+  it("Dec 30 with an 11:59 PM free cancellation: the check-in, the dinner, then the deadline", () => {
+    const list = [...day(), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A", sourceRef: "plan:deadline:1" })];
+    expect(titles(G.sortDay(list, VN, true))).toEqual([
+      "Shuttle from reception to lunch", "Flight to Siem Reap", "Check in · Raffles Grand Hotel d'Angkor",
+      "Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel",
+    ]);
+  });
+  it("the same when the hotel's 11:59 PM is on Tokyo's clock (9:59 PM in Vietnam)", () => {
+    const list = [...day(), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", timeZone: "Asia/Tokyo", forWhom: "Family A", sourceRef: "plan:deadline:1" })];
+    expect(titles(G.sortDay(list, VN, true)).slice(-3)).toEqual(["Check in · Raffles Grand Hotel d'Angkor", "Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel"]);
+  });
+  it("a deadline with no hour still comes after the timed one", () => {
+    const list = [...day(), d("deadline", "Pay the guide", { forWhom: "Family A" }), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A" })];
+    expect(titles(G.sortDay(list, VN, true)).slice(-3)).toEqual(["Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel", "Pay the guide"]);
+  });
+  it("a deadline before the day's last timed line keeps its hour", () => {
+    const list = [d("deadline", "Book the boat by 10", { time: "10:00", forWhom: "Family A" }), ...day()];
+    expect(titles(G.sortDay(list, VN, true))[0]).toBe("Book the boat by 10");
+  });
+  // (the lead, Dec 22: a late deadline skipped in the timed loop must still bring the lines written after it)
+  it("an 11:59 PM deadline written as a plan line keeps the untimed line written after it, each row once", () => {
+    const list = [...day(),
+      d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A", ...line(D, 7) }),
+      d("tour", "Pack the bags for the morning", { forWhom: "Family A", ...line(D, 8) })];
+    const out = titles(G.sortDay(list, VN, true));
+    expect(out.length).toBe(list.length);
+    expect(out.slice(-2)).toEqual(["Free cancellation ends · Harbour Hotel", "Pack the bags for the morning"]);
+  });
+});
+
+// (the lead, Dec 22) Whatever the day holds, the day page shows every row it is given exactly once: none lost, none
+// doubled. Days of every shape the plan makes, drawn from a fixed seed so a failure repeats.
+describe("the day's order keeps every row exactly once", () => {
+  let seed = 241;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)];
+  const kinds = ["meal", "tour", "travel", "flight", "train", "checkin", "checkout", "deadline", "meeting", "note"];
+  const words = ["Dinner at the hotel", "Evening walk", "Night market", "Lunch", "Pack the bags", "Free cancellation ends", "Morning ride", "Arrive Hanoi"];
+  const zones = [VN, KH, "Asia/Tokyo"];
+  const who = ["Everyone", "Family A", "Family B", "Ken & Larisa", null];
+  for (let k = 0; k < 400; k++) {
+    const D = "2026-12-30", d = mk(D, pick(zones));
+    const size = 1 + Math.floor(rnd() * 9);
+    const list: any[] = [];
+    for (let r = 0; r < size; r++) {
+      const hour = rnd() < 0.5 ? null : `${String(Math.floor(rnd() * 24)).padStart(2, "0")}:${pick(["00", "30", "59"])}`;
+      const ref = rnd() < 0.6 ? line(D, 1 + Math.floor(rnd() * 9)) : { sourceRef: `plan:other:${r}` };
+      list.push(d(pick(kinds), `${pick(words)} ${r}`, { time: hour, timeZone: pick(zones), forWhom: pick(who), source: pick(["Backroads' app", "the plan"]), ...ref }));
+    }
+    const wayIn = rnd() < 0.3 ? pick(["Family A", "Ken"]) : null;
+    it(`day ${k + 1} (${size} rows${wayIn ? ", a first day" : ""})`, () => {
+      const out = G.sortDay(list, VN, true, wayIn).map((i: any) => i.id).sort();
+      expect(out).toEqual(list.map((i) => i.id).sort());
+    });
+  }
+});
+
 describe("\"Backroads sets the times.\" only on a guided day with no timed line", () => {
   const D = "2026-12-28", d = mk(D, VN);
   it("a day whose lines carry clock times: no caption", () => {
