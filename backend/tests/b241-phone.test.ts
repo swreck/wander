@@ -163,7 +163,8 @@ describe("E1. the others' lines that are over leave Home", () => {
   });
   it("Home's card uses it for \"The others today\"", () => {
     const t = read("components/TripGlance.tsx");
-    expect(t).toContain("const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id)) : [];");
+    // (Batch 242 F: and those their own people's card holds behind, lib/homeFirst othersBehind)
+    expect(t).toContain("const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id) && !theirsBehind.has(i.id)) : [];");
   });
 });
 

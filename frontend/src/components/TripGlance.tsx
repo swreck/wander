@@ -62,7 +62,7 @@ import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
-  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
+  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
 
@@ -1137,10 +1137,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       return { how, airport, mapsHref: airportDirectionsHref(airport, stayMapsQuery(hotel, cityOn(today), countryOfCity(data.trip.cities, hotel.cityId)), countryOn(today)), say };
     })();
     // A person's own flights and trains today stay in the card, passed or not, in their place in the day (Batch 232b;
-    // lib/homeFirst withOwnTravel; with a line of the plan's that names a flight, Batch 232c), and the plan's line for
-    // getting from the airport with them
+    // lib/homeFirst withOwnTravel; with a line of the plan's that names a flight, Batch 232c, when it has a clock time:
+    // Batch 242 E, lib/homeFirst travelAllDay), and the plan's line for getting from the airport with them
     const travel = [
-      ...mineToday.filter((i) => ownTravelLine(i) && !theirs(i)).map((i): Row => ({ key: i.id, time: rowTime(i), guide: i })),
+      ...mineToday.filter((i) => travelAllDay(i) && !theirs(i)).map((i): Row => ({ key: i.id, time: rowTime(i), guide: i })),
       ...trainsOn(today).map(({ s, r }): Row => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
       ...(way?.how ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : []),
     ].map(lineOf).filter((l): l is FirstLine => !!l);
@@ -1228,7 +1228,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (and none that is over, by the person's own lines' clock rule: Batch 241 E1, lib/homeFirst othersOver)
     const theirsOver = othersOver(todays.filter((i) => theirs(i)).map((i) => ({ key: i.id, at: i.time ? tripClockMinutes(i, tz) : null,
       end: i.time && i.endTime ? tripClockMinutes({ ...i, time: i.endTime }, tz) : null, who: i.forWhom || "" })), tripNow);
-    const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id)) : [];
+    // (and none their own people's card holds behind now, by its rule, lib/guideDisplay doneThrough: Batch 242 F,
+    // lib/homeFirst othersBehind)
+    const theirsBehind = othersBehind(todays, todays.filter((i) => theirs(i)), tripNow, tz);
+    const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id) && !theirsBehind.has(i.id)) : [];
     // (a line of theirs is under way now by the day page's own rule for its people, lib/guideDisplay doneThrough: its
     // hour, its end, or three hours for their last timed line. One begun at 10:00 AM is not "Started" at 9:00 PM. Batch 236)
     const underWayFor = (i: GuideItem) => {

@@ -175,7 +175,8 @@ describe("5. The border day: the plan's flight of the person's own stays on the 
     expect(H.ownTravelLine({ kind: "tour", title: "Flight of lanterns on the river" })).toBe(false);
   });
   it("the card keeps them, in the day's order", () => {
-    expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
+    // (Batch 242 E: lib/homeFirst travelAllDay, the same with a clock time; an untimed one goes by untimedBehind)
+    expect(branch).toContain("mineToday.filter((i) => travelAllDay(i) && !theirs(i))");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
   });
 });

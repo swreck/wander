@@ -2,6 +2,18 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-23 — Home's card drops an untimed flight line and the others' lines their own card has dropped
+
+- A plan line that names a flight and gives no time (kind "travel", "Flight to Danang") was kept on Home's card all day
+  with the person's own flights and trains, and opened the afternoon and evening list after the landing and the ride
+  written under it had passed. Only a flight or train with a clock time stays all day now (lib/homeFirst
+  travelAllDay); the untimed line goes by the day page's rule for untimed lines.
+- "The others today" kept a line of theirs after their own card had dropped it: an untimed line of two people after a
+  timed line of the whole group had begun, and a 1:00 PM lunch at 2:00 PM with an untimed line of theirs after it. It
+  now also leaves out what the day page's rule holds behind for the line's first person (lib/homeFirst othersBehind).
+- SPEC 2.2 (Batch 242, Round Two). Test: b242-round-two-phone.test.ts (7 of 8 failed on 8742b46, 8 of 8 after); four
+  older phone tests read the old source text and were brought to the new.
+
 ## 2026-12-23 — Home never puts tomorrow above something still ahead today
 
 - Home's card drew "Tomorrow · 5:30 PM · was 5:00 PM" above "The others today" whenever tomorrow held a time the plan

@@ -1687,6 +1687,12 @@ comes before Tomorrow, a moved time included (Batch 241's exception drew "Tomorr
 others' 4:00 PM class at 10:30 AM). Every line of theirs shown is still ahead or under way, since the ones that are over
 leave the card. The card's order: own today, Tonight, "The others today", Tomorrow, the person's deadlines of the next
 few days.
+Round Two. A person's own flight or train stays on the card all day, passed or not, only when it has a clock time. A line
+of the plan's that names a flight and gives no time ("Flight to Danang", which Backroads books) leaves like any untimed
+line, once a timed line written after it has passed (it opened the card at 2:00, 6:00 and 9:30 PM, after the 9:30 AM
+landing and the 12:00 PM ride). "The others today" also leaves out a line of theirs that their own card holds behind now
+(the day page's rule for the line's first person): an untimed line of two people once a timed line of a larger group
+they are in has begun, and a timed line once it has begun when an untimed line of theirs is written after it.
 
 ### 2.3 The trip map on Home
 

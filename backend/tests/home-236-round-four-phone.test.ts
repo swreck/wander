@@ -183,7 +183,7 @@ describe("7. a part of the day that is over", () => {
   it("Home's own and others' rows only", () => {
     expect(branch).toContain("!partOfDayOver(l.title, tripNow))");
     // (Batch 241 E1: and the others' lines that are over by the clock leave too)
-    expect(branch).toContain("todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id))");
+    expect(branch).toContain("todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id) && !theirsBehind.has(i.id))");
   });
 });
 

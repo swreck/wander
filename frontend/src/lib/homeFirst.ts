@@ -8,7 +8,7 @@
  * and backend/tests/start-simple-232-phone.test.ts checks them.
  */
 import { othersDayWords } from "./firstSteps";
-import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd } from "./guideDisplay";
+import { isFor, isLanding, zonedMoment, travelerToday, partyOf, scheduledLanding, scheduledLandingAt, landsLine, ymd, doneThrough } from "./guideDisplay";
 export { LAST_LINE_HELD_MIN } from "./guideDisplay";
 import { rainInches, type ModelRain } from "./forecastWords";
 import { ownFirstLine } from "./leavingSoon";
@@ -319,6 +319,10 @@ export function untimedBehind(day: DayLine[], nowMin: number, lastEvening: boole
  *  that names a flight ("Flight to Siem Reap, 2 hours (the time can change)", kind "travel"; Batch 232c, the border day) */
 export const ownTravelLine = (i: { kind: string; title: string }) =>
   i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
+/** Of those, the ones Home's card keeps all day, passed or not: a flight or a train with a clock time (Batch 242 E). A
+ *  plan line that names a flight and gives no time goes by untimedBehind like any untimed line: on Dec 26 the plan's
+ *  "Flight to Danang" opened the card at 2:00 PM, after the 9:30 AM landing and the 12:00 PM ride written under it. */
+export const travelAllDay = (i: { kind: string; title: string; time?: string | null }) => ownTravelLine(i) && !!i.time;
 
 /** A flight the plan gives no time (Batch 232d; Dec 30's "Flight to Siem Reap, 2 hours (the time can change)", which
  *  Backroads books): the plan's first field for it, whole, to show under it on the card. The plan writes such a flight's
@@ -388,6 +392,24 @@ export function othersOver(lines: { key: string; at: number | null; end: number 
   lines.forEach((l, n) => {
     if (l.at !== null ? nowMin >= leadsUntil(l.at, l.end) : lines.some((x, k) => k > n && x.at !== null && same(x.who, l.who) && nowMin >= x.at)) out.add(l.key);
   });
+  return out;
+}
+/**
+ * The others' lines today that their own people's card holds behind now (Batch 242 F): lib/guideDisplay doneThrough for
+ * the line's first person, the rule Home's "Started" mark already follows. "The others today" leaves them out, so a line
+ * of theirs leaves it when it leaves their card. Two the lead's table found: one traveler's card kept "Ken & Larisa ·
+ * Aquarium" after the 5:00 PM tour of all nine had begun (othersOver matches the people's words exactly), and at 2:00 PM
+ * seven others read a 1:00 PM lunch as ahead, with an untimed line of its people written after it.
+ */
+export function othersBehind(todays: GuideItem[], theirs: GuideItem[], nowMin: number, zone: string): Set<string> {
+  const byPerson = new Map<string, Set<string>>();
+  const out = new Set<string>();
+  for (const i of theirs) {
+    const who = (i.forWhom || "").split(/\s*(?:&|\band\b|,)\s*/i).filter(Boolean)[0];
+    if (!who) continue;
+    if (!byPerson.has(who)) byPerson.set(who, doneThrough(todays, who, nowMin, { tripZone: zone }));
+    if (byPerson.get(who)!.has(i.id)) out.add(i.id);
+  }
   return out;
 }
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
