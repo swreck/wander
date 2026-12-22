@@ -2,6 +2,17 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-23 — Scout's first open shows the four questions first
+
+- A person opening Scout for the first time got six lines of how-to, one suggested question, and the yellow "Tell Ken"
+  card asking for feedback on a thing they had not used yet. The welcome is now two sentences, the four questions, and
+  one smaller line on the mic and the camera (a computer's words for the paperclip). The line shows only when it fits
+  whole under the questions; the welcome's own space above "I'm Scout" is gone so all four questions fit at 393 pt.
+- The "Tell Ken" card never shows while the conversation is empty. From the first answer on it keeps its own days and
+  stands in the conversation under the newest answer, never in the box's form (components/ChatBubble; lib/scoutWelcome).
+- SPEC 7.5 (offers and tips; Scout's first open). Test: b242-scout-open-phone.test.ts (12 of 12 failed on
+  57d7889, 12 of 12 after); three older phone tests read the old source text and were brought to the new.
+
 ## 2026-12-23 — Home's card drops an untimed flight line and the others' lines their own card has dropped
 
 - A plan line that names a flight and gives no time (kind "travel", "Flight to Danang") was kept on Home's card all day

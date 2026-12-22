@@ -40,8 +40,9 @@ describe("3. a day mark between messages of different days", () => {
 describe("4. once the panel is open, no suggested question appears late", () => {
   it("the count only falls while it stays open, and starts again when it opens", () => {
     const c = read("components/ChatBubble.tsx");
-    expect(c).toContain("const n = chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);");
-    expect(c).toContain("useEffect(() => { if (!open) chipsCap.current = null; }, [open]);");
+    // (Batch 242 G3: the same rule, with the welcome's how-to line kept away the same way; not yet laid out, no cap)
+    expect(c).toContain("const n = !laidOut || chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);");
+    expect(c).toContain("useEffect(() => { if (!open) { chipsCap.current = null; howtoCap.current = null; } }, [open]);");
     // (its hooks above the panel's first early return)
     expect(c.indexOf("const chipsCap = useRef")).toBeLessThan(c.indexOf("if (!open) {\n    // Scout stepped aside"));
   });

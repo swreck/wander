@@ -34,7 +34,8 @@ describe("Scout's welcome before the plan is on the phone", () => {
     expect(first.indexOf("{askChips(ASK_CHIPS)}")).toBeGreaterThan(first.indexOf("data-scout-opening"));
     expect(first.indexOf("data-scout-opening")).toBeGreaterThan(0);
     expect(first.indexOf('"I can look things up online"')).toBeGreaterThan(first.indexOf("data-scout-opening"));
-    expect(first.indexOf("{askChips(ASK_CHIPS)}")).toBeGreaterThan(first.indexOf('"Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."'));
+    // (Batch 242 G2: the how-to is one quiet line under the questions, b242-scout-open-phone)
+    expect(first.indexOf("data-scout-howto")).toBeGreaterThan(first.indexOf("{askChips(ASK_CHIPS)}"));
     const back = c.slice(c.indexOf("data-scout-welcome-back"));
     expect(back.indexOf("{askChips(")).toBeGreaterThan(back.indexOf("<p data-scout-opening>Ask me anything about the trip.</p>"));
   });

@@ -59,7 +59,10 @@ describe("A2. Home's Scout row has a mic that opens Scout listening", () => {
 describe("A3. Scout's welcome says the mic exists", () => {
   it("the lead's sentence, after \"Ask me anything about the trip.\", where the phone can listen", () => {
     const c = read("components/ChatBubble.tsx");
-    expect(c).toContain('Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too');
+    // (Batch 242 G2: the sentence is the welcome's quiet line under the four questions now, lib/scoutWelcome howToWords)
+    expect(c).toContain("howToWords({ speech: hasSpeechRecognition, computer: onComputer })");
+    expect(read("lib/scoutWelcome.ts")).toContain('export const MIC_WORDS = "Tap the mic to talk; your words wait in the box until you send them.";');
+    expect(read("lib/scoutWelcome.ts")).toContain("[o.speech ? MIC_WORDS : null,");
   });
 });
 

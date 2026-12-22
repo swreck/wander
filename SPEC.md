@@ -2907,6 +2907,16 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   21 2026) a tip shows only at the welcome, nothing asked and no answer on the screen in this opening, and closing one
   never brings the next in the same opening; the paperclip and Sources tips are gone; the buzz offer waits for the
   welcome after a slow answer. Every answer rests with its first line at the top of the list.
+  Since Batch 242 (Dec 23 2026) the Tell Ken line is the exception: it never shows while the conversation is empty or
+  over today's questions under an older day; from the first answer on, by its own days, it stands in the conversation
+  under the newest answer (covering neither the answer nor the box), and goes while an answer is on its way.
+  **Scout's first open (Batch 242):** "I'm Scout, your travel companion." / "I've read the plan, and I can look things
+  up online. Ask me anything about the trip." / the four suggested questions / one smaller line: "Tap the mic to talk;
+  your words wait in the box until you send them. Tap the camera to show me a menu, a ticket or a sign." (without the
+  mic where the phone can't listen; a computer's: "I can read a photo or a file too. Paste it in, tap the paperclip, or
+  drag it here."). The same order on Japan's trip and before the plan reaches the phone, each with its own first
+  sentence. The questions show only those that fit whole; the line shows only when it fits whole under them. The
+  welcome keeps no space of its own above "I'm Scout".
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
   On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
@@ -2925,7 +2935,7 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   still takes the cursor when tapped. On a computer the box is ready as before.
 - Home's Scout row has a mic at its right end, read aloud as "Talk to Scout", where the phone can listen: one tap opens
   Scout already listening, inside the tap. The words wait in the box until Send. The welcome says it: "Tap the mic to
-  talk; your words wait in the box until you send them."
+  talk; your words wait in the box until you send them." (Batch 242: in its quiet line under the questions)
 - The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does,
   at the list's very top edge, so no message text shows above it.
 - An answer shows with its question above it. When the question, the answer and its buttons are longer than the half
