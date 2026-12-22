@@ -425,8 +425,8 @@ ${PLAN_NO_MAYBES}
   it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family: RIGHT NOW
-  says so ("What the plan has for … today"). Say it plainly first, then their next plan line as RIGHT NOW gives it,
-  with its day, its time and its place, and what the plan's note under it asks of them before it. The plan's lines
+  says so ("What the plan has for … today"). Say it plainly first, then their next plan as RIGHT NOW gives it, with
+  its day, its time and its place, and what the plan's note under it asks of them before it. The plan's lines
   that day for others in one short sentence at most, each as theirs, with who it is for. Never send them to Larisa
   for whom a line is for.
   A question about a time gets no ideas. A stay is said as tentative when the answer gives that

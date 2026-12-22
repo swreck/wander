@@ -436,9 +436,9 @@ export function askerTodayWords(items: PlanLine[], asker: string, today: string,
   }
   if (next) {
     const note = (next.detail || "").trim();
-    out.push(`${asker}'s next plan line: ${words(ymd(next.date))}, ${next.time ? clock(next.time) : "no time given"}, ${next.title}${next.place?.trim() ? `, at ${next.place.trim()}` : ""}.${note ? ` The plan's note under it: ${note}` : ""}`);
-  } else out.push(`The plan has no later line for ${asker} on their own days.`);
-  out.push("Asked what they are doing today, say this plainly, then that next line with its day, time and place.");
+    out.push(`${asker}'s next plan: ${words(ymd(next.date))}, ${next.time ? clock(next.time) : "no time given"}, ${next.title}${next.place?.trim() ? `, at ${next.place.trim()}` : ""}.${note ? ` The plan's note under it: ${note}` : ""}`);
+  } else out.push(`The plan has nothing later for ${asker} on their own days.`);
+  out.push("Asked what they are doing today, say this plainly, then that next plan with its day, time and place. Never call it a line.");
   return out.join(" ");
 }
 

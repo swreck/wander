@@ -121,6 +121,8 @@ describe("I. someone with nothing on the plan today", () => {
     const w = S.askerTodayWords?.(items, "Ed", D, ZONE, { from: "2027-03-01", to: "2027-03-05" });
     expect(w).toMatch(/nothing/i);
     expect(w).toContain("Thu, Mar 4");
+    // (nothing on the plan is called a line to a person: Batch 241 round four)
+    expect(w).not.toMatch(/plan line|later line/);
     expect(w).toContain("10:30 AM");
     expect(w).toContain("Meet the tour leaders · The Bar, Grand Hotel");
     expect(w).toContain("The Bar, Grand Hotel, 1 Made Up Street");
@@ -141,7 +143,8 @@ describe("I. someone with nothing on the plan today", () => {
     const block: string = T.PLAN_BLOCK;
     expect(block).not.toContain("The plan doesn't say whether your family is on them; Larisa would know.");
     expect(block).not.toContain("Where the plan names\n  nobody of the asker's family for a line: \"The plan doesn't say whether your family is on it; Larisa would know\"");
-    expect(block).toMatch(/next plan line/);
+    expect(block).toMatch(/their next plan as RIGHT NOW gives it/);
+    expect(block).not.toMatch(/next plan line/);
     expect(block).toMatch(/Larisa would know" only for what the plan leaves open/);
   });
   it("the what-to-wear answer: each sentence agrees with the one before; a part of the day by its clock", () => {

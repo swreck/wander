@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing
+
+- Dec 25: the Metropole check-in now stands above the 10:30 AM meeting on the day page, on tomorrow's row on Home and on
+  Home's card that morning (it was drawn after it, so someone could walk to the meeting with their bags). The fact is a
+  stay's `checkInBefore` in the plan file; the plan tool numbers the check-in just before that line, and the phone and the
+  server read the number (lib/guideDisplay checkinBefore, services/planUnderWay). No other day's order moved.
+- Home: another person's check-in or check-out reads "<name> checks in" ("check in" for two or more). A day's card with
+  one own line left gives the plan's note under it, two lines at most. A plan someone else added, whose words name
+  neither the reader nor everyone, stands under "The others today" with "Added by …", not under "Next for you". Before
+  the trip, "the plan has the others in <city>".
+- Scout's panel: the first-open sentence ends at "…online." when the questions are drawn; the how-to line has a short
+  form for a small screen; the Tell Ken card is whole when it first appears (components/ChatBubble, lib/scoutWelcome).
+- Scout: someone the plan has nothing for today is told so plainly, then their next plan line with its day, time and
+  place, worked out by Wander and sent with RIGHT NOW (planUnderWay askerTodayWords). The prompt no longer tells Scout to
+  say "The plan doesn't say whether your family is on them; Larisa would know" of lines the plan gives to named people;
+  "Larisa would know" stays for joining one. What to wear: each sentence agrees with the one before, and a part of the
+  day is named by its clock. Chat parity: none of this is a new action on screen; Scout already reads added plans with
+  who added them.
+- SPEC 2.2 (Batch 243), 7.5 (Scout's first open). Tests: b243-phone.test.ts (19 of 23 failed on 7676cbc; 24 of 24
+  after), b243-server.test.ts (9 of 11 failed on 7676cbc; 11 of 11 after); older tests brought to the new source text:
+  b242-scout-open, start-simple-232g, home-236-round-three, scout-plan-trip (its copy of the block); scout-line-place
+  takes the plan's own note out before its check (it failed on 7676cbc).
+
 ## 2026-12-23 — Scout's first open shows the four questions first
 
 - A person opening Scout for the first time got six lines of how-to, one suggested question, and the yellow "Tell Ken"
