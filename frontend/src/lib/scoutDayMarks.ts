@@ -29,3 +29,13 @@ export function dayMarks(messages: { at?: string }[], now: Date = new Date()): (
     return mark;
   });
 }
+
+/** Scout opened on a later day than its newest exchange (Batch 241 round three, the lead: after a payment on Dec 24 the
+ *  sheet opened on Dec 22's "no payments yet… even" over a Budget that said two families owe): the panel then opens on
+ *  today, its opening words and questions under a "Today" mark, the older exchange above. False with nothing said, or
+ *  when the newest message has no time. */
+export function startsAfresh(messages: { at?: string }[], now: Date = new Date()): boolean {
+  const last = messages[messages.length - 1];
+  const t = last?.at ? new Date(last.at) : null;
+  return !!t && !Number.isNaN(t.getTime()) && ymd(t) !== ymd(now);
+}

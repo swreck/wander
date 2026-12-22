@@ -23,3 +23,10 @@ export function directionLabels(routes: DirectionRoute[]): string[] {
     return POINT.test(d) ? l : named(routes[k], d);
   });
 }
+
+/** Is "Maps will search for …" said under this button? Under the last of buttons that search for the same words, once
+ *  (Batch 241 round three, the lead: walking and driving to "Train Street, Hanoi" each carried the same caption). */
+export function searchSaidHere(routes: { search?: string | null }[], k: number): boolean {
+  const s = routes[k]?.search;
+  return !!s && routes[k + 1]?.search !== s;
+}

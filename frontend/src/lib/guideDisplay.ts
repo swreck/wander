@@ -616,6 +616,9 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
   const landsAt = phoneIsElsewhere(tripZone)
     ? `${clock(landing.time)} ${landsZoneWord}${sameClock ? "" : ` (${lands.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`}`
     : clock(landing.time);
+  // (the row above says the landing's time already: the line under it never says that time again, only a different one,
+  // the phone's own clock; Batch 241 round three, the lead: "11:05 PM · You land at …" over "Due to land at 11:05 PM")
+  const sameTime = landsAt === clock(landing.time);
   if (departs && at < departs) {
     // Taking off in another zone: its own time, and the trip's ("Tue, Oct 13" reads as yesterday on a Wednesday phone)
     if (!flight!.timeZone || flight!.timeZone === tripZone) return null;
@@ -627,10 +630,10 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
     // read "Take-off was due at 12:00 PM California time" and below it "take-off … was Wed 4:00 AM Japan time", one
     // take-off said two ways; round 8: "due to take off … 4:00 AM" at 9 AM read as if take-off were still ahead)
     return departs
-      ? `Should be in the air now, by the schedule — due to land at ${landsAt}`
-      : `Due to land at ${landsAt}`;
+      ? (sameTime ? "Should be in the air now, by the schedule" : `Should be in the air now, by the schedule — due to land at ${landsAt}`)
+      : (sameTime ? null : `Due to land at ${landsAt}`);
   }
-  if (at.getTime() < lands.getTime() + 12 * 3600_000) return `Was due to land at ${landsAt}; a delay wouldn't show here`;
+  if (at.getTime() < lands.getTime() + 12 * 3600_000) return sameTime ? "A delay wouldn't show here" : `Was due to land at ${landsAt}; a delay wouldn't show here`;
   return null;
 }
 
