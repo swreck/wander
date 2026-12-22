@@ -83,7 +83,10 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const untimed = rest.filter((i) => !i.time && i.kind !== "deadline");
   const lastDays = rest.filter((i) => !i.time && i.kind === "deadline");
   const tailAt = untimed.findIndex(isPlanEveningLine);
-  const tail = tailAt < 0 ? [] : untimed.slice(tailAt);
+  // (Dec 22 2026, Backroads' app days) An arrival's check-in with no hour is lived before the evening: in the tail it
+  // comes first, so Dec 26 reads the 12:00 tour, the check-in, then dinner at your leisure.
+  const tailWritten = tailAt < 0 ? [] : untimed.slice(tailAt);
+  const tail = [...tailWritten.filter((i) => i.kind === "checkin"), ...tailWritten.filter((i) => i.kind !== "checkin")];
   const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
   const clockOf = (i: GuideItem) => tripClockMinutes(i, tripZone);
   const timed = rest.filter((i) => i.time).sort((a, b) => clockOf(a) - clockOf(b));
@@ -104,12 +107,14 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   // Night"). A line with no time follows the timed line written before it; one written before every timed line still
   // opens the day. A tour's lines have no time, so none of them moves.
   const lineOf = (i: GuideItem) => { const m = /^(plan:day:[\d-]+:line:)(\d+)$/.exec(i.sourceRef || ""); return m ? { day: m[1], n: Number(m[2]) } : null; };
+  // (Dec 22 2026) An evening line written after the day's last timed line stays in the evening, after the check-in.
   const afterLine = new Map<GuideItem, GuideItem[]>();
   for (const u of untimed) {
     const mine = lineOf(u);
     if (!mine) continue;
-    let anchor: GuideItem | null = null, at = 0;
-    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } }
+    let anchor: GuideItem | null = null, at = 0, later = false;
+    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } if (l && l.day === mine.day && l.n > mine.n) later = true; }
+    if (anchor && !later && isPlanEveningLine(u)) continue;
     if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
   }
   const moved = new Set([...after.values(), ...afterLine.values()].flat());
@@ -133,6 +138,13 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   out.push(...tail.filter(placed), ...lastDays);
   return out;
 }
+
+/** "Backroads sets the times." belongs only on a guided day with no timed line (Dec 22 2026: the app's clock times are in
+ *  the plan for Dec 25 to Jan 1, and the caption sat above lists that carry them). Some row has no time (not a hotel or a
+ *  deadline) and no line of the plan's day has a time; a timed check-in or a row added in Wander is no line. */
+export const backroadsSetsTimes = (items: GuideItem[]): boolean =>
+  items.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind))
+  && !items.some((i) => !!i.time && /^plan:day:[\d-]+:line:\d+$/.test(i.sourceRef || ""));
 
 /** Where the evening starts in a plan trip's sorted day (its first dinner with no time), or the day's length with none */
 export const planTailIndex = (sorted: GuideItem[]): number => {

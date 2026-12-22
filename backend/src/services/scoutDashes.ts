@@ -11,6 +11,8 @@
  * - "A — b c." → "A. B c." (one dash in a sentence ends the first thought; after a colon or a comma the mark stays and
  *   no capital comes)
  * - "A — b — c." → "A (b) c." (two in one sentence set off an aside: brackets)
+ * - "Train Street—the plan" → "Train Street. The plan": an em dash with no spaces mends the same way when a lowercase
+ *   word follows it; "Hanoi—Hue" and an unspaced en dash ("Ueno–Tokyo Line") stay
  * - "4:00–5:30 PM", "4:00 — 5:30 PM" → "4:00 to 5:30 PM" (between two numbers or clock times it is a range)
  * - Only the en dash and the em dash. A plain hyphen is never touched ("53-55 Phố Hàng Trống", "2026-12-24", a flight
  *   number, a phone number, "check-in").
@@ -23,6 +25,12 @@
 type Edit = { at: number; end: number; put: string; dash: boolean };
 
 const DASHES = "—–";
+// A clause dash: an em or en dash with spaces round it, or (the lead, Dec 22 evening) an em dash with none, between two
+// words, when the word after it begins in lowercase ("Train Street—the plan sets no time"). A capital after it reads as
+// two names ("Hanoi—Hue") and stays; an unspaced en dash ("Ueno–Tokyo Line", "Siem Reap–Angkor") is never one.
+const DASH = String.raw`[ \t]+[—–][ \t]+|—(?=\p{Ll})`;
+const ASIDE = new RegExp(String.raw`([^\s—–])(${DASH})([^.!?\n—–]*?[^\s.!?—–])(${DASH})(?=\S)`, "gu");
+const ONE = new RegExp(String.raw`([^\s—–])(${DASH})(?=\S)`, "gu");
 const ENDS_SENTENCE = /[.!?]/;
 const KEEPS_MARK = /[.!?:;,]/;
 
@@ -59,7 +67,7 @@ function editsFor(text: string): Edit[] {
     if (free(at, end)) edits.push({ at, end, put: " to ", dash: true });
   }
   // (an aside: two dashes in one sentence of one line)
-  for (const m of text.matchAll(/([^\s])([ \t]+[—–][ \t]+)([^.!?\n—–]*?[^\s.!?—–])([ \t]+[—–][ \t]+)(?=\S)/g)) {
+  for (const m of text.matchAll(ASIDE)) {
     const a1 = m.index! + m[1].length, e1 = a1 + m[2].length;
     const a2 = e1 + m[3].length, e2 = a2 + m[4].length;
     if (free(a1, e1) && free(a2, e2)) {
@@ -68,7 +76,7 @@ function editsFor(text: string): Edit[] {
     }
   }
   // (one left: the first thought ends there; a line that begins with a dash has nothing before it, so it stays)
-  for (const m of text.matchAll(/([^\s])([ \t]+[—–][ \t]+)(?=\S)/g)) {
+  for (const m of text.matchAll(ONE)) {
     const at = m.index! + m[1].length, end = at + m[2].length;
     if (!free(at, end)) continue;
     const before = m[1];

@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Backroads' app days: the check-in before an untimed dinner; "Backroads sets the times." only with no times; an unspaced em dash
+
+- Scout's plan-trip answers: an em dash with no spaces between two words ("Train Street—the plan sets no time") is mended
+  like a spaced one when a lowercase word follows it. "Hanoi—Hue" and an unspaced en dash ("Ueno–Tokyo Line", "Siem
+  Reap–Angkor") stay. Test: b241-round-four-dashes.test.ts (6 of 26 failed before).
+- Not changed, noted: one exam answer read "9:25 PM Japan timeon ZIPAIR ZG026". "on ZIPAIR ZG026 from Narita" was a
+  cited piece, and the model wrote no space before it. piecesOfStep (answerSources.ts) joins pieces as written and adds a
+  space only after a sentence's end or before a bracket, so the slip reached the screen.
+
+The plan now holds Backroads' app clock times for Dec 25 to Jan 1. Two things on the day page read wrong on those days.
+- A check-in with no time is lived before the evening's lines with no time. A dinner written after the day's last timed
+  line stays in the evening, after the check-in. Dec 30 reads the 11:30 shuttle, the flight, the check-in, then dinner;
+  Dec 26 reads the 12:00 tour, the check-in, then dinner. A line with no time between two timed lines still follows the
+  one before it (Dec 4 2026). `sortPlanDay` in guideDisplay.ts.
+- "Backroads sets the times." shows only when the tour day has no timed line at all (`backroadsSetsTimes`); a timed
+  check-in or a plan added in Wander is no line. DayPage's `guidedNoClock` asks it.
+- Test: backend/tests/guided-day-order-phone.test.ts (7 of 9 failed on the code before).
+
 ## 2026-12-22 — Batch 241 round four: Scout never calls anything on the plan a "line"; a followed button closes Scout; earlier days fold
 
 - On the plan trip, a button in Scout's answer ("Open Budget ›") closes Scout completely: the page stands alone, with
