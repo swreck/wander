@@ -51,7 +51,8 @@ describe("1. A person's own flight or train today stays in the card, passed or n
   });
   it("the card's lines are the person's own flights and trains today, the rail sheet's trains, and the lines still ahead", () => {
     // (Batch 232c: lib/homeFirst ownTravelLine, a flight or a train, and a line of the plan's own that names a flight)
-    expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
+    // (Batch 242 E: lib/homeFirst travelAllDay, the same with a clock time; an untimed one goes by untimedBehind)
+    expect(branch).toContain("mineToday.filter((i) => travelAllDay(i) && !theirs(i))");
     expect(branch).toContain("...trainsOn(today).map(");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
     // (Batch 236 round four-B, the lead: the card also says when a lifted row put its lines out of order)

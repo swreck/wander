@@ -2,6 +2,37 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-23 — Scout's first open shows the four questions first
+
+- A person opening Scout for the first time got six lines of how-to, one suggested question, and the yellow "Tell Ken"
+  card asking for feedback on a thing they had not used yet. The welcome is now two sentences, the four questions, and
+  one smaller line on the mic and the camera (a computer's words for the paperclip). The line shows only when it fits
+  whole under the questions; the welcome's own space above "I'm Scout" is gone so all four questions fit at 393 pt.
+- The "Tell Ken" card never shows while the conversation is empty. From the first answer on it keeps its own days and
+  stands in the conversation under the newest answer, never in the box's form (components/ChatBubble; lib/scoutWelcome).
+- SPEC 7.5 (offers and tips; Scout's first open). Test: b242-scout-open-phone.test.ts (12 of 12 failed on
+  57d7889, 12 of 12 after); three older phone tests read the old source text and were brought to the new.
+
+## 2026-12-23 — Home's card drops an untimed flight line and the others' lines their own card has dropped
+
+- A plan line that names a flight and gives no time (kind "travel", "Flight to Danang") was kept on Home's card all day
+  with the person's own flights and trains, and opened the afternoon and evening list after the landing and the ride
+  written under it had passed. Only a flight or train with a clock time stays all day now (lib/homeFirst
+  travelAllDay); the untimed line goes by the day page's rule for untimed lines.
+- "The others today" kept a line of theirs after their own card had dropped it: an untimed line of two people after a
+  timed line of the whole group had begun, and a 1:00 PM lunch at 2:00 PM with an untimed line of theirs after it. It
+  now also leaves out what the day page's rule holds behind for the line's first person (lib/homeFirst othersBehind).
+- SPEC 2.2 (Batch 242, Round Two). Test: b242-round-two-phone.test.ts (7 of 8 failed on 8742b46, 8 of 8 after); four
+  older phone tests read the old source text and were brought to the new.
+
+## 2026-12-23 — Home never puts tomorrow above something still ahead today
+
+- Home's card drew "Tomorrow · 5:30 PM · was 5:00 PM" above "The others today" whenever tomorrow held a time the plan
+  moved, at any hour: at 10:30 AM a reader saw tomorrow's tour above the others' 4:00 PM class. "The others today" now
+  always stands before Tomorrow (components/HomeFirst; the others' lines that are over already leave the card).
+- SPEC 2.2 (Batch 242 paragraph) and 28's line on the card's order. Test: b242-home-order-phone.test.ts draws the card
+  (5 of 7 failed on 888bbb9, 7 of 7 after); nine older phone tests read the old source text and were brought to the new.
+
 ## 2026-12-22 — Bold where a cited part begins or ends keeps its space
 
 - The join above missed bold at the meeting point: "since" + "**the plan**" and "**Train Street**" + "then" still ran

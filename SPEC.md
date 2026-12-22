@@ -1682,6 +1682,18 @@ tomorrow holds a time the plan moved, Tomorrow stands above "The others today", 
 first screen at any hour. The link that ends today's own lines reads "See all of Today ›". Home's "What changed" row
 names the newest change for every person (it was a planner's only); a time moved in the plan is not in that change list.
 
+**Batch 242 (Dec 23 2026).** Nothing of tomorrow stands above anything still ahead today: "The others today" always
+comes before Tomorrow, a moved time included (Batch 241's exception drew "Tomorrow · 5:30 PM · was 5:00 PM" above the
+others' 4:00 PM class at 10:30 AM). Every line of theirs shown is still ahead or under way, since the ones that are over
+leave the card. The card's order: own today, Tonight, "The others today", Tomorrow, the person's deadlines of the next
+few days.
+Round Two. A person's own flight or train stays on the card all day, passed or not, only when it has a clock time. A line
+of the plan's that names a flight and gives no time ("Flight to Danang", which Backroads books) leaves like any untimed
+line, once a timed line written after it has passed (it opened the card at 2:00, 6:00 and 9:30 PM, after the 9:30 AM
+landing and the 12:00 PM ride). "The others today" also leaves out a line of theirs that their own card holds behind now
+(the day page's rule for the line's first person): an untimed line of two people once a timed line of a larger group
+they are in has begun, and a timed line once it has begun when an untimed line of theirs is written after it.
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -2895,6 +2907,16 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   21 2026) a tip shows only at the welcome, nothing asked and no answer on the screen in this opening, and closing one
   never brings the next in the same opening; the paperclip and Sources tips are gone; the buzz offer waits for the
   welcome after a slow answer. Every answer rests with its first line at the top of the list.
+  Since Batch 242 (Dec 23 2026) the Tell Ken line is the exception: it never shows while the conversation is empty or
+  over today's questions under an older day; from the first answer on, by its own days, it stands in the conversation
+  under the newest answer (covering neither the answer nor the box), and goes while an answer is on its way.
+  **Scout's first open (Batch 242):** "I'm Scout, your travel companion." / "I've read the plan, and I can look things
+  up online. Ask me anything about the trip." / the four suggested questions / one smaller line: "Tap the mic to talk;
+  your words wait in the box until you send them. Tap the camera to show me a menu, a ticket or a sign." (without the
+  mic where the phone can't listen; a computer's: "I can read a photo or a file too. Paste it in, tap the paperclip, or
+  drag it here."). The same order on Japan's trip and before the plan reaches the phone, each with its own first
+  sentence. The questions show only those that fit whole; the line shows only when it fits whole under them. The
+  welcome keeps no space of its own above "I'm Scout".
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
   On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
@@ -2913,7 +2935,7 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   still takes the cursor when tapped. On a computer the box is ready as before.
 - Home's Scout row has a mic at its right end, read aloud as "Talk to Scout", where the phone can listen: one tap opens
   Scout already listening, inside the tap. The words wait in the box until Send. The welcome says it: "Tap the mic to
-  talk; your words wait in the box until you send them."
+  talk; your words wait in the box until you send them." (Batch 242: in its quiet line under the questions)
 - The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does,
   at the list's very top edge, so no message text shows above it.
 - An answer shows with its question above it. When the question, the answer and its buttons are longer than the half
@@ -5907,8 +5929,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst); when one
   stands above an earlier or untimed line, the heading reads "For you today" (the rows are not in order).
   A line the plan starts "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM (partOfDayOver; the day's
-  page keeps every line). The card's order for everyone: own today, Tonight, Tomorrow, their deadlines of the next few
-  days, then "The others today" (an others' line under way stays under "Nothing on the plan for you today."). The band
+  page keeps every line). The card's order for everyone (Batch 240; Batch 242 for a moved time): own today, Tonight,
+  "The others today", Tomorrow, then their deadlines of the next few days (an others' line under way stays under
+  "Nothing on the plan for you today."). The band
   carries no forecast note; a rain amount reads "rain 0.22 in, 65% chance". Scout's card: "Ask Scout anything about the
   trip" and its questions at every hour; the evening question or the nightly ask stands under them, its answers outlined
   buttons. Test: tests/home-236-round-four-phone.test.ts.

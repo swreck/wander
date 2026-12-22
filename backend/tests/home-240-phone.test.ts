@@ -57,7 +57,7 @@ describe("2. the evening: \"Who pays next?\" first, from 6 PM to 11 PM", () => {
 describe("3. the others' plans today with today's things; a Tomorrow with nothing for you says so", () => {
   it("\"What the others do today\" stands above Tomorrow on the card", () => {
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    const others = card.indexOf("{!tomorrowFirst && othersPart}"), tomorrow = card.indexOf('data-card-part="tomorrow"');
+    const others = card.indexOf("{othersPart}"), tomorrow = card.indexOf('data-card-part="tomorrow"');
     expect(others).toBeGreaterThan(-1);
     expect(others).toBeLessThan(tomorrow);
     // (after Tonight, the last of today's things)

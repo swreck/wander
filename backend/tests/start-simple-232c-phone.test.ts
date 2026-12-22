@@ -65,7 +65,7 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   it("the box: \"Tonight · <hotel>\", the address whole (it wraps, never cut), the driver button, then the two links", () => {
     // (Batch 232g: the box on every day; the driver's button is `driverButton`, in the box)
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{!tomorrowFirst && othersPart}"));
+    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{othersPart}"));
     expect(box).toContain("{tonight}");
     expect(box).toContain("data-tonight-address");
     expect(box).toContain("[overflow-wrap:anywhere]");
@@ -90,7 +90,7 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   it("in the card's order: the lines and \"See all of today\" (232m-7), the box, the others' row; tonight's row and button only once", () => {
     expect(card.indexOf("data-see-all-today")).toBeLessThan(card.indexOf("data-tonight-box"));
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("{!tomorrowFirst && othersPart}"));
+    expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("{othersPart}"));
     // (Batch 232g: one box on every day, so tonight's row and the button are drawn once, inside it)
     expect(card.split("{tonight}").length - 1).toBe(1);
     expect(card.split("{driverButton}").length - 1).toBe(1);
@@ -175,7 +175,8 @@ describe("5. The border day: the plan's flight of the person's own stays on the 
     expect(H.ownTravelLine({ kind: "tour", title: "Flight of lanterns on the river" })).toBe(false);
   });
   it("the card keeps them, in the day's order", () => {
-    expect(branch).toContain("mineToday.filter((i) => ownTravelLine(i) && !theirs(i))");
+    // (Batch 242 E: lib/homeFirst travelAllDay, the same with a clock time; an untimed one goes by untimedBehind)
+    expect(branch).toContain("mineToday.filter((i) => travelAllDay(i) && !theirs(i))");
     expect(branch).toContain("withOwnTravel(nextLines.lines, travel, placeOf)");
   });
 });

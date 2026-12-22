@@ -59,7 +59,10 @@ describe("A2. Home's Scout row has a mic that opens Scout listening", () => {
 describe("A3. Scout's welcome says the mic exists", () => {
   it("the lead's sentence, after \"Ask me anything about the trip.\", where the phone can listen", () => {
     const c = read("components/ChatBubble.tsx");
-    expect(c).toContain('Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too');
+    // (Batch 242 G2: the sentence is the welcome's quiet line under the four questions now, lib/scoutWelcome howToWords)
+    expect(c).toContain("howToWords({ speech: hasSpeechRecognition, computer: onComputer })");
+    expect(read("lib/scoutWelcome.ts")).toContain('export const MIC_WORDS = "Tap the mic to talk; your words wait in the box until you send them.";');
+    expect(read("lib/scoutWelcome.ts")).toContain("[o.speech ? MIC_WORDS : null,");
   });
 });
 
@@ -163,18 +166,17 @@ describe("E1. the others' lines that are over leave Home", () => {
   });
   it("Home's card uses it for \"The others today\"", () => {
     const t = read("components/TripGlance.tsx");
-    expect(t).toContain("const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id)) : [];");
+    // (Batch 242 F: and those their own people's card holds behind, lib/homeFirst othersBehind)
+    expect(t).toContain("const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id) && !theirsBehind.has(i.id)) : [];");
   });
 });
 
-describe("E2. a moved time for tomorrow stands above \"The others today\"", () => {
-  it("Tomorrow first when it holds one; the others then end the card", () => {
+describe("E2 (replaced by Batch 242 A). \"The others today\" stands above Tomorrow, a moved time included", () => {
+  it("one place for the others' part, above Tomorrow (Batch 242 A: tomorrow above this afternoon broke \"Next goes by the clock\"; b242-home-order-phone draws it)", () => {
     const h = read("components/HomeFirst.tsx");
-    expect(h).toContain("const tomorrowFirst = othersShown && (!!tomorrowAhead?.lines.some((l) => !!l.was) || !!tomorrow?.line.was);");
-    expect(h).toContain("{!tomorrowFirst && othersPart}");
-    expect(h).toContain("{tomorrowFirst && othersPart}");
-    expect(h.indexOf("{!tomorrowFirst && othersPart}")).toBeLessThan(h.indexOf("data-tomorrow-ahead"));
-    expect(h.indexOf("{tomorrowFirst && othersPart}")).toBeGreaterThan(h.indexOf("data-tomorrow-first"));
+    expect(h).not.toContain("tomorrowFirst");
+    expect(h.match(/\{othersPart\}/g)).toHaveLength(1);
+    expect(h.indexOf("{othersPart}")).toBeLessThan(h.indexOf("data-tomorrow-ahead"));
   });
 });
 

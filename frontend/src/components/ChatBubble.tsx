@@ -9,6 +9,7 @@ import { withPhoneLinks } from "../lib/guideDisplay";
 import ScoutSources, { hasSources, type AnswerSources } from "./ScoutSources";
 import OnceTip, { useOnceTip } from "./OnceTip";
 import { amOrganizer, tipDue, tipShown, tipClosed, sentToKen, scoutClosedUnasked, scoutAnswered } from "../lib/tellKen";
+import { tellKenShows, howToWords } from "../lib/scoutWelcome";
 import { startVoice, stopVoice, voiceInto, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { phoneReport } from "../lib/phoneReport";
 import { screenShift } from "../lib/screenShift";
@@ -594,8 +595,6 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // when the line is shown)
   // (the welcome: nothing asked and no answer on the screen in this opening; Scout's own first word has its own buttons)
   const atWelcome = open && messages.length === 0 && !tipClosedThisOpening;
-  const tellKenVisible = atWelcome && tellKenTip;
-  useEffect(() => { if (tellKenVisible) tipShown(); }, [tellKenVisible]);
   const [input, setInput] = useState(readScoutDraft);
   useEffect(() => { keepScoutDraft(input); }, [input]);
   // What goes with the next question — pictures, PDFs, documents, text files, dragged in, pasted or chosen — and what
@@ -613,6 +612,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // (the camera's own input: the phone opens its camera at once, with no menu first)
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
+  // (Batch 242 G1, the lead: on a first open the "Tell Ken" card asked for feedback on a thing not used yet, and took the
+  // room of three of the four questions. Never while the conversation is empty, nor over today's questions under an
+  // older day; from the first answer on, under the newest answer, by its own schedule: lib/scoutWelcome tellKenShows)
+  const tellKenVisible = tellKenShows({ due: tellKenTip, open, answered: messages.some((m) => m.role === "assistant"), sending,
+    closedThisOpening: tipClosedThisOpening, questionsOnScreen: messages.length === 0 || (isPlanTrip() && !sending && startsAfresh(messages)) });
+  useEffect(() => { if (tellKenVisible) tipShown(); }, [tellKenVisible]);
   const [listening, setListening] = useState(false);
   // A cut-off question from last time can be asked again with one tap
   // (a question still being looked for after the app reopened keeps its Try again)
@@ -821,9 +826,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   }, [sending]);
   const buzzDue = (() => { try { return localStorage.getItem("wander:buzz-due") === "1"; } catch { return false; } })();
   useEffect(() => {
-    if (atWelcome && !tellKenVisible && buzz === "none" && buzzDue && canOfferBuzz()) setBuzz("offer");
+    // (on "Tell Ken"'s days the offer waits, as before: Batch 242 G1 moved that card from the welcome to after an answer)
+    if (atWelcome && !tellKenTip && buzz === "none" && buzzDue && canOfferBuzz()) setBuzz("offer");
     if (!atWelcome && (buzz === "offer")) setBuzz("none");
-  }, [atWelcome, tellKenVisible, buzz, buzzDue]);
+  }, [atWelcome, tellKenTip, buzz, buzzDue]);
   useEffect(() => {
     if (buzz !== "on" && buzz !== "off" && buzz !== "failed") return;
     const t = setTimeout(() => setBuzz("none"), 8000);
@@ -1923,7 +1929,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // others when the mic took the cursor and the space kept for the keyboard's bar went; fewer may show as the space
   // shrinks, never more, until the panel is opened again)
   const chipsCap = useRef<number | null>(null);
-  useEffect(() => { if (!open) chipsCap.current = null; }, [open]);
+  // (Batch 242 G3: the welcome's how-to line under the questions, whole or absent; the questions win the room. Once it
+  // doesn't fit in an opening it stays away until the panel is opened again, as a question does)
+  const howtoRef = useRef<HTMLParagraphElement | null>(null);
+  const [howtoFits, setHowtoFits] = useState(true);
+  const howtoCap = useRef<boolean | null>(null);
+  useEffect(() => { if (!open) { chipsCap.current = null; howtoCap.current = null; } }, [open]);
   const typing = input.trim().length > 0;
   // Opened on a later day than its newest exchange (Batch 241 round three, the lead): the panel opens on today, a "Today"
   // mark at the top of the view with the opening words and questions under it, the older exchange above. The same day,
@@ -1937,10 +1948,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   useEffect(() => { if (!open) setShowEarlier(false); }, [open]);
   const hidden = fold && !showEarlier ? fold.count : 0;
   useLayoutEffect(() => {
-    const box = chipsRef.current, log = scrollRef.current;
-    if (!box || !log || typeof ResizeObserver === "undefined") return;
+    const box = chipsRef.current, log = scrollRef.current, line = howtoRef.current;
+    if ((!box && !line) || !log || typeof ResizeObserver === "undefined") return;
     const fit = () => {
-      const chips = [...box.children] as HTMLElement[];
+      const chips = box ? [...box.children] as HTMLElement[] : [];
       const was = chips.map((c) => c.style.display);
       chips.forEach((c) => { c.style.display = ""; });
       // (under an older day's exchange: as they stand once today's mark is at the top of the view; Batch 241 round three)
@@ -1948,12 +1959,26 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const today = hidden ? null : log.querySelector<HTMLElement>("[data-scout-today]");
       const bottom = (today ? today.getBoundingClientRect().top + log.getBoundingClientRect().height : log.getBoundingClientRect().bottom) - parseFloat(getComputedStyle(log).paddingBottom || "0");
       const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
-      chips.forEach((c, i) => { c.style.display = was[i]; });
       // (not yet laid out: no cap from a panel with no height)
-      if (log.getBoundingClientRect().height < 100) { setChipsFit(whole); return; }
-      const n = chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);
-      chipsCap.current = n;
-      setChipsFit(n);
+      const laidOut = log.getBoundingClientRect().height >= 100;
+      const n = !laidOut || chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);
+      // (the how-to line, measured under the questions that stay: Batch 242 G3)
+      let lineWhole = true;
+      if (line) {
+        const lineWas = line.style.display;
+        chips.forEach((c, i) => { c.style.display = i < n ? "" : "none"; });
+        line.style.display = "";
+        lineWhole = line.getBoundingClientRect().bottom <= bottom + 0.5;
+        line.style.display = lineWas;
+      }
+      chips.forEach((c, i) => { c.style.display = was[i]; });
+      // (with no questions drawn, words waiting in the box, their count is left as it was: they come back when the box is
+      // emptied, as before)
+      if (!laidOut) { if (box) setChipsFit(whole); setHowtoFits(lineWhole); return; }
+      if (box) { chipsCap.current = n; setChipsFit(n); }
+      const l = howtoCap.current === false ? false : lineWhole;
+      howtoCap.current = l;
+      setHowtoFits(l);
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -2136,7 +2161,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // The opening words and suggested questions: the empty conversation's, and today's under an older day's exchange
   // (Batch 241 round three; on a plan trip, a returning person's is welcomeBack, below: round four)
   const welcome = (
-            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
+            // (no space of its own above "I'm Scout", under the conversation's own: Batch 242 G3, the four questions and
+            // the how-to line under them did not fit at 393 pt with it; the questions win the room)
+            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "pb-8"}`}>
               <p>I'm Scout, your travel companion.</p>
               {/* A first word for this person comes before the introduction, with its question right under it — the
                   question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
@@ -2147,11 +2174,15 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
               {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
               {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip.</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
               {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
               {askChips(ASK_CHIPS)}
+              {/* How to talk to it and show it things: one quiet line under the questions, only when it fits whole under
+                  the ones that stay (Batch 242 G2, G3: the questions are the value, so they come first; lib/scoutWelcome) */}
+              <p ref={howtoRef} data-scout-howto style={howtoFits ? undefined : { display: "none" }}
+                className="mt-2 text-xs text-[#6b5d4a]">{howToWords({ speech: hasSpeechRecognition, computer: onComputer })}</p>
             </div>
   );
   // Today's opening for a person who has asked Scout before, on a plan trip (Batch 241 round four, the lead: a returning
@@ -2493,6 +2524,22 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           {/* (with the earlier days folded, nothing old is above it: no height kept to lift its mark to the top) */}
           {freshDay && <div data-scout-today style={hidden ? undefined : { minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcomeBack}</div>}
           {messages.length > 0 && !sending && !freshDay && helloBlock}
+          {/* "Tell Ken" (Oct 14): never with the paperclip tip; Larisa's words name her Guide. Under the newest answer, from
+              the first answer on (Batch 242 G1): in the conversation, so it covers neither the answer nor the box and the
+              conversation does not shrink under the answer as it comes */}
+          {tellKenVisible && online && !files.length && !helloBlock && (
+            <div data-tell-ken-tip>
+            <OnceTip onClose={() => { tipClosed(); setTellKenTip(false); setTipClosedThisOpening(true); }}>
+              {/^larisa$/i.test(user?.displayName || "")
+                ? <>Something in Wander that doesn't match your {isPlanTrip() ? "notes" : "Guide"}, or confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>
+                : <>Something in Wander confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>}
+              {/* (type="button": inside the box's form, it sent "Tell Ken" to Scout with no words at all) */}
+              {" "}<button type="button" onClick={() => { setInput("Tell Ken "); inputRef.current?.focus(); }}
+                // (a full fingertip — at 56×18 pt it was hard to hit; verify60)
+                className="inline-flex items-center min-h-[44px] min-w-[44px] -my-3 px-1 underline underline-offset-2 text-[#514636]">Start one</button>
+            </OnceTip>
+            </div>
+          )}
           {sending && (
             <div className="flex justify-start" data-thinking role="status" aria-busy="true">
               <div className="bg-[#f0ebe3] rounded-2xl px-3.5 py-2 text-sm text-[#514636]">
@@ -2593,18 +2640,6 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             <p role="status" className="text-[13px] text-[#6b5d4a] mb-2">
               I'm not hearing any words yet. Tap the red mic to stop, then try again — or type.
             </p>
-          )}
-          {/* "Tell Ken" (Oct 14): never with the paperclip tip; Larisa's words name her Guide */}
-          {tellKenVisible && online && !files.length && (
-            <OnceTip onClose={() => { tipClosed(); setTellKenTip(false); setTipClosedThisOpening(true); }} className="mb-2 touch-none">
-              {/^larisa$/i.test(user?.displayName || "")
-                ? <>Something in Wander that doesn't match your {isPlanTrip() ? "notes" : "Guide"}, or confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>
-                : <>Something in Wander confusing, or a wish for it? Say it here, starting with "Tell Ken". He gets your words exactly as you send them.</>}
-              {/* (type="button": inside the box's form, it sent "Tell Ken" to Scout with no words at all) */}
-              {" "}<button type="button" onClick={() => { setInput("Tell Ken "); inputRef.current?.focus(); }}
-                // (a full fingertip — at 56×18 pt it was hard to hit; verify60)
-                className="inline-flex items-center min-h-[44px] min-w-[44px] -my-3 px-1 underline underline-offset-2 text-[#514636]">Start one</button>
-            </OnceTip>
           )}
           {/* what goes with the next question (or why something couldn't be added) */}
           {(files.length > 0 || filesReading > 0 || fileNote) && (
