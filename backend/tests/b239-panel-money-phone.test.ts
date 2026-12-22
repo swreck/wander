@@ -80,7 +80,8 @@ describe("6. in a tie the amount is said once, and no line ends on \"or\"", () =
     expect(P.tiedEvenTo?.(f, ["A & B", "C & D"])).toBe("E & F");
     expect(P.tiedEvenTo?.({ ...f, even: [{ from: "A & B", to: "E & F", usd: 34.54 }, { from: "C & D", to: "A & B", usd: 34.54 }] }, ["A & B", "C & D"])).toBeNull();
     const b = read("pages/FamilyBudget.tsx");
-    expect(b).toContain("...(tiedTo ? [`each would pay ${tiedTo} that amount.`] : []),");
+    // (Batch 241 C2: the tie said once, so the one line carries the amount once: "each would pay C & D $34.51.")
+    expect(b).toContain("...(tiedTo && tiedAmount !== null ? [`each would pay ${tiedTo} ${usd(tiedAmount)}.`] : []),");
   });
   it("\"or\" sits with the family after it", () => {
     const b = read("pages/FamilyBudget.tsx");

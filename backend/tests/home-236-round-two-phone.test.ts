@@ -123,7 +123,8 @@ describe("5. One inner edge: Scout's glyph and chips, the band's words and the d
   it("Scout's card keeps the cards' 16 pt inside its edge, as today's card does", () => {
     // (round three: the row's class also carries the hairline it has under an ask)
     // (Batch 236 round four, the lead's ruling after reader 236-c 10: the card's first line at every hour, with its glyph)
-    expect(first).toMatch(/data-scout-ask-row\n\s+className="w-full flex items-center gap-2\.5 min-h-\[44px\] px-4 /);
+    // (Batch 241 A2: the row shares its line with the mic at its right end; its words keep the 16 pt inside the edge)
+    expect(first).toMatch(/data-scout-ask-row\n\s+className="flex-1 min-w-0 flex items-center gap-2\.5 min-h-\[44px\] pl-4 /);
     // (Batch 236 round four-B, the lead: the chips' row 2 pt above and below: 8 pt of card each side of a chip)
     expect(first).toMatch(/data-scout-chips className="flex gap-2 overflow-x-auto py-0\.5 pl-4 /);
     // (Batch 236 round six, the lead after reader 236-e: the card's foot one size, CARD_FOOT under its last row, 16 to 20 pt under its last words)

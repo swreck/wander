@@ -41,6 +41,7 @@ describe("a plan someone added", () => {
     expect(p).not.toMatch(/Added by \$\{[^`]*\} · not in /);
     expect(p).toMatch(/\{!fromHome && !c\._pending && <SendOut label="Share ›" title=\{c\.text\} text=\{\(\) => addedPlanText\(c, date\)\} \/>\}/);
     expect(p).toMatch(/const placeQ = addedPlanPlace\(c\.text\);/);
-    expect(p).toMatch(/\{placeQ && \(date >= today \? <GetThere href=\{mapsLink\(placeQ\)\} name=\{c\.text\} \/>/);
+    // (Batch 241 G1: and the caption that Maps will search for its words)
+    expect(p).toMatch(/\{placeQ && \(date >= today \? <GetThere href=\{mapsLink\(placeQ\)\} name=\{c\.text\} search=\{placeQ\} \/>/);
   });
 });

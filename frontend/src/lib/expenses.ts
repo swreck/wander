@@ -118,6 +118,11 @@ export async function receiptImage(tripId: string, id: string, small = false): P
 
 const key = (tripId: string) => `wander:money:${tripId}`;
 export const MONEY_CHANGED = "wander:money-changed";
+/** When a payment was last added, changed, taken off or put back from this phone (Batch 241 B1: Scout's strip stopped
+ *  repeating a money answer older than that, "No one owes" under a Budget that said who owes). 0: not since it opened. */
+let entriesChangedAt = 0;
+export const moneyEntriesChangedAt = (): number => entriesChangedAt;
+const entriesChanged = () => { entriesChangedAt = Date.now(); window.dispatchEvent(new Event(MONEY_CHANGED)); };
 
 /** "That's right": a payment that isn't shared is as meant — off the "check these" box (Ken, Oct 23). null when kept. */
 export async function sayItsRight(tripId: string, id: string): Promise<string | null> {
@@ -192,7 +197,7 @@ export async function addPayment(tripId: string, body: { paidBy: string; amount:
       const said = body.currency === "USD" ? `$${body.amount}` : body.currency === "JPY" ? yen(body.amount) : money(body.amount, body.currency);
       if (!again) window.dispatchEvent(new CustomEvent(MONEY_KEPT_LATE, { detail: `${body.paidBy}, ${said}${body.what ? `, ${body.what}` : ""}` }));
     } else forget();
-    window.dispatchEvent(new Event(MONEY_CHANGED));
+    entriesChanged();
     return { err: null, again };
   } catch (e: any) {
     if (!noAnswer(e)) { forget(); return { err: e?.message && !/^Request failed/i.test(e.message) ? e.message : "That didn't save. Try again in a moment.", again: false }; }
@@ -203,7 +208,7 @@ export async function addPayment(tripId: string, body: { paidBy: string; amount:
 }
 /** Changed: only what's given (Ken, Oct 16: "go back and add reason, change total, or change payer") */
 export async function changePayment(tripId: string, id: string, body: { paidBy?: string; amount?: number; currency?: Currency; what?: string; forParty?: string | null; forPeople?: string[] | null; dayDate?: string }): Promise<string | null> {
-  try { await api.patch(`/expenses/trip/${tripId}/${id}`, body); window.dispatchEvent(new Event(MONEY_CHANGED)); return null; }
+  try { await api.patch(`/expenses/trip/${tripId}/${id}`, body); entriesChanged(); return null; }
   catch (e: any) { return e?.message && !/^Request failed|Failed to fetch|Load failed/i.test(e.message) ? e.message : "That didn't save — try again in a moment."; }
 }
 export type LogLine = { at: string; by: string; action: string; /** a removed payment you may put back: its id */ putBack?: string;
@@ -214,11 +219,11 @@ export async function loadHistory(tripId: string): Promise<LogLine[] | null> {
 }
 /** A payment taken away, put back: it counts again (Ken, Oct 16: "brought back into the live flow") */
 export async function putBackPayment(tripId: string, id: string): Promise<string | null> {
-  try { await api.post(`/expenses/trip/${tripId}/${id}/back`, {}); window.dispatchEvent(new Event(MONEY_CHANGED)); return null; }
+  try { await api.post(`/expenses/trip/${tripId}/${id}/back`, {}); entriesChanged(); return null; }
   catch (e: any) { return e?.message && !/^Request failed|Failed to fetch|Load failed/i.test(e.message) ? e.message : "That didn't go through — try again in a moment."; }
 }
 export async function removePayment(tripId: string, id: string): Promise<string | null> {
-  try { await api.delete(`/expenses/trip/${tripId}/${id}`); window.dispatchEvent(new Event(MONEY_CHANGED)); return null; }
+  try { await api.delete(`/expenses/trip/${tripId}/${id}`); entriesChanged(); return null; }
   catch (e: any) { return e?.message || "That didn't go through — try again in a moment."; }
 }
 /** "¥12,400" */

@@ -10,7 +10,7 @@ import { Router } from "express";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { getUserRole } from "../middleware/role.js";
 import { logChange } from "../services/changeLog.js";
-import { addDayChoice, listDayChoices, removeDayChoice, plainDay } from "../services/dayChoices.js";
+import { addDayChoice, listDayChoices, removeDayChoice, plainDay, firstMemberOf, mayTakeOff } from "../services/dayChoices.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -23,7 +23,10 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
   const tripId = req.params.tripId as string;
   if (!(await member(req, tripId))) { res.status(403).json({ error: "Not a member of this trip" }); return; }
   const date = typeof req.query.date === "string" ? req.query.date : undefined;
-  res.json(await listDayChoices(tripId, date));
+  // (canTakeOff: the day page shows "Take off this day" only to the person who added it and the trip's first member —
+  // Batch 241 J2)
+  const [list, first] = await Promise.all([listDayChoices(tripId, date), firstMemberOf(tripId)]);
+  res.json(list.map((c) => ({ ...c, canTakeOff: mayTakeOff(c, req.user?.travelerId, first) })));
 });
 
 router.post("/:tripId", async (req: AuthRequest, res) => {
@@ -48,7 +51,7 @@ router.post("/:tripId", async (req: AuthRequest, res) => {
 router.delete("/:tripId/:id", async (req: AuthRequest, res) => {
   const tripId = req.params.tripId as string;
   if (!(await member(req, tripId))) { res.status(403).json({ error: "Not a member of this trip" }); return; }
-  const result = await removeDayChoice(tripId, req.params.id as string);
+  const result = await removeDayChoice(tripId, req.params.id as string, req.user?.travelerId ?? null);
   if (!result.ok) { res.status(result.status).json({ error: result.error }); return; }
   logChange({
     tripId, user: req.user!, actionType: "day_choice_removed", entityType: "day_choice", entityId: result.removed.id,

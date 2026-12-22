@@ -125,7 +125,8 @@ describe("4. the day card's foot", () => {
   it("a list ends with a hairline only when another part follows it", () => {
     expect(card).toContain("const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;");
     // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
-    expect(card).toContain("const tomorrowClosed = !!deadlinesSoon;");
+    // (Batch 241 E2: with Tomorrow first, the others follow it)
+    expect(card).toContain("const tomorrowClosed = tomorrowFirst ? othersShown || !!deadlinesSoon : !!deadlinesSoon;");
     expect(card).toContain('<div data-card-part="deadlines-soon" className={DEADLINES_ONE_LINE}');
   });
 });

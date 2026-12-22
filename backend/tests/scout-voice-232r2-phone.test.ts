@@ -18,7 +18,8 @@ describe("Scout by voice, one hand", () => {
   it("(a) the bar's mic opens the panel listening, inside the tap, with no focus in the box", () => {
     expect(chat).toMatch(/aria-label="Talk to Scout"/);
     expect(chat).toMatch(/onClick=\{\(\) => \{ openPanel\("listen"\); toggleVoice\(\); \}\}/);
-    const listen = open.slice(open.indexOf('if (how === "listen")'), open.indexOf('if (how === "type")'));
+    // (Batch 241 A1: a question waiting in the box, "draft", opens as "type" does)
+    const listen = open.slice(open.indexOf('if (how === "listen")'), open.indexOf('if (how === "type" || how === "draft")'));
     expect(listen).toMatch(/flushSync\(\(\) => \{ setSize\("half"\); setOpen\(true\); \}\);/);
     expect(listen).not.toMatch(/focus\(/);
   });

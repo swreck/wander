@@ -509,7 +509,7 @@ export function ReceiptView({ tripId, id, onClose }: { tripId: string; id: strin
 
 /** `zone`: the clock the Log's times are read on (Japan's, unless a trip says its own); `zoneWords`, when given, says
  *  which clock that is at the top ("Times are Vietnam time."); Japan's page gives none */
-export function HistorySheet({ tripId, onClose, zone = "Asia/Tokyo", zoneWords }: { tripId: string; onClose: () => void; zone?: string; zoneWords?: string }) {
+export function HistorySheet({ tripId, onClose, zone = "Asia/Tokyo", zoneWords, title = "Log" }: { tripId: string; onClose: () => void; zone?: string; zoneWords?: string; title?: string }) {
   const [lines, setLines] = useState<LogLine[] | null | "none">(null);
   const [tick, setTick] = useState(0);
   const [err, setErr] = useState<string | null>(null);
@@ -522,9 +522,9 @@ export function HistorySheet({ tripId, onClose, zone = "Asia/Tokyo", zoneWords }
   };
   const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   return (
-    <Card label="Budget log" onClose={onClose}>
+    <Card label={title === "Log" ? "Budget log" : title} onClose={onClose}>
       <div className="flex items-center justify-between">
-        <h2 className="text-[17px] font-medium text-[#3a3128]">Log</h2>
+        <h2 className="text-[17px] font-medium text-[#3a3128]">{title}</h2>
         <button type="button" onClick={onClose} className="min-h-[44px] min-w-[44px] text-[15px] text-[#514636] underline underline-offset-2">Done</button>
       </div>
       {zoneWords && <p data-log-clock className="text-xs text-[#6b5d4a] -mt-2">Times are {zoneWords}.</p>}

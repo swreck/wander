@@ -15,6 +15,7 @@ import { todayPath } from "../lib/todayPath";
 import { useFollowing, useAuth } from "../contexts/AuthContext";
 import { START_SIMPLE, SWITCH_LIST, SIGNED_IN_AT_LOAD, simpleFor } from "../lib/startSimple";
 import { markUsed } from "../lib/used";
+import { SCOUT_BUBBLE_PATH, SCOUT_TAB_WORDS } from "../lib/scoutBubble";
 import type { BarKey, MoreKey } from "../lib/barFor";
 import { useSimpleBar, MoreButton, MoreSheet, BarLine, OPEN_CONVERT, OPEN_PHRASES } from "./SimpleBar";
 
@@ -100,6 +101,9 @@ const tabs = [
 ];
 
 /** Budget's coin on a trip whose payers are families, which counts in dollars: the same coin with "$" for "¥" */
+/** Scout's tab at rest on the new Home (Batch 241 H1): its speech bubble drawn as the other tabs' icons are, the same
+ *  shape as the dark capsule's, which it wears only while Scout's panel is open (lib/scoutBubble) */
+const SCOUT_AT_REST = line(<path d={SCOUT_BUBBLE_PATH} />, { "data-scout-at-rest": "" });
 const DOLLAR_ICON = line(<><circle cx="12" cy="12" r="9" />{COIN_DOLLAR}</>, { "data-dollar-coin": "" });
 const DOLLAR_ICON_ON = coinFilled(COIN_DOLLAR, { "data-dollar-coin": "" });
 // What Budget's tab shows, from one copy of the ledger: who pays next, and whether the trip counts in dollars (a trip whose
@@ -382,12 +386,18 @@ export default function BottomNav({ pendingChanges }: Props) {
               className={`${BAR_SLOT} ${barTone(isActive)} ${tab.path === "__actions__" && actionsNeedAttention ? "text-amber-600" : ""}`}
             >
               <span className={BAR_ICON}>
-                {tab.path === "/money" && payNext ? (
+                {/* (the new Home, Batch 241 D3: Budget's tab is the "$" always; a family's initials there read as a person) */}
+                {tab.path === "/money" && payNext && !START_SIMPLE ? (
                   <span aria-label={`${payNext.party} pay next`} className="inline-flex"><PayNextBadge party={payNext.party} color={payNext.index >= 0 ? familyColor(payNext.index) : undefined} /></span>
-                ) : tab.path === "/money" && dollarTrip ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON) : isActive && tab.iconOn ? tab.iconOn : tab.icon}
+                ) : tab.path === "/money" && (dollarTrip || START_SIMPLE) ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON)
+                  // (the new Home, Batch 241 H1: Scout's tab is drawn dark only while its panel is open; at rest, like the
+                  // other tabs, with its own speech bubble, so no screen shows two tabs chosen)
+                  : tab.path === "__scout__" && START_SIMPLE ? (isActive ? tab.icon : SCOUT_AT_REST)
+                  : isActive && tab.iconOn ? tab.iconOn : tab.icon}
               </span>
-              {/* (Scout's word is always the darker, heavier one, with its ink capsule) */}
-              <span className={`${BAR_LABEL} ${tab.path === "__scout__" ? "font-semibold text-[#3a3128]" : barWeight(isActive)}`}>{tab.label}</span>
+              {/* (Scout's word is always the darker, heavier one, with its ink capsule; on the new Home it is a tab like the
+                  others, "Ask Scout", the words Home's Scout row begins with: Batch 241 H1 and H2) */}
+              <span className={`${BAR_LABEL} ${tab.path === "__scout__" && !START_SIMPLE ? "font-semibold text-[#3a3128]" : barWeight(isActive)}`}>{tab.path === "__scout__" && START_SIMPLE ? SCOUT_TAB_WORDS : tab.label}</span>
               {/* Badge dot for pending sync changes on Home */}
               {tab.path === "/" && pendingChanges && pendingChanges > 0 ? (
                 <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-amber-500" />

@@ -111,7 +111,8 @@ describe("gone from the top, and each still reached", () => {
     expect(links).toMatch(/title: "How Wander works", sub: "What each screen is for", onOpen: \(\) => navigate\("\/guide"\)/);
   });
   it("a planner's \"What changed\" row opens What changed, its newest line under it", () => {
-    expect(links).toMatch(/k === "history"\) return \{ key: "history", title: "What changed", sub: START_SIMPLE && isPlanner && feed\[0\] \? oneLine\(activityWords\(feed\[0\]\)\)/);
+    // (Batch 241 E3: everyone's row names the newest change, a moved time still to come first)
+    expect(links).toMatch(/k === "history"\) return \{ key: "history", title: "What changed", sub: START_SIMPLE && moved \? moved\.words : START_SIMPLE && feed\[0\] \? oneLine\(activityWords\(feed\[0\]\)\)/);
   });
   it("the Ideas row is Ideas for Wander's members' only, at the list's foot", () => {
     expect(links).toMatch(/Ideas for Wander/);

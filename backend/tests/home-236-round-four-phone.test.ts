@@ -182,7 +182,8 @@ describe("7. a part of the day that is over", () => {
   });
   it("Home's own and others' rows only", () => {
     expect(branch).toContain("!partOfDayOver(l.title, tripNow))");
-    expect(branch).toContain("todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow))");
+    // (Batch 241 E1: and the others' lines that are over by the clock leave too)
+    expect(branch).toContain("todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id))");
   });
 });
 
@@ -193,8 +194,9 @@ describe("8. own today, Tonight, Tomorrow, then the others", () => {
     expect(at('data-card-part="tonight"')).toBeLessThan(at("data-tomorrow-ahead"));
     expect(at("data-tomorrow-first")).toBeLessThan(at('data-card-part="deadlines-soon"'));
     // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
-    expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
-    expect(at('data-card-part="others"')).toBeLessThan(at("data-tomorrow-ahead"));
+    // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
+    expect(at('data-card-part="tonight"')).toBeLessThan(at("{!tomorrowFirst && othersPart}"));
+    expect(at("{!tomorrowFirst && othersPart}")).toBeLessThan(at("data-tomorrow-ahead"));
   });
   it("the slept-in exception stays inside today's own list", () => {
     const own = between(card, "data-own-list>", "</ul>");

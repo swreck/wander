@@ -12,6 +12,7 @@ import { deadlineKey } from "../lib/actionMarks";
 import { START_SIMPLE } from "../lib/startSimple";
 import { whatChangedFor } from "../lib/whatChanged";
 import { useWhoseTodos } from "../lib/whoseTodos";
+import { timesChanged, TIMES_CHANGED_HEADING, type TimeChanged } from "../lib/timesChanged";
 
 const RESTORABLE_ACTIONS = ["delete", "remove", "deleted", "removed"];
 const RESTORABLE_ENTITIES = ["experience", "reservation", "accommodation", "route_segment", "day"];
@@ -83,12 +84,15 @@ export default function HistoryPage() {
   // out (Batch 157, Dec 8 2026: a person who flies home from Cambodia read that a Japan train's seats were marked done).
   // From this phone's copy of the trip at once, then the trip as it is now.
   const [othersMarks, setOthersMarks] = useState<Set<string>>(new Set());
+  // (the page opens with the times the plan moved, soonest first: Batch 241 E3, lib/timesChanged)
+  const [movedTimes, setMovedTimes] = useState<TimeChanged[]>([]);
   useEffect(() => {
     if (!trip) return;
     let live = true;
     const from = (g: TripGuideData | null) => {
       if (!g || !live) return;
       const items = g.items || [];
+      if (START_SIMPLE) setMovedTimes(timesChanged(trip.id, items, user?.displayName));
       setOthersMarks(new Set(items.filter((i) => deadlineNotMyParty(i, items, user?.displayName)).map((i) => deadlineKey(i))));
     };
     from(savedGuideData(trip.id));
@@ -169,6 +173,20 @@ export default function HistoryPage() {
         <p className="text-sm text-[#6b5d4a] mb-4">
           Notes, plans and additions people made here{count > 0 ? ` (${count})` : ""}.{isPlanTrip() ? "" : <> {/^larisa$/i.test(user?.displayName || "") ? "Changes to your Guide happen in your sheet." : "Changes to Larisa's Guide happen in her sheet."}</>}
         </p>
+
+        {/* (the times the plan moved, read from its lines: what a person needs first. Batch 241 E3) */}
+        {START_SIMPLE && movedTimes.length > 0 && (
+          <section className="mb-4" data-times-changed>
+            <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1.5">{TIMES_CHANGED_HEADING}</h2>
+            <div className="space-y-2">
+              {movedTimes.map((c) => (
+                <div key={c.key} className="px-4 py-3 bg-white rounded-lg border border-[#f0ece5] text-sm text-[#3a3128] [overflow-wrap:anywhere]">
+                  {c.words}{c.whose ? <span className="text-[#6b5d4a]"> · for {c.whose}</span> : null}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Search */}
         <input

@@ -67,6 +67,19 @@ export function planPhotoPlacesOf(tabMappings: unknown): Record<string, string> 
   return out;
 }
 
+/** Where Wander found a line's place (its linePlace), by the line's sourceRef, when the plan's notes record it (Batch 241
+ *  J1, Dec 22 2026: the Tầm Vị address, from the Michelin Guide's page). The plan file's day field `linePlaceFrom`, kept by
+ *  the plan tool beside the photo places (tabMappings.planExtras.placeFound). Sources shows it under "Added by Wander".
+ *  Only text keys with words are kept; anything else reads as none. */
+export function planPlaceFoundOf(tabMappings: unknown): Record<string, string> {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const p: any = x && typeof x === "object" ? x.placeFound : null;
+  const out: Record<string, string> = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  for (const [k, v] of Object.entries(p)) if (k && typeof v === "string" && v.trim()) out[k] = v.trim();
+  return out;
+}
+
 /** Nights the plan has people in a city with no hotel chosen yet (Dec 4 2026): two of the people sleep three nights in
  *  another city while bookings in the first city still cover those nights. The plan tool keeps them beside the ideas and
  *  facts (tabMappings.planExtras.openNights). `from` is the first night, `to` the morning after the last. Only whole
