@@ -27,7 +27,7 @@ async function handed() {
   const cfg = await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } });
   const photo: Record<string, string> = planPhotoPlacesOf(cfg?.tabMappings);
   const copy = await prisma.guideSnapshot.findFirst({ where: { tripId, status: "current" }, orderBy: { importedAt: "desc" }, select: { id: true } });
-  const items = await prisma.guideItem.findMany({ where: { snapshotId: copy!.id }, select: { title: true, time: true, place: true, sourceRef: true, kind: true } });
+  const items = await prisma.guideItem.findMany({ where: { snapshotId: copy!.id }, select: { title: true, time: true, place: true, sourceRef: true, kind: true, detail: true } });
   return { all, photo, items };
 }
 
@@ -45,8 +45,11 @@ describe("Scout is handed no photo place", () => {
       const said = all.filter((t) => t.includes(`${i.kind}: ${i.title}`) && (!i.time || t.includes(i.time)));
       if (!said.length) continue;
       read++;
-      for (const t of said) {
-        // (as a place handed for the line: "at …" or a bracket; the line's own words may name the same town)
+      for (const said1 of said) {
+        // (as a place handed for the line: "at …" or a bracket; the line's own words may name the same town, and so may the
+        // plan's own note under it, which Scout is handed whole: Dec 31's "Sunrise at Angkor Wat, then the ride", the app's
+        // words since Dec 22 2026. The note is taken out before the check: Batch 243, the suite found it failing on 7676cbc)
+        const t = (i.detail || "").split("\n").map((x) => x.trim()).filter(Boolean).reduce((acc, x) => acc.split(x).join(""), said1);
         expect(t, `${i.title} ${i.time ?? ""}`).not.toContain(`at ${photo[i.sourceRef!]}`);
         expect(t, `${i.title} ${i.time ?? ""}`).not.toContain(`: ${photo[i.sourceRef!]}]`);
       }

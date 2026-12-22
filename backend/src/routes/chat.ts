@@ -5722,9 +5722,13 @@ router.post("/", async (req: AuthRequest, res) => {
           planAskerNow = await planAskerLine(tripId, planHotelAsker.person, planHotelAsker.own, planHotelAsker.today, !following);
           // (where the others are by the plan this minute, by Home's own rule for "Started": Scout reads it and never works
           // out which line is under way. Following from home, everyone. Batch 236 E2)
-          const { planOthersNowLine } = await import("../services/planUnderWay.js");
+          const { planOthersNowLine, planAskerTodayLine } = await import("../services/planUnderWay.js");
           const at = !following && typeof clientTime?.iso === "string" && !isNaN(Date.parse(clientTime.iso)) ? new Date(clientTime.iso) : new Date();
           planOthersNow = await planOthersNowLine(tripId, following ? null : req.user.displayName, planHotelAsker.today, at).catch(() => "");
+          // (Batch 243 I: a day the plan has nothing for them, said by Wander, with their next plan line: its day, time and
+          // place. A traveler on Dec 24 was sent to Larisa for whom two lines were for, which the plan states)
+          const nothingToday = following ? "" : await planAskerTodayLine(tripId, planHotelAsker.person, planHotelAsker.today, planHotelAsker.own).catch(() => "");
+          if (nothingToday) planAskerNow = [planAskerNow, nothingToday].filter(Boolean).join(" ");
         }
       } catch { /* Scout reads WHERE EVERYONE SLEEPS itself, as before */ }
     }

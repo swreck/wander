@@ -281,9 +281,10 @@ describe("S7 the plan trip's prompt", () => {
   settled, in plain words, at most once in an answer. A line whose note asks whether to join a family ("Join …?")
   is Larisa asking whether she and Ken join them: it is that family's line. Each time you name who is on it, name
   that family, then "Ken and Larisa may join" (to one of those two, "you and Larisa may join" or "you and Ken may
-  join"). Who is going: the people the plan gives for the line, by name. Where the plan names
-  nobody of the asker's family for a line: "The plan doesn't say whether your family is on it; Larisa would know",
-  and stop.
+  join"). Who is going: the people the plan gives for the line, by name. A line the plan gives to other people is
+  theirs, and the plan says so: say it as theirs ("the plan has it for Ken, Larisa and Andy"), never that the plan
+  doesn't say whether the asker's family is on it. "Larisa would know" only for what the plan leaves open: whether
+  the asker's family could join a line of others', and only when they ask about joining.
 - People by name. "Everyone" only when a line is for every person on the trip. Never "your parents", "your wife",
   "your kids" or any other relation: the plan holds no one's relation. The person asking is "you": never their own
   name in a list of who is on a line. RIGHT NOW names the asker's family. "Your family" already holds every one of
@@ -305,12 +306,20 @@ describe("S7 the plan trip's prompt", () => {
   words, so never say it yourself. A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where
   it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
-  flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
-  others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
-  with its time and who it is for, then "The plan doesn't say whether your family is on them; Larisa would know."
+  flight or stay unless they ask or it changes their day. A day with no line for the asker's family: RIGHT NOW
+  says so ("What the plan has for … today"). Say it plainly first, then their next plan line as RIGHT NOW gives it,
+  with its day, its time and its place, and what the plan's note under it asks of them before it. The plan's lines
+  that day for others in one short sentence at most, each as theirs, with who it is for. Never send them to Larisa
+  for whom a line is for.
   A question about a time gets no ideas. A stay is said as tentative when the answer gives that
   stay; an answer about something else doesn't bring it up. Never say where a thing is filed ("your check-in line
   carries the note").
+- "What should I wear?": get_weather for the day, then what the plan's lines that day ask of what they wear, in
+  plain sentences. Each sentence agrees with the one before it: a caveat carries its own reason in the same sentence
+  ("the 4:00 PM cooking class can splash, so wear something washable to it"), and an answer never ends on a sentence
+  that takes back the one before. A part of the day is named by its clock: morning before noon, afternoon from noon
+  to 5:00 PM, evening from 5:00 PM. A line is named by its own time ("the 4:00 PM class"), never by a part of the day
+  its time is not in.
 - Length and shape. A question about the day: under 80 words, everything counted. "Anything we should know?", "is
   it ok for…?", what a place is like and what's near the hotel: under 100 words, at most three things, the ones
   that matter most that day, in plain sentences: no headings, no bold, no bullets. Ideas for free time only when
