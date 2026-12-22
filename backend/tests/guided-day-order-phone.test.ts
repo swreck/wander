@@ -115,6 +115,42 @@ describe("a deadline that ends with the day (from 11 PM) comes after the evening
     const list = [d("deadline", "Book the boat by 10", { time: "10:00", forWhom: "Family A" }), ...day()];
     expect(titles(G.sortDay(list, VN, true))[0]).toBe("Book the boat by 10");
   });
+  // (the lead, Dec 22: a late deadline skipped in the timed loop must still bring the lines written after it)
+  it("an 11:59 PM deadline written as a plan line keeps the untimed line written after it, each row once", () => {
+    const list = [...day(),
+      d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A", ...line(D, 7) }),
+      d("tour", "Pack the bags for the morning", { forWhom: "Family A", ...line(D, 8) })];
+    const out = titles(G.sortDay(list, VN, true));
+    expect(out.length).toBe(list.length);
+    expect(out.slice(-2)).toEqual(["Free cancellation ends · Harbour Hotel", "Pack the bags for the morning"]);
+  });
+});
+
+// (the lead, Dec 22) Whatever the day holds, the day page shows every row it is given exactly once: none lost, none
+// doubled. Days of every shape the plan makes, drawn from a fixed seed so a failure repeats.
+describe("the day's order keeps every row exactly once", () => {
+  let seed = 241;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)];
+  const kinds = ["meal", "tour", "travel", "flight", "train", "checkin", "checkout", "deadline", "meeting", "note"];
+  const words = ["Dinner at the hotel", "Evening walk", "Night market", "Lunch", "Pack the bags", "Free cancellation ends", "Morning ride", "Arrive Hanoi"];
+  const zones = [VN, KH, "Asia/Tokyo"];
+  const who = ["Everyone", "Family A", "Family B", "Ken & Larisa", null];
+  for (let k = 0; k < 400; k++) {
+    const D = "2026-12-30", d = mk(D, pick(zones));
+    const size = 1 + Math.floor(rnd() * 9);
+    const list: any[] = [];
+    for (let r = 0; r < size; r++) {
+      const hour = rnd() < 0.5 ? null : `${String(Math.floor(rnd() * 24)).padStart(2, "0")}:${pick(["00", "30", "59"])}`;
+      const ref = rnd() < 0.6 ? line(D, 1 + Math.floor(rnd() * 9)) : { sourceRef: `plan:other:${r}` };
+      list.push(d(pick(kinds), `${pick(words)} ${r}`, { time: hour, timeZone: pick(zones), forWhom: pick(who), source: pick(["Backroads' app", "the plan"]), ...ref }));
+    }
+    const wayIn = rnd() < 0.3 ? pick(["Family A", "Ken"]) : null;
+    it(`day ${k + 1} (${size} rows${wayIn ? ", a first day" : ""})`, () => {
+      const out = G.sortDay(list, VN, true, wayIn).map((i: any) => i.id).sort();
+      expect(out).toEqual(list.map((i) => i.id).sort());
+    });
+  }
 });
 
 describe("\"Backroads sets the times.\" only on a guided day with no timed line", () => {

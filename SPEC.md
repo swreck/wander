@@ -4527,7 +4527,8 @@ what differs. Japan's trip reads exactly as it did.
   the evening, after the check-in (Dec 22 2026, Backroads' app days: Dec 30 reads the 11:30 shuttle, the flight, the
   check-in, then dinner). A to-do that ends with its day (from 11 PM on its own clock, like a free cancellation until
   11:59 PM in Tokyo) and after the day's last timed line comes after the evening's lines, before the to-dos with no time;
-  an earlier hour keeps its place. Today after 6 PM, with nothing timed left, the day's lines
+  an earlier hour keeps its place. Wherever a timed line is drawn, the lines written after it come with it, and every
+  row the day is given is drawn exactly once. Today after 6 PM, with nothing timed left, the day's lines
   with no time read as past (quieter), except dinner and evening lines, check-ins and to-dos (Dec 4 2026: Backroads'
   morning lines read as ahead at 9:30 PM). A leg by bus, boat or car leads with how it goes when its words don't say so
   ("Bus · Prince Hotel East → Nagano Station"). A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind

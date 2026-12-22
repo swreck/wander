@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — The day page draws every row it is given exactly once
+
+- A timed line now brings the untimed lines written after it wherever it is drawn: at the evening's end (a late to-do)
+  or after a ride (a check-in with an hour). Before, those lines were lost. A check-in that follows a ride is no longer
+  also drawn after the line written before it, where it showed twice. Both came from older rules (7f9a8d0 failed 20 of
+  400 generated days, 8310b16 18); no day in today's plan has either shape, and all 156 real lists keep every row once.
+  Test: guided-day-order-phone.test.ts (a late to-do with a line after it, failing on 1f44be4; 400 generated days, each
+  row exactly once, 18 failing on 1f44be4).
+
 ## 2026-12-22 — A to-do that ends at 11:59 PM comes after the evening's dinner
 
 - The day-order check on every day from Dec 20 to Jan 1, for each traveler, found one move the check-in change did not
