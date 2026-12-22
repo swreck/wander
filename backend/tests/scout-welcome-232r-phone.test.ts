@@ -20,7 +20,8 @@ describe("Scout's welcome before the plan is on the phone", () => {
     expect(c).toMatch(/const planHere = !isPlanTrip\(\) \|\| \(!!context\?\.tripId && planInHand\(context\.tripId\)\);/);
     expect(c).toMatch(/\{!planHere \? "I can look things up online" : <>I've read \{isPlanTrip\(\) \? "the plan" : /);
     expect(c).toMatch(/window\.addEventListener\(PLAN_ARRIVED, came\);/);
-    expect(c).toMatch(/\{planHere && !typing && <div ref=\{chipsRef\}/);
+    // (Batch 241 round four: the questions are drawn by askChips, shared by the first-time welcome and welcomeBack)
+    expect(c).toMatch(/const askChips = \(qs: string\[\]\) => planHere && !typing && <div ref=\{chipsRef\}/);
   });
   it("a suggested question is whole or absent: none while words wait in the box; one that doesn't fit whole is not drawn", () => {
     expect(c).toMatch(/const typing = input\.trim\(\)\.length > 0;/);
@@ -28,10 +29,14 @@ describe("Scout's welcome before the plan is on the phone", () => {
     expect(c).toMatch(/const whole = chips\.filter\(\(c\) => c\.getBoundingClientRect\(\)\.bottom <= bottom \+ 0\.5\)\.length;/);
     // (round two, the lead's ruling: Scout's opening words first, whole, then as many questions as fit whole; they had
     // sat above the opening paragraph, which the box's edge then cut)
-    expect(c.indexOf("data-scout-suggestions")).toBeGreaterThan(c.indexOf("<p>I'm Scout, your travel companion.</p>"));
-    expect(c.indexOf("data-scout-opening")).toBeGreaterThan(c.indexOf("<p>I'm Scout, your travel companion.</p>"));
-    expect(c.indexOf('"I can look things up online"')).toBeGreaterThan(c.indexOf("data-scout-opening"));
-    expect(c.indexOf("data-scout-suggestions")).toBeGreaterThan(c.indexOf('"Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."'));
+    // (Batch 241 round four: the questions are drawn where askChips is called, so the order is read at the calls)
+    const first = c.slice(c.indexOf("<p>I'm Scout, your travel companion.</p>"));
+    expect(first.indexOf("{askChips(ASK_CHIPS)}")).toBeGreaterThan(first.indexOf("data-scout-opening"));
+    expect(first.indexOf("data-scout-opening")).toBeGreaterThan(0);
+    expect(first.indexOf('"I can look things up online"')).toBeGreaterThan(first.indexOf("data-scout-opening"));
+    expect(first.indexOf("{askChips(ASK_CHIPS)}")).toBeGreaterThan(first.indexOf('"Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."'));
+    const back = c.slice(c.indexOf("data-scout-welcome-back"));
+    expect(back.indexOf("{askChips(")).toBeGreaterThan(back.indexOf("<p data-scout-opening>Ask me anything about the trip.</p>"));
   });
   it("its hooks sit above the panel's early return; nothing listens to touches or scrolling outside the panel", () => {
     expect(c.indexOf("const planHere = ")).toBeLessThan(c.indexOf("  if (!open) {"));

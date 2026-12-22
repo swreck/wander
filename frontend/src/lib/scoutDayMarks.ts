@@ -30,6 +30,29 @@ export function dayMarks(messages: { at?: string }[], now: Date = new Date()): (
   });
 }
 
+/** Earlier days folded into one row at the top of the log (Batch 241 round four, the lead: Scout reopened on a later day
+ *  showed Tuesday's "the three families are even" with a live "Open Budget ›" one swipe up, false over the Budget behind
+ *  it, and its "Tue, Dec 22" mark stacked on "Today"). `count`: how many messages, from the first, are of days before
+ *  today (a message with no time goes with the one before it); `words`: the row, the newest earlier day named, or plain
+ *  "Earlier" when there are several. Null with nothing from an earlier day. */
+export function earlierFold(messages: { at?: string }[], now: Date = new Date()): { count: number; words: string } | null {
+  const today = ymd(now);
+  const days: string[] = [];
+  let newest: Date | null = null;
+  let count = 0;
+  for (let i = 0; i < messages.length; i++) {
+    const t = messages[i].at ? new Date(messages[i].at!) : null;
+    if (t && !Number.isNaN(t.getTime())) {
+      if (ymd(t) >= today) break;
+      if (!days.includes(ymd(t))) days.push(ymd(t));
+      newest = t;
+    }
+    count = i + 1;
+  }
+  if (!newest) return null;
+  return { count, words: days.length > 1 ? "Earlier" : `Earlier · ${dayMarkWords(newest, now)}` };
+}
+
 /** Scout opened on a later day than its newest exchange (Batch 241 round three, the lead: after a payment on Dec 24 the
  *  sheet opened on Dec 22's "no payments yet… even" over a Budget that said two families owe): the panel then opens on
  *  today, its opening words and questions under a "Today" mark, the older exchange above. False with nothing said, or

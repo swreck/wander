@@ -2922,8 +2922,15 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   steps back (Budget, What changed, Notes, People, Settings, How Wander works, a day and the rest), and Weather and
   the whole trip when it would go Home. Home keeps it.
 - Opened on a later day than its newest exchange (round three, plan trips): the panel opens on today, a "Today" mark
-  at the top of the view with the opening words and suggested questions under it, the older exchange above it and
-  reached by scrolling up. Opened the same day, as before.
+  at the top of the view with the opening words and suggested questions under it. Opened the same day, as before.
+- Earlier days (round four, plan trips): every day before today is one row at the top of the log, "Earlier · Tue, Dec
+  22 ›" (the newest earlier day; "Earlier ›" for several). A tap opens them in place, with their day marks; each
+  opening folds them again, and a new question leaves them folded. Folded, no earlier message, mark or button is in
+  the log. A person with any message opens on the "Today" mark, "Ask me anything about the trip." and the questions
+  (on Budget, "Who pays next?" first); the first-time paragraph is only for a person with no messages at all.
+- A button in an answer, followed (round four, plan trips): Scout closes completely and the page stands alone, with no
+  slim strip; the "Ask Scout" tab is the way back, to the conversation as it was. A button for the page already
+  behind the sheet closes the sheet. The strip comes only from the chevron (or a swipe down).
 - Two Maps buttons under an answer that search for the same words carry "Maps will search for …" once, under the
   last of them (round three, plan trips).
 
@@ -5057,7 +5064,8 @@ untouched.
 
 **Batch 241 (Dec 22 2026).** Scout says a tie the way the page does, once: who (either of two), then one amount
 ("each would pay your family $34.51"), then the way to Budget. An empty Budget, in Scout's words: "No payments have
-been added yet", never "kept". Scout names the page's link "See every change".
+been added yet", never "kept"; then (round four) that a payment just made can be added in Budget or told to Scout,
+never who should pay next nor that whoever pays next can just pay it. Scout names the page's link "See every change".
 
 ### 24.11 Where
 
@@ -5296,6 +5304,18 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     not: RIGHT NOW says they may be on it now, and the prompt forbids "nothing's under way" and "untimed". The people
     come family by family, the asker's own first as "the rest of your family (…)", then "with" the others in one run
     of names.
+    Batch 241 round four (Dec 22 2026): those words read as a guide says them and call nothing on the plan a line, a
+    row, an entry or an item. Each fact is its own short sentence and a plan's name has no quotation marks ("Sam and
+    Tess may be out now on Lantern walk. The plan sets no time for it. The plan holds no address for it.", "The plan has
+    nothing today for …", "Next for them is Cooking class. It is set for 4:00 PM."). Several plans with no time are
+    "one of three plans", each named once, with "no address" said once. Scout is asked for the facts as they are, a
+    plan's name in the flow of its sentence, and never the Maps caution: the caption under the buttons says that, and
+    the prompt's "Where is everyone?" bullet and the directions tool's plan-trip note say so too. The prompt adds:
+    never a line, row, entry or item; a plan's name never in quotation marks; never a dash between two clauses. A
+    plan-trip answer is mended before it is shown, kept or read aloud: an em or en dash with spaces round it becomes a
+    full stop, two in one sentence brackets, one between numbers or clock times "to" (services/scoutDashes.ts). A
+    plain hyphen, a web address, a link, inline code and a list's dash at a line's start are never touched. Sources
+    shows the plan's words as written; each piece of Scout's answer is cut from the mended answer, so it is found there.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the

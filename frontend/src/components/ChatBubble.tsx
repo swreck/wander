@@ -26,7 +26,7 @@ import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
 import { directionLabels, searchSaidHere } from "../lib/directionLabels";
-import { dayMarks, startsAfresh } from "../lib/scoutDayMarks";
+import { dayMarks, earlierFold, startsAfresh } from "../lib/scoutDayMarks";
 import { moneyEntriesChangedAt, MONEY_CHANGED } from "../lib/expenses";
 import { SCOUT_LISTEN } from "../lib/scoutBubble";
 import { backToWords, ownBackGoesThere } from "../lib/backTo";
@@ -532,6 +532,8 @@ function clearMessages() {
 // worth of answer, the old limit, written after the phone had stopped waiting)
 const CHAT_TIMEOUT_MS = 150000;
 const LONG_WAIT_MS = 20000; // when the waiting line says it's still working
+/** The questions under Scout's opening words */
+const ASK_CHIPS = ["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"];
 
 export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatBubbleProps) {
   const user = useAuth().user;
@@ -700,8 +702,28 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   }
 
   /** Open a screen Scout pointed to; Scout stays as a bar with "↩ Back" to where you were */
-  const openScreen = useCallback((path: string, headline?: string) => {
+  const openScreen = useCallback((path: string, headline?: string, followed?: boolean) => {
     if (path === "back") { goBackToWhereIWasRef.current(); return; }
+    // A button in an answer, followed on a plan trip (Batch 241 round four, the lead: after "Open Budget ›" the page had
+    // Scout's bar over it, saying the page's own fact again, a third way into Scout beside "Ask Scout…" and the tab):
+    // Scout closes completely and the page stands alone. The "Ask Scout" tab is the one way back, to the conversation as
+    // it was. A button for the page already behind the sheet only closes the sheet. (The bar stays for the chevron.)
+    if (followed && isPlanTrip()) {
+      setOpen(false);
+      setDocked(false);
+      setConfirmingClear(false);
+      setBackHome(false);
+      setReturnTo(null);
+      const here = window.location.pathname + window.location.search;
+      if (path === here || path === window.location.pathname) return;
+      afterPanelStep(() => {
+        if (path === "/?actions=1") {
+          if (window.location.pathname === "/") window.dispatchEvent(new Event("wander-open-actions"));
+          else navigate("/", { state: { openActions: true } });
+        } else navigate(path);
+      });
+      return;
+    }
     setOpen(false);
     setDocked(true);
     setConfirmingClear(false);
@@ -1907,6 +1929,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // mark at the top of the view with the opening words and questions under it, the older exchange above. The same day,
   // as before; Japan, as before.
   const freshDay = isPlanTrip() && !sending && startsAfresh(messages);
+  // Earlier days folded into one row at the top (Batch 241 round four, the lead: an old day's now-false answer was one
+  // swipe up, and its mark stacked on "Today"). On a plan trip, every day before today is one "Earlier" row until it is
+  // tapped, and folds again at the next opening; Japan, as before.
+  const fold = isPlanTrip() ? earlierFold(messages) : null;
+  const [showEarlier, setShowEarlier] = useState(false);
+  useEffect(() => { if (!open) setShowEarlier(false); }, [open]);
+  const hidden = fold && !showEarlier ? fold.count : 0;
   useLayoutEffect(() => {
     const box = chipsRef.current, log = scrollRef.current;
     if (!box || !log || typeof ResizeObserver === "undefined") return;
@@ -1915,7 +1944,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const was = chips.map((c) => c.style.display);
       chips.forEach((c) => { c.style.display = ""; });
       // (under an older day's exchange: as they stand once today's mark is at the top of the view; Batch 241 round three)
-      const today = log.querySelector<HTMLElement>("[data-scout-today]");
+      // (with the earlier days folded it already stands near the top, under the "Earlier" row: the view's own foot)
+      const today = hidden ? null : log.querySelector<HTMLElement>("[data-scout-today]");
       const bottom = (today ? today.getBoundingClientRect().top + log.getBoundingClientRect().height : log.getBoundingClientRect().bottom) - parseFloat(getComputedStyle(log).paddingBottom || "0");
       const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
       chips.forEach((c, i) => { c.style.display = was[i]; });
@@ -1930,7 +1960,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     watch.observe(log);
     const stop = () => watch.disconnect();
     return stop;
-  }, [open, typing, planHere, messages.length, freshDay]);
+  }, [open, typing, planHere, messages.length, freshDay, hidden]);
   // (the conversation's own height: today's block is at least that tall, so its mark can stand at the top of the view)
   const [logH, setLogH] = useState(0);
   useLayoutEffect(() => {
@@ -2088,8 +2118,23 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     // (said as Scout says things — it read as a stray line, run into the introduction, on the empty screen)
     <p data-scout-hello-note className="text-left rounded-2xl px-3.5 py-2 bg-[#f0ebe3] text-[#3a3128] text-base leading-relaxed">{helloNote}</p>
   ) : null;
+  // Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r)
+  const askChips = (qs: string[]) => planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
+                {qs.map((q, i) => (
+                  <button
+                    key={q}
+                    style={i < chipsFit ? undefined : { display: "none" }}
+                    onClick={() => sendMessage(q, true)}
+                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
+                    disabled={sending || !online}
+                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>;
   // The opening words and suggested questions: the empty conversation's, and today's under an older day's exchange
-  // (Batch 241 round three)
+  // (Batch 241 round three; on a plan trip, a returning person's is welcomeBack, below: round four)
   const welcome = (
             <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
               <p>I'm Scout, your travel companion.</p>
@@ -2106,20 +2151,18 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
               {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
-              {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
-                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
-                  <button
-                    key={q}
-                    style={i < chipsFit ? undefined : { display: "none" }}
-                    onClick={() => sendMessage(q, true)}
-                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
-                    disabled={sending || !online}
-                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>}
+              {askChips(ASK_CHIPS)}
+            </div>
+  );
+  // Today's opening for a person who has asked Scout before, on a plan trip (Batch 241 round four, the lead: a returning
+  // person was greeted with the whole first-time paragraph): the "Today" mark, one short sentence and the questions. On
+  // Budget the first question is who pays next.
+  const welcomeBack = (
+            <div data-scout-welcome-back className="text-center text-[#6b5d4a] text-sm py-3">
+              <p data-scout-opening>Ask me anything about the trip.</p>
+              {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan is still under Next.</p>}
+              {askChips(location.pathname === "/money" ? ["Who pays next?", ...ASK_CHIPS.slice(0, 3)] : ASK_CHIPS)}
             </div>
   );
   const onSheetTouchStart = (e: React.TouchEvent) => { dragStart.current = e.touches[0].clientY; };
@@ -2230,7 +2273,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               a short conversation couldn't, and iOS moved the page behind Scout instead; Ken, Oct 11) */}
           <div className="space-y-3 min-h-[calc(100%+1px)]">
           {messages.length === 0 && welcome}
-          {messages.map((msg, i) => (
+          {/* Earlier days as one row, opened in place by a tap (Batch 241 round four) */}
+          {hidden > 0 && fold && (
+            <button data-scout-earlier onClick={() => setShowEarlier(true)}
+              className="block w-full min-h-[44px] text-center text-[13px] font-medium text-[#6b5d4a]">
+              {fold.words} ›
+            </button>
+          )}
+          {messages.map((msg, i) => i < hidden ? null : (
             <Fragment key={i}>
             {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
             {/* (pinned at the list's top while its messages are in view, as Messages does: an answer from Tuesday is never
@@ -2360,7 +2410,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   <div className="mt-2 flex flex-col items-start gap-1.5">
                     {/* "Back" already happened when it was said — as a button later it would jump somewhere unexpected */}
                     {msg.shows.filter((s) => s.path !== "back").map((s) => (
-                      <button key={s.path} onClick={() => openScreen(s.path, s.headline)}
+                      <button key={s.path} onClick={() => openScreen(s.path, s.headline, true)}
                         className="min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">
                         {s.label} ›
                       </button>
@@ -2440,7 +2490,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           ))}
           {/* Scout's first word, when there's already a conversation: after it, the latest thing said */}
           {/* Today, under an older day's exchange: its mark, the opening words and the questions (Batch 241 round three) */}
-          {freshDay && <div data-scout-today style={{ minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcome}</div>}
+          {/* (with the earlier days folded, nothing old is above it: no height kept to lift its mark to the top) */}
+          {freshDay && <div data-scout-today style={hidden ? undefined : { minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcomeBack}</div>}
           {messages.length > 0 && !sending && !freshDay && helloBlock}
           {sending && (
             <div className="flex justify-start" data-thinking role="status" aria-busy="true">

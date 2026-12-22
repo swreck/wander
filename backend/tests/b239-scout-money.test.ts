@@ -65,22 +65,22 @@ describe("1. where the others are: what Wander sends Scout", () => {
     expect(U.placeInWords("Lunch at Bun Cha 34")).toBe("Bun Cha 34");
     expect(U.placeInWords("Lantern walk")).toBeNull();
     expect(U.placeInWords("City exploration")).toBeNull();
-    expect(words()).toContain(`"City exploration, coffee on Train Street", whose place is the one its own words name, Train Street (the plan holds no address for it: directions to "Train Street" are a Maps search for those words)`);
+    expect(words()).toContain("City exploration, coffee on Train Street. The plan sets no time for it. Its own words name the place: Train Street. The plan holds no address for it, so directions to Train Street are a Maps search for those words.");
     expect(words()).not.toMatch(/Train Street",? a line the plan gives no place/);
   });
   it("a line with no time is never said to be on or off: they may be on it now", () => {
     expect(words()).not.toContain("nothing under way");
-    expect(words()).toContain("lines the plan gives no time, so they may be on one of them now:");
+    expect(words()).toContain("may be out now on City exploration, coffee on Train Street. The plan sets no time for it.");
     expect(words()).not.toMatch(/untimed/i);
   });
   it("the people as a guide says them: the rest of the asker's family first, then the others, never the asker", () => {
-    expect(words()).toContain("the rest of your family (Sam, Tess and Uma), with Quinn and Rae: ");
-    expect(words()).toContain("Wes, Xan and Yul: the plan has no line for them today.");
+    expect(words()).toContain("The rest of your family (Sam, Tess and Uma), with Quinn and Rae, may be out now on ");
+    expect(words()).toContain("The plan has nothing today for Wes, Xan and Yul.");
     expect(words()).not.toContain("Vic");
   });
   it("a line whose words name no place: the plan holds no address for it (round two's words)", () => {
     const walk = [line({ title: "Lantern walk", time: "15:00", forWhom: "Sam & Tess" })];
-    expect(U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(15, 30))).toContain(`"Lantern walk" (the plan holds no address for it)`);
+    expect(U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(15, 30))).toContain("Lantern walk. It began at 3:00 PM. The plan holds no address for it.");
   });
 });
 
@@ -88,7 +88,8 @@ describe("1. the prompt (December's only)", () => {
   const bullet = () => one(PLAN_BLOCK).slice(one(PLAN_BLOCK).indexOf('- "Where is everyone?"'), one(PLAN_BLOCK).indexOf('- "What are we doing today?"'));
   it("a place in a line's own words is said in those words, with a button that searches for them", () => {
     expect(bullet()).toContain(`A line whose own words name a place ("coffee on Train Street"): say the place in those words`);
-    expect(bullet()).toContain("never that the plan names no place, and call directions with those words and the town; say the button searches Maps for those words");
+    // (round four: the buttons carry the Maps caution, so Scout never says it too)
+    expect(bullet()).toContain("never that the plan names no place, and call directions with those words and the town. The buttons under your answer carry the caution that Maps searches those words, so never say it yourself.");
   });
   it("a line with no time: never under way or not, never \"nothing's under way\", never \"untimed\"", () => {
     expect(bullet()).toContain(`A line the plan gives no time has no time: say that it has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and never the word "untimed".`);
@@ -249,13 +250,13 @@ describe("round two, 2. a line whose words name no place: the plan holds no addr
   it("RIGHT NOW says no address, never \"no place\"", () => {
     const walk = [line({ title: "Ninh Binh private tour", time: "08:00", forWhom: "Sam & Tess" })];
     const w = U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(9, 0));
-    expect(w).toContain(`"Ninh Binh private tour" (the plan holds no address for it)`);
+    expect(w).toContain("Ninh Binh private tour. It began at 8:00 AM. The plan holds no address for it.");
     expect(w).not.toMatch(/no place/);
   });
   it("three families on one line: one run of names after \"with\", never \"… and … and …\"", () => {
     const walk = [line({ title: "Ninh Binh private tour", time: "08:00", forWhom: "Sam & Tess" })];
     const w = U.othersNowWords(walk, people, "Quinn", DAY, ZONE, hm(9, 0));
-    expect(w).toContain("the rest of your family (Rae), with Wes, Xan, Yul, Uma and Vic: the plan has no line for them today.");
+    expect(w).toContain("The plan has nothing today for the rest of your family (Rae), with Wes, Xan, Yul, Uma and Vic.");
   });
   it("the December prompt says the same", () => {
     const b = one(PLAN_BLOCK).slice(one(PLAN_BLOCK).indexOf('- "Where is everyone?"'), one(PLAN_BLOCK).indexOf('- "What are we doing today?"'));

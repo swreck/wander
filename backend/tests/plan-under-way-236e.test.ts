@@ -148,27 +148,27 @@ describe("RIGHT NOW's words for the others", () => {
   it("3:30 PM, asked by Quinn: Rae at the fitting with its place; Sam and Tess on the walk, which has no place", () => {
     const words = S.othersNowWords(free, people, "Quinn", DAY, ZONE, hm(15, 30));
     expect(words.startsWith(`${S.OTHERS_NOW_HEAD}, at 3:30 PM on Tue, Dec 22: `)).toBe(true);
-    expect(words).toContain(`Rae: under way, "Tailor fitting", at Yaly Couture, which began at 3:00 PM; next, "Food tour", at Hoi An Old Town, at 6:00 PM.`);
-    expect(words).toContain(`Sam and Tess: under way, "Lantern walk" (the plan holds no address for it), which began at 3:00 PM; next, "Food tour", at Hoi An Old Town, at 6:00 PM.`);
+    expect(words).toContain("Rae is on Tailor fitting. It began at 3:00 PM. It is at Yaly Couture. Next for them is Food tour. It is set for 6:00 PM. It is at Hoi An Old Town.");
+    expect(words).toContain("Sam and Tess are on Lantern walk. It began at 3:00 PM. The plan holds no address for it. Next for them is Food tour. It is set for 6:00 PM. It is at Hoi An Old Town.");
     expect(words).not.toContain("Quinn");
     expect(words.endsWith(S.OTHERS_NOW_TAIL)).toBe(true);
   });
   it("7:05 PM: one line for all of them, the food tour under way", () => {
     const words = S.othersNowWords(free, people, "Quinn", DAY, ZONE, hm(19, 5));
-    expect(words).toContain(`Rae, Sam and Tess: under way, "Food tour", at Hoi An Old Town, which began at 6:00 PM; no more lines with a time today.`);
+    expect(words).toContain("Rae, Sam and Tess are on Food tour. It began at 6:00 PM. It is at Hoi An Old Town. Nothing else on their plan today has a time.");
   });
   it("a line with an end says until when", () => {
-    expect(S.othersNowWords(free, people, "Sam", DAY, ZONE, hm(10))).toContain(`Quinn and Rae: under way, "Cooking class", at Ben Thanh Market, which began at 9:00 AM and runs until 11:30 AM;`);
+    expect(S.othersNowWords(free, people, "Sam", DAY, ZONE, hm(10))).toContain("Quinn and Rae are on Cooking class. It began at 9:00 AM and runs until 11:30 AM. It is at Ben Thanh Market.");
   });
   it("a landing names its own airport: never \"no place\" for a flight, a train or a ride", () => {
     const flying = [...free, line({ kind: "flight", title: "Land at Hanoi Noi Bai (HAN) · Vietnam Airlines VN 123", time: "22:25", forWhom: "Sam & Tess" })];
     const words = S.othersNowWords(flying, people, "Quinn", DAY, ZONE, hm(21, 30));
-    expect(words).toContain(`next, "Land at Hanoi Noi Bai (HAN) · Vietnam Airlines VN 123", at 10:25 PM.`);
+    expect(words).toContain("Next for them is Land at Hanoi Noi Bai (HAN) · Vietnam Airlines VN 123. It is set for 10:25 PM.");
   });
   it("someone not on the trip today is not said; following from home, everyone is", () => {
     const later = [...people.slice(0, 3), { name: "Tess", from: "2026-12-25", to: "2027-01-03", staysTonight: true }];
     expect(S.othersNowWords(free, later, "Quinn", DAY, ZONE, hm(15, 30))).not.toContain("Tess");
-    expect(S.othersNowWords(free, people, null, DAY, ZONE, hm(15, 30))).toContain("Quinn and Rae: under way");
+    expect(S.othersNowWords(free, people, null, DAY, ZONE, hm(15, 30))).toContain("Quinn and Rae are on");
   });
 });
 
