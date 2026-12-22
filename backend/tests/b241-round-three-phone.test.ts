@@ -111,7 +111,8 @@ describe("4. Scout opened on a later day opens on today", () => {
     expect(c).toContain("data-scout-today");
     // (the opening words and questions are the same block the empty conversation shows)
     expect(c).toContain("{messages.length === 0 && welcome}");
-    expect(c).toContain('{freshDay && <div data-scout-today style={{ minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcome}</div>}');
+    // (round four: with the earlier days folded no height is kept, and a returning person's opening is welcomeBack)
+    expect(c).toContain('{freshDay && <div data-scout-today style={hidden ? undefined : { minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcomeBack}</div>}');
     // (Scout's first word sits in that block on such a day, never again below it)
     expect(c).toContain("{messages.length > 0 && !sending && !freshDay && helloBlock}");
     // (opened: today's mark at the top of the view)

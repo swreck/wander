@@ -382,7 +382,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         // (a plan trip: a line whose start a new reading of the plan moved says so, as the plan's reader recorded it, until
         // the line's day is over — services/timeMoved. Scout never works a move out for itself; a sheet trip has no record)
         plan && timeWasShown(i, opts.now ?? new Date(), dayClock)
-          ? `[MOVED: the plan's latest update moved this from ${clockOf(toMin(i.timeWas))} to ${clockOf(toMin(i.time))}; say so when its time matters to the answer. Only a line marked MOVED has moved]`
+          ? `[MOVED: the plan's latest update moved this from ${clockOf(toMin(i.timeWas))} to ${clockOf(toMin(i.time))}; say so when its time matters to the answer. Only what is marked MOVED has moved]`
           : null,
         `${i.kind}: ${asPeople(i.title)}`,
         i.detail ? `— ${asPeople(i.detail)}` : null,
@@ -398,6 +398,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
           // (round 13: her Kyoto map picture lists this under "You & Julie (morning)" — say both, in her words)
           ? (/^A picture in her tab lists this under “([^”]+)”/m.test(i.detail || "")
             ? `[WHOSE: her table doesn't name the group for this line, but a picture in her tab lists it under “${(i.detail || "").match(/^A picture in her tab lists this under “([^”]+)”/m)![1]}”. Say both, in those words — her table names no one; her picture lists it under that heading. Never turn the picture's words into a fact about who goes beyond what it says (its "You" is whoever she made the map for — don't name them)]`
+            : plan ? "[WHOSE: NOT STATED. The group is split at this time and the plan names no one for this. Never say or imply which group it belongs to, and never list it as part of anyone's plan; say the plan doesn't say whose it is]"
             : "[WHOSE: NOT STATED — the group is split at this time and this line names no one. Never say or imply which group it belongs to, and never list it as part of anyone's track or plan; say her tab doesn't say whose it is]")
           : null,
         i.confirmation ? `Confirmation ${i.confirmation}` : null,
@@ -410,7 +411,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         ...(i.detail || "").split("\n").filter((l) => WANDER_DETAIL.test(l)),
         i.kind === "checkout" && i.time && earliestOther && earliestOther < i.time
           ? `${clockOf(toMin(i.time))} is the hotel's latest check-out; her plan for the day already has something at ${clockOf(toMin(earliestOther))}` : null,
-        noOwner.has(i.id) ? "The group is split at this time, and her line names no one" : null,
+        // (a plan trip, Batch 241 round four: these notes reach Scout and the Sources panel, and a plan has no "line")
+        noOwner.has(i.id) ? (plan ? "The group is split at this time, and the plan names no one for this" : "The group is split at this time, and her line names no one") : null,
         openCheckout ? `The night before, ${W("her Guide", "the plan")} lists two places (${leavingOpen.map((s) => s.name).join(" and ")}); this is ${i.title.replace(/^Check out · /, "")}'s own` : null,
         i.kind === "weather" ? `Her forecast is for every day ${i.windowStart || k} through ${k}` : null,
         i.kind !== "weather" && i.kind !== "stop" && i.windowStart ? `Can be done any day from ${i.windowStart} through ${k}` : null,

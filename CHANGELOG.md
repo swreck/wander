@@ -2,6 +2,49 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Batch 241 round four: Scout never calls anything on the plan a "line"; a followed button closes Scout; earlier days fold
+
+- On the plan trip, a button in Scout's answer ("Open Budget ›") closes Scout completely: the page stands alone, with
+  no small bar repeating its fact, and the "Ask Scout" tab is the way back to the conversation as it was. A button for
+  the page already behind the sheet just closes the sheet. The small bar stays for the chevron. Japan as before.
+- On the plan trip, Scout opened on a later day folds every earlier day into one row at the top, "Earlier · Tue, Dec
+  22 ›" ("Earlier ›" for several days), opened in place by a tap and folded again at the next opening. Nothing from an
+  earlier day, its marks or its buttons, is in the log while folded, and it stays folded after a new question. A
+  person who has asked Scout before opens on "Today", "Ask me anything about the trip." and the questions, never the
+  first-time paragraph; on Budget the first question is "Who pays next?".
+- With no payments in Budget, Scout says so, then that a payment just made can be added in Budget or told to Scout. It
+  no longer says whoever pays next can just pay it (it cannot know what was paid outside Wander).
+- "The rest of your family (…), with Ken and Larisa, may be on …": the aside closes with a comma.
+
+- On the plan trip, what Wander hands Scout about where the others are ("Where the others are by the plan right now")
+  reads as a guide speaking: each fact its own short sentence, and a plan's name with no quotation marks round it.
+  "Sam and Tess may be out now on City exploration, coffee on Train Street. The plan sets no time for it. Its own words
+  name the place: Train Street. The plan holds no address for it, so directions to Train Street are a Maps search for
+  those words.", "The plan has nothing today for …", "… are on Food tour. It began at 6:00 PM. It is at Hoi An Old
+  Town.", "Nothing on the plan is under way for …", "Nothing on today's plan has begun yet for …", "Next for them is
+  Cooking class. It is set for 4:00 PM.", "Nothing else on their plan today has a time." Several plans with no time:
+  "… may be out now on one of three plans", each named once, and "no address" said once for them. It said "lines the
+  plan gives no time" and "the plan has no line for them today", and Scout repeated "lines" to a traveler, then hung
+  the plan's quoted title on a dash. Every fact and guard stays: something with no time is never said to be on or not
+  on, "the plan holds no address for it", a place its own words name is said in those words, the people as before
+  (SPEC §25.5). The words after it ask Scout to give the facts as they are, a plan's name in the flow of its sentence.
+- The plan trip's prompt gains two sentences: never call something in the plan a line, a row, an entry or an item
+  (name it, or say "plan"); say a plan's name in the flow of the sentence, never in quotation marks, and never join two
+  clauses with a dash. The empty same-day list, DAY BY DAY's note on a moved time and its note on a time the plan names
+  no one for lose the same word on a plan trip.
+- On the plan trip Scout no longer says that a Maps button only searches and to check the spot it finds: the caption
+  under the buttons says it, and Scout saying it too put it twice on one screen. The prompt's "Where is everyone?"
+  bullet, the words after where the others are, and the directions tool's note on a plan trip now say the buttons carry
+  that caution. Japan's prompt, tools and context are unchanged.
+- On the plan trip, Scout's answer never joins two clauses with a dash, in what is shown, kept, sent to the lock screen
+  and read aloud: an em or en dash with spaces round it becomes a full stop, two in one sentence become brackets, and
+  one between two numbers or clock times becomes "to" ("4:00 to 5:30 PM") (services/scoutDashes.ts, after an unasked
+  draft is taken out and before Sources). The prompt said it, and Scout still wrote "…coffee on Train Street — the plan
+  sets no time for it." A plain hyphen is never touched (an address's "53-55", a date, a flight or phone number,
+  "check-in"), nor a web address, a link or inline code, nor a list's dash at a line's start. Only Scout's own words
+  are mended: Sources shows the plan's words as written, and each piece of the answer is cut from the mended answer, so
+  Sources finds it there word for word. Japan's answers are unchanged.
+
 ## 2026-12-22 — Batch 241 round three: from three fresh readers of the paid walk
 
 - Home before a person's first day: over the city's band the heading reads "You leave tomorrow for" (or "in N days

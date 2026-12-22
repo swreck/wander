@@ -37,6 +37,7 @@ import { screenWords as tellKenScreen } from "../services/tellKen.js";
 import { unseenLinks, markUnseen, seenIn, LINK_CHECK_NOTE, promisesButton } from "../services/links.js";
 import { listMarks, setMark, todoKey, deadlineKey } from "../services/actionMarks.js";
 import { piecesOfStep, answerSources, type AnswerPiece, type CitedDocument } from "../services/guide/answerSources.js";
+import { mendAnswer } from "../services/scoutDashes.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -3919,7 +3920,9 @@ async function runTool(
           ? { ok: true, shown: `a button that opens directions, but nothing ${onPlan ? "in the plan" : "of hers"} gives an address or map place for this, so Maps will only SEARCH for "${where}"`,
               // (verify15: a place found online got "her Guide has no address", as if it were hers)
               say: onPlan
-                ? "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say the plan has no address for it only when it's a place in the plan; a place you found online is never the plan's. Say nothing of where it sits or how far it is."
+                // (Batch 241 round four, the lead: the button's own caption carries this caution, and Scout's saying it
+                // too put it twice on one screen)
+                ? "The button carries its own caution that Maps only searches for this, so never say it yourself. Say the plan has no address for it only when it's a place in the plan; a place you found online is never the plan's. Say nothing of where it sits or how far it is."
                 : "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say her Guide has no address for it only when it's one of her places; a place you found online is never hers." }
           : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place ${onPlan ? "as the plan has it" : "in her Guide"} (in Google Maps)` },
         route: {
@@ -6520,6 +6523,12 @@ RULES:
     // (stopped: nothing saved, nothing buzzed, nothing sent — the phone already let it go)
     if (wasStopped(req.user?.travelerId, askId)) { console.log(`Scout stopped by its asker after ${((Date.now() - startedAt) / 1000).toFixed(1)} s`); if (!res.headersSent) res.status(409).json({ error: "stopped" }); return; }
     finalReply = withoutUnaskedDraft(finalReply, message, history, req.user?.displayName);
+    // (Batch 241 round four, the lead: on a plan trip no dash joins two clauses, in what is shown, kept and read aloud.
+    // The prompt says so twice and Scout still wrote one; Japan's answers are as they were. Only Scout's own words: each
+    // piece is cut from the mended answer, so Sources finds it there, and its citations' quotes are never touched)
+    const mended = planTripNow ? mendAnswer(finalReply, answerPieces.map((p) => p.text)) : null;
+    if (mended) finalReply = mended.reply;
+    const piecesShown = mended ? answerPieces.map((p, i) => ({ ...p, text: mended.pieces[i] })) : answerPieces;
     // The words and the button agree: an answer that says "tap Use my location" has the button whenever it can help
     // (Oct 12: "Is there somewhere to sit down for a coffee?" said it and never called offer_location — a button that
     // wasn't there)
@@ -6528,7 +6537,7 @@ RULES:
     // Where the answer came from — its citations as Scout wrote them, each resolved to the source recorded
     // with the line it points at; the parts with none are Scout's own words. Shown only when someone taps
     // "Sources" under the answer.
-    const sources0 = finalReply ? answerSources(finalReply, answerPieces, citedDocs, guideCopy, fetchedPages, wanderFacts, forecastWords) : null;
+    const sources0 = finalReply ? answerSources(finalReply, piecesShown, citedDocs, guideCopy, fetchedPages, wanderFacts, forecastWords) : null;
     // (what Scout read from a photo has no Guide source — the Sources panel says the photo is where it came from)
     const sources = sources0 && files.images ? { ...sources0, photo: true } : sources0;
     const hasSources = !!sources && (sources.claims.length > 0 || sources.ownWords.length > 0 || !!sources.fromWander?.length);

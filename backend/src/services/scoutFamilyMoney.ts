@@ -113,7 +113,9 @@ export const moneyStanding = (l: Pick<FamilyLedger, "next" | "parties" | "here" 
 /** An empty Budget in Scout's words (Batch 241 D1: "Nothing has been kept for the three families" read oddly; the page
  *  says "No payments added yet.") */
 export const NO_PAYMENTS_YET = "No payments have been added yet.";
-const NO_PAYMENTS_SAY = "Say that no payments have been added yet, in those words: never \"kept\".";
+// (Batch 241 round four, the lead: to a man who had just paid, Scout said "Whoever picks up the next thing can just pay
+// it". Scout can't know what was paid outside Wander, so it says what Wander holds, then the useful step)
+export const NO_PAYMENTS_SAY = "Say that no payments have been added yet, in those words: never \"kept\". Then say that if they have just paid for something, they can add it in Budget (the button under your answer) or tell you the amount. Never say who should pay next, nor that whoever pays next can just pay it: Wander knows only what has been added.";
 
 /** How a money answer ends (Batch 239, the lead's ruling): the way to add a payment, as a button to Budget */
 export const ADD_A_PAYMENT = "End with the way to add a payment: call show_in_wander with target budget and go false, so a button to Budget is under your answer, and say in a few words that the next payment is added there, or by telling you what was paid.";
