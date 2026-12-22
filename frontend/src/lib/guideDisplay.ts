@@ -90,6 +90,12 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
   const clockOf = (i: GuideItem) => tripClockMinutes(i, tripZone);
   const timed = rest.filter((i) => i.time).sort((a, b) => clockOf(a) - clockOf(b));
+  // (Dec 22 2026) A to-do that ends with its day (a free cancellation until 11:59 PM: any hour from 11 PM on its own
+  // clock, which may be Tokyo's) and after the day's last timed line is no part of the evening either: it follows the
+  // evening's lines, before the to-dos with no hour. An earlier hour keeps its place (a 9:00 AM last day still sits
+  // before an untimed dinner).
+  const lastLineAt = timed.filter((i) => i.kind !== "deadline").reduce((m, i) => Math.max(m, clockOf(i)), -1);
+  const lateDeadlines = timed.filter((i) => i.kind === "deadline" && (mins(i.time) ?? 0) >= 23 * 60 && clockOf(i) > lastLineAt);
   const opener = timed.find((i) => i.kind !== "checkin" && i.kind !== "deadline");
   let follow: GuideItem[] = [];
   if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
@@ -128,14 +134,14 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const wayIn = wayInOf ? timed.filter((i) => i.kind === "flight" && isFor(i, wayInOf)).slice(-1)[0] : undefined;
   const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
   const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
-  for (const t of timed.filter(placed)) {
+  for (const t of timed.filter((i) => placed(i) && !lateDeadlines.includes(i))) {
     out.push(t, ...(afterLine.get(t) || []));
     if (t === opener) out.push(...followHere);
     if (t === wayIn) out.push(...afterWayIn);
     // (a ride that opened the day keeps the lines that follow it directly; its check-ins come after those)
     for (const [ride, cs] of after) if (ride === t) out.push(...cs);
   }
-  out.push(...tail.filter(placed), ...lastDays);
+  out.push(...tail.filter(placed), ...lateDeadlines, ...lastDays);
   return out;
 }
 

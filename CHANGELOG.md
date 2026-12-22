@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — A to-do that ends at 11:59 PM comes after the evening's dinner
+
+- The day-order check on every day from Dec 20 to Jan 1, for each traveler, found one move the check-in change did not
+  mean. On one family's Dec 30, a free cancellation ending at 11:59 PM in Tokyo sat between the check-in and the dinner.
+  A to-do that ends with its day (from 11 PM on its own clock) and after the day's last timed line now comes after the
+  evening's lines, before the to-dos with no time. An earlier hour keeps its place. Across all 156 lists, only Dec 26 and
+  Dec 30 differ from 7f9a8d0, each by the check-in coming before the dinner. Test: guided-day-order-phone.test.ts (4 new;
+  3 failed on 8310b16, the fourth pins an earlier hour in place).
+
 ## 2026-12-22 — Backroads' app days: the check-in before an untimed dinner; "Backroads sets the times." only with no times; an unspaced em dash
 
 - Scout's plan-trip answers: an em dash with no spaces between two words ("Train Street—the plan sets no time") is mended

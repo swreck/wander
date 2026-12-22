@@ -86,6 +86,37 @@ describe("an untimed check-in comes before the day's untimed dinner", () => {
   });
 });
 
+// (Dec 22 2026, the day-order proof on every day and person: one family's Dec 30 drew its 11:59 PM free cancellation
+// between the check-in and the dinner, once the dinner joined the evening)
+describe("a deadline that ends with the day (from 11 PM) comes after the evening", () => {
+  const D = "2026-12-30", d = mk(D, VN);
+  const day = () => [
+    d("travel", "Shuttle from reception to lunch", { time: "11:30", ...line(D, 4) }),
+    d("travel", "Flight to Siem Reap", line(D, 5)),
+    d("meal", "Dinner at Raffles, your choice of two restaurants", line(D, 6)),
+    d("checkin", "Check in · Raffles Grand Hotel d'Angkor", { timeZone: KH, sourceRef: "plan:stay:siem-reap:in" }),
+  ];
+  it("Dec 30 with an 11:59 PM free cancellation: the check-in, the dinner, then the deadline", () => {
+    const list = [...day(), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A", sourceRef: "plan:deadline:1" })];
+    expect(titles(G.sortDay(list, VN, true))).toEqual([
+      "Shuttle from reception to lunch", "Flight to Siem Reap", "Check in · Raffles Grand Hotel d'Angkor",
+      "Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel",
+    ]);
+  });
+  it("the same when the hotel's 11:59 PM is on Tokyo's clock (9:59 PM in Vietnam)", () => {
+    const list = [...day(), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", timeZone: "Asia/Tokyo", forWhom: "Family A", sourceRef: "plan:deadline:1" })];
+    expect(titles(G.sortDay(list, VN, true)).slice(-3)).toEqual(["Check in · Raffles Grand Hotel d'Angkor", "Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel"]);
+  });
+  it("a deadline with no hour still comes after the timed one", () => {
+    const list = [...day(), d("deadline", "Pay the guide", { forWhom: "Family A" }), d("deadline", "Free cancellation ends · Harbour Hotel", { time: "23:59", forWhom: "Family A" })];
+    expect(titles(G.sortDay(list, VN, true)).slice(-3)).toEqual(["Dinner at Raffles, your choice of two restaurants", "Free cancellation ends · Harbour Hotel", "Pay the guide"]);
+  });
+  it("a deadline before the day's last timed line keeps its hour", () => {
+    const list = [d("deadline", "Book the boat by 10", { time: "10:00", forWhom: "Family A" }), ...day()];
+    expect(titles(G.sortDay(list, VN, true))[0]).toBe("Book the boat by 10");
+  });
+});
+
 describe("\"Backroads sets the times.\" only on a guided day with no timed line", () => {
   const D = "2026-12-28", d = mk(D, VN);
   it("a day whose lines carry clock times: no caption", () => {
