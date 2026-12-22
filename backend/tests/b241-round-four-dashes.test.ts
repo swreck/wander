@@ -92,6 +92,43 @@ describe("limit 4: between two numbers or clock times a dash is \"to\"; one at a
   });
 });
 
+// (the lead, Dec 22 2026 evening: "an UNSPACED em dash between two words ("Train Street—the plan sets no time") is left as
+// it is today, because every rule needs spaces around the dash. Mend it the same way as the spaced one". The em dash
+// only; an unspaced en dash is never touched. A capital after it reads as two names ("Hanoi—Hue", pinned above), so it
+// is mended when the word after it begins in lowercase, the way a clause goes on.)
+describe("an unspaced em dash between two words is mended like a spaced one", () => {
+  it("one in a sentence: a full stop and a capital", () => {
+    expect(mend("They may be out exploring the city, with coffee on Train Street—the plan sets no time for it."))
+      .toBe("They may be out exploring the city, with coffee on Train Street. The plan sets no time for it.");
+  });
+  it("two in a sentence: brackets", () => {
+    expect(mend("The class—four hours with a market visit—starts at 4:00 PM.")).toBe("The class (four hours with a market visit) starts at 4:00 PM.");
+  });
+  it("after a comma the mark stays and no capital comes", () => {
+    expect(mend("Bring cash,—the stalls take no cards.")).toBe("Bring cash, the stalls take no cards.");
+  });
+  it("an unspaced en dash is never touched", () => {
+    for (const s of ["Take the JR Ueno–Tokyo Line to Tokyo Station.", "The shuttle goes to Siem Reap–Angkor airport.", "The Ueno–Tokyo Line—then the shinkansen."])
+      expect(mend(s)).toBe(s.replace("Line—then", "Line. Then"));
+  });
+  it("digits on both sides stay a range; a capital after it stays two names; a hyphen stays", () => {
+    expect(mend("The class runs 4:00—5:30 PM.")).toBe("The class runs 4:00 to 5:30 PM.");
+    expect(mend("The Hanoi—Hue flight leaves at 9:00 AM.")).toBe("The Hanoi—Hue flight leaves at 9:00 AM.");
+    expect(mend("Check-in—the desk is open late.")).toBe("Check-in. The desk is open late.");
+  });
+  it("a link, inline code and a list's line are left as they are", () => {
+    for (const s of ["See [Train Street—the map](https://example.com/a—b) for it.", "Search `coffee—tea` in Maps.", "—a jacket\n—cash"])
+      expect(mend(s)).toBe(s);
+  });
+  it("a piece that ends on the dash is still found in the answer", () => {
+    const r = ["They may be out exploring the city, with coffee on Train Street", "—the plan sets no time for it."];
+    const mm = D.mendAnswer(r.join(""), r);
+    expect(mm.reply).toBe("They may be out exploring the city, with coffee on Train Street. The plan sets no time for it.");
+    expect(mm.pieces[0]).toBe("They may be out exploring the city, with coffee on Train Street");
+    for (const p of mm.pieces) expect(mm.reply).toContain(p.trim());
+  });
+});
+
 describe("limit 3: Sources' quotes are never mended; each piece is found in the answer shown, word for word", () => {
   // (the plan as Scout reads it, with a dash in its own words)
   const plan: CitedDocument = {

@@ -2157,8 +2157,9 @@ the day ↑".
 **A plan trip's day with no clock** (Nov 30 2026). The list is in the order the day is lived (§22.1).
 - **Earlier today.** On today, what is behind you (§2.4) is one quiet row, "Earlier today: <title> ›". With two lines
   the titles are joined by semicolons. With more, the first title and "and N more". A tap opens them in place.
-- **"Backroads sets the times."** On a tour day with lines that have no time, it is the first quiet line of the list. It
-  goes with the lines when none without a time is left.
+- **"Backroads sets the times."** On a tour day whose lines have no time at all, it is the first quiet line of the list.
+  A tour day with any timed line (Backroads' app times, Dec 25 to Jan 1) has no caption; a timed check-in or a plan
+  added in Wander does not count. It goes with the lines when none without a time is left.
 - **Short cards.** When no row has a time, the cards leave out the time column. On a tour day a short card does not repeat
   "From Backroads' itinerary", and the opened card keeps it.
 - **Walk and Taxi.** A day that is not today offers Maps only. On today, a line after your last ride before your first
@@ -4521,7 +4522,10 @@ what differs. Japan's trip reads exactly as it did.
   all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
   when that ride is later than the check-in's own time or the check-in has none; its time then reads "On arrival" ("After
   landing" after a flight) with "Rooms are ready from 3:00 PM." under it, never "from 3:00 PM" under a 7:05 PM train (Dec 4
-  2026, Jan 7). Without a ride it stays where the plan puts it. Today after 6 PM, with nothing timed left, the day's lines
+  2026, Jan 7). Without a ride it stays where the plan puts it, except that a check-in with no time is lived before the
+  evening's lines with no time. A dinner or evening line with no time written after the day's last timed line stays in
+  the evening, after the check-in (Dec 22 2026, Backroads' app days: Dec 30 reads the 11:30 shuttle, the flight, the
+  check-in, then dinner). Today after 6 PM, with nothing timed left, the day's lines
   with no time read as past (quieter), except dinner and evening lines, check-ins and to-dos (Dec 4 2026: Backroads'
   morning lines read as ahead at 9:30 PM). A leg by bus, boat or car leads with how it goes when its words don't say so
   ("Bus · Prince Hotel East → Nagano Station"). A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind
@@ -5313,8 +5317,9 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     the prompt's "Where is everyone?" bullet and the directions tool's plan-trip note say so too. The prompt adds:
     never a line, row, entry or item; a plan's name never in quotation marks; never a dash between two clauses. A
     plan-trip answer is mended before it is shown, kept or read aloud: an em or en dash with spaces round it becomes a
-    full stop, two in one sentence brackets, one between numbers or clock times "to" (services/scoutDashes.ts). A
-    plain hyphen, a web address, a link, inline code and a list's dash at a line's start are never touched. Sources
+    full stop, two in one sentence brackets, one between numbers or clock times "to" (services/scoutDashes.ts). An em
+    dash with no spaces mends the same way when a lowercase word follows it ("Train Street—the plan"); "Hanoi—Hue" and
+    an unspaced en dash ("Ueno–Tokyo Line", "Siem Reap–Angkor") stay. A plain hyphen, a web address, a link, inline code and a list's dash at a line's start are never touched. Sources
     shows the plan's words as written; each piece of Scout's answer is cut from the mended answer, so it is found there.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.

@@ -34,6 +34,7 @@ import {
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, peopleOn, partiesOf, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords, LEAVE_MINUTES_WITHIN,
+  backroadsSetsTimes,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -2078,7 +2079,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const arrivalUnknown = v.plan && isToday && arrivalHourUnknown(items, me, date);
   const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : new Set<string>();
   const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
-  const guidedNoClock = v.plan && day?.dayType === "guided" && dayItems.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
+  const guidedNoClock = v.plan && day?.dayType === "guided" && backroadsSetsTimes(dayItems);
   // The part of today I have not reached: the lines after the last ride before my check-in are in another place
   const notThere = (() => {
     if (!v.plan || !isToday) return null;
