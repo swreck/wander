@@ -1567,7 +1567,8 @@ follows them. Before a person's first day, for someone with no flight or check-i
 reads "You join the trip in N days" (tomorrow: "You join the trip tomorrow"), shows that day's lines that name them or
 everyone, and "Your flights aren't in Wander." under "See the day ›". Wander knows the day they join and not the day they
 leave home, so it never says "You leave". Someone with a flight or check-in of their own reads "You leave in N days" as
-before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
+before; over the city's photo band it reads "You leave tomorrow for" ("You leave in N days for") above the city they
+fly to (Batch 241 round three: "YOU LEAVE TOMORROW" over "Hanoi" read as leaving Hanoi). Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
 someone leaving before their first line (Batch 156, Dec 7 2026: four people fly the day before their first line, a hotel
 check-in), their first day is the list's: "You leave in N days" counts to it, with "Your flights aren't in Wander.", and
 on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." A person whose first flight in the plan leaves from a clock more than three hours from their phone's (Batch 165, Dec 10
@@ -2120,6 +2121,8 @@ Larisa's trains today (4) ›").
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
+On the new Home's list (Batch 241 round three, plan trips) the same words sit small under the plan's own row: "Added by
+<name>", or "Added by you" to the person who added it (lib/addedBy, one helper for both screens).
 
 **Each line is short until tapped** (Oct 9). A row is its time and what it is; a tap opens the rest in place, "Show
 less ‹" closes it. What you can't be without stays in sight: a train's essentials; a line's open question or
@@ -2914,7 +2917,15 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
 - "Start fresh" is in the panel's header, whole; its question ("Clear this conversation on all your devices?") still
   comes at the conversation's end, brought into view.
 - The slim strip stops repeating a money answer older than a payment added, changed, taken off or put back on the
-  phone; it falls back to its neutral words. Its Back names the screen one step back: "↩ Back to Home".
+  phone; it falls back to its neutral words. Its Back names the screen one step back: "↩ Back to Home". On a plan
+  trip it is not drawn on a screen whose own Back goes to the same place (round three): every screen whose "‹ Back"
+  steps back (Budget, What changed, Notes, People, Settings, How Wander works, a day and the rest), and Weather and
+  the whole trip when it would go Home. Home keeps it.
+- Opened on a later day than its newest exchange (round three, plan trips): the panel opens on today, a "Today" mark
+  at the top of the view with the opening words and suggested questions under it, the older exchange above it and
+  reached by scrolling up. Opened the same day, as before.
+- Two Maps buttons under an answer that search for the same words carry "Maps will search for …" once, under the
+  last of them (round three, plan trips).
 
 ### 7.6 Photos and files
 
@@ -4270,7 +4281,9 @@ on with no landing line for the second flight stays "landed at … and are on th
 Wander can't see a real flight, only its timetable, and says so. Before take-off: "Takes off from San Francisco (SFO)
 Tue, Oct 13, 12:00 PM California time — that's Wed 4:00 AM Japan time". In the air: "Should be in the air now — due to
 … land at 3:00 PM". After: "Was due to land at 3:00 PM; a delay wouldn't show here", for 12 hours,
-then "landed". Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time)."
+then "landed". Under a landing's own row (Home, a day) the line never says the row's time again (Batch 241 round three): before the
+landing with no take-off line it is not drawn, in the air it reads "Should be in the air now, by the schedule", after it
+"A delay wouldn't show here". A phone on another clock still reads the time on the trip's clock and its own. Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time)."
 Where a flight has one line (the Now button, Home's Tomorrow, a day's "Tomorrow starts") it is its number and towns,
 "VN 247 · Hanoi Noi Bai → Ho Chi Minh City": codes and terminals are on its own card. A landing line sets the airport
 apart from the day, "Lands at Ho Chi Minh City (SGN), Terminal 3 · Fri, Dec 18, 12:45 PM Vietnam time". The plan's

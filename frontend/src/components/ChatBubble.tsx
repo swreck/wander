@@ -25,11 +25,11 @@ import { NearBorderPapers } from "./BorderPapers";
 import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
-import { directionLabels } from "../lib/directionLabels";
-import { dayMarks } from "../lib/scoutDayMarks";
+import { directionLabels, searchSaidHere } from "../lib/directionLabels";
+import { dayMarks, startsAfresh } from "../lib/scoutDayMarks";
 import { moneyEntriesChangedAt, MONEY_CHANGED } from "../lib/expenses";
 import { SCOUT_LISTEN } from "../lib/scoutBubble";
-import { backToWords } from "../lib/backTo";
+import { backToWords, ownBackGoesThere } from "../lib/backTo";
 import { todayPath } from "../lib/todayPath";
 
 /** Phone numbers in an answer can be tapped to call */
@@ -982,6 +982,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const bubbles = box.querySelectorAll<HTMLElement>("[data-msg]");
     // Nothing said yet: the greeting and suggestions from the top
     if (!bubbles.length && !box.querySelector("[data-thinking]")) { box.scrollTop = 0; return; }
+    // A later day than the newest exchange: today's mark at the top of the view, the older exchange above it (Batch 241
+    // round three)
+    const todayBlock = box.querySelector<HTMLElement>("[data-scout-today]");
+    if (todayBlock && !box.querySelector("[data-thinking]")) {
+      box.scrollTop += todayBlock.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      return;
+    }
     // Scout's first word below a conversation is the latest thing — shown from its first words (scrolled to the very
     // end, it began mid-sentence on an iPhone's half-height panel: "useful. I have a short list…")
     const hello = box.querySelector<HTMLElement>("[data-scout-hello-block]");
@@ -1896,6 +1903,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const chipsCap = useRef<number | null>(null);
   useEffect(() => { if (!open) chipsCap.current = null; }, [open]);
   const typing = input.trim().length > 0;
+  // Opened on a later day than its newest exchange (Batch 241 round three, the lead): the panel opens on today, a "Today"
+  // mark at the top of the view with the opening words and questions under it, the older exchange above. The same day,
+  // as before; Japan, as before.
+  const freshDay = isPlanTrip() && !sending && startsAfresh(messages);
   useLayoutEffect(() => {
     const box = chipsRef.current, log = scrollRef.current;
     if (!box || !log || typeof ResizeObserver === "undefined") return;
@@ -1903,7 +1914,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const chips = [...box.children] as HTMLElement[];
       const was = chips.map((c) => c.style.display);
       chips.forEach((c) => { c.style.display = ""; });
-      const bottom = log.getBoundingClientRect().bottom - parseFloat(getComputedStyle(log).paddingBottom || "0");
+      // (under an older day's exchange: as they stand once today's mark is at the top of the view; Batch 241 round three)
+      const today = log.querySelector<HTMLElement>("[data-scout-today]");
+      const bottom = (today ? today.getBoundingClientRect().top + log.getBoundingClientRect().height : log.getBoundingClientRect().bottom) - parseFloat(getComputedStyle(log).paddingBottom || "0");
       const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
       chips.forEach((c, i) => { c.style.display = was[i]; });
       // (not yet laid out: no cap from a panel with no height)
@@ -1917,7 +1930,19 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     watch.observe(log);
     const stop = () => watch.disconnect();
     return stop;
-  }, [open, typing, planHere, messages.length]);
+  }, [open, typing, planHere, messages.length, freshDay]);
+  // (the conversation's own height: today's block is at least that tall, so its mark can stand at the top of the view)
+  const [logH, setLogH] = useState(0);
+  useLayoutEffect(() => {
+    const log = scrollRef.current;
+    if (!open || !log) return;
+    const measure = () => setLogH(log.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(log);
+    return () => watch.disconnect();
+  }, [open]);
 
   const backTo = returnTo ? backToWords(pathAt.current[historyIdx() - 1], todayPath()) : null;
   if (!open) {
@@ -1951,7 +1976,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            {returnTo && (
+            {returnTo && !(isPlanTrip() && ownBackGoesThere(location.pathname, pathAt.current[historyIdx() - 1])) && (
               // ("↩ Back to Home", by the screen one step back: Budget reached from Scout had two "Back"s; Batch 241 B3)
               <button onClick={goBackToWhereIWas} className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-sm text-[#3a3128]" aria-label={backTo ? `Back to ${backTo}` : "Back to where I was"} data-back-to={backTo || ""}>
                 ↩ Back{backTo ? ` to ${backTo}` : ""}
@@ -2063,6 +2088,40 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     // (said as Scout says things — it read as a stray line, run into the introduction, on the empty screen)
     <p data-scout-hello-note className="text-left rounded-2xl px-3.5 py-2 bg-[#f0ebe3] text-[#3a3128] text-base leading-relaxed">{helloNote}</p>
   ) : null;
+  // The opening words and suggested questions: the empty conversation's, and today's under an older day's exchange
+  // (Batch 241 round three)
+  const welcome = (
+            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
+              <p>I'm Scout, your travel companion.</p>
+              {/* A first word for this person comes before the introduction, with its question right under it — the
+                  question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
+              {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
+                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
+                  questions under them are only those that fit whole (chipsFit, below) */}
+              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
+              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
+              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
+              {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
+              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
+              {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
+                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
+                  <button
+                    key={q}
+                    style={i < chipsFit ? undefined : { display: "none" }}
+                    onClick={() => sendMessage(q, true)}
+                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
+                    disabled={sending || !online}
+                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>}
+            </div>
+  );
   const onSheetTouchStart = (e: React.TouchEvent) => { dragStart.current = e.touches[0].clientY; };
   const onSheetTouchEnd = (e: React.TouchEvent) => {
     if (dragStart.current === null) return;
@@ -2170,38 +2229,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           {/* (always a pixel taller than the panel, so the conversation can always scroll and a swipe on it stays in it —
               a short conversation couldn't, and iOS moved the page behind Scout instead; Ken, Oct 11) */}
           <div className="space-y-3 min-h-[calc(100%+1px)]">
-          {messages.length === 0 && (
-            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
-              <p>I'm Scout, your travel companion.</p>
-              {/* A first word for this person comes before the introduction, with its question right under it — the
-                  question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
-              {helloBlock && <div className="mt-3">{helloBlock}</div>}
-              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
-                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
-                  questions under them are only those that fit whole (chipsFit, below) */}
-              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
-              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
-              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
-              {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
-              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
-              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
-              {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
-                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
-                  <button
-                    key={q}
-                    style={i < chipsFit ? undefined : { display: "none" }}
-                    onClick={() => sendMessage(q, true)}
-                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
-                    disabled={sending || !online}
-                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>}
-            </div>
-          )}
+          {messages.length === 0 && welcome}
           {messages.map((msg, i) => (
             <Fragment key={i}>
             {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
@@ -2307,14 +2335,15 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 {msg.routes && msg.routes.length > 0 && (
                   <div className="mt-2 flex flex-col items-start gap-1">
                     {/* (buttons to more than one place each name theirs: "Walking directions to …") */}
-                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }) => (
+                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }, k) => (
                       <div key={w.google}>
                         <div className="flex flex-wrap items-center gap-x-3">
                           <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] py-2 px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">{label} ↗</a>
                         </div>
                         {/* (nothing of hers gives where it is: the map app only searches — said, never hidden. Not "her Guide has
                             no address": a place found online isn't hers, and Scout may have given the address itself; verify15) */}
-                        {w.search && <p className="text-[13px] text-[#8a5a1a] mt-0.5">Maps will search for “{w.search}”. Check it's the right place before you go.</p>}
+                        {/* (once under buttons that search for the same words, under the last: lib/directionLabels; Batch 241 round three) */}
+                        {w.search && (!isPlanTrip() || searchSaidHere(msg.routes!, k)) && <p className="text-[13px] text-[#8a5a1a] mt-0.5">Maps will search for “{w.search}”. Check it's the right place before you go.</p>}
                       </div>
                     ))}
                   </div>
@@ -2410,7 +2439,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             </Fragment>
           ))}
           {/* Scout's first word, when there's already a conversation: after it, the latest thing said */}
-          {messages.length > 0 && !sending && helloBlock}
+          {/* Today, under an older day's exchange: its mark, the opening words and the questions (Batch 241 round three) */}
+          {freshDay && <div data-scout-today style={{ minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcome}</div>}
+          {messages.length > 0 && !sending && !freshDay && helloBlock}
           {sending && (
             <div className="flex justify-start" data-thinking role="status" aria-busy="true">
               <div className="bg-[#f0ebe3] rounded-2xl px-3.5 py-2 text-sm text-[#514636]">

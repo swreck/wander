@@ -36,6 +36,7 @@ import BorderPapers, { PapersGuideOffer, BorderPapersToday } from "./BorderPaper
 import PlaceGallery from "./PlaceGallery";
 import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
+import { addedByWords } from "../lib/addedBy";
 import { crossingFrom } from "../lib/phraseCountries";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
 import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMarks";
@@ -62,7 +63,7 @@ import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
-  type FirstLine, type DayPlace, type DayLine,
+  type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean }
@@ -672,6 +673,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // no day count, and that the flight before it isn't here (Batch 165; lib/guideDisplay firstFlightFromAfar)
     const afar = groupStarted && !joins ? firstFlightFromAfar(data.items, me, myFirst) : null;
     const firstCity = cityRowFor(data, me, myFirst) || data.trip.cities.find((c) => c.id === data.days.find((d) => ymd(d.date) === myFirst)?.cityId);
+    // (over the city's band, the city a person flies to: "You leave tomorrow for"; Batch 241 round three)
+    const banded = isPlanTrip(tripId) && !!firstCity && cityInTrip(firstCity, data.trip.cities, isPlanTrip(tripId));
     const beforeHeading = (
       <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">
         {afar?.lands
@@ -679,7 +682,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           : joins || afar
           ? (n === 1 ? `${followingNow() ? "They" : "You"} join the trip tomorrow` : `${followingNow() ? "They" : "You"} join the trip in ${n} days`)
           : groupStarted
-          ? (n === 1 ? `${followingNow() ? "They" : "You"} leave tomorrow` : `${followingNow() ? "They" : "You"} leave in ${n} days`)
+          ? leaveHeading(n, followingNow(), banded)
           : (n === 1 ? "The trip starts tomorrow" : `The trip starts in ${n} days`)}
       </h2>
     );
@@ -1054,7 +1057,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
           // (under way, and the plan holds its place: directions there, the slept-in moment; Batch 236 D)
           directions: startedDirections({ started }, r.guide.place) };
       }
+      // (who added it, in the day page's own words: Batch 241 round three)
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
+        added: isPlanTrip(tripId) ? addedByWords(r.choice, me, owner || "Larisa") : null,
         passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow),
         started: startedLine({ passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow), endTime: null, kind: "plan", title: r.choice.text }) };
       if (r.train) return { key: `train-${r.train.s.id}-${r.train.r.row}`, time: twelveHour(colOf(r.train.r.cols, /^depart/)), title: `${colOf(r.train.r.cols, /^train$/)} · ${colOf(r.train.r.cols, /^route$/)}`, place: null, mine: true,

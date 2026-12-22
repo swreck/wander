@@ -2,6 +2,23 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Batch 241 round three: from three fresh readers of the paid walk
+
+- Home before a person's first day: over the city's band the heading reads "You leave tomorrow for" (or "in N days
+  for"), so "Hanoi" under it reads as where they fly to, not a city they leave. Plan trips only.
+- A landing's line under its row never says the row's own time again: "Due to land at 11:05 PM" under "11:05 PM · You
+  land at …" is not drawn; in the air it reads "Should be in the air now, by the schedule", after it "A delay wouldn't
+  show here". A phone on another clock still gets the landing in the trip's time and its own. Home and the day page.
+- Scout's small bar draws no "↩ Back" on a screen whose own Back goes to the same place: every screen whose "‹ Back"
+  steps back (Budget, What changed, Notes, People, Settings, How Wander works, a day, and the rest), and Weather and
+  the whole trip when the bar would go Home. Home keeps it. Plan trips only.
+- Scout opened on a later day than its newest exchange opens on today: a "Today" mark at the top of the view, the
+  opening words and suggested questions under it, the older exchange above. The same day, as before. Plan trips only.
+- Two Maps buttons that search for the same words carry "Maps will search for …" once, under the last. Plan trips only.
+- Home's row for a plan someone added carries the day page's own words under it, small: "Added by <name>" ("Added by
+  you" for the person who added it, as the day page says). Plan trips only.
+- Test: b241-round-three-phone.test.ts (12 failing on 22e5605). SPEC §2.2, §3.5, §7.5, §7.7.
+
 ## 2026-12-22 — Batch 241 round two: from the code review
 
 - Japan's Sources are exactly as before 241 (an empty heading under "Worked out by Scout" is hidden on a plan trip only).

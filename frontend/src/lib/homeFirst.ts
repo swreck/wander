@@ -270,7 +270,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** its start has passed and it has no end: "Started" over its time (Batch 232r, startedLine) */
   started?: boolean;
   /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
-  directions?: string | null }
+  directions?: string | null;
+  /** a plan someone added in Wander: the day page's own "Added by …" (lib/addedBy; Batch 241 round three) */
+  added?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -864,3 +866,8 @@ export const DIRECTIONS_WORDS = "Directions ↗";
  *  switch-off build's modules keep their order) */
 export const hotelDirectionsHref = (query: string): string =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+
+/** The band over the city a person flies to, before their first day (Batch 241 round three, the lead: "YOU LEAVE TOMORROW"
+ *  over "Hanoi" read as leaving Hanoi, for someone flying in). Over the city's band: "You leave tomorrow for". */
+export const leaveHeading = (n: number, they: boolean, forCity: boolean): string =>
+  `${they ? "They" : "You"} leave ${n === 1 ? "tomorrow" : `in ${n} days`}${forCity ? " for" : ""}`;

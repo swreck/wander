@@ -1076,6 +1076,7 @@ import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
+import { addedByWords } from "../lib/addedBy";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
@@ -1999,11 +2000,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       <div className="flex-1 min-w-0">
         <p className="text-[15px] leading-snug text-[#3a3128] [overflow-wrap:anywhere]">{c.text}</p>
         <p className="text-xs text-[#6b5d4a] mt-1">
-          {c._pending
-            ? "Saved on this phone — waiting for signal"
-            : c.fromGuideIdea
-              ? `Put on this day by ${c.addedBy} · one of ${owner || "Larisa"}'s ideas`
-              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy}`}
+          {/* (Home's row says it in these same words: lib/addedBy; Batch 241 round three) */}
+          {addedByWords(c, me, owner || "Larisa")}
         </p>
         {confirmRemove === c.id ? (
           <div className="flex items-center gap-2 mt-1">
