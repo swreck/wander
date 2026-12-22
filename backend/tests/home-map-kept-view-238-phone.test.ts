@@ -12,6 +12,7 @@
  * B238_SRC points at an older frontend/src, to see it fail. B238_SHOTS: a folder for pictures of Home's top.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { closeChrome } from "./fixtures/close-chrome.js";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -48,7 +49,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeChrome(browser);
   if (server?.pid) { try { process.kill(-server.pid, "SIGTERM"); } catch { /* gone */ } }
   fs.rmSync(CACHE, { recursive: true, force: true });
 });

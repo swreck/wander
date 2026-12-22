@@ -12,6 +12,7 @@
  * keyboard itself. MIC_SRC points at an older frontend/src, to see it fail.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { closeChrome } from "./fixtures/close-chrome.js";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -57,7 +58,7 @@ createRoot(document.getElementById("root")).render(h(AuthProvider, null, h(Memor
 }, 180_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeChrome(browser);
   await server?.close();
   fs.rmSync(CACHE, { recursive: true, force: true });
 });

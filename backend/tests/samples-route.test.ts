@@ -67,11 +67,16 @@ describe("C1 the route", () => {
     expect(l.headers["cache-control"]).toBe("no-store");
   });
   it("a sheet trip whose member has showSamples gets [] (it has no sample rows)", async () => {
-    await prisma.tripMember.update({ where: { tripId_travelerId: { tripId: japan.tripId, travelerId: japan.travelers.pat } }, data: { showSamples: true } });
+    // (on for this one request only: test files share one database, and plan-s1 holds that no member of a sheet trip
+    // has it. Left on until afterAll, it failed plan-s1 in a whole run, Dec 22 2026)
+    const member = { tripId_travelerId: { tripId: japan.tripId, travelerId: japan.travelers.pat } };
     clockAt("2026-09-01T00:00:00Z");
-    const r = await get(stranger, japan.tripId);
+    await prisma.tripMember.update({ where: member, data: { showSamples: true } });
+    let r: any;
+    try { r = await get(stranger, japan.tripId); } finally { await prisma.tripMember.update({ where: member, data: { showSamples: false } }); }
     expect(r.status).toBe(200);
     expect(r.body).toEqual([]);
+    expect((await prisma.tripMember.findUniqueOrThrow({ where: member })).showSamples).toBe(false);
   });
   it("without a sign-in: refused", async () => {
     expect((await request(app).get(`/api/samples/${plan.tripId}`)).status).toBe(401);

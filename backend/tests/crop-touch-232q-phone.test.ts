@@ -11,6 +11,7 @@
  * its edge moved one side only).
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { closeChrome } from "./fixtures/close-chrome.js";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -66,7 +67,7 @@ c.toBlob((b) => { createRoot(document.getElementById("root")).render(React.creat
 }, 180_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeChrome(browser);
   await server?.close();
   fs.rmSync(CACHE, { recursive: true, force: true });
 });
