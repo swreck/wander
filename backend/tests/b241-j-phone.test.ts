@@ -99,8 +99,8 @@ describe("J1. Sources: her name heads only her cell's words", () => {
     expect(c).toMatch(/\{v\.plan && <p [^>]*data-scout-said>\{SCOUT_SAID\}<\/p>\}/);
     expect(c).toMatch(/\{v\.plan && claimShowsNothing\(c\.sources\) \? \(\s*<p [^>]*data-older-answer>\{OLDER_ANSWER_NOTE\}<\/p>/);
     expect(c).toMatch(/: v\.plan \? SCOUT_OWN_WORDS : "Scout's own words — no source"\}/);
-    // ("From the plan:" with nothing under it never shows)
-    expect(c).toMatch(/\{s\.from\.some\(\(f\) => f\.cells\.length > 0\) && \(/);
+    // ("From the plan:" with nothing under it never shows; Japan's test as before 241: 241 round two)
+    expect(c).toContain("{(v.plan ? s.from.some((f) => (f.cells?.length ?? 0) > 0) : s.from.length > 0) && (");
     // (the hooks of Source stand above its first return)
     const src = c.slice(c.indexOf("function Source("));
     expect(src.indexOf("useAuth()")).toBeLessThan(src.indexOf("return"));

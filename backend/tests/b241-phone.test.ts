@@ -80,7 +80,8 @@ describe("B1. the strip stops repeating a money answer older than a change to th
 describe("B2. the day mark of the messages in view stays at the list's top", () => {
   it("pinned, on the panel's own ground", () => {
     const c = read("components/ChatBubble.tsx");
-    expect(c).toContain('{marks[i] && <p data-day-mark className="sticky top-0 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}');
+    // (241 round two: pinned at the list's very top edge, -12 px for its py-3; b241-round-two-phone.test.ts)
+    expect(c).toContain('{marks[i] && <p data-day-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}');
   });
   it("an answer scrolled to the top stands under the pinned mark, never behind it", () => {
     const c = read("components/ChatBubble.tsx");
@@ -126,8 +127,10 @@ describe("D. Budget's small things (the new Home)", () => {
   });
   it("D3. Budget's tab is the \"$\" always: no family's initials there", () => {
     const n = read("components/BottomNav.tsx");
-    expect(n).toContain('{tab.path === "/money" && payNext && !START_SIMPLE ? (');
-    expect(n).toContain(': tab.path === "/money" && (dollarTrip || START_SIMPLE) ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON)');
+    // (241 round two: on the plan trip only; Japan's mark as before 241, in b241-round-two-phone.test.ts)
+    expect(n).toContain("const dollarsAlways = START_SIMPLE && isPlanTrip();");
+    expect(n).toContain('{tab.path === "/money" && payNext && !dollarsAlways ? (');
+    expect(n).toContain(': tab.path === "/money" && (dollarTrip || dollarsAlways) ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON)');
   });
   it("D4. with the keys up, the split line stands right above them, said once", () => {
     const b = read("pages/FamilyBudget.tsx");

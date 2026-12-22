@@ -200,8 +200,9 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
       <div>
         <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">Worked out by Scout</p>
         <p className="text-sm text-[#3a3128]">{s.what}.</p>
-        {/* (a plan trip's lines keep no cells: "From the plan:" with nothing under it never shows — J1) */}
-        {s.from.some((f) => f.cells.length > 0) && (
+        {/* (a plan trip's lines keep no cells: "From the plan:" with nothing under it never shows — J1. Japan's Sources
+            stay exactly as before 241: round two, from the code review) */}
+        {(v.plan ? s.from.some((f) => (f.cells?.length ?? 0) > 0) : s.from.length > 0) && (
           <div className="mt-1.5 pl-2 border-l-2 border-[#e0d8cc] space-y-2">
             <p className="text-[13px] text-[#6b5d4a]">From {v.herGuide}:</p>
             <HerSheet>{s.from.map((f, i) => <Cells key={i} cells={f.cells} tripId={tripId} />)}</HerSheet>

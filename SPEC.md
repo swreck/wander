@@ -2906,7 +2906,8 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
 - Home's Scout row has a mic at its right end, read aloud as "Talk to Scout", where the phone can listen: one tap opens
   Scout already listening, inside the tap. The words wait in the box until Send. The welcome says it: "Tap the mic to
   talk; your words wait in the box until you send them."
-- The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does.
+- The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does,
+  at the list's very top edge, so no message text shows above it.
 - An answer shows with its question above it. When the question, the answer and its buttons are longer than the half
   sheet holds, an answer arriving in the half sheet grows it to tall, the question's own line at the top. Once per
   answer; it never shrinks back by itself, and never grows with the keyboard up or on a computer.
@@ -4990,7 +4991,8 @@ a tap outside closes it.
   shows "$" in place of "¥". It comes from the phone's saved copy and then from the answer the bar already asks for, so
   "$" shows on the first screen. When two asks are on the way, only the newest answer changes the badge.
 
-On the new Home (Batch 241) Budget's tab is the "$" always: no family's initials on it.
+On the new Home (Batch 241) Budget's tab is the "$" always on a trip built from a plan: no family's initials on it.
+Japan's trip, which counts in yen, keeps its mark as before.
 
 ### 24.9 Changing, removing, the Log, who sees it
 
@@ -5910,7 +5912,7 @@ tests/started-place-236d-phone.test.ts.
 **Batch 241 (Dec 22 2026), the bar on the new Home.** Scout's tab is drawn dark, in its capsule, only while Scout's panel
 is open; at rest it is drawn like the other tabs, with its own speech bubble in outline, so no screen shows two tabs
 chosen. It reads "Ask Scout", and Home's Scout row leads with the same bubble, so the row and the tab are plainly one
-thing. Budget's tab is the "$" always.
+thing. Budget's tab is the "$" always on a plan trip.
 
 **Batch 241, Dec 22 2026: Sources on a plan trip (§7.6), taking an added plan off (§3.5), times that changed (§2.2, §17).**
 Sources on a trip built from a plan: each cited part of an answer is headed "Scout said", and under it each
