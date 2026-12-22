@@ -115,7 +115,7 @@ describe("4. A last day with no flight home in the plan", () => {
   it("after the card's lines (or its \"Nothing more\"), before the others' row", () => {
     expect(card.indexOf("data-next-empty")).toBeLessThan(card.indexOf("data-no-flight-home"));
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    expect(card.indexOf("data-no-flight-home")).toBeLessThan(card.indexOf("{!tomorrowFirst && othersPart}"));
+    expect(card.indexOf("data-no-flight-home")).toBeLessThan(card.indexOf("{othersPart}"));
   });
 });
 

@@ -65,7 +65,7 @@ describe("1. Ken at his gate, Dec 20 6:00 PM: the rain for the city he is leavin
 describe("2. Ken on his second night in Hanoi, at a curb after dinner: the Tonight box gives the address every night", () => {
   it("the card draws the address whenever tonight's hotel has one (the driver's button has the same hotel)", () => {
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf("{!tomorrowFirst && othersPart}"));
+    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf("{othersPart}"));
     expect(box).toContain("{driver && <p");
     expect(box).toContain("data-tonight-address");
     expect(box.indexOf("data-tonight-address")).toBeLessThan(box.indexOf("{driverButton}"));

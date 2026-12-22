@@ -167,14 +167,12 @@ describe("E1. the others' lines that are over leave Home", () => {
   });
 });
 
-describe("E2. a moved time for tomorrow stands above \"The others today\"", () => {
-  it("Tomorrow first when it holds one; the others then end the card", () => {
+describe("E2 (replaced by Batch 242 A). \"The others today\" stands above Tomorrow, a moved time included", () => {
+  it("one place for the others' part, above Tomorrow (Batch 242 A: tomorrow above this afternoon broke \"Next goes by the clock\"; b242-home-order-phone draws it)", () => {
     const h = read("components/HomeFirst.tsx");
-    expect(h).toContain("const tomorrowFirst = othersShown && (!!tomorrowAhead?.lines.some((l) => !!l.was) || !!tomorrow?.line.was);");
-    expect(h).toContain("{!tomorrowFirst && othersPart}");
-    expect(h).toContain("{tomorrowFirst && othersPart}");
-    expect(h.indexOf("{!tomorrowFirst && othersPart}")).toBeLessThan(h.indexOf("data-tomorrow-ahead"));
-    expect(h.indexOf("{tomorrowFirst && othersPart}")).toBeGreaterThan(h.indexOf("data-tomorrow-first"));
+    expect(h).not.toContain("tomorrowFirst");
+    expect(h.match(/\{othersPart\}/g)).toHaveLength(1);
+    expect(h.indexOf("{othersPart}")).toBeLessThan(h.indexOf("data-tomorrow-ahead"));
   });
 });
 

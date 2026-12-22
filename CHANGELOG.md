@@ -2,6 +2,14 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-23 — Home never puts tomorrow above something still ahead today
+
+- Home's card drew "Tomorrow · 5:30 PM · was 5:00 PM" above "The others today" whenever tomorrow held a time the plan
+  moved, at any hour: at 10:30 AM a reader saw tomorrow's tour above the others' 4:00 PM class. "The others today" now
+  always stands before Tomorrow (components/HomeFirst; the others' lines that are over already leave the card).
+- SPEC 2.2 (Batch 242 paragraph) and 28's line on the card's order. Test: b242-home-order-phone.test.ts draws the card
+  (5 of 7 failed on 888bbb9, 7 of 7 after); nine older phone tests read the old source text and were brought to the new.
+
 ## 2026-12-22 — Bold where a cited part begins or ends keeps its space
 
 - The join above missed bold at the meeting point: "since" + "**the plan**" and "**Train Street**" + "then" still ran

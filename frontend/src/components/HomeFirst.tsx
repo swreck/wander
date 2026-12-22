@@ -655,12 +655,12 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const othersShown = othersAsRows || !!others;
   // (which lists another part follows: they end with a hairline)
   const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;
-  // (the others' plans today stand above Tomorrow: Batch 240. Except when the person's own tomorrow holds a time the plan
-  // moved: Tomorrow then stands first, so "5:30 PM · was 5:00 PM" is on the first screen at any hour. Batch 241 E2: at
-  // 8:00 PM the others' afternoon pushed it under the bar)
-  const tomorrowFirst = othersShown && (!!tomorrowAhead?.lines.some((l) => !!l.was) || !!tomorrow?.line.was);
-  const othersClosed = tomorrowFirst ? !!deadlinesSoon : tomorrowShown || !!deadlinesSoon;
-  const tomorrowClosed = tomorrowFirst ? othersShown || !!deadlinesSoon : !!deadlinesSoon;
+  // (the others' plans today stand above Tomorrow: Batch 240, always. Batch 242 A: Batch 241 E2 drew Tomorrow first when it
+  // held a time the plan moved, at any hour, and at 10:30 AM a reader saw "Tomorrow · 5:30 PM · was 5:00 PM" above the
+  // others' 4:00 PM class. Every line of theirs shown is still ahead or under way (lib/homeFirst othersOver takes out what
+  // is over), so nothing of tomorrow stands above it. "Next goes by the clock", CLAUDE.md section 6)
+  const othersClosed = tomorrowShown || !!deadlinesSoon;
+  const tomorrowClosed = !!deadlinesSoon;
   const CLOSED = "border-b border-[#efe9df]";
   // (the row under a heading in the list, "Before your flight": no hairline between them)
   const UNDER_LABEL = "!border-t-0";
@@ -670,8 +670,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const lastWords = (l: FirstLine) => l.note || l.lands || l.place || l.title;
   const words = (w: ReactNode) => (typeof w === "string" ? w : "y");
   const othersEndWords = othersAsRows ? lastWords(othersLines![othersLines!.length - 1]) : words(others?.words);
-  const endWords = tomorrowFirst ? othersEndWords
-    : tomorrowAhead ? (tomorrowAhead.more ? SEE_ALL_TOMORROW : lastWords(tomorrowAhead.lines[tomorrowAhead.lines.length - 1]))
+  const endWords = tomorrowAhead ?(tomorrowAhead.more ? SEE_ALL_TOMORROW : lastWords(tomorrowAhead.lines[tomorrowAhead.lines.length - 1]))
     : tomorrow ? (tomorrow.more > 0 ? `and ${tomorrow.more} more ›` : lastWords(tomorrow.line))
     : othersShown ? othersEndWords
     : moreToday ? words(moreToday.words) : words(seeAllWords(seeAll.words, next));
@@ -692,7 +691,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{jumpedFrom.label}</h3>
     </li>
   );
-  // The others' plans today (Batch 232f): above Tomorrow, or under it when tomorrow holds a moved time (Batch 241 E2)
+  // The others' plans today (Batch 232f): above Tomorrow (Batch 240; Batch 242 A, a moved time included)
   const othersPart = othersShown && (
         // (one section step above it, from the hairline or the box that ends the part before; round five)
         <div data-card-part="others" style={{ marginTop: sectionMargin(othersAsRows ? SECTION_TOP.heading : SECTION_TOP.countRow) }}>
@@ -776,7 +775,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           the names first (Batch 232g); three or more, the one row with their count, under no label. With today's things,
           after Tonight and above Tomorrow (Batch 240: below Tomorrow, a fresh reader took a second read over a row about
           today placed after tomorrow) */}
-      {!tomorrowFirst && othersPart}
+      {othersPart}
       {/* Tomorrow said once (Batch 232h), at the card's foot (Batch 232i, the fourth reader: today first, "Nothing more …",
           Tonight, the others, then tomorrow): with the next own line tomorrow, tomorrow's label and lines, laid out as
           today's, a part of its own (the part gap under the part before), where the Tomorrow row stands on every other
@@ -803,7 +802,6 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           </ul>
         </div>
       )}
-      {tomorrowFirst && othersPart}
       {/* (the next few days' deadlines, the person's own: after Tomorrow and before the others' plans, round four. The
           switch-off card's lists, Batch 232m, each with its line above its heading there; here the first list's line is not
           drawn, the hairline that ends the part above is the one line, one section step over the heading's words (round six:

@@ -1682,6 +1682,12 @@ tomorrow holds a time the plan moved, Tomorrow stands above "The others today", 
 first screen at any hour. The link that ends today's own lines reads "See all of Today ›". Home's "What changed" row
 names the newest change for every person (it was a planner's only); a time moved in the plan is not in that change list.
 
+**Batch 242 (Dec 23 2026).** Nothing of tomorrow stands above anything still ahead today: "The others today" always
+comes before Tomorrow, a moved time included (Batch 241's exception drew "Tomorrow · 5:30 PM · was 5:00 PM" above the
+others' 4:00 PM class at 10:30 AM). Every line of theirs shown is still ahead or under way, since the ones that are over
+leave the card. The card's order: own today, Tonight, "The others today", Tomorrow, the person's deadlines of the next
+few days.
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -5907,8 +5913,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst); when one
   stands above an earlier or untimed line, the heading reads "For you today" (the rows are not in order).
   A line the plan starts "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM (partOfDayOver; the day's
-  page keeps every line). The card's order for everyone: own today, Tonight, Tomorrow, their deadlines of the next few
-  days, then "The others today" (an others' line under way stays under "Nothing on the plan for you today."). The band
+  page keeps every line). The card's order for everyone (Batch 240; Batch 242 for a moved time): own today, Tonight,
+  "The others today", Tomorrow, then their deadlines of the next few days (an others' line under way stays under
+  "Nothing on the plan for you today."). The band
   carries no forecast note; a rain amount reads "rain 0.22 in, 65% chance". Scout's card: "Ask Scout anything about the
   trip" and its questions at every hour; the evening question or the nightly ask stands under them, its answers outlined
   buttons. Test: tests/home-236-round-four-phone.test.ts.

@@ -195,8 +195,8 @@ describe("8. own today, Tonight, Tomorrow, then the others", () => {
     expect(at("data-tomorrow-first")).toBeLessThan(at('data-card-part="deadlines-soon"'));
     // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
     // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
-    expect(at('data-card-part="tonight"')).toBeLessThan(at("{!tomorrowFirst && othersPart}"));
-    expect(at("{!tomorrowFirst && othersPart}")).toBeLessThan(at("data-tomorrow-ahead"));
+    expect(at('data-card-part="tonight"')).toBeLessThan(at("{othersPart}"));
+    expect(at("{othersPart}")).toBeLessThan(at("data-tomorrow-ahead"));
   });
   it("the slept-in exception stays inside today's own list", () => {
     const own = between(card, "data-own-list>", "</ul>");
