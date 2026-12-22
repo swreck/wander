@@ -2,6 +2,13 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Bold where a cited part begins or ends keeps its space
+
+- The join above missed bold at the meeting point: "since" + "**the plan**" and "**Train Street**" + "then" still ran
+  together. Bold now counts as the word it wraps. A "**" opens or has closed only when the marks before it pair up,
+  so an open one keeps to its word ("**" + "Hanoi**"); two digits still never part, and a single "*" is left alone.
+  Test: answer-sources.test.ts (two new; the bold shapes failed before, the pins passed before and after).
+
 ## 2026-12-22 — Scout's words no longer run together where a cited part begins
 
 - The final walk's moment 6 read "walking shoes, sincethe plan has your family" and "Train Street, andthe cooking

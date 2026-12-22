@@ -2796,7 +2796,8 @@ is worse than none. An exact quote Scout forgot to point to is found and shown a
 without pointing to them. They are here, word for word."). Escape closes the Sources panel, and only it.
 Where a cited part meets the words before it, the answer keeps the space between them: a word or number after a word, a
 number, a comma or a closing mark gets one (Dec 22 2026: "since the plan has your family", never "sincethe"); two
-digits never part, and an apostrophe or hyphen stays on its word ("Hanoi's", "check-in").
+digits never part, and an apostrophe or hyphen stays on its word ("Hanoi's", "check-in"). Bold where they meet counts
+as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mark still open keeps to its word.
 
 ### 7.5 Scout's panel
 

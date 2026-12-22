@@ -92,9 +92,16 @@ export function piecesOfStep(content: any[]): { groups: string[]; pieces: Answer
       // cited piece began with a word and no space. A word or number after a word, a number, a comma or a closing mark
       // gets its space; never between two digits, also across a thousands comma ("2," + "400,000"); a piece that
       // starts with an apostrophe, a hyphen or a mark keeps to the word before it ("Hanoi" + "'s", "check" + "-in").
-      // A straight quote closes only when the quotes before it pair up.)
-      const closes = /[\p{L}\p{N},”’)\]]$/u.test(was) || (/"$/.test(was) && (was.match(/"/g) || []).length % 2 === 0);
-      const wordGap = closes && /^[\p{L}\p{N}]/u.test(t) && !(/\p{N},?$/u.test(was) && /^\p{N}/u.test(t));
+      // A straight quote closes only when the quotes before it pair up. Bold at the meeting point counts as the word it
+      // wraps ("since" + "**the plan**", "**Train Street**" + "then"): a "**" opens or has closed only when the marks
+      // before it pair up, so an open one keeps to its word ("**" + "Hanoi**"). A single "*" is left alone.)
+      const boldPaired = (was.match(/\*\*/g) || []).length % 2 === 0;
+      const boldClosed = boldPaired && /[^*]\*\*$/.test(was);
+      const boldOpens = boldPaired && /^\*\*[\p{L}\p{N}]/u.test(t);
+      const left = boldClosed ? was.slice(0, -2) : was;
+      const right = boldOpens ? t.slice(2) : t;
+      const closes = boldClosed || /[\p{L}\p{N},”’)\]]$/u.test(was) || (/"$/.test(was) && (was.match(/"/g) || []).length % 2 === 0);
+      const wordGap = closes && /^[\p{L}\p{N}]/u.test(right) && !(/\p{N},?$/u.test(left) && /^\p{N}/u.test(right));
       const gap: boolean = (/[.!?:;]\**$/.test(was) && /^[A-Za-z0-9*“"(]/.test(t)) || (/[A-Za-z]$/.test(was) && /^\(/.test(t)) || wordGap;
       current = current === null ? t : current + (gap ? " " : "") + t;
       pieces.push({ text: t, citations: Array.isArray(b.citations) ? b.citations : [] });
