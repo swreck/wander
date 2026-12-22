@@ -2,8 +2,9 @@
  * Who owes what when families travel together and share costs per person (Ken, Nov 16 2026: "dollars as the common
  * unit, the three families as payers, shared costs split per person").
  *
- * Only arithmetic lives here: no database, no clock, no rates. Every amount is whole cents, so the shares of a payment
- * always add up to exactly what was paid.
+ * Only arithmetic lives here: no database, no clock, no rates. Every amount is whole cents. The shares of a payment add
+ * up to what was paid, except where families of the same size would be a cent apart: each is then rounded on its own
+ * (Batch 241), and the sum may be a cent or two off.
  *
  * A payment is for a list of people. With no list it is for everyone abroad on the payment's day, worked out when the
  * Budget is read, so a person whose dates are corrected later is counted correctly from then on. A family's share of
@@ -49,27 +50,45 @@ export function abroadOn(people: RosterPerson[], date: string): RosterPerson[] {
   return people.filter((p) => day(p.abroadFrom) <= d && d <= day(p.abroadTo));
 }
 
-/** An amount in whole cents split by weights, the parts adding up to exactly the amount: each part rounded down, then
- *  the cents left over handed out one each, to the largest remainders first (earlier in the list on a tie) */
+/** An amount in whole cents split by weights: each part rounded down, then the cents left over handed out one each, to
+ *  the largest remainders first (earlier in the list on a tie). Parts of equal weight are always equal (Batch 241, the
+ *  lead: families that owe the same are shown the same amount, each rounded on its own, never a cent apart to make a sum
+ *  come out): when the cents left can't go one to each of them, each of them is rounded on its own, and the parts may
+ *  then add up to a cent or two more or less than was paid (toBeEven settles that leftover). */
 export function splitCents(cents: number, weights: number[]): number[] {
   const total = weights.reduce((a, w) => a + w, 0);
   if (!Number.isInteger(cents) || cents <= 0 || total <= 0) return weights.map(() => 0);
   const parts = weights.map((w) => Math.floor((cents * w) / total));
   let left = cents - parts.reduce((a, p) => a + p, 0);
-  const order = weights.map((w, i) => ({ i, rem: (cents * w) % total })).filter((x) => x.rem > 0).sort((a, b) => b.rem - a.rem || a.i - b.i);
-  for (const x of order) { if (left <= 0) break; parts[x.i]++; left--; }
+  // (one group per weight: equal weights have equal exact shares, so equal remainders)
+  const groups = [...new Set(weights)].filter((w) => w > 0 && (cents * w) % total > 0)
+    .map((w) => ({ rem: (cents * w) % total, at: weights.flatMap((x, i) => (x === w ? [i] : [])) }))
+    .sort((a, b) => b.rem - a.rem || a.at[0] - b.at[0]);
+  for (const g of groups) {
+    if (left <= 0) break;
+    if (left >= g.at.length) { for (const i of g.at) parts[i]++; left -= g.at.length; continue; }
+    // (not enough for one each: each rounded on its own, all up or all down)
+    if (2 * g.rem >= total) for (const i of g.at) parts[i]++;
+    left = 0;
+  }
   return parts;
 }
 
-/** The fewest payments that make everyone even: the family furthest behind pays the family furthest ahead, and again */
+/** The fewest payments that make everyone even: the family furthest behind pays the family furthest ahead, and again.
+ *  When shares rounded on their own leave the families behind owing a cent or two more than the others are owed (Batch
+ *  241: $34.51 twice against $69.01), each family behind still pays its own whole amount: the last payment carries the
+ *  leftover cent, so two families that owe the same pay the same. */
 export function toBeEven(families: number[], balance: Record<number, number>): { from: number; to: number; cents: number }[] {
   const b = new Map(families.map((f) => [f, balance[f] || 0]));
   const out: { from: number; to: number; cents: number }[] = [];
+  let over = Math.max(0, -families.reduce((a, f) => a + (balance[f] || 0), 0));
   for (let guard = 0; guard < families.length; guard++) {
     let from = families[0], to = families[0];
     for (const f of families) { if (b.get(f)! < b.get(from)!) from = f; if (b.get(f)! > b.get(to)!) to = f; }
-    const cents = Math.min(-b.get(from)!, b.get(to)!);
+    let cents = Math.min(-b.get(from)!, b.get(to)!);
     if (!(cents > 0)) break;
+    const short = -b.get(from)! - cents;
+    if (short > 0 && short <= over && families.every((f) => f === to || b.get(f)! <= 0)) { cents += short; over -= short; }
     out.push({ from, to, cents });
     b.set(from, b.get(from)! + cents); b.set(to, b.get(to)! - cents);
   }

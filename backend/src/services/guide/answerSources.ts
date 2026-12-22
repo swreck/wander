@@ -44,6 +44,21 @@ function wanderSource(sentence: string, facts: WanderFact[]): string | null {
   return hit ? hit.from : null;
 }
 
+/** The temperatures in a sentence: "51 to 65°F" → 51, 65; "65°F" → 65 (Batch 241 J1) */
+export function temperaturesIn(s: string): string[] {
+  const out: string[] = [];
+  for (const m of s.matchAll(/(-?\d{1,3})\s*(?:°\s*[FC]?\s*)?(?:to|–|—|-)\s*(-?\d{1,3})\s*°|(-?\d{1,3})\s*°/g)) {
+    if (m[1] !== undefined) out.push(m[1], m[2]); else out.push(m[3]);
+  }
+  return out;
+}
+/** The forecast's own lines holding every temperature a sentence gives; none when it gives none */
+export function forecastFor(said: string, lines: string[]): string[] {
+  const t = temperaturesIn(said);
+  if (!t.length) return [];
+  return lines.filter((l) => t.every((n) => new RegExp(`(^|[^\\d])${n.replace("-", "\\-")}(?=[^\\d]|$)`).test(l)));
+}
+
 /** A document sent to Scout with citations on: its title and the lines behind its blocks, in order */
 export interface CitedDocument { title: string; lines: ContextLine[] }
 
@@ -170,7 +185,7 @@ const plain = (s: string) => s.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/\s+/g,
  * answer as shown count (narration and an unasked draft are taken out before it's shown).
  */
 export function answerSources(shown: string, pieces: AnswerPiece[], docs: CitedDocument[], copy: string | null,
-  fetched: { url: string; title: string }[] = [], facts: WanderFact[] = []): AnswerSources {
+  fetched: { url: string; title: string }[] = [], facts: WanderFact[] = [], forecasts: string[] = []): AnswerSources {
   const claims: Claim[] = [];
   const ownWords: string[] = [];
   const fromWander: { said: string; from: string }[] = [];
@@ -189,6 +204,9 @@ export function answerSources(shown: string, pieces: AnswerPiece[], docs: CitedD
           if (!sources.some((x) => JSON.stringify(x) === key)) sources.push(s);
         }
       }
+      // (a temperature Scout gave, under the forecast's own lines — Batch 241 J1)
+      const fc = forecastFor(said, forecasts);
+      if (fc.length) sources.unshift({ type: "forecast", lines: fc });
       if (sources.length) {
         const unmatched = timesNotInSources(said, p.citations.map((c: any) => String(c.cited_text || "")));
         claims.push({ said, sources, ...(unmatched.length ? { unmatchedTimes: unmatched } : {}) });
@@ -213,8 +231,10 @@ export function answerSources(shown: string, pieces: AnswerPiece[], docs: CitedD
     if (!touches) {
       seen.add(s);
       const found = quotedLine(s, docs);
-      const wander = found ? null : wanderSource(s, facts);
+      const fc = found ? [] : forecastFor(s, forecasts);
+      const wander = found || fc.length ? null : wanderSource(s, facts);
       if (found) claims.push({ said: s, sources: [trimmed(found, s)], matched: true });
+      else if (fc.length) claims.push({ said: s, sources: [{ type: "forecast", lines: fc }] });
       else if (wander) fromWander.push({ said: s, from: wander });
       else ownWords.push(s);
     }

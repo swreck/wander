@@ -19,12 +19,15 @@ import { Card, ReceiptView, HistorySheet } from "./MoneyPage";
 import { savedGuideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
 import { START_SIMPLE } from "../lib/startSimple";
-import { payNextFamilies, evenFamiliesLine, tiedEvenTo } from "../lib/payNext";
+import { payNextFamilies, tiedEvenTo } from "../lib/payNext";
 import { forByDefault, landingLine, countThemWords } from "../lib/landsLater";
 
 const shortDay = (d: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "");
 const first = (s: string) => s.trim().split(/\s+/)[0].toLowerCase();
 const usd = (n: number) => money(n, "USD");
+/** Budget's link at its foot and the sheet it opens, on the new Home (Batch 241 D2: it read "Log") */
+const EVERY_CHANGE_LINK = "See every change";
+const EVERY_CHANGE_TITLE = "Every change";
 /** "A", "A and B", "A, B and C" */
 const andJoin = (list: string[]) => (list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`);
 const openTripId = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
@@ -127,12 +130,13 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
   // What would make the families even, one sentence for each family that would pay (to one family, or to two: "A would
   // pay B $21.36 and C $16.24.")
   const nextOnes = payNextFamilies(f);
-  const evenOnesLine = evenFamiliesLine(f, nextOnes);
-  // (in a tie whose families would each pay one family just what they are behind, one sentence, without the amount the
-  // line above has said: lib/payNext tiedEvenTo, Batch 239)
+  // (Batch 241, the lead: the tie is said once. The headline "A or B" is the tie; the line on what each has paid against
+  // its share went. Families that would each pay one family just what they are behind: ONE line, with the amount once,
+  // "To be even now, each would pay C & D $34.51." Families that would pay different families: one line each)
   const tiedTo = tiedEvenTo(f, nextOnes);
+  const tiedAmount = tiedTo ? f.even.find((e) => e.from === nextOnes[0])?.usd ?? null : null;
   const evenLines = [
-    ...(tiedTo ? [`each would pay ${tiedTo} that amount.`] : []),
+    ...(tiedTo && tiedAmount !== null ? [`each would pay ${tiedTo} ${usd(tiedAmount)}.`] : []),
     ...[...new Set(f.even.map((e) => e.from))].filter((from) => !(tiedTo && nextOnes.includes(from))).map((from) =>
       `${from} would pay ${f.even.filter((e) => e.from === from).map((e) => `${e.to} ${usd(e.usd)}`).join(" and ")}.`),
   ];
@@ -165,7 +169,8 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
     <div data-budget-heading>
       {nothing ? (
         <>
-          <h1 className={H1}>Nothing kept yet</h1>
+          {/* (Batch 241 D1: "kept" was an odd word for "added") */}
+          <h1 className={H1}>{START_SIMPLE ? "No payments added yet." : "Nothing kept yet"}</h1>
           {/* (Ken, Dec 3 2026: "The top of the budget page should be true. and express what is possible… every cost is split
               among the whole group, unless you tap "Not everyone?"". The split is among the people on the trip that day, so a
               person who joins later owes nothing for a dinner before they came; the words keep that, and name the way out) */}
@@ -189,7 +194,6 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
               </span>
             ))}
           </h1>
-          {evenOnesLine && <p data-even-families className={UNDER}>{evenOnesLine}</p>}
           {evenLines.map((l) => <p key={l} className={UNDER}>To be even now, {l}</p>)}
         </>
       ) : f.settled ? (
@@ -291,13 +295,15 @@ export default function FamilyBudget({ tripId, family }: { tripId: string; famil
           </section>
         )}
         <div className="flex justify-end">
-          <button type="button" onClick={() => setHistory(true)} className="min-h-[44px] min-w-[44px] px-1 text-[13px] text-[#6b5d4a] underline underline-offset-2">Log</button>
+          {/* (Batch 241 D2: "Log" was a word a traveler wouldn't know here. It opens every payment added, changed, taken off
+              or put back, by whom and when, where one taken off can be put back) */}
+          <button type="button" onClick={() => setHistory(true)} className="min-h-[44px] min-w-[44px] px-1 text-[13px] text-[#6b5d4a] underline underline-offset-2">{START_SIMPLE ? EVERY_CHANGE_LINK : "Log"}</button>
         </div>
       </main>
       {sheet && <EntrySheet key={sheet.id || "new"} tripId={tripId} f={f} own={own} item={sheet.id ? f.items.find((x) => x.id === sheet.id) || null : null}
         onClose={(said, removedId) => { setSheet(null); if (said) setKept({ said, ...(removedId ? { putBack: removedId } : {}) }); }} />}
       {popupItem && <MoneyPopup f={f} own={own} x={popupItem} onClose={() => setPopup(null)} />}
-      {history && <HistorySheet tripId={tripId} zone={f.zone} zoneWords={ZONE_WORDS[f.zone]} onClose={() => setHistory(false)} />}
+      {history && <HistorySheet tripId={tripId} zone={f.zone} zoneWords={ZONE_WORDS[f.zone]} onClose={() => setHistory(false)} {...(START_SIMPLE ? { title: EVERY_CHANGE_TITLE } : {})} />}
       {viewing && <ReceiptView tripId={tripId} id={viewing} onClose={() => setViewing(null)} />}
     </Frame>
   );
@@ -464,6 +470,10 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
       : each ? { words: split(forList.length, true) } : null)
     : (ownOnly ? { words: `That's all ${paidBy}'s own, so there's nothing to share.` }
       : each && forSome.length ? { words: split(forSome.length, false) } : null);
+  // (Batch 241 D4: with the keys up, "Split 9 ways, about $10.22 each." sat half under the sheet's foot, below the keys.
+  // While they are up it stands right above them, under the rate, whole and in view; folded, back under who it's for.
+  // Said once either way; a red line stays where it is, beside what it asks to change)
+  const splitAboveKeys = START_SIMPLE && padOpen && !!forLine && !forLine.red;
   const sameNames = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const forChanged = !item || (forSome === null) !== item.everyone || (forSome !== null && !sameNames(forSome, item.forNames));
 
@@ -644,7 +654,8 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
         <Segments items={tripMonies.map((m) => ({ value: m, name: COUNTRY_OF[m] }))} chosen={local} onChoose={chooseMoney} attr="data-money-chip" label="Which money" />
         <div className="mt-2.5">
           <MoneyPad pad={pad} setPad={setPad} local={local} rates={f.rates} label={rowLabel} rate={rateWords(local, f.rates)}
-            open={padOpen} onOpen={() => setPadOpen(true)} onDone={doneTyping} />
+            open={padOpen} onOpen={() => setPadOpen(true)} onDone={doneTyping}
+            between={splitAboveKeys ? <p data-for-line data-split-above-keys className="mb-2 pl-1 text-[13px] text-[#514636]">{forLine!.words}</p> : undefined} />
         </div>
       </div>
 
@@ -702,7 +713,7 @@ function EntrySheet({ tripId, f, own, item, onClose }: { tripId: string; f: Fami
           </div>
         )}
         {/* (said once: while the red message under Save says the same, this line waits) */}
-        {forLine && !error?.startsWith(forLine.words) && <p data-for-line className={`text-[13px] mt-1.5 ${forLine.red ? "font-medium" : "text-[#514636]"}`} style={forLine.red ? { color: CHECK_RED } : undefined}>{forLine.words}</p>}
+        {forLine && !splitAboveKeys && !error?.startsWith(forLine.words) && <p data-for-line className={`text-[13px] mt-1.5 ${forLine.red ? "font-medium" : "text-[#514636]"}`} style={forLine.red ? { color: CHECK_RED } : undefined}>{forLine.words}</p>}
         {forSome === null && !there.length && !noneYet && (
           <div className="flex flex-wrap gap-x-4">
             <button type="button" data-everyone-on-trip onClick={() => setForSome(f.people.map((p) => p.name))} className={plain}>Everyone on the trip ({f.people.length})</button>

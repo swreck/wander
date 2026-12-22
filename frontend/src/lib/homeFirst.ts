@@ -374,6 +374,20 @@ export const ownLandingLine = (title: string): string => {
  *  today." A fresh reader at 9 PM read "Started 3:00 PM · Coffee at Cafe Dinh" first on the card, six hours on. */
 export const STARTED_LEADS_MIN = 120;
 export const leadsUntil = (startMin: number, endMin: number | null): number => endMin ?? startMin + STARTED_LEADS_MIN;
+/**
+ * The others' lines today that are over (Batch 241 E1, the lead: at 8:00 PM Home still listed their 4:00 PM cooking class,
+ * and it pushed tomorrow's changed time under the bar). The same clock rule as the person's own lines: a timed line is over
+ * once it no longer leads (two hours after its start when the plan gives no end, else its end); an untimed line once a
+ * later timed line of the same people has begun. Minutes on the trip's own clock; `who` is the line's people as written.
+ */
+export function othersOver(lines: { key: string; at: number | null; end: number | null; who: string }[], nowMin: number): Set<string> {
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const out = new Set<string>();
+  lines.forEach((l, n) => {
+    if (l.at !== null ? nowMin >= leadsUntil(l.at, l.end) : lines.some((x, k) => k > n && x.at !== null && same(x.who, l.who) && nowMin >= x.at)) out.add(l.key);
+  });
+  return out;
+}
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
 }
@@ -494,7 +508,8 @@ export const NOTHING_TODAY = "Nothing on the plan for you today.";
 export const NOTHING_TOMORROW = "Nothing on the plan for you tomorrow.";
 export const tomorrowCityWords = (city: string): string => `${city} · ${NOTHING_TOMORROW}`;
 /** The row that ends today's own list, and under NOTHING_TODAY its words for the same day page (round three) */
-export const SEE_ALL_TODAY = "See all of today ›";
+// (Batch 241 H3: one word for the place, the bar's "Today" tab)
+export const SEE_ALL_TODAY = "See all of Today ›";
 export const SEE_EVERYONES_DAY = "See everyone's day ›";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {

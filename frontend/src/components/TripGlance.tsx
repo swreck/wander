@@ -61,7 +61,7 @@ import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
   flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
-  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
+  nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine,
 } from "../lib/homeFirst";
 
@@ -1220,7 +1220,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowIds = [...tomorrowDay.map((i) => i.id), ...planOn(tomorrow).all.map((b) => b.id)];
     // The others' plans (Batch 232f): one or two of their lines themselves, in the day's order; three or more, the one row
     // with their count. Each line one row, the names first, no address (Batch 232g, lib/homeFirst othersRow).
-    const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow)) : [];
+    // (and none that is over, by the person's own lines' clock rule: Batch 241 E1, lib/homeFirst othersOver)
+    const theirsOver = othersOver(todays.filter((i) => theirs(i)).map((i) => ({ key: i.id, at: i.time ? tripClockMinutes(i, tz) : null,
+      end: i.time && i.endTime ? tripClockMinutes({ ...i, time: i.endTime }, tz) : null, who: i.forWhom || "" })), tripNow);
+    const theirLines = v.plan ? todays.filter((i) => theirs(i) && !partOfDayOver(i.title, tripNow) && !theirsOver.has(i.id)) : [];
     // (a line of theirs is under way now by the day page's own rule for its people, lib/guideDisplay doneThrough: its
     // hour, its end, or three hours for their last timed line. One begun at 10:00 AM is not "Started" at 9:00 PM. Batch 236)
     const underWayFor = (i: GuideItem) => {
@@ -1432,7 +1435,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         wokeIn={wokeIn}
         driver={one && one.address ? { name: one.name, address: one.address, phone: stayPhone(one, data.items), country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
-        seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : "See all of today ›", open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
+        seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : SEE_ALL_TODAY, open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
         tomorrow={tomorrowAhead ? null : tomorrowFirst}
         deadlinesToday={deadlinesToday}
         deadlinesSoon={deadlinesSoon}

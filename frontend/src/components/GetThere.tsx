@@ -16,8 +16,14 @@ export const GetThereFar = createContext(false);
  * card had the three, Now and every line of Today only "Maps ↗"). A day already past, or a link Wander can't route to
  * (a Michelin page), keeps a plain Maps link: nobody needs the way to yesterday's lunch.
  */
-export default function GetThere({ href, name, dark = false, mapOnly = false, className = "mt-2" }: {
+/** A place that is only words, no street address or map pin: Maps searches for the words (Batch 241 G1) */
+export const wordsOnly = (q: string | null | undefined): boolean => !!q && !/\d/.test(q);
+export default function GetThere({ href, name, dark = false, mapOnly = false, className = "mt-2", search }: {
   href: string | null | undefined; name: string; dark?: boolean; mapOnly?: boolean; className?: string;
+  /** The words Maps will search for, when the place is only words (an added plan's café by name, a line of the plan with no
+   *  address): said under the buttons as Scout's own buttons say it (Batch 241 G1, the lead: Walk and Taxi on "Coffee at
+   *  Cafe Dinh" sent people toward a café the plan holds no address for, with no warning) */
+  search?: string | null;
 }) {
   const country = useContext(GetThereCountry);
   const far = useContext(GetThereFar);
@@ -31,8 +37,8 @@ export default function GetThere({ href, name, dark = false, mapOnly = false, cl
   }
   const ways = !isPlanTrip() || countryHasTrain(country) ? (["walk", "train", "taxi"] as const) : (["walk", "taxi"] as const);
   // (the buttons share the width: on a 320-pt phone "Taxi" wrapped alone beside a label)
-  return (
-    <div className={`flex gap-2 ${className}`} data-get-there>
+  const buttons = (
+    <div className={`flex gap-2 ${search ? "" : className}`} data-get-there>
       {ways.map((w) => (
         <a key={w} href={directionsHref(href, w)!} target="_blank" rel="noreferrer"
           aria-label={`${{ walk: "Walk", train: "Train", taxi: "Taxi" }[w]} to ${name}, from where you are`}
@@ -40,6 +46,13 @@ export default function GetThere({ href, name, dark = false, mapOnly = false, cl
           {{ walk: "Walk", train: "Train", taxi: "Taxi" }[w]} ↗
         </a>
       ))}
+    </div>
+  );
+  if (!search) return buttons;
+  return (
+    <div className={className} data-get-there-words>
+      {buttons}
+      <p className={`text-[13px] mt-1 ${dark ? "text-white/80" : "text-[#8a5a1a]"}`} data-maps-search>Maps will search for “{search}”. Check it's the right place before you go.</p>
     </div>
   );
 }

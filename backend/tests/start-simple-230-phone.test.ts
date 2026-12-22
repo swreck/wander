@@ -96,7 +96,8 @@ describe("one name per thing", () => {
   });
   it("\"Recent activity\" shows its line once: under the planner's one \"What changed\" row, the newest line", () => {
     // (Batch 236 A: the row opens What changed, so there is no list opened in place to say the line a second time)
-    expect(src("components/HomeLinks.tsx")).toMatch(/sub: START_SIMPLE && isPlanner && feed\[0\] \? oneLine\(activityWords\(feed\[0\]\)\)/);
+    // (Batch 241 E3: everyone's row, not a planner's only)
+    expect(src("components/HomeLinks.tsx")).toMatch(/START_SIMPLE && feed\[0\] \? oneLine\(activityWords\(feed\[0\]\)\)/);
     expect(src("components/HomeLinks.tsx")).not.toMatch(/ActivityFeed tripId=\{props\.tripId\} inPlace/);
   });
   it("Phrases, on the sheet as on the bar; Edit, the iPhone's own word", () => {

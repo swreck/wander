@@ -27,6 +27,10 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
 import { directionLabels } from "../lib/directionLabels";
 import { dayMarks } from "../lib/scoutDayMarks";
+import { moneyEntriesChangedAt, MONEY_CHANGED } from "../lib/expenses";
+import { SCOUT_LISTEN } from "../lib/scoutBubble";
+import { backToWords } from "../lib/backTo";
+import { todayPath } from "../lib/todayPath";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -286,6 +290,11 @@ async function shrinkPhoto(file: File): Promise<Photo | null> {
 const JUST_BACK = /^\s*(?:(?:ok(?:ay)?|got it|thanks|thank you|great|perfect|cool|nice)[,.!]*\s+)?(?:(?:now|please)\s+)?(?:(?:take|bring)\s+me\s+|go\s+|head\s+)?back(?:\s+(?:please|to where i was|to where we were))?\s*[.!]*\s*$/i;
 
 /** The bar's words: Scout's headline, or the first line of its answer (never a stale error) */
+/** Opening Scout puts the cursor in the box only on a computer (Batch 241 A1, the lead: on a phone the keyboard rose the
+ *  moment Scout opened, from Home's row or the bar's tab, before Ken, walking, had touched the mic). On a phone the
+ *  keyboard rises when the person taps the box. */
+const boxReadyOnOpen = (): boolean => typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches;
+
 function barWords(m: ChatMessage | undefined): string {
   if (!m) return "";
   if (m.headline) return m.headline;
@@ -628,6 +637,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const [shownKey, setShownKey] = useState<string | null>(null);
   // What the bar said about each screen Scout showed — stepping back to one shows its words again
   const shownWords = useRef<Record<string, string>>({});
+  const [, moneyMoved] = useState(0);
+  useEffect(() => {
+    const moved = () => moneyMoved((k) => k + 1);
+    window.addEventListener(MONEY_CHANGED, moved);
+    return () => window.removeEventListener(MONEY_CHANGED, moved);
+  }, []);
+  // (each screen's path by its place in the phone's history, for "↩ Back to Home": Batch 241 B3)
+  const pathAt = useRef<Record<number, string>>({});
   // The bar's height, so the page (and the Actions list) make exactly that much room at the bottom
   const [barHeight, setBarHeight] = useState(0);
   const barObserver = useRef<ResizeObserver | null>(null);
@@ -729,6 +746,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // you were before Scout moved you (by ↩ Back, the phone's Back, or a screen's own Back), the bar's
   // job is done, so it steps away — the conversation is still under the Scout tab. A bar with no screen
   // moves behind it (Scout made small after an answer) goes once you move on yourself.
+  useEffect(() => { pathAt.current[historyIdx()] = location.pathname; }, [location.key, location.pathname]);
   const locationKeyRef = useRef(location.key);
   useEffect(() => {
     if (locationKeyRef.current === location.key) return;
@@ -950,6 +968,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // New answer: show it from its first line (a long answer used to open at its end).
   // Anything else (your own question, the typing dots): the bottom.
+  /** The height of the day mark pinned over a message at the list's top: the last mark before it (Batch 241 B2) */
+  const pinnedMarkOver = (box: HTMLElement, el: HTMLElement): number => {
+    const before = [...box.querySelectorAll<HTMLElement>("[data-day-mark]")].filter((m) => !!(m.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    return before.length ? before[before.length - 1].getBoundingClientRect().height : 0;
+  };
   const scrollToLatest = useCallback(() => {
     const box = scrollRef.current;
     if (!box) return;
@@ -984,7 +1007,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     if (lastBubble?.dataset.msg === "assistant") {
       let first = bubbles.length - 1;
       while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
-      box.scrollTop += bubbles[first].getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+      // (Batch 241 F2: the question shows above its answer, its own line at the top; under the day mark pinned there)
+      const target = first > 0 && bubbles[first - 1].dataset.msg === "user" ? bubbles[first - 1] : bubbles[first];
+      box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 - pinnedMarkOver(box, target);
     } else {
       box.scrollTop = box.scrollHeight;
     }
@@ -992,6 +1017,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // (Scout's first word arriving is a new latest thing too)
   useEffect(() => { scrollToLatest(); }, [messages, sending, scrollToLatest, hello]);
+  // An answer arriving in the half sheet (Batch 241 F1, the lead: the last paragraph was cut mid-line and the map buttons
+  // it promised sat below the edge): whenever the question, the answer and its buttons are longer than the half sheet
+  // holds, the sheet grows to tall as the answer arrives, the question's own line at the top (the lead's second answer:
+  // a long one too, which then scrolls on below). Once per answer, so a sheet made smaller by hand stays small; it never
+  // shrinks back by itself, and never grows while the keyboard is up.
+  const grownFor = useRef<string | null>(null);
+  // (only an answer that arrives while the panel is open: an old one read back on opening leaves the sheet as it opens)
+  const answeredLive = useRef(false);
 
   // The sheet's size on a phone, and the space the keyboard leaves (the visible part of the screen)
   const [size, setSize] = useState<"half" | "full">("half");
@@ -1209,6 +1242,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       if (helloRef.current && !detail?.prefill) return;
       // (opened from "Scout answered" on the lock screen: to read the answer — no keyboard over it)
       if (detail?.read) return;
+      // (a phone: no cursor in the box until it is tapped; Batch 241 A1)
+      if (!boxReadyOnOpen()) return;
       const el = inputRef.current;
       if (el) {
         el.focus();
@@ -1381,6 +1416,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const shows = data.shows as ChatMessage["shows"];
       const goTo = shows?.find((s) => s.go);
       const headline = (goTo?.headline || shows?.find((s) => s.headline)?.headline || "").trim() || undefined;
+      // (an answer arriving now, in this opening: the sheet may grow for it; Batch 241 F1)
+      answeredLive.current = true;
       setMessages((prev) => [
         ...prev,
         { role: "assistant", text: data.reply, actions: data.actions, places: data.places, shows, headline, at: new Date().toISOString(),
@@ -1648,6 +1685,24 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // keyboard. Now, and once the panel's 200 ms change of height has finished.
   const panelH = vp?.h ?? 0, panelTyping = vp?.top !== null && vp?.top !== undefined;
   useEffect(() => {
+    const last = messages[messages.length - 1];
+    if (!open || sending || !last || last.role !== "assistant" || last.error || last.quiet || !answeredLive.current) return;
+    const key = `${last.at || ""}|${messages.length}`;
+    if (grownFor.current === key) return;
+    grownFor.current = key;
+    answeredLive.current = false;
+    const box = scrollRef.current;
+    if (!box || size !== "half" || (vp?.kb ?? 0) > 80 || window.matchMedia?.("(min-width: 640px)").matches) return;
+    const bubbles = box.querySelectorAll<HTMLElement>("[data-msg]");
+    let first = bubbles.length - 1;
+    while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
+    const top = first > 0 && bubbles[first - 1].dataset.msg === "user" ? bubbles[first - 1] : bubbles[first];
+    if (!top) return;
+    const need = bubbles[bubbles.length - 1].getBoundingClientRect().bottom - top.getBoundingClientRect().top + 16 + pinnedMarkOver(box, top);
+    if (need > box.clientHeight) setSize("full");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, sending, open]);
+  useEffect(() => {
     if (!open) return;
     autoResize();
     const t = setTimeout(autoResize, 260);
@@ -1703,7 +1758,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // What the bar says: Scout's latest answer in brief — never a stale error, never words about a screen
   // you've since left
-  const lastGood = [...messages].reverse().find((m) => m.role === "assistant" && !m.error && !m.quiet);
+  const latestGood = [...messages].reverse().find((m) => m.role === "assistant" && !m.error && !m.quiet);
+  // (Batch 241 B1, the lead: "Scout: No one owes: the three families are even" stayed on Budget's strip after a payment
+  // was saved, above a page saying who owes. A money answer older than a payment added, changed, taken off or put back
+  // on this phone is no longer the strip's words: it falls back to its neutral words)
+  const moneyOld = !!latestGood?.shows?.some((x) => x.path === "/money") && moneyEntriesChangedAt() > (latestGood.at ? Date.parse(latestGood.at) : 0);
+  const lastGood = moneyOld ? undefined : latestGood;
   // An answer that didn't move the screen is marked as Scout's words, so it never reads as a caption
   // for the screen ("Sat Oct 17 · Robuchon…" over Friday)
   const lastMoved = !!lastGood?.shows?.some((s) => s.go);
@@ -1721,7 +1781,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   /** Open the conversation. "type" opens it tall with the keyboard up, in the same tap (iPhone only
    *  raises the keyboard for a focus that happens inside the tap itself). */
-  function openPanel(how: "read" | "type" | "listen") {
+  function openPanel(how: "read" | "type" | "listen" | "draft") {
     // (opened from the mic, already listening: drawn inside the tap, so the microphone starts in it, and the box is not
     // focused, so no keyboard rises over a person talking with one hand. Batch 232r PART TWO, Q11: Ken, walking, met the
     // keyboard, and his buttons dropped when it went)
@@ -1729,15 +1789,28 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       flushSync(() => { setSize("half"); setOpen(true); });
       return;
     }
-    if (how === "type") {
-      // A quick follow-up: the half sheet, so the page asked about stays in view
+    if (how === "type" || how === "draft") {
+      // A quick follow-up: the half sheet, so the page asked about stays in view. "type" is a tap on the slim bar's own
+      // box, so the cursor goes in it; "draft" (a question waiting in the box) only on a computer (Batch 241 A1)
       flushSync(() => { setSize("half"); setOpen(true); });
-      inputRef.current?.focus();
+      if (how === "type" || boxReadyOnOpen()) inputRef.current?.focus();
     } else {
       setSize("half");
       setOpen(true);
     }
   }
+
+  // Home's Scout row's mic (Batch 241 A2): open already listening, inside the tap, as the slim bar's mic does; the words
+  // wait in the box until Send
+  const openPanelRef = useRef(openPanel);
+  openPanelRef.current = openPanel;
+  const toggleVoiceRef = useRef(toggleVoice);
+  toggleVoiceRef.current = toggleVoice;
+  useEffect(() => {
+    const listen = () => { openPanelRef.current("listen"); if (!voiceLiveRef.current) toggleVoiceRef.current(); };
+    window.addEventListener(SCOUT_LISTEN, listen);
+    return () => window.removeEventListener(SCOUT_LISTEN, listen);
+  }, []);
 
   // A screen can hand Scout a question ("How do I get from Narita to the Imperial Hotel?") — it opens and asks it; with
   // no signal it opens with the question ready to send (delight audit: "Scout can look up the ways to go" wasn't tappable)
@@ -1760,7 +1833,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const q = String((e as CustomEvent).detail?.question || "").trim();
       if (!q) return;
       setInput(q);
-      openPanel("type");
+      openPanel("draft");
     };
     window.addEventListener(SCOUT_DRAFT, draft);
     return () => window.removeEventListener(SCOUT_DRAFT, draft);
@@ -1842,6 +1915,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     return stop;
   }, [open, typing, planHere, messages.length]);
 
+  const backTo = returnTo ? backToWords(pathAt.current[historyIdx() - 1], todayPath()) : null;
   if (!open) {
     // Scout stepped aside: a bar above the tabs keeps the conversation going ("I got it — now take me
     // back"). Its words on top; ↩ Back, a place to ask, the microphone and ✕ below.
@@ -1874,8 +1948,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           </button>
           <div className="flex items-center gap-2">
             {returnTo && (
-              <button onClick={goBackToWhereIWas} className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-sm text-[#3a3128]" aria-label="Back to where I was">
-                ↩ Back
+              // ("↩ Back to Home", by the screen one step back: Budget reached from Scout had two "Back"s; Batch 241 B3)
+              <button onClick={goBackToWhereIWas} className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-sm text-[#3a3128]" aria-label={backTo ? `Back to ${backTo}` : "Back to where I was"} data-back-to={backTo || ""}>
+                ↩ Back{backTo ? ` to ${backTo}` : ""}
               </button>
             )}
             <button onClick={() => openPanel("type")} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-left text-sm text-[#6b5d4a] truncate" aria-label="Ask Scout something">
@@ -2055,6 +2130,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {!online && <span className="text-sm text-[#6b5d4a]">· no signal</span>}
             </div>
             <div className="flex items-center gap-1">
+              {/* (Batch 241 D5: always whole here; the question it asks stands at the conversation's end, brought into view) */}
+              {messages.length > 0 && !sending && !confirmingClear && (
+                <button data-start-fresh onClick={() => { setConfirmingClear(true); requestAnimationFrame(() => { const b = scrollRef.current; if (b) b.scrollTop = b.scrollHeight; }); }}
+                  className="min-h-[44px] px-2 text-sm text-[#6b5d4a] underline underline-offset-2">
+                  Start fresh
+                </button>
+              )}
               {/* (only once there's a conversation to keep — with none, "small" would simply close) */}
               {messages.length > 0 && (
                 <button
@@ -2096,7 +2178,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
               {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
               {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
               {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
@@ -2119,7 +2201,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           {messages.map((msg, i) => (
             <Fragment key={i}>
             {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
-            {marks[i] && <p data-day-mark className="pt-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
+            {/* (pinned at the list's top while its messages are in view, as Messages does: an answer from Tuesday is never
+                on screen without "Tue, Dec 22" above it; Batch 241 B2) */}
+            {marks[i] && <p data-day-mark className="sticky top-0 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
             <div data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
                 // Scout's answers use the panel's width, so a short answer fits without scrolling (round 12 delight audit)
@@ -2373,7 +2457,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               )}
             </div>
           )}
-          {/* Start fresh — at the end of the conversation, out of the crowded header; it asks first */}
+          {/* Start fresh asks first, here at the conversation's end; its button is in the header (Batch 241 D5: at the end of
+              the list it stood half under the line above the box) */}
           {messages.length > 0 && !sending && (
             confirmingClear ? (
               <div className="flex flex-wrap items-center gap-x-2 pt-1">
@@ -2393,13 +2478,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   Keep
                 </button>
               </div>
-            ) : (
-              <div className="flex justify-center pt-1">
-                <button onClick={() => setConfirmingClear(true)} className="min-h-[44px] px-3 text-sm text-[#6b5d4a] underline underline-offset-2">
-                  Start fresh
-                </button>
-              </div>
-            )
+            ) : null
           )}
           {failed && lastFailedText && (
             <div className="flex gap-2 justify-start">

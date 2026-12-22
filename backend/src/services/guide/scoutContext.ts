@@ -55,7 +55,7 @@ export function ownerlessInSplit<T extends { id: string; kind: string; time: str
 }
 
 import { zoneWords, zonedMoment, ZONE_NAMES_PATTERN, zoneFromWords } from "../zoneWords.js";
-import { isPlanKind, planExtrasOf, planOpenNightsOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
+import { isPlanKind, planExtrasOf, planOpenNightsOf, planPlaceFoundOf, shortNamesAsPeople, type PlanFamilies } from "../planTrip.js";
 import { zoneFor } from "../dayCountry.js";
 import { timeWasShown } from "../timeMoved.js";
 import { isReviewer, REVIEWER_LABEL } from "../reviewer.js";
@@ -131,9 +131,17 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const live: ContextLine[] = [];
   const tabs = await tabsOfCopy(snapshot.id);
   // (each line's cells completed from her rows — the cells its words are actually in; sources.ts completeCells)
+  // (Batch 241 J1: a plan trip keeps no cell of hers, so a line filed under a source's name had nothing of that source
+  // under it, and Sources showed Scout's own sentences under "Larisa's sheet". On a plan trip such a line is the plan's
+  // own line, in its own words: the line as Scout reads it, less the notes to Scout in brackets and its "(source: …)".)
+  const planWordsOf = (text: string) => text.replace(/^\s*-\s*/, "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\(source: [^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();
+  const dayShortOf = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const placeFound = plan ? planPlaceFoundOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null))?.tabMappings) : {};
   const say = (to: ContextLine[], text: string, src: SourceView | null = null) => {
+    if (plan && src?.type === "guide" && !src.cells.length) src = { type: "plan", words: planWordsOf(text), ...(src.wanderNotes?.length ? { wanderNotes: src.wanderNotes } : {}) };
     if (src?.type === "guide") src = { ...src, cells: completeCells(text, src.cells, tabs, src.label) };
-    else if (src?.type === "wander") src = { ...src, from: src.from.map((f) => ({ ...f, cells: completeCells(text, f.cells, tabs, f.label) })) };
+    // (a plan trip: what Scout worked out is from the plan, never filed under a source's name with nothing of it — J1)
+    else if (src?.type === "wander") src = { ...src, from: src.from.map((f) => ({ ...f, ...(plan && !f.cells.length ? { label: "The plan" } : {}), cells: completeCells(text, f.cells, tabs, f.label) })) };
     to.push({ text, src });
   };
   const partOf = (i: (typeof items)[number]): SourcePart => ({ label: i.source, cells: cellsOfItem(i, tabs) });
@@ -231,7 +239,19 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       ...(!plan && own.length > 1 ? ["Each couple's first night comes from their own booking"] : []),
       ...(!s.address && placeNote(s.name) ? [`Where it is comes from ${placeNote(s.name)!.from}: ${placeNote(s.name)!.what}${placeNote(s.name)!.address ? `, ${placeNote(s.name)!.address}` : ""}`] : []),
     ];
-    say(out, `- ${parts.join("; ")}`, { type: "guide", label: s.name, cells: dedupeCells(stayCells(s)), ...(sepNote.length ? { wanderNotes: sepNote } : {}) });
+    // (a plan trip: the stay in the plan's own words, for Sources — Batch 241 J1)
+    const hhmm = (t: string | null | undefined) => (t && /^\d{2}:\d{2}$/.test(t) ? clockOf(toMin(t)) : t || null);
+    const stayWords = [
+      `${s.name}, ${s.city.name}${s.tentative ? " (tentative)" : ""}`,
+      nightList.length ? `${nightList.length === 1 ? "The night" : "The nights"} of ${nightList.map(dayShortOf).join(", ")}` : null,
+      s.checkInTime ? `Check-in ${hhmm(s.checkInTime)}` : null,
+      s.checkOutTime ? `Check-out ${hhmm(s.checkOutTime)}` : null,
+      s.forWhom && !/^everyone$/i.test(s.forWhom) ? `For ${s.forWhom}` : null,
+      s.address || null,
+    ].filter(Boolean).join("\n");
+    say(out, `- ${parts.join("; ")}`, plan
+      ? { type: "plan", words: stayWords, ...(sepNote.length ? { wanderNotes: sepNote } : {}) }
+      : { type: "guide", label: s.name, cells: dedupeCells(stayCells(s)), ...(sepNote.length ? { wanderNotes: sepNote } : {}) });
   }
   // (Dec 4 2026: nights the plan has people in a city with no hotel chosen yet. Said here, where Scout looks for where
   // people sleep, so it never gives them the booked hotel as their bed, and never invents one in that city.)
@@ -395,7 +415,18 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         i.kind === "weather" ? `Her forecast is for every day ${i.windowStart || k} through ${k}` : null,
         i.kind !== "weather" && i.kind !== "stop" && i.windowStart ? `Can be done any day from ${i.windowStart} through ${k}` : null,
       ].filter((n): n is string => !!n);
-      say(out, `  - ${parts.join(" ")}`, { type: "guide", label: i.source, cells: cellsOfItem(i, tabs), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) });
+      // (a plan trip: the line in the plan's own words, and a place Wander added to a day's line (its linePlace) apart,
+      // with where it was found when the plan records it — Batch 241 J1)
+      const addedPlace = plan && i.place && /^plan:day:[\d-]+:line:\d+$/.test(i.sourceRef || "");
+      const lineWords = plan ? [
+        [dayShortOf(k), i.time ? `${clockOf(toMin(i.time))}${i.endTime ? ` to ${clockOf(toMin(i.endTime))}` : ""}` : null, asPeople(i.title)].filter(Boolean).join(" · "),
+        ...(i.detail || "").split("\n").map((l) => l.trim()).filter((l) => l && !WANDER_DETAIL.test(l)).map(asPeople),
+        i.place && !addedPlace ? i.place : null,
+        i.forWhom && !/^everyone$/i.test(i.forWhom) ? `For ${asPeople(i.forWhom)}` : null,
+      ].filter(Boolean).join("\n") : "";
+      say(out, `  - ${parts.join(" ")}`, plan
+        ? { type: "plan", words: lineWords, ...(addedPlace ? { added: [{ words: i.place!, foundAt: placeFound[i.sourceRef] ?? null }] } : {}), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) }
+        : { type: "guide", label: i.source, cells: cellsOfItem(i, tabs), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) });
     }
     for (const c of choicesByDate.get(k) || []) {
       say(out, `  - ${c.time || "(no time given)"} ADDED IN WANDER by ${c.traveler.displayName} (not in ${W("the Guide", "the plan")}): ${c.text}`,

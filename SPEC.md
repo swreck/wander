@@ -1674,6 +1674,13 @@ the Citadel walk and dinner.
 On their last day there is no "Tonight", and past it no "Tomorrow". The last day is the person's own (§22.3). The other
 days stay open to everyone.
 
+**Batch 241 (Dec 22 2026).** "The others today" leaves out their lines that are over, by the same clock rule as a
+person's own lines: a timed line two hours after its start when the plan gives no end, else at its end; an untimed line
+once a later timed line of the same people has begun. With none left, the heading goes too. When the person's own
+tomorrow holds a time the plan moved, Tomorrow stands above "The others today", so "5:30 PM · was 5:00 PM" is on the
+first screen at any hour. The link that ends today's own lines reads "See all of Today ›". Home's "What changed" row
+names the newest change for every person (it was a planner's only); a time moved in the plan is not in that change list.
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -2179,6 +2186,10 @@ reads "Reading about it… The first time takes about a minute: Scout reads and 
 for everyone." and keeps asking until the piece is there, also when the phone locks or loses its connection midway
 (each ask is answered within 20 seconds, "still writing" or the piece). However many phones ask, a place is written
 once. If the writing fails the screen says so with "Try again", and only that tap starts it again.
+
+**Batch 241 (Dec 22 2026).** Walk and Taxi on a place that is only words (an added plan's café by name, a line of
+the plan with no street) carry the caption Scout's buttons carry: "Maps will search for "<words>". Check it's the right
+place before you go." Her own map link and a hotel's check-in carry none.
 
 ### 3.5 Reference, last
 
@@ -2887,6 +2898,22 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   Scout holds still; the panel's top stays below the clock's strip. On iPad the panel sits above the bottom bar and the
   keyboard. (Claude) Any change touching the keyboard or fixed elements stays inside one component and is unverifiable
   until Ken's phone (rules/engineering.md, § iPhone).
+
+**Batch 241 (Dec 22 2026), the panel on a phone.**
+- Opening Scout never puts the cursor in its box on a phone (a touch screen), from Home's row, the bar's tab, one of
+  Home's questions or "Ask that": the keyboard rises when the person taps the box. The slim bar's own "Ask Scout…" box
+  still takes the cursor when tapped. On a computer the box is ready as before.
+- Home's Scout row has a mic at its right end, read aloud as "Talk to Scout", where the phone can listen: one tap opens
+  Scout already listening, inside the tap. The words wait in the box until Send. The welcome says it: "Tap the mic to
+  talk; your words wait in the box until you send them."
+- The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does.
+- An answer shows with its question above it. When the question, the answer and its buttons are longer than the half
+  sheet holds, an answer arriving in the half sheet grows it to tall, the question's own line at the top. Once per
+  answer; it never shrinks back by itself, and never grows with the keyboard up or on a computer.
+- "Start fresh" is in the panel's header, whole; its question ("Clear this conversation on all your devices?") still
+  comes at the conversation's end, brought into view.
+- The slim strip stops repeating a money answer older than a payment added, changed, taken off or put back on the
+  phone; it falls back to its neutral words. Its Back names the screen one step back: "↩ Back to Home".
 
 ### 7.6 Photos and files
 
@@ -4808,7 +4835,10 @@ bar badge and Scout's words for it are unchanged, to the yen.
   whole unit), so its dollars can be checked by hand from the rate shown beside it. The rates are Convert's (§23).
 - **Shared per person.** A payment is shared among everyone on the trip that day, unless someone says who it was
   for. A family's part is the amount × its people on the list ÷ the list's size, in whole cents; the cents left over go
-  one each to the largest remainders, so the parts always add up to the amount. With no list, who was on the trip that
+  one each to the largest remainders, so the parts add up to the amount. Families of the same size always get the same
+  part (Batch 241): when the cents left can't go one to each of them, each is rounded on its own, and the parts may then
+  be a cent or two off the amount. Families that owe the same are shown the same amount, never a cent apart to make a
+  sum come out; each family behind pays its own whole amount to be even, the last payment carrying the leftover cent. With no list, who was on the trip that
   day is worked out each time Budget is read, so a person's days corrected later count from then on.
 - Anyone on the trip can be the one who paid, the youngest included. It counts for their family.
 - **Who pays next** is the family furthest behind among the families with someone on the trip today. No one is named
@@ -4847,6 +4877,12 @@ paid so far is never shown.
 - **A payment nobody was on the trip for** shows above the list in a red-brown box: "<what it was for, or 'A
   payment'> · <amount>: no one was on the trip that day, so it counts for <family> alone. Tap to say who it was for."
   The tap opens it, for someone who may change it.
+
+**Batch 241 (Dec 22 2026), the tie said once.** Two or more families named to pay next are the headline ("Ken &
+Larisa or <another family>"). No line says what each has paid against its share. When they would each pay one family
+just what they are behind, ONE line follows with the amount once: "To be even now, each would pay <that family>
+$34.51." When they would pay different families, one line each, with equal amounts. On the new Home, the empty page's
+heading reads "No payments added yet.", and the link at the foot reads "See every change" (its sheet: "Every change").
 
 ### 24.4 Every entry
 
@@ -4954,6 +4990,8 @@ a tap outside closes it.
   shows "$" in place of "¥". It comes from the phone's saved copy and then from the answer the bar already asks for, so
   "$" shows on the first screen. When two asks are on the way, only the newest answer changes the badge.
 
+On the new Home (Batch 241) Budget's tab is the "$" always: no family's initials on it.
+
 ### 24.9 Changing, removing, the Log, who sees it
 
 - Everyone on the trip sees Budget. Only the person who kept a payment, or Ken (the trip's first member), changes it,
@@ -5001,6 +5039,10 @@ untouched.
   as that. The list gives no arrival, departure or flight: those come only from the plan's own lines. The trip's own
   text for Scout says the same once the plan's list is in Wander (Dec 2 2026: it had gone on saying Wander did not
   hold the list); a plan with no list of people yet still says the list is not in Wander.
+
+**Batch 241 (Dec 22 2026).** Scout says a tie the way the page does, once: who (either of two), then one amount
+("each would pay your family $34.51"), then the way to Budget. An empty Budget, in Scout's words: "No payments have
+been added yet", never "kept". Scout names the page's link "See every change".
 
 ### 24.11 Where
 
@@ -5864,3 +5906,27 @@ tests/home-top-236a-phone.test.ts, tests/scout-unit-236b-phone.test.ts, tests/da
 tests/started-place-236d-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*
+
+**Batch 241 (Dec 22 2026), the bar on the new Home.** Scout's tab is drawn dark, in its capsule, only while Scout's panel
+is open; at rest it is drawn like the other tabs, with its own speech bubble in outline, so no screen shows two tabs
+chosen. It reads "Ask Scout", and Home's Scout row leads with the same bubble, so the row and the tab are plainly one
+thing. Budget's tab is the "$" always.
+
+**Batch 241, Dec 22 2026: Sources on a plan trip (§7.6), taking an added plan off (§3.5), times that changed (§2.2, §17).**
+Sources on a trip built from a plan: each cited part of an answer is headed "Scout said", and under it each
+source in its own words. A plan line is headed "The plan" and shows the line as Wander holds it (its day, time, words and
+people); a place Wander added to a day's line is shown apart under "Added by Wander", with "Found on <where>." when the
+plan file's `linePlaceFrom` records it (kept as `tabMappings.planExtras.placeFound` by the line's sourceRef). A
+temperature in the answer is shown under "The forecast" with the forecast's own line that get_weather gave. A plan keeps
+no cell of Larisa's sheet, so on a plan trip her name heads nothing; a heading with nothing under it is never drawn.
+Advice with no source is headed "Scout's own words". An answer kept from before Batch 241 carries no line words: under
+its sentence one line reads "From the plan. Its words weren't kept with this older answer." Japan's Sources are
+unchanged.
+"Take off this day" on a plan added in Wander shows to the person who added it and to the trip's first member only; the
+day-choices route lists `canTakeOff` for the asker, and DELETE (and Scout's remove_same_day_plan) refuses anyone else
+with "Only <adder>, who added it, or <first member> can take it off the day." The ask-first step and the change log stay.
+Times that changed: a line whose time the plan moved (lib/guideData movedFrom) names Home's "What changed" row ahead of
+the log when it is still to come for this person (its day not over, its own clock rule not past, and they are on it), the
+soonest first, in the words "<title>, <Wed Dec 23>, moved from <5:00 PM> to <5:30 PM>". The What changed page opens with
+every such line under "Times that changed", soonest first; a line the person is not on says whose it is. Each mark goes
+when movedFrom says, on the row, the page and the line together.

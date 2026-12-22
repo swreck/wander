@@ -37,7 +37,9 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
   });
   it("line 1: the bar's Scout glyph and \"Ask Scout anything about the trip\", a button that opens Scout with its box empty", () => {
     expect(bar).toContain(GLYPH);
-    expect(first).toContain(GLYPH);
+    // (Batch 241 H2: the one shape lives in lib/scoutBubble.ts, and Home's row leads with it)
+    expect(first).toContain("SCOUT_BUBBLE_PATH");
+    expect(read("lib/scoutBubble.ts")).toContain(GLYPH);
     expect(unit).toMatch(/<button type="button" onClick=\{\(\) => window\.dispatchEvent\(new CustomEvent\("wander-open-chat"\)\)\} data-scout-ask-row/);
     expect(unit).toContain("<ScoutBubble />");
     expect(unit).toContain("{ASK_SCOUT_ROW}");

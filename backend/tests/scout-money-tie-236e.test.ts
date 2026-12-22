@@ -28,18 +28,19 @@ const screen = (l: ReturnType<typeof ledger>) => {
 };
 
 describe("Scout names the families Budget names to pay next", () => {
-  it("two families even to the cent: both, in the families' order, and Budget's line", () => {
-    const l = ledger({ [A]: -30, [B]: -30, [C]: 60 }, A);
+  // (Batch 241 C2 and C3, the lead: the tie is said once. The sentence on what each has paid against its share went,
+  // on Budget and in Scout, so these two no longer expect it; the first expects the one amount instead)
+  it("two families even to the cent: both, in the families' order, then one amount, once", () => {
+    const l = { ...ledger({ [A]: -30, [B]: -30, [C]: 60 }, A), even: [{ from: A, to: C, usd: 30 }, { from: B, to: C, usd: 30 }] };
     expect(standing(l).whoPaysNext).toBe(`${A} or ${B}`);
-    expect(standing(l).tiedSentence).toBe("Each has paid $30.00 less than its share, so either can pay next.");
     expect(standing(l).whoPaysNext).toBe(screen(l).heading);
-    expect(standing(l).tiedSentence).toBe(screen(l).line);
+    expect(standing(l)).not.toHaveProperty("tiedSentence");
+    expect(standing(l).toBeEven).toEqual([`Each would pay ${C} $30.00 to be even.`]);
   });
-  it("within a dollar (the server's measure of even): both, \"about\"", () => {
+  it("within a dollar (the server's measure of even): both, and no sentence on their shares", () => {
     const l = ledger({ [A]: -30.4, [B]: -29.6, [C]: 60 }, A);
     expect(standing(l).whoPaysNext).toBe(`${A} or ${B}`);
-    expect(standing(l).tiedSentence).toBe("Each has paid about $30 less than its share, so either can pay next.");
-    expect(standing(l).tiedSentence).toBe(screen(l).line);
+    expect(standing(l)).not.toHaveProperty("tiedSentence");
   });
   it("the one the server names listed second: still the families' order, as Budget", () => {
     const l = ledger({ [A]: 10, [B]: -5.2, [C]: -4.8 }, B);
@@ -48,7 +49,10 @@ describe("Scout names the families Budget names to pay next", () => {
   });
   it("Scout is told to say them all, never one", () => {
     const l = ledger({ [A]: -30, [B]: -30, [C]: 60 }, A);
-    expect(standing(l).sayWhoPaysNext).toBe("Budget names these families together: say them all, as whoPaysNext gives them, with its sentence. Never one of them alone.");
+    // (Batch 241 C3: who, either of two; then the one amount once; never what each has paid against its share)
+    expect(standing(l).sayWhoPaysNext).toMatch(/^Budget names these families together: say them all, as whoPaysNext gives them/);
+    expect(standing(l).sayWhoPaysNext).toContain("then the one amount, once");
+    expect(standing(l).sayWhoPaysNext).toContain("Never one of them alone");
   });
 });
 

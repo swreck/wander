@@ -130,7 +130,8 @@ describe("4. Ken, Mon Dec 21 9:00 PM: today first, tomorrow at the foot", () => 
   it("\"Nothing more …\" and \"See all of today ›\", Tonight, the others, the deadlines, then tomorrow's label and lines (Batch 232m-7)", () => {
     const empty = card.indexOf("data-next-empty");
     const tonight = card.indexOf('data-card-part="tonight"');
-    const others = card.indexOf('data-card-part="others"');
+    // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
+    const others = card.indexOf("{!tomorrowFirst && othersPart}");
     // (232m-7: "See all of today ›" is the own part's last row; what stands between the others and tomorrow is the deadlines)
     expect(card.indexOf("data-see-all-today", empty)).toBeLessThan(tonight);
     const links = card.indexOf('data-card-part="deadlines-soon"');

@@ -53,11 +53,14 @@ describe("who is abroad on a day", () => {
 });
 
 describe("splitting cents so nothing is lost or made up", () => {
-  it("$1.00 between three: 34, 33, 33", () => expect(splitCents(100, [1, 1, 1])).toEqual([34, 33, 33]));
+  // (Batch 241, the lead: families that owe the same are shown the same amount, each rounded on its own, never a cent apart
+  // to make a sum come out. Was 34, 33, 33)
+  it("$1.00 between three of the same size: 33 each", () => expect(splitCents(100, [1, 1, 1])).toEqual([33, 33, 33]));
   it("$10.00 between families of 3, 3 and 4: 300, 300, 400", () => expect(splitCents(1000, [3, 3, 4])).toEqual([300, 300, 400]));
   it("$10.01: the odd cent goes to the largest remainder (the four)", () => expect(splitCents(1001, [3, 3, 4])).toEqual([300, 300, 401]));
   it("one cent between ten: the four get it", () => expect(splitCents(1, [3, 3, 4])).toEqual([0, 0, 1]));
-  it("two cents between three equal: the first two", () => expect(splitCents(2, [1, 1, 1])).toEqual([1, 1, 0]));
+  // (Batch 241: was 1, 1, 0)
+  it("two cents between three equal: each rounded on its own", () => expect(splitCents(2, [1, 1, 1])).toEqual([1, 1, 1]));
   it("a family with nobody on the list pays nothing", () => expect(splitCents(500, [0, 2, 0])).toEqual([0, 500, 0]));
   it("$25.01 between 3, 3 and 4: 750, 750, 1001", () => expect(splitCents(2501, [3, 3, 4])).toEqual([750, 750, 1001]));
   it("nothing to split, a wrong amount or nobody to split it between: zeros", () => {
@@ -68,12 +71,16 @@ describe("splitting cents so nothing is lost or made up", () => {
     expect(splitCents(100, [0, 0, 0])).toEqual([0, 0, 0]);
     expect(splitCents(100, [])).toEqual([]);
   });
-  it("the parts always add up to the amount, and no part is ever more than a cent from its exact share", () => {
+  // (Batch 241: the parts add up to the amount unless families of the same size would be a cent apart; then within as
+  // many cents as there are families)
+  it("the parts add up to the amount within a cent or two, and no part is ever more than a cent from its exact share", () => {
     for (const weights of [[3, 3, 4], [2, 0, 0], [3, 3, 0], [1, 1, 1], [2, 1, 0], [1, 3, 4], [0, 0, 7]]) {
       const total = weights.reduce((a, w) => a + w, 0);
+      const distinct = new Set(weights.filter((w) => w > 0)).size === weights.filter((w) => w > 0).length;
       for (let cents = 1; cents <= 2500; cents++) {
         const parts = splitCents(cents, weights);
-        expect(parts.reduce((a, p) => a + p, 0)).toBe(cents);
+        const off = Math.abs(parts.reduce((a, p) => a + p, 0) - cents);
+        if (distinct) expect(off).toBe(0); else expect(off).toBeLessThan(weights.length);
         parts.forEach((p, i) => expect(Math.abs(p - (cents * weights[i]) / total)).toBeLessThan(1));
       }
     }
@@ -278,13 +285,16 @@ describe("many payments at random", () => {
         payments.push(pay(`p${i}`, 1 + rnd(3), 1 + rnd(250_000), days[rnd(days.length)], some));
       }
       const m = math(payments);
-      for (const p of payments) expect(sum(m.payments[p.id].shares)).toBe(p.cents);
+      // (Batch 241: families of the same size are each rounded on their own, so a payment's shares may be a cent or two off
+      // it, and what's left to settle at the end is off by no more than those cents together)
+      let drift = 0;
+      for (const p of payments) { const off = Math.abs(sum(m.payments[p.id].shares) - p.cents); expect(off).toBeLessThan(3); drift += off; }
       expect(sum(m.paid)).toBe(payments.reduce((a, p) => a + p.cents, 0));
-      expect(sum(m.share)).toBe(sum(m.paid));
-      expect(sum(m.balance)).toBe(0);
+      expect(Math.abs(sum(m.share) - sum(m.paid))).toBeLessThanOrEqual(drift);
+      expect(Math.abs(sum(m.balance))).toBeLessThanOrEqual(drift);
       const after = { ...m.balance };
       for (const t of m.even) { after[t.from] += t.cents; after[t.to] -= t.cents; }
-      if (!m.settled) expect(after).toEqual({ 1: 0, 2: 0, 3: 0 });
+      if (!m.settled) for (const f of [1, 2, 3]) expect(Math.abs(after[f])).toBeLessThanOrEqual(drift);
       expect(m.even.length).toBeLessThanOrEqual(2);
     }
   });

@@ -4042,7 +4042,9 @@ async function runTool(
     }
 
     case "remove_same_day_plan": {
-      const removed = await removeDayChoice(input.tripId, input.choiceId);
+      // (the person who added it, or the trip's first member, as on the day page: Batch 241 J2)
+      const asker = await prisma.traveler.findUnique({ where: { displayName: user.displayName }, select: { id: true } });
+      const removed = await removeDayChoice(input.tripId, input.choiceId, asker?.id ?? null);
       if (!removed.ok) return { result: { error: removed.error } };
       logChange({
         tripId: input.tripId, user: user as any, actionType: "day_choice_removed", entityType: "day_choice", entityId: removed.removed.id,
@@ -6066,6 +6068,9 @@ RULES:
     const vaultPapers: { id: string; type: string; label?: string }[] = [];
     // (Wander's own records Scout read this turn, so Sources can say where its figures came from — answerSources)
     const wanderFacts: { from: string; text: string }[] = [];
+    // (the forecast's own lines get_weather gave, for a temperature in the answer: Sources heads them "The forecast" — a
+    // plan trip, Batch 241 J1)
+    const forecastWords: string[] = [];
     if (photoLinesNow.length) wanderFacts.push({ from: "the trip's photos in Wander", text: photoLinesNow.join("\n") });
     // "Use my location" under the answer (offer_location) — only when the phone said where it is wasn't known
     let askHere = false;
@@ -6472,6 +6477,11 @@ RULES:
           {
             const from = ({ money_so_far: "the trip's Budget", add_expense: "the trip's Budget", remove_expense: "the trip's Budget", put_back_expense: "the trip's Budget", change_expense: "the trip's Budget", get_my_notes: "your notes in Wander" } as Record<string, string>)[toolBlock.name];
             if (from) wanderFacts.push({ from, text: JSON.stringify(result) });
+            if (toolBlock.name === "get_weather" && planTripNow) {
+              for (const d of (Array.isArray((result as any)?.days) ? (result as any).days : []) as any[]) {
+                for (const l of Array.isArray(d?.lines) ? d.lines : []) if (typeof l === "string" && !forecastWords.includes(`${d.day}: ${l}`)) forecastWords.push(`${d.day}: ${l}`);
+              }
+            }
           }
           if (cards) placeCards.push(...cards);
           if (navigate && !shows.some((s) => s.path === navigate.path) && shows.length < 3) shows.push(navigate);
@@ -6518,7 +6528,7 @@ RULES:
     // Where the answer came from — its citations as Scout wrote them, each resolved to the source recorded
     // with the line it points at; the parts with none are Scout's own words. Shown only when someone taps
     // "Sources" under the answer.
-    const sources0 = finalReply ? answerSources(finalReply, answerPieces, citedDocs, guideCopy, fetchedPages, wanderFacts) : null;
+    const sources0 = finalReply ? answerSources(finalReply, answerPieces, citedDocs, guideCopy, fetchedPages, wanderFacts, forecastWords) : null;
     // (what Scout read from a photo has no Guide source — the Sources panel says the photo is where it came from)
     const sources = sources0 && files.images ? { ...sources0, photo: true } : sources0;
     const hasSources = !!sources && (sources.claims.length > 0 || sources.ownWords.length > 0 || !!sources.fromWander?.length);

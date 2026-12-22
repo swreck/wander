@@ -2,6 +2,51 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Batch 241: what three fresh readers found in the walk of the new Home for everybody
+
+- **Talking to Scout with no keyboard.** On a phone, opening Scout no longer puts the cursor in its box, from Home's row,
+  the bar's tab, a question or "Ask that": the keyboard rises when the person taps the box. A computer's box is ready as
+  before. Home's Scout row has a mic at its right end, "Talk to Scout": one tap opens Scout already listening, and the
+  words wait in the box until Send. Scout's welcome says so: "Tap the mic to talk; your words wait in the box until you
+  send them." SPEC §7.5, §2.1.
+- **Scout's old money words beside newer money.** Budget's Scout strip no longer repeats a money answer older than a
+  payment added, changed, taken off or put back on the phone; it falls back to its neutral words. The day mark of the
+  messages in view stays pinned at the top of Scout's list, so an answer from another day always shows its day. The
+  strip's Back names where it goes: "↩ Back to Home". SPEC §7.5, §24.10.
+- **The tie said once.** Families that owe the same are shown the same amount, each rounded on its own ($34.51 and
+  $34.51, where a cent was handed to one of them so the parts added up). Budget names both families in its headline, then
+  one line: "To be even now, each would pay <the family ahead> $34.51." The line on what each has paid against its share
+  is gone. Scout says it the same way, once. SPEC §24.2, §24.3, §24.10.
+- **Budget's small things, on the new Home.** "No payments added yet." (Scout: "No payments have been added yet"). The
+  link at the page's foot reads "See every change" and opens "Every change". Budget's tab is the "$" always. With the
+  keys up, the split line ("Split 9 ways, about $10.22 each.") stands right above them. "Start fresh" sits in Scout's
+  header, whole; its question still comes at the conversation's end. SPEC §24.8, §24.9, §7.5.
+- **A changed time for tomorrow on the first screen.** "The others today" drops their lines that are over, by the same
+  clock rule as a person's own lines. When the person's own tomorrow holds a moved time, Tomorrow stands above "The
+  others today". Home's "What changed" row names the newest change for everyone (it was named for a planner only). A
+  time the plan moved, on a line still to come for the person, names the row first ("Foodie tour, Wed Dec 23, moved
+  from 5:00 PM to 5:30 PM"); the What changed page opens with every moved time under "Times that changed", one the
+  person is not on saying whose it is. Read from the lines themselves; nothing new is kept. SPEC §2.2, §17.
+- **Scout's answer and its buttons in view.** An answer longer than the half sheet holds, with its question and
+  buttons, grows the sheet to tall as it arrives, once, the question's own line at the top; it never shrinks back by
+  itself and never grows with the keyboard up. The question shows above its answer. SPEC §7.5.
+- **Maps buttons that only hold words.** On the day page, Walk and Taxi on a place that is only words say "Maps will
+  search for "…". Check it's the right place before you go.", as Scout's buttons do. SPEC §3.4.
+- **Sources says whose words are whose.** On a trip built from a plan, "Sources" under an answer shows Scout's sentence
+  under "Scout said", and under it each source's own words: "The plan" with the plan line as Wander holds it, "Added by
+  Wander" for an address Wander found (with where, when the plan records it), "The forecast" for a temperature. A plan
+  keeps no cell of Larisa's sheet, so her name never heads Wander's reading of it, and a heading with nothing under it
+  never shows. Advice with no source sits under "Scout's own words". An answer kept from before this batch carries no
+  line words, so under its sentence one plain line says "From the plan. Its words weren't kept with this older answer."
+  The plan file's day field `linePlaceFrom` records where a line's
+  place was found; the plan tool keeps it beside the photo places. SPEC §7.6.
+- **Taking an added plan off a day.** "Take off this day" shows to the person who added the plan and to the trip's first
+  member only, the rule the maybes had; the server and Scout's tool refuse anyone else, saying who can. The ask-first
+  step and the What changed record stay. SPEC §3.5.
+- **The bar.** Scout's tab is drawn dark only while Scout's panel is open, and reads "Ask Scout"; at rest it is drawn like
+  the other tabs, with the same speech bubble Home's Scout row leads with. Today's card link reads "See all of Today ›".
+  SPEC §28.
+
 ## 2026-12-21 — Batch 240: seven things fresh readers found on the new Home (behind the start-simple switch)
 
 - **"Where should everyone be now?"** replaces "Where is everyone right now?": Wander cannot see people, and a question it

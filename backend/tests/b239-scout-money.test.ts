@@ -122,12 +122,14 @@ describe("6. in a tie the amount is said once", () => {
   const tie = { next: "A & B", parties: ["A & B", "C & D", "E & F"], here: ["A & B", "C & D", "E & F"], settled: false,
     balance: { "A & B": -34.54, "C & D": -34.54, "E & F": 69.08 },
     even: [{ from: "A & B", to: "E & F", usd: 34.54 }, { from: "C & D", to: "E & F", usd: 34.54 }] };
-  it("one sentence with the amount, one without it", () => {
-    const s = M.moneyStanding(tie);
+  // (Batch 241, the lead: the tie said once; the sentence on what each has paid against its share went, and the one
+  // amount is in the one sentence that says who they would pay)
+  it("one sentence, with the amount once", () => {
+    const s: any = M.moneyStanding(tie);
     expect(s.whoPaysNext).toBe("A & B or C & D");
-    expect(s.tiedSentence).toBe("Each has paid $34.54 less than its share, so either can pay next.");
-    expect(s.toBeEven).toEqual(["Each would pay E & F that amount to be even."]);
-    expect(JSON.stringify([s.tiedSentence, s.toBeEven]).match(/\$34\.54/g)).toHaveLength(1);
+    expect(s.tiedSentence).toBeUndefined();
+    expect(s.toBeEven).toEqual(["Each would pay E & F $34.54 to be even."]);
+    expect(JSON.stringify(s).match(/\$34\.54/g)).toHaveLength(1);
   });
   it("not a tie of that kind: each family's own sentence, as before", () => {
     const s = M.moneyStanding({ ...tie, balance: { "A & B": -30, "C & D": -30.5, "E & F": 60.5 }, even: [{ from: "A & B", to: "E & F", usd: 30 }, { from: "C & D", to: "E & F", usd: 30.5 }] });
