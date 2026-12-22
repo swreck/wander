@@ -53,8 +53,8 @@ describe("G2. the welcome: two sentences, the four questions, one quiet line", (
     expect(W.howToWords?.({ speech: false, computer: true })).toBe("I can read a photo or a file too. Paste it in, tap the paperclip, or drag it here.");
     expect(W.howToWords?.({ speech: true, computer: true })).toBe("Tap the mic to talk; your words wait in the box until you send them. I can read a photo or a file too. Paste it in, tap the paperclip, or drag it here.");
   });
-  it("the opening sentence ends at \"Ask me anything about the trip.\" for every branch", () => {
-    expect(welcome).toContain(", and I can look things up online</>}. Ask me anything about the trip.</p>");
+  it("the opening sentence ends at \"Ask me anything about the trip.\" for every branch (Batch 243 D: only with no question drawn under it)", () => {
+    expect(welcome).toContain(", and I can look things up online</>}{openingEnd(questionsDrawn)}</p>");
     expect(welcome).not.toContain("Tap the camera to take a photo");
   });
   it("in order: I'm Scout, the opening sentence, the questions, the line", () => {
@@ -76,14 +76,17 @@ describe("G2. the welcome: two sentences, the four questions, one quiet line", (
 
 describe("G3. the questions win the room; the line shows only if it fits whole under them", () => {
   it("measured with the questions that stay, and kept away for the rest of the opening once it doesn't fit", () => {
-    expect(c).toContain("const [howtoFits, setHowtoFits] = useState(true);");
-    expect(c).toContain("lineWhole = line.getBoundingClientRect().bottom <= bottom + 0.5;");
-    expect(c).toContain("style={howtoFits ? undefined : { display: \"none\" }}");
+    // (Batch 243 E: the line, then its short form, whole or absent; the state is the form drawn)
+    expect(c).toContain("const [howto, setHowto] = useState<HowToForm>(\"full\");");
+    expect(c).toContain("fullWhole = line.getBoundingClientRect().bottom <= bottom + 0.5;");
+    expect(c).toContain("style={howto === \"full\" ? undefined : { display: \"none\" }}");
   });
   it("its hooks sit above the panel's early return", () => {
-    expect(c.indexOf("const [howtoFits, setHowtoFits]")).toBeGreaterThan(0);
+    expect(c.indexOf("const [howto, setHowto]")).toBeGreaterThan(0);
     expect(c.indexOf("const howtoRef = ")).toBeGreaterThan(0);
-    expect(c.indexOf("const [howtoFits, setHowtoFits]")).toBeLessThan(c.indexOf("  if (!open) {"));
+    expect(c.indexOf("const [howto, setHowto]")).toBeLessThan(c.indexOf("  if (!open) {"));
+    expect(c.indexOf("const howtoShortRef = ")).toBeLessThan(c.indexOf("  if (!open) {"));
+    expect(c.indexOf("const tellKenWas = ")).toBeLessThan(c.indexOf("  if (!open) {"));
     expect(c.indexOf("const howtoRef = ")).toBeLessThan(c.indexOf("  if (!open) {"));
   });
 });
