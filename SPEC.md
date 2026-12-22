@@ -1704,7 +1704,7 @@ with the check-outs above the Next line, with no address of its own (the box for
 hold it), until that line begins. Every other check-in keeps its place.
 Another person's hotel line under "The others today" reads as a statement: "<name> checks in", two or more "check in".
 With one of the person's own lines left today, still ahead, the plan's note under it stands under it on the card in its
-small quiet type, two lines at most (its first paragraph; a paragraph wholly in brackets, her short names for families,
+small quiet type, three lines at most (its first paragraph; a paragraph wholly in brackets, her short names for families,
 never). A plan someone else added in Wander is the reader's own only when they added it or its words name them or
 everyone (the data holds who added it and nothing of whom it is for); any other is drawn under "The others today" with
 "Added by …", never under "Next for you". Before the trip, "Right now in Vietnam (…): the plan has the others in Hanoi".

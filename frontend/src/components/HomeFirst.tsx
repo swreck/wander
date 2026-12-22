@@ -456,8 +456,8 @@ function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; 
         {/* (a person's own flight before it lands: when and where, Batch 232f) */}
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
         {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d. The one line left of a day: its
-            note, two lines at most, Batch 243 C) */}
-        {l.note && <span className={`text-xs text-[#6b5d4a] mt-0.5 ${l.noteTwoLines ? "line-clamp-2" : "block whitespace-pre-line"}`} data-line-note>{l.note}</span>}
+            note, three lines at most, Batch 243 C, round two) */}
+        {l.note && <span className={`text-xs text-[#6b5d4a] mt-0.5 ${l.noteThreeLines ? "line-clamp-3" : "block whitespace-pre-line"}`} data-line-note>{l.note}</span>}
         {/* (a plan someone added in Wander: who, as the day page says it; Batch 241 round three) */}
         {l.added && <span className="block text-xs leading-4 text-[#6b5d4a] mt-0.5" data-line-added>{l.added}</span>}
       </span>

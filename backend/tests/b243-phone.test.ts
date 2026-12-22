@@ -9,7 +9,7 @@
  *    that. No other day moves: a check-in the plan lists after every timed line keeps its old place.
  * B. Another person's check-in or check-out reads as a statement: "Bo checks in · …", "Bo & Cy check in · …".
  * C. A day's card with one of the person's own lines left says the plan's note for it under it, in small quiet type,
- *    at most two lines.
+ *    at most three lines (the lead, round two: two lines cut Dec 29 2:00 PM and Dec 25 9:30 PM).
  * D. Scout's first-open welcome ends at "…and I can look things up online." when the questions are drawn under it.
  * E. The how-to line has a short form ("Tap the camera to show me a menu or a sign.") for when the whole line does not
  *    fit; when neither fits, nothing.
@@ -125,11 +125,13 @@ describe("C. one own line left today: the plan's note under it", () => {
     expect(H.onlyLineNote?.({ ...dinnerLine, sourceRef: "plan:stay:grand:in" })).toBeNull();
     expect(H.onlyLineNote?.({ ...dinnerLine, sourceRef: null })).toBeNull();
   });
-  it("Home gives it only when exactly one own line is left, and draws it at most two lines", () => {
+  it("Home gives it only when exactly one own line is left, and draws it at most three lines", () => {
     const src = read("components/TripGlance.tsx");
     expect(src).toMatch(/const soleOwn = [^\n]*\.filter\(\(l\) => l\.mine\)/);
     expect(src).toContain("onlyLineNote(");
-    expect(read("components/HomeFirst.tsx")).toMatch(/data-line-note[^>]*line-clamp-2|line-clamp-2[^>]*data-line-note/);
+    const home = read("components/HomeFirst.tsx");
+    expect(home).toMatch(/data-line-note[^>]*line-clamp-3|line-clamp-3[^>]*data-line-note/);
+    expect(home).not.toContain("line-clamp-2");
   });
 });
 

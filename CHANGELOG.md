@@ -9,7 +9,7 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   stay's `checkInBefore` in the plan file; the plan tool numbers the check-in just before that line, and the phone and the
   server read the number (lib/guideDisplay checkinBefore, services/planUnderWay). No other day's order moved.
 - Home: another person's check-in or check-out reads "<name> checks in" ("check in" for two or more). A day's card with
-  one own line left gives the plan's note under it, two lines at most. A plan someone else added, whose words name
+  one own line left gives the plan's note under it, three lines at most. A plan someone else added, whose words name
   neither the reader nor everyone, stands under "The others today" with "Added by …", not under "Next for you". Before
   the trip, "the plan has the others in <city>".
 - Scout's panel: the first-open sentence ends at "…online." when the questions are drawn; the how-to line has a short

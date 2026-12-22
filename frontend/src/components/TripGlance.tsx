@@ -1189,7 +1189,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const soleOwn = nextLines.rest ? [] : cardDrawn.filter((l) => l.mine);
     const soleNote = soleOwn.length === 1 && !soleOwn[0].passed && !soleOwn[0].note
       ? onlyLineNote(dayWithPlanAll.find((i) => i.id === soleOwn[0].key) || { kind: "" }) : null;
-    const cardLines = soleNote ? cardDrawn.map((l) => (l === soleOwn[0] ? { ...l, note: soleNote, noteTwoLines: true } : l)) : cardDrawn;
+    const cardLines = soleNote ? cardDrawn.map((l) => (l === soleOwn[0] ? { ...l, note: soleNote, noteThreeLines: true } : l)) : cardDrawn;
     // A night on a plane (round four): Tonight names the flight and where it lands, no times; the landing is said once, on
     // the flight's own row, so tomorrow's lines here leave it out
     const overnight = night && night.away.length > 0 && !night.away[0].open
