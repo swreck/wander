@@ -1416,8 +1416,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const shows = data.shows as ChatMessage["shows"];
       const goTo = shows?.find((s) => s.go);
       const headline = (goTo?.headline || shows?.find((s) => s.headline)?.headline || "").trim() || undefined;
-      // (an answer arriving now, in this opening: the sheet may grow for it; Batch 241 F1)
-      answeredLive.current = true;
+      // (an answer arriving now, in this opening: the sheet may grow for it; Batch 241 F1. Not one that moves the screen:
+      // the panel closes 700 ms later, so growing first only made it jump tall and vanish; 241 round two)
+      answeredLive.current = !goTo;
       setMessages((prev) => [
         ...prev,
         { role: "assistant", text: data.reply, actions: data.actions, places: data.places, shows, headline, at: new Date().toISOString(),
@@ -1686,6 +1687,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const panelH = vp?.h ?? 0, panelTyping = vp?.top !== null && vp?.top !== undefined;
   useEffect(() => {
     const last = messages[messages.length - 1];
+    // (an answer that lands while the panel is closed never grows it on the next open, nor just before the keyboard
+    // rises on an open by a tap in the box; 241 round two, from the code review)
+    if (!open && last?.role === "assistant") answeredLive.current = false;
     if (!open || sending || !last || last.role !== "assistant" || last.error || last.quiet || !answeredLive.current) return;
     const key = `${last.at || ""}|${messages.length}`;
     if (grownFor.current === key) return;
@@ -2202,8 +2206,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             <Fragment key={i}>
             {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
             {/* (pinned at the list's top while its messages are in view, as Messages does: an answer from Tuesday is never
-                on screen without "Tue, Dec 22" above it; Batch 241 B2) */}
-            {marks[i] && <p data-day-mark className="sticky top-0 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
+                on screen without "Tue, Dec 22" above it; Batch 241 B2. Pinned at the list's very top edge, -12 px to match
+                the list's py-3: at top-0 a 12 px strip above it let message text slide past in view; 241 round two) */}
+            {marks[i] && <p data-day-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
             <div data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
                 // Scout's answers use the panel's width, so a short answer fits without scrolling (round 12 delight audit)

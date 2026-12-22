@@ -12,6 +12,7 @@ import useScoutDocked from "../hooks/useScoutDocked";
 import { api } from "../lib/api";
 // (the traveler's own today: lib/todayPath.ts since Dec 4 2026, so the old Next address opens the same page)
 import { todayPath } from "../lib/todayPath";
+import { isPlanTrip } from "../lib/planTrip";
 import { useFollowing, useAuth } from "../contexts/AuthContext";
 import { START_SIMPLE, SWITCH_LIST, SIGNED_IN_AT_LOAD, simpleFor } from "../lib/startSimple";
 import { markUsed } from "../lib/used";
@@ -190,6 +191,9 @@ export default function BottomNav({ pendingChanges }: Props) {
   // Budget counts in dollars on a trip whose payers are families: its coin says "$" (Japan's ledger has no families, so its
   // "¥" never changes)
   const payNext = bar.next, dollarTrip = bar.dollars;
+  // (the new Home on a trip built from a plan, which counts in dollars: the "$" always, from the first draw, before the
+  // ledger has loaded; Batch 241 D3 and round two. Japan's trip is not one, and keeps its mark as before)
+  const dollarsAlways = START_SIMPLE && isPlanTrip();
 
   useEffect(() => {
     const onPanel = (e: Event) => setActionsOpen(!!(e as CustomEvent).detail?.open);
@@ -386,10 +390,12 @@ export default function BottomNav({ pendingChanges }: Props) {
               className={`${BAR_SLOT} ${barTone(isActive)} ${tab.path === "__actions__" && actionsNeedAttention ? "text-amber-600" : ""}`}
             >
               <span className={BAR_ICON}>
-                {/* (the new Home, Batch 241 D3: Budget's tab is the "$" always; a family's initials there read as a person) */}
-                {tab.path === "/money" && payNext && !START_SIMPLE ? (
+                {/* (the new Home, Batch 241 D3: on a trip that counts in dollars Budget's tab is the "$" always; a family's
+                    initials there read as a person. A trip that counts in yen keeps its mark exactly as before 241:
+                    241 round two, from the code review) */}
+                {tab.path === "/money" && payNext && !dollarsAlways ? (
                   <span aria-label={`${payNext.party} pay next`} className="inline-flex"><PayNextBadge party={payNext.party} color={payNext.index >= 0 ? familyColor(payNext.index) : undefined} /></span>
-                ) : tab.path === "/money" && (dollarTrip || START_SIMPLE) ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON)
+                ) : tab.path === "/money" && (dollarTrip || dollarsAlways) ? (isActive ? DOLLAR_ICON_ON : DOLLAR_ICON)
                   // (the new Home, Batch 241 H1: Scout's tab is drawn dark only while its panel is open; at rest, like the
                   // other tabs, with its own speech bubble, so no screen shows two tabs chosen)
                   : tab.path === "__scout__" && START_SIMPLE ? (isActive ? tab.icon : SCOUT_AT_REST)

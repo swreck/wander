@@ -4042,9 +4042,9 @@ async function runTool(
     }
 
     case "remove_same_day_plan": {
-      // (the person who added it, or the trip's first member, as on the day page: Batch 241 J2)
-      const asker = await prisma.traveler.findUnique({ where: { displayName: user.displayName }, select: { id: true } });
-      const removed = await removeDayChoice(input.tripId, input.choiceId, asker?.id ?? null);
+      // (the person who added it, or the trip's first member, as on the day page: Batch 241 J2. The signed-in person's
+      // id, the same one the day page's route uses, never a lookup by name: 241 round two, from the code review)
+      const removed = await removeDayChoice(input.tripId, input.choiceId, user.travelerId ?? null);
       if (!removed.ok) return { result: { error: removed.error } };
       logChange({
         tripId: input.tripId, user: user as any, actionType: "day_choice_removed", entityType: "day_choice", entityId: removed.removed.id,

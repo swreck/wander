@@ -2,6 +2,15 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Batch 241 round two: from the code review
+
+- Japan's Sources are exactly as before 241 (an empty heading under "Worked out by Scout" is hidden on a plan trip only).
+- Scout's sheet grows only for an answer that arrives while the panel is open, and never for one that moves the screen.
+- Scout's take-off tool knows the asker by the signed-in person's id, as the day page's route does.
+- Budget's tab is the "$" always on a plan trip only; Japan's trip keeps its mark as before.
+- The pinned day mark sits at the list's very top edge: message text no longer slides past in a 12 pt strip above it.
+- Test: b241-round-two-phone.test.ts (6 failing on 8fb3ec9). SPEC §7.5, §24.8.
+
 ## 2026-12-22 — Batch 241: what three fresh readers found in the walk of the new Home for everybody
 
 - **Talking to Scout with no keyboard.** On a phone, opening Scout no longer puts the cursor in its box, from Home's row,
