@@ -2794,6 +2794,9 @@ and Scout's own words with no source. It names the copy of her Guide it came fro
 Sources are recorded when the answer is written (Anthropic citations), never worked out afterwards. Ken: a wrong source
 is worse than none. An exact quote Scout forgot to point to is found and shown as such ("Scout quoted these words
 without pointing to them. They are here, word for word."). Escape closes the Sources panel, and only it.
+Where a cited part meets the words before it, the answer keeps the space between them: a word or number after a word, a
+number, a comma or a closing mark gets one (Dec 22 2026: "since the plan has your family", never "sincethe"); two
+digits never part, and an apostrophe or hyphen stays on its word ("Hanoi's", "check-in").
 
 ### 7.5 Scout's panel
 

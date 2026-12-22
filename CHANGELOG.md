@@ -2,6 +2,16 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Scout's words no longer run together where a cited part begins
+
+- The final walk's moment 6 read "walking shoes, sincethe plan has your family" and "Train Street, andthe cooking
+  class"; the exam's "Japan timeon ZIPAIR" was the same. Each was where a cited part of the answer begins: the API
+  sends it as a new piece without its leading space, and the join added a space only after a finished sentence or
+  before a bracket. Now a word or number after a word, a number, a comma or a closing mark gets its space. Two digits
+  never part (also across a thousands comma), and an apostrophe, hyphen or mark at a piece's start stays on its word.
+  Test: answer-sources.test.ts (two new; the seen shapes failed before, the pins passed before and after). Both
+  trips' answers go through this join.
+
 ## 2026-12-22 — The day page draws every row it is given exactly once
 
 - A timed line now brings the untimed lines written after it wherever it is drawn: at the evening's end (a late to-do)
