@@ -2,6 +2,219 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-22 — Bold where a cited part begins or ends keeps its space
+
+- The join above missed bold at the meeting point: "since" + "**the plan**" and "**Train Street**" + "then" still ran
+  together. Bold now counts as the word it wraps. A "**" opens or has closed only when the marks before it pair up,
+  so an open one keeps to its word ("**" + "Hanoi**"); two digits still never part, and a single "*" is left alone.
+  Test: answer-sources.test.ts (two new; the bold shapes failed before, the pins passed before and after).
+
+## 2026-12-22 — Scout's words no longer run together where a cited part begins
+
+- The final walk's moment 6 read "walking shoes, sincethe plan has your family" and "Train Street, andthe cooking
+  class"; the exam's "Japan timeon ZIPAIR" was the same. Each was where a cited part of the answer begins: the API
+  sends it as a new piece without its leading space, and the join added a space only after a finished sentence or
+  before a bracket. Now a word or number after a word, a number, a comma or a closing mark gets its space. Two digits
+  never part (also across a thousands comma), and an apostrophe, hyphen or mark at a piece's start stays on its word.
+  Test: answer-sources.test.ts (two new; the seen shapes failed before, the pins passed before and after). Both
+  trips' answers go through this join.
+
+## 2026-12-22 — The day page draws every row it is given exactly once
+
+- A timed line now brings the untimed lines written after it wherever it is drawn: at the evening's end (a late to-do)
+  or after a ride (a check-in with an hour). Before, those lines were lost. A check-in that follows a ride is no longer
+  also drawn after the line written before it, where it showed twice. Both came from older rules (7f9a8d0 failed 20 of
+  400 generated days, 8310b16 18); no day in today's plan has either shape, and all 156 real lists keep every row once.
+  Test: guided-day-order-phone.test.ts (a late to-do with a line after it, failing on 1f44be4; 400 generated days, each
+  row exactly once, 18 failing on 1f44be4).
+
+## 2026-12-22 — A to-do that ends at 11:59 PM comes after the evening's dinner
+
+- The day-order check on every day from Dec 20 to Jan 1, for each traveler, found one move the check-in change did not
+  mean. On one family's Dec 30, a free cancellation ending at 11:59 PM in Tokyo sat between the check-in and the dinner.
+  A to-do that ends with its day (from 11 PM on its own clock) and after the day's last timed line now comes after the
+  evening's lines, before the to-dos with no time. An earlier hour keeps its place. Across all 156 lists, only Dec 26 and
+  Dec 30 differ from 7f9a8d0, each by the check-in coming before the dinner. Test: guided-day-order-phone.test.ts (4 new;
+  3 failed on 8310b16, the fourth pins an earlier hour in place).
+
+## 2026-12-22 — Backroads' app days: the check-in before an untimed dinner; "Backroads sets the times." only with no times; an unspaced em dash
+
+- Scout's plan-trip answers: an em dash with no spaces between two words ("Train Street—the plan sets no time") is mended
+  like a spaced one when a lowercase word follows it. "Hanoi—Hue" and an unspaced en dash ("Ueno–Tokyo Line", "Siem
+  Reap–Angkor") stay. Test: b241-round-four-dashes.test.ts (6 of 26 failed before).
+- Not changed, noted: one exam answer read "9:25 PM Japan timeon ZIPAIR ZG026". "on ZIPAIR ZG026 from Narita" was a
+  cited piece, and the model wrote no space before it. piecesOfStep (answerSources.ts) joins pieces as written and adds a
+  space only after a sentence's end or before a bracket, so the slip reached the screen.
+
+The plan now holds Backroads' app clock times for Dec 25 to Jan 1. Two things on the day page read wrong on those days.
+- A check-in with no time is lived before the evening's lines with no time. A dinner written after the day's last timed
+  line stays in the evening, after the check-in. Dec 30 reads the 11:30 shuttle, the flight, the check-in, then dinner;
+  Dec 26 reads the 12:00 tour, the check-in, then dinner. A line with no time between two timed lines still follows the
+  one before it (Dec 4 2026). `sortPlanDay` in guideDisplay.ts.
+- "Backroads sets the times." shows only when the tour day has no timed line at all (`backroadsSetsTimes`); a timed
+  check-in or a plan added in Wander is no line. DayPage's `guidedNoClock` asks it.
+- Test: backend/tests/guided-day-order-phone.test.ts (7 of 9 failed on the code before).
+
+## 2026-12-22 — Batch 241 round four: Scout never calls anything on the plan a "line"; a followed button closes Scout; earlier days fold
+
+- On the plan trip, a button in Scout's answer ("Open Budget ›") closes Scout completely: the page stands alone, with
+  no small bar repeating its fact, and the "Ask Scout" tab is the way back to the conversation as it was. A button for
+  the page already behind the sheet just closes the sheet. The small bar stays for the chevron. Japan as before.
+- On the plan trip, Scout opened on a later day folds every earlier day into one row at the top, "Earlier · Tue, Dec
+  22 ›" ("Earlier ›" for several days), opened in place by a tap and folded again at the next opening. Nothing from an
+  earlier day, its marks or its buttons, is in the log while folded, and it stays folded after a new question. A
+  person who has asked Scout before opens on "Today", "Ask me anything about the trip." and the questions, never the
+  first-time paragraph; on Budget the first question is "Who pays next?".
+- With no payments in Budget, Scout says so, then that a payment just made can be added in Budget or told to Scout. It
+  no longer says whoever pays next can just pay it (it cannot know what was paid outside Wander).
+- "The rest of your family (…), with Ken and Larisa, may be on …": the aside closes with a comma.
+
+- On the plan trip, what Wander hands Scout about where the others are ("Where the others are by the plan right now")
+  reads as a guide speaking: each fact its own short sentence, and a plan's name with no quotation marks round it.
+  "Sam and Tess may be out now on City exploration, coffee on Train Street. The plan sets no time for it. Its own words
+  name the place: Train Street. The plan holds no address for it, so directions to Train Street are a Maps search for
+  those words.", "The plan has nothing today for …", "… are on Food tour. It began at 6:00 PM. It is at Hoi An Old
+  Town.", "Nothing on the plan is under way for …", "Nothing on today's plan has begun yet for …", "Next for them is
+  Cooking class. It is set for 4:00 PM.", "Nothing else on their plan today has a time." Several plans with no time:
+  "… may be out now on one of three plans", each named once, and "no address" said once for them. It said "lines the
+  plan gives no time" and "the plan has no line for them today", and Scout repeated "lines" to a traveler, then hung
+  the plan's quoted title on a dash. Every fact and guard stays: something with no time is never said to be on or not
+  on, "the plan holds no address for it", a place its own words name is said in those words, the people as before
+  (SPEC §25.5). The words after it ask Scout to give the facts as they are, a plan's name in the flow of its sentence.
+- The plan trip's prompt gains two sentences: never call something in the plan a line, a row, an entry or an item
+  (name it, or say "plan"); say a plan's name in the flow of the sentence, never in quotation marks, and never join two
+  clauses with a dash. The empty same-day list, DAY BY DAY's note on a moved time and its note on a time the plan names
+  no one for lose the same word on a plan trip.
+- On the plan trip Scout no longer says that a Maps button only searches and to check the spot it finds: the caption
+  under the buttons says it, and Scout saying it too put it twice on one screen. The prompt's "Where is everyone?"
+  bullet, the words after where the others are, and the directions tool's note on a plan trip now say the buttons carry
+  that caution. Japan's prompt, tools and context are unchanged.
+- On the plan trip, Scout's answer never joins two clauses with a dash, in what is shown, kept, sent to the lock screen
+  and read aloud: an em or en dash with spaces round it becomes a full stop, two in one sentence become brackets, and
+  one between two numbers or clock times becomes "to" ("4:00 to 5:30 PM") (services/scoutDashes.ts, after an unasked
+  draft is taken out and before Sources). The prompt said it, and Scout still wrote "…coffee on Train Street — the plan
+  sets no time for it." A plain hyphen is never touched (an address's "53-55", a date, a flight or phone number,
+  "check-in"), nor a web address, a link or inline code, nor a list's dash at a line's start. Only Scout's own words
+  are mended: Sources shows the plan's words as written, and each piece of the answer is cut from the mended answer, so
+  Sources finds it there word for word. Japan's answers are unchanged.
+
+## 2026-12-22 — Batch 241 round three: from three fresh readers of the paid walk
+
+- Home before a person's first day: over the city's band the heading reads "You leave tomorrow for" (or "in N days
+  for"), so "Hanoi" under it reads as where they fly to, not a city they leave. Plan trips only.
+- A landing's line under its row never says the row's own time again: "Due to land at 11:05 PM" under "11:05 PM · You
+  land at …" is not drawn; in the air it reads "Should be in the air now, by the schedule", after it "A delay wouldn't
+  show here". A phone on another clock still gets the landing in the trip's time and its own. Home and the day page.
+- Scout's small bar draws no "↩ Back" on a screen whose own Back goes to the same place: every screen whose "‹ Back"
+  steps back (Budget, What changed, Notes, People, Settings, How Wander works, a day, and the rest), and Weather and
+  the whole trip when the bar would go Home. Home keeps it. Plan trips only.
+- Scout opened on a later day than its newest exchange opens on today: a "Today" mark at the top of the view, the
+  opening words and suggested questions under it, the older exchange above. The same day, as before. Plan trips only.
+- Two Maps buttons that search for the same words carry "Maps will search for …" once, under the last. Plan trips only.
+- Home's row for a plan someone added carries the day page's own words under it, small: "Added by <name>" ("Added by
+  you" for the person who added it, as the day page says). Plan trips only.
+- Test: b241-round-three-phone.test.ts (12 failing on 22e5605). SPEC §2.2, §3.5, §7.5, §7.7.
+
+## 2026-12-22 — Batch 241 round two: from the code review
+
+- Japan's Sources are exactly as before 241 (an empty heading under "Worked out by Scout" is hidden on a plan trip only).
+- Scout's sheet grows only for an answer that arrives while the panel is open, and never for one that moves the screen.
+- Scout's take-off tool knows the asker by the signed-in person's id, as the day page's route does.
+- Budget's tab is the "$" always on a plan trip only; Japan's trip keeps its mark as before.
+- The pinned day mark sits at the list's very top edge: message text no longer slides past in a 12 pt strip above it.
+- Test: b241-round-two-phone.test.ts (6 failing on 8fb3ec9). SPEC §7.5, §24.8.
+
+## 2026-12-22 — Batch 241: what three fresh readers found in the walk of the new Home for everybody
+
+- **Talking to Scout with no keyboard.** On a phone, opening Scout no longer puts the cursor in its box, from Home's row,
+  the bar's tab, a question or "Ask that": the keyboard rises when the person taps the box. A computer's box is ready as
+  before. Home's Scout row has a mic at its right end, "Talk to Scout": one tap opens Scout already listening, and the
+  words wait in the box until Send. Scout's welcome says so: "Tap the mic to talk; your words wait in the box until you
+  send them." SPEC §7.5, §2.1.
+- **Scout's old money words beside newer money.** Budget's Scout strip no longer repeats a money answer older than a
+  payment added, changed, taken off or put back on the phone; it falls back to its neutral words. The day mark of the
+  messages in view stays pinned at the top of Scout's list, so an answer from another day always shows its day. The
+  strip's Back names where it goes: "↩ Back to Home". SPEC §7.5, §24.10.
+- **The tie said once.** Families that owe the same are shown the same amount, each rounded on its own ($34.51 and
+  $34.51, where a cent was handed to one of them so the parts added up). Budget names both families in its headline, then
+  one line: "To be even now, each would pay <the family ahead> $34.51." The line on what each has paid against its share
+  is gone. Scout says it the same way, once. SPEC §24.2, §24.3, §24.10.
+- **Budget's small things, on the new Home.** "No payments added yet." (Scout: "No payments have been added yet"). The
+  link at the page's foot reads "See every change" and opens "Every change". Budget's tab is the "$" always. With the
+  keys up, the split line ("Split 9 ways, about $10.22 each.") stands right above them. "Start fresh" sits in Scout's
+  header, whole; its question still comes at the conversation's end. SPEC §24.8, §24.9, §7.5.
+- **A changed time for tomorrow on the first screen.** "The others today" drops their lines that are over, by the same
+  clock rule as a person's own lines. When the person's own tomorrow holds a moved time, Tomorrow stands above "The
+  others today". Home's "What changed" row names the newest change for everyone (it was named for a planner only). A
+  time the plan moved, on a line still to come for the person, names the row first ("Foodie tour, Wed Dec 23, moved
+  from 5:00 PM to 5:30 PM"); the What changed page opens with every moved time under "Times that changed", one the
+  person is not on saying whose it is. Read from the lines themselves; nothing new is kept. SPEC §2.2, §17.
+- **Scout's answer and its buttons in view.** An answer longer than the half sheet holds, with its question and
+  buttons, grows the sheet to tall as it arrives, once, the question's own line at the top; it never shrinks back by
+  itself and never grows with the keyboard up. The question shows above its answer. SPEC §7.5.
+- **Maps buttons that only hold words.** On the day page, Walk and Taxi on a place that is only words say "Maps will
+  search for "…". Check it's the right place before you go.", as Scout's buttons do. SPEC §3.4.
+- **Sources says whose words are whose.** On a trip built from a plan, "Sources" under an answer shows Scout's sentence
+  under "Scout said", and under it each source's own words: "The plan" with the plan line as Wander holds it, "Added by
+  Wander" for an address Wander found (with where, when the plan records it), "The forecast" for a temperature. A plan
+  keeps no cell of Larisa's sheet, so her name never heads Wander's reading of it, and a heading with nothing under it
+  never shows. Advice with no source sits under "Scout's own words". An answer kept from before this batch carries no
+  line words, so under its sentence one plain line says "From the plan. Its words weren't kept with this older answer."
+  The plan file's day field `linePlaceFrom` records where a line's
+  place was found; the plan tool keeps it beside the photo places. SPEC §7.6.
+- **Taking an added plan off a day.** "Take off this day" shows to the person who added the plan and to the trip's first
+  member only, the rule the maybes had; the server and Scout's tool refuse anyone else, saying who can. The ask-first
+  step and the What changed record stay. SPEC §3.5.
+- **The bar.** Scout's tab is drawn dark only while Scout's panel is open, and reads "Ask Scout"; at rest it is drawn like
+  the other tabs, with the same speech bubble Home's Scout row leads with. Today's card link reads "See all of Today ›".
+  SPEC §28.
+
+## 2026-12-21 — Batch 240: seven things fresh readers found on the new Home (behind the start-simple switch)
+
+- **"Where should everyone be now?"** replaces "Where is everyone right now?": Wander cannot see people, and a question it
+  offers no longer suggests it can.
+- **"Who pays next?"** leads the questions from 6 PM to 11 PM, so the evening says Wander keeps it.
+- **The others' plans today** stand above Tomorrow, with today's things; a Tomorrow with nothing for the person says so
+  beside the city.
+- **Scout's nightly ask** shows on the new Home only from 5 PM, and says plainly what the phone will do.
+- **A begun thing leads the card for two hours**, or until its end: "Started 3:00 PM · Coffee at Cafe Dinh" no longer
+  leads at 9 PM.
+- **"start" on the map's dark label** is readable on the new Home.
+- **The questions' row fades** before its edge at every width.
+
+## 2026-12-21 — Batch 238: the new Home's map no longer cuts off a city on a phone that used the older Home
+
+- **The map fits the new Home's 180 pt box** on a phone that kept a view from the older Home, when it drew the map 216 to
+  234 pt tall. Ken's iPhone drew that view's zoom in the smaller box: Hanoi's marker and "start" were cut by the map's top
+  edge, and the view was kept again on every visit. A view is now used only at the height it was fitted for; the new
+  Home keeps its own. The older Home is unchanged. SPEC, Home's map.
+
+## 2026-12-21 — Batch 239: Scout's words, Scout's panel and money (the lead's rulings after the walk was judged)
+
+- **A place a line's own words name is said**: asked where everyone was, Scout said the plan "gives no place" for "City
+  exploration, coffee on Train Street". Why: what Wander sends with the question called every line with no address "a
+  line the plan gives no place", whatever its words. Now it sends "Train Street" as the place in its words, and Scout
+  says it with a directions button that searches Maps for those words, said as a search. December's prompt only;
+  Japan's is unchanged. SPEC §25 (Scout's words), §24 (Budget), §7.5 (the panel).
+- **A line with no time is never "not under way"**: Wander's words say they may be on it now, and Scout never says
+  "nothing's under way" or "untimed". The people come family by family, the asker's own first as "the rest of your
+  family (…)".
+- **"Who pays next?" ends with the way to add a payment**: a button to Budget under Scout's answer.
+- **A payment for today leaves out whoever lands later than now**: a 9 PM dinner on someone's first day was split with
+  them while their plan had them landing at 11:05 PM. The sheet now reads "✓ Everyone on the trip now (9)", says
+  "<name> lands at 11:05 PM, so isn't counted.", and "Count <name> too" counts them. Scout keeps it the same way.
+- **In a tie the amount is said once**, and the heading never ends a line on "or". The entry sheet is named "Add a
+  payment", as its button.
+- **Scout's panel**: a day mark ("Yesterday", "Today") between messages of different days; no suggested question
+  appears after the panel has opened.
+- **Round two (the lead's reading of the diff)**: a place is read from a line's words only when it is one. "booked on
+  Viator" names where it was booked, so the next "at" is tried ("pick-up at the Hôtel des Arts"); a name runs through
+  "des", "de la", "of the" and "&" ("Hôtel des Arts", "Temple of Literature"); a weekday, a month, or a lone "Hotel",
+  "Home", "Airport" or "Station" is no place. A line whose words name no place is said as one "the plan holds no
+  address for" ("no place" read false beside "Ninh Binh private tour"). Three families on one line are said as one run
+  of names after "with". A payment kept from a phone's sheet with no list is shared by everyone on the trip that day,
+  as that sheet said: only Scout's add leaves a later lander out by itself.
+
 ## 2026-12-21 — Batch 236, round seven: the lead's one ruling after reader 236-f (behind the start-simple switch)
 
 - **The evening question and the nightly ask** in Scout's card stand 12.5 pt under their hairline, as their answers stand

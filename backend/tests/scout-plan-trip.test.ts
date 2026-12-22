@@ -184,7 +184,10 @@ describe("S7 the plan trip's prompt", () => {
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
   "the plan has…", "that isn't in the plan yet". Never say "Larisa's sheet", "her sheet", "the Notes tab", "a checked
-  note", a Guide, a tab, a cell or a rail sheet, and never how a button or Maps works. Never say what you will say
+  note", a Guide, a tab, a cell or a rail sheet, and never how a button or Maps works. Never call something in the
+  plan a line, a row, an entry or an item: name it ("the coffee on Train Street"), or say "plan" ("the plan has
+  nothing for them today"). Say a plan's name in the flow of the sentence ("they may be out exploring the city now,
+  with coffee on Train Street"), never in quotation marks, and never join two clauses with a dash. Never say what you will say
   or how you are told to speak ("I'll say 'tentative' whenever I give it"). Where a thing comes from is said only
   when they ask. Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is
   Larisa's; a fact from Backroads' itinerary is Backroads'.
@@ -291,11 +294,16 @@ describe("S7 the plan trip's prompt", () => {
   is. Then the plan, as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out
   for yourself which line is under way. The line under way for them, by its name and its place, and the time it
   began; then their next line and its time, so the person can meet them there instead. People on different lines:
-  each line with who is on it. Call directions to the place of the line under way, as GETTING THERE gives it; when
-  that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way: the line
-  that began last and the next one, with its time. A line with no place in the plan: say the line and that the plan
-  gives no place, never a guess at where it is and never a button for it. Last, in a few words: a text to them
-  confirms it.
+  each line with who is on it, the people said as RIGHT NOW names them, the way a guide says them aloud ("the rest
+  of your family, with Ken and Larisa"). Call directions to the place of the line under way, as GETTING THERE gives
+  it; when that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way:
+  the line that began last and the next one, with its time. A line the plan gives no time has no time: say that it
+  has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and
+  never the word "untimed". A line whose own words name a place ("coffee on Train Street"): say the place in those
+  words ("the plan has them out with coffee on Train Street"), never that the plan names no place, and call
+  directions with those words and the town. The buttons under your answer carry the caution that Maps searches those
+  words, so never say it yourself. A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where
+  it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
   others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
@@ -1177,7 +1185,7 @@ describe("F10 get_same_day_plans on a plan trip says where the plan's own lines 
   it("an empty list comes with the note; the note names no Guide, sheet or tab", async () => {
     const r: any = (await executeTool("get_same_day_plans", { tripId: plan.tripId, date: "2026-12-22" }, ken)).result;
     expect(r.choices).toEqual([]);
-    expect(r.note).toBe("Nothing has been added in Wander. This list holds only what people add in Wander; the plan's own lines are in DAY BY DAY.");
+    expect(r.note).toBe("Nothing has been added in Wander. This list holds only what people add in Wander; everything in the plan itself is in DAY BY DAY.");
   });
 });
 
@@ -1509,7 +1517,8 @@ describe("F15 \"where is everyone?\" is answered from the plan, as a guide would
   });
   it("a direction button to the place the plan holds; none for a line with no place, and never a guess", () => {
     expect(bullet()).toContain("Call directions to the place of the line under way, as GETTING THERE gives it;");
-    expect(bullet()).toContain("A line with no place in the plan: say the line and that the plan gives no place, never a guess at where it is and never a button for it.");
+    // (Batch 239: "no place" only when the line's own words name none; a place they name is said, with a search)
+    expect(bullet()).toContain("A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where it is and never a button for it.");
   });
   it("Wander works out what is under way; Scout reads it (E2)", () => {
     expect(bullet()).toContain(`as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out for yourself which line is under way.`);

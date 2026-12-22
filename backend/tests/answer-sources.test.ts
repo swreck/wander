@@ -42,6 +42,58 @@ describe("pieces of an answer", () => {
     expect(groups).toEqual(["That day, in her order: 6:45 AM leave Shiraume, Starbucks about 8:30. 9:15 taxi back. 4 people in Green Class (Oct 29, Kyoto → KIX), then 8:30"]);
   });
 
+  // (Dec 22 2026, the final walk's moment 6 and the exam: "sincethe plan has your family", "Train Street, andthe cooking
+  // class", "Japan timeon ZIPAIR". A cited piece began without its leading space.)
+  it("a cited piece that starts with a word gets its space after a word, a number, a comma or a closing mark", () => {
+    const join = (...ts: string[]) => piecesOfStep(ts.map((text, k) => ({ type: "text", text, citations: k % 2 ? [loc(2, 3, "x")] : [] }))).groups[0];
+    expect(join("Bring layers and comfortable walking shoes, since", "the plan has your family out all day.")).toBe("Bring layers and comfortable walking shoes, since the plan has your family out all day.");
+    expect(join("Coffee on Train Street, and", "the cooking class at 4:00 PM", ".")).toBe("Coffee on Train Street, and the cooking class at 4:00 PM.");
+    expect(join("It leaves at 6:05 PM Japan time", "on ZIPAIR ZG52.")).toBe("It leaves at 6:05 PM Japan time on ZIPAIR ZG52.");
+    expect(join("Check in from 3:00 PM,", "then dinner")).toBe("Check in from 3:00 PM, then dinner");
+    expect(join("Dinner at 18:30", "at the hotel")).toBe("Dinner at 18:30 at the hotel");
+    expect(join("She calls it “the lantern walk”", "and it starts at dusk")).toBe("She calls it “the lantern walk” and it starts at dusk");
+    expect(join("A short walk (ten minutes)", "from the hotel")).toBe("A short walk (ten minutes) from the hotel");
+  });
+  it("no space where the pieces belong together or a space is already there", () => {
+    const join = (...ts: string[]) => piecesOfStep(ts.map((text, k) => ({ type: "text", text, citations: k % 2 ? [loc(2, 3, "x")] : [] }))).groups[0];
+    expect(join("Hanoi", "'s Old Quarter")).toBe("Hanoi's Old Quarter");
+    expect(join("Hanoi", "’s Old Quarter")).toBe("Hanoi’s Old Quarter");
+    expect(join("The hotel's check", "-in is at 2:00 PM")).toBe("The hotel's check-in is at 2:00 PM");
+    expect(join("Dinner is ", "6:30 PM")).toBe("Dinner is 6:30 PM");
+    expect(join("Dinner is", " 6:30 PM")).toBe("Dinner is 6:30 PM");
+    expect(join("It costs 2,4", "00,000 dong")).toBe("It costs 2,400,000 dong");
+    expect(join("Room 12", "08")).toBe("Room 1208");
+    expect(join("It costs 2,", "400,000 dong")).toBe("It costs 2,400,000 dong");
+    expect(join("Ristorante Dono", ", then")).toBe("Ristorante Dono, then");
+    expect(join("She wrote \"", "bring a jacket\"")).toBe("She wrote \"bring a jacket\"");
+    expect(join("She wrote “", "bring a jacket”")).toBe("She wrote “bring a jacket”");
+  });
+  it("bold where the pieces meet counts as the word it wraps", () => {
+    const join = (...ts: string[]) => piecesOfStep(ts.map((text, k) => ({ type: "text", text, citations: k % 2 ? [loc(2, 3, "x")] : [] }))).groups[0];
+    // a "**" that opens, after a word, a number, a comma or a closing mark
+    expect(join("Bring walking shoes, since", "**the plan** has your family out")).toBe("Bring walking shoes, since **the plan** has your family out");
+    expect(join("Coffee on Train Street,", "**the cooking class** at 4:00 PM")).toBe("Coffee on Train Street, **the cooking class** at 4:00 PM");
+    expect(join("Dinner at 6:30", "**Ristorante Dono**")).toBe("Dinner at 6:30 **Ristorante Dono**");
+    expect(join("She wrote “walk”", "**then** coffee")).toBe("She wrote “walk” **then** coffee");
+    // a "**" that closed, before a word or a number
+    expect(join("Coffee on **Train Street**", "then the cooking class")).toBe("Coffee on **Train Street** then the cooking class");
+    expect(join("The class is on **Dec 22**", "at 4:00 PM")).toBe("The class is on **Dec 22** at 4:00 PM");
+    expect(join("Coffee on **Train Street**", "**the cooking class**")).toBe("Coffee on **Train Street** **the cooking class**");
+  });
+  it("no space at a bold mark that is still open, between two digits, or where a space is already there", () => {
+    const join = (...ts: string[]) => piecesOfStep(ts.map((text, k) => ({ type: "text", text, citations: k % 2 ? [loc(2, 3, "x")] : [] }))).groups[0];
+    expect(join("Stay in **", "Hanoi** tonight")).toBe("Stay in **Hanoi** tonight");
+    expect(join("Stay in **Hanoi", "**'s Old Quarter")).toBe("Stay in **Hanoi**'s Old Quarter");
+    expect(join("**Hanoi**", "'s Old Quarter")).toBe("**Hanoi**'s Old Quarter");
+    expect(join("Room **12**", "08")).toBe("Room **12**08");
+    expect(join("Room 12", "**08**")).toBe("Room 12**08**");
+    expect(join("Bring shoes, since ", "**the plan**")).toBe("Bring shoes, since **the plan**");
+    expect(join("Coffee on **Train Street**", " then")).toBe("Coffee on **Train Street** then");
+    // a single "*" is left alone
+    expect(join("Bring shoes, since", "*the plan*")).toBe("Bring shoes, since*the plan*");
+    expect(join("Coffee on *Train Street*", "then")).toBe("Coffee on *Train Street*then");
+  });
+
   it("citation markup written out as words never shows — the words inside stay (Oct 11, an answer to Andy)", () => {
     const { groups, pieces } = piecesOfStep([
       { type: "text", text: 'I\'d hold off — <ricite index="1-503">her pin looks misplaced</ricite>, and <cite index="2-1">her plan has it Oct 27</cite>.' },

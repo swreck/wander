@@ -67,6 +67,19 @@ export function planPhotoPlacesOf(tabMappings: unknown): Record<string, string> 
   return out;
 }
 
+/** Where Wander found a line's place (its linePlace), by the line's sourceRef, when the plan's notes record it (Batch 241
+ *  J1, Dec 22 2026: the Tầm Vị address, from the Michelin Guide's page). The plan file's day field `linePlaceFrom`, kept by
+ *  the plan tool beside the photo places (tabMappings.planExtras.placeFound). Sources shows it under "Added by Wander".
+ *  Only text keys with words are kept; anything else reads as none. */
+export function planPlaceFoundOf(tabMappings: unknown): Record<string, string> {
+  const x: any = tabMappings && typeof tabMappings === "object" ? (tabMappings as any).planExtras : null;
+  const p: any = x && typeof x === "object" ? x.placeFound : null;
+  const out: Record<string, string> = {};
+  if (!p || typeof p !== "object" || Array.isArray(p)) return out;
+  for (const [k, v] of Object.entries(p)) if (k && typeof v === "string" && v.trim()) out[k] = v.trim();
+  return out;
+}
+
 /** Nights the plan has people in a city with no hotel chosen yet (Dec 4 2026): two of the people sleep three nights in
  *  another city while bookings in the first city still cover those nights. The plan tool keeps them beside the ideas and
  *  facts (tabMappings.planExtras.openNights). `from` is the first night, `to` the morning after the last. Only whole
@@ -291,7 +304,10 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
   "the plan has…", "that isn't in the plan yet". Never say "Larisa's sheet", "her sheet", "the Notes tab", "a checked
-  note", a Guide, a tab, a cell or a rail sheet, and never how a button or Maps works. Never say what you will say
+  note", a Guide, a tab, a cell or a rail sheet, and never how a button or Maps works. Never call something in the
+  plan a line, a row, an entry or an item: name it ("the coffee on Train Street"), or say "plan" ("the plan has
+  nothing for them today"). Say a plan's name in the flow of the sentence ("they may be out exploring the city now,
+  with coffee on Train Street"), never in quotation marks, and never join two clauses with a dash. Never say what you will say
   or how you are told to speak ("I'll say 'tentative' whenever I give it"). Where a thing comes from is said only
   when they ask. Where a rule below says "the Guide" or "her sheet", read "the plan". A fact from Larisa's notes is
   Larisa's; a fact from Backroads' itinerary is Backroads'.
@@ -396,11 +412,16 @@ ${PLAN_NO_MAYBES}
   is. Then the plan, as RIGHT NOW's "Where the others are by the plan" gives it: read it there, and never work out
   for yourself which line is under way. The line under way for them, by its name and its place, and the time it
   began; then their next line and its time, so the person can meet them there instead. People on different lines:
-  each line with who is on it. Call directions to the place of the line under way, as GETTING THERE gives it; when
-  that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way: the line
-  that began last and the next one, with its time. A line with no place in the plan: say the line and that the plan
-  gives no place, never a guess at where it is and never a button for it. Last, in a few words: a text to them
-  confirms it.
+  each line with who is on it, the people said as RIGHT NOW names them, the way a guide says them aloud ("the rest
+  of your family, with Ken and Larisa"). Call directions to the place of the line under way, as GETTING THERE gives
+  it; when that line has no place in the plan, or nothing is under way, to the next line's place. Nothing under way:
+  the line that began last and the next one, with its time. A line the plan gives no time has no time: say that it
+  has none and that they may be on it now, never that it is or isn't under way, never "nothing's under way", and
+  never the word "untimed". A line whose own words name a place ("coffee on Train Street"): say the place in those
+  words ("the plan has them out with coffee on Train Street"), never that the plan names no place, and call
+  directions with those words and the town. The buttons under your answer carry the caution that Maps searches those
+  words, so never say it yourself. A line whose words name no place: say the line and that the plan holds no address for it, never a guess at where
+  it is and never a button for it. Last, in a few words: a text to them confirms it.
 - "What are we doing today?", "what time do we start?": the asker's own lines in the order lived, and no one else's
   flight or stay unless they ask or it changes their day. A day with no line for the asker's family but lines for
   others on the trip: after "Nothing's in the plan for your family", the plan's lines that day for others, each
@@ -509,7 +530,7 @@ export const CITING_WAS = "Cite every fact you take from them, each time, at the
 export const CITING_NOW = "Cite every fact you take from them where you say it, in your own sentence — a time, a place, a booking, who it's for, where someone is. The citation points to the line, so the line's words are never written again beside the fact: not in brackets, not after a dash, not in quotes.";
 /** get_same_day_plans on a plan trip with nothing added in Wander for the date (Batch 234d: its bare empty list read as
  *  an empty day beside the plan's own lines for others) */
-export const PLAN_SAME_DAY_NONE = "Nothing has been added in Wander. This list holds only what people add in Wander; the plan's own lines are in DAY BY DAY.";
+export const PLAN_SAME_DAY_NONE = "Nothing has been added in Wander. This list holds only what people add in Wander; everything in the plan itself is in DAY BY DAY.";
 
 /** The two sentences of the prompt (rules 61 and 63) that name Japan's yen and Japan's clock, and what a plan trip says instead */
 /** A plan trip's directions (Batch 232r PART TWO, Q5): Scout offered a train from the airport at 11:20 PM that did not
@@ -649,7 +670,8 @@ const TOOL_PARTS: { tool: string; field?: string; was: string; now: string }[] =
   { tool: "add_phrase", was: "Add a line to the shared trip phrase card.", now: "Add a line to the shared trip phrase card, on the tab of one country (country)." },
   { tool: "add_phrase", was: "'how do you say X in Japanese'", now: "'how do you say X in Vietnamese' (or Khmer, or Japanese)" },
   // (Dec 17 2026: Maybes left Wander, and its screen with it)
-  { tool: "show_in_wander", was: "a day (by date), a city's ideas, Now,", now: "a day (by date), Now," },
+  // (Batch 239: Budget, so "who pays next?" ends on a button to where a payment is added)
+  { tool: "show_in_wander", was: "a day (by date), a city's ideas, Now,", now: "a day (by date), Now, Budget (who pays next, and where a payment is added)," },
   { tool: "arrange_my_phrases", was: "Change the phrase card (the 日 card):", now: "Change the phrase card (it opens from Phrases in the bottom bar and has a tab for each country of the trip):" },
 ];
 
@@ -762,7 +784,7 @@ function planToolsChanged<T extends { name: string }>(offered: T[]): T[] {
     if (t.name === "show_in_wander") {
       const props = copy.input_schema?.properties;
       if (!Array.isArray(props?.target?.enum) || !props.target.enum.includes("ideas") || !props.city || !props.markedBy) throw new Error("Scout's tool show_in_wander no longer has its ideas screen");
-      props.target.enum = props.target.enum.filter((x: string) => x !== "ideas");
+      props.target.enum = [...props.target.enum.filter((x: string) => x !== "ideas"), "budget"];
       delete props.city;
       delete props.markedBy;
     }

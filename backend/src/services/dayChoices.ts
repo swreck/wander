@@ -118,10 +118,26 @@ export async function addDayChoice(input: {
 
 export type RemoveResult = { ok: true; removed: DayChoiceView } | { ok: false; status: number; error: string };
 
-/** Anyone on the trip may take a choice off a day; it's the group's own note, not the Guide. */
-export async function removeDayChoice(tripId: string, id: string): Promise<RemoveResult> {
+/** The trip's first member (the organizer): with the person who added it, the one who may take a plan off its day */
+export async function firstMemberOf(tripId: string): Promise<{ id: string; name: string } | null> {
+  const m = await prisma.tripMember.findFirst({ where: { tripId }, orderBy: { joinedAt: "asc" }, select: { travelerId: true, traveler: { select: { displayName: true } } } });
+  return m ? { id: m.travelerId, name: m.traveler.displayName } : null;
+}
+/** Who may take a plan added in Wander off its day (Batch 241 J2, the lead's ruling, Dec 22 2026): the person who added it
+ *  and the trip's first member, the rule the maybes had. Before, anyone on the trip could. */
+export const mayTakeOff = (c: { addedById: string }, travelerId: string | null | undefined, first: { id: string } | null): boolean =>
+  !!travelerId && (c.addedById === travelerId || first?.id === travelerId);
+
+/** A plan taken off its day, by the person who added it or the trip's first member; anyone else is told plainly who can */
+export async function removeDayChoice(tripId: string, id: string, travelerId: string | null): Promise<RemoveResult> {
   const found = (await listDayChoices(tripId)).find((c) => c.id === id);
   if (!found) return { ok: false, status: 404, error: "That's already off the day." };
+  const first = await firstMemberOf(tripId);
+  if (!mayTakeOff(found, travelerId, first)) {
+    return { ok: false, status: 403, error: first && first.id !== found.addedById
+      ? `Only ${found.addedBy}, who added it, or ${first.name} can take it off the day.`
+      : `Only ${found.addedBy}, who added it, can take it off the day.` };
+  }
   await prisma.dayChoice.delete({ where: { id } });
   return { ok: true, removed: found };
 }

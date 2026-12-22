@@ -37,7 +37,9 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
   });
   it("line 1: the bar's Scout glyph and \"Ask Scout anything about the trip\", a button that opens Scout with its box empty", () => {
     expect(bar).toContain(GLYPH);
-    expect(first).toContain(GLYPH);
+    // (Batch 241 H2: the one shape lives in lib/scoutBubble.ts, and Home's row leads with it)
+    expect(first).toContain("SCOUT_BUBBLE_PATH");
+    expect(read("lib/scoutBubble.ts")).toContain(GLYPH);
     expect(unit).toMatch(/<button type="button" onClick=\{\(\) => window\.dispatchEvent\(new CustomEvent\("wander-open-chat"\)\)\} data-scout-ask-row/);
     expect(unit).toContain("<ScoutBubble />");
     expect(unit).toContain("{ASK_SCOUT_ROW}");
@@ -50,7 +52,8 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
     // (Batch 236 round six, the lead after reader 236-e: once the row has moved, its left edge fades too; at rest the right edge alone)
     expect(unit).toMatch(/maskImage: fade, WebkitMaskImage: fade/);
     expect(unit).toContain("const fade = moved ? CHIPS_FADE_BOTH : CHIPS_FADE;");
-    expect(first).toMatch(/const CHIPS_FADE = "linear-gradient\(to right, #000 calc\(100% - \d+px\), transparent\)";/);
+    // (Batch 240, the lead after three fresh readers: the fade ends 8 pt before the edge, at every width)
+    expect(first).toMatch(/const CHIPS_FADE = "linear-gradient\(to right, #000 calc\(100% - \d+px\), transparent calc\(100% - \d+px\)\)";/);
   });
   it("each chip is one line of words, never cut, 44 pt to tap, and asks at once", () => {
     expect(unit).toMatch(/data-scout-question className="shrink-0 min-h-\[44px\]/);
@@ -69,16 +72,19 @@ describe("Ken opens Home: Scout is in one place, the card under the top's two ro
 
 describe("the clock's questions", () => {
   it("by day, four, in the lead's order: what to wear, where everyone is, dinner, tomorrow", () => {
-    expect(H.scoutQuestions(9 * 60 + 30, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    // (Batch 240, the lead after three fresh readers: "Where is everyone right now?" reads "Where should everyone be now?", Wander cannot see people)
+    expect(H.scoutQuestions(9 * 60 + 30, false)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
     expect(H.scoutQuestions(16 * 60 + 59, false)).toHaveLength(4);
   });
   it("the evening's three and the last evening's, as they were", () => {
     expect(H.scoutQuestions(17 * 60, false)).toEqual(["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"]);
-    expect(H.scoutQuestions(18 * 60, true, true)).toEqual(["When is my flight home?", "How do I get to the airport?"]);
-    expect(H.scoutQuestions(18 * 60, true, false)).toEqual([]);
+    // (Batch 240, the lead after three fresh readers: from 6 PM to 11 PM "Who pays next?" first)
+    expect(H.scoutQuestions(18 * 60, true, true)).toEqual(["Who pays next?", "When is my flight home?", "How do I get to the airport?"]);
+    expect(H.scoutQuestions(18 * 60, true, false)).toEqual(["Who pays next?"]);
+    expect(H.scoutQuestions(17 * 60 + 30, true, false)).toEqual([]);
   });
-  it("a last day by day: nothing that names tomorrow, \"Where is everyone right now?\" kept", () => {
-    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?"]);
+  it("a last day by day: nothing that names tomorrow, \"Where should everyone be now?\" kept", () => {
+    expect(H.scoutQuestions(10 * 60, true)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?"]);
   });
   it("after the trip, none", () => {
     expect(H.scoutQuestions(10 * 60, false, false, true)).toEqual([]);

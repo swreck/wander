@@ -64,7 +64,8 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   });
   it("the box: \"Tonight · <hotel>\", the address whole (it wraps, never cut), the driver button, then the two links", () => {
     // (Batch 232g: the box on every day; the driver's button is `driverButton`, in the box)
-    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf('data-card-part="others"'));
+    // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
+    const box = card.slice(card.indexOf("data-tonight-box"), card.indexOf("{!tomorrowFirst && othersPart}"));
     expect(box).toContain("{tonight}");
     expect(box).toContain("data-tonight-address");
     expect(box).toContain("[overflow-wrap:anywhere]");
@@ -88,7 +89,8 @@ describe("2. A landing day: the landing, the plan's ride, then ONE box for tonig
   });
   it("in the card's order: the lines and \"See all of today\" (232m-7), the box, the others' row; tonight's row and button only once", () => {
     expect(card.indexOf("data-see-all-today")).toBeLessThan(card.indexOf("data-tonight-box"));
-    expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("data-others-row"));
+    // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
+    expect(card.indexOf("data-tonight-box")).toBeLessThan(card.indexOf("{!tomorrowFirst && othersPart}"));
     // (Batch 232g: one box on every day, so tonight's row and the button are drawn once, inside it)
     expect(card.split("{tonight}").length - 1).toBe(1);
     expect(card.split("{driverButton}").length - 1).toBe(1);
@@ -149,7 +151,7 @@ describe("4. After the trip: Scout's card", () => {
   it("no question buttons, \"Ask Scout\" and its line only", () => {
     expect(H.scoutQuestions(10 * 60, false, false, true)).toEqual([]);
     expect(H.scoutQuestions(18 * 60, true, true, true)).toEqual([]);
-    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
+    expect(H.scoutQuestions(10 * 60, false, false, false)).toEqual(["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?", "What are we doing tomorrow?"]);
   });
   it("Scout's card reads \"after the trip\" from the phone's copy by the Welcome home card's own rule", () => {
     expect(scoutCard).toContain("!!copy && welcomeHomeShows(copy, viewerOf(user)));");

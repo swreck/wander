@@ -222,28 +222,136 @@ const clock = (t: string | null) => {
   return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 };
 const and = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-// (a flight, a train or a ride names its own places in its words: never "no place" for it, Dec 21's landing)
-const placeOf = (i: PlanLine) => (i.place?.trim() ? `, at ${i.place.trim()}` : ["flight", "train", "travel"].includes(i.kind) ? "" : ", a line the plan gives no place");
 
-/** One group's words: who, then the plan's line under way (or the one that began last), its lines with no time, the next */
-export function whereWords(names: string[], w: WhereByPlan): string {
-  if (w.nothingToday) return `${and(names)}: the plan has no line for ${names.length > 1 ? "them" : "this person"} today.`;
-  const parts: string[] = [];
-  if (w.underWay) parts.push(`under way, "${w.underWay.title}"${placeOf(w.underWay)}, which began at ${clock(w.underWay.time)}${w.underWay.endTime ? ` and runs until ${clock(w.underWay.endTime)}` : ""}`);
-  else if (w.lastBegun) parts.push(`nothing under way; the line that began last was "${w.lastBegun.title}"${placeOf(w.lastBegun)}, at ${clock(w.lastBegun.time)}`);
-  else parts.push("nothing under way; none of today's timed lines has begun");
-  if (w.noTime.length) parts.push(`then lines the plan gives no time: ${and(w.noTime.slice(0, 3).map((i) => `"${i.title}"`))}${w.noTime.length > 3 ? ` and ${w.noTime.length - 3} more` : ""}`);
-  parts.push(w.next ? `next, "${w.next.title}"${placeOf(w.next)}, at ${clock(w.next.time)}` : "no more timed lines today");
-  return `${and(names)}: ${parts.join("; ")}.`;
+/** A place a line's own words name, when the plan gives it no place of its own: the capitalised name after "on" or "at"
+ *  ("City exploration, coffee on Train Street" → "Train Street"; "Aquarium and shopping at Lotte Mall West Lake" →
+ *  "Lotte Mall West Lake"). Null when the words name none ("Lantern walk", "City exploration"). Batch 239 (the lead's
+ *  ruling, Dec 21 2026): Scout told a traveler the plan "gives no place" for the Train Street line, because this file said so
+ *  of every line with an empty place, whatever its words. */
+export function placeInWords(title: string): string | null {
+  const t = (title || "").normalize("NFC");
+  for (const m of t.matchAll(/(?<![\p{L}\p{M}])(?:on|at)\s+/gu)) {
+    // (round two, the lead: "booked on Viator" names where it was booked, never where the group is; the next one is tried)
+    if (/\b(?:booked|reserved|paid|bought)[\s,]*$/i.test(t.slice(0, m.index))) continue;
+    const name = nameAt(t.slice(m.index! + m[0].length));
+    if (name) return name;
+  }
+  return null;
+}
+// (a name: capitalised words and numbers, through a joining word when a capitalised word follows it)
+const JOINING = new Set(["de", "des", "du", "la", "le", "of", "the", "and", "&"]);
+const WHEN_WORDS = new Set(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "mon", "tue", "tues", "wed", "thu", "thur", "thurs", "fri", "sat", "sun",
+  "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec"]);
+const GENERIC = new Set(["hotel", "hôtel", "home", "airport", "station"]);
+const capital = (w: string) => /^\p{Lu}/u.test(w);
+function nameAt(rest: string): string | null {
+  const words = rest.split(/\s+/).filter(Boolean);
+  let i = words[0] === "the" ? 1 : 0;
+  const name: string[] = [];
+  for (; i < words.length; i++) {
+    const raw = words[i], w = raw.replace(/[.,;:!?)]+$/, ""), ends = w !== raw && !/^(?:St|Mt|Dr)$/.test(w);
+    if (capital(w) || (name.length && /^\d+$/.test(w))) { name.push(w); if (ends) break; continue; }
+    if (name.length && !ends && JOINING.has(w)) {
+      // ("Maison de la Mer": joining words run on only when a capitalised word comes after them)
+      let j = i + 1;
+      while (j < words.length && JOINING.has(words[j])) j++;
+      if (j < words.length && capital(words[j]) && words.slice(i, j).every((x) => !/[.,;:!?)]$/.test(x))) { name.push(...words.slice(i, j)); i = j - 1; continue; }
+    }
+    break;
+  }
+  if (!name.length || WHEN_WORDS.has(name[0].replace(/\.$/, "").toLowerCase())) return null;
+  if (name.length === 1 && GENERIC.has(name[0].toLowerCase())) return null;
+  return name.join(" ");
+}
+// (the plan's own place for it, as its own sentence; a flight, a train or a ride names its own places in its words)
+const placeSaid = (i: PlanLine) => (i.place?.trim() ? ` It is at ${i.place.trim()}.` : "");
+const wantsNote = (i: PlanLine) => !i.place?.trim() && !["flight", "train", "travel"].includes(i.kind);
+// (a place its own words name, as Scout's reasoning needs it: the buttons under the answer carry the Maps caution)
+const namedSaid = (named: string) => ` Its own words name the place: ${named}. The plan holds no address for it, so directions to ${named} are a Maps search for those words.`;
+/** What the plan holds of its place, in sentences a guide says. Round two's guards stand: "no address", never "no
+ *  place" (it reads false beside "Ninh Binh private tour"), and a place its own words name is said in those words, with
+ *  directions as a Maps search for them (Dec 21's landing: never "no place" for a flight, a train or a ride). Round
+ *  four's second ask (the lead, Dec 22 2026): "no address" once, joined to how they get there, never hung on a dash. */
+const placeNote = (i: PlanLine) => {
+  if (!wantsNote(i)) return placeSaid(i);
+  const named = placeInWords(i.title);
+  return named ? namedSaid(named) : " The plan holds no address for it.";
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** One group's words, as a guide says them aloud (Batch 241 round four, the lead, Dec 22 2026: told to say these "as
+ *  given", Scout said "on lines the plan gives no time" and "have no line today", and a newcomer reads "lines" as a
+ *  spreadsheet's rows. Nothing on the plan is called a line, a row, an entry or an item here: it is named, or it is
+ *  "the plan"). Who, then what is under way (or what began last), what has no time, what is next. Something with no
+ *  time is never said to be on or not on: they may be on it now (Batch 239: "nothing's under way yet this morning" was
+ *  said of a day whose first plan has no time). `count`: how many people `names` holds when it comes as one string. */
+export function whereWords(names: string[] | string, w: WhereByPlan, count?: number): string {
+  const who = typeof names === "string" ? names : and(names);
+  const many = typeof names === "string" ? (count ?? 2) > 1 : names.length > 1;
+  // (as the sentence's subject, "the rest of your family (…), with Ken and Larisa" closes its aside with a comma)
+  const subject = cap(/, with /.test(who) ? `${who},` : who);
+  if (w.nothingToday) return `The plan has nothing today for ${who}.`;
+  const said: string[] = [];
+  // (round four's second ask: each fact its own sentence, and a plan's name with no quotation marks, so Scout says it
+  // in the flow of its own sentence; the name ends its sentence, so a comma inside it never splits one)
+  const begun = (i: PlanLine) => `${i.title}. It began at ${clock(i.time)}.${placeNote(i)}`;
+  if (w.underWay) said.push(`${subject} ${many ? "are" : "is"} on ${w.underWay.title}. It began at ${clock(w.underWay.time)}${w.underWay.endTime ? ` and runs until ${clock(w.underWay.endTime)}` : ""}.${placeNote(w.underWay)}`);
+  else if (w.lastBegun && w.noTime.length) said.push(`For ${who}, the last plan with a time to begin was ${begun(w.lastBegun)}`);
+  else if (w.lastBegun) said.push(`Nothing on the plan is under way for ${who}. The last to begin was ${begun(w.lastBegun)}`);
+  else if (!w.noTime.length) said.push(`Nothing on today's plan has begun yet for ${who}.`);
+  if (w.noTime.length) {
+    const they = said.length ? "They" : subject;
+    if (w.noTime.length === 1) said.push(`${they} may be out now on ${w.noTime[0].title}. The plan sets no time for it.${placeNote(w.noTime[0])}`);
+    else {
+      const shown = w.noTime.slice(0, 3), more = w.noTime.length - shown.length;
+      const each = shown.map((i, k) => {
+        const named = wantsNote(i) ? placeInWords(i.title) : null;
+        return ` ${k ? "Another" : "One"} is ${i.title}.${placeSaid(i)}${named ? ` Its own words name the place: ${named}.` : ""}`;
+      }).join("");
+      // ("no address" once for all of them, then the Maps search for any whose own words name a place)
+      const bare = shown.filter(wantsNote);
+      const noAddress = !bare.length ? ""
+        : bare.length === shown.length && !more ? ` The plan holds no address for ${shown.length === 2 ? "either" : "any"} of them.`
+        : bare.length === shown.length ? " The plan holds no address for these."
+        : ` The plan holds no address for ${and(bare.map((i) => i.title))}.`;
+      const searched = bare.map((i) => placeInWords(i.title)).filter((n): n is string => !!n)
+        .map((n) => ` Directions to ${n} are a Maps search for those words.`).join("");
+      said.push(`${they} may be out now on one of ${COUNT[w.noTime.length] ?? w.noTime.length} plans. The plan sets no time for them.${each}${more ? ` There ${more === 1 ? "is" : "are"} ${COUNT[more] ?? more} more.` : ""}${noAddress}${searched}`);
+    }
+  }
+  said.push(w.next ? `Next for them is ${w.next.title}. It is set for ${clock(w.next.time)}.${placeNote(w.next)}` : "Nothing else on their plan today has a time.");
+  return said.join(" ");
+}
+
+/** A group's people as a guide says them aloud (Batch 239): family by family in the trip's order; the asker's own family
+ *  as "the rest of your family (…)" when the group holds all of them that are on the trip today, else by name */
+export function peopleSaid(names: string[], people: { name: string; family?: number | null }[], asker: string | null, onToday: string[]): string {
+  const fam = (n: string) => people.find((p) => firstNameOf(p.name) === firstNameOf(n))?.family ?? null;
+  const mine = asker ? fam(asker) : null;
+  const order: (number | null)[] = [];
+  for (const n of names) { const f = fam(n); if (!order.includes(f)) order.push(f); }
+  if (mine !== null && order.includes(mine)) { order.splice(order.indexOf(mine), 1); order.unshift(mine); }
+  const said = order.map((f) => {
+    const in_ = names.filter((n) => fam(n) === f);
+    if (f === null || f !== mine) return and(in_);
+    const all = onToday.filter((n) => fam(n) === mine && firstNameOf(n) !== firstNameOf(asker!));
+    return all.length && all.every((n) => in_.some((x) => firstNameOf(x) === firstNameOf(n))) ? `the rest of your family (${and(in_)})` : and(in_);
+  });
+  // (one list of names after "with", never "A, B and C and D and E": three families read as one run of names)
+  const named = (fs: (number | null)[]) => fs.flatMap((f) => names.filter((n) => fam(n) === f));
+  if (mine !== null && order[0] === mine) return said.length > 1 ? `${said[0]}, with ${and(named(order.slice(1)))}` : said[0];
+  return said.length > 1 ? and(named(order)) : said[0] ?? "";
 }
 
 export const OTHERS_NOW_HEAD = "Where the others are by the plan right now, worked out by Wander";
-export const OTHERS_NOW_TAIL = "Asked where anyone is, say this as given. Never work out for yourself which line is under way.";
+export const OTHERS_NOW_TAIL = "Asked where anyone is, give these facts as they are, the people as it names them and a plan's name in the flow of your own sentence. Never work out for yourself what is under way. When directions are a Maps search, the buttons under your answer say so themselves: never say it.";
 
 /** The line for RIGHT NOW: each of the others (everyone on the trip today but the asker; following from home, everyone),
  *  grouped by the lines the plan has them on */
-export function othersNowWords(items: PlanLine[], people: { name: string; from: string; to: string; staysTonight: boolean }[], asker: string | null, today: string, zone: string, nowMin: number): string {
+export function othersNowWords(items: PlanLine[], people: { name: string; from: string; to: string; staysTonight: boolean; family?: number | null }[], asker: string | null, today: string, zone: string, nowMin: number): string {
   const groups = new Map<string, { names: string[]; w: WhereByPlan }>();
+  const onToday = people.filter((p) => today >= p.from && today <= p.to).map((p) => p.name.trim());
   for (const p of people) {
     if (today < p.from || today > p.to) continue;
     if (asker && firstNameOf(p.name) === firstNameOf(asker)) continue;
@@ -257,7 +365,8 @@ export function othersNowWords(items: PlanLine[], people: { name: string; from: 
   if (!groups.size) return "";
   const now = Math.max(0, Math.min(nowMin, 24 * 60 - 1));
   const day = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-  return `${OTHERS_NOW_HEAD}, at ${clock(`${Math.floor(now / 60)}:${String(now % 60).padStart(2, "0")}`)} on ${day}: ${[...groups.values()].map((g) => whereWords(g.names, g.w)).join(" ")} ${OTHERS_NOW_TAIL}`;
+  const said = (names: string[]) => (people.some((p) => p.family != null) ? peopleSaid(names, people, asker, onToday) : names);
+  return `${OTHERS_NOW_HEAD}, at ${clock(`${Math.floor(now / 60)}:${String(now % 60).padStart(2, "0")}`)} on ${day}: ${[...groups.values()].map((g) => whereWords(said(g.names), g.w, g.names.length)).join(" ")} ${OTHERS_NOW_TAIL}`;
 }
 
 /** The same, read from the trip: `asker` null for someone following from home (everyone is said) */
@@ -265,7 +374,7 @@ export async function planOthersNowLine(tripId: string, asker: string | null, to
   if (!today || !/^\d{4}-\d{2}-\d{2}$/.test(today)) return "";
   const [rows, people, stays, cfg, zone] = await Promise.all([
     prisma.guideItem.findMany({ where: { tripId }, orderBy: [{ date: "asc" }, { time: "asc" }, { sortOrder: "asc" }] }),
-    prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, abroadFrom: true, abroadTo: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []),
+    prisma.tripPerson.findMany({ where: { tripId }, select: { name: true, family: true, abroadFrom: true, abroadTo: true }, orderBy: [{ family: "asc" }, { sortOrder: "asc" }] }).catch(() => []),
     prisma.accommodation.findMany({ where: { tripId }, select: { forWhom: true, checkInDate: true, checkOutDate: true } }),
     prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null),
     dayZone(tripId, today),
@@ -280,5 +389,5 @@ export async function planOthersNowLine(tripId: string, asker: string | null, to
     const me = firstNameOf(name);
     return planNightsOf(stays, me, (k) => k >= from && k <= to).has(today) || !!openNightFor(open, me, today);
   };
-  return othersNowWords(items, people.map((p) => ({ name: p.name, from: p.abroadFrom, to: p.abroadTo, staysTonight: sleeps(p.name, p.abroadFrom, p.abroadTo) })), asker, today, zone, nowMinutesOn(today, zone, at));
+  return othersNowWords(items, people.map((p) => ({ name: p.name, family: p.family, from: p.abroadFrom, to: p.abroadTo, staysTonight: sleeps(p.name, p.abroadFrom, p.abroadTo) })), asker, today, zone, nowMinutesOn(today, zone, at));
 }

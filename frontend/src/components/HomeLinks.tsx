@@ -15,6 +15,7 @@ import { homeRows, newHomeRows, oneLine } from "../lib/homeSimple";
 import { usePapersRow } from "./BorderPapers";
 import { useActivity, activityWords } from "./ActivityFeed";
 import { START_SIMPLE } from "../lib/startSimple";
+import { timesChanged, rowTimeChange, type TimeChanged } from "../lib/timesChanged";
 import { ideasUnseen } from "../lib/wanderIdeas";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
@@ -143,17 +144,32 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const { user } = useAuth();
   const isPlanner = user?.role === "planner";
   const papers = usePapersRow(tripId, on);
-  const feed = useActivity(tripId, on && isPlanner);
+  // (everyone's, not a planner's only: Batch 241 E3, the lead. A traveler's row read "Notes, plans and additions people
+  // made here" while Ken's named the newest addition; the feed was fetched for a planner alone)
+  const feed = useActivity(tripId, on);
+  // (a time the plan moved, on a line still to come for this person, names the row ahead of the log: Batch 241 E3, the
+  // lead's ruling, lib/timesChanged. Read from the lines; nothing written)
+  const [moved, setMoved] = useState<TimeChanged | null>(null);
+  useEffect(() => {
+    if (!on || !START_SIMPLE) return;
+    let live = true;
+    const from = (g: { items?: import("../lib/guideData").GuideItem[] } | null) => { if (g && live) setMoved(rowTimeChange(timesChanged(tripId, g.items || [], user?.displayName))); };
+    from(savedGuideData(tripId));
+    const fresh = () => { guideData(tripId).then(from).catch(() => { /* the phone's copy stands */ }); };
+    fresh();
+    window.addEventListener(PLAN_ARRIVED, fresh);
+    return () => { live = false; window.removeEventListener(PLAN_ARRIVED, fresh); };
+  }, [tripId, on, user?.displayName]);
   const ideas = useIdeasMember(tripId);
   const base = useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos });
   const byKey = new Map(base.links.map((l) => [l.key, l] as const));
-  const keys = newHomeRows(homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 },
+  const keys = newHomeRows(homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 || !!moved },
     { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") }), { ideas: !!ideas?.member });
   const links: HomeLink[] = keys.map((k): HomeLink => {
     if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open };
     // (Batch 230: one name for this, and its newest line said once. Batch 236 A: a planner's row opens What changed as
     // everyone's does; the newest line of what people did stays under its name)
-    if (k === "history") return { key: "history", title: "What changed", sub: START_SIMPLE && isPlanner && feed[0] ? oneLine(activityWords(feed[0])) : "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
+    if (k === "history") return { key: "history", title: "What changed", sub: START_SIMPLE && moved ? moved.words : START_SIMPLE && feed[0] ? oneLine(activityWords(feed[0])) : "Notes, plans and additions people made here", onOpen: () => navigate("/history"), quiet: true };
     if (k === "help") return { key: "help", title: "How Wander works", sub: "What each screen is for", onOpen: () => navigate("/guide") };
     if (k === "ideas") return { key: "ideas", title: "Ideas for Wander", sub: ideas?.unseen ? `${ideas.unseen} new since you last looked` : "Screenshots and ideas to make Wander better. Just Ken and Andy.", onOpen: () => navigate("/ideas-for-wander"), strong: !!ideas?.unseen };
     return byKey.get(k)!;

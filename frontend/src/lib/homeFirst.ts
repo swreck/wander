@@ -270,7 +270,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** its start has passed and it has no end: "Started" over its time (Batch 232r, startedLine) */
   started?: boolean;
   /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
-  directions?: string | null }
+  directions?: string | null;
+  /** a plan someone added in Wander: the day page's own "Added by …" (lib/addedBy; Batch 241 round three) */
+  added?: string | null }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -369,6 +371,25 @@ export const ownLandingLine = (title: string): string => {
  * the same on the day page). Never a flight, a train or a landing (they stay
  * all day with their own words, Batch 232b) or a check-out (an hour to be out by, not a thing that starts).
  */
+/** How long a begun line leads the new Home's card (Batch 240; Ken: "Next goes by the clock"): with no end in the plan, two
+ *  hours from its start; with an end, until it. After that the next line leads, or "Nothing more on the plan for you
+ *  today." A fresh reader at 9 PM read "Started 3:00 PM · Coffee at Cafe Dinh" first on the card, six hours on. */
+export const STARTED_LEADS_MIN = 120;
+export const leadsUntil = (startMin: number, endMin: number | null): number => endMin ?? startMin + STARTED_LEADS_MIN;
+/**
+ * The others' lines today that are over (Batch 241 E1, the lead: at 8:00 PM Home still listed their 4:00 PM cooking class,
+ * and it pushed tomorrow's changed time under the bar). The same clock rule as the person's own lines: a timed line is over
+ * once it no longer leads (two hours after its start when the plan gives no end, else its end); an untimed line once a
+ * later timed line of the same people has begun. Minutes on the trip's own clock; `who` is the line's people as written.
+ */
+export function othersOver(lines: { key: string; at: number | null; end: number | null; who: string }[], nowMin: number): Set<string> {
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const out = new Set<string>();
+  lines.forEach((l, n) => {
+    if (l.at !== null ? nowMin >= leadsUntil(l.at, l.end) : lines.some((x, k) => k > n && x.at !== null && same(x.who, l.who) && nowMin >= x.at)) out.add(l.key);
+  });
+  return out;
+}
 export function startedLine(l: { passed?: boolean; endTime?: string | null; kind: string; title: string }): boolean {
   return !!l.passed && !l.endTime && !ownTravelLine(l) && l.kind !== "checkout";
 }
@@ -484,8 +505,13 @@ export function planeTonightWords(flightTitle: string): string {
   return number ? `on the plane, ${number} to ${where}` : `on the plane to ${where}`;
 }
 export const NOTHING_TODAY = "Nothing on the plan for you today.";
+/** Tomorrow with nothing of the person's in the plan: the city, then Wander's own words for it (Batch 240: "TOMORROW ·
+ *  TUESDAY, DEC 22" over the word "Hanoi" alone read as an empty row) */
+export const NOTHING_TOMORROW = "Nothing on the plan for you tomorrow.";
+export const tomorrowCityWords = (city: string): string => `${city} · ${NOTHING_TOMORROW}`;
 /** The row that ends today's own list, and under NOTHING_TODAY its words for the same day page (round three) */
-export const SEE_ALL_TODAY = "See all of today ›";
+// (Batch 241 H3: one word for the place, the bar's "Today" tab)
+export const SEE_ALL_TODAY = "See all of Today ›";
 export const SEE_EVERYONES_DAY = "See everyone's day ›";
 export const NOTHING_MORE = "Nothing more on the plan for you today.";
 export interface NextForYou {
@@ -764,9 +790,15 @@ export function lineHref(date: string, id: string | null | undefined, ids: Itera
 /** Line 1 of Scout's one card on Home (Batch 232j's row under the greeting; Batch 236 B: the card's first line, its
  *  questions under it): Scout one tap from the first screen, the map above */
 export const ASK_SCOUT_ROW = "Ask Scout anything about the trip";
-/** By day, four (Batch 236 B, the lead's order): "Where is everyone right now?" for the person who slept in; Scout answers
- *  from the plan, never from where anyone's phone is */
-const DAY_QUESTIONS = ["What should I wear today?", "Where is everyone right now?", "What's for dinner tonight?", "What are we doing tomorrow?"];
+/** By day, four (Batch 236 B, the lead's order): "Where should everyone be now?" for the person who slept in; Scout answers
+ *  from the plan, never from where anyone's phone is (Batch 240: it read "Where is everyone right now?", and a fresh
+ *  reader found the question itself promised what Wander cannot see: where people are) */
+const DAY_QUESTIONS = ["What should I wear today?", "Where should everyone be now?", "What's for dinner tonight?", "What are we doing tomorrow?"];
+/** From 6:00 PM to 11:00 PM on the trip's clock, the row's first question (Batch 240: at 9 PM after dinner nothing on Home
+ *  said Wander keeps who pays next, and a fresh reader had to guess "More") */
+export const WHO_PAYS_NEXT = "Who pays next?";
+export const PAYS_FROM = 18 * 60;
+export const PAYS_UNTIL = 23 * 60;
 const EVENING_QUESTIONS = ["What are we doing tomorrow?", "What time do we start tomorrow?", "What should I wear tomorrow?"];
 /** From 5:00 PM on the trip's clock, the evening's questions */
 export const EVENING_FROM = 17 * 60;
@@ -782,10 +814,16 @@ export const FLIGHT_HOME_QUESTIONS = ["When is my flight home?", "How do I get t
 export function scoutQuestions(minutesOnTripClock: number, lastDay: boolean, flightAhead = false, afterTrip = false): string[] {
   if (afterTrip) return [];
   const evening = minutesOnTripClock >= EVENING_FROM;
-  if (lastDay && evening) return flightAhead ? [...FLIGHT_HOME_QUESTIONS] : [];
+  // (after dinner: who pays next first, Batch 240)
+  const pays = minutesOnTripClock >= PAYS_FROM && minutesOnTripClock < PAYS_UNTIL ? [WHO_PAYS_NEXT] : [];
+  if (lastDay && evening) return [...pays, ...(flightAhead ? FLIGHT_HOME_QUESTIONS : [])];
   const set = evening ? EVENING_QUESTIONS : DAY_QUESTIONS;
-  return lastDay ? set.filter((q) => !/\btomorrow\b/i.test(q)) : [...set];
+  return [...pays, ...(lastDay ? set.filter((q) => !/\btomorrow\b/i.test(q)) : set)];
 }
+/** Scout's nightly ask stands in Scout's card on the new Home only from 5:00 PM on the phone's clock, never above a
+ *  person's day in the morning or afternoon (Batch 240: a fresh reader met it at noon, before his day) */
+export const NIGHTLY_ASK_FROM_HOUR = 17;
+export const nightlyAskHourCome = (hour: number): boolean => hour >= NIGHTLY_ASK_FROM_HOUR;
 /** A flight of this person's that has not taken off yet, by its own clock (a landing line is not a flight to take) */
 export function flightStillAhead(items: GuideItem[], me: string | null | undefined, tripZone: string, now: Date = new Date()): boolean {
   return items.some((i) => i.kind === "flight" && !isLanding(i) && !!i.time && isFor(i, me)
@@ -828,3 +866,8 @@ export const DIRECTIONS_WORDS = "Directions ↗";
  *  switch-off build's modules keep their order) */
 export const hotelDirectionsHref = (query: string): string =>
   `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
+
+/** The band over the city a person flies to, before their first day (Batch 241 round three, the lead: "YOU LEAVE TOMORROW"
+ *  over "Hanoi" read as leaving Hanoi, for someone flying in). Over the city's band: "You leave tomorrow for". */
+export const leaveHeading = (n: number, they: boolean, forCity: boolean): string =>
+  `${they ? "They" : "You"} leave ${n === 1 ? "tomorrow" : `in ${n} days`}${forCity ? " for" : ""}`;

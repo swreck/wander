@@ -70,10 +70,12 @@ describe("2. Order, the same on every day", () => {
     for (const p of ['data-card-part="own"', 'data-card-part="tonight"', 'data-card-part="others"', "data-see-all-today"]) expect(card).toContain(p);
     expect(at('data-card-part="own"')).toBeLessThan(at("data-see-all-today"));
     expect(at("data-see-all-today")).toBeLessThan(at('data-card-part="tonight"'));
-    expect(at('data-card-part="tonight"')).toBeLessThan(at('data-card-part="others"'));
+    // (Batch 241 E2: the others' part is drawn here unless the person's tomorrow holds a changed time; then after Tomorrow)
+    expect(at('data-card-part="tonight"')).toBeLessThan(at("{!tomorrowFirst && othersPart}"));
     // (Batch 236 round three, the lead's ruling after reader 236-b 9: tomorrow at other hours is a part of its own, in the form of tomorrow's lines)
     // (Batch 236 round four, the lead's ruling after reader 236-c 8: Tomorrow before the others)
-    expect(at("data-tomorrow-first")).toBeLessThan(at('data-card-part="others"'));
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    expect(at("{!tomorrowFirst && othersPart}")).toBeLessThan(at("data-tomorrow-first"));
     expect(card).not.toContain('data-card-part="links"');
   });
   it("the others' count row (three or more) sits in the others' place, under no label", () => {
@@ -121,14 +123,14 @@ describe("4. Tonight: one look on every day", () => {
   it("the tinted box whenever the card names tonight, a landing day or not", () => {
     expect(card).not.toContain("{!landing && tonight}");
     expect(card).not.toContain("driverButton(false)");
-    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf('data-card-part="others"'));
+    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf("{!tomorrowFirst && othersPart}"));
     expect(box).toContain("data-tonight-box");
     expect(box).toContain("bg-[#f6f1e8]");
     expect(box).toContain("{tonight}");
     expect(box).toContain("{tonightLinks}");
   });
   it("the address under the row: every night the plan holds it (232m-4; it was a landing day's and the stay's first, 232e)", () => {
-    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf('data-card-part="others"'));
+    const box = card.slice(card.indexOf('data-card-part="tonight"'), card.indexOf("{!tomorrowFirst && othersPart}"));
     expect(box).toContain("{driver && <p");
   });
 });

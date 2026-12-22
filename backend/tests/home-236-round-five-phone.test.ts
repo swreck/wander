@@ -47,7 +47,10 @@ describe("1. one spacing scale", () => {
   });
   it("a list a section follows ends with its own hairline, so the step never depends on a line's letters", () => {
     expect(card).toContain("const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;");
-    expect(card).toContain("const tomorrowClosed = !!deadlinesSoon || othersShown;");
+    // (Batch 240, the lead after three fresh readers: the others' plans today stand with today's things, after Tonight and above Tomorrow)
+    // (Batch 241 E2: with Tomorrow first, the others end the card above the deadlines, and Tomorrow closes above them)
+    expect(card).toContain("const othersClosed = tomorrowFirst ? !!deadlinesSoon : tomorrowShown || !!deadlinesSoon;");
+    expect(card).toContain("const tomorrowClosed = tomorrowFirst ? othersShown || !!deadlinesSoon : !!deadlinesSoon;");
     expect(card).toContain('<ul className={ownClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED}');
     expect(card.split("<ul className={tomorrowClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED}").length - 1).toBe(2);
   });

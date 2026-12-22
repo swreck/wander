@@ -11,6 +11,7 @@ import { voiceFor, planSourceNames } from "../lib/guideDisplay";
 import { planSourcesOf } from "../lib/planTrip";
 import PictureViewer from "./PictureViewer";
 import { sheetLinks, rangeOf, type SheetLink, type SheetLinks } from "../lib/sheetLinks";
+import { planSourceBlocks, claimShowsNothing, SCOUT_SAID, SCOUT_OWN_WORDS, OLDER_ANSWER_NOTE } from "../lib/sourceHeadings";
 
 type CellWords =
   | { kind: "cell"; tab: string; a1: string; text: string; part?: boolean }
@@ -25,7 +26,10 @@ type SourceView =
   | { type: "sheet"; source: string; owner: string; authorship: string | null; label: string; cells: CellWords[] }
   | { type: "map"; guide: string; link: string; readAt: string; places: { name: string; address: string | null }[]; worked?: boolean; app?: "google" }
   // A document someone gave Wander (Backroads' itinerary): whose words, where in it, the words
-  | { type: "document"; document: string; from: string; version: string; place: string; quote: string; aside?: string };
+  | { type: "document"; document: string; from: string; version: string; place: string; quote: string; aside?: string }
+  // (a plan trip, Batch 241 J1: the plan line's own words, what Wander added to it apart, and the forecast's own lines)
+  | { type: "plan"; words: string; added?: { words: string; foundAt: string | null }[]; wanderNotes?: string[] }
+  | { type: "forecast"; lines: string[] };
 
 export interface AnswerSources {
   copy: string | null;
@@ -157,6 +161,26 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
   const me = useAuth().user?.displayName;
   const v = voiceFor(me);
   const guide = v.guide;
+  // (a plan trip: each heading over the source's own words, and no heading with nothing under it — lib/sourceHeadings)
+  const blocks = v.plan ? planSourceBlocks(s) : null;
+  if (blocks) {
+    const notes = (s.type === "plan" || s.type === "guide") ? s.wanderNotes || [] : [];
+    if (!blocks.length && !notes.length) return null;
+    return (
+      <div className="space-y-2" data-plan-source>
+        {blocks.map((b, i) => (
+          <div key={i}>
+            <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">{b.heading}</p>
+            {b.words.map((w, j) => <p key={j} className="text-sm text-[#3a3128] whitespace-pre-wrap [overflow-wrap:anywhere] bg-white border border-[#e0d8cc] rounded-md px-2 py-1 mt-1 first:mt-0">{w}</p>)}
+            {b.note && <p className="text-[13px] text-[#6b5d4a] mt-1">{b.note}</p>}
+          </div>
+        ))}
+        {notes.map((n) => (
+          <p key={n} className="text-[13px] text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1">Scout's note, not the plan's words: {n}</p>
+        ))}
+      </div>
+    );
+  }
   if (s.type === "guide") {
     // A plan trip names the source as stored ("Larisa's notes", "Backroads' itinerary"); a line that isn't one of the
     // plan's sources (a stay) is just "The plan" (S2d)
@@ -176,7 +200,9 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
       <div>
         <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">Worked out by Scout</p>
         <p className="text-sm text-[#3a3128]">{s.what}.</p>
-        {s.from.length > 0 && (
+        {/* (a plan trip's lines keep no cells: "From the plan:" with nothing under it never shows — J1. Japan's Sources
+            stay exactly as before 241: round two, from the code review) */}
+        {(v.plan ? s.from.some((f) => (f.cells?.length ?? 0) > 0) : s.from.length > 0) && (
           <div className="mt-1.5 pl-2 border-l-2 border-[#e0d8cc] space-y-2">
             <p className="text-[13px] text-[#6b5d4a]">From {v.herGuide}:</p>
             <HerSheet>{s.from.map((f, i) => <Cells key={i} cells={f.cells} tripId={tripId} />)}</HerSheet>
@@ -232,6 +258,8 @@ function Source({ s, tripId }: { s: SourceView; tripId?: string }) {
       </div>
     );
   }
+  // (a plan line or a forecast reaches here only on a Guide trip, which never has them: nothing drawn)
+  if (s.type !== "web") return null;
   return (
     <div>
       <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">From the web — not {guide}</p>
@@ -320,6 +348,8 @@ export default function ScoutSources({ sources, tripId, onClose }: { sources: An
           )}
           {sources.claims.map((c, i) => (
             <section key={i} className="space-y-2">
+              {/* (a plan trip: Scout's sentence is Scout's, with the sources' own words under it — J1) */}
+              {v.plan && <p className="text-xs uppercase tracking-wide text-[#6b5d4a] -mb-1" data-scout-said>{SCOUT_SAID}</p>}
               <p className="text-[15px] text-[#3a3128] italic">“{c.said}”</p>
               {c.matched && <p className="text-[13px] text-[#6b5d4a]">Scout quoted these words without pointing to them. They are here, word for word.</p>}
               {c.unmatchedTimes && (
@@ -327,9 +357,14 @@ export default function ScoutSources({ sources, tripId, onClose }: { sources: An
                   {c.unmatchedTimes.join(" and ")} {c.unmatchedTimes.length === 1 ? "isn't" : "aren't"} in the words below — Scout worked {c.unmatchedTimes.length === 1 ? "it" : "them"} out, or got {c.unmatchedTimes.length === 1 ? "it" : "them"} wrong. Worth checking.
                 </p>
               )}
-              <div className="space-y-3 pl-3 border-l-2 border-[#c8a060]/50">
-                {c.sources.map((s, j) => <Source key={j} s={s} tripId={tripId} />)}
-              </div>
+              {/* (an answer kept from before J1: its source was filed with no words, so one plain line, never a bare heading) */}
+              {v.plan && claimShowsNothing(c.sources) ? (
+                <p className="text-[13px] text-[#6b5d4a]" data-older-answer>{OLDER_ANSWER_NOTE}</p>
+              ) : (
+                <div className="space-y-3 pl-3 border-l-2 border-[#c8a060]/50">
+                  {c.sources.map((s, j) => <Source key={j} s={s} tripId={tripId} />)}
+                </div>
+              )}
             </section>
           ))}
           {/* (a correct Budget answer's amounts were "Scout's own words — no source"; user-larisa2) */}
@@ -343,7 +378,7 @@ export default function ScoutSources({ sources, tripId, onClose }: { sources: An
           )}
           {sources.ownWords.length > 0 && (
             <section>
-              <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">{sources.photo ? `Read from your photo, or Scout's own words — not from the ${v.plan ? "plan" : "Guide"}` : "Scout's own words — no source"}</p>
+              <p className="text-xs uppercase tracking-wide text-[#6b5d4a] mb-1">{sources.photo ? `Read from your photo, or Scout's own words — not from the ${v.plan ? "plan" : "Guide"}` : v.plan ? SCOUT_OWN_WORDS : "Scout's own words — no source"}</p>
               <ul className="space-y-1.5">
                 {sources.ownWords.map((w, i) => <li key={i} className="text-sm text-[#3a3128]">“{w}”</li>)}
               </ul>

@@ -37,10 +37,14 @@ describe("a plan someone added", () => {
   });
   it("the row: \"Added by you\" or the adder's name, nothing more; \"Share ›\"; the way there when its words name a place", () => {
     const p = read("pages/DayPage.tsx");
-    expect(p).toMatch(/: `Added by \$\{me && c\.addedBy === me \? "you" : c\.addedBy\}`\}/);
+    // (241 round three: the words live in lib/addedBy, shared with Home's row; the same words)
+    expect(p).toContain('{addedByWords(c, me, owner || "Larisa")}');
+    const a = fs.readFileSync(`${SRC}/lib/addedBy.ts`, "utf-8");
+    expect(a).toMatch(/return `Added by \$\{me && c\.addedBy === me \? "you" : c\.addedBy\}`;/);
     expect(p).not.toMatch(/Added by \$\{[^`]*\} · not in /);
     expect(p).toMatch(/\{!fromHome && !c\._pending && <SendOut label="Share ›" title=\{c\.text\} text=\{\(\) => addedPlanText\(c, date\)\} \/>\}/);
     expect(p).toMatch(/const placeQ = addedPlanPlace\(c\.text\);/);
-    expect(p).toMatch(/\{placeQ && \(date >= today \? <GetThere href=\{mapsLink\(placeQ\)\} name=\{c\.text\} \/>/);
+    // (Batch 241 G1: and the caption that Maps will search for its words)
+    expect(p).toMatch(/\{placeQ && \(date >= today \? <GetThere href=\{mapsLink\(placeQ\)\} name=\{c\.text\} search=\{placeQ\} \/>/);
   });
 });

@@ -51,9 +51,11 @@ describe("two or more families even with each other", () => {
     // ($96.37 for three families of two: $32.12 each and a cent left over, which goes to the first listed)
     const f = ledger([0, 1, 2], 2, 9_637);
     expect(f.next).toBe("Ken & Larisa");
-    expect(f.balance["Andy & Julie"]).not.toBe(f.balance["Ken & Larisa"]);
+    // (Batch 241 C1: families that owe the same are shown the same, each rounded on its own; no cent handed out by order)
+    expect(f.balance["Andy & Julie"]).toBe(f.balance["Ken & Larisa"]);
     expect(P.payNextFamilies(f)).toEqual(["Ken & Larisa", "Andy & Julie"]);
-    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("Each has paid about $32 less than its share, so either can pay next.");
+    // (equal to the cent now, so no "about"; Budget no longer draws this sentence at all: Batch 241 C2)
+    expect(P.evenFamiliesLine(f, P.payNextFamilies(f))).toBe("Each has paid $32.12 less than its share, so either can pay next.");
   });
   it("a dollar apart is not even (the server's own measure): one family, and no line", () => {
     const f = { ...ledger([0, 1, 2], 2, 60_000) };
@@ -76,7 +78,8 @@ describe("two or more families even with each other", () => {
   });
   it("Budget's heading and Home's line name each, with the line under the heading", () => {
     expect(page).toContain("const nextOnes = payNextFamilies(f);");
-    expect(page).toContain("{evenOnesLine && <p data-even-families className={UNDER}>{evenOnesLine}</p>}");
+    // (Batch 241 C2: the tie is said once, by the heading; the line on what each has paid against its share is gone)
+    expect(page).not.toContain("data-even-families");
     expect(home).toContain("const nextOnes = payNextFamilies(f);");
     expect(home).toContain('{i === nextOnes.length - 1 ? " or " : ", "}');
   });

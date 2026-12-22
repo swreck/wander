@@ -29,7 +29,13 @@ export type SourceView =
   // (…or her Google map's layer — app "google" — Oct 11: her "My Maps" map with every location of the trip)
   | { type: "map"; guide: string; link: string; readAt: string; places: { name: string; address: string | null }[]; worked?: boolean; app?: "google" }
   // A document someone gave Wander (Backroads' itinerary — tripDocuments.ts): whose words, where in it, and the words
-  | { type: "document"; document: string; from: string; version: string; place: string; quote: string; aside?: string };
+  | { type: "document"; document: string; from: string; version: string; place: string; quote: string; aside?: string }
+  // A line of a trip built from a plan (Batch 241 J1, the lead, Dec 22 2026): the line's own words as the plan holds them
+  // (a plan keeps no cell of Larisa's sheet, so they are shown as the plan's, never under her name), and what Wander added
+  // to the line (an address found online) apart, with where it was found when the plan records it
+  | { type: "plan"; words: string; added?: { words: string; foundAt: string | null }[]; wanderNotes?: string[] }
+  // The forecast Scout read this turn (get_weather), its own lines, for a temperature Scout gave (Batch 241 J1)
+  | { type: "forecast"; lines: string[] };
 
 export interface ContextLine { text: string; src: SourceView | null }
 

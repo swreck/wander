@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode, type CSSProperties } from "react";
+import { Fragment, useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -25,7 +25,12 @@ import { NearBorderPapers } from "./BorderPapers";
 import { markUsed, SCOUT_DRAFT } from "../lib/used";
 import { START_SIMPLE } from "../lib/startSimple";
 import { toolsShow, useOlderAnswer } from "../lib/answerTools";
-import { directionLabels } from "../lib/directionLabels";
+import { directionLabels, searchSaidHere } from "../lib/directionLabels";
+import { dayMarks, earlierFold, startsAfresh } from "../lib/scoutDayMarks";
+import { moneyEntriesChangedAt, MONEY_CHANGED } from "../lib/expenses";
+import { SCOUT_LISTEN } from "../lib/scoutBubble";
+import { backToWords, ownBackGoesThere } from "../lib/backTo";
+import { todayPath } from "../lib/todayPath";
 
 /** Phone numbers in an answer can be tapped to call */
 let phoneKey = 0;
@@ -285,6 +290,11 @@ async function shrinkPhoto(file: File): Promise<Photo | null> {
 const JUST_BACK = /^\s*(?:(?:ok(?:ay)?|got it|thanks|thank you|great|perfect|cool|nice)[,.!]*\s+)?(?:(?:now|please)\s+)?(?:(?:take|bring)\s+me\s+|go\s+|head\s+)?back(?:\s+(?:please|to where i was|to where we were))?\s*[.!]*\s*$/i;
 
 /** The bar's words: Scout's headline, or the first line of its answer (never a stale error) */
+/** Opening Scout puts the cursor in the box only on a computer (Batch 241 A1, the lead: on a phone the keyboard rose the
+ *  moment Scout opened, from Home's row or the bar's tab, before Ken, walking, had touched the mic). On a phone the
+ *  keyboard rises when the person taps the box. */
+const boxReadyOnOpen = (): boolean => typeof window !== "undefined" && !window.matchMedia?.("(pointer: coarse)").matches;
+
 function barWords(m: ChatMessage | undefined): string {
   if (!m) return "";
   if (m.headline) return m.headline;
@@ -522,6 +532,8 @@ function clearMessages() {
 // worth of answer, the old limit, written after the phone had stopped waiting)
 const CHAT_TIMEOUT_MS = 150000;
 const LONG_WAIT_MS = 20000; // when the waiting line says it's still working
+/** The questions under Scout's opening words */
+const ASK_CHIPS = ["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"];
 
 export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatBubbleProps) {
   const user = useAuth().user;
@@ -627,6 +639,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const [shownKey, setShownKey] = useState<string | null>(null);
   // What the bar said about each screen Scout showed — stepping back to one shows its words again
   const shownWords = useRef<Record<string, string>>({});
+  const [, moneyMoved] = useState(0);
+  useEffect(() => {
+    const moved = () => moneyMoved((k) => k + 1);
+    window.addEventListener(MONEY_CHANGED, moved);
+    return () => window.removeEventListener(MONEY_CHANGED, moved);
+  }, []);
+  // (each screen's path by its place in the phone's history, for "↩ Back to Home": Batch 241 B3)
+  const pathAt = useRef<Record<number, string>>({});
   // The bar's height, so the page (and the Actions list) make exactly that much room at the bottom
   const [barHeight, setBarHeight] = useState(0);
   const barObserver = useRef<ResizeObserver | null>(null);
@@ -682,8 +702,28 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   }
 
   /** Open a screen Scout pointed to; Scout stays as a bar with "↩ Back" to where you were */
-  const openScreen = useCallback((path: string, headline?: string) => {
+  const openScreen = useCallback((path: string, headline?: string, followed?: boolean) => {
     if (path === "back") { goBackToWhereIWasRef.current(); return; }
+    // A button in an answer, followed on a plan trip (Batch 241 round four, the lead: after "Open Budget ›" the page had
+    // Scout's bar over it, saying the page's own fact again, a third way into Scout beside "Ask Scout…" and the tab):
+    // Scout closes completely and the page stands alone. The "Ask Scout" tab is the one way back, to the conversation as
+    // it was. A button for the page already behind the sheet only closes the sheet. (The bar stays for the chevron.)
+    if (followed && isPlanTrip()) {
+      setOpen(false);
+      setDocked(false);
+      setConfirmingClear(false);
+      setBackHome(false);
+      setReturnTo(null);
+      const here = window.location.pathname + window.location.search;
+      if (path === here || path === window.location.pathname) return;
+      afterPanelStep(() => {
+        if (path === "/?actions=1") {
+          if (window.location.pathname === "/") window.dispatchEvent(new Event("wander-open-actions"));
+          else navigate("/", { state: { openActions: true } });
+        } else navigate(path);
+      });
+      return;
+    }
     setOpen(false);
     setDocked(true);
     setConfirmingClear(false);
@@ -728,6 +768,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // you were before Scout moved you (by ↩ Back, the phone's Back, or a screen's own Back), the bar's
   // job is done, so it steps away — the conversation is still under the Scout tab. A bar with no screen
   // moves behind it (Scout made small after an answer) goes once you move on yourself.
+  useEffect(() => { pathAt.current[historyIdx()] = location.pathname; }, [location.key, location.pathname]);
   const locationKeyRef = useRef(location.key);
   useEffect(() => {
     if (locationKeyRef.current === location.key) return;
@@ -949,6 +990,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // New answer: show it from its first line (a long answer used to open at its end).
   // Anything else (your own question, the typing dots): the bottom.
+  /** The height of the day mark pinned over a message at the list's top: the last mark before it (Batch 241 B2) */
+  const pinnedMarkOver = (box: HTMLElement, el: HTMLElement): number => {
+    const before = [...box.querySelectorAll<HTMLElement>("[data-day-mark]")].filter((m) => !!(m.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    return before.length ? before[before.length - 1].getBoundingClientRect().height : 0;
+  };
   const scrollToLatest = useCallback(() => {
     const box = scrollRef.current;
     if (!box) return;
@@ -958,6 +1004,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const bubbles = box.querySelectorAll<HTMLElement>("[data-msg]");
     // Nothing said yet: the greeting and suggestions from the top
     if (!bubbles.length && !box.querySelector("[data-thinking]")) { box.scrollTop = 0; return; }
+    // A later day than the newest exchange: today's mark at the top of the view, the older exchange above it (Batch 241
+    // round three)
+    const todayBlock = box.querySelector<HTMLElement>("[data-scout-today]");
+    if (todayBlock && !box.querySelector("[data-thinking]")) {
+      box.scrollTop += todayBlock.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      return;
+    }
     // Scout's first word below a conversation is the latest thing — shown from its first words (scrolled to the very
     // end, it began mid-sentence on an iPhone's half-height panel: "useful. I have a short list…")
     const hello = box.querySelector<HTMLElement>("[data-scout-hello-block]");
@@ -983,7 +1036,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     if (lastBubble?.dataset.msg === "assistant") {
       let first = bubbles.length - 1;
       while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
-      box.scrollTop += bubbles[first].getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+      // (Batch 241 F2: the question shows above its answer, its own line at the top; under the day mark pinned there)
+      const target = first > 0 && bubbles[first - 1].dataset.msg === "user" ? bubbles[first - 1] : bubbles[first];
+      box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - 8 - pinnedMarkOver(box, target);
     } else {
       box.scrollTop = box.scrollHeight;
     }
@@ -991,6 +1046,14 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // (Scout's first word arriving is a new latest thing too)
   useEffect(() => { scrollToLatest(); }, [messages, sending, scrollToLatest, hello]);
+  // An answer arriving in the half sheet (Batch 241 F1, the lead: the last paragraph was cut mid-line and the map buttons
+  // it promised sat below the edge): whenever the question, the answer and its buttons are longer than the half sheet
+  // holds, the sheet grows to tall as the answer arrives, the question's own line at the top (the lead's second answer:
+  // a long one too, which then scrolls on below). Once per answer, so a sheet made smaller by hand stays small; it never
+  // shrinks back by itself, and never grows while the keyboard is up.
+  const grownFor = useRef<string | null>(null);
+  // (only an answer that arrives while the panel is open: an old one read back on opening leaves the sheet as it opens)
+  const answeredLive = useRef(false);
 
   // The sheet's size on a phone, and the space the keyboard leaves (the visible part of the screen)
   const [size, setSize] = useState<"half" | "full">("half");
@@ -1208,6 +1271,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       if (helloRef.current && !detail?.prefill) return;
       // (opened from "Scout answered" on the lock screen: to read the answer — no keyboard over it)
       if (detail?.read) return;
+      // (a phone: no cursor in the box until it is tapped; Batch 241 A1)
+      if (!boxReadyOnOpen()) return;
       const el = inputRef.current;
       if (el) {
         el.focus();
@@ -1380,6 +1445,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const shows = data.shows as ChatMessage["shows"];
       const goTo = shows?.find((s) => s.go);
       const headline = (goTo?.headline || shows?.find((s) => s.headline)?.headline || "").trim() || undefined;
+      // (an answer arriving now, in this opening: the sheet may grow for it; Batch 241 F1. Not one that moves the screen:
+      // the panel closes 700 ms later, so growing first only made it jump tall and vanish; 241 round two)
+      answeredLive.current = !goTo;
       setMessages((prev) => [
         ...prev,
         { role: "assistant", text: data.reply, actions: data.actions, places: data.places, shows, headline, at: new Date().toISOString(),
@@ -1647,6 +1715,27 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // keyboard. Now, and once the panel's 200 ms change of height has finished.
   const panelH = vp?.h ?? 0, panelTyping = vp?.top !== null && vp?.top !== undefined;
   useEffect(() => {
+    const last = messages[messages.length - 1];
+    // (an answer that lands while the panel is closed never grows it on the next open, nor just before the keyboard
+    // rises on an open by a tap in the box; 241 round two, from the code review)
+    if (!open && last?.role === "assistant") answeredLive.current = false;
+    if (!open || sending || !last || last.role !== "assistant" || last.error || last.quiet || !answeredLive.current) return;
+    const key = `${last.at || ""}|${messages.length}`;
+    if (grownFor.current === key) return;
+    grownFor.current = key;
+    answeredLive.current = false;
+    const box = scrollRef.current;
+    if (!box || size !== "half" || (vp?.kb ?? 0) > 80 || window.matchMedia?.("(min-width: 640px)").matches) return;
+    const bubbles = box.querySelectorAll<HTMLElement>("[data-msg]");
+    let first = bubbles.length - 1;
+    while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
+    const top = first > 0 && bubbles[first - 1].dataset.msg === "user" ? bubbles[first - 1] : bubbles[first];
+    if (!top) return;
+    const need = bubbles[bubbles.length - 1].getBoundingClientRect().bottom - top.getBoundingClientRect().top + 16 + pinnedMarkOver(box, top);
+    if (need > box.clientHeight) setSize("full");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, sending, open]);
+  useEffect(() => {
     if (!open) return;
     autoResize();
     const t = setTimeout(autoResize, 260);
@@ -1702,7 +1791,12 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   // What the bar says: Scout's latest answer in brief — never a stale error, never words about a screen
   // you've since left
-  const lastGood = [...messages].reverse().find((m) => m.role === "assistant" && !m.error && !m.quiet);
+  const latestGood = [...messages].reverse().find((m) => m.role === "assistant" && !m.error && !m.quiet);
+  // (Batch 241 B1, the lead: "Scout: No one owes: the three families are even" stayed on Budget's strip after a payment
+  // was saved, above a page saying who owes. A money answer older than a payment added, changed, taken off or put back
+  // on this phone is no longer the strip's words: it falls back to its neutral words)
+  const moneyOld = !!latestGood?.shows?.some((x) => x.path === "/money") && moneyEntriesChangedAt() > (latestGood.at ? Date.parse(latestGood.at) : 0);
+  const lastGood = moneyOld ? undefined : latestGood;
   // An answer that didn't move the screen is marked as Scout's words, so it never reads as a caption
   // for the screen ("Sat Oct 17 · Robuchon…" over Friday)
   const lastMoved = !!lastGood?.shows?.some((s) => s.go);
@@ -1720,7 +1814,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
 
   /** Open the conversation. "type" opens it tall with the keyboard up, in the same tap (iPhone only
    *  raises the keyboard for a focus that happens inside the tap itself). */
-  function openPanel(how: "read" | "type" | "listen") {
+  function openPanel(how: "read" | "type" | "listen" | "draft") {
     // (opened from the mic, already listening: drawn inside the tap, so the microphone starts in it, and the box is not
     // focused, so no keyboard rises over a person talking with one hand. Batch 232r PART TWO, Q11: Ken, walking, met the
     // keyboard, and his buttons dropped when it went)
@@ -1728,15 +1822,28 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       flushSync(() => { setSize("half"); setOpen(true); });
       return;
     }
-    if (how === "type") {
-      // A quick follow-up: the half sheet, so the page asked about stays in view
+    if (how === "type" || how === "draft") {
+      // A quick follow-up: the half sheet, so the page asked about stays in view. "type" is a tap on the slim bar's own
+      // box, so the cursor goes in it; "draft" (a question waiting in the box) only on a computer (Batch 241 A1)
       flushSync(() => { setSize("half"); setOpen(true); });
-      inputRef.current?.focus();
+      if (how === "type" || boxReadyOnOpen()) inputRef.current?.focus();
     } else {
       setSize("half");
       setOpen(true);
     }
   }
+
+  // Home's Scout row's mic (Batch 241 A2): open already listening, inside the tap, as the slim bar's mic does; the words
+  // wait in the box until Send
+  const openPanelRef = useRef(openPanel);
+  openPanelRef.current = openPanel;
+  const toggleVoiceRef = useRef(toggleVoice);
+  toggleVoiceRef.current = toggleVoice;
+  useEffect(() => {
+    const listen = () => { openPanelRef.current("listen"); if (!voiceLiveRef.current) toggleVoiceRef.current(); };
+    window.addEventListener(SCOUT_LISTEN, listen);
+    return () => window.removeEventListener(SCOUT_LISTEN, listen);
+  }, []);
 
   // A screen can hand Scout a question ("How do I get from Narita to the Imperial Hotel?") — it opens and asks it; with
   // no signal it opens with the question ready to send (delight audit: "Scout can look up the ways to go" wasn't tappable)
@@ -1759,7 +1866,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const q = String((e as CustomEvent).detail?.question || "").trim();
       if (!q) return;
       setInput(q);
-      openPanel("type");
+      openPanel("draft");
     };
     window.addEventListener(SCOUT_DRAFT, draft);
     return () => window.removeEventListener(SCOUT_DRAFT, draft);
@@ -1812,7 +1919,23 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // conversation's own space, measured again as that space changes)
   const chipsRef = useRef<HTMLDivElement | null>(null);
   const [chipsFit, setChipsFit] = useState(4);
+  // (Batch 239: once the panel is open, a question never appears late. Reader B saw a third one arrive under the
+  // others when the mic took the cursor and the space kept for the keyboard's bar went; fewer may show as the space
+  // shrinks, never more, until the panel is opened again)
+  const chipsCap = useRef<number | null>(null);
+  useEffect(() => { if (!open) chipsCap.current = null; }, [open]);
   const typing = input.trim().length > 0;
+  // Opened on a later day than its newest exchange (Batch 241 round three, the lead): the panel opens on today, a "Today"
+  // mark at the top of the view with the opening words and questions under it, the older exchange above. The same day,
+  // as before; Japan, as before.
+  const freshDay = isPlanTrip() && !sending && startsAfresh(messages);
+  // Earlier days folded into one row at the top (Batch 241 round four, the lead: an old day's now-false answer was one
+  // swipe up, and its mark stacked on "Today"). On a plan trip, every day before today is one "Earlier" row until it is
+  // tapped, and folds again at the next opening; Japan, as before.
+  const fold = isPlanTrip() ? earlierFold(messages) : null;
+  const [showEarlier, setShowEarlier] = useState(false);
+  useEffect(() => { if (!open) setShowEarlier(false); }, [open]);
+  const hidden = fold && !showEarlier ? fold.count : 0;
   useLayoutEffect(() => {
     const box = chipsRef.current, log = scrollRef.current;
     if (!box || !log || typeof ResizeObserver === "undefined") return;
@@ -1820,18 +1943,38 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       const chips = [...box.children] as HTMLElement[];
       const was = chips.map((c) => c.style.display);
       chips.forEach((c) => { c.style.display = ""; });
-      const bottom = log.getBoundingClientRect().bottom - parseFloat(getComputedStyle(log).paddingBottom || "0");
+      // (under an older day's exchange: as they stand once today's mark is at the top of the view; Batch 241 round three)
+      // (with the earlier days folded it already stands near the top, under the "Earlier" row: the view's own foot)
+      const today = hidden ? null : log.querySelector<HTMLElement>("[data-scout-today]");
+      const bottom = (today ? today.getBoundingClientRect().top + log.getBoundingClientRect().height : log.getBoundingClientRect().bottom) - parseFloat(getComputedStyle(log).paddingBottom || "0");
       const whole = chips.filter((c) => c.getBoundingClientRect().bottom <= bottom + 0.5).length;
       chips.forEach((c, i) => { c.style.display = was[i]; });
-      setChipsFit(whole);
+      // (not yet laid out: no cap from a panel with no height)
+      if (log.getBoundingClientRect().height < 100) { setChipsFit(whole); return; }
+      const n = chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);
+      chipsCap.current = n;
+      setChipsFit(n);
     };
     fit();
     const watch = new ResizeObserver(fit);
     watch.observe(log);
     const stop = () => watch.disconnect();
     return stop;
-  }, [open, typing, planHere, messages.length]);
+  }, [open, typing, planHere, messages.length, freshDay, hidden]);
+  // (the conversation's own height: today's block is at least that tall, so its mark can stand at the top of the view)
+  const [logH, setLogH] = useState(0);
+  useLayoutEffect(() => {
+    const log = scrollRef.current;
+    if (!open || !log) return;
+    const measure = () => setLogH(log.clientHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(log);
+    return () => watch.disconnect();
+  }, [open]);
 
+  const backTo = returnTo ? backToWords(pathAt.current[historyIdx() - 1], todayPath()) : null;
   if (!open) {
     // Scout stepped aside: a bar above the tabs keeps the conversation going ("I got it — now take me
     // back"). Its words on top; ↩ Back, a place to ask, the microphone and ✕ below.
@@ -1863,9 +2006,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            {returnTo && (
-              <button onClick={goBackToWhereIWas} className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-sm text-[#3a3128]" aria-label="Back to where I was">
-                ↩ Back
+            {returnTo && !(isPlanTrip() && ownBackGoesThere(location.pathname, pathAt.current[historyIdx() - 1])) && (
+              // ("↩ Back to Home", by the screen one step back: Budget reached from Scout had two "Back"s; Batch 241 B3)
+              <button onClick={goBackToWhereIWas} className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-sm text-[#3a3128]" aria-label={backTo ? `Back to ${backTo}` : "Back to where I was"} data-back-to={backTo || ""}>
+                ↩ Back{backTo ? ` to ${backTo}` : ""}
               </button>
             )}
             <button onClick={() => openPanel("type")} className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl bg-[#f0ebe3] text-left text-sm text-[#6b5d4a] truncate" aria-label="Ask Scout something">
@@ -1907,6 +2051,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     );
   }
 
+  // The day marks between messages of different days (lib/scoutDayMarks; Batch 239)
+  const marks = dayMarks(messages);
   // On a phone the panel is a sheet: half height by default (the page stays in view above it), full
   // height to type or read long answers, and with the keyboard up it fits the space above the keyboard.
   const wide = typeof window !== "undefined" && window.matchMedia?.("(min-width: 640px)").matches;
@@ -1972,6 +2118,53 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     // (said as Scout says things — it read as a stray line, run into the introduction, on the empty screen)
     <p data-scout-hello-note className="text-left rounded-2xl px-3.5 py-2 bg-[#f0ebe3] text-[#3a3128] text-base leading-relaxed">{helloNote}</p>
   ) : null;
+  // Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r)
+  const askChips = (qs: string[]) => planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
+                {qs.map((q, i) => (
+                  <button
+                    key={q}
+                    style={i < chipsFit ? undefined : { display: "none" }}
+                    onClick={() => sendMessage(q, true)}
+                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
+                    disabled={sending || !online}
+                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>;
+  // The opening words and suggested questions: the empty conversation's, and today's under an older day's exchange
+  // (Batch 241 round three; on a plan trip, a returning person's is welcomeBack, below: round four)
+  const welcome = (
+            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
+              <p>I'm Scout, your travel companion.</p>
+              {/* A first word for this person comes before the introduction, with its question right under it — the
+                  question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
+              {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
+                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
+                  questions under them are only those that fit whole (chipsFit, below) */}
+              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
+              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
+              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. {hasSpeechRecognition ? "Tap the mic to talk; your words wait in the box until you send them. " : ""}I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
+              {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
+              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
+              {askChips(ASK_CHIPS)}
+            </div>
+  );
+  // Today's opening for a person who has asked Scout before, on a plan trip (Batch 241 round four, the lead: a returning
+  // person was greeted with the whole first-time paragraph): the "Today" mark, one short sentence and the questions. On
+  // Budget the first question is who pays next.
+  const welcomeBack = (
+            <div data-scout-welcome-back className="text-center text-[#6b5d4a] text-sm py-3">
+              <p data-scout-opening>Ask me anything about the trip.</p>
+              {helloBlock && <div className="mt-3">{helloBlock}</div>}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan is still under Next.</p>}
+              {askChips(location.pathname === "/money" ? ["Who pays next?", ...ASK_CHIPS.slice(0, 3)] : ASK_CHIPS)}
+            </div>
+  );
   const onSheetTouchStart = (e: React.TouchEvent) => { dragStart.current = e.touches[0].clientY; };
   const onSheetTouchEnd = (e: React.TouchEvent) => {
     if (dragStart.current === null) return;
@@ -2043,6 +2236,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {!online && <span className="text-sm text-[#6b5d4a]">· no signal</span>}
             </div>
             <div className="flex items-center gap-1">
+              {/* (Batch 241 D5: always whole here; the question it asks stands at the conversation's end, brought into view) */}
+              {messages.length > 0 && !sending && !confirmingClear && (
+                <button data-start-fresh onClick={() => { setConfirmingClear(true); requestAnimationFrame(() => { const b = scrollRef.current; if (b) b.scrollTop = b.scrollHeight; }); }}
+                  className="min-h-[44px] px-2 text-sm text-[#6b5d4a] underline underline-offset-2">
+                  Start fresh
+                </button>
+              )}
               {/* (only once there's a conversation to keep — with none, "small" would simply close) */}
               {messages.length > 0 && (
                 <button
@@ -2072,40 +2272,22 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
           {/* (always a pixel taller than the panel, so the conversation can always scroll and a swipe on it stays in it —
               a short conversation couldn't, and iOS moved the page behind Scout instead; Ken, Oct 11) */}
           <div className="space-y-3 min-h-[calc(100%+1px)]">
-          {messages.length === 0 && (
-            <div className={`text-center text-[#6b5d4a] text-sm ${helloBlock ? "py-3" : "py-8"}`}>
-              <p>I'm Scout, your travel companion.</p>
-              {/* A first word for this person comes before the introduction, with its question right under it — the
-                  question sat below the fold behind the introduction on an iPhone (Julie's screen, Oct 10) */}
-              {helloBlock && <div className="mt-3">{helloBlock}</div>}
-              {/* Scout's opening words come before its suggested questions, whole (Batch 232r round two: the fresh reader read
-                  "I've read the plan, and I can look things up online…" under four questions, cut by the box's edge); the
-                  questions under them are only those that fit whole (chipsFit, below) */}
-              {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
-              {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
-              {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip. I can read a photo or a file too, like a menu, a ticket or a PDF. {onComputer ? "Paste it in, tap the paperclip, or drag it here." : "Tap the camera to take a photo, or the paperclip to choose one. You can paste one in too."}</p>
-              {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
-              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
-              {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
-              {planHere && !typing && <div ref={chipsRef} className="mt-3 flex flex-col items-start gap-1.5" data-scout-suggestions>
-                {["What's the plan today?", "Where are we sleeping tonight?", "Is there anything I need to do soon?", "What time do we need to leave?"].map((q, i) => (
-                  <button
-                    key={q}
-                    style={i < chipsFit ? undefined : { display: "none" }}
-                    onClick={() => sendMessage(q, true)}
-                    // (no signal: Scout can't answer — round 12: these looked ready with the phone offline)
-                    disabled={sending || !online}
-                    className="min-h-[44px] px-3 rounded-full border border-[#e0d8cc] bg-white text-sm text-[#514636] text-left disabled:opacity-50"
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>}
-            </div>
+          {messages.length === 0 && welcome}
+          {/* Earlier days as one row, opened in place by a tap (Batch 241 round four) */}
+          {hidden > 0 && fold && (
+            <button data-scout-earlier onClick={() => setShowEarlier(true)}
+              className="block w-full min-h-[44px] text-center text-[13px] font-medium text-[#6b5d4a]">
+              {fold.words} ›
+            </button>
           )}
-          {messages.map((msg, i) => (
-            <div key={i} data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+          {messages.map((msg, i) => i < hidden ? null : (
+            <Fragment key={i}>
+            {/* A day mark between messages of different days, as Messages has (lib/scoutDayMarks; Batch 239) */}
+            {/* (pinned at the list's top while its messages are in view, as Messages does: an answer from Tuesday is never
+                on screen without "Tue, Dec 22" above it; Batch 241 B2. Pinned at the list's very top edge, -12 px to match
+                the list's py-3: at top-0 a 12 px strip above it let message text slide past in view; 241 round two) */}
+            {marks[i] && <p data-day-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">{marks[i]}</p>}
+            <div data-msg={msg.role} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
               <div
                 // Scout's answers use the panel's width, so a short answer fits without scrolling (round 12 delight audit)
                 className={`${msg.role === "user" ? "max-w-[85%]" : "w-full"} rounded-2xl px-3.5 py-2 text-base leading-relaxed ${
@@ -2203,14 +2385,15 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 {msg.routes && msg.routes.length > 0 && (
                   <div className="mt-2 flex flex-col items-start gap-1">
                     {/* (buttons to more than one place each name theirs: "Walking directions to …") */}
-                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }) => (
+                    {directionLabels(msg.routes).map((label, k) => ({ w: msg.routes![k], label })).map(({ w, label }, k) => (
                       <div key={w.google}>
                         <div className="flex flex-wrap items-center gap-x-3">
                           <a href={w.google} target="_blank" rel="noreferrer" className="inline-flex items-center min-h-[44px] py-2 px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">{label} ↗</a>
                         </div>
                         {/* (nothing of hers gives where it is: the map app only searches — said, never hidden. Not "her Guide has
                             no address": a place found online isn't hers, and Scout may have given the address itself; verify15) */}
-                        {w.search && <p className="text-[13px] text-[#8a5a1a] mt-0.5">Maps will search for “{w.search}”. Check it's the right place before you go.</p>}
+                        {/* (once under buttons that search for the same words, under the last: lib/directionLabels; Batch 241 round three) */}
+                        {w.search && (!isPlanTrip() || searchSaidHere(msg.routes!, k)) && <p className="text-[13px] text-[#8a5a1a] mt-0.5">Maps will search for “{w.search}”. Check it's the right place before you go.</p>}
                       </div>
                     ))}
                   </div>
@@ -2227,7 +2410,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   <div className="mt-2 flex flex-col items-start gap-1.5">
                     {/* "Back" already happened when it was said — as a button later it would jump somewhere unexpected */}
                     {msg.shows.filter((s) => s.path !== "back").map((s) => (
-                      <button key={s.path} onClick={() => openScreen(s.path, s.headline)}
+                      <button key={s.path} onClick={() => openScreen(s.path, s.headline, true)}
                         className="min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636] text-left">
                         {s.label} ›
                       </button>
@@ -2303,9 +2486,13 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                 )}
               </div>
             </div>
+            </Fragment>
           ))}
           {/* Scout's first word, when there's already a conversation: after it, the latest thing said */}
-          {messages.length > 0 && !sending && helloBlock}
+          {/* Today, under an older day's exchange: its mark, the opening words and the questions (Batch 241 round three) */}
+          {/* (with the earlier days folded, nothing old is above it: no height kept to lift its mark to the top) */}
+          {freshDay && <div data-scout-today style={hidden ? undefined : { minHeight: Math.max(0, logH - 12) }}><p data-day-mark data-today-mark className="sticky -top-3 z-[1] bg-[#faf8f5] py-1 text-center text-[12px] font-medium text-[#7a6b55]">Today</p>{welcomeBack}</div>}
+          {messages.length > 0 && !sending && !freshDay && helloBlock}
           {sending && (
             <div className="flex justify-start" data-thinking role="status" aria-busy="true">
               <div className="bg-[#f0ebe3] rounded-2xl px-3.5 py-2 text-sm text-[#514636]">
@@ -2357,7 +2544,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               )}
             </div>
           )}
-          {/* Start fresh — at the end of the conversation, out of the crowded header; it asks first */}
+          {/* Start fresh asks first, here at the conversation's end; its button is in the header (Batch 241 D5: at the end of
+              the list it stood half under the line above the box) */}
           {messages.length > 0 && !sending && (
             confirmingClear ? (
               <div className="flex flex-wrap items-center gap-x-2 pt-1">
@@ -2377,13 +2565,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
                   Keep
                 </button>
               </div>
-            ) : (
-              <div className="flex justify-center pt-1">
-                <button onClick={() => setConfirmingClear(true)} className="min-h-[44px] px-3 text-sm text-[#6b5d4a] underline underline-offset-2">
-                  Start fresh
-                </button>
-              </div>
-            )
+            ) : null
           )}
           {failed && lastFailedText && (
             <div className="flex gap-2 justify-start">

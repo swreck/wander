@@ -84,7 +84,8 @@ describe("one place: the labels stay as built", () => {
 
 describe("where the words come from", () => {
   it("Scout's answer shows each button by these words", () => {
-    expect(bubble).toMatch(/import \{ directionLabels \} from "\.\.\/lib\/directionLabels"/);
+    // (241 round three: searchSaidHere comes from the same file)
+    expect(bubble).toMatch(/import \{ directionLabels(, searchSaidHere)? \} from "\.\.\/lib\/directionLabels"/);
     expect(bubble).toContain("directionLabels(msg.routes)");
     expect(bubble).toMatch(/routes\?: \{ label: string; apple: string; google: string; search\?: string; place\?: string \}\[\]/);
   });

@@ -37,6 +37,7 @@ import { screenWords as tellKenScreen } from "../services/tellKen.js";
 import { unseenLinks, markUnseen, seenIn, LINK_CHECK_NOTE, promisesButton } from "../services/links.js";
 import { listMarks, setMark, todoKey, deadlineKey } from "../services/actionMarks.js";
 import { piecesOfStep, answerSources, type AnswerPiece, type CitedDocument } from "../services/guide/answerSources.js";
+import { mendAnswer } from "../services/scoutDashes.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -3919,7 +3920,9 @@ async function runTool(
           ? { ok: true, shown: `a button that opens directions, but nothing ${onPlan ? "in the plan" : "of hers"} gives an address or map place for this, so Maps will only SEARCH for "${where}"`,
               // (verify15: a place found online got "her Guide has no address", as if it were hers)
               say: onPlan
-                ? "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say the plan has no address for it only when it's a place in the plan; a place you found online is never the plan's. Say nothing of where it sits or how far it is."
+                // (Batch 241 round four, the lead: the button's own caption carries this caution, and Scout's saying it
+                // too put it twice on one screen)
+                ? "The button carries its own caution that Maps only searches for this, so never say it yourself. Say the plan has no address for it only when it's a place in the plan; a place you found online is never the plan's. Say nothing of where it sits or how far it is."
                 : "Tell them plainly that the button searches Maps for this, so they should check the place Maps finds is the right one before setting off. Say her Guide has no address for it only when it's one of her places; a place you found online is never hers." }
           : { ok: true, shown: `a button that opens ${way === "walk" ? "walking" : way === "train" ? "train and subway" : "driving (for a taxi)"} directions from where they are standing to the place ${onPlan ? "as the plan has it" : "in her Guide"} (in Google Maps)` },
         route: {
@@ -3943,6 +3946,8 @@ async function runTool(
         back: ["back", "Back to where you were"],
         now: ["/now", "See what's next"], actions: ["/?actions=1", "Open Actions"], people: ["/people", "Open People on this trip"],
         home: ["/", "Open Home"], history: ["/history", "Open What's changed"], help: ["/guide", "Open How Wander works"],
+        // (a plan trip's only: its tool offers this target, Japan's does not. Batch 239)
+        budget: ["/money", "Open Budget"],
       };
       if (input.target === "day") {
         const date = String(input.date || "").slice(0, 10);
@@ -4040,7 +4045,9 @@ async function runTool(
     }
 
     case "remove_same_day_plan": {
-      const removed = await removeDayChoice(input.tripId, input.choiceId);
+      // (the person who added it, or the trip's first member, as on the day page: Batch 241 J2. The signed-in person's
+      // id, the same one the day page's route uses, never a lookup by name: 241 round two, from the code review)
+      const removed = await removeDayChoice(input.tripId, input.choiceId, user.travelerId ?? null);
       if (!removed.ok) return { result: { error: removed.error } };
       logChange({
         tripId: input.tripId, user: user as any, actionType: "day_choice_removed", entityType: "day_choice", entityId: removed.removed.id,
@@ -6064,6 +6071,9 @@ RULES:
     const vaultPapers: { id: string; type: string; label?: string }[] = [];
     // (Wander's own records Scout read this turn, so Sources can say where its figures came from — answerSources)
     const wanderFacts: { from: string; text: string }[] = [];
+    // (the forecast's own lines get_weather gave, for a temperature in the answer: Sources heads them "The forecast" — a
+    // plan trip, Batch 241 J1)
+    const forecastWords: string[] = [];
     if (photoLinesNow.length) wanderFacts.push({ from: "the trip's photos in Wander", text: photoLinesNow.join("\n") });
     // "Use my location" under the answer (offer_location) — only when the phone said where it is wasn't known
     let askHere = false;
@@ -6470,6 +6480,11 @@ RULES:
           {
             const from = ({ money_so_far: "the trip's Budget", add_expense: "the trip's Budget", remove_expense: "the trip's Budget", put_back_expense: "the trip's Budget", change_expense: "the trip's Budget", get_my_notes: "your notes in Wander" } as Record<string, string>)[toolBlock.name];
             if (from) wanderFacts.push({ from, text: JSON.stringify(result) });
+            if (toolBlock.name === "get_weather" && planTripNow) {
+              for (const d of (Array.isArray((result as any)?.days) ? (result as any).days : []) as any[]) {
+                for (const l of Array.isArray(d?.lines) ? d.lines : []) if (typeof l === "string" && !forecastWords.includes(`${d.day}: ${l}`)) forecastWords.push(`${d.day}: ${l}`);
+              }
+            }
           }
           if (cards) placeCards.push(...cards);
           if (navigate && !shows.some((s) => s.path === navigate.path) && shows.length < 3) shows.push(navigate);
@@ -6508,6 +6523,12 @@ RULES:
     // (stopped: nothing saved, nothing buzzed, nothing sent — the phone already let it go)
     if (wasStopped(req.user?.travelerId, askId)) { console.log(`Scout stopped by its asker after ${((Date.now() - startedAt) / 1000).toFixed(1)} s`); if (!res.headersSent) res.status(409).json({ error: "stopped" }); return; }
     finalReply = withoutUnaskedDraft(finalReply, message, history, req.user?.displayName);
+    // (Batch 241 round four, the lead: on a plan trip no dash joins two clauses, in what is shown, kept and read aloud.
+    // The prompt says so twice and Scout still wrote one; Japan's answers are as they were. Only Scout's own words: each
+    // piece is cut from the mended answer, so Sources finds it there, and its citations' quotes are never touched)
+    const mended = planTripNow ? mendAnswer(finalReply, answerPieces.map((p) => p.text)) : null;
+    if (mended) finalReply = mended.reply;
+    const piecesShown = mended ? answerPieces.map((p, i) => ({ ...p, text: mended.pieces[i] })) : answerPieces;
     // The words and the button agree: an answer that says "tap Use my location" has the button whenever it can help
     // (Oct 12: "Is there somewhere to sit down for a coffee?" said it and never called offer_location — a button that
     // wasn't there)
@@ -6516,7 +6537,7 @@ RULES:
     // Where the answer came from — its citations as Scout wrote them, each resolved to the source recorded
     // with the line it points at; the parts with none are Scout's own words. Shown only when someone taps
     // "Sources" under the answer.
-    const sources0 = finalReply ? answerSources(finalReply, answerPieces, citedDocs, guideCopy, fetchedPages, wanderFacts) : null;
+    const sources0 = finalReply ? answerSources(finalReply, piecesShown, citedDocs, guideCopy, fetchedPages, wanderFacts, forecastWords) : null;
     // (what Scout read from a photo has no Guide source — the Sources panel says the photo is where it came from)
     const sources = sources0 && files.images ? { ...sources0, photo: true } : sources0;
     const hasSources = !!sources && (sources.claims.length > 0 || sources.ownWords.length > 0 || !!sources.fromWander?.length);

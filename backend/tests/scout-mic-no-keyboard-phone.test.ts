@@ -12,6 +12,7 @@
  * keyboard itself. MIC_SRC points at an older frontend/src, to see it fail.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { closeChrome } from "./fixtures/close-chrome.js";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
@@ -57,7 +58,7 @@ createRoot(document.getElementById("root")).render(h(AuthProvider, null, h(Memor
 }, 180_000);
 
 afterAll(async () => {
-  await browser?.close();
+  await closeChrome(browser);
   await server?.close();
   fs.rmSync(CACHE, { recursive: true, force: true });
 });
@@ -117,7 +118,8 @@ describe("Scout's mic raises no keyboard (moment 9)", () => {
     it(`opened ${how === "read" ? "to read" : "ready to type"}: the mic's tap leaves the box without the cursor; the words wait; stopping leaves it too; the box itself still takes it`, async () => {
       const { page, sent, errors } = await openScout(how);
       try {
-        if (how === "type") expect(await boxFocused(page)).toBe(true);   // (opened to type: the cursor is in the box, as before)
+        // (Batch 241 A1: on a phone, opening Scout never puts the cursor in the box; the keyboard rises when the box is tapped)
+        expect(await boxFocused(page)).toBe(false);
         expect(await page.locator("[data-scout-mic]").getAttribute("aria-label")).toBe("Voice input");
         await tap(page, "[data-scout-mic]");
         expect(await page.locator("[data-scout-mic]").getAttribute("aria-label")).toBe("Stop listening");

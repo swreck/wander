@@ -17,9 +17,14 @@ import { useAuth } from "../contexts/AuthContext";
 import { START_SIMPLE } from "../lib/startSimple";
 import { nudgeMayShow, nudgeShownOn, markNudgeShown, tourOwedHere } from "../lib/firstSteps";
 import { setScoutAsk, scoutAskNow } from "../lib/scoutAsk";
+import { nightlyAskHourCome } from "../lib/homeFirst";
 
 const NUDGE_WORDS = "Can I ask you each night what's worth remembering from the day?";
 const NUDGE_MORE = "A notification at 9 PM opens your notes for that day. Your phone will also buzz when one of my answers is ready.";
+/** The new Home's words (Batch 240: a fresh reader, who had never asked Scout anything, met "one of my answers"): what the
+ *  same yes does, plainly. The yes lets the 9 PM question reach the phone, and lets the phone show a notice when Scout's
+ *  answer took a while (lib/buzz: an answer of 8 seconds or more) */
+const NUDGE_MORE_HOME = "A notification at 9 PM opens your notes for that day. If Scout takes a while to answer a question of yours, your phone will tell you when the answer is ready.";
 const NUDGE_DONE = {
   on: "Thank you. At 9 each night, Scout will ask what's worth remembering from the day.",
   off: "Your iPhone said no, so Scout won't ask. To change it later: Settings › Notifications › Wander.",
@@ -30,11 +35,13 @@ const NUDGE_DONE = {
  *  nothing is drawn here; when it shows and what each answer does are the same */
 export default function EveningNudgeOffer({ today, className = "", inScout = false }: { today: string | null; className?: string; inScout?: boolean }) {
   const { user } = useAuth();
+  // (the new Home: in Scout's card only from 5 PM on the phone's clock, never above the person's day earlier; Batch 240)
+  const askHourCome = !inScout || nightlyAskHourCome(new Date().getHours());
   // (decided in the first drawing, so Home doesn't move under a finger; today is null outside the trip)
   // (Batch 229, behind the start-simple switch: after the tour's offer has been made, and on one visit a day at most; left
   // unanswered it stays for its visit and comes back the next day. lib/firstSteps; the first judge met it on every visit)
   const [state, setState] = useState<"offer" | "asking" | "on" | "off" | "failed" | "none">(() =>
-    today && (START_SIMPLE
+    today && askHourCome && (START_SIMPLE
       ? nudgeMayShow({ canOffer: canOfferNudge(today), tourOwed: tourOwedHere(user?.travelerId), shownOn: nudgeShownOn(), today, heldByIt: visitAsk() === "nudge" && !visitAskPassedTo() })
       : canOfferNudge(today)) && (!visitAsk() || visitAsk() === "nudge") ? "offer" : "none");
   useEffect(() => { if (state === "offer") { takeVisitAsk("nudge"); if (START_SIMPLE && today) markNudgeShown(today); } }, [state]);
@@ -53,7 +60,7 @@ export default function EveningNudgeOffer({ today, className = "", inScout = fal
     const asking = state === "asking";
     setScoutAsk(state === "on" || state === "off" || state === "failed"
       ? { name: "nudge", label: "Scout's nightly question", words: NUDGE_DONE[state], answers: [] }
-      : { name: "nudge", label: "Scout's nightly question", words: NUDGE_WORDS, more: NUDGE_MORE, answers: [
+      : { name: "nudge", label: "Scout's nightly question", words: NUDGE_WORDS, more: NUDGE_MORE_HOME, answers: [
           { words: asking ? "One moment…" : "Yes", onClick: yes, first: true, disabled: asking },
           { words: "No", onClick: no, disabled: asking },
           { words: "Ask me again tomorrow", onClick: tomorrow, disabled: asking },

@@ -1567,7 +1567,8 @@ follows them. Before a person's first day, for someone with no flight or check-i
 reads "You join the trip in N days" (tomorrow: "You join the trip tomorrow"), shows that day's lines that name them or
 everyone, and "Your flights aren't in Wander." under "See the day ›". Wander knows the day they join and not the day they
 leave home, so it never says "You leave". Someone with a flight or check-in of their own reads "You leave in N days" as
-before. Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
+before; over the city's photo band it reads "You leave tomorrow for" ("You leave in N days for") above the city they
+fly to (Batch 241 round three: "YOU LEAVE TOMORROW" over "Hanoi" read as leaving Hanoi). Next says the same count, then "Here's your first day. Your flights aren't in Wander." When the list has
 someone leaving before their first line (Batch 156, Dec 7 2026: four people fly the day before their first line, a hotel
 check-in), their first day is the list's: "You leave in N days" counts to it, with "Your flights aren't in Wander.", and
 on that day Home says under the day's heading "You leave today. Your flights aren't in Wander." A person whose first flight in the plan leaves from a clock more than three hours from their phone's (Batch 165, Dec 10
@@ -1674,6 +1675,13 @@ the Citadel walk and dinner.
 On their last day there is no "Tonight", and past it no "Tomorrow". The last day is the person's own (§22.3). The other
 days stay open to everyone.
 
+**Batch 241 (Dec 22 2026).** "The others today" leaves out their lines that are over, by the same clock rule as a
+person's own lines: a timed line two hours after its start when the plan gives no end, else at its end; an untimed line
+once a later timed line of the same people has begun. With none left, the heading goes too. When the person's own
+tomorrow holds a time the plan moved, Tomorrow stands above "The others today", so "5:30 PM · was 5:00 PM" is on the
+first screen at any hour. The link that ends today's own lines reads "See all of Today ›". Home's "What changed" row
+names the newest change for every person (it was a planner's only); a time moved in the plan is not in that change list.
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -1695,6 +1703,11 @@ reading. It is never drawn, kept or used again under 180 pt tall: a kept view un
 afresh, and a map drawn under it anyway is reported by the phone (Nov 15: a view kept at height 0 hid Ken's map on
 every visit, silently. Ken: "missing the map that is a static image that is also navigation to locations just seems
 wrong").
+A map drawn at one height (the new Home's 180 pt) uses only a view kept at that height, and keeps its views apart from
+the older Home's (Batch 238, Dec 21 2026: a view the older Home kept 234 pt tall, its zoom fitted to that height, was
+drawn in the 180 pt box on Ken's iPhone and cut Hanoi at the map's top edge, on every visit). Over a view kept at another
+height it fits afresh, as a phone with nothing kept does, and keeps the new view for its own height, so the next visit
+draws it at once with no refit. The older Home is unchanged. Test: tests/home-map-kept-view-238-phone.test.ts.
 
 **A live header** (Dec 1 2026; Ken, Nov 30: the map "stays and sized as 'live header'"). The map is 27% of the
 screen's height and never under 200 pt (it was 40%): 230 pt on a 393 pt phone, 236 on a 402, 258 on a 440. It still
@@ -2108,6 +2121,8 @@ Larisa's trains today (4) ›").
 Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
+On the new Home's list (Batch 241 round three, plan trips) the same words sit small under the plan's own row: "Added by
+<name>", or "Added by you" to the person who added it (lib/addedBy, one helper for both screens).
 
 **Each line is short until tapped** (Oct 9). A row is its time and what it is; a tap opens the rest in place, "Show
 less ‹" closes it. What you can't be without stays in sight: a train's essentials; a line's open question or
@@ -2142,8 +2157,9 @@ the day ↑".
 **A plan trip's day with no clock** (Nov 30 2026). The list is in the order the day is lived (§22.1).
 - **Earlier today.** On today, what is behind you (§2.4) is one quiet row, "Earlier today: <title> ›". With two lines
   the titles are joined by semicolons. With more, the first title and "and N more". A tap opens them in place.
-- **"Backroads sets the times."** On a tour day with lines that have no time, it is the first quiet line of the list. It
-  goes with the lines when none without a time is left.
+- **"Backroads sets the times."** On a tour day whose lines have no time at all, it is the first quiet line of the list.
+  A tour day with any timed line (Backroads' app times, Dec 25 to Jan 1) has no caption; a timed check-in or a plan
+  added in Wander does not count. It goes with the lines when none without a time is left.
 - **Short cards.** When no row has a time, the cards leave out the time column. On a tour day a short card does not repeat
   "From Backroads' itinerary", and the opened card keeps it.
 - **Walk and Taxi.** A day that is not today offers Maps only. On today, a line after your last ride before your first
@@ -2174,6 +2190,10 @@ reads "Reading about it… The first time takes about a minute: Scout reads and 
 for everyone." and keeps asking until the piece is there, also when the phone locks or loses its connection midway
 (each ask is answered within 20 seconds, "still writing" or the piece). However many phones ask, a place is written
 once. If the writing fails the screen says so with "Try again", and only that tap starts it again.
+
+**Batch 241 (Dec 22 2026).** Walk and Taxi on a place that is only words (an added plan's café by name, a line of
+the plan with no street) carry the caption Scout's buttons carry: "Maps will search for "<words>". Check it's the right
+place before you go." Her own map link and a hotel's check-in carry none.
 
 ### 3.5 Reference, last
 
@@ -2774,11 +2794,21 @@ and Scout's own words with no source. It names the copy of her Guide it came fro
 Sources are recorded when the answer is written (Anthropic citations), never worked out afterwards. Ken: a wrong source
 is worse than none. An exact quote Scout forgot to point to is found and shown as such ("Scout quoted these words
 without pointing to them. They are here, word for word."). Escape closes the Sources panel, and only it.
+Where a cited part meets the words before it, the answer keeps the space between them: a word or number after a word, a
+number, a comma or a closing mark gets one (Dec 22 2026: "since the plan has your family", never "sincethe"); two
+digits never part, and an apostrophe or hyphen stays on its word ("Hanoi's", "check-in"). Bold where they meet counts
+as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mark still open keeps to its word.
 
 ### 7.5 Scout's panel
 
 - **Opening**: the Scout tab or any "Ask Scout" button opens Scout with the cursor in the box and the keyboard up, in one
   tap. It opens at half height so the page stays readable; swipe up for full height, down to make it small, ✕ to close.
+- **Day marks** (Batch 239, Dec 21 2026): between messages of different days a small centred mark, "Today",
+  "Yesterday" or "Tue, Dec 22", as Messages has it; before the first message too when it isn't today's
+  (lib/scoutDayMarks). Yesterday's answer never reads as today's.
+- **Suggested questions** under the opening words: only those that fit whole; once the panel is open none appears late
+  (fewer may show as the space shrinks, never more, until it opens again). Batch 239: a third appeared after the mic
+  tap, when the 52 pt kept for the iPhone keyboard's bar went with the cursor.
 - **The slim bar** (Scout made small): two rows, Scout's own headline for it, then ↩ Back, an "Ask Scout…" box, the
   microphone and ✕. Ken (Oct 13): "change to dark is confusing. So please keep scout color same at all three sizes." It
   is the open panel's cream at every size.
@@ -2876,6 +2906,38 @@ without pointing to them. They are here, word for word."). Escape closes the Sou
   Scout holds still; the panel's top stays below the clock's strip. On iPad the panel sits above the bottom bar and the
   keyboard. (Claude) Any change touching the keyboard or fixed elements stays inside one component and is unverifiable
   until Ken's phone (rules/engineering.md, § iPhone).
+
+**Batch 241 (Dec 22 2026), the panel on a phone.**
+- Opening Scout never puts the cursor in its box on a phone (a touch screen), from Home's row, the bar's tab, one of
+  Home's questions or "Ask that": the keyboard rises when the person taps the box. The slim bar's own "Ask Scout…" box
+  still takes the cursor when tapped. On a computer the box is ready as before.
+- Home's Scout row has a mic at its right end, read aloud as "Talk to Scout", where the phone can listen: one tap opens
+  Scout already listening, inside the tap. The words wait in the box until Send. The welcome says it: "Tap the mic to
+  talk; your words wait in the box until you send them."
+- The day mark of the messages in view stays pinned at the top of the list while they are in view, as Messages does,
+  at the list's very top edge, so no message text shows above it.
+- An answer shows with its question above it. When the question, the answer and its buttons are longer than the half
+  sheet holds, an answer arriving in the half sheet grows it to tall, the question's own line at the top. Once per
+  answer; it never shrinks back by itself, and never grows with the keyboard up or on a computer.
+- "Start fresh" is in the panel's header, whole; its question ("Clear this conversation on all your devices?") still
+  comes at the conversation's end, brought into view.
+- The slim strip stops repeating a money answer older than a payment added, changed, taken off or put back on the
+  phone; it falls back to its neutral words. Its Back names the screen one step back: "↩ Back to Home". On a plan
+  trip it is not drawn on a screen whose own Back goes to the same place (round three): every screen whose "‹ Back"
+  steps back (Budget, What changed, Notes, People, Settings, How Wander works, a day and the rest), and Weather and
+  the whole trip when it would go Home. Home keeps it.
+- Opened on a later day than its newest exchange (round three, plan trips): the panel opens on today, a "Today" mark
+  at the top of the view with the opening words and suggested questions under it. Opened the same day, as before.
+- Earlier days (round four, plan trips): every day before today is one row at the top of the log, "Earlier · Tue, Dec
+  22 ›" (the newest earlier day; "Earlier ›" for several). A tap opens them in place, with their day marks; each
+  opening folds them again, and a new question leaves them folded. Folded, no earlier message, mark or button is in
+  the log. A person with any message opens on the "Today" mark, "Ask me anything about the trip." and the questions
+  (on Budget, "Who pays next?" first); the first-time paragraph is only for a person with no messages at all.
+- A button in an answer, followed (round four, plan trips): Scout closes completely and the page stands alone, with no
+  slim strip; the "Ask Scout" tab is the way back, to the conversation as it was. A button for the page already
+  behind the sheet closes the sheet. The strip comes only from the chevron (or a swipe down).
+- Two Maps buttons under an answer that search for the same words carry "Maps will search for …" once, under the
+  last of them (round three, plan trips).
 
 ### 7.6 Photos and files
 
@@ -4231,7 +4293,9 @@ on with no landing line for the second flight stays "landed at … and are on th
 Wander can't see a real flight, only its timetable, and says so. Before take-off: "Takes off from San Francisco (SFO)
 Tue, Oct 13, 12:00 PM California time — that's Wed 4:00 AM Japan time". In the air: "Should be in the air now — due to
 … land at 3:00 PM". After: "Was due to land at 3:00 PM; a delay wouldn't show here", for 12 hours,
-then "landed". Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time)."
+then "landed". Under a landing's own row (Home, a day) the line never says the row's time again (Batch 241 round three): before the
+landing with no take-off line it is not drawn, in the air it reads "Should be in the air now, by the schedule", after it
+"A delay wouldn't show here". A phone on another clock still reads the time on the trip's clock and its own. Your own landing: "Your flight was due to land at … (Tue 11:00 PM your time)."
 Where a flight has one line (the Now button, Home's Tomorrow, a day's "Tomorrow starts") it is its number and towns,
 "VN 247 · Hanoi Noi Bai → Ho Chi Minh City": codes and terminals are on its own card. A landing line sets the airport
 apart from the day, "Lands at Ho Chi Minh City (SGN), Terminal 3 · Fri, Dec 18, 12:45 PM Vietnam time". The plan's
@@ -4462,7 +4526,13 @@ what differs. Japan's trip reads exactly as it did.
   all and never starts the evening. A check-in goes after the last flight, train or travel line of the same people that day,
   when that ride is later than the check-in's own time or the check-in has none; its time then reads "On arrival" ("After
   landing" after a flight) with "Rooms are ready from 3:00 PM." under it, never "from 3:00 PM" under a 7:05 PM train (Dec 4
-  2026, Jan 7). Without a ride it stays where the plan puts it. Today after 6 PM, with nothing timed left, the day's lines
+  2026, Jan 7). Without a ride it stays where the plan puts it, except that a check-in with no time is lived before the
+  evening's lines with no time. A dinner or evening line with no time written after the day's last timed line stays in
+  the evening, after the check-in (Dec 22 2026, Backroads' app days: Dec 30 reads the 11:30 shuttle, the flight, the
+  check-in, then dinner). A to-do that ends with its day (from 11 PM on its own clock, like a free cancellation until
+  11:59 PM in Tokyo) and after the day's last timed line comes after the evening's lines, before the to-dos with no time;
+  an earlier hour keeps its place. Wherever a timed line is drawn, the lines written after it come with it, and every
+  row the day is given is drawn exactly once. Today after 6 PM, with nothing timed left, the day's lines
   with no time read as past (quieter), except dinner and evening lines, check-ins and to-dos (Dec 4 2026: Backroads'
   morning lines read as ahead at 9:30 PM). A leg by bus, boat or car leads with how it goes when its words don't say so
   ("Bus · Prince Hotel East → Nagano Station"). A plan added in Wander goes before the first later line with a time, else before the evening, else last. What is behind
@@ -4797,7 +4867,10 @@ bar badge and Scout's words for it are unchanged, to the yen.
   whole unit), so its dollars can be checked by hand from the rate shown beside it. The rates are Convert's (§23).
 - **Shared per person.** A payment is shared among everyone on the trip that day, unless someone says who it was
   for. A family's part is the amount × its people on the list ÷ the list's size, in whole cents; the cents left over go
-  one each to the largest remainders, so the parts always add up to the amount. With no list, who was on the trip that
+  one each to the largest remainders, so the parts add up to the amount. Families of the same size always get the same
+  part (Batch 241): when the cents left can't go one to each of them, each is rounded on its own, and the parts may then
+  be a cent or two off the amount. Families that owe the same are shown the same amount, never a cent apart to make a
+  sum come out; each family behind pays its own whole amount to be even, the last payment carrying the leftover cent. With no list, who was on the trip that
   day is worked out each time Budget is read, so a person's days corrected later count from then on.
 - Anyone on the trip can be the one who paid, the youngest included. It counts for their family.
 - **Who pays next** is the family furthest behind among the families with someone on the trip today. No one is named
@@ -4836,6 +4909,12 @@ paid so far is never shown.
 - **A payment nobody was on the trip for** shows above the list in a red-brown box: "<what it was for, or 'A
   payment'> · <amount>: no one was on the trip that day, so it counts for <family> alone. Tap to say who it was for."
   The tap opens it, for someone who may change it.
+
+**Batch 241 (Dec 22 2026), the tie said once.** Two or more families named to pay next are the headline ("Ken &
+Larisa or <another family>"). No line says what each has paid against its share. When they would each pay one family
+just what they are behind, ONE line follows with the amount once: "To be even now, each would pay <that family>
+$34.51." When they would pay different families, one line each, with equal amounts. On the new Home, the empty page's
+heading reads "No payments added yet.", and the link at the foot reads "See every change" (its sheet: "Every change").
 
 ### 24.4 Every entry
 
@@ -4943,6 +5022,9 @@ a tap outside closes it.
   shows "$" in place of "¥". It comes from the phone's saved copy and then from the answer the bar already asks for, so
   "$" shows on the first screen. When two asks are on the way, only the newest answer changes the badge.
 
+On the new Home (Batch 241) Budget's tab is the "$" always on a trip built from a plan: no family's initials on it.
+Japan's trip, which counts in yen, keeps its mark as before.
+
 ### 24.9 Changing, removing, the Log, who sees it
 
 - Everyone on the trip sees Budget. Only the person who kept a payment, or Ken (the trip's first member), changes it,
@@ -4991,6 +5073,11 @@ untouched.
   text for Scout says the same once the plan's list is in Wander (Dec 2 2026: it had gone on saying Wander did not
   hold the list); a plan with no list of people yet still says the list is not in Wander.
 
+**Batch 241 (Dec 22 2026).** Scout says a tie the way the page does, once: who (either of two), then one amount
+("each would pay your family $34.51"), then the way to Budget. An empty Budget, in Scout's words: "No payments have
+been added yet", never "kept"; then (round four) that a payment just made can be added in Budget or told to Scout,
+never who should pay next nor that whoever pays next can just pay it. Scout names the page's link "See every change".
+
 ### 24.11 Where
 
 frontend/src/pages/FamilyBudget.tsx (the page, the sheet, the pop-up), pages/MoneyPage.tsx (chooses the page; its
@@ -5010,6 +5097,18 @@ the phone names every one of them, in the families' order ("A or B", "A, B or C"
 them" for three or more; to the cent when they match; "about $32", in whole dollars, when a few cents part them; "close
 to its share" near nothing; "exactly its share"), with no count word and no "even".
 Home's line then gives no amount, and the bar's Budget button shows no one family's initials.
+
+**Batch 239 (Dec 21 2026).** In a tie whose families would each pay one family just what they are behind, the amount is
+said once: "Each has paid $34.54 less than its share, so either can pay next." then "To be even now, each would pay
+<family> that amount." (lib/payNext tiedEvenTo; Scout's toBeEven the same). "or" stands with the family after it, so
+the heading never ends a line on it. The entry sheet is named as its button: "+ Add a payment" opens "Add a payment".
+A new payment for today, with no one named, leaves out each person whose plan has them landing later than now (their
+own "Land at …" line on their first day, with its hour: services/landsLater.ts, Budget's `landsLater`): the pill reads
+"✓ Everyone on the trip now (9)", one line says "<name> lands at 11:05 PM, so isn't counted.", and "Count <name> too"
+counts them. The sheet sends its list in both cases. Kept by Scout the same way, and Scout says so (addFamilyExpense's
+leaveOutLateLanders, Scout's add only). A payment sent with no list, as an older phone's sheet sends "Everyone on the
+trip that day", is shared by everyone on the trip that day: what the sheet showed is what is kept. "Who pays next?" in Scout ends with a button to Budget
+(show_in_wander's "budget", a plan trip's only) and a few words that the next payment is added there.
 
 ## 25. Scout's Weather and Packing on a Trip Built from a Plan
 
@@ -5206,6 +5305,29 @@ evaluate." Each rule here is in Wander because Scout said the opposite in that e
     the same lines together, by Home's own rule for "Started" (services/planUnderWay.ts, the phone's sortDay,
     doneThrough and startedLine copied word for word: a begun line keeps its hour, the last timed line of the day
     three hours). A line the plan gives an end is under way until that end; Home shows it by its hours.
+    Batch 239 (Dec 21 2026): a line with no place of its own whose words name one ("City exploration, coffee on Train
+    Street": the capitalised name after "on" or "at", services/planUnderWay placeInWords) is sent as that place, and
+    Scout says it in those words with a directions button that searches Maps for them, said as a search. The name is
+    never one after "booked", "reserved", "paid" or "bought" (the line's next "on" or "at" is tried), runs through
+    de, des, du, la, le, of, the, and, & when a capitalised word follows, may follow "at the", and is never a weekday,
+    a month, or a lone Hotel, Hôtel, Home, Airport or Station. A line whose words name no place is said as one "the
+    plan holds no address for", with no guess and no button. A line with no time is never said to be under way or
+    not: RIGHT NOW says they may be on it now, and the prompt forbids "nothing's under way" and "untimed". The people
+    come family by family, the asker's own first as "the rest of your family (…)", then "with" the others in one run
+    of names.
+    Batch 241 round four (Dec 22 2026): those words read as a guide says them and call nothing on the plan a line, a
+    row, an entry or an item. Each fact is its own short sentence and a plan's name has no quotation marks ("Sam and
+    Tess may be out now on Lantern walk. The plan sets no time for it. The plan holds no address for it.", "The plan has
+    nothing today for …", "Next for them is Cooking class. It is set for 4:00 PM."). Several plans with no time are
+    "one of three plans", each named once, with "no address" said once. Scout is asked for the facts as they are, a
+    plan's name in the flow of its sentence, and never the Maps caution: the caption under the buttons says that, and
+    the prompt's "Where is everyone?" bullet and the directions tool's plan-trip note say so too. The prompt adds:
+    never a line, row, entry or item; a plan's name never in quotation marks; never a dash between two clauses. A
+    plan-trip answer is mended before it is shown, kept or read aloud: an em or en dash with spaces round it becomes a
+    full stop, two in one sentence brackets, one between numbers or clock times "to" (services/scoutDashes.ts). An em
+    dash with no spaces mends the same way when a lowercase word follows it ("Train Street—the plan"); "Hanoi—Hue" and
+    an unspaced en dash ("Ueno–Tokyo Line", "Siem Reap–Angkor") stay. A plain hyphen, a web address, a link, inline code and a list's dash at a line's start are never touched. Sources
+    shows the plan's words as written; each piece of Scout's answer is cut from the mended answer, so it is found there.
   - A line's title in its own words or shorter, never reworded into another place. The tap water: Vietnam and
     Cambodia by name.
   The plan's fact on Dec 21's question about joining no longer quotes Ken; it now ends by saying the morning and the
@@ -5814,6 +5936,16 @@ whose place the plan holds gives directions there. The older Home and a follower
   at its left edge once it has been scrolled, as at its right. Test: tests/home-236-round-six-phone.test.ts.
   After reader 236-f (round seven): in Scout's card the evening question and the nightly ask keep as much drawn space under
   their hairline as under their answers, 12.5 pt and 12 (16.5 above before). Test: tests/home-236-round-seven-phone.test.ts.
+  Batch 240, after three fresh readers walked eleven moments: the day's question "Where should everyone be now?" (it read
+  "Where is everyone right now?", and Wander cannot see people). From 6 PM to 11 PM the row's first question is "Who
+  pays next?", asked of Scout as the others are. "What the others do today" stands after Tonight and above Tomorrow, with
+  today's things; a Tomorrow with nothing of the person's reads "<city> · Nothing on the plan for you tomorrow.". Scout's
+  nightly ask stands in Scout's card only from 5 PM on the phone's clock; its second sentence: "If Scout takes a while to
+  answer a question of yours, your phone will tell you when the answer is ready." A begun line with no end leads the
+  card for two hours from its start, one with an end until its end; then the next line, or "Nothing more on the plan for
+  you today." (the day page keeps its own rule). On the new Home's map, "start" and "end" on today's dark label are light.
+  The questions' row fades out 8 pt before its edge, over 40 pt, at every width. The older Home is unchanged. Test:
+  tests/home-240-phone.test.ts.
 Where: components/HomeFirst.tsx (HomeTop, ScoutUnit, FirstCard, LineRow), CityPhotoBand, CityArrival, HomeLinks,
 TripGlance, TripOverview, SettingsPage, EveningQuestion, EveningNudgeOffer, lib/homeFirst.ts, lib/homeSimple.ts,
 lib/helpSections.ts, lib/scoutAsk.ts. Tests:
@@ -5821,3 +5953,27 @@ tests/home-top-236a-phone.test.ts, tests/scout-unit-236b-phone.test.ts, tests/da
 tests/started-place-236d-phone.test.ts.
 
 *End of Part II, written Oct 15, 2026. Keep it current.*
+
+**Batch 241 (Dec 22 2026), the bar on the new Home.** Scout's tab is drawn dark, in its capsule, only while Scout's panel
+is open; at rest it is drawn like the other tabs, with its own speech bubble in outline, so no screen shows two tabs
+chosen. It reads "Ask Scout", and Home's Scout row leads with the same bubble, so the row and the tab are plainly one
+thing. Budget's tab is the "$" always on a plan trip.
+
+**Batch 241, Dec 22 2026: Sources on a plan trip (§7.6), taking an added plan off (§3.5), times that changed (§2.2, §17).**
+Sources on a trip built from a plan: each cited part of an answer is headed "Scout said", and under it each
+source in its own words. A plan line is headed "The plan" and shows the line as Wander holds it (its day, time, words and
+people); a place Wander added to a day's line is shown apart under "Added by Wander", with "Found on <where>." when the
+plan file's `linePlaceFrom` records it (kept as `tabMappings.planExtras.placeFound` by the line's sourceRef). A
+temperature in the answer is shown under "The forecast" with the forecast's own line that get_weather gave. A plan keeps
+no cell of Larisa's sheet, so on a plan trip her name heads nothing; a heading with nothing under it is never drawn.
+Advice with no source is headed "Scout's own words". An answer kept from before Batch 241 carries no line words: under
+its sentence one line reads "From the plan. Its words weren't kept with this older answer." Japan's Sources are
+unchanged.
+"Take off this day" on a plan added in Wander shows to the person who added it and to the trip's first member only; the
+day-choices route lists `canTakeOff` for the asker, and DELETE (and Scout's remove_same_day_plan) refuses anyone else
+with "Only <adder>, who added it, or <first member> can take it off the day." The ask-first step and the change log stay.
+Times that changed: a line whose time the plan moved (lib/guideData movedFrom) names Home's "What changed" row ahead of
+the log when it is still to come for this person (its day not over, its own clock rule not past, and they are on it), the
+soonest first, in the words "<title>, <Wed Dec 23>, moved from <5:00 PM> to <5:30 PM>". The What changed page opens with
+every such line under "Times that changed", soonest first; a line the person is not on says whose it is. Each mark goes
+when movedFrom says, on the row, the page and the line together.

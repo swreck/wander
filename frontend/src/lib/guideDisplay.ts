@@ -83,10 +83,19 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const untimed = rest.filter((i) => !i.time && i.kind !== "deadline");
   const lastDays = rest.filter((i) => !i.time && i.kind === "deadline");
   const tailAt = untimed.findIndex(isPlanEveningLine);
-  const tail = tailAt < 0 ? [] : untimed.slice(tailAt);
+  // (Dec 22 2026, Backroads' app days) An arrival's check-in with no hour is lived before the evening: in the tail it
+  // comes first, so Dec 26 reads the 12:00 tour, the check-in, then dinner at your leisure.
+  const tailWritten = tailAt < 0 ? [] : untimed.slice(tailAt);
+  const tail = [...tailWritten.filter((i) => i.kind === "checkin"), ...tailWritten.filter((i) => i.kind !== "checkin")];
   const dayPart = tailAt < 0 ? untimed : untimed.slice(0, tailAt);
   const clockOf = (i: GuideItem) => tripClockMinutes(i, tripZone);
   const timed = rest.filter((i) => i.time).sort((a, b) => clockOf(a) - clockOf(b));
+  // (Dec 22 2026) A to-do that ends with its day (a free cancellation until 11:59 PM: any hour from 11 PM on its own
+  // clock, which may be Tokyo's) and after the day's last timed line is no part of the evening either: it follows the
+  // evening's lines, before the to-dos with no hour. An earlier hour keeps its place (a 9:00 AM last day still sits
+  // before an untimed dinner).
+  const lastLineAt = timed.filter((i) => i.kind !== "deadline").reduce((m, i) => Math.max(m, clockOf(i)), -1);
+  const lateDeadlines = timed.filter((i) => i.kind === "deadline" && (mins(i.time) ?? 0) >= 23 * 60 && clockOf(i) > lastLineAt);
   const opener = timed.find((i) => i.kind !== "checkin" && i.kind !== "deadline");
   let follow: GuideItem[] = [];
   if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
@@ -104,12 +113,16 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   // Night"). A line with no time follows the timed line written before it; one written before every timed line still
   // opens the day. A tour's lines have no time, so none of them moves.
   const lineOf = (i: GuideItem) => { const m = /^(plan:day:[\d-]+:line:)(\d+)$/.exec(i.sourceRef || ""); return m ? { day: m[1], n: Number(m[2]) } : null; };
+  // (Dec 22 2026) An evening line written after the day's last timed line stays in the evening, after the check-in.
   const afterLine = new Map<GuideItem, GuideItem[]>();
+  const afterRide = new Set([...after.values()].flat());
   for (const u of untimed) {
     const mine = lineOf(u);
-    if (!mine) continue;
-    let anchor: GuideItem | null = null, at = 0;
-    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } }
+    // (a check-in that follows a ride stays there: it is never also drawn after a line)
+    if (!mine || afterRide.has(u)) continue;
+    let anchor: GuideItem | null = null, at = 0, later = false;
+    for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } if (l && l.day === mine.day && l.n > mine.n) later = true; }
+    if (anchor && !later && isPlanEveningLine(u)) continue;
     if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
   }
   const moved = new Set([...after.values(), ...afterLine.values()].flat());
@@ -123,16 +136,28 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const wayIn = wayInOf ? timed.filter((i) => i.kind === "flight" && isFor(i, wayInOf)).slice(-1)[0] : undefined;
   const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
   const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
-  for (const t of timed.filter(placed)) {
-    out.push(t, ...(afterLine.get(t) || []));
+  // A timed line always brings the lines written after it, wherever it is drawn (after a ride, or at the evening's end):
+  // every row the day is given is drawn exactly once.
+  const emit = (t: GuideItem) => out.push(t, ...(afterLine.get(t) || []));
+  for (const t of timed.filter((i) => placed(i) && !lateDeadlines.includes(i))) {
+    emit(t);
     if (t === opener) out.push(...followHere);
     if (t === wayIn) out.push(...afterWayIn);
     // (a ride that opened the day keeps the lines that follow it directly; its check-ins come after those)
-    for (const [ride, cs] of after) if (ride === t) out.push(...cs);
+    for (const [ride, cs] of after) if (ride === t) cs.forEach(emit);
   }
-  out.push(...tail.filter(placed), ...lastDays);
+  out.push(...tail.filter(placed));
+  lateDeadlines.forEach(emit);
+  out.push(...lastDays);
   return out;
 }
+
+/** "Backroads sets the times." belongs only on a guided day with no timed line (Dec 22 2026: the app's clock times are in
+ *  the plan for Dec 25 to Jan 1, and the caption sat above lists that carry them). Some row has no time (not a hotel or a
+ *  deadline) and no line of the plan's day has a time; a timed check-in or a row added in Wander is no line. */
+export const backroadsSetsTimes = (items: GuideItem[]): boolean =>
+  items.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind))
+  && !items.some((i) => !!i.time && /^plan:day:[\d-]+:line:\d+$/.test(i.sourceRef || ""));
 
 /** Where the evening starts in a plan trip's sorted day (its first dinner with no time), or the day's length with none */
 export const planTailIndex = (sorted: GuideItem[]): number => {
@@ -616,6 +641,9 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
   const landsAt = phoneIsElsewhere(tripZone)
     ? `${clock(landing.time)} ${landsZoneWord}${sameClock ? "" : ` (${lands.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "")} your time)`}`
     : clock(landing.time);
+  // (the row above says the landing's time already: the line under it never says that time again, only a different one,
+  // the phone's own clock; Batch 241 round three, the lead: "11:05 PM · You land at …" over "Due to land at 11:05 PM")
+  const sameTime = landsAt === clock(landing.time);
   if (departs && at < departs) {
     // Taking off in another zone: its own time, and the trip's ("Tue, Oct 13" reads as yesterday on a Wednesday phone)
     if (!flight!.timeZone || flight!.timeZone === tripZone) return null;
@@ -627,10 +655,10 @@ export function landingStatus(landing: GuideItem, items: GuideItem[], tripZone: 
     // read "Take-off was due at 12:00 PM California time" and below it "take-off … was Wed 4:00 AM Japan time", one
     // take-off said two ways; round 8: "due to take off … 4:00 AM" at 9 AM read as if take-off were still ahead)
     return departs
-      ? `Should be in the air now, by the schedule — due to land at ${landsAt}`
-      : `Due to land at ${landsAt}`;
+      ? (sameTime ? "Should be in the air now, by the schedule" : `Should be in the air now, by the schedule — due to land at ${landsAt}`)
+      : (sameTime ? null : `Due to land at ${landsAt}`);
   }
-  if (at.getTime() < lands.getTime() + 12 * 3600_000) return `Was due to land at ${landsAt}; a delay wouldn't show here`;
+  if (at.getTime() < lands.getTime() + 12 * 3600_000) return sameTime ? "A delay wouldn't show here" : `Was due to land at ${landsAt}; a delay wouldn't show here`;
   return null;
 }
 

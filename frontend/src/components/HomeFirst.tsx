@@ -16,6 +16,8 @@ import { nowMinutesOn } from "../lib/guideDisplay";
 import { dayForecastFor, savedDayForecast, FORECAST_KEPT, askAgainWhenSeen, type DayForecast } from "../lib/forecast";
 import { takeVisitAsk } from "../lib/visitAsks";
 import { onScoutAsk, scoutAskNow } from "../lib/scoutAsk";
+import { SCOUT_BUBBLE_PATH, SCOUT_LISTEN } from "../lib/scoutBubble";
+import { voiceSupported } from "../lib/voice";
 import {
   greetingWords, homeVisitNow, offersMayShow, weatherWords, scoutQuestions, ASK_SCOUT_ROW,
   DRIVER_BUTTON, DIRECTIONS_WORDS, UNTIL_YOU_LEAVE, flightStillAhead, welcomeHomeShows, cardHeading, NO_FLIGHT_HOME, bandWeather, THE_OTHERS_TODAY, ROW_PAD, ROW_MIN,
@@ -262,17 +264,20 @@ export function OfferSpot({ tripId, children }: { tripId: string; children: Reac
   return <div data-ask-slot>{children}</div>;
 }
 
+// (Batch 241 H2: the bar's Scout tab at rest, the same outline bubble, so the row and the tab are plainly one thing)
 const ScoutBubble = () => (
-  <span className="w-6 h-[18px] rounded-[9px] bg-[#3a3128] text-white flex items-center justify-center" aria-hidden>
-    <svg width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v9a2.5 2.5 0 0 1-2.5 2.5H8.2l-4.4 3.8A.5.5 0 0 1 3 20.4V5.5A2.5 2.5 0 0 1 5.5 3z" /></svg>
-  </span>
+  <svg data-scout-row-bubble width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#514636]" aria-hidden>
+    <path d={SCOUT_BUBBLE_PATH} />
+  </svg>
 );
 
 /** The row of questions fades at its right edge, so a question the edge cuts reads as "more this way" (Batch 236 B); once
  *  it has been scrolled, at its left edge too, as at its right (round six: the first question stood cut sharp at the
  *  card's left edge), and never before */
-const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 28px), transparent)";
-const CHIPS_FADE_BOTH = "linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent)";
+// (Batch 240: the fade ran 28 pt to the very edge, so at 402 pt a question's letters stood cut at the card's border; it
+// now ends 8 pt before the edge, over 40 pt, at every width)
+const CHIPS_FADE = "linear-gradient(to right, #000 calc(100% - 48px), transparent calc(100% - 8px))";
+const CHIPS_FADE_BOTH = "linear-gradient(to right, transparent 8px, #000 48px, #000 calc(100% - 48px), transparent calc(100% - 8px))";
 
 /**
  * Scout on Home, one card (Batch 236 B; Ken, Dec 21 2026: "split scout that's confusing even though there's no other way
@@ -307,13 +312,26 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
   // (the row moved sideways: both edges fade)
   const [moved, setMoved] = useState(false);
   const fade = moved ? CHIPS_FADE_BOTH : CHIPS_FADE;
+  const canTalk = voiceSupported();
   return (
     <section data-scout-unit aria-label="Scout" className="mb-[13px] rounded-xl bg-white border border-[#e0d8cc] overflow-hidden">
-      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
-        className="w-full flex items-center gap-2.5 min-h-[44px] px-4 text-left text-sm text-[#6b5d4a]">
-        <ScoutBubble />
-        {ASK_SCOUT_ROW}
-      </button>
+      {/* (Batch 241 A2: a mic at the row's right end, "Talk to Scout": one tap opens Scout already listening, the way the
+          older bar's mic does, inside the tap; the words wait in the box until Send. Only where the phone can listen) */}
+      <div className="flex items-center">
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("wander-open-chat"))} data-scout-ask-row
+          className="flex-1 min-w-0 flex items-center gap-2.5 min-h-[44px] pl-4 text-left text-sm text-[#6b5d4a]">
+          <ScoutBubble />
+          {ASK_SCOUT_ROW}
+        </button>
+        {canTalk && (
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(SCOUT_LISTEN))} data-scout-row-mic aria-label="Talk to Scout"
+            className="shrink-0 min-h-[44px] min-w-[44px] mr-1 flex items-center justify-center text-[#514636]">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" /><path d="M19 10v2a7 7 0 0 1-14 0v-2" /><line x1="12" y1="19" x2="12" y2="23" />
+            </svg>
+          </button>
+        )}
+      </div>
       {offered.length > 0 && (
         <div className="border-t border-[#efe9df]">
           <div data-scout-chips className="flex gap-2 overflow-x-auto py-0.5 pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -324,8 +342,9 @@ export function ScoutUnit({ tripId }: { tripId: string }) {
                 <span className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#f6f1e8] text-sm text-[#3a3128]">{q}</span>
               </button>
             ))}
-            {/* (room at the row's end, under the fade, so the last question can be scrolled clear of it) */}
-            <span aria-hidden className="shrink-0 w-5" />
+            {/* (room at the row's end, under the fade, so the last question can be scrolled clear of it; Batch 240, the fade's
+                48 pt) */}
+            <span aria-hidden className="shrink-0 w-10" />
           </div>
         </div>
       )}
@@ -438,6 +457,8 @@ function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; 
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
         {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
         {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
+        {/* (a plan someone added in Wander: who, as the day page says it; Batch 241 round three) */}
+        {l.added && <span className="block text-xs leading-4 text-[#6b5d4a] mt-0.5" data-line-added>{l.added}</span>}
       </span>
     </button>
   );
@@ -634,18 +655,25 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const othersShown = othersAsRows || !!others;
   // (which lists another part follows: they end with a hairline)
   const ownClosed = !!tonight || tomorrowShown || !!deadlinesSoon || othersShown;
-  const tomorrowClosed = !!deadlinesSoon || othersShown;
+  // (the others' plans today stand above Tomorrow: Batch 240. Except when the person's own tomorrow holds a time the plan
+  // moved: Tomorrow then stands first, so "5:30 PM · was 5:00 PM" is on the first screen at any hour. Batch 241 E2: at
+  // 8:00 PM the others' afternoon pushed it under the bar)
+  const tomorrowFirst = othersShown && (!!tomorrowAhead?.lines.some((l) => !!l.was) || !!tomorrow?.line.was);
+  const othersClosed = tomorrowFirst ? !!deadlinesSoon : tomorrowShown || !!deadlinesSoon;
+  const tomorrowClosed = tomorrowFirst ? othersShown || !!deadlinesSoon : !!deadlinesSoon;
   const CLOSED = "border-b border-[#efe9df]";
   // (the row under a heading in the list, "Before your flight": no hairline between them)
   const UNDER_LABEL = "!border-t-0";
   // (what ends the card: the others' rows, the deadlines' rows, tomorrow's rows, Tonight's box, or today's own rows)
-  const cardEnd = othersShown ? "rows" : deadlinesSoon ? "deadlines" : tomorrowShown ? "rows" : tonight ? "box" : "rows";
+  const cardEnd = deadlinesSoon ? "deadlines" : tomorrowShown ? "rows" : othersShown ? "rows" : tonight ? "box" : "rows";
   // (a row's last drawn words: its note, its landing, its place or its title; words not plain text count as having a tail)
   const lastWords = (l: FirstLine) => l.note || l.lands || l.place || l.title;
   const words = (w: ReactNode) => (typeof w === "string" ? w : "y");
-  const endWords = othersShown ? (othersAsRows ? lastWords(othersLines![othersLines!.length - 1]) : words(others?.words))
+  const othersEndWords = othersAsRows ? lastWords(othersLines![othersLines!.length - 1]) : words(others?.words);
+  const endWords = tomorrowFirst ? othersEndWords
     : tomorrowAhead ? (tomorrowAhead.more ? SEE_ALL_TOMORROW : lastWords(tomorrowAhead.lines[tomorrowAhead.lines.length - 1]))
     : tomorrow ? (tomorrow.more > 0 ? `and ${tomorrow.more} more ›` : lastWords(tomorrow.line))
+    : othersShown ? othersEndWords
     : moreToday ? words(moreToday.words) : words(seeAllWords(seeAll.words, next));
   const cardFoot = cardEnd === "rows" ? (hasTail(words(endWords)) ? CARD_FOOT.rows : CARD_FOOT.rowsNoTail) : CARD_FOOT[cardEnd];
   const DEADLINES_ONE_LINE = "[&>div:first-child]:mt-0 [&>div:first-child]:pt-0 [&>div:first-child]:border-t-0 [&>div+div]:mt-0 [&>div+div]:pt-[16.5px]";
@@ -664,6 +692,20 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{jumpedFrom.label}</h3>
     </li>
   );
+  // The others' plans today (Batch 232f): above Tomorrow, or under it when tomorrow holds a moved time (Batch 241 E2)
+  const othersPart = othersShown && (
+        // (one section step above it, from the hairline or the box that ends the part before; round five)
+        <div data-card-part="others" style={{ marginTop: sectionMargin(othersAsRows ? SECTION_TOP.heading : SECTION_TOP.countRow) }}>
+          {othersAsRows ? (
+            <>
+              <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-others-label>{THE_OTHERS_TODAY}</h3>
+              <ul className={othersClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
+                {othersLines!.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} others /></li>)}
+              </ul>
+            </>
+          ) : others && <button type="button" onClick={others.open} data-others-row className={`w-full text-left text-sm text-[#514636] flex items-center${othersClosed ? ` ${CLOSED}` : ""}`} style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN }}>{others.words}</button>}
+        </div>
+      );
   // Tonight's box ends in its buttons, in the curb's ask, or in words (lib/homeFirst boxFoot)
   const boxEnd = curb ? "ask" : driverButton || tonightLinks ? "buttons" : "words";
   return (
@@ -730,6 +772,11 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       )}
       {driver && sheet === "tonight" && <DriverSheet {...driver} onClose={() => setSheet(false)} />}
       {wokeIn && sheet === "woke" && <DriverSheet name={wokeIn.name} address={wokeIn.address} phone={wokeIn.phone} country={wokeIn.country} mapsHref={wokeIn.mapsHref} onClose={() => setSheet(false)} />}
+      {/* The others' plans today (Batch 232f): one or two of their lines themselves under their own label, one row each with
+          the names first (Batch 232g); three or more, the one row with their count, under no label. With today's things,
+          after Tonight and above Tomorrow (Batch 240: below Tomorrow, a fresh reader took a second read over a row about
+          today placed after tomorrow) */}
+      {!tomorrowFirst && othersPart}
       {/* Tomorrow said once (Batch 232h), at the card's foot (Batch 232i, the fourth reader: today first, "Nothing more …",
           Tonight, the others, then tomorrow): with the next own line tomorrow, tomorrow's label and lines, laid out as
           today's, a part of its own (the part gap under the part before), where the Tomorrow row stands on every other
@@ -756,30 +803,16 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           </ul>
         </div>
       )}
+      {tomorrowFirst && othersPart}
       {/* (the next few days' deadlines, the person's own: after Tomorrow and before the others' plans, round four. The
           switch-off card's lists, Batch 232m, each with its line above its heading there; here the first list's line is not
           drawn, the hairline that ends the part above is the one line, one section step over the heading's words (round six:
           two lines stood 19 pt apart with nothing between); a second list's line stands at its rows' foot, one step over
           its heading) */}
-      {deadlinesSoon && <div data-card-part="deadlines-soon" className={`${DEADLINES_ONE_LINE}${othersShown ? ` pb-1.5 ${CLOSED}` : ""}`} style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>{deadlinesSoon}</div>}
+      {deadlinesSoon && <div data-card-part="deadlines-soon" className={DEADLINES_ONE_LINE} style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>{deadlinesSoon}</div>}
       {/* (the second "See all of today ›" that stood here, under the deadlines, is gone: it opened the same day page as
           "and N more today ›", in another style and far from it; the row at the end of today's own lines is the one way.
           Batch 232m-7) */}
-      {/* The others' plans today, last (Batch 232f; round four): one or two of their lines themselves under their own label, one row each with
-          the names first (Batch 232g); three or more, the one row with their count, under no label */}
-      {othersShown && (
-        // (one section step above it, from the hairline that ends the part before; round five)
-        <div data-card-part="others" style={{ marginTop: sectionMargin(othersAsRows ? SECTION_TOP.heading : SECTION_TOP.countRow) }}>
-          {othersAsRows ? (
-            <>
-              <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-others-label>{THE_OTHERS_TODAY}</h3>
-              <ul className={DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
-                {othersLines!.map((l) => <li key={l.key}><LineRow l={l} open={() => openLine(l)} others /></li>)}
-              </ul>
-            </>
-          ) : others && <button type="button" onClick={others.open} data-others-row className="w-full text-left text-sm text-[#514636] flex items-center" style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN }}>{others.words}</button>}
-        </div>
-      )}
       {fresh}
     </section>
   );

@@ -13,6 +13,7 @@ import { removeExpense, restoreExpense, moneyWords } from "./expenses.js";
 import { CLOSE_CENTS } from "./familyLedger.js";
 import { dayCountry, tripToday } from "./dayCountry.js";
 import { ratesPerDollar, type Currency, type Foreign } from "./rates.js";
+import { landingWords } from "./landsLater.js";
 
 type Who = { travelerId: string; displayName: string };
 type Told = { result: any; actionDescription?: string };
@@ -74,16 +75,16 @@ function payNextFamilies(l: Pick<FamilyLedger, "next" | "parties" | "here" | "ba
   return even.includes(l.next) ? even : [l.next];
 }
 const orWords = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
-/** Budget's line under two or more families named to pay next (the phone's evenFamiliesLine, word for word) */
-function evenFamiliesLine(l: Pick<FamilyLedger, "balance">, names: string[]): string {
-  const all = names.map((p) => Math.round((l.balance[p] ?? 0) * 100));
-  const same = all.every((c) => c === all[0]);
-  const c = all[0];
-  const amount = same ? usdWords(Math.abs(c)) : `about $${Math.round(Math.abs(c) / 100).toLocaleString("en-US")}`;
-  const against = same && c === 0 ? "exactly its share"
-    : !same && Math.round(Math.abs(c) / 100) === 0 ? "close to its share"
-    : `${amount} ${c < 0 ? "less" : "more"} than its share`;
-  return `Each has paid ${against}, so ${names.length === 2 ? "either" : "any of them"} can pay next.`;
+/** In a tie, the families named together who would each pay one same family exactly what they are behind: their
+ *  sentences become one, with the amount said once (the phone's lib/payNext tiedEvenTo, the same rule. Batch 239: $34.54
+ *  was said three times in three sentences; Batch 241: the tie said once). Null when that isn't so. */
+export function tiedEvenTo(l: Pick<FamilyLedger, "balance" | "even">, names: string[]): string | null {
+  if (names.length < 2) return null;
+  const c = (n: number | undefined) => Math.round((n ?? 0) * 100);
+  const theirs = names.map((p) => l.even.filter((e) => e.from === p));
+  if (theirs.some((t) => t.length !== 1)) return null;
+  const to = theirs[0][0].to;
+  return theirs.every((t, i) => t[0].to === to && c(t[0].usd) === -c(l.balance[names[i]]) && c(t[0].usd) === c(theirs[0][0].usd)) ? to : null;
 }
 
 /** Who pays next and what would make the families even, in dollars: the two things every money answer ends on. Who
@@ -91,17 +92,33 @@ function evenFamiliesLine(l: Pick<FamilyLedger, "balance">, names: string[]): st
  *  families of a tie, Scout one). */
 export const moneyStanding = (l: Pick<FamilyLedger, "next" | "parties" | "here" | "balance" | "settled" | "even">) => {
   const names = payNextFamilies(l);
+  const tiedTo = tiedEvenTo(l, names);
+  const lines = l.even.length ? evenLines(l as FamilyLedger) : [];
+  // (Batch 241, the lead: the tie is said once. Who, either of two; then one amount, "each would pay your family
+  // $34.51"; then the way to Budget. The sentence on what each has paid against its share went: it said the tie again)
+  const tiedAmount = tiedTo ? usdWords(Math.round((l.even.find((e) => e.from === names[0])?.usd ?? 0) * 100)) : null;
   return {
     whoPaysNext: names.length ? orWords(names) : (l.settled ? "no one: the families are within a dollar of even"
       : l.here.length < 2 ? "no one yet: fewer than two families are on the trip today"
       : "no one: the families on the trip today are within a dollar of each other"),
     ...(names.length > 1 ? {
-      tiedSentence: evenFamiliesLine(l, names),
-      sayWhoPaysNext: "Budget names these families together: say them all, as whoPaysNext gives them, with its sentence. Never one of them alone.",
+      sayWhoPaysNext: "Budget names these families together: say them all, as whoPaysNext gives them (either of them can pay next), then the one amount, once, as toBeEven gives it (to the asker's own family: \"your family\"). Never one of them alone, and never what each has paid against its share.",
     } : {}),
-    toBeEven: l.even.length ? evenLines(l as FamilyLedger) : "even",
+    toBeEven: !l.even.length ? "even"
+      : tiedTo ? [`Each would pay ${tiedTo} ${tiedAmount} to be even.`, ...lines.filter((s) => !names.some((p) => s.startsWith(`${p} would pay `)))]
+      : lines,
   };
 };
+
+/** An empty Budget in Scout's words (Batch 241 D1: "Nothing has been kept for the three families" read oddly; the page
+ *  says "No payments added yet.") */
+export const NO_PAYMENTS_YET = "No payments have been added yet.";
+// (Batch 241 round four, the lead: to a man who had just paid, Scout said "Whoever picks up the next thing can just pay
+// it". Scout can't know what was paid outside Wander, so it says what Wander holds, then the useful step)
+export const NO_PAYMENTS_SAY = "Say that no payments have been added yet, in those words: never \"kept\". Then say that if they have just paid for something, they can add it in Budget (the button under your answer) or tell you the amount. Never say who should pay next, nor that whoever pays next can just pay it: Wander knows only what has been added.";
+
+/** How a money answer ends (Batch 239, the lead's ruling): the way to add a payment, as a button to Budget */
+export const ADD_A_PAYMENT = "End with the way to add a payment: call show_in_wander with target budget and go false, so a button to Budget is under your answer, and say in a few words that the next payment is added there, or by telling you what was paid.";
 
 const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
 const forOf = (x: FamilyItem) => (x.forNobody ? "no one yet" : x.everyone ? `everyone on the trip that day (${people(x.forNames.length)})` : x.forNames.join(", "));
@@ -148,6 +165,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     const check = l.items.filter((x) => x.forNobody || x.notCounted).map((x) => `${words(x.amount, x.currency)}${x.what ? ` (${x.what})` : ""}, paid by ${x.party}${x.dayDate ? (x.dayDate === l.today ? " today" : ` on ${sayDay(x.dayDate, l.today)}`) : ""}: ${x.notCounted ? "Wander can't tell which family paid, so it is in no sum" : "no one was on the trip that day"}`);
     return { result: {
       unit: "US dollars", ...moneyStanding(l), ...(l.mine ? { yourFamily: l.mine } : {}),
+      ...(l.items.length === 0 ? { noPayments: NO_PAYMENTS_YET, sayNoPayments: NO_PAYMENTS_SAY } : {}),
       families: Object.fromEntries(l.parties.map((party) => [party, l.people.filter((p) => p.party === party).map((p) => p.name)])),
       onTheTripToday: l.here,
       paid: Object.fromEntries(l.parties.map((party) => [party, usdWords(Math.round((l.paid[party] || 0) * 100))])),
@@ -159,7 +177,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
       })),
       takenAway: off.map((x) => ({ id: x.id, paidBy: x.party, amount: words(x.amount, x.currency), what: x.what, keptBy: x.addedByName })),
       // (Scout offered Larisa "tell me which and I'll take them off" for Andy's entries, then couldn't; user-larisa3)
-      say: "Say who pays next and what would make the families even, in dollars, in a line or two. What each family has paid, and the payments, only if asked (Ken: people don't want to be reminded how much they've paid). Offer to change or take a payment away only when it's youMayRemove: true; for others, say who kept it and that they (or Ken) can.",
+      say: `Say who pays next and what would make the families even, in dollars, in a line or two. What each family has paid, and the payments, only if asked (Ken: people don't want to be reminded how much they've paid). Offer to change or take a payment away only when it's youMayRemove: true; for others, say who kept it and that they (or Ken) can. ${ADD_A_PAYMENT}`,
     } };
   }
 
@@ -221,7 +239,7 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
     else return { result: { kept: false, question: `Which money was it in? Wander keeps ${FOUR}. Nothing is kept yet.` } };
   }
   const r = await addFamilyExpense(roster, { tripId, paidBy: payer(input?.paidBy), amount: Number(input?.amount), currency, what: typeof input?.what === "string" ? input.what : null,
-    dayDate: date, forPeople: forWho(input?.forPeople), addedById: who.travelerId, addedByName: who.displayName });
+    dayDate: date, forPeople: forWho(input?.forPeople), addedById: who.travelerId, addedByName: who.displayName, leaveOutLateLanders: true });
   if ("error" in r) return { result: { kept: false, question: r.error } };
   const l = await now();
   const x = l.items.find((i) => i.id === r.id);
@@ -232,6 +250,8 @@ export async function scoutFamilyMoney(toolName: string, input: any, who: Who, r
       ...(r.currency !== "USD" && r.rate ? { inDollars: `${usdWords(Math.round(r.usd * 100))} at ${rateLine(r.currency, { rate: r.rate, asOf: r.rateDate, approx: r.approx })}` } : {}),
       for: x ? forOf(x) : r.forPeople ? r.forPeople.join(", ") : "everyone on the trip that day",
       ...notesOf(l, r.id), ...moneyStanding(l),
+      // (Batch 239: someone whose plan has them landing later today is left out, and Scout says so in its one line)
+      ...(r.leftOut?.length ? { leftOut: landingWords(r.leftOut), leftOutHow: `Say leftOut in a few words, and that saying "count ${r.leftOut.map((x) => x.name).join(" and ")} too" adds ${r.leftOut.length === 1 ? "them" : "them all"} (change_expense with forPeople, everyone on the trip today).` } : {}),
       say: "One or two short lines: kept for which family and how much (with its dollars when it wasn't in dollars), its day from \"day\" (\"today\" stands alone, never \"on today\"; a date takes \"on\": \"on Thu, Dec 31\"), then who pays next and, when they aren't even, what would make them even now, as toBeEven has it. Not what each family has paid (Ken: people don't want to be reminded how much they've paid). No lists. With noOneThatDay, ask which day it was.",
     },
     actionDescription: `Kept: ${r.party} paid ${amount}`,
@@ -296,7 +316,7 @@ const PAGE_NOW = `who pays next and what would make the families even, in dollar
 
 /** Rule 61 for a families' trip, in place of the couples' (one line, as every rule is) */
 const RULE_61_STARTS = "\n61. Who pays next (Larisa's idea, Oct 15: one couple pays for something";
-const RULE_61_NOW = `61. Who pays next, on a trip of families (Ken, Nov 16: "dollars as the common unit, the three families as payers, shared costs split per person"). Budget is kept by family: anyone in a family can be the one who paid, the youngest included, and it counts for their family. A payment is shared per person by everyone on the trip that day, unless they say who it was for. When someone says a family, or anyone in it, paid for something ("we paid 2,500,000 dong for dinner", "Andy got the boat, $60", "Larisa paid 80,000 riel for the tuk-tuk") keep it with add_expense: who paid (their name, or the person talking for "we"/"I"), the amount as said, the money only if they said it, and what it was for if they said. Don't ask what it was for: it isn't needed. Wander keeps dong, riel, yen and US dollars, each as said, with its dollars at a recent rate. Never guess the money: when they said none, leave currency out; when add_expense comes back with a question, ask it in one line, and nothing is kept until they answer. Any other money keeps nothing: say Wander keeps dong, riel, yen and US dollars. A payment for some people only ("for Julie and Andy", "just for Andy's family"): forPeople, with their names, or a family's name as money_so_far gives it; when it's unclear who they mean ("the kids"), ask. Shared by everyone is the default (Ken, Oct 23: "Make a shared expense as a clear default… Ask if the intent is unclear"); when it might be either (a present? something just for them?), ask in one line before keeping it. Then one or two lines: kept for which family, its dollars when it wasn't in dollars, and who pays next. When add_expense says noOneThatDay, say so and ask which day it was. "Who pays next?", "where are we on money?": money_so_far, then who pays next and what would make the families even, in dollars, in a line or two; never how much has been spent unless asked (Ken, Oct 16: "people do not want to be reminded how much they've paid. They simply want to understand the next action, which is who pays next and what the difference is"). Who pays next is the family furthest behind among those on the trip today; when the tool says no one, say that, never a family of your own choosing. Asked how things stand, name anything in money_so_far's check list, so a mistake shows. A payment kept by mistake: remove_expense (only who kept it, or Ken). One taken away by mistake ("put the coffee back"): put_back_expense, from money_so_far's takenAway list (the same people can); it counts again. A payment that's wrong (the amount, the money, who paid, what it was for, who it was for, or its day): change_expense, giving only what changes (the same people can). A photo of a receipt sent with who paid ("we got this", "Larisa paid this"): read its grand total and the money it is in (on a Vietnamese bill the total is "Tổng cộng", never the tax or service line, and 1.250.000 there is 1,250,000 dong; a bill in Cambodia may give dollars and riel: keep the one they paid in, and ask when that's unclear) and add_expense with receipt: true, what it was for read from it in a few plain words ("Dinner"); it's a payment, not a paper; if it's unclear who paid, ask in one line. Never read a card number off it. "How much is 500,000 dong?", "what's $40 in riel?": convert_money, said as about, with the rate's day; it's a recent rate, not what a bank or a card will give, and it keeps nothing. The Convert button on the bottom bar does the same sum. Budget's page: tap a payment to change it (who paid, the amount and its money, what for, who it's for, its day, or remove it); tap an amount to see it in the other moneys; "Log" at the foot lists who added, changed, removed or put back what, when, and a removed payment can be put back there. Never keep money in Notes for this. If it's unclear who paid, ask in one line. Every family sees it. Say money plainly, in short sentences, without dashes.`;
+const RULE_61_NOW = `61. Who pays next, on a trip of families (Ken, Nov 16: "dollars as the common unit, the three families as payers, shared costs split per person"). Budget is kept by family: anyone in a family can be the one who paid, the youngest included, and it counts for their family. A payment is shared per person by everyone on the trip that day, unless they say who it was for. When someone says a family, or anyone in it, paid for something ("we paid 2,500,000 dong for dinner", "Andy got the boat, $60", "Larisa paid 80,000 riel for the tuk-tuk") keep it with add_expense: who paid (their name, or the person talking for "we"/"I"), the amount as said, the money only if they said it, and what it was for if they said. Don't ask what it was for: it isn't needed. Wander keeps dong, riel, yen and US dollars, each as said, with its dollars at a recent rate. Never guess the money: when they said none, leave currency out; when add_expense comes back with a question, ask it in one line, and nothing is kept until they answer. Any other money keeps nothing: say Wander keeps dong, riel, yen and US dollars. A payment for some people only ("for Julie and Andy", "just for Andy's family"): forPeople, with their names, or a family's name as money_so_far gives it; when it's unclear who they mean ("the kids"), ask. Shared by everyone is the default (Ken, Oct 23: "Make a shared expense as a clear default… Ask if the intent is unclear"); when it might be either (a present? something just for them?), ask in one line before keeping it. Then one or two lines: kept for which family, its dollars when it wasn't in dollars, and who pays next. When add_expense says noOneThatDay, say so and ask which day it was. "Who pays next?", "where are we on money?": money_so_far, then who pays next and what would make the families even, in dollars, in a line or two; never how much has been spent unless asked (Ken, Oct 16: "people do not want to be reminded how much they've paid. They simply want to understand the next action, which is who pays next and what the difference is"). Who pays next is the family furthest behind among those on the trip today; when the tool says no one, say that, never a family of your own choosing. Asked how things stand, name anything in money_so_far's check list, so a mistake shows. A payment kept by mistake: remove_expense (only who kept it, or Ken). One taken away by mistake ("put the coffee back"): put_back_expense, from money_so_far's takenAway list (the same people can); it counts again. A payment that's wrong (the amount, the money, who paid, what it was for, who it was for, or its day): change_expense, giving only what changes (the same people can). A photo of a receipt sent with who paid ("we got this", "Larisa paid this"): read its grand total and the money it is in (on a Vietnamese bill the total is "Tổng cộng", never the tax or service line, and 1.250.000 there is 1,250,000 dong; a bill in Cambodia may give dollars and riel: keep the one they paid in, and ask when that's unclear) and add_expense with receipt: true, what it was for read from it in a few plain words ("Dinner"); it's a payment, not a paper; if it's unclear who paid, ask in one line. Never read a card number off it. "How much is 500,000 dong?", "what's $40 in riel?": convert_money, said as about, with the rate's day; it's a recent rate, not what a bank or a card will give, and it keeps nothing. The Convert button on the bottom bar does the same sum. Budget's page: tap a payment to change it (who paid, the amount and its money, what for, who it's for, its day, or remove it); tap an amount to see it in the other moneys; "See every change" at the foot lists who added, changed, removed or put back what, when, and a removed payment can be put back there. Never keep money in Notes for this. If it's unclear who paid, ask in one line. Every family sees it. Say money plainly, in short sentences, without dashes.`;
 
 const GONE = "Scout's prompt no longer has the spots the families' Budget is made from";
 

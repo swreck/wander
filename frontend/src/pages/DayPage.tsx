@@ -20,6 +20,7 @@ import { queuedBodies, dropQueued } from "../lib/offlineStore";
 import type { Trip } from "../lib/types";
 import { useAuth, useFollowing, viewerOf, whoseWords } from "../contexts/AuthContext";
 import { guideData, movedFrom, planRefused, PLAN_ARRIVED, type TripGuideData, type GuideItem } from "../lib/guideData";
+import { mayTakeOffDay } from "../lib/takeOff";
 import {
   sortDay, timeLabel, itemTitle, friendlySource, mapsQueryFor, mapsLink, freshness, clock,
   nightOf, isFor, isLanding, deadlineOnDate, deadlineOver, deadlineTimeWords, deadlineWhen, isOpening, openingAt, deadlineNotMyParty, quietDeadlineTime, notBookedYet, reservationsOpenNow,
@@ -33,6 +34,7 @@ import {
   withoutDone, countryOfCity, myFirstDay, finalArrival, operatedBy, phoneOnClock, flightRoute, flightService, landsSameDay, landedFlightNumber,
   doneThrough, todayInOrder, arrivalHourUnknown, peopleOn, partiesOf, sameDayLanding, planTailIndex, checkOutBeforeWords, planAirportRide, stayPhone, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   airportWords, connectingFlight, landsLine, ownSheetWords, briefFlight, earlierIsOthers, lineNamesMe, countdownWords, LEAVE_MINUTES_WITHIN,
+  backroadsSetsTimes,
 } from "../lib/guideDisplay";
 import { sourcesData, savedSources, railAudience, legIsFor, twelveHour, isBookedTrain, colOf, withTwelveHour, sourceWordsFor, pickupProgress, untickedTickets, railNoteFor, dateInText, readWords, isSettledStatus, type OtherSource, type RailDiffer, type RailRow } from "../lib/sources";
 import { TrainsForDay, ChecklistCard, NextTrain, DifferNote, checklistTitle, TicketWarnings, RailLeg } from "../components/RailSheet";
@@ -1075,12 +1077,13 @@ import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
+import { addedByWords } from "../lib/addedBy";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
 import BorderPapers from "../components/BorderPapers";
 import { holdKeyboard } from "../lib/keyboardHold";
-import GetThere, { GetThereCountry, GetThereFar } from "../components/GetThere";
+import GetThere, { GetThereCountry, GetThereFar, wordsOnly } from "../components/GetThere";
 import BandCaption from "../components/BandCaption";
 import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
@@ -1193,7 +1196,9 @@ const dayPin = () => Math.ceil((document.querySelector("[data-day-header]")?.get
 const SAID_STOP = new Set("with from into your yours their then this that there over back time some they them".split(" "));
 // KIND_MARK and markOf live in lib/lineMarks.ts (Nov 30 2026) so Home's Today card wears the same marks
 
-interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean; _pending?: boolean; _pickFor?: string }
+interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean; _pending?: boolean; _pickFor?: string;
+  /** the server's word on whether this person may take it off the day: who added it, or the trip's first member (Batch 241 J2) */
+  canTakeOff?: boolean }
 
 const ymd = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
 
@@ -1816,8 +1821,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       setChoices((list) => list.filter((x) => x.id !== c.id));
       setNotice(null);
       window.dispatchEvent(new CustomEvent("wander:data-changed"));
-    } catch {
-      setNotice(navigator.onLine === false ? "No signal — try taking it off again when you're back online." : "That didn't come off. Try again?");
+    } catch (e: any) {
+      // (refused: the server says plainly who can take it off — Batch 241 J2)
+      setNotice(navigator.onLine === false ? "No signal — try taking it off again when you're back online."
+        : e?.status === 403 && typeof e?.body?.error === "string" ? e.body.error : "That didn't come off. Try again?");
     }
     setConfirmRemove(null);
   }
@@ -1994,11 +2001,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       <div className="flex-1 min-w-0">
         <p className="text-[15px] leading-snug text-[#3a3128] [overflow-wrap:anywhere]">{c.text}</p>
         <p className="text-xs text-[#6b5d4a] mt-1">
-          {c._pending
-            ? "Saved on this phone — waiting for signal"
-            : c.fromGuideIdea
-              ? `Put on this day by ${c.addedBy} · one of ${owner || "Larisa"}'s ideas`
-              : `Added by ${me && c.addedBy === me ? "you" : c.addedBy}`}
+          {/* (Home's row says it in these same words: lib/addedBy; Batch 241 round three) */}
+          {addedByWords(c, me, owner || "Larisa")}
         </p>
         {confirmRemove === c.id ? (
           <div className="flex items-center gap-2 mt-1">
@@ -2009,7 +2013,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         ) : (
           <>
           {/* (the way there, as a plan row with a place has it: today and days ahead Walk, Train or Taxi; a day gone, Maps) */}
-          {placeQ && (date >= today ? <GetThere href={mapsLink(placeQ)} name={c.text} />
+          {/* (its place is only its own words: Maps will search for them, said under the buttons; Batch 241 G1) */}
+          {placeQ && (date >= today ? <GetThere href={mapsLink(placeQ)} name={c.text} search={placeQ} />
             : <a href={mapsLink(placeQ)} className="inline-flex items-center min-h-[44px] text-sm text-[#514636] underline underline-offset-2 [overflow-wrap:anywhere]">{placeQ} ↗</a>)}
           <div className="flex flex-wrap gap-x-4">
             {/* (that one plan, to a friend or the group, as a plan row's "Share ›") */}
@@ -2019,7 +2024,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 Tell {owner}
               </button>
             )}
-            <button onClick={() => setConfirmRemove(c.id)} aria-label={`Take ${c.text} off this day`} className="min-h-[44px] text-sm text-[#6b5d4a]">Take off this day</button>
+            {mayTakeOffDay(c, me) && <button onClick={() => setConfirmRemove(c.id)} aria-label={`Take ${c.text} off this day`} className="min-h-[44px] text-sm text-[#6b5d4a]">Take off this day</button>}
           </div>
           </>
         )}
@@ -2074,7 +2079,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const arrivalUnknown = v.plan && isToday && arrivalHourUnknown(items, me, date);
   const done = v.plan && isToday ? doneThrough(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : new Set<string>();
   const T = v.plan && isToday ? todayInOrder(dayItems, me, tripNow, { tripZone, staysTonight, arrivalUnknown }) : { lines: [] as GuideItem[], nextTimed: null as GuideItem | null };
-  const guidedNoClock = v.plan && day?.dayType === "guided" && dayItems.some((i) => !i.time && !["checkin", "checkout", "deadline"].includes(i.kind));
+  const guidedNoClock = v.plan && day?.dayType === "guided" && backroadsSetsTimes(dayItems);
   // The part of today I have not reached: the lines after the last ride before my check-in are in another place
   const notThere = (() => {
     if (!v.plan || !isToday) return null;
@@ -4341,7 +4346,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {i.place && (i.kind === "checkin" || /\d/.test(i.place)
               ? <AddressCopy address={i.place} name={i.title.replace(/^Check in · /, "")} />
               : <p className="text-sm text-[#514636] mt-1 [overflow-wrap:anywhere]">{i.place}</p>)}
-            <GetThere href={goHref} name={i.title} mapOnly={far} />
+            {/* (a place the plan holds only as words, no street or map pin of hers: Maps will search for them; Batch 241 G1) */}
+            <GetThere href={goHref} name={i.title} mapOnly={far} search={!herMap && i.kind !== "checkin" && wordsOnly(q) ? q : null} />
           </>}
           {/* (Send › for every booking — Café ENSOU, with no link of its own, had none; fresh re-check, Oct 27) */}
           {(q || allHerLinks.length > 0 || ["meal", "checkin", "tour", "reservation"].includes(i.kind)) && (
