@@ -72,6 +72,22 @@ const peopleOverlap = (a: string | null | undefined, b: string | null | undefine
 const isRide = (i: GuideItem) => !!i.time && ["flight", "train", "travel"].includes(i.kind);
 
 /**
+ * The timed line of its day that the plan puts a check-in with no hour before (Batch 243 A, the reader of Batch 242: Dec
+ * 25's plan says "Check in at the Metropole and drop your luggage before this" under the 10:30 AM meeting, and Wander drew
+ * the check-in after it, so someone could carry their bags to the meeting). The fact is the plan file's (a stay's
+ * `checkInBefore`); the plan tool writes it as the check-in's place in the day's order, its sortOrder just under that
+ * line's. Every other check-in with no hour the plan tool numbers after all of its day's timed lines, so this is null for
+ * them, as it is for a check-in with an hour, a row that is no check-in, a row not from the plan, or one with no order.
+ */
+export function checkinBefore(i: GuideItem, day: GuideItem[]): GuideItem | null {
+  if (i.kind !== "checkin" || i.time || typeof i.sortOrder !== "number" || !/^plan:stay:/.test(i.sourceRef || "")) return null;
+  const at = i.sortOrder;
+  const later = day.filter((t) => t !== i && !!t.time && !["checkin", "checkout", "deadline"].includes(t.kind)
+    && typeof t.sortOrder === "number" && t.sortOrder > at && ymd(t.date) === ymd(i.date));
+  return later.sort((a, b) => a.sortOrder! - b.sortOrder!)[0] ?? null;
+}
+
+/**
  * A plan trip's day in the order it is lived (Nov 29 2026). A tour's lines have an order and no clock, so the day part
  * keeps its own order and follows the line that starts the day: the 10:30 meeting, or the landing. The evening (from the
  * first dinner on) is last, and a check-in comes after the last ride of the same people that day, never between two flights.
@@ -101,8 +117,15 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
   else if (opener && isLanding(opener)) follow = dayPart.filter((i) => peopleOverlap(i.forWhom, opener.forWhom));
   // A check-in goes after the last ride of the same people, when that ride is later than its own hour (or it has no hour)
-  const after = new Map<GuideItem, GuideItem[]>();
+  // (Batch 243 A) A check-in the plan puts before a timed line is drawn directly above that line, wherever it is drawn
+  const before = new Map<GuideItem, GuideItem[]>();
   for (const c of rest.filter((i) => i.kind === "checkin")) {
+    const t = checkinBefore(c, list);
+    if (t && timed.includes(t)) before.set(t, [...(before.get(t) || []), c]);
+  }
+  const placedBefore = new Set([...before.values()].flat());
+  const after = new Map<GuideItem, GuideItem[]>();
+  for (const c of rest.filter((i) => i.kind === "checkin" && !placedBefore.has(i))) {
     const rides = timed.filter((r) => isRide(r) && peopleOverlap(r.forWhom, c.forWhom));
     if (!rides.length) continue;
     const last = rides.reduce((a, b) => (clockOf(b) >= clockOf(a) ? b : a));
@@ -125,7 +148,7 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
     if (anchor && !later && isPlanEveningLine(u)) continue;
     if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
   }
-  const moved = new Set([...after.values(), ...afterLine.values()].flat());
+  const moved = new Set([...[...after.values(), ...afterLine.values()].flat(), ...placedBefore]);
   const placed = (i: GuideItem) => !moved.has(i);
   const followHere = follow.filter(placed);
   // (Batch 169) On a person's OWN first day (`wayInOf`, given only then), the lines that open the day with no hour are
@@ -137,8 +160,8 @@ function sortPlanDay(list: GuideItem[], tripZone: string, wayInOf: string | null
   const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
   const out: GuideItem[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
   // A timed line always brings the lines written after it, wherever it is drawn (after a ride, or at the evening's end):
-  // every row the day is given is drawn exactly once.
-  const emit = (t: GuideItem) => out.push(t, ...(afterLine.get(t) || []));
+  // every row the day is given is drawn exactly once. (And the check-in the plan puts before it comes first: Batch 243 A.)
+  const emit = (t: GuideItem) => out.push(...(before.get(t) || []), t, ...(afterLine.get(t) || []));
   for (const t of timed.filter((i) => placed(i) && !lateDeadlines.includes(i))) {
     emit(t);
     if (t === opener) out.push(...followHere);

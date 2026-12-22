@@ -455,8 +455,9 @@ function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; 
         {l.place && <span className={`block text-xs leading-4 text-[#6b5d4a] mt-0.5 ${l.directions ? "[overflow-wrap:anywhere]" : "truncate"}`} data-line-place>{l.place}</span>}
         {/* (a person's own flight before it lands: when and where, Batch 232f) */}
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
-        {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
-        {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
+        {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d. The one line left of a day: its
+            note, two lines at most, Batch 243 C) */}
+        {l.note && <span className={`block text-xs text-[#6b5d4a] mt-0.5 ${l.noteTwoLines ? "line-clamp-2" : "whitespace-pre-line"}`} data-line-note>{l.note}</span>}
         {/* (a plan someone added in Wander: who, as the day page says it; Batch 241 round three) */}
         {l.added && <span className="block text-xs leading-4 text-[#6b5d4a] mt-0.5" data-line-added>{l.added}</span>}
       </span>
@@ -577,7 +578,7 @@ export interface FirstCardProps {
   seeAll: { words: string; open: () => void };
   /** tomorrow at the card's foot when tomorrowAhead is not given (Batch 232f): its label, its first timed line as the
    *  switch-off card's own row decides it, and how many more lines tomorrow holds (round three: one form for Tomorrow) */
-  tomorrow?: { label: string; line: FirstLine; more: number; open: () => void } | null;
+  tomorrow?: { label: string; line: FirstLine; /** a check-in the plan puts before that line (Batch 243 A) */ before?: FirstLine | null; more: number; open: () => void } | null;
   /** a deadline of this person's on its day: the switch-off card's own rows, first in the card (Batch 232m) */
   deadlinesToday?: ReactNode;
   /** their deadlines in the next few days: the switch-off card's own lists, after the others' plans (Batch 232m) */
@@ -797,6 +798,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         <div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrow.label}</h3>
           <ul className={tomorrowClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
+            {tomorrow.before && <li data-tomorrow-before><LineRow l={tomorrow.before} open={tomorrow.open} /></li>}
             <li><LineRow l={tomorrow.line} open={tomorrow.open} /></li>
             {tomorrow.more > 0 && <li data-tomorrow-more><LineRow l={{ key: "tomorrow-more", time: null, title: `and ${tomorrow.more} more ›`, place: null, mine: true }} open={tomorrow.open} /></li>}
           </ul>

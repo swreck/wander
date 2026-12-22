@@ -272,7 +272,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
   directions?: string | null;
   /** a plan someone added in Wander: the day page's own "Added by …" (lib/addedBy; Batch 241 round three) */
-  added?: string | null }
+  added?: string | null;
+  /** its note is drawn two lines at most (the one line left of a day, Batch 243 C) */
+  noteTwoLines?: boolean }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -334,6 +336,19 @@ export function untimedFlightNote(i: { kind: string; title: string; time?: strin
   if (i.kind !== "travel" || !ownTravelLine(i) || i.time) return null;
   const field = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
   return field || null;
+}
+
+/** The plan's note for a day's card when it holds one line of the person's own still ahead (Batch 243 C, the reader of
+ *  Batch 242: on Dec 26 from 2:00 PM the card showed "Dinner at your leisure at Azerai La Résidence's restaurant" alone,
+ *  and the plan's note under it, "Sign "Backroads" on the bill: dinner is on Backroads tonight.", only on the day page).
+ *  A line of the plan's own day, or one of its "can't miss" lines, with words under it: the first paragraph of those
+ *  words, which the card draws in its small quiet type, two lines at most. Null for a hotel's check-in or check-out, a
+ *  flight or a train (their notes have their own rules), a to-do, any other row, and a line with nothing under it. */
+export function onlyLineNote(i: { kind: string; detail?: string | null; sourceRef?: string | null }): string | null {
+  if (["checkin", "checkout", "flight", "train", "deadline"].includes(i.kind)) return null;
+  if (!/^plan:day:[\d-]+:(line|need):\d+$/.test(i.sourceRef || "")) return null;
+  const first = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
+  return first || null;
 }
 
 /** A person's last day with no flight of theirs leaving in the plan (Batch 232d): the words Home and the day page already
@@ -690,11 +705,14 @@ export const THE_OTHERS_TODAY = "The others today";
  * them: it is where they are meant to be now.
  */
 export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
+  // (Batch 243 B, the reader of Batch 242: "<one person> check in · <hotel>" under "The others today" read like an
+  // instruction. One person "checks in", two or more "check in": a statement about them)
+  const many = !!names && /\s*(?:&|,|\band\b)\s*/.test(names);
   const title = !names || l.title.startsWith(names) ? l.title
-    : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
+    : /^Check (in|out)\b/.test(l.title) ? `${names} ${many ? "check" : "checks"}${l.title.slice(5)}`
     : `${names} · ${l.title}`;
   return { key: l.key, time: l.time, title, place: l.started ? l.place : null, mine: false, passed: l.passed,
-    ...(l.started ? { started: true, directions: l.directions ?? null } : {}) };
+    ...(l.started ? { started: true, directions: l.directions ?? null } : {}), added: l.added ?? null };
 }
 
 /**
