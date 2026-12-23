@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 244: "Then" and "Started" on the day page, tomorrow's lines for everyone, clock words, the landing
+
+- Day page: the next line says "Then" only when the list draws above it a line of the person's under way or an untimed
+  line of theirs still ahead; otherwise "Next". On Dec 24 at 2:00 PM Ken's and Larisa's page read "THEN · IN 2
+  HR" over the 4:30 PM plan because an untimed night line, drawn below it, was still ahead (lib/daySimple nextWord).
+  Dec 26's "Flight to Danang" above the 9:30 AM arrival keeps "Then" (Batch 165).
+- Day page: a plan the person added that Home shows as "Started" is marked under way there too, lit "Started" when
+  nothing ahead is lit, else "Started" over its time. One rule for both (lib/homeFirst addedPlanUnderWay).
+- Day page and Home: no country's clock words under "On arrival", "After landing" or "Morning"; every clock time keeps
+  its words (lib/guideDisplay clockWordsBeside).
+- Home: tomorrow's lines are the same whether or not the person has a line today, so Dec 24's Solis check-out shows to
+  people with a plan that day as to those with none (lib/homeFirst tomorrowPreview, was tomorrowGroup).
+- Home: under "The others today" a plan someone added goes where the day page puts it, before the evening's untimed
+  line (lib/homeFirst addedPlanSlot).
+- Day page: after "See everyone's day" or "What the others do today", nothing above the others' row is cut by the top
+  bar (DayPage cutByBar). Only a real iPhone confirms Safari's scroll.
+- Not built: Home showing Dec 26's ride while it is under way (Fix 5). The code's rule puts a begun line behind at once
+  when an untimed line of the person's follows it, so the ride is never under way; that needs a new rule, the lead's.
+- SPEC 2.2 (Batch 244), the day page's "Started" paragraph, the tomorrow-lines and "See everyone's day" paragraphs.
+  Tests: b244-phone.test.ts (24 of 24 failed on b4238b6; 24 of 24 after); start-simple-232h, day-started-232r2b,
+  b243-round-three and day-none-mine-232r brought to the new source text. Chat parity: no new action on screen.
+
 ## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing
 
 - Dec 25: the Metropole check-in now stands above the 10:30 AM meeting on the day page, on tomorrow's row on Home and on

@@ -1721,6 +1721,17 @@ Round four: someone following the trip from home gets no papers for a country an
 sentence, on Home, Profile or Scout's panel (lib/borders papersBorders: none when the sign-in follows; the day page
 already kept its card from them). Everyone on the trip sees the same cards on the same days.
 
+**Batch 244 (Dec 23 2026).** Tomorrow's lines on Home are the same whether or not the person has a line today
+(lib/homeFirst tomorrowPreview): up to three in the order lived, the first timed one always among them, then "See all of
+tomorrow ›", so a check-out that is tomorrow's first thing is always drawn; the bottom row's "first appointment and N
+more" form stays only for a tomorrow with no line of the person's. Under "The others today" a plan someone added goes
+where the day page puts it (lib/homeFirst addedPlanSlot, the rule Home's own rows already used): before the first later
+timed line, else before the evening's first untimed line, else last. A plan added in Wander is under way from its time
+until it has led Home's card for two hours (lib/homeFirst addedPlanUnderWay): Home's "Started" and the day page's mark
+come from that one rule. A country's clock words stand only beside or under a clock time, never under "On arrival",
+"After landing" or "Morning" (lib/guideDisplay clockWordsBeside). The day page's "Then" and the landing after "See
+everyone's day" are in §3 (the day page).
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -2397,7 +2408,10 @@ data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 1
 (lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
 doneThrough, no end of its own, never a flight, train, landing or check-out: lib/daySimple underWayOnDay) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
-its time, as both Homes do. "Earlier today" with two or more folded lines names the first and "and N more"; the row's
+its time, as both Homes do. A plan the person added in Wander is marked the same way while Home says "Started" over it
+(Batch 244, lib/homeFirst addedPlanUnderWay). The next line says "Then" only when the list draws above it a line of the
+person's under way or an untimed line of theirs still ahead (for a plan added in Wander, one above the day's evening);
+otherwise "Next" (Batch 244, lib/daySimple nextWord). "Earlier today" with two or more folded lines names the first and "and N more"; the row's
 last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
 (lib/familyCodes). "(join ABC?)" on that family's line makes the family the line's firm people and the rest of its
 people those who may join (joinSplit). The whose row, open and closed, names only the firm people (joinWhose): to one of
@@ -5849,7 +5863,8 @@ With the switch on:
   only when more remain; a flight of theirs among them has its landing under it before it leaves (Batch 232f's rule)
   and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
   time when that ride is not one of the rows); and the card's bottom "TOMORROW · …" row is not drawn. A later day keeps
-  the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
+  the "Next for you: …" row. A card with own lines today shows tomorrow's same lines (Batch 244, lib/homeFirst
+  tomorrowPreview); the bottom row is left for a tomorrow with no line of the person's. On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, its phone as a number to tap when the plan holds one
@@ -5943,7 +5958,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   (never a flight, a check-out or a check-in; lib/homeFirst nextDirections), at the right end of its address line, as a
   begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". It opens the day with the others' plans open
   under "What the others do today (n)", as that row on Home does (#others); the Today tab, the calendar and "See all of
-  Today ›" open the day with them closed (Batch 243 round four). Tonight's two
+  Today ›" open the day with them closed (Batch 243 round four). Either way in, the others' row lands under the top bar
+  and nothing above it is cut by the bar's edge: what the edge would cut goes fully off the screen, or at the page's end
+  fully onto it, again as the day above fills in, never once the person has scrolled (Batch 244, DayPage cutByBar). Tonight's two
   buttons fill the box, each in proportion to its words, on one row. Tomorrow has one form at every hour: its label,
   then rows as the day's rows ("and N more ›" a row at the card's edge). "Everyone's WanderMints today" left Home's list
   (only the trip's organizer had it); the organizer reaches it from Settings. After the trip the three rows share one
