@@ -155,3 +155,94 @@ describe("6. under \"The others today\", a plan added in Wander goes where the d
     expect(branch).toMatch(/const theirTail = theirLines\[planTailIndex\(theirLines\)\];/);
   });
 });
+
+// The lead's answers (Wed Dec 23 2026): Fix 1 as recommended, with Batch 165's mornings reading as on b4238b6; Fix 2, the
+// day page follows what Home shows for a line whose two rules (Home's two hours, doneThrough's three) disagree.
+const P: Record<string, any> = await import(`${SRC}/lib/planTrip.ts`);
+const VN = "Asia/Ho_Chi_Minh";
+let seq = 0;
+const item = (date: string, kind: string, title: string, o: Record<string, unknown> = {}): any =>
+  ({ id: `b${seq++}`, kind, title, detail: null, time: null, endTime: null, timeZone: VN, forWhom: "Pat", source: "Larisa's sheet", sortOrder: seq, date: `${date}T00:00:00.000Z`, ...o });
+const hm = (h: number, m = 0) => h * 60 + m;
+const OPTS = { tripZone: VN, staysTonight: true };
+const plan = () => { store.clear(); P.forgetPlanTripsInMemory?.(); store.set("wander:last-trip-id", "t1"); P.notePlanTrip?.("t1", true, ["Larisa's sheet"], []); };
+/** The day page's word over its next plan line, as DayPage's thenOrNext asks it for a plan line (`item-…`) */
+const pageWord = (sorted: any[], now: number) => {
+  const done = G.doneThrough(sorted, "Pat", now, OPTS);
+  const T = G.todayInOrder(sorted, "Pat", now, OPTS);
+  const under = D.underWayOnDay?.(sorted.filter((i) => G.isFor(i, "Pat")), done, (i: any) => G.tripClockMinutes(i, VN), now) ?? [];
+  return { now: D.nextWord?.({ underWay: under.length > 0, untimedAhead: T.lines.length > 0 }), was: T.lines.length > 0 ? "Then" : "Next", next: T.nextTimed?.title,
+    // (the page chooses a word only over a line still ahead; a begun next line reads "Started", nowWords(0))
+    ahead: !!T.nextTimed && G.tripClockMinutes(T.nextTimed, VN) > now };
+};
+
+describe("1, the lead's answer: Batch 165's mornings read as on b4238b6", () => {
+  it("Dec 26 from 5:45 to 9:29 AM: the untimed flight above the 9:30 AM arrival, \"Then\" as before", () => {
+    plan();
+    const day = G.sortDay([
+      item("2026-12-26", "meal", "Breakfast boxes and coffee in the lobby", { time: "05:30" }),
+      item("2026-12-26", "travel", "Leave the hotel for the airport", { time: "05:45" }),
+      item("2026-12-26", "flight", "Flight to the coast"),
+      item("2026-12-26", "plan", "Arrive on the coast", { time: "09:30" }),
+      item("2026-12-26", "tour", "Safety talk and bike fitting, then the ride", { time: "12:00" }),
+      item("2026-12-26", "meal", "Dinner at your leisure"),
+    ], VN, true, "Pat");
+    // (while the leaving is still the page's next line it reads "Started" (nowWords(0)), with no "Next" or "Then" to
+    // choose; once it is behind, the arrival is next, and its word is the word b4238b6 chose. The real plan's 7:00 AM
+    // "Then" under the untimed flight is checked on the real day page by the walk: As built, "the lead's answers")
+    const seen: string[] = [];
+    for (const t of [hm(5, 45), hm(5, 46), hm(6, 30), hm(6, 45), hm(7), hm(8), hm(9), hm(9, 29)]) {
+      const w = pageWord(day, t);
+      if (!w.ahead) { expect(w.next, `${t}`).toBe("Leave the hotel for the airport"); continue; }
+      expect(w.next, `${t}`).toBe("Arrive on the coast");
+      expect(w.now, `${t}`).toBe(w.was);
+      seen.push(`${t}`);
+    }
+    expect(seen).toContain(`${hm(7)}`);
+  });
+  it("Dec 21 at 8:00 AM: the untimed tour and the morning above the 6:00 PM food tour, \"Then\" as before", () => {
+    plan();
+    const day = G.sortDay([
+      item("2026-12-21", "tour", "Bike and ceramics tour"),
+      item("2026-12-21", "plan", "Morning: the silk street and the market"),
+      item("2026-12-21", "tour", "Food tour and train station", { time: "18:00" }),
+    ], VN, true, "Pat");
+    const w = pageWord(day, hm(8));
+    expect(w.next).toBe("Food tour and train station");
+    expect(w.was).toBe("Then");
+    expect(w.now).toBe("Then");
+  });
+});
+
+describe("2, the lead's answer: the day page marks \"Started\" only while Home still says it", () => {
+  const under = (sorted: any[], now: number) =>
+    (D.underWayOnDay(sorted.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(sorted, "Pat", now, OPTS), (i: any) => G.tripClockMinutes(i, VN), now) as any[]).map((i) => i.title);
+  const evening = () => G.sortDay([
+    item("2026-12-22", "plan", "City walk and coffee"),
+    item("2026-12-22", "tour", "Cooking class", { time: "16:00" }),
+  ], VN, true, "Pat");
+  it("the 4:00 PM class, the day's last timed line: \"Started\" to 5:59 PM, on both", () => {
+    plan();
+    expect(under(evening(), hm(17, 59))).toEqual(["Cooking class"]);
+    expect(H.leadsUntil(hm(16), null)).toBe(hm(18));
+  });
+  it("at 6:00 PM Home lets it go though doneThrough holds it to 7:00 PM; the day page lets it go too", () => {
+    plan();
+    const e = evening();
+    const cls = e.find((i: any) => i.title === "Cooking class");
+    expect(G.doneThrough(e, "Pat", hm(18, 15), OPTS).has(cls.id)).toBe(false);
+    expect(G.doneThrough(e, "Pat", hm(19), OPTS).has(cls.id)).toBe(true);
+    expect(under(evening(), hm(18))).toEqual([]);
+    expect(under(evening(), hm(18, 45))).toEqual([]);
+  });
+  it("an earlier line keeps its hour as before; the day's last timed line, two hours", () => {
+    plan();
+    const two = G.sortDay([
+      item("2026-12-23", "tour", "Aquarium", { time: "10:00" }),
+      item("2026-12-23", "tour", "Foodie tour", { time: "17:00" }),
+    ], VN, true, "Pat");
+    expect(under(two, hm(10, 30))).toEqual(["Aquarium"]);
+    expect(under(two, hm(18, 59))).toEqual(["Foodie tour"]);
+    expect(under(two, hm(19, 0))).toEqual([]);
+  });
+});

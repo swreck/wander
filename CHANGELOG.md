@@ -10,6 +10,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   Dec 26's "Flight to Danang" above the 9:30 AM arrival keeps "Then" (Batch 165).
 - Day page: a plan the person added that Home shows as "Started" is marked under way there too, lit "Started" when
   nothing ahead is lit, else "Started" over its time. One rule for both (lib/homeFirst addedPlanUnderWay).
+- Day page: a plan line is marked "Started" only while Home's card still says it, two hours from its start. The day's
+  last timed line stays out of "Earlier today" for three hours (doneThrough), but from its second hour Home reads
+  "Nothing more on the plan for you today", so the day page drew "STARTED" over a line Home had let go
+  (lib/daySimple underWayOnDay, homeFirst leadsUntil).
 - Day page and Home: no country's clock words under "On arrival", "After landing" or "Morning"; every clock time keeps
   its words (lib/guideDisplay clockWordsBeside).
 - Home: tomorrow's lines are the same whether or not the person has a line today, so Dec 24's Solis check-out shows to
@@ -19,9 +23,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - Day page: after "See everyone's day" or "What the others do today", nothing above the others' row is cut by the top
   bar (DayPage cutByBar). Only a real iPhone confirms Safari's scroll.
 - Not built: Home showing Dec 26's ride while it is under way (Fix 5). The code's rule puts a begun line behind at once
-  when an untimed line of the person's follows it, so the ride is never under way; that needs a new rule, the lead's.
+  when an untimed line of the person's follows it, so the ride is never under way. Left out by the lead: it needs an
+  end time for the ride from the plan's source, never a new rule.
 - SPEC 2.2 (Batch 244), the day page's "Started" paragraph, the tomorrow-lines and "See everyone's day" paragraphs.
-  Tests: b244-phone.test.ts (24 of 24 failed on b4238b6; 24 of 24 after); start-simple-232h, day-started-232r2b,
+  Tests: b244-phone.test.ts (29 tests; 28 fail on b4238b6, the one that passes there is the class still "Started" at
+  5:59 PM; 29 of 29 after); start-simple-232h, day-started-232r2b,
   b243-round-three and day-none-mine-232r brought to the new source text. Chat parity: no new action on screen.
 
 ## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing

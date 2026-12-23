@@ -2406,7 +2406,9 @@ uses the same function (lib/guideDisplay countdownWords). The strip above the ba
 when it is under way or two hours ahead or less, decided from the minutes its words were made from (each lit row's
 data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 120 minutes yes, at 121 no
 (lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
-doneThrough, no end of its own, never a flight, train, landing or check-out: lib/daySimple underWayOnDay) is lit
+doneThrough, no end of its own, never a flight, train, landing or check-out, and within the two hours Home's card keeps
+it, homeFirst leadsUntil, so the day's last timed line is no longer marked in its third hour: Batch 244; lib/daySimple
+underWayOnDay) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
 its time, as both Homes do. A plan the person added in Wander is marked the same way while Home says "Started" over it
 (Batch 244, lib/homeFirst addedPlanUnderWay). The next line says "Then" only when the list draws above it a line of the

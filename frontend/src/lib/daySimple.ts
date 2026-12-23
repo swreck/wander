@@ -11,7 +11,7 @@
  */
 import { createContext } from "react";
 import { whoseWords } from "../contexts/AuthContext";
-import { startedLine } from "./homeFirst";
+import { startedLine, leadsUntil } from "./homeFirst";
 
 /** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
@@ -32,11 +32,16 @@ export function earlierTodayTail(words: string): [string, string] {
 /** The day page's lines under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM
  *  food tour and the day page's line said nothing): a timed line whose time has come that doneThrough has not put behind
  *  the person (`done`), by Home's own rule for "Started" (homeFirst startedLine: no end the plan gives, never a flight, a
- *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock. */
+ *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock.
+ *  Batch 244, the lead: and only while Home's card still says it, two hours from its start (homeFirst leadsUntil; such a
+ *  line has no end). doneThrough keeps the person's last timed line three hours; from its second hour to its third Home
+ *  has let it go, so the day page no longer marks it "Started" either. A check-in or a to-do keeps Home's own rule: no
+ *  clock lets it go. */
 export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
   lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
   return lines.filter((l) => !!l.time && !done.has(l.id) && startOf(l) <= nowMin
-    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title }));
+    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title })
+    && (l.kind === "checkin" || l.kind === "deadline" || nowMin < leadsUntil(startOf(l), null)));
 }
 /** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
  *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
