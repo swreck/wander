@@ -54,8 +54,9 @@ const tomorrowOwn = glance.slice(glance.indexOf("const tomorrowOwn = "), glance.
 const tomorrowFirst = glance.slice(glance.indexOf("const tomorrowFirst = "), glance.indexOf("No line in the Guide for tomorrow"));
 describe("Home's Tomorrow rows say what a moved time was", () => {
   it("tomorrow's own lines and the plan's timed lines carry it", () => {
-    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(i\) \}/);
-    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(b\) \}/);
+    // (and each its kind, which tomorrow's preview chooses its rows by: Batch 244 round two)
+    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(i\)(, kind: i\.kind)? \}/);
+    expect(tomorrowOwn).toMatch(/mine: true, was: wasOf\(b\)(, kind: b\.kind)? \}/);
   });
   it("the one Tomorrow row at other hours carries it when that row is a plan line or the day's first appointment", () => {
     expect(tomorrowFirst).toMatch(/was: wasOf\(tomorrowPlanFirst!\)/);
