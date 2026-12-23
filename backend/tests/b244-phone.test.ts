@@ -363,9 +363,52 @@ describe("R2-5. a deadline is never under way: never lit \"Started\", never \"St
     ], VN, true, "Pat");
     for (const t of [hm(18), hm(18, 15)]) expect(D.nextWord({ underWay: under(day, t).length > 0, untimedAhead: false }), `${t}`).toBe("Next");
   });
-  it("a check-in's hour keeps the day page's mark as before", () => {
+});
+
+// Round three (the lead, Wed Dec 23 2026, after the second fresh reader of b239f52). Written before the change and shown
+// failing on b239f52.
+describe("R3-1. a check-in is never under way on the day page, as Home never calls one started", () => {
+  const under = (sorted: any[], now: number) =>
+    (D.underWayOnDay(sorted.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(sorted, "Pat", now, OPTS), (i: any) => G.tripClockMinutes(i, VN), now) as any[]).map((i) => i.title);
+  // The last day in the mountains: check out, a bus at 4:10 PM and a train at 7:05 PM to the city, and the city hotel's
+  // check-in "on arrival", its rooms ready from 3:00 PM (drawn after the train, the day's last ride)
+  const travelDay = () => G.sortDay([
+    item("2027-01-07", "checkout", "Check out · Snowfield Hotel", { time: "11:00" }),
+    item("2027-01-07", "travel", "Bus · Snowfield Hotel → Valley Station", { time: "16:10" }),
+    item("2027-01-07", "train", "Express 514 · Valley → City", { time: "19:05" }),
+    item("2027-01-07", "checkin", "Check in · City Hotel", { time: "15:00", detail: "On arrival" }),
+  ], VN, true, "Pat");
+  it("the check-in is drawn below the bus and the train", () => {
     plan();
-    const day = G.sortDay([item("2026-12-30", "checkin", "Check in · Old Town Inn", { time: "14:00" })], VN, true, "Pat");
-    expect(under(day, hm(15))).toEqual(["Check in · Old Town Inn"]);
+    expect(travelDay().map((i: any) => i.title)).toEqual(["Check out · Snowfield Hotel", "Bus · Snowfield Hotel → Valley Station",
+      "Express 514 · Valley → City", "Check in · City Hotel"]);
+  });
+  it("at 3:00, 4:00 and 7:00 PM nothing is under way, and the bus and the train read \"Next\"", () => {
+    plan();
+    for (const t of [hm(15), hm(16), hm(19)]) {
+      expect(under(travelDay(), t), `${t}`).toEqual([]);
+      expect(pageWord(travelDay(), t).now, `${t}`).toBe("Next");
+    }
+  });
+  it("a check-in with a clock hour: never under way at its hour, an hour after, four hours after, or late at night", () => {
+    plan();
+    const arrival = () => G.sortDay([
+      item("2027-01-02", "train", "Express · City → Valley", { time: "11:00" }),
+      item("2027-01-02", "checkin", "Check in · Snowfield Hotel", { time: "15:00" }),
+    ], VN, true, "Pat");
+    for (const t of [hm(15), hm(16), hm(19), hm(22)]) expect(under(arrival(), t), `${t}`).toEqual([]);
+  });
+  it("Home's own rule says the same: a check-in's hour opens a window and never passes", () => {
+    for (const t of [hm(15), hm(16), hm(19), hm(22)]) expect(H.timedLinePassed("checkin", hm(15), t), `${t}`).toBe(false);
+  });
+  it("a check-in beside a line really under way: only that line is under way, and it alone can be lit", () => {
+    plan();
+    const day = G.sortDay([
+      item("2026-12-18", "checkin", "Check in · Harbour Hotel", { time: "15:00" }),
+      item("2026-12-18", "tour", "Night market walk", { time: "18:00" }),
+    ], VN, true, "Pat");
+    const u = D.underWayOnDay(day.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(day, "Pat", hm(18, 30), OPTS), (i: any) => G.tripClockMinutes(i, VN), hm(18, 30)) as any[];
+    expect(u.map((i) => i.title)).toEqual(["Night market walk"]);
+    expect(D.startedLitOf(u, (i: any) => G.tripClockMinutes(i, VN), false)?.title).toBe("Night market walk");
   });
 });

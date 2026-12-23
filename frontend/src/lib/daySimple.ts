@@ -11,7 +11,7 @@
  */
 import { createContext } from "react";
 import { whoseWords } from "../contexts/AuthContext";
-import { startedLine, leadsUntil } from "./homeFirst";
+import { startedLine, leadsUntil, timedLinePassed } from "./homeFirst";
 
 /** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
@@ -35,15 +35,18 @@ export function earlierTodayTail(words: string): [string, string] {
  *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock.
  *  Batch 244, the lead: and only while Home's card still says it, two hours from its start (homeFirst leadsUntil; such a
  *  line has no end). doneThrough keeps the person's last timed line three hours; from its second hour to its third Home
- *  has let it go, so the day page no longer marks it "Started" either. A check-in keeps its mark: no clock lets it go.
- *  Batch 244 round two, the fresh reader of 3283499: never a to-do. Its hour closes a window, and Home's rule never lets it
- *  pass (homeFirst timedLinePassed); at 10:15 PM the day page lit "Started" over "Passed · Free cancellation ends …"
- *  while Home said "Ended" and showed nothing started. */
+ *  has let it go, so the day page no longer marks it "Started" either.
+ *  Its time has come by Home's own rule (homeFirst timedLinePassed), so never a to-do or a check-in: a to-do's hour closes
+ *  a window, a check-in's opens one, and Home never calls either started. Batch 244 round two, the fresh reader of
+ *  3283499: at 10:15 PM the day page lit "Started" over "Passed · Free cancellation ends …" while Home said "Ended".
+ *  Round three, the second reader of b239f52: on Jan 7 the day page put "Started" over the city hotel's "On arrival"
+ *  check-in, drawn below a 4:10 PM bus and a 7:05 PM train still ahead, and so read "Then" over the bus, while Home said
+ *  "Next for you"; on Jan 2 the mountain hotel's check-in stayed lit "Started" from 3:00 PM into the night. */
 export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
   lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
-  return lines.filter((l) => !!l.time && l.kind !== "deadline" && !done.has(l.id) && startOf(l) <= nowMin
+  return lines.filter((l) => !!l.time && !done.has(l.id) && timedLinePassed(l.kind, startOf(l), nowMin)
     && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title })
-    && (l.kind === "checkin" || nowMin < leadsUntil(startOf(l), null)));
+    && nowMin < leadsUntil(startOf(l), null));
 }
 /** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
  *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
