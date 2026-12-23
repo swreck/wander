@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst, begunFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -1124,10 +1124,20 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       return c?.time ? leadsUntil(toMin(c.time), null) : null;
     };
     // (such a check-in's address is said once, in the box for tonight and under the line it comes before: Batch 243 A)
-    const ahead = [...outs, ...box, ...rows].map(lineOf).map((l) => (l && beforeNext.some((b) => b.key === l.key) ? { ...l, place: null } : l))
+    const aheadAsListed = [...outs, ...box, ...rows].map(lineOf).map((l) => (l && beforeNext.some((b) => b.key === l.key) ? { ...l, place: null } : l))
       .filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key) && !partOfDayOver(l.title, tripNow))
       .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name) && !beforeNext.some((b) => b.key === l.key)))
       .filter((l) => { const u = leadUntilOf(l); return u === null || tripNow < u; });
+    // (a line begun stands above the lines still ahead, the Next box's included, by its start; the check-outs and a
+    // check-in before a line keep their place first: Batch 244 round two, lib/homeFirst begunFirst)
+    const startOf = (l: FirstLine): number | null => {
+      const g = dayWithPlanAll.find((i) => i.id === l.key);
+      if (g) return g.time ? tripClockMinutes(g, tz) : null;
+      const c = todayChoices.find((x) => x.id === l.key);
+      return c?.time ? toMin(c.time) : null;
+    };
+    const outsFirst = aheadAsListed.findIndex((l) => !outs.some((o) => o.key === l.key));
+    const ahead = begunFirst(aheadAsListed, startOf, outsFirst < 0 ? aheadAsListed.length : outsFirst);
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
     // (all of the person's own lines left today when five or fewer remain; more, five and a "Later today" row: Batch 232i)
     const nextLines = ownLinesToday(ahead, ownToday);

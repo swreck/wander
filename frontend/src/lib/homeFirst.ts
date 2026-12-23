@@ -295,10 +295,25 @@ export const cardHeading = (lines: { passed?: boolean; time?: string | null }[],
   (outOfOrder ? FOR_YOU_TODAY
     : lines.length === 1 && !hasClockTime(lines[0]) ? FOR_YOU_TODAY
     : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
-/** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
- *  opens a window and a to-do's closes one: neither is a line that has passed. */
+/** A timed line of the day has passed: its time (minutes on the trip's clock) has come. A check-in's hour
+ *  opens a window and a to-do's closes one: neither is a line that has passed.
+ *  At its own minute a line has begun (Batch 244 round two, the fresh reader: at 5:00 PM exactly Home listed a 5:00 PM
+ *  plan under "Next for you" while the day page, whose rule is "Started" from its minute, lit it "Started"). */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
-  return at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+  return at !== null && kind !== "checkin" && kind !== "deadline" && at <= nowMin;
+}
+/**
+ * Home's own lines in the order lived (Batch 244 round two, the fresh reader: at 4:45 PM a traveler's card drew the 5:00
+ * PM plan, which takes Home's Next box, above the drinks that had begun at 4:30): every line begun (`passed`) comes before
+ * the lines still ahead, the begun ones by their start (`at`, minutes on the trip's clock), the rest in the order given.
+ * The first `pinned` lines keep their place (the check-outs, and a check-in the plan puts before a line, which Home draws
+ * above its Next line).
+ */
+export function begunFirst<T extends { passed?: boolean }>(lines: T[], at: (l: T) => number | null, pinned = 0): T[] {
+  const top = lines.slice(0, pinned), rest = lines.slice(pinned);
+  const begun = rest.filter((l) => !!l.passed).map((l, k) => ({ l, k, at: at(l) }))
+    .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || a.k - b.k).map((x) => x.l);
+  return [...top, ...begun, ...rest.filter((l) => !l.passed)];
 }
 
 /** A line of today's day, in the day page's order, anyone's: its kind, its minutes on the trip's clock (null with no

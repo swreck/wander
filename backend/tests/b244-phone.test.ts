@@ -75,8 +75,9 @@ describe("2. a plan added in Wander that Home says has started is marked under w
   it("Robin's own 3:00 PM coffee at 4:00 PM: under way", () => {
     expect(underWay(15 * 60, 16 * 60)).toBe(true);
   });
-  it("at 3:00 PM itself it is next, not under way; at 5:00 PM, two hours on, Home has let it go and so has the day page", () => {
-    expect(underWay(15 * 60, 15 * 60)).toBe(false);
+  it("at 2:59 PM it is next; at 3:00 PM itself it has begun (round two); at 5:00 PM, two hours on, Home has let it go", () => {
+    expect(underWay(15 * 60, 14 * 60 + 59)).toBe(false);
+    expect(underWay(15 * 60, 15 * 60)).toBe(true);
     expect(underWay(15 * 60, 17 * 60)).toBe(false);
     expect(underWay(15 * 60, 16 * 60 + 59)).toBe(true);
   });
@@ -295,5 +296,29 @@ describe("R2-2. another person's plan Home shows as \"Started\" is marked on the
   it("never the lit line: the lit \"Started\" chooses among the person's own lines only", () => {
     expect(day).toMatch(/\.\.\.choicesUnderWay\.map\(\(c\) => \(\{ key: `added-\$\{c\.id\}`/);
     expect(day).not.toMatch(/\.\.\.theirsUnderWay\.map/);
+  });
+});
+
+describe("R2-3. at a line's own minute both pages call it started, and Home draws a begun line above a later one", () => {
+  it("a plan line and an added plan at their own minute have begun; a minute before, not yet", () => {
+    expect(H.timedLinePassed("tour", hm(17), hm(17))).toBe(true);
+    expect(H.timedLinePassed("tour", hm(17), hm(16, 59))).toBe(false);
+    expect(H.addedPlanUnderWay(hm(17), hm(17))).toBe(true);
+    expect(H.addedPlanUnderWay(hm(17), hm(16, 59))).toBe(false);
+    expect(H.startedLine({ passed: H.timedLinePassed("tour", hm(17), hm(17)), endTime: null, kind: "tour", title: "Nail salon" })).toBe(true);
+  });
+  it("a check-in's hour and a to-do's still never pass", () => {
+    expect(H.timedLinePassed("checkin", hm(15), hm(15))).toBe(false);
+    expect(H.timedLinePassed("deadline", hm(9), hm(9))).toBe(false);
+  });
+  it("Robin at 4:45 PM: the drinks begun at 4:30 sit above the 5:00 PM nail salon; at 5:00 both begun, in clock order", () => {
+    const o = (key: string, at: number | null, passed: boolean) => ({ line: { ...line(key, null), passed }, at });
+    const order = (rows: ReturnType<typeof o>[], pinned = 0) => (H.begunFirst?.(rows.map((r) => r.line), (l: L) => rows.find((r) => r.line === l)!.at, pinned) as L[] | undefined)?.map((l) => l.key);
+    expect(order([o("nails", hm(17), false), o("drinks", hm(16, 30), true), o("night", null, false)])).toEqual(["drinks", "nails", "night"]);
+    expect(order([o("nails", hm(17), true), o("drinks", hm(16, 30), true), o("night", null, false)])).toEqual(["drinks", "nails", "night"]);
+    expect(order([o("out", null, false), o("nails", hm(17), false), o("drinks", hm(16, 30), true)], 1)).toEqual(["out", "drinks", "nails"]);
+  });
+  it("Home orders its card's lines by it, the check-outs and a check-in before a line still first", () => {
+    expect(branch).toMatch(/begunFirst\(/);
   });
 });
