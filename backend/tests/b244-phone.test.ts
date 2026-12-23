@@ -322,3 +322,50 @@ describe("R2-3. at a line's own minute both pages call it started, and Home draw
     expect(branch).toMatch(/begunFirst\(/);
   });
 });
+
+// R2-5 (the lead, Wed Dec 23 2026, after the fresh reader of 3283499; the same on b4238b6). Written before the change
+// and shown failing on 83a7e40.
+describe("R2-5. a deadline is never under way: never lit \"Started\", never \"Started\" over its time", () => {
+  // The last night in one country: dinner, and a hotel's free cancellation that ends at 11:59 PM in the next country's
+  // time (two hours ahead), 9:59 PM on this day's clock
+  const night = () => G.sortDay([
+    item("2026-12-31", "meal", "Last dinner together", { time: "18:30" }),
+    item("2026-12-31", "deadline", "Free cancellation ends · Snowfield Hotel", { time: "23:59", timeZone: "Asia/Tokyo" }),
+  ], VN, true, "Pat");
+  const under = (sorted: any[], now: number) =>
+    (D.underWayOnDay(sorted.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(sorted, "Pat", now, OPTS), (i: any) => G.tripClockMinutes(i, VN), now) as any[]).map((i) => i.title);
+  it("its time on the day's clock is 9:59 PM", () => {
+    plan();
+    const d = night().find((i: any) => i.kind === "deadline");
+    expect(G.tripClockMinutes(d, VN)).toBe(hm(21, 59));
+  });
+  it("Pat at 9:58, 9:59, 10:00 and 10:15 PM, and an hour later: the to-do is never among the lines under way", () => {
+    plan();
+    for (const t of [hm(21, 58), hm(21, 59), hm(22), hm(22, 15), hm(23)]) expect(under(night(), t), `${t}`).toEqual([]);
+  });
+  it("Home's own rule says the same at each of those minutes: a to-do's hour never passes", () => {
+    for (const t of [hm(21, 58), hm(21, 59), hm(22), hm(22, 15)]) expect(H.timedLinePassed("deadline", hm(21, 59), t), `${t}`).toBe(false);
+  });
+  it("a to-do between two lines: the lit \"Started\" goes to the dinner that really is under way", () => {
+    plan();
+    const day = G.sortDay([
+      item("2026-12-30", "meal", "Dinner by the river", { time: "18:30" }),
+      item("2026-12-30", "deadline", "Free cancellation ends · Old Town Inn", { time: "19:00" }),
+    ], VN, true, "Pat");
+    const u = D.underWayOnDay(day.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(day, "Pat", hm(19, 15), OPTS), (i: any) => G.tripClockMinutes(i, VN), hm(19, 15)) as any[];
+    expect(D.startedLitOf(u, (i: any) => G.tripClockMinutes(i, VN), false)?.title).toBe("Dinner by the river");
+  });
+  it("a to-do passed with nothing under way: the next line's word is \"Next\", never \"Then\"", () => {
+    plan();
+    const day = G.sortDay([
+      item("2026-12-17", "deadline", "Free cancellation ends · Harbour Hotel", { time: "18:00" }),
+      item("2026-12-17", "tour", "Night market walk", { time: "19:30" }),
+    ], VN, true, "Pat");
+    for (const t of [hm(18), hm(18, 15)]) expect(D.nextWord({ underWay: under(day, t).length > 0, untimedAhead: false }), `${t}`).toBe("Next");
+  });
+  it("a check-in's hour keeps the day page's mark as before", () => {
+    plan();
+    const day = G.sortDay([item("2026-12-30", "checkin", "Check in · Old Town Inn", { time: "14:00" })], VN, true, "Pat");
+    expect(under(day, hm(15))).toEqual(["Check in · Old Town Inn"]);
+  });
+});

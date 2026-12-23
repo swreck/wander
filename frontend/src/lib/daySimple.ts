@@ -35,13 +35,15 @@ export function earlierTodayTail(words: string): [string, string] {
  *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock.
  *  Batch 244, the lead: and only while Home's card still says it, two hours from its start (homeFirst leadsUntil; such a
  *  line has no end). doneThrough keeps the person's last timed line three hours; from its second hour to its third Home
- *  has let it go, so the day page no longer marks it "Started" either. A check-in or a to-do keeps Home's own rule: no
- *  clock lets it go. */
+ *  has let it go, so the day page no longer marks it "Started" either. A check-in keeps its mark: no clock lets it go.
+ *  Batch 244 round two, the fresh reader of 3283499: never a to-do. Its hour closes a window, and Home's rule never lets it
+ *  pass (homeFirst timedLinePassed); at 10:15 PM the day page lit "Started" over "Passed · Free cancellation ends …"
+ *  while Home said "Ended" and showed nothing started. */
 export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
   lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
-  return lines.filter((l) => !!l.time && !done.has(l.id) && startOf(l) <= nowMin
+  return lines.filter((l) => !!l.time && l.kind !== "deadline" && !done.has(l.id) && startOf(l) <= nowMin
     && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title })
-    && (l.kind === "checkin" || l.kind === "deadline" || nowMin < leadsUntil(startOf(l), null)));
+    && (l.kind === "checkin" || nowMin < leadsUntil(startOf(l), null)));
 }
 /** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
  *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
