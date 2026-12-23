@@ -23,7 +23,7 @@ import PictureViewer from "./PictureViewer";
 import useBackToClose from "../hooks/useBackToClose";
 import PaperEdit, { type Edited } from "./PaperEdit";
 import CopyButton from "./CopyButton";
-import { bordersFor, borderNow, landingWindow, borderDay, deskAnswers, deskRowWords, inLandingWindow, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
+import { papersBorders, borderNow, landingWindow, borderDay, deskAnswers, deskRowWords, inLandingWindow, type Border, type BorderPhase, type DeskAnswer } from "../lib/borders";
 import { savedBorderCopies, saveBorderCopies, copyAddress, pagePart, type BorderCopy } from "../lib/borderCopy";
 import { borderPapersOf, keepPaperFile, setPaperBorder, sharePaper, editPaper, paperOriginal, namesInWords } from "../lib/papers";
 import { pastedFile } from "../lib/pastePicture";
@@ -522,7 +522,7 @@ function arrivalWords(b: Border): string {
  * no border is within three days (Home), or the day has none.
  */
 export default function BorderPapers({ tripId, data, me, tz, date, className = "", simple = false }: { tripId: string; data: TripGuideData; me: string | null; tz: string; date?: string; className?: string; simple?: boolean }) {
-  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const borders = useMemo(() => papersBorders(data, me, tz), [data, me, tz]);
   // (the time moves on: looked at again each minute)
   const [tick, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 60_000); return () => clearInterval(t); }, []);
@@ -616,7 +616,7 @@ export function BorderPapersToday({ tripId, data, me, tz, date, children }: {
   tripId: string; data: TripGuideData; me: string | null; tz: string; date: string;
   children: (papers: { row: ReactNode; first: boolean }) => ReactNode;
 }) {
-  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const borders = useMemo(() => papersBorders(data, me, tz), [data, me, tz]);
   const border = borders.find((b) => b.date === date) || null;
   const { copies, offline, partner } = useBorderCopies(tripId, border?.country ?? null);
   const thumbs = useThumbs(tripId, copies);
@@ -678,7 +678,7 @@ export function NearBorderPapers({ tripId, className = "px-4 pb-4" }: { tripId: 
     guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
     return () => { live = false; };
   }, [tripId]);
-  const near = useMemo(() => (data ? borderNow(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : null), [data, me]);
+  const near = useMemo(() => (data ? borderNow(papersBorders(data, me, data.trip.timeZone || "Asia/Tokyo")) : null), [data, me]);
   const { copies, offline, partner } = useBorderCopies(tripId, near?.border.country ?? null);
   const thumbs = useThumbs(tripId, copies);
   const vault = useMyVaultPapers(tripId, !!near);
@@ -717,7 +717,7 @@ export function VisaPictures({ tripId, onType, kind = "visa", onKept, also }: { 
     guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
     return () => { live = false; };
   }, [tripId]);
-  const countries = useMemo(() => (data ? [...new Set(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo").map((b) => b.country))] : []), [data, me]);
+  const countries = useMemo(() => (data ? [...new Set(papersBorders(data, me, data.trip.timeZone || "Asia/Tokyo").map((b) => b.country))] : []), [data, me]);
   const { copies, offline, partner } = useBorderCopies(tripId, "*");
   // (kept here a moment ago: listed at once, before Scout has said it is a visa)
   const [mine, setMine] = useState<string[]>([]);
@@ -940,7 +940,7 @@ function PapersGuide({ tripId, borders, onClose }: { tripId: string; borders: Bo
  * (three days before a landing) is already asking for papers just above. "Not now" takes it off Home; Profile keeps it.
  */
 export function PapersGuideOffer({ tripId, data, me, tz, className = "" }: { tripId: string; data: TripGuideData; me: string | null; tz: string; className?: string }) {
-  const borders = useMemo(() => bordersFor(data, me, tz), [data, me, tz]);
+  const borders = useMemo(() => papersBorders(data, me, tz), [data, me, tz]);
   const ahead = useMemo(() => bordersAhead(borders), [borders]);
   const { copies, offline } = useBorderCopies(tripId, ahead.length ? "*" : null);
   const [open, setOpen] = useState(false);
@@ -987,7 +987,7 @@ export function usePapersRow(tripId: string, on: boolean): { owed: boolean; open
     guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
     return () => { live = false; };
   }, [tripId, on]);
-  const ahead = useMemo(() => (data ? bordersAhead(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
+  const ahead = useMemo(() => (data ? bordersAhead(papersBorders(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
   const { copies, offline } = useBorderCopies(tripId, on && ahead.length ? "*" : null);
   const [shown, setShown] = useState(false);
   const owed = on && ahead.length > 0 && !offline && copies !== null && copies.length === 0;
@@ -1005,7 +1005,7 @@ export function PapersGuideLink({ tripId, className = "" }: { tripId: string; cl
     guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stays */ });
     return () => { live = false; };
   }, [tripId]);
-  const ahead = useMemo(() => (data ? bordersAhead(bordersFor(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
+  const ahead = useMemo(() => (data ? bordersAhead(papersBorders(data, me, data.trip.timeZone || "Asia/Tokyo")) : []), [data, me]);
   const [open, setOpen] = useState(false);
   if (!ahead.length) return null;
   return (

@@ -425,6 +425,11 @@ const growBy = (words: string) => ({ flex: `${words.length} 1 auto` });
 function seeAllWords(words: string, next: NextForYou): string {
   return next.lines.length === 0 && next.empty === NOTHING_TODAY && words === SEE_ALL_TODAY ? SEE_EVERYONES_DAY : words;
 }
+/** What that row opens: "See everyone's day ›" lands on the day with the others' plans open, as "What the others do
+ *  today (n) ›" does (Batch 243 round four, the second reader: a person with nothing of their own tapped it and met them closed behind a second tap) */
+function seeAllOpen(seeAll: { words: string; open: () => void; everyone?: () => void }, next: NextForYou): () => void {
+  return seeAllWords(seeAll.words, next) === SEE_EVERYONES_DAY && seeAll.everyone ? seeAll.everyone : seeAll.open;
+}
 
 /**
  * A line of today's card, the person's own or (Batch 232f) another's. One left edge, the card's inner edge (Batch 236,
@@ -455,8 +460,9 @@ function LineRow({ l, open, others = false }: { l: FirstLine; open: () => void; 
         {l.place && <span className={`block text-xs leading-4 text-[#6b5d4a] mt-0.5 ${l.directions ? "[overflow-wrap:anywhere]" : "truncate"}`} data-line-place>{l.place}</span>}
         {/* (a person's own flight before it lands: when and where, Batch 232f) */}
         {l.lands && <span className="block text-xs text-[#514636] mt-0.5" data-line-lands>{l.lands}</span>}
-        {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d) */}
-        {l.note && <span className="block text-xs text-[#6b5d4a] mt-0.5 whitespace-pre-line" data-line-note>{l.note}</span>}
+        {/* (a flight with no time: the plan's own note, whole, its lines kept; Batch 232d. The one line left of a day: its
+            note, three lines at most, Batch 243 C, round two) */}
+        {l.note && <span className={`text-xs text-[#6b5d4a] mt-0.5 ${l.noteThreeLines ? "line-clamp-3" : "block whitespace-pre-line"}`} data-line-note>{l.note}</span>}
         {/* (a plan someone added in Wander: who, as the day page says it; Batch 241 round three) */}
         {l.added && <span className="block text-xs leading-4 text-[#6b5d4a] mt-0.5" data-line-added>{l.added}</span>}
       </span>
@@ -574,10 +580,11 @@ export interface FirstCardProps {
   /** "See all of today ›": when every own line left today is listed, or the day has none, the row at the end of today's
    *  own lines, in their style and place, where "and N more today ›" stands on other days; never both, and nowhere else
    *  (Batch 232m-7: one way to the rest of today) */
-  seeAll: { words: string; open: () => void };
+  /** `everyone`: where "See everyone's day ›" goes (the day, the others' plans open) */
+  seeAll: { words: string; open: () => void; everyone?: () => void };
   /** tomorrow at the card's foot when tomorrowAhead is not given (Batch 232f): its label, its first timed line as the
    *  switch-off card's own row decides it, and how many more lines tomorrow holds (round three: one form for Tomorrow) */
-  tomorrow?: { label: string; line: FirstLine; more: number; open: () => void } | null;
+  tomorrow?: { label: string; line: FirstLine; /** a check-in the plan puts before that line (Batch 243 A) */ before?: FirstLine | null; more: number; open: () => void } | null;
   /** a deadline of this person's on its day: the switch-off card's own rows, first in the card (Batch 232m) */
   deadlinesToday?: ReactNode;
   /** their deadlines in the next few days: the switch-off card's own lists, after the others' plans (Batch 232m) */
@@ -717,7 +724,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       {deadlinesToday && <div data-card-part="deadlines-today" style={papersFirst ? { marginTop: partMargin(TAP_PAD, DEADLINE_ROW_ABOVE) } : undefined}>{deadlinesToday}</div>}
       <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : papersFirst ? { marginTop: partMargin(TAP_PAD, 0) } : undefined}>
         {/* "Next for you", or "For you today" once the first line has passed (Batch 232c); "Your day, in order" when any
-            listed line has no clock time (Batch 232m-7) */}
+            listed line has no clock time (Batch 232m-7); "For you today" over one row with no clock time (Batch 243) */}
         {next.lines.length > 0 && <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines, next.outOfOrder)}</h3>}
         {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
         <ul className={ownClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={next.lines.length > 0 ? { marginTop: 6 - ROW_PAD } : undefined} data-own-list>
@@ -737,7 +744,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
               of today ›", the one way to the rest of today, Batch 232m-7) */}
           {moreToday
             ? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} /></li>
-            : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>}
+            : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAllOpen(seeAll, next)} /></li>}
         </ul>
       </div>
       {/* Tonight, one look on every day (Batch 232g; a landing day's box, Batch 232c): tonight's hotel once, its address whole
@@ -797,6 +804,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
         <div data-card-part="tomorrow" data-tomorrow-first style={{ marginTop: sectionMargin(SECTION_TOP.heading) }}>
           <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]" data-tomorrow-label>{tomorrow.label}</h3>
           <ul className={tomorrowClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={{ marginTop: 6 - ROW_PAD }}>
+            {tomorrow.before && <li data-tomorrow-before><LineRow l={tomorrow.before} open={tomorrow.open} /></li>}
             <li><LineRow l={tomorrow.line} open={tomorrow.open} /></li>
             {tomorrow.more > 0 && <li data-tomorrow-more><LineRow l={{ key: "tomorrow-more", time: null, title: `and ${tomorrow.more} more ›`, place: null, mine: true }} open={tomorrow.open} /></li>}
           </ul>

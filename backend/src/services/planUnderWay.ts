@@ -31,6 +31,8 @@ export interface PlanLine {
   place: string | null;
   source: string;
   sourceRef?: string | null;
+  /** the plan's order (Batch 243 A: a check-in the plan puts before a timed line is numbered just under it) */
+  sortOrder?: number;
 }
 
 // ── Copied from frontend/src/lib/guideDisplay.ts ──
@@ -62,6 +64,13 @@ const peopleOverlap = (a: string | null | undefined, b: string | null | undefine
   return a.split(/\s*(?:&|,|\band\b)\s*/).some((n) => !!n.trim() && hasName(b, n.trim()));
 };
 const isRide = (i: PlanLine) => !!i.time && ["flight", "train", "travel"].includes(i.kind);
+function checkinBefore(i: PlanLine, day: PlanLine[]): PlanLine | null {
+  if (i.kind !== "checkin" || i.time || typeof i.sortOrder !== "number" || !/^plan:stay:/.test(i.sourceRef || "")) return null;
+  const at = i.sortOrder;
+  const later = day.filter((t) => t !== i && !!t.time && !["checkin", "checkout", "deadline"].includes(t.kind)
+    && typeof t.sortOrder === "number" && t.sortOrder > at && ymd(t.date) === ymd(i.date));
+  return later.sort((a, b) => a.sortOrder! - b.sortOrder!)[0] ?? null;
+}
 function zoneOffsetMinutes(zone: string, at: Date) {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(at);
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
@@ -95,8 +104,14 @@ function sortPlanDay(list: PlanLine[], tripZone: string, wayInOf: string | null 
   let follow: PlanLine[] = [];
   if (opener && opener.kind === "meeting") follow = dayPart.filter((i) => i.source === opener.source);
   else if (opener && isLanding(opener)) follow = dayPart.filter((i) => peopleOverlap(i.forWhom, opener.forWhom));
-  const after = new Map<PlanLine, PlanLine[]>();
+  const before = new Map<PlanLine, PlanLine[]>();
   for (const c of rest.filter((i) => i.kind === "checkin")) {
+    const t = checkinBefore(c, list);
+    if (t && timed.includes(t)) before.set(t, [...(before.get(t) || []), c]);
+  }
+  const placedBefore = new Set([...before.values()].flat());
+  const after = new Map<PlanLine, PlanLine[]>();
+  for (const c of rest.filter((i) => i.kind === "checkin" && !placedBefore.has(i))) {
     const rides = timed.filter((r) => isRide(r) && peopleOverlap(r.forWhom, c.forWhom));
     if (!rides.length) continue;
     const last = rides.reduce((a, b) => (clockOf(b) >= clockOf(a) ? b : a));
@@ -112,14 +127,14 @@ function sortPlanDay(list: PlanLine[], tripZone: string, wayInOf: string | null 
     for (const t of timed) { const l = lineOf(t); if (l && l.day === mine.day && l.n < mine.n && l.n > at) { anchor = t; at = l.n; } }
     if (anchor) afterLine.set(anchor, [...(afterLine.get(anchor) || []), u]);
   }
-  const moved = new Set([...after.values(), ...afterLine.values()].flat());
+  const moved = new Set([...[...after.values(), ...afterLine.values()].flat(), ...placedBefore]);
   const placed = (i: PlanLine) => !moved.has(i);
   const followHere = follow.filter(placed);
   const wayIn = wayInOf ? timed.filter((i) => i.kind === "flight" && isFor(i, wayInOf)).slice(-1)[0] : undefined;
   const afterWayIn = wayIn ? dayPart.filter((i) => placed(i) && !follow.includes(i) && i.kind !== "checkin" && isFor(i, wayInOf)) : [];
   const out: PlanLine[] = [...checkouts, ...dayPart.filter((i) => placed(i) && !follow.includes(i) && !afterWayIn.includes(i))];
   for (const t of timed.filter(placed)) {
-    out.push(t, ...(afterLine.get(t) || []));
+    out.push(...(before.get(t) || []), t, ...(afterLine.get(t) || []));
     if (t === opener) out.push(...followHere);
     if (t === wayIn) out.push(...afterWayIn);
     for (const [ride, cs] of after) if (ride === t) out.push(...cs);
@@ -381,7 +396,7 @@ export async function planOthersNowLine(tripId: string, asker: string | null, to
   ]);
   const items: PlanLine[] = (await withDaySwaps(tripId, rows)).map((i: any) => ({
     id: i.id, date: i.date ? new Date(i.date).toISOString() : null, time: i.time ?? null, endTime: i.endTime ?? null, timeZone: i.timeZone ?? null,
-    kind: i.kind, title: i.title, detail: i.detail ?? null, forWhom: i.forWhom ?? null, place: i.place ?? null, source: i.source, sourceRef: i.sourceRef ?? null,
+    kind: i.kind, title: i.title, detail: i.detail ?? null, forWhom: i.forWhom ?? null, place: i.place ?? null, source: i.source, sourceRef: i.sourceRef ?? null, sortOrder: typeof i.sortOrder === "number" ? i.sortOrder : undefined,
   }));
   const open = planOpenNightsOf(cfg?.tabMappings);
   // (whether they sleep somewhere tonight, as the asker's own line reads it: a stay for them, or a city with no hotel chosen)
@@ -390,4 +405,54 @@ export async function planOthersNowLine(tripId: string, asker: string | null, to
     return planNightsOf(stays, me, (k) => k >= from && k <= to).has(today) || !!openNightFor(open, me, today);
   };
   return othersNowWords(items, people.map((p) => ({ name: p.name, family: p.family, from: p.abroadFrom, to: p.abroadTo, staysTonight: sleeps(p.name, p.abroadFrom, p.abroadTo) })), asker, today, zone, nowMinutesOn(today, zone, at));
+}
+
+/**
+ * For the person asking, when the plan has nothing for them today (Batch 243 I, the reader of Batch 242's finding 8:
+ * a traveler at 9:00 AM on Dec 24 was told "The plan doesn't say whether your family is on them; Larisa would know" of two
+ * lines the plan gives to three people by name, and never heard that her next plan line is the next morning at 10:30).
+ * Worked out by Wander, as Home's own card reads it ("Nothing on the plan for you today."): that the plan has nothing for
+ * them today, whose today's lines are, and their next plan line on a later day of their own, the first one lived that is
+ * not a hotel's check-in or check-out or a to-do, with its day, time, place and the plan's note under it. "" when the plan
+ * has a line for them today. `own`: their days on the trip.
+ */
+export function askerTodayWords(items: PlanLine[], asker: string, today: string, zone: string, own: { from: string | null; to: string | null }): string {
+  const day = homeDay(items, today, zone, asker, own.from);
+  const w = whereByPlan(day, asker, 0, { tripZone: zone });
+  if (!w.nothingToday) return "";
+  const words = (k: string) => new Date(`${k}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const aside = (i: PlanLine) => ["checkin", "checkout", "deadline"].includes(i.kind);
+  // (who today's lines are for, as the plan names them: a fact of the plan, never something to ask Larisa)
+  const theirs = [...new Set(day.filter((i) => !aside(i) && !isFor(i, asker) && i.forWhom).map((i) => i.forWhom!.trim()))];
+  // (a check-out or check-in of theirs today is said as the only thing, never hidden under "nothing")
+  const hotel = day.filter((i) => isFor(i, asker) && (i.kind === "checkin" || i.kind === "checkout")).map((i) => i.title);
+  const out: string[] = [`What the plan has for ${asker} today (${words(today)}), worked out by Wander: ${hotel.length ? `nothing but ${and(hotel)}` : "nothing"}.${theirs.length ? ` Today's plans are for other people, as the plan names them: ${theirs.join("; ")}.` : ""}`];
+  const later = [...new Set(items.filter((i) => i.date && ymd(i.date) > today).map((i) => ymd(i.date)))].sort();
+  let next: PlanLine | null = null;
+  for (const d of later) {
+    if (own.to && d > own.to) break;
+    next = homeDay(items, d, zone, asker, own.from).find((i) => isFor(i, asker) && !aside(i)) ?? null;
+    if (next) break;
+  }
+  if (next) {
+    const note = (next.detail || "").trim();
+    out.push(`${asker}'s next plan: ${words(ymd(next.date))}, ${next.time ? clock(next.time) : "no time given"}, ${next.title}${next.place?.trim() ? `, at ${next.place.trim()}` : ""}.${note ? ` The plan's note under it: ${note}` : ""}`);
+  } else out.push(`The plan has nothing later for ${asker} on their own days.`);
+  out.push("Asked what they are doing today, say this plainly, then that next plan with its day, time and place. Never call it a line.");
+  return out.join(" ");
+}
+
+/** The same, read from the trip, for the person asking (never someone following from home) */
+export async function planAskerTodayLine(tripId: string, asker: string, today: string | null, own: { from: string | null; to: string | null }): Promise<string> {
+  if (!today || !/^\d{4}-\d{2}-\d{2}$/.test(today) || !asker.trim()) return "";
+  if ((own.from && today < own.from) || (own.to && today > own.to)) return "";
+  const [rows, zone] = await Promise.all([
+    prisma.guideItem.findMany({ where: { tripId }, orderBy: [{ date: "asc" }, { time: "asc" }, { sortOrder: "asc" }] }),
+    dayZone(tripId, today),
+  ]);
+  const items: PlanLine[] = (await withDaySwaps(tripId, rows)).map((i: any) => ({
+    id: i.id, date: i.date ? new Date(i.date).toISOString() : null, time: i.time ?? null, endTime: i.endTime ?? null, timeZone: i.timeZone ?? null,
+    kind: i.kind, title: i.title, detail: i.detail ?? null, forWhom: i.forWhom ?? null, place: i.place ?? null, source: i.source, sourceRef: i.sourceRef ?? null, sortOrder: typeof i.sortOrder === "number" ? i.sortOrder : undefined,
+  }));
+  return askerTodayWords(items.filter((i) => !["stop", "weather", "block"].includes(i.kind)), asker.trim(), today, zone, own);
 }

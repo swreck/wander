@@ -12,7 +12,10 @@ Moved here word for word from rules/engineering.md on Dec 2 2026, which keeps th
 - After any plan change reaches production (a plan push, or a new reading of her sheet), and the new places' photos are
   checked: write "About this place" for every place that has none, without asking. Ken (Dec 19 2026), to "may I write
   those seven now… and new places after every import without asking?": "Yes on your request "about this place" and new
-  places." (Claude) `place-about-ahead.mts <date> --dry` (free), then `--ceiling <dollars> --max 3` per foreground call;
+  places." Ken (Dec 23 2026), waiting at "Reading about it…" on a place new to the plan: "Didn't I ask about this
+  multiple times? Not sure I care now but don't understand why this keeps being ignored." (Claude) The writer only
+  sees a place someone has already opened. So FIRST december/prod-open-days.mjs through run-prod-look.mjs, as Ken:
+  it opens every remaining day so each place is looked up. Then `place-about-ahead.mts <date> --dry` (free), then `--ceiling <dollars> --max 3` per foreground call;
   read each piece back from production word for word, check its times and prices against its own sources, and correct
   with about-correct.mts after a backup. A run priced over $5 waits for his yes.
 

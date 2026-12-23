@@ -2,6 +2,50 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing
+
+- Dec 25: the Metropole check-in now stands above the 10:30 AM meeting on the day page, on tomorrow's row on Home and on
+  Home's card that morning (it was drawn after it, so someone could walk to the meeting with their bags). The fact is a
+  stay's `checkInBefore` in the plan file; the plan tool numbers the check-in just before that line, and the phone and the
+  server read the number (lib/guideDisplay checkinBefore, services/planUnderWay). No other day's order moved.
+- Home: another person's check-in or check-out reads "<name> checks in" ("check in" for two or more). A day's card with
+  one own line left gives the plan's note under it, three lines at most. A plan someone else added, whose words name
+  neither the reader nor everyone, stands under "The others today" with "Added by …", not under "Next for you". Before
+  the trip, "the plan has the others in <city>".
+- Scout's panel: the first-open sentence ends at "…online." when the questions are drawn; the how-to line has a short
+  form for a small screen; the Tell Ken card is whole when it first appears (components/ChatBubble, lib/scoutWelcome).
+- Scout: someone the plan has nothing for today is told so plainly, then their next plan line with its day, time and
+  place, worked out by Wander and sent with RIGHT NOW (planUnderWay askerTodayWords). The prompt no longer tells Scout to
+  say "The plan doesn't say whether your family is on them; Larisa would know" of lines the plan gives to named people;
+  "Larisa would know" stays for joining one. What to wear: each sentence agrees with the one before, and a part of the
+  day is named by its clock. Chat parity: none of this is a new action on screen; Scout already reads added plans with
+  who added them.
+- SPEC 2.2 (Batch 243), 7.5 (Scout's first open). Tests: b243-phone.test.ts (19 of 23 failed on 7676cbc; 24 of 24
+  after), b243-server.test.ts (9 of 11 failed on 7676cbc; 11 of 11 after); older tests brought to the new source text:
+  b242-scout-open, start-simple-232g, home-236-round-three, scout-plan-trip (its copy of the block); scout-line-place
+  takes the plan's own note out before its check (it failed on 7676cbc).
+- Round three (the fresh reader's findings 1 and 2). The day page says whose an added plan is by Home's rule: on Dec 24 a
+  person with nothing of their own read "Nothing on the plan for you today." over three added plans, one of them for
+  everyone, and another person's coffee marked "NEXT". Now the plan that is theirs is Next, and the others' fold with the
+  others' lines. Dec 29's "7:00 AM Cambodia time" over tomorrow's breakfast in Hoi An is gone: a time says its clock only
+  when the phone's clock reads differently, and then names the country the line is in ("Vietnam time" for Dec 30's
+  morning, on a phone in California). Tests: b243-round-three-phone.test.ts (10 of 11 failed on 476f4b4, then a twelfth
+  for Home's card lines; 12 of 12 after); day-none-mine-232r brought to the new source text.
+- Round three, the heading (the reader's finding 4, the lead's ruling). On Dec 26 and Dec 29 at 2:00 PM Home said
+  "YOUR DAY, IN ORDER" over one dinner with no time. One row with no clock time now sits under "For you today"; one
+  timed row keeps "Next for you"; two or more rows read as before. Tests: b243-round-three-phone.test.ts section 3 (1 of
+  3 failed on ccac300, 3 of 3 after); start-simple-232m7's single "After landing" row brought to the new heading.
+- Round four (the second reader). "See everyone's day ›" on Home opens the day with the others' plans already open: on
+  Dec 24 a person with nothing of their own tapped it and met them closed behind "What the others do today (3)". Every
+  other way into the day keeps them closed. Tests: b243-round-four-phone.test.ts section 1 (2 of 2 failed on 5837d06);
+  start-simple-232m7 brought to the new source text.
+- Round four, papers. Andy and Julie, who follow the trip from home, read "Papers for immigration in Cambodia · You
+  arrive in Cambodia on Wed, Dec 30" from Dec 28 to Dec 30, and the same for Japan on Dec 31 and Jan 1. Their screens
+  are drawn as the person they follow, so the plan's crossings read as theirs. Every papers screen now asks
+  lib/borders papersBorders, which gives none when the sign-in follows from home. Ken, Larisa and every traveler keep
+  the same cards word for word. Tests: b243-round-four-phone.test.ts section 2 (4 of 4 failed on 62516c4, 4 of 4
+  after).
+
 ## 2026-12-23 — Scout's first open shows the four questions first
 
 - A person opening Scout for the first time got six lines of how-to, one suggested question, and the yellow "Tell Ken"

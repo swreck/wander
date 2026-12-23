@@ -32,13 +32,13 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
   it("every line listed: \"See all of today ›\" is the row at the end of today's own lines, where \"and N more today ›\" stands", () => {
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: the own list's last row, one left edge)
     // (Batch 236 round three, the lead's ruling after reader 236-b 5: under "Nothing on the plan for you today." the row says "See everyone's day ›", the same page)
-    expect(card).toContain('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>');
+    expect(card).toContain('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAllOpen(seeAll, next)} /></li>');
     expect(card).toMatch(/\{moreToday\s*\? <li data-more-today>[^\n]+\n\s*: <li data-see-all-today>/);
   });
   it("the day has none of her own lines: the same row, after \"Nothing …\" and the later day's row", () => {
     const empty = at("data-next-empty");
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one list whether or not the day has lines of hers; the same row ends it)
-    const row = card.indexOf('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>', empty);
+    const row = card.indexOf('<li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAllOpen(seeAll, next)} /></li>', empty);
     expect(row).toBeGreaterThan(at("data-next-later"));
     expect(row).toBeLessThan(at('data-card-part="tonight"'));
   });
@@ -47,7 +47,8 @@ describe("1. Larisa, Dec 30, 9:00 AM: one way to the rest of today", () => {
     expect(card).not.toContain("{seeAll.words}</button>");
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: one row for both, the own list's last)
     expect(card.split("title: seeAllWords(seeAll.words, next)").length - 1).toBe(1);
-    expect(card.split("open={seeAll.open}").length - 1).toBe(1);
+    // ("See everyone's day ›" opens the others' plans: seeAllOpen, Batch 243 round four)
+    expect(card.split("open={seeAllOpen(seeAll, next)}").length - 1).toBe(1);
   });
   it("the border row and the kept-papers row directly above that row (232m-9; they followed it), above Tonight", () => {
     const papers = at("{papersRow && <li>{papersRow}</li>}");
@@ -70,7 +71,8 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
     expect(heading([{ time: null }, { time: null }])).toBe("Your day, in order");
     expect(heading([{ time: "9:00 AM" }, { time: null }])).toBe("Your day, in order");
     expect(heading([{ time: "Morning" }, { time: "2:00 PM" }])).toBe("Your day, in order");
-    expect(heading([{ time: "After landing" }])).toBe("Your day, in order");
+    // one row alone is not "in order": "For you today" (Batch 243 round three)
+    expect(heading([{ time: "After landing" }])).toBe("For you today");
     expect(heading([{ passed: true }, { time: "10:00 PM" }])).toBe("Your day, in order");
   });
   it("every listed line with a clock time: \"Next for you\", or \"For you today\" once the first has passed", () => {

@@ -9,7 +9,7 @@ import { withPhoneLinks } from "../lib/guideDisplay";
 import ScoutSources, { hasSources, type AnswerSources } from "./ScoutSources";
 import OnceTip, { useOnceTip } from "./OnceTip";
 import { amOrganizer, tipDue, tipShown, tipClosed, sentToKen, scoutClosedUnasked, scoutAnswered } from "../lib/tellKen";
-import { tellKenShows, howToWords } from "../lib/scoutWelcome";
+import { tellKenShows, howToWords, openingEnd, SHORT_CAMERA_WORDS, howToForm, howToCapped, type HowToForm } from "../lib/scoutWelcome";
 import { startVoice, stopVoice, voiceInto, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { phoneReport } from "../lib/phoneReport";
 import { screenShift } from "../lib/screenShift";
@@ -618,6 +618,16 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   const tellKenVisible = tellKenShows({ due: tellKenTip, open, answered: messages.some((m) => m.role === "assistant"), sending,
     closedThisOpening: tipClosedThisOpening, questionsOnScreen: messages.length === 0 || (isPlanTrip() && !sending && startsAfresh(messages)) });
   useEffect(() => { if (tellKenVisible) tipShown(); }, [tellKenVisible]);
+  // (Batch 243 F, the reader of Batch 242: at 393 pt with the home-indicator space the card's last few points sat under the
+  // box's top edge until a scroll. When it first appears in an opening, the conversation goes to its end, the card whole
+  // above the box; the answer above it is one scroll up. After this effect in a commit, scrollToLatest runs, and it may run
+  // again as the answer settles: for two seconds it keeps the end too, tellKenEnd)
+  const tellKenWas = useRef(false);
+  const tellKenEnd = useRef(0);
+  useEffect(() => {
+    if (tellKenVisible && !tellKenWas.current) { tellKenEnd.current = Date.now() + 2000; requestAnimationFrame(() => { const b = scrollRef.current; if (b) b.scrollTop = b.scrollHeight; }); }
+    tellKenWas.current = tellKenVisible;
+  }, [tellKenVisible]);
   const [listening, setListening] = useState(false);
   // A cut-off question from last time can be asked again with one tap
   // (a question still being looked for after the app reopened keeps its Try again)
@@ -1039,6 +1049,11 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     // An answer: its first line at the top of the panel's visible area, every answer, short or long (Batch 232q, Q1: a
     // short one was scrolled to the very end, under whatever sat below it). An answer can come in two bubbles: the first
     // of them. A short answer near the end cannot rise that far, and shows whole.
+    // (the "Tell Ken" card has just appeared under it: the conversation's end, the card whole; Batch 243 F)
+    if (lastBubble?.dataset.msg === "assistant" && tellKenEnd.current > Date.now() && box.querySelector("[data-tell-ken-tip]")) {
+      box.scrollTop = box.scrollHeight;
+      return;
+    }
     if (lastBubble?.dataset.msg === "assistant") {
       let first = bubbles.length - 1;
       while (first > 0 && bubbles[first - 1].dataset.msg === "assistant") first--;
@@ -1932,10 +1947,15 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // (Batch 242 G3: the welcome's how-to line under the questions, whole or absent; the questions win the room. Once it
   // doesn't fit in an opening it stays away until the panel is opened again, as a question does)
   const howtoRef = useRef<HTMLParagraphElement | null>(null);
-  const [howtoFits, setHowtoFits] = useState(true);
-  const howtoCap = useRef<boolean | null>(null);
+  // (Batch 243 E: when the whole line does not fit, its short form, "Tap the camera to show me a menu or a sign.", when
+  // that fits whole; else nothing: lib/scoutWelcome howToForm. Once smaller in an opening, never larger: howToCapped)
+  const howtoShortRef = useRef<HTMLParagraphElement | null>(null);
+  const [howto, setHowto] = useState<HowToForm>("full");
+  const howtoCap = useRef<HowToForm | null>(null);
   useEffect(() => { if (!open) { chipsCap.current = null; howtoCap.current = null; } }, [open]);
   const typing = input.trim().length > 0;
+  // (Batch 243 D: the questions drawn under the opening words; then the opening sentence ends at "…online.")
+  const questionsDrawn = planHere && !typing && chipsFit > 0;
   // Opened on a later day than its newest exchange (Batch 241 round three, the lead): the panel opens on today, a "Today"
   // mark at the top of the view with the opening words and questions under it, the older exchange above. The same day,
   // as before; Japan, as before.
@@ -1962,23 +1982,32 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
       // (not yet laid out: no cap from a panel with no height)
       const laidOut = log.getBoundingClientRect().height >= 100;
       const n = !laidOut || chipsCap.current === null ? whole : Math.min(whole, chipsCap.current);
-      // (the how-to line, measured under the questions that stay: Batch 242 G3)
-      let lineWhole = true;
+      // (the how-to line, measured under the questions that stay: Batch 242 G3; then its short form, Batch 243 E)
+      let fullWhole = true, shortWhole = false;
+      const short = howtoShortRef.current;
       if (line) {
-        const lineWas = line.style.display;
+        const lineWas = line.style.display, shortWas = short ? short.style.display : "";
         chips.forEach((c, i) => { c.style.display = i < n ? "" : "none"; });
         line.style.display = "";
-        lineWhole = line.getBoundingClientRect().bottom <= bottom + 0.5;
+        if (short) short.style.display = "none";
+        fullWhole = line.getBoundingClientRect().bottom <= bottom + 0.5;
+        if (short) {
+          line.style.display = "none";
+          short.style.display = "";
+          shortWhole = short.getBoundingClientRect().bottom <= bottom + 0.5;
+          short.style.display = shortWas;
+        }
         line.style.display = lineWas;
       }
       chips.forEach((c, i) => { c.style.display = was[i]; });
+      const form = howToForm({ fullFits: fullWhole, shortFits: !!short && shortWhole, computer: onComputer });
       // (with no questions drawn, words waiting in the box, their count is left as it was: they come back when the box is
       // emptied, as before)
-      if (!laidOut) { if (box) setChipsFit(whole); setHowtoFits(lineWhole); return; }
+      if (!laidOut) { if (box) setChipsFit(whole); setHowto(form); return; }
       if (box) { chipsCap.current = n; setChipsFit(n); }
-      const l = howtoCap.current === false ? false : lineWhole;
-      howtoCap.current = l;
-      setHowtoFits(l);
+      const f = howToCapped(howtoCap.current, form);
+      howtoCap.current = f;
+      setHowto(f);
     };
     fit();
     const watch = new ResizeObserver(fit);
@@ -2174,15 +2203,18 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* What it actually knows (round 12 delight audit: "I know your whole trip" overclaimed) */}
               {/* Said to whoever holds the phone (round 13: Ken read "Ken's rail sheet", Larisa "Larisa's Guide") */}
               {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
-              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}. Ask me anything about the trip.</p>
+              <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}{openingEnd(questionsDrawn)}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
               {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer yet. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
               {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
               {askChips(ASK_CHIPS)}
               {/* How to talk to it and show it things: one quiet line under the questions, only when it fits whole under
                   the ones that stay (Batch 242 G2, G3: the questions are the value, so they come first; lib/scoutWelcome) */}
-              <p ref={howtoRef} data-scout-howto style={howtoFits ? undefined : { display: "none" }}
+              <p ref={howtoRef} data-scout-howto style={howto === "full" ? undefined : { display: "none" }}
                 className="mt-2 text-xs text-[#6b5d4a]">{howToWords({ speech: hasSpeechRecognition, computer: onComputer })}</p>
+              {/* (its short form, when the whole line does not fit whole and this does: Batch 243 E) */}
+              {!onComputer && <p ref={howtoShortRef} data-scout-howto-short style={howto === "short" ? undefined : { display: "none" }}
+                className="mt-2 text-xs text-[#6b5d4a]">{SHORT_CAMERA_WORDS}</p>}
             </div>
   );
   // Today's opening for a person who has asked Scout before, on a plan trip (Batch 241 round four, the lead: a returning

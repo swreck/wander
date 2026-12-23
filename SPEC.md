@@ -1694,6 +1694,33 @@ landing and the 12:00 PM ride). "The others today" also leaves out a line of the
 (the day page's rule for the line's first person): an untimed line of two people once a timed line of a larger group
 they are in has begun, and a timed line once it has begun when an untimed line of theirs is written after it.
 
+**Batch 243 (Dec 24 2026).** A check-in the plan puts before a line of its day comes before that line everywhere it is
+drawn. The fact is the plan file's: a stay's `checkInBefore` (a clock time of a line on its check-in day; Dec 25's
+Metropole, before the 10:30 AM meeting, by Backroads' app: "please check into the Metropole and drop off your luggage
+before our 10:30 a.m. meeting"). The plan tool numbers that check-in just before the line (a time that is no line of that
+day is held), and the phone and the server read that number (lib/guideDisplay checkinBefore): the day page, tomorrow's
+row on Home (the check-in above its first line, "and N more" one fewer) and Home's card that morning, where it stands
+with the check-outs above the Next line, with no address of its own (the box for tonight and the line it comes before
+hold it), until that line begins. Every other check-in keeps its place.
+Another person's hotel line under "The others today" reads as a statement: "<name> checks in", two or more "check in".
+With one of the person's own lines left today, still ahead, the plan's note under it stands under it on the card in its
+small quiet type, three lines at most (its first paragraph; a paragraph wholly in brackets, her short names for families,
+never). A plan someone else added in Wander is the reader's own only when they added it or its words name them or
+everyone (the data holds who added it and nothing of whom it is for); any other is drawn under "The others today" with
+"Added by …", never under "Next for you". Before the trip, "Right now in Vietnam (…): the plan has the others in Hanoi".
+Round three: the day page takes the same rule (lib/addedBy choiceIsFor): an added plan that is not the reader's folds
+under "What the others do today" with the others' lines and is never "Next"; "Nothing on the plan for you today."
+counts every plan that is theirs. A time's clock words ("Vietnam time") are one rule for Home and the day page
+(lib/guideDisplay lineClockWords): none when the phone's clock reads the same as the line's at that moment, whatever the
+zones are called; otherwise the words of the line's own clock, on Home's card lines too. The plan tool gives a day's
+lines before the line naming where its leg goes the clock of the night before's city (Dec 30's morning in Hoi An is on
+Vietnam's clock, its flight and dinner on Cambodia's). Japan's trip keeps its own rule. The heading over Home's card
+(lib/homeFirst cardHeading): one row with no clock time reads "For you today" (Wander cannot say it is next, and one
+row is not a day in order); one timed row reads "Next for you"; two or more rows are unchanged.
+Round four: someone following the trip from home gets no papers for a country and no "You arrive in …" or "You land at …"
+sentence, on Home, Profile or Scout's panel (lib/borders papersBorders: none when the sign-in follows; the day page
+already kept its card from them). Everyone on the trip sees the same cards on the same days.
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -2917,6 +2944,11 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   drag it here."). The same order on Japan's trip and before the plan reaches the phone, each with its own first
   sentence. The questions show only those that fit whole; the line shows only when it fits whole under them. The
   welcome keeps no space of its own above "I'm Scout".
+  Since Batch 243: with the questions drawn under it, the second sentence ends at "…and I can look things up online.";
+  with none drawn, it keeps "Ask me anything about the trip.". When the whole how-to line does not fit, its short form
+  "Tap the camera to show me a menu or a sign." is drawn when that fits whole (a phone's only); else nothing, never a
+  clipped line, and once smaller in an opening never larger. When the Tell Ken card first appears in an opening, the
+  conversation goes to its end, the card whole above the box; the answer above it is one scroll up.
   Scout's evening question ("Anything worth remembering from today?") opens Notes for the day; it's never asked on a
   Japan date you're still at home, on landing night, during a booked dinner, or on a visit something else has asked.
   On a plan trip, landing night is any evening a flight of yours takes off or lands at 5:00 PM or later (Batch 165: on
@@ -5909,7 +5941,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   with the glyph, their answers as chips where the questions stand, "Ask Scout anything about the trip" under them
   (lib/scoutAsk). The person's next timed line, before it begins, has "Directions ↗" to the place the plan holds for it
   (never a flight, a check-out or a check-in; lib/homeFirst nextDirections), at the right end of its address line, as a
-  begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". Tonight's two
+  begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". It opens the day with the others' plans open
+  under "What the others do today (n)", as that row on Home does (#others); the Today tab, the calendar and "See all of
+  Today ›" open the day with them closed (Batch 243 round four). Tonight's two
   buttons fill the box, each in proportion to its words, on one row. Tomorrow has one form at every hour: its label,
   then rows as the day's rows ("and N more ›" a row at the card's edge). "Everyone's WanderMints today" left Home's list
   (only the trip's organizer had it); the organizer reaches it from Settings. After the trip the three rows share one

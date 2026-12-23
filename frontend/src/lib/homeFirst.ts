@@ -272,7 +272,9 @@ export interface FirstLine { key: string; time: string | null; title: string; pl
   /** begun, and the plan holds its place: directions there from where the phone is (Batch 236 D, startedDirections) */
   directions?: string | null;
   /** a plan someone added in Wander: the day page's own "Added by …" (lib/addedBy; Batch 241 round three) */
-  added?: string | null }
+  added?: string | null;
+  /** its note is drawn three lines at most (the one line left of a day, Batch 243 C, round two) */
+  noteThreeLines?: boolean }
 
 /** Over the card's lines (Batch 232c, the lead's ruling): "Next for you" while the first line is still ahead; "For you
  *  today" once it has passed (a landed flight, which stays in the card all day). Batch 232m-7 (the eighth reader, Larisa
@@ -287,8 +289,12 @@ export const hasClockTime = (l: { time?: string | null }): boolean => !!l.time &
 /** `outOfOrder`: the person's own flight or train was lifted to the first row above an earlier or untimed line (travelFirst),
  *  so the rows are no longer "in order": "For you today" (Batch 236 round four-B, the lead: Jan 1 at 1 PM read "Your day, in
  *  order" over the 7:25 PM and 10:05 PM flights above the morning's untimed lines) */
+/** Batch 243 round three (the reader: "YOUR DAY, IN ORDER" over one row on Dec 26 and Dec 29): one row with no clock
+ *  time is not a day in order, and Wander cannot say it is next: "For you today" (the lead's ruling). */
 export const cardHeading = (lines: { passed?: boolean; time?: string | null }[], outOfOrder = false): string =>
-  (outOfOrder ? FOR_YOU_TODAY : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+  (outOfOrder ? FOR_YOU_TODAY
+    : lines.length === 1 && !hasClockTime(lines[0]) ? FOR_YOU_TODAY
+    : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
 /** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
  *  opens a window and a to-do's closes one: neither is a line that has passed. */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
@@ -334,6 +340,21 @@ export function untimedFlightNote(i: { kind: string; title: string; time?: strin
   if (i.kind !== "travel" || !ownTravelLine(i) || i.time) return null;
   const field = (i.detail || "").split("\n").map((s) => s.trim()).find(Boolean);
   return field || null;
+}
+
+/** The plan's note for a day's card when it holds one line of the person's own still ahead (Batch 243 C, the reader of
+ *  Batch 242: on Dec 26 from 2:00 PM the card showed "Dinner at your leisure at Azerai La Résidence's restaurant" alone,
+ *  and the plan's note under it, "Sign "Backroads" on the bill: dinner is on Backroads tonight.", only on the day page).
+ *  A line of the plan's own day, or one of its "can't miss" lines, with words under it: the first paragraph of those
+ *  words, which the card draws in its small quiet type, three lines at most. Null for a hotel's check-in or check-out, a
+ *  flight or a train (their notes have their own rules), a to-do, any other row, and a line with nothing under it. */
+export function onlyLineNote(i: { kind: string; detail?: string | null; sourceRef?: string | null }): string | null {
+  if (["checkin", "checkout", "flight", "train", "deadline"].includes(i.kind)) return null;
+  if (!/^plan:day:[\d-]+:(line|need):\d+$/.test(i.sourceRef || "")) return null;
+  // (a paragraph wholly in brackets is the words her line ended with, "(ABC & DEXE)": her short names for families, never
+  // said to a person; the day page turns them into people. Never on Home)
+  const first = (i.detail || "").split("\n").map((s) => s.trim()).find((s) => !!s && !/^\(.*\)$/.test(s));
+  return first || null;
 }
 
 /** A person's last day with no flight of theirs leaving in the plan (Batch 232d): the words Home and the day page already
@@ -690,11 +711,14 @@ export const THE_OTHERS_TODAY = "The others today";
  * them: it is where they are meant to be now.
  */
 export function othersRow(l: FirstLine, names: string | null | undefined): FirstLine {
+  // (Batch 243 B, the reader of Batch 242: "<one person> check in · <hotel>" under "The others today" read like an
+  // instruction. One person "checks in", two or more "check in": a statement about them)
+  const many = !!names && /\s*(?:&|,|\band\b)\s*/.test(names);
   const title = !names || l.title.startsWith(names) ? l.title
-    : /^Check (in|out)\b/.test(l.title) ? `${names} c${l.title.slice(1)}`
+    : /^Check (in|out)\b/.test(l.title) ? `${names} ${many ? "check" : "checks"}${l.title.slice(5)}`
     : `${names} · ${l.title}`;
   return { key: l.key, time: l.time, title, place: l.started ? l.place : null, mine: false, passed: l.passed,
-    ...(l.started ? { started: true, directions: l.directions ?? null } : {}) };
+    ...(l.started ? { started: true, directions: l.directions ?? null } : {}), added: l.added ?? null };
 }
 
 /**

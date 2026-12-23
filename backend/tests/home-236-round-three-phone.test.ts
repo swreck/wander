@@ -131,7 +131,8 @@ describe("4. directions to the next timed line before it begins", () => {
     // (Batch 236 round six, the lead after reader 236-e: the lines a lifted flight or train jumped stand last, under "Before your flight"; travelSections, travelFirst's order)
     expect(glance).toContain("const sections = travelSections(unlifted, travelAhead, (l) => waysToTravel(l.title));");
     expect(glance).toContain("const lifted = [...sections.first, ...sections.before];");
-    expect(glance).toContain("const cardLines = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
+    // (Batch 243 C: the card's lines, then the one line left with its note)
+    expect(glance).toContain("const cardDrawn = nextDirections(lifted, (key) => dayWithPlanAll.find((i) => i.id === key));");
     expect(first).toContain('className="absolute right-0 top-1/2 -translate-y-1/2 h-[44px] flex items-center"');
   });
 });

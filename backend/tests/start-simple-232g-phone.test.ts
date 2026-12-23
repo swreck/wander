@@ -109,9 +109,9 @@ describe("3. The others' lines: their own label, one row each, names first", () 
     expect(r.place).toBeNull();
     expect(r.forWho ?? null).toBeNull();
   });
-  it("a check-out reads the same way", () => {
+  it("a check-out reads the same way (one person: \"checks out\", Batch 243 B)", () => {
     const r = fn("othersRow")?.(line("out", false, null, "Check out · Example Hotel"), "Andy") as L;
-    expect(r.title).toBe("Andy check out · Example Hotel");
+    expect(r.title).toBe("Andy checks out · Example Hotel");
   });
   it("the branch hands the card the others' rows through othersRow, with no \"For …\" line", () => {
     expect(branch).toContain("othersRow(");
