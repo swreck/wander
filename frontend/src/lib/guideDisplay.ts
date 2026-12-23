@@ -1002,6 +1002,15 @@ export function lineClockWords(i: { date?: string | null; time?: string | null; 
   try { if (i.date && hm) { const m = momentOn(ymd(i.date), `${hm[1].padStart(2, "0")}:${hm[2]}`, zone); if (!isNaN(m.getTime())) at = m; } } catch { /* now */ }
   try { return phone && (phone === zone || zoneOffsetMinutes(phone, at) === zoneOffsetMinutes(zone, at)) ? null : zoneWords(zone); } catch { return null; }
 }
+/**
+ * A country's clock words go only with a clock time (Batch 244, the second reader of Batch 243: on Jan 7 the Tokyo hotel's
+ * check-in read "On arrival" over "Japan time"). `label`: the line's time as drawn. Words that are not a clock time ("On
+ * arrival", "After landing", "Morning": no digit in them) get none; a clock time gets lineClockWords', unchanged.
+ */
+export function clockWordsBeside(label: string | null | undefined, i: { date?: string | null; time?: string | null; timeZone?: string | null },
+  dayZone: string, plan: boolean = isPlanTrip(), phone: string | null = phoneZone()): string | null {
+  return label && /\d/.test(label) ? lineClockWords(i, dayZone, plan, phone) : null;
+}
 
 /**
  * A person's first flight in Wander leaves from somewhere far from where their phone is now (Batch 165, Dec 10 2026: one

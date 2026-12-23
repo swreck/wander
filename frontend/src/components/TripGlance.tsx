@@ -50,7 +50,7 @@ import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, lineClockWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, lineClockWords, clockWordsBeside, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone, checkinBefore,
   airportWords,
@@ -178,7 +178,8 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {/* …and on a phone still on home time, so does a Japan time (round 11: "Tomorrow · 3:00 PM · Land at
             Narita" read as Wednesday afternoon in California; it's 11:00 PM Tuesday there) */}
         {/* (whose clock, by one rule with the day page: lib/guideDisplay lineClockWords, Batch 243 round three) */}
-        {tz && i.time && (() => { const w = lineClockWords(i, tz); return w ? <span className="block text-xs text-[#6b5d4a]">{w}</span> : null; })()}
+        {/* (only under a clock time, never under "On arrival": clockWordsBeside, Batch 244) */}
+        {tz && i.time && (() => { const w = clockWordsBeside(timeLabel(i, day), i, tz); return w ? <span className="block text-xs text-[#6b5d4a]">{w}</span> : null; })()}
       </span>}
       <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
         {i.kind === "deadline" && <span className="font-medium">Deadline · </span>}
@@ -1008,7 +1009,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // (the card's own lines, today's and tomorrow's, say it too: a phone in California read a bare "7:00 AM" for a breakfast
   // on Vietnam's clock; only a time with the clock's digits, never "Morning" or "After landing"; a plan trip's card only,
   // Japan's as it was)
-  const withClock = (i: GuideItem, words: string | null): string | null => (words && /\d/.test(words) && isPlanTrip(tripId) ? `${words}${zoneTag(i)}` : words);
+  // (only beside a clock time: lib/guideDisplay clockWordsBeside, one rule with the day page, Batch 244)
+  const withClock = (i: GuideItem, words: string | null): string | null => { const w = isPlanTrip(tripId) ? clockWordsBeside(words, i, tz, true) : null; return words && w ? `${words} ${w}` : words; };
   // A landing Tonight already gives ("On the plane — lands at Narita …") isn't said again as Tomorrow's (round 11:
   // Julie's Home had her landing both tonight and tomorrow)
   const landingSaidTonight = !!night?.away.some((a) => /^On the plane/.test(a.text));
@@ -1328,7 +1330,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         : tomorrowLead
         // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
         // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") || null : null,
+        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (() => { const w = clockWordsBeside(timeLabel(tomorrowLead, on(tomorrow)), tomorrowLead, tz, isPlanTrip(tripId)); return w ? ` ${w}` : ""; })() || null : null,
             /tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)), was: wasOf(tomorrowLead) }
         : lead(null, (() => {
             // No line in the Guide for tomorrow: say where you'll be, plainly
@@ -1845,7 +1847,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
               : tomorrowLead
               // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
               // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-              ? `${tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") + " · " : ""}${/tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)}`
+              ? `${tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (() => { const w = clockWordsBeside(timeLabel(tomorrowLead, on(tomorrow)), tomorrowLead, tz, isPlanTrip(tripId)); return w ? ` ${w}` : ""; })() + " · " : ""}${/tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)}`
               : (() => {
                   // No line in the Guide for tomorrow: say where you'll be, plainly
                   const d = data.days.find((x) => ymd(x.date) === tomorrow);

@@ -7,10 +7,17 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 
+const store = new Map<string, string>();
+(globalThis as any).localStorage = {
+  getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, String(v)); },
+  removeItem: (k: string) => { store.delete(k); }, clear: () => store.clear(), key: (i: number) => [...store.keys()][i] ?? null, get length() { return store.size; },
+};
 const SRC = process.env.B244_SRC || new URL("../../frontend/src", import.meta.url).pathname;
 const read = (p: string) => { try { return fs.readFileSync(`${SRC}/${p}`, "utf-8"); } catch { return ""; } };
 const H: Record<string, any> = await import(`${SRC}/lib/homeFirst.ts`);
+const G: Record<string, any> = await import(`${SRC}/lib/guideDisplay.ts`);
 const glance = read("components/TripGlance.tsx");
+const day = read("pages/DayPage.tsx");
 /** TripGlance's switched branch: from "if (START_SIMPLE && simple) {" to the switch-off card's return */
 const branch = glance.slice(glance.indexOf("if (START_SIMPLE && simple) {"), glance.indexOf("return (\n    <section className={card}>"));
 type L = { key: string; time: string | null; title: string; place: string | null; mine: boolean };
@@ -38,6 +45,35 @@ describe("4. tomorrow's preview: the same lines whether or not the person has a 
   it("the next own day is worked out whatever today's card holds, so the bottom row gives way to the same preview", () => {
     expect(branch).toMatch(/const nextOwnDay = firstLaterDay\(laterDays, today, last\);/);
     expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
+  });
+});
+
+describe("3. a country's clock words go only with a clock time", () => {
+  const JP = "Asia/Tokyo", VN = "Asia/Ho_Chi_Minh", CA = "America/Los_Angeles";
+  // A made-up hotel in Tokyo: its check-in drawn "On arrival" after a train, and a dinner at a clock time the same day
+  const checkin = { date: "2027-03-07T00:00:00.000Z", time: "15:00", timeZone: JP };
+  const beside = (label: string, i: object, phone: string) => G.clockWordsBeside?.(label, i, JP, true, phone);
+  it("Pat's phone in Vietnam: \"On arrival\", \"After landing\" and \"Morning\" carry no country", () => {
+    expect(beside("On arrival", checkin, VN)).toBeNull();
+    expect(beside("After landing", checkin, VN)).toBeNull();
+    expect(beside("Morning", checkin, VN)).toBeNull();
+  });
+  it("the same with the phone in California", () => {
+    expect(beside("On arrival", checkin, CA)).toBeNull();
+    expect(beside("Morning", checkin, CA)).toBeNull();
+  });
+  it("a clock time keeps the words it had (lineClockWords, Batch 243)", () => {
+    expect(beside("from 3:00 PM", checkin, VN)).toBe(G.lineClockWords(checkin, JP, true, VN));
+    expect(beside("from 3:00 PM", checkin, VN)).toBeTruthy();
+    expect(beside("7:00 PM", { ...checkin, time: "19:00" }, CA)).toBe(G.lineClockWords({ ...checkin, time: "19:00" }, JP, true, CA));
+    expect(beside("7:00 PM", { ...checkin, time: "19:00", timeZone: VN }, VN)).toBeNull();
+  });
+  it("the day page's line card, its Tomorrow line and Home's rows ask it with the time as drawn", () => {
+    expect(day).toContain("const zone = clockWordsBeside(timeLabel(i, day), i, tripZone, !!v.plan);");
+    expect(day.split("clockWordsBeside(timeLabel(tomorrowFirst), tomorrowFirst, tripZone, !!v.plan)").length - 1).toBe(2);
+    expect(day).not.toMatch(/lineClockWords\(tomorrowFirst|const zone = lineClockWords\(i,/);
+    expect(glance).toContain("clockWordsBeside(timeLabel(i, day), i, tz)");
+    expect(glance).toContain("clockWordsBeside(words, i, tz, true)");
   });
 });
 

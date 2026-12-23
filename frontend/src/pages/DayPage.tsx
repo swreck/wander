@@ -27,7 +27,7 @@ import {
   leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, oneRowEachHotel, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
-  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb, lineClockWords,
+  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb, lineClockWords, clockWordsBeside,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
@@ -3277,7 +3277,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
-                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = clockWordsBeside(timeLabel(tomorrowFirst), tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                     {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                     {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                   </button>
@@ -3791,7 +3791,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   )}
                   {tomorrowFirst && (
                     <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
-                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = clockWordsBeside(timeLabel(tomorrowFirst), tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                       {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                       {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                     </button>
@@ -3965,8 +3965,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const over = deadline && deadlineOver(i, tripZone);
   // Whose clock a time is on: another zone's always; the trip's own when this phone is somewhere else (round 8:
   // Julie in California read "3:00 PM" for a Narita landing with no zone). A plan trip: only when the phone's clock reads
-  // differently, in the words of the line's own clock (lib/guideDisplay lineClockWords, Batch 243 round three)
-  const zone = lineClockWords(i, tripZone, !!v.plan);
+  // differently, in the words of the line's own clock (lib/guideDisplay lineClockWords, Batch 243 round three); only under a
+  // clock time, never under "On arrival" or "Morning" (clockWordsBeside, Batch 244)
+  const zone = clockWordsBeside(timeLabel(i, day), i, tripZone, !!v.plan);
   // Her own links, each on its own; her own map link stands in for Wander's search (round 12: two Maps links, one card)
   const allHerLinks = linksIn(i.link);
   const herMap = allHerLinks.find((u) => linkLabel(u) === "Map") || null;
