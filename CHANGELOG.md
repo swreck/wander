@@ -35,6 +35,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   "YOUR DAY, IN ORDER" over one dinner with no time. One row with no clock time now sits under "For you today"; one
   timed row keeps "Next for you"; two or more rows read as before. Tests: b243-round-three-phone.test.ts section 3 (1 of
   3 failed on ccac300, 3 of 3 after); start-simple-232m7's single "After landing" row brought to the new heading.
+- Round four (the second reader). "See everyone's day ›" on Home opens the day with the others' plans already open: on
+  Dec 24 a person with nothing of their own tapped it and met them closed behind "What the others do today (3)". Every
+  other way into the day keeps them closed. Tests: b243-round-four-phone.test.ts section 1 (2 of 2 failed on 5837d06);
+  start-simple-232m7 brought to the new source text.
 
 ## 2026-12-23 — Scout's first open shows the four questions first
 

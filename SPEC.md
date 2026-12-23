@@ -5938,7 +5938,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   with the glyph, their answers as chips where the questions stand, "Ask Scout anything about the trip" under them
   (lib/scoutAsk). The person's next timed line, before it begins, has "Directions ↗" to the place the plan holds for it
   (never a flight, a check-out or a check-in; lib/homeFirst nextDirections), at the right end of its address line, as a
-  begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". Tonight's two
+  begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". It opens the day with the others' plans open
+  under "What the others do today (n)", as that row on Home does (#others); the Today tab, the calendar and "See all of
+  Today ›" open the day with them closed (Batch 243 round four). Tonight's two
   buttons fill the box, each in proportion to its words, on one row. Tomorrow has one form at every hour: its label,
   then rows as the day's rows ("and N more ›" a row at the card's edge). "Everyone's WanderMints today" left Home's list
   (only the trip's organizer had it); the organizer reaches it from Settings. After the trip the three rows share one

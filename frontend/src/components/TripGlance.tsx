@@ -1480,7 +1480,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         wokeIn={wokeIn}
         driver={one && one.address ? { name: one.name, address: one.address, phone: stayPhone(one, data.items), country: countryOfCity(data.trip.cities, one.cityId), mapsHref: mapsLink(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) } : null}
         hotelDirections={one && one.address ? hotelDirectionsHref(stayMapsQuery(one, cityOn(today), countryOfCity(data.trip.cities, one.cityId))) : null}
-        seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : SEE_ALL_TODAY, open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)) }}
+        seeAll={{ words: plan.all.length > 0 ? `See ${v.plan ? "the" : v.owners} full plan for today ›` : SEE_ALL_TODAY, open: () => (plan.all.length > 0 ? navigate(`/day/${today}#plan`) : openDay(today)), everyone: () => navigate(`/day/${today}#others`) }}
         tomorrow={tomorrowAhead ? null : tomorrowFirst}
         deadlinesToday={deadlinesToday}
         deadlinesSoon={deadlinesSoon}

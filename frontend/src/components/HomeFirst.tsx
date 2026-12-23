@@ -425,6 +425,11 @@ const growBy = (words: string) => ({ flex: `${words.length} 1 auto` });
 function seeAllWords(words: string, next: NextForYou): string {
   return next.lines.length === 0 && next.empty === NOTHING_TODAY && words === SEE_ALL_TODAY ? SEE_EVERYONES_DAY : words;
 }
+/** What that row opens: "See everyone's day ›" lands on the day with the others' plans open, as "What the others do
+ *  today (n) ›" does (Batch 243 round four, the second reader: a person with nothing of their own tapped it and met them closed behind a second tap) */
+function seeAllOpen(seeAll: { words: string; open: () => void; everyone?: () => void }, next: NextForYou): () => void {
+  return seeAllWords(seeAll.words, next) === SEE_EVERYONES_DAY && seeAll.everyone ? seeAll.everyone : seeAll.open;
+}
 
 /**
  * A line of today's card, the person's own or (Batch 232f) another's. One left edge, the card's inner edge (Batch 236,
@@ -575,7 +580,8 @@ export interface FirstCardProps {
   /** "See all of today ›": when every own line left today is listed, or the day has none, the row at the end of today's
    *  own lines, in their style and place, where "and N more today ›" stands on other days; never both, and nowhere else
    *  (Batch 232m-7: one way to the rest of today) */
-  seeAll: { words: string; open: () => void };
+  /** `everyone`: where "See everyone's day ›" goes (the day, the others' plans open) */
+  seeAll: { words: string; open: () => void; everyone?: () => void };
   /** tomorrow at the card's foot when tomorrowAhead is not given (Batch 232f): its label, its first timed line as the
    *  switch-off card's own row decides it, and how many more lines tomorrow holds (round three: one form for Tomorrow) */
   tomorrow?: { label: string; line: FirstLine; /** a check-in the plan puts before that line (Batch 243 A) */ before?: FirstLine | null; more: number; open: () => void } | null;
@@ -738,7 +744,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
               of today ›", the one way to the rest of today, Batch 232m-7) */}
           {moreToday
             ? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} /></li>
-            : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAll.open} /></li>}
+            : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAllOpen(seeAll, next)} /></li>}
         </ul>
       </div>
       {/* Tonight, one look on every day (Batch 232g; a landing day's box, Batch 232c): tonight's hotel once, its address whole
