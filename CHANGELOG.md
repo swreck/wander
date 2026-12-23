@@ -33,9 +33,12 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   - Day page: another person's plan Home shows as "Started" has the same small "Started" over its time, never lit.
   - Home and the day page: a line has begun at its own minute on both (lib/homeFirst timedLinePassed), and Home draws a
     begun line above a later one (lib/homeFirst begunFirst).
+  - Day page: a to-do is never under way (lib/daySimple underWayOnDay). At 10:15 PM on Dec 31 it lit "STARTED" over
+    "Passed · Free cancellation ends …" while Home said "Ended"; now the card is closed and quiet, nothing is lit, and a
+    passed to-do no longer turns the next line's "Next" into "Then".
 - SPEC 2.2 (Batch 244), the day page's "Started" paragraph, the tomorrow-lines and "See everyone's day" paragraphs.
   Tests: b244-phone.test.ts (29 tests; 28 fail on b4238b6, the one that passes there is the class still "Started" at
-  5:59 PM; 29 of 29 after; round two brings it to 40, 8 failing on 3283499, 40 of 40 after); start-simple-232h,
+  5:59 PM; 29 of 29 after; round two brings it to 40, 8 failing on 3283499, 40 of 40 after; R2-5 to 46, 3 failing on 3283499, 46 of 46 after); start-simple-232h,
   day-started-232r2b, b243-round-three, day-none-mine-232r and time-was-237 brought to the new source text. Chat
   parity: no new action on screen.
 
