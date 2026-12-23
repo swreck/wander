@@ -64,6 +64,7 @@ import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn, joinSplit, joinWhose } from "../lib/familyCodes";
 import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { addedPlanUnderWay } from "../lib/homeFirst";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -2064,11 +2065,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         )}
       </div>
     );
-    const time = c.time ? keepClock(clock(c.time)) : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
     // (when it is the day's next line, it says so as the plan's own lines do: Batch 232q, Q3)
-    const focus = isToday && nowLine?.key === `added-${c.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null;
+    // (and when it is under way, as Home says "Started" over it, by Home's one rule, lib/homeFirst addedPlanUnderWay: lit
+    // "Started" when nothing ahead is lit, else "Started" over its time; Batch 244, the second reader of Batch 243)
+    const isNext = isToday && nowLine?.key === `added-${c.id}`;
+    const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
+    const begunMark = !focus && choicesUnderWay.includes(c);
+    const time = c.time
+      ? <>{begunMark && <span className="block text-xs font-normal text-[#6b5d4a]" data-started>Started</span>}{keepClock(clock(c.time))}</>
+      : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
     if (focus && look === "card") return (
-      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={Math.max(0, nowLine!.at - tripNow)} data-now-title={c.text}
+      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={isNext ? Math.max(0, nowLine!.at - tripNow) : 0} data-now-title={c.text}
         className="day-stop rounded-xl border border-l-4 bg-[#fbf3f1] border-[#ead9d4] p-3" style={{ borderLeftColor: NOW_MAROON }}>
         <div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium" style={{ color: NOW_MAROON }}>{time}</div>
           <div className="flex-1 min-w-0"><p className="text-[12px] uppercase tracking-wide font-semibold mb-0.5" style={{ color: NOW_MAROON }}>{focus}</p>{body}</div></div>
@@ -2402,7 +2409,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // tour and this page's line said nothing): lit "Started" and open, where "Now" used to be, when nothing ahead is lit;
   // while a line ahead is lit, "Started" over its time, as Home says it (lib/daySimple underWayOnDay)
   const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
-  const startedLit = startedLitOf(underWay, (i) => tripClockMinutes(i, tripZone), !!nowLine);
+  // (Batch 244: and the person's own plans added in Wander under way, by Home's one rule, lib/homeFirst addedPlanUnderWay)
+  const choicesUnderWay = isToday ? timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
+  const begunLines = [...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) })), ...choicesUnderWay.map((c) => ({ key: `added-${c.id}`, at: toMin(c.time!) }))];
+  const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;
+  const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;
   // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
   // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
   const dayOver = isToday && !nowLine && tripNow >= 18 * 60;

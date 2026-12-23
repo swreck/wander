@@ -402,6 +402,15 @@ export const ownLandingLine = (title: string): string => {
 export const STARTED_LEADS_MIN = 120;
 export const leadsUntil = (startMin: number, endMin: number | null): number => endMin ?? startMin + STARTED_LEADS_MIN;
 /**
+ * A plan added in Wander is under way (Batch 244, the second reader of Batch 243: at 4:00 PM Larisa's Home said "Started
+ * 3:00 PM" over her own 3:00 PM coffee, and her day page drew the coffee with no mark). An added plan has no end, so it is
+ * under way from its time until it has led Home's card for its two hours (leadsUntil), when Home lets it go. One rule:
+ * Home's card says "Started" by it and the day page marks the same line by it. Minutes on the trip's clock.
+ */
+export function addedPlanUnderWay(atMin: number | null, nowMin: number): boolean {
+  return atMin !== null && timedLinePassed("plan", atMin, nowMin) && nowMin < leadsUntil(atMin, null);
+}
+/**
  * Where a plan added in Wander goes among a plan trip's lines of the day, as the day page places it (Nov 30 2026, Home's
  * own rows; Batch 244, the others' rows too: a traveler's "The others today" put an untimed shopping night above
  * a 3:00 PM coffee): before the first line timed later than it, else before the evening (`tail`: the day's first untimed

@@ -48,6 +48,31 @@ describe("4. tomorrow's preview: the same lines whether or not the person has a 
   });
 });
 
+describe("2. a plan added in Wander that Home says has started is marked under way on the day page too", () => {
+  const underWay = (at: number | null, now: number) => H.addedPlanUnderWay?.(at, now) as boolean | undefined;
+  it("Robin's own 3:00 PM coffee at 4:00 PM: under way", () => {
+    expect(underWay(15 * 60, 16 * 60)).toBe(true);
+  });
+  it("at 3:00 PM itself it is next, not under way; at 5:00 PM, two hours on, Home has let it go and so has the day page", () => {
+    expect(underWay(15 * 60, 15 * 60)).toBe(false);
+    expect(underWay(15 * 60, 17 * 60)).toBe(false);
+    expect(underWay(15 * 60, 16 * 60 + 59)).toBe(true);
+  });
+  it("a plan with no time is never under way", () => {
+    expect(underWay(null, 16 * 60)).toBe(false);
+  });
+  it("Home's \"Started\" over an added plan and the day page's mark ask the one rule; the day page keeps no copy of it", () => {
+    expect(branch).toContain("started: addedPlanUnderWay(r.choice.time ? toMin(r.choice.time) : null, tripNow)");
+    expect(day).toContain("timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow))");
+    expect(day).not.toMatch(/leadsUntil|STARTED_LEADS_MIN/);
+  });
+  it("on the day page: lit \"Started\" when nothing ahead is lit, else \"Started\" over its time, as the plan's own lines", () => {
+    expect(day).toMatch(/const startedLitKey = startedLitOf\(begunLines, \(b\) => b\.at, !!nowLine\)\?\.key \?\? null;/);
+    expect(day).toContain("startedLitKey === `added-${c.id}` ? nowWords(0) : null");
+    expect(day).toMatch(/begunMark && <span className="block text-xs font-normal text-\[#6b5d4a\]" data-started>Started<\/span>/);
+  });
+});
+
 describe("3. a country's clock words go only with a clock time", () => {
   const JP = "Asia/Tokyo", VN = "Asia/Ho_Chi_Minh", CA = "America/Los_Angeles";
   // A made-up hotel in Tokyo: its check-in drawn "On arrival" after a train, and a dinner at a clock time the same day
