@@ -289,8 +289,12 @@ export const hasClockTime = (l: { time?: string | null }): boolean => !!l.time &
 /** `outOfOrder`: the person's own flight or train was lifted to the first row above an earlier or untimed line (travelFirst),
  *  so the rows are no longer "in order": "For you today" (Batch 236 round four-B, the lead: Jan 1 at 1 PM read "Your day, in
  *  order" over the 7:25 PM and 10:05 PM flights above the morning's untimed lines) */
+/** Batch 243 round three (the reader: "YOUR DAY, IN ORDER" over one row on Dec 26 and Dec 29): one row with no clock
+ *  time is not a day in order, and Wander cannot say it is next: "For you today" (the lead's ruling). */
 export const cardHeading = (lines: { passed?: boolean; time?: string | null }[], outOfOrder = false): string =>
-  (outOfOrder ? FOR_YOU_TODAY : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
+  (outOfOrder ? FOR_YOU_TODAY
+    : lines.length === 1 && !hasClockTime(lines[0]) ? FOR_YOU_TODAY
+    : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
 /** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
  *  opens a window and a to-do's closes one: neither is a line that has passed. */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {

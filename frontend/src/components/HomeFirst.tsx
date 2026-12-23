@@ -718,7 +718,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
       {deadlinesToday && <div data-card-part="deadlines-today" style={papersFirst ? { marginTop: partMargin(TAP_PAD, DEADLINE_ROW_ABOVE) } : undefined}>{deadlinesToday}</div>}
       <div data-card-part="own" style={deadlinesToday ? { marginTop: partMargin(DEADLINE_ROW_BELOW, 0) } : papersFirst ? { marginTop: partMargin(TAP_PAD, 0) } : undefined}>
         {/* "Next for you", or "For you today" once the first line has passed (Batch 232c); "Your day, in order" when any
-            listed line has no clock time (Batch 232m-7) */}
+            listed line has no clock time (Batch 232m-7); "For you today" over one row with no clock time (Batch 243) */}
         {next.lines.length > 0 && <h3 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{cardHeading(next.lines, next.outOfOrder)}</h3>}
         {/* (the first row's space above its words, taken back so the heading keeps the distance it had, Batch 232d) */}
         <ul className={ownClosed ? `${DIVIDED} ${CLOSED}` : DIVIDED} style={next.lines.length > 0 ? { marginTop: 6 - ROW_PAD } : undefined} data-own-list>

@@ -70,7 +70,8 @@ describe("2. Larisa, Dec 30, 6:00 PM: the heading says \"Next\" only when the cl
     expect(heading([{ time: null }, { time: null }])).toBe("Your day, in order");
     expect(heading([{ time: "9:00 AM" }, { time: null }])).toBe("Your day, in order");
     expect(heading([{ time: "Morning" }, { time: "2:00 PM" }])).toBe("Your day, in order");
-    expect(heading([{ time: "After landing" }])).toBe("Your day, in order");
+    // one row alone is not "in order": "For you today" (Batch 243 round three)
+    expect(heading([{ time: "After landing" }])).toBe("For you today");
     expect(heading([{ passed: true }, { time: "10:00 PM" }])).toBe("Your day, in order");
   });
   it("every listed line with a clock time: \"Next for you\", or \"For you today\" once the first has passed", () => {

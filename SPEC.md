@@ -1714,7 +1714,9 @@ counts every plan that is theirs. A time's clock words ("Vietnam time") are one 
 (lib/guideDisplay lineClockWords): none when the phone's clock reads the same as the line's at that moment, whatever the
 zones are called; otherwise the words of the line's own clock, on Home's card lines too. The plan tool gives a day's
 lines before the line naming where its leg goes the clock of the night before's city (Dec 30's morning in Hoi An is on
-Vietnam's clock, its flight and dinner on Cambodia's). Japan's trip keeps its own rule.
+Vietnam's clock, its flight and dinner on Cambodia's). Japan's trip keeps its own rule. The heading over Home's card
+(lib/homeFirst cardHeading): one row with no clock time reads "For you today" (Wander cannot say it is next, and one
+row is not a day in order); one timed row reads "Next for you"; two or more rows are unchanged.
 
 ### 2.3 The trip map on Home
 

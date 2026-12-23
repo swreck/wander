@@ -17,6 +17,7 @@ const SRC = process.env.B243_SRC || new URL("../../frontend/src", import.meta.ur
 const read = (p: string) => fs.readFileSync(`${SRC}/${p}`, "utf-8");
 const G: any = await import(`${SRC}/lib/guideDisplay.ts`);
 const A: any = await import(`${SRC}/lib/addedBy.ts`);
+const H: any = await import(`${SRC}/lib/homeFirst.ts`);
 
 const VN = "Asia/Ho_Chi_Minh", KH = "Asia/Phnom_Penh", JP = "Asia/Tokyo", CA = "America/Los_Angeles";
 /** a morning line of a day lived on Cambodia's clock that starts in Vietnam: the plan tool gives it Vietnam's clock */
@@ -95,5 +96,23 @@ describe("1. the day page: whose an added plan is, by Home's rule", () => {
   });
   it("another's timed plan folds with the others' lines, where \"What the others do\" shows it", () => {
     expect(read("pages/DayPage.tsx")).toContain("...timedOwn.filter(theirPlan).map((c) => `added-${c.id}`)]),");
+  });
+});
+
+describe("3. the heading over one row (the lead: \"For you today\" when the one row has no clock time)", () => {
+  it("one row with no clock time sits under \"For you today\"", () => {
+    expect(H.cardHeading([{ time: null }])).toBe("For you today");
+    expect(H.cardHeading([{ time: "Evening" }])).toBe("For you today");
+    expect(H.cardHeading([{ time: "After landing" }])).toBe("For you today");
+  });
+  it("one row with a clock time stays \"Next for you\", and \"For you today\" once it has passed", () => {
+    expect(H.cardHeading([{ time: "7:00 PM" }])).toBe("Next for you");
+    expect(H.cardHeading([{ time: "7:00 PM", passed: true }])).toBe("For you today");
+  });
+  it("two or more rows read as before", () => {
+    expect(H.cardHeading([{ time: null }, { time: null }])).toBe("Your day, in order");
+    expect(H.cardHeading([{ time: "9:00 AM" }, { time: null }])).toBe("Your day, in order");
+    expect(H.cardHeading([{ time: "9:00 AM" }, { time: "3:00 PM" }])).toBe("Next for you");
+    expect(H.cardHeading([{ time: "9:00 AM" }, { time: null }], true)).toBe("For you today");
   });
 });

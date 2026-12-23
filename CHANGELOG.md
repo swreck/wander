@@ -31,6 +31,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   when the phone's clock reads differently, and then names the country the line is in ("Vietnam time" for Dec 30's
   morning, on a phone in California). Tests: b243-round-three-phone.test.ts (10 of 11 failed on 476f4b4, then a twelfth
   for Home's card lines; 12 of 12 after); day-none-mine-232r brought to the new source text.
+- Round three, the heading (the reader's finding 4, the lead's ruling). On Dec 26 and Dec 29 at 2:00 PM Home said
+  "YOUR DAY, IN ORDER" over one dinner with no time. One row with no clock time now sits under "For you today"; one
+  timed row keeps "Next for you"; two or more rows read as before. Tests: b243-round-three-phone.test.ts section 3 (1 of
+  3 failed on ccac300, 3 of 3 after); start-simple-232m7's single "After landing" row brought to the new heading.
 
 ## 2026-12-23 — Scout's first open shows the four questions first
 
