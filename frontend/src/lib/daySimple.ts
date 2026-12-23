@@ -48,6 +48,12 @@ export function underWayOnDay<T extends { id: string; time?: string | null; endT
     && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title })
     && nowMin < leadsUntil(startOf(l), null));
 }
+/** The small "Started" over a line's time on the day page: a line under way that is not the lit one. The lit card says
+ *  "Started" once, beside its title (round three, the second reader of b239f52: at a line's own minute, Dec 27 at 8:00 AM,
+ *  the lit card carried both). `lit`: the line lit "Started", or the day's next line, lit at its own minute. */
+export function smallStarted({ underWay, lit }: { underWay: boolean; lit: boolean }): boolean {
+  return underWay && !lit;
+}
 /** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
  *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
 export function startedLitOf<T>(underWay: T[], startOf: (l: T) => number, aheadLit: boolean): T | null {

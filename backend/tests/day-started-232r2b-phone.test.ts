@@ -48,7 +48,8 @@ describe("the day page's line under way", () => {
     expect(day).toContain("const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;");
     expect(day).toContain(": i === startedLit ? nowWords(0) : null}");
     expect(day).toContain("isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit");
-    expect(day).toContain("started={underWay.includes(i) && i !== startedLit}");
+    // (Batch 244 round three: and never on the line lit at its own minute; lib/daySimple smallStarted)
+    expect(day).toContain("started={smallStarted({ underWay: underWay.includes(i), lit: i === startedLit || (isToday && nowLine?.key === `item-${i.id}`) })}");
     // (over its time in the closed row and in the open one, in Home's words and look)
     expect(day.match(/\{started && <span className="block text-xs text-\[#6b5d4a\]" data-started>Started<\/span>\}/g)?.length).toBe(1);
     expect(day.match(/\{started && <div className="text-xs text-\[#6b5d4a\]" data-started>Started<\/div>\}/g)?.length).toBe(1);

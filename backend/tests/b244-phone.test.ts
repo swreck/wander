@@ -412,3 +412,23 @@ describe("R3-1. a check-in is never under way on the day page, as Home never cal
     expect(D.startedLitOf(u, (i: any) => G.tripClockMinutes(i, VN), false)?.title).toBe("Night market walk");
   });
 });
+
+describe("R3-2. the lit card says \"Started\" once", () => {
+  it("a line under way that is lit carries no small \"Started\"; one under way and not lit keeps it", () => {
+    expect(D.smallStarted?.({ underWay: true, lit: true })).toBe(false);
+    expect(D.smallStarted?.({ underWay: true, lit: false })).toBe(true);
+    expect(D.smallStarted?.({ underWay: false, lit: false })).toBe(false);
+  });
+  it("the day page counts as lit both the line lit \"Started\" and the line lit at its own minute (the next line)", () => {
+    expect(day).toMatch(/started=\{smallStarted\(\{ underWay: underWay\.includes\(i\), lit: i === startedLit \|\| \(isToday && nowLine\?\.key === `item-\$\{i\.id\}`\) \}\)\}/);
+  });
+  it("at a line's own minute it is under way and also the day page's next line: so it is lit, and only lit", () => {
+    plan();
+    const morning = G.sortDay([
+      item("2026-12-27", "travel", "Shuttle to the old town", { time: "08:00" }),
+      item("2026-12-27", "travel", "Optional: shuttle to the citadel", { time: "16:00" }),
+    ], VN, true, "Pat");
+    const u = D.underWayOnDay(morning.filter((i: any) => G.isFor(i, "Pat")), G.doneThrough(morning, "Pat", hm(8), OPTS), (i: any) => G.tripClockMinutes(i, VN), hm(8)) as any[];
+    expect(u.map((i) => i.title)).toEqual(["Shuttle to the old town"]);
+  });
+});
