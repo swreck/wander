@@ -670,15 +670,18 @@ export interface TomorrowGroup { date: string; label: string; lines: FirstLine[]
 /**
  * Tomorrow said once on the card (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, "Next for
  * you: Tue, Dec 22 · City exploration …" near the top and "Tomorrow · 4:00 PM · Cooking class and 1 more" at its foot). When
- * the card shows no own line today (`cardEmpty`) and the person's next own line is tomorrow (`later`, firstLaterDay's
- * answer), tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always
- * among them) under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you:
- * <day> · … ›" row, and a card with own lines today keeps the bottom Tomorrow row.
+ * the person's next own line after today is tomorrow (`later`, firstLaterDay's answer over the days after today),
+ * tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always among them)
+ * under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you: <day> · … ›"
+ * row on an empty card, and the bottom Tomorrow row says where they will be.
+ * The same lines whether or not the person has a line today (Batch 244, the first reader of Batch 243: on Dec 24 the
+ * people with nothing on today saw tomorrow's Solis check-out, and the people with a plan today saw only the check-in and
+ * the 10:30 AM meeting under the bottom row's "first appointment" rule). Tomorrow's first thing is never the row cut.
  * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn)
  */
-export function tomorrowGroup(later: { date: string } | null, today: string, cardEmpty: boolean, tomorrowLines: FirstLine[]): TomorrowGroup | null {
+export function tomorrowPreview(later: { date: string } | null, today: string, tomorrowLines: FirstLine[]): TomorrowGroup | null {
   const next = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  if (!cardEmpty || !later || later.date !== next) return null;
+  if (!later || later.date !== next) return null;
   const mine = tomorrowLines.filter((l) => l.mine);
   const { lines } = nextForYou(mine, mine.length);
   if (!lines.length) return null;

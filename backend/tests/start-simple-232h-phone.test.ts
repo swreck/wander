@@ -5,7 +5,9 @@
  * "Nothing more on the plan for you today.", a label "Tomorrow · <the day>" and tomorrow's own lines as rows (up to three
  * in the order lived, the first timed line always one of them), each opening tomorrow's day page; "See all of tomorrow ›"
  * only when more remain. The bottom "Tomorrow · …" row is then not drawn. A later day than tomorrow keeps the "Next for
- * you: <day> · … ›" row; a card with own lines today keeps the bottom Tomorrow row.
+ * you: <day> · … ›" row. (Batch 244: a card with own lines today shows tomorrow's same lines; lib/homeFirst
+ * tomorrowPreview, which no longer asks whether the card is empty. The third argument below is that old question, kept
+ * so each case reads as it did.)
  * Names are Ken, Larisa, Andy, Julie or made up; hotels, airports and flights are made up.
  */
 import { describe, it, expect } from "vitest";
@@ -23,7 +25,7 @@ const fn = (name: string) => (H as Record<string, unknown>)[name] as ((...a: unk
 type L = { key: string; time: string | null; title: string; place: string | null; mine: boolean; note?: string | null };
 const line = (key: string, mine: boolean, time: string | null, title = key): L => ({ key, time, title, place: null, mine });
 type G = { date: string; label: string; lines: L[]; more: boolean } | null;
-const group = (...a: unknown[]) => fn("tomorrowGroup")?.(...a) as G | undefined;
+const group = (later: unknown, today: unknown, _cardEmpty: boolean, lines: unknown) => fn("tomorrowPreview")?.(later, today, lines) as G | undefined;
 
 // Ken's Tuesday, Dec 22 in the plan's order: the morning's city walk with coffee on Train Street, then the 4:00 PM cooking class
 const dec22 = [line("city", true, null, "City exploration, coffee on Train Street"), line("cook", true, "4:00 PM", "Cooking class")];
@@ -88,8 +90,9 @@ describe("tomorrow's lines by 232g's rule 1", () => {
 });
 
 describe("the cards that do not change", () => {
-  it("Ken, Mon Dec 21 9:00 AM, his own lines still ahead today: no group, the bottom Tomorrow row stays", () => {
-    expect(group({ date: "2026-12-22" }, "2026-12-21", false, dec22)).toBeNull();
+  it("Ken, Mon Dec 21 9:00 AM, his own lines still ahead today: tomorrow's same lines (Batch 244)", () => {
+    expect(group({ date: "2026-12-22" }, "2026-12-21", false, dec22)).toEqual(group({ date: "2026-12-22" }, "2026-12-21", true, dec22));
+    expect(group({ date: "2026-12-22" }, "2026-12-21", false, dec22)!.lines.map((l) => l.title)).toEqual(["City exploration, coffee on Train Street", "Cooking class"]);
   });
   it("a person whose next own line is two days off keeps the \"Next for you: <day> · … ›\" row", () => {
     expect(group({ date: "2026-12-23" }, "2026-12-21", true, dec22)).toBeNull();

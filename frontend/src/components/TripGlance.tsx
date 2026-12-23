@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -1213,11 +1213,14 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       ...trainsOn(today).map(({ r }) => zonedMoment(today, toMin(colOf(r.cols, /^depart/).padStart(5, "0")), tz).getTime()),
     ].sort((a, b) => a - b)[0] ?? null;
     const laterDays: { date: string; lines: FirstLine[] }[] = [];
-    if (nextLines.empty) for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
+    for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
       const dayLines = on(d);
       laterDays.push({ date: d, lines: dayLines.filter((i) => isFor(i, me)).map((i) => ({ key: i.id, time: i.time ? timeLabel(i, dayLines) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, d)), place: null, mine: !theirs(i) })) });
     }
-    const later = nextLines.empty ? firstLaterDay(laterDays, today, last) : null;
+    // (the person's next own day after today, whether or not they have a line today: tomorrow's lines are the same either
+    // way, Batch 244. The "Next for you: <day> · … ›" row stays for a card with nothing left today)
+    const nextOwnDay = firstLaterDay(laterDays, today, last);
+    const later = nextLines.empty ? nextOwnDay : null;
     // Tomorrow said once (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, near its top and at
     // its foot). With no own line left on the card and the next one tomorrow: tomorrow's own lines where the "Next for you:
     // <day> · … ›" row stood, by 232g's rule, and no bottom Tomorrow row. Tomorrow's lines are the ones that row counts: the
@@ -1237,7 +1240,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         const t = tomorrowTrains.find(({ s, r }) => `train-${s.id}-${r.row}` === l.key);
         return { pos: tomorrowItems.findIndex((i) => i.id === l.key), at: g?.time ? tripClockMinutes(g, tz) : t ? toMin(colOf(t.r.cols, /^depart/).padStart(5, "0")) : null };
       });
-    const tomorrowGrp = tomorrowGroup(later, today, cardLines.length === 0, tomorrowOwn);
+    // (the same lines with or without a line of the person's today: Batch 244, lib/homeFirst tomorrowPreview)
+    const tomorrowGrp = tomorrowPreview(nextOwnDay, today, tomorrowOwn);
     // (a flight of theirs tomorrow: when and where it lands under it, 232f's rule, and the leave time the bottom row gave)
     const tomorrowAhead = tomorrowGrp && { ...tomorrowGrp, lines: tomorrowGrp.lines.map((l): FirstLine => {
       const f = tomorrowItems.find((i) => i.id === l.key && i.kind === "flight");
