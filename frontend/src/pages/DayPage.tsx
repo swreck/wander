@@ -1189,6 +1189,20 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
  *  higher, and a row stopped at 96 had its first lines behind it (day-pin-check, Dec 3 2026). The rows' own stop:
  *  .day-stop, index.css. (--day-pin was the pinned "Next · …" line's height until Dec 4 2026; nothing sets it now.) */
 const dayPin = () => Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
+/** What the top bar's lower edge cuts above `el` (Batch 244): of the blocks before it on the page (its earlier siblings,
+ *  then its parents' earlier siblings), the one that starts above that edge and ends below it; null when none does */
+function cutByBar(el: HTMLElement): HTMLElement | null {
+  const bar = document.querySelector("[data-day-header]")?.getBoundingClientRect().bottom ?? 0;
+  for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+    for (let s = n.previousElementSibling as HTMLElement | null; s; s = s.previousElementSibling as HTMLElement | null) {
+      const r = s.getBoundingClientRect();
+      if (!r.height) continue;
+      if (r.bottom <= bar + 0.5) return null;
+      if (r.top < bar - 0.5) return s;
+    }
+  }
+  return null;
+}
 
 // (NowJump, the "Now · … ↓" line under the day's summary, Oct 16 – Dec 4 2026: its job is the Now button's now, NowButton)
 
@@ -1696,12 +1710,27 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       if (scrolledFor.current === `${date}:others`) return;
       scrolledFor.current = `${date}:others`;
       othersDay![1](date);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      // (Batch 244, the third reader of Batch 243: after "See everyone's day" the "Add a note" and "Add photos" row stood
+      // half under the top bar. The row lands as before; then whatever the bar's edge cuts above it is taken fully off
+      // the screen, or, at the page's end, fully onto it. Again as the day above fills in, never once they've scrolled.)
+      let touched = false;
+      const mark = () => { touched = true; };
+      window.addEventListener("touchstart", mark, { once: true, passive: true });
+      window.addEventListener("wheel", mark, { once: true, passive: true });
+      const land = () => {
         const el = document.querySelector<HTMLElement>("[data-others-day]");
-        if (!el) return;
+        if (!el || touched) return;
         el.style.scrollMarginTop = `${dayPin() + 8}px`;
         el.scrollIntoView({ block: "start" });
-      }));
+        const cut = cutByBar(el);
+        if (!cut) return;
+        const bar = document.querySelector("[data-day-header]")?.getBoundingClientRect().bottom ?? 0;
+        window.scrollBy(0, Math.ceil(cut.getBoundingClientRect().bottom - bar));
+        if (cutByBar(el) === cut) window.scrollBy(0, Math.floor(cut.getBoundingClientRect().top - bar));
+      };
+      requestAnimationFrame(() => requestAnimationFrame(land));
+      setTimeout(land, 700);
+      setTimeout(land, 1600);
       return;
     }
     // "See Larisa's full plan" from Home: straight to her plan

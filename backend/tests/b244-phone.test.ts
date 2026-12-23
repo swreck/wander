@@ -77,6 +77,22 @@ describe("3. a country's clock words go only with a clock time", () => {
   });
 });
 
+describe("7. after \"See everyone's day\", nothing above the others' row is cut by the top bar", () => {
+  const branch7 = day.slice(day.indexOf('if (START_SIMPLE && location.hash === "#others") {'), day.indexOf('if (location.hash === "#plan") {'));
+  it("the day page finds what the bar's edge cuts above the others' row", () => {
+    expect(day).toMatch(/function cutByBar\(el: HTMLElement\): HTMLElement \| null \{/);
+  });
+  it("Robin taps the link: the row lands, then what the bar cuts goes fully off the screen (at the page's end, fully on)", () => {
+    expect(branch7).toContain("const cut = cutByBar(el);");
+    expect(branch7).toMatch(/window\.scrollBy\(0, Math\.ceil\(cut\.getBoundingClientRect\(\)\.bottom - bar\)\)/);
+    expect(branch7).toMatch(/if \(cutByBar\(el\) === cut\) window\.scrollBy\(0, Math\.floor\(cut\.getBoundingClientRect\(\)\.top - bar\)\)/);
+  });
+  it("again as the day above fills in, and never once the person has touched the page", () => {
+    expect(branch7).toMatch(/setTimeout\(land, 700\);\s*setTimeout\(land, 1600\);/);
+    expect(branch7).toContain("if (!el || touched) return;");
+  });
+});
+
 describe("6. under \"The others today\", a plan added in Wander goes where the day page puts it", () => {
   const slot = (lines: { at: number | null; tail?: boolean }[], at: number | null) => H.addedPlanSlot?.(lines, at) as number | undefined;
   it("Robin's Home at 2:00 PM: the others' untimed evening line and a 3:00 PM coffee someone added: the coffee first", () => {
