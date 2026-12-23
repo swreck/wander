@@ -879,12 +879,33 @@ export function placeBeyondTitle(title: string, place: string | null | undefined
 /** Above "Tonight" on a day the person changes hotels, the hotel they woke in (Batch 232r PART TWO, the lead's ruling:
  *  Larisa on Dec 30 at 9:00 AM, still in Hoi An, tapped "Show a driver the address" and got the Siem Reap hotel) */
 export const UNTIL_YOU_LEAVE = "Until you leave";
-/** With no timed flight, train or transfer of the person's own that day, the morning's hotel is said until noon */
+/** With nothing in the person's own day that takes them away, the morning's hotel is said until noon */
 export const MORNING_HOTEL_UNTIL = 12 * 60;
-/** Whether the hotel the person woke in is still said: until their first timed flight, train or transfer line of the
- *  day begins (`moves`: those lines' starts, in minutes on the trip's clock), or noon with none. `nowMin` the same clock. */
-export function morningHotelStill(moves: number[], nowMin: number): boolean {
-  return nowMin < (moves.length ? Math.min(...moves) : MORNING_HOTEL_UNTIL);
+/** A line of the day that says it leaves ("Leave the Metropole for Hanoi airport", Dec 26's 5:45 AM) */
+const LEAVE_LINE = /^leave\b/i;
+/** One of the person's own lines of today, as the rule for the hotel they woke in reads it: its kind, its words, its start
+ *  in minutes on the trip's clock (null with no time), whether it is a landing, and whether tonight's check-in is put
+ *  before it (lib/guideDisplay checkinBefore: Dec 25's 10:30 meeting, held at tonight's hotel) */
+export interface WokeLine { kind: string; title: string; at: number | null; landing?: boolean; toTonight?: boolean }
+/**
+ * The minute (on the trip's clock) from which Home no longer names the hotel the person woke in (Batch 245 A; reader 2
+ * of Batch 244: on Dec 26 at 9:30 AM, everyone landed in Danang, Home still said "Until you leave · Sofitel Legend
+ * Metropole Hanoi"). The plan has them gone:
+ *  - a check-out with its own hour: once that hour has passed, and never earlier (a morning outing before it does not
+ *    count; Jan 7's 11:00 AM check-out);
+ *  - otherwise the first of: a flight or a train begun (it starts at the airport or the station: gone at its minute); the
+ *    line tonight's check-in is put before, begun (they are at tonight's hotel: gone at its minute); a transfer, or a line
+ *    that says it leaves, begun (it starts at the hotel: in its own minute the person is in the lobby, gone the minute
+ *    after);
+ *  - with none of those, noon (Batch 232r PART TWO). A landing never counts.
+ */
+export function wokeHotelGoneAt(lines: WokeLine[]): number {
+  const out = lines.filter((l) => l.kind === "checkout" && l.at !== null).map((l) => l.at! + 1);
+  if (out.length) return Math.min(...out);
+  const from = lines.flatMap((l) => l.at === null || l.landing || l.kind === "checkout" || l.kind === "checkin" ? []
+    : l.kind === "flight" || l.kind === "train" || l.toTonight ? [l.at]
+    : l.kind === "travel" || LEAVE_LINE.test(l.title.trim()) ? [l.at + 1] : []);
+  return from.length ? Math.min(...from) : MORNING_HOTEL_UNTIL;
 }
 
 /** Where a tapped line opens: its day, at the line when the day still holds it (a line taken out of the plan since

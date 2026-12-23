@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst, begunFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, wokeHotelGoneAt, begunOthersFirst, begunFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -1083,14 +1083,17 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // Tonight's one hotel, and whether today is a day this person lands with it ahead (Batch 232c: one box for tonight)
     const one = night && night.away.length === 0 && night.stays.length === 1 ? night.stays[0].stay : null;
     // The hotel the person woke in, on a day they change hotels (Batch 232r PART TWO, the lead's ruling): said above
-    // tonight's, with its own driver sheet and Maps link, until their first timed flight, train or transfer of the day
-    // begins, or noon with none. Larisa on Dec 30 at 9:00 AM, still in Hoi An, was shown the Siem Reap hotel's address.
+    // tonight's, with its own driver sheet and Maps link, until the plan has them gone (lib/homeFirst wokeHotelGoneAt,
+    // Batch 245 A: the check-out's own hour, a flight or train, the line tonight's check-in comes before, a transfer or a
+    // "Leave …" line; noon with none). Larisa on Dec 30 at 9:00 AM, still in Hoi An, was shown the Siem Reap hotel's
+    // address; on Dec 26 at 9:30 AM, landed in Danang, everyone was still shown the Metropole.
     const lastNight = myNight(nightOf(addDays(today, -1), data.stays, data.items, tripWide, true), me);
     const woke = lastNight && lastNight.away.length === 0 && lastNight.stays.length === 1 ? lastNight.stays[0].stay : null;
-    const movesToday = mineToday.filter((i) => ["flight", "train", "travel"].includes(i.kind) && !!i.time && !isLanding(i)).map((i) => tripClockMinutes(i, tz));
+    const tonightCheckinBefore = new Set(mineToday.filter((i) => i.kind === "checkin").map((i) => checkinBefore(i, todays)?.id).filter(Boolean));
+    const wokeLines = mineToday.map((i) => ({ kind: i.kind, title: i.title, at: i.time ? tripClockMinutes(i, tz) : null, landing: isLanding(i), toTonight: tonightCheckinBefore.has(i.id) }));
     const wokeCity = cityOn(addDays(today, -1)) || cityOn(today);
     const wokeIn = woke && woke.address && night && night.stays.length > 0 && !night.stays.some((s) => s.stay.id === woke.id || s.stay.name === woke.name)
-      && morningHotelStill(movesToday, tripNow)
+      && tripNow < wokeHotelGoneAt(wokeLines)
       ? { name: woke.name, address: woke.address, phone: stayPhone(woke, data.items), country: countryOfCity(data.trip.cities, woke.cityId),
           mapsHref: mapsLink(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))),
           directionsHref: hotelDirectionsHref(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))) }
