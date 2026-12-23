@@ -1708,6 +1708,13 @@ small quiet type, three lines at most (its first paragraph; a paragraph wholly i
 never). A plan someone else added in Wander is the reader's own only when they added it or its words name them or
 everyone (the data holds who added it and nothing of whom it is for); any other is drawn under "The others today" with
 "Added by …", never under "Next for you". Before the trip, "Right now in Vietnam (…): the plan has the others in Hanoi".
+Round three: the day page takes the same rule (lib/addedBy choiceIsFor): an added plan that is not the reader's folds
+under "What the others do today" with the others' lines and is never "Next"; "Nothing on the plan for you today."
+counts every plan that is theirs. A time's clock words ("Vietnam time") are one rule for Home and the day page
+(lib/guideDisplay lineClockWords): none when the phone's clock reads the same as the line's at that moment, whatever the
+zones are called; otherwise the words of the line's own clock, on Home's card lines too. The plan tool gives a day's
+lines before the line naming where its leg goes the clock of the night before's city (Dec 30's morning in Hoi An is on
+Vietnam's clock, its flight and dinner on Cambodia's). Japan's trip keeps its own rule.
 
 ### 2.3 The trip map on Home
 

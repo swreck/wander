@@ -27,7 +27,7 @@ import {
   leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, oneRowEachHotel, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
-  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb,
+  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb, lineClockWords,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
@@ -1077,7 +1077,7 @@ import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
-import { addedByWords } from "../lib/addedBy";
+import { addedByWords, choiceIsFor } from "../lib/addedBy";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
@@ -1266,7 +1266,7 @@ function sampleLinesFor(samples: Sample[], date: string, tripZone: string): { at
     const own = typeof s.data.timeZone === "string" && s.data.timeZone ? s.data.timeZone : null;
     const timed = /^\d{1,2}:\d{2}$/.test(time);
     const at = timed ? tripClockMinutes({ time, timeZone: own, date: `${date}T00:00:00.000Z` } as GuideItem, tripZone) : NO_TIME;
-    const zone = timed ? (own && own !== tripZone ? zoneWords(own) : phoneIsElsewhere(tripZone) ? zoneWords(tripZone) : null) : null;
+    const zone = timed ? lineClockWords({ time, timeZone: own, date }, tripZone) : null;
     return { at, node: <SampleRow key={s.id} sample={s} timeWords={timed ? keepClock(clock(time.padStart(5, "0"))) : ""} zone={zone} /> };
   }).sort((a, b) => a.at - b.at);
 }
@@ -1989,6 +1989,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       <span className="text-[#6b5d4a]">{me && c.addedBy === me ? "You added" : `${c.addedBy} added`}: </span>{more}</p>] : [];
   });
   const ownPlans = choices.filter((c) => !pickTexts.has(c.text) && !folded.has(c.id));
+  // Whose an added plan is, by Home's own rule (lib/addedBy choiceIsFor, Batch 243 G; the day page took it in round three:
+  // on Dec 24 at 2:00 PM a reader's day page said "Nothing on the plan for you today." over three added plans, and marked
+  // another person's coffee "NEXT · IN 1 HR" while Home said the 4:30 PM drinks for everyone were next). A plan trip's plan
+  // that is not the reader's is drawn with the others' lines, "Added by …", and is never "Next".
+  const theirPlan = (c: DayChoice) => !!v.plan && !choiceIsFor(c, me);
   // A plan added in Wander with a time sits in the day at its time, among her lines (Oct 8, Ken: "does it become an equal
   // item to activities extracted from the sheet?" — on Home and Next it did; here it waited in its own section); one with
   // no time stays under "Added in Wander". Always marked as added, never as hers.
@@ -2046,7 +2051,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       : <li key={`added-${c.id}`} id={`added-${c.id}`} data-added className="bg-white rounded-xl border border-[#e0d8cc] p-3"><div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium text-[#3a3128]">{time}</div>{body}</div></li>;
   };
   const upcomingChoice = isToday
-    ? ownPlans.filter((c) => c.time && toMin(c.time) >= tripNow).sort((a, b) => a.time!.localeCompare(b.time!))[0]
+    ? ownPlans.filter((c) => c.time && toMin(c.time) >= tripNow && !theirPlan(c)).sort((a, b) => a.time!.localeCompare(b.time!))[0]
     : undefined;
   const nextIsChoice = !!upcomingChoice && (!upcomingGuide || upcomingChoice.time! < upcomingGuide.time!);
   const upcoming = now ? upcomingGuide : undefined;
@@ -2173,7 +2178,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listDrawn = !(dayItems.length === 0 && choices.length === 0 && planBlocks.length === 0);
   // (Batch 232r, Q4: a plan day with no line of this person's and no plan they added: the page says so where the list
   // starts, has no "Play the day", and the others' lines sit under their own heading. lib/daySimple)
-  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && c.addedBy === me).length }) && !planBlocks.length;
+  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && (v.plan ? !theirPlan(c) : c.addedBy === me)).length }) && !planBlocks.length;
   // "Play the day" on a day her Guide gives no timed plan (Oct 15 2026 — Ken: "Create play every day. Use what you have
   // from the backroads content."): a Backroads day is their itinerary's moments in its order, in their words, with her
   // own lines where they are those moments (the 8:30 meeting, her dinner, the check-out); any other day is her lines in
@@ -3272,7 +3277,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
-                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                     {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                     {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                   </button>
@@ -3500,7 +3505,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // the check-out and the lines with no time that only got you here fold into one quiet "Earlier today" row
                   // A plan trip: what is behind me is what doneThrough says, nothing else is guessed (Nov 30 2026)
                   // (Batch 230, behind the start-simple switch: a person's own lines first, the others' under one row after them)
-                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set(listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id)),
+                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set([...listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id), ...timedOwn.filter(theirPlan).map((c) => `added-${c.id}`)]),
                     (n) => othersDayWords(isToday ? "today" : "this day", n), othersDay![0] === date, () => othersDay![1]((d) => (d === date ? null : date)));
                   if (v.plan) {
                     const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
@@ -3786,7 +3791,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   )}
                   {tomorrowFirst && (
                     <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
-                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${tomorrowFirst.timeZone && tomorrowFirst.timeZone !== tripZone ? ` ${zoneWords(tomorrowFirst.timeZone)}` : phoneIsElsewhere(tripZone) ? ` ${zoneWords(tripZone)}` : ""} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                       {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                       {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                     </button>
@@ -3959,8 +3964,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const deadline = i.kind === "deadline";
   const over = deadline && deadlineOver(i, tripZone);
   // Whose clock a time is on: another zone's always; the trip's own when this phone is somewhere else (round 8:
-  // Julie in California read "3:00 PM" for a Narita landing with no zone)
-  const zone = i.timeZone && i.timeZone !== tripZone ? zoneWords(i.timeZone) : phoneIsElsewhere(tripZone) ? zoneWords(tripZone) : null;
+  // Julie in California read "3:00 PM" for a Narita landing with no zone). A plan trip: only when the phone's clock reads
+  // differently, in the words of the line's own clock (lib/guideDisplay lineClockWords, Batch 243 round three)
+  const zone = lineClockWords(i, tripZone, !!v.plan);
   // Her own links, each on its own; her own map link stands in for Wander's search (round 12: two Maps links, one card)
   const allHerLinks = linksIn(i.link);
   const herMap = allHerLinks.find((u) => linkLabel(u) === "Map") || null;
@@ -4089,7 +4095,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const quiet = quietDeadlineTime(i, tripZone);
     const elsewhere = planMoment
       ? sameHours
-        ? `${clock(i.time!)} ${zoneWords(i.timeZone!)}`
+        ? `${clock(i.time!)}${(() => { const w = lineClockWords(i, tripZone, true); return w ? ` ${w}` : ""; })()}`
         : `${planMoment.toLocaleString("en-US", { timeZone: tripZone, weekday: "short", hour: "numeric", minute: "2-digit" })} ${zoneWords(tripZone)}`
       : i.time && i.date && i.timeZone && i.timeZone !== tripZone
         ? zonedMoment(i.date.slice(0, 10), toMin(i.time), i.timeZone).toLocaleString("en-US", { timeZone: tripZone, weekday: "short", hour: "numeric", minute: "2-digit" })

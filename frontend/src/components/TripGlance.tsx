@@ -50,7 +50,7 @@ import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, phoneIsElsewhere, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, lineClockWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone, checkinBefore,
   airportWords,
@@ -177,9 +177,8 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {/* A time on another clock says whose (round 8: Julie's Home showed "12:00 PM" for a San Francisco take-off) */}
         {/* …and on a phone still on home time, so does a Japan time (round 11: "Tomorrow · 3:00 PM · Land at
             Narita" read as Wednesday afternoon in California; it's 11:00 PM Tuesday there) */}
-        {tz && i.time && (i.timeZone && i.timeZone !== tz
-          ? <span className="block text-xs text-[#6b5d4a]">{zoneWords(i.timeZone)}</span>
-          : phoneIsElsewhere(tz) && <span className="block text-xs text-[#6b5d4a]">{zoneWords(tz)}</span>)}
+        {/* (whose clock, by one rule with the day page: lib/guideDisplay lineClockWords, Batch 243 round three) */}
+        {tz && i.time && (() => { const w = lineClockWords(i, tz); return w ? <span className="block text-xs text-[#6b5d4a]">{w}</span> : null; })()}
       </span>}
       <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
         {i.kind === "deadline" && <span className="font-medium">Deadline · </span>}
@@ -1003,7 +1002,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   const openHidden = () => navigate(`/day/${today}${firstHidden?.guide ? `#item-${firstHidden.guide.id}` : "#plan"}`);
   const tomorrow = addDays(today, 1);
   // Whose clock a time is on, when it isn't the phone's (a take-off from home; Japan's, on a phone still at home)
-  const zoneTag = (i: GuideItem) => (!i.time ? "" : i.timeZone && i.timeZone !== tz ? ` ${zoneWords(i.timeZone)}` : phoneIsElsewhere(tz) ? ` ${zoneWords(tz)}` : "");
+  // (only when the phone's clock reads differently, in the words of the line's own clock: lib/guideDisplay lineClockWords,
+  // Batch 243 round three; Dec 29 read "7:00 AM Cambodia time" over a breakfast in Hoi An)
+  const zoneTag = (i: GuideItem) => { const w = lineClockWords(i, tz, isPlanTrip(tripId)); return w ? ` ${w}` : ""; };
+  // (the card's own lines, today's and tomorrow's, say it too: a phone in California read a bare "7:00 AM" for a breakfast
+  // on Vietnam's clock; only a time with the clock's digits, never "Morning" or "After landing"; a plan trip's card only,
+  // Japan's as it was)
+  const withClock = (i: GuideItem, words: string | null): string | null => (words && /\d/.test(words) && isPlanTrip(tripId) ? `${words}${zoneTag(i)}` : words);
   // A landing Tonight already gives ("On the plane — lands at Narita …") isn't said again as Tomorrow's (round 11:
   // Julie's Home had her landing both tonight and tomorrow)
   const landingSaidTonight = !!night?.away.some((a) => /^On the plane/.test(a.text));
@@ -1058,7 +1063,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         const passed = timedLinePassed(r.guide.kind, r.guide.time ? tripClockMinutes(r.guide, tz) : null, tripNow);
         // (begun, with no end: "Started" over its time, Batch 232r)
         const started = startedLine({ passed, endTime: r.guide.endTime, kind: r.guide.kind, title: r.guide.title });
-        return { key: r.guide.id, time: timeLabel(r.guide, dayWithPlan) || null, title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
+        return { key: r.guide.id, time: withClock(r.guide, timeLabel(r.guide, dayWithPlan) || null), title, place, mine: !theirs(r.guide), was: wasOf(r.guide),
           passed, note: untimedFlightNote(r.guide), started,
           // (under way, and the plan holds its place: directions there, the slept-in moment; Batch 236 D)
           directions: startedDirections({ started }, r.guide.place) };
@@ -1221,10 +1226,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
     const tomorrowOwn = withOwnTravel(
       tomorrowHome.filter((x, k) => !tomorrowHome.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
-        .map((i): FirstLine => ({ key: i.id, time: i.time ? timeLabel(i, tomorrowDay) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
+        .map((i): FirstLine => ({ key: i.id, time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
       [
         ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
-          .map((b): FirstLine => ({ key: b.id, time: timeLabel(b, tomorrowDay) || null, title: b.title, place: null, mine: true, was: wasOf(b) })),
+          .map((b): FirstLine => ({ key: b.id, time: withClock(b, timeLabel(b, tomorrowDay) || null), title: b.title, place: null, mine: true, was: wasOf(b) })),
         ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
       ],
       (l): DayPlace => {

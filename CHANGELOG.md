@@ -24,6 +24,13 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   after), b243-server.test.ts (9 of 11 failed on 7676cbc; 11 of 11 after); older tests brought to the new source text:
   b242-scout-open, start-simple-232g, home-236-round-three, scout-plan-trip (its copy of the block); scout-line-place
   takes the plan's own note out before its check (it failed on 7676cbc).
+- Round three (the fresh reader's findings 1 and 2). The day page says whose an added plan is by Home's rule: on Dec 24 a
+  person with nothing of their own read "Nothing on the plan for you today." over three added plans, one of them for
+  everyone, and another person's coffee marked "NEXT". Now the plan that is theirs is Next, and the others' fold with the
+  others' lines. Dec 29's "7:00 AM Cambodia time" over tomorrow's breakfast in Hoi An is gone: a time says its clock only
+  when the phone's clock reads differently, and then names the country the line is in ("Vietnam time" for Dec 30's
+  morning, on a phone in California). Tests: b243-round-three-phone.test.ts (10 of 11 failed on 476f4b4, then a twelfth
+  for Home's card lines; 12 of 12 after); day-none-mine-232r brought to the new source text.
 
 ## 2026-12-23 — Scout's first open shows the four questions first
 

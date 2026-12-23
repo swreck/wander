@@ -4,7 +4,7 @@
  */
 
 import type { GuideItem, Stay } from "./guideData";
-import { ZONE_WORDS, zoneWords, ZONE_NAMES_PATTERN, zoneFromWords, dateIn } from "./dayZone";
+import { ZONE_WORDS, zoneWords, ZONE_NAMES_PATTERN, zoneFromWords, dateIn, momentOn } from "./dayZone";
 import { isPlanTrip, planSourcesOf, openNightsOf, type OpenNight } from "./planTrip";
 import { followingNow } from "./following";
 // (the table of clocks' words lives in dayZone.ts: one table, the same on the server)
@@ -983,6 +983,24 @@ export function phoneIsElsewhere(tripZone: string) {
 export function phoneOnClock(zone: string, at: Date = new Date()): boolean {
   const mine = phoneZone();
   try { return !!mine && (mine === zone || zoneOffsetMinutes(mine, at) === zoneOffsetMinutes(zone, at)); } catch { return false; }
+}
+
+/** The words after a line's own time ("Vietnam time"), or null: one rule for Home and the day page (Batch 243 round
+ *  three, fix 2). On Dec 29 Home said "7:00 AM Cambodia time" over tomorrow's breakfast at the Nam Hai, in Hoi An: the
+ *  line's zone was not the day's by its NAME, though both clocks read the same. On a plan trip a time is said on its
+ *  line's own clock (its zone, else the day's), and labelled only when the phone's clock reads differently at that
+ *  moment; the words are that clock's, and the plan gives each line the clock of the place it happens (the plan tool:
+ *  Dec 30's morning in Hoi An is on Vietnam's clock), so they name the country the line is in. Japan's trip keeps its own
+ *  rule, as it was: another zone's words always, the trip's when the phone is elsewhere. */
+export function lineClockWords(i: { date?: string | null; time?: string | null; timeZone?: string | null }, dayZone: string,
+  plan: boolean = isPlanTrip(), phone: string | null = phoneZone()): string | null {
+  if (!i.time) return null;
+  if (!plan) return i.timeZone && i.timeZone !== dayZone ? zoneWords(i.timeZone) : phoneIsElsewhere(dayZone) ? zoneWords(dayZone) : null;
+  const zone = i.timeZone || dayZone;
+  const hm = /^(\d{1,2}):(\d{2})/.exec(i.time);
+  let at = new Date();
+  try { if (i.date && hm) { const m = momentOn(ymd(i.date), `${hm[1].padStart(2, "0")}:${hm[2]}`, zone); if (!isNaN(m.getTime())) at = m; } } catch { /* now */ }
+  try { return phone && (phone === zone || zoneOffsetMinutes(phone, at) === zoneOffsetMinutes(zone, at)) ? null : zoneWords(zone); } catch { return null; }
 }
 
 /**
