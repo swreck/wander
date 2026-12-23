@@ -63,7 +63,7 @@ import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn, joinSplit, joinWhose } from "../lib/familyCodes";
-import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, nextWord, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import { addedPlanUnderWay } from "../lib/homeFirst";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
@@ -2069,7 +2069,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // (and when it is under way, as Home says "Started" over it, by Home's one rule, lib/homeFirst addedPlanUnderWay: lit
     // "Started" when nothing ahead is lit, else "Started" over its time; Batch 244, the second reader of Batch 243)
     const isNext = isToday && nowLine?.key === `added-${c.id}`;
-    const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
+    const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, thenOrNext(`added-${c.id}`)) : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
     const begunMark = !focus && choicesUnderWay.includes(c);
     const time = c.time
       ? <>{begunMark && <span className="block text-xs font-normal text-[#6b5d4a]" data-started>Started</span>}{keepClock(clock(c.time))}</>
@@ -2414,6 +2414,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const begunLines = [...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) })), ...choicesUnderWay.map((c) => ({ key: `added-${c.id}`, at: toMin(c.time!) }))];
   const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;
   const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;
+  // "Then" over the next line only when the list draws above it a line of the person's under way, or an untimed line of
+  // theirs still ahead (lib/daySimple nextWord, Batch 244). A plan's next line has every such untimed line above it (they
+  // come before it in the plan's order); a plan added in Wander has those above the day's evening, which it goes before.
+  // (Dec 24, 2:00 PM: the untimed "Christmas shopping night", drawn below the 4:30 PM plan, made it "Then")
+  const thenOrNext = (key: string) => nextWord({ underWay: begunLines.length > 0,
+    untimedAhead: key.startsWith("added-") ? T.lines.some((l) => listItems.indexOf(l) < planTailIndex(listItems)) : T.lines.length > 0 });
   // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
   // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
   const dayOver = isToday && !nowLine && tripNow >= 18 * 60;
@@ -2429,7 +2435,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
-    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : i === startedLit ? nowWords(0) : null}
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, thenOrNext(`item-${i.id}`)) : i === startedLit ? nowWords(0) : null}
     focusIn={isToday && nowLine?.key === `item-${i.id}` ? Math.max(0, nowLine.at - tripNow) : i === startedLit ? 0 : null}
     started={underWay.includes(i) && i !== startedLit}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;

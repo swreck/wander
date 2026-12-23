@@ -44,6 +44,15 @@ export function startedLitOf<T>(underWay: T[], startOf: (l: T) => number, aheadL
   if (aheadLit || !underWay.length) return null;
   return [...underWay].sort((a, b) => startOf(a) - startOf(b))[underWay.length - 1];
 }
+/**
+ * The word over the day page's next line (Batch 244, the second reader of Batch 243: on Dec 24 at 2:00 PM a 4:30 PM plan
+ * read "THEN · IN 2 HR" with nothing above it under way; the untimed shopping night that made it "Then" was drawn below
+ * it). "Then" only when the list draws above it a line of the person's under way ("Started"), or a line of theirs with no
+ * time still ahead of them (Batch 165: the morning's untimed tour above "Then · in 10 hr" on the evening's); else "Next".
+ */
+export function nextWord(above: { underWay: boolean; untimedAhead: boolean }): "Then" | "Next" {
+  return above.underWay || above.untimedAhead ? "Then" : "Next";
+}
 
 /** The strip's window: the next thing starts within two hours, or is under way */
 export const STRIP_WITHIN_MIN = 120;

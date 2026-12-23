@@ -16,6 +16,7 @@ const SRC = process.env.B244_SRC || new URL("../../frontend/src", import.meta.ur
 const read = (p: string) => { try { return fs.readFileSync(`${SRC}/${p}`, "utf-8"); } catch { return ""; } };
 const H: Record<string, any> = await import(`${SRC}/lib/homeFirst.ts`);
 const G: Record<string, any> = await import(`${SRC}/lib/guideDisplay.ts`);
+const D: Record<string, any> = await import(`${SRC}/lib/daySimple.ts`);
 const glance = read("components/TripGlance.tsx");
 const day = read("pages/DayPage.tsx");
 /** TripGlance's switched branch: from "if (START_SIMPLE && simple) {" to the switch-off card's return */
@@ -45,6 +46,25 @@ describe("4. tomorrow's preview: the same lines whether or not the person has a 
   it("the next own day is worked out whatever today's card holds, so the bottom row gives way to the same preview", () => {
     expect(branch).toMatch(/const nextOwnDay = firstLaterDay\(laterDays, today, last\);/);
     expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
+  });
+});
+
+describe("1. \"Then\" only when something above it is under way or still to come first", () => {
+  const word =(underWay: boolean, untimedAhead: boolean) => D.nextWord?.({ underWay, untimedAhead });
+  it("Pat at 2:00 PM: lunch over, an untimed night line below the 4:30 PM plan, nothing under way: \"Next\"", () => {
+    expect(word(false, false)).toBe("Next");
+  });
+  it("Robin at 4:00 PM, her 3:00 PM coffee under way above the 4:30 PM plan: \"Then\"", () => {
+    expect(word(true, false)).toBe("Then");
+  });
+  it("a morning tour with no time still ahead above the evening's timed line (Batch 165): \"Then\"", () => {
+    expect(word(false, true)).toBe("Then");
+  });
+  it("the day page asks it for the plan's lines and the added plans; an untimed line counts only if drawn above", () => {
+    expect(day).not.toContain('T.lines.length > 0 ? "Then" : "Next")');
+    expect(day).toContain("nowWords(nowLine!.at - tripNow).replace(/^Next/, thenOrNext(`added-${c.id}`))");
+    expect(day).toContain("nowWords(nowLine.at - tripNow).replace(/^Next/, thenOrNext(`item-${i.id}`))");
+    expect(day).toMatch(/const thenOrNext = \(key: string\) => nextWord\(\{ underWay: begunLines\.length > 0,\s*untimedAhead: key\.startsWith\("added-"\) \? T\.lines\.some\(\(l\) => listItems\.indexOf\(l\) < planTailIndex\(listItems\)\) : T\.lines\.length > 0 \}\);/);
   });
 });
 
