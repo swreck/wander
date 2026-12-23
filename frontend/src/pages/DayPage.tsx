@@ -2070,7 +2070,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // "Started" when nothing ahead is lit, else "Started" over its time; Batch 244, the second reader of Batch 243)
     const isNext = isToday && nowLine?.key === `added-${c.id}`;
     const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, thenOrNext(`added-${c.id}`)) : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
-    const begunMark = !focus && choicesUnderWay.includes(c);
+    // (another person's plan under way, as Home says "Started" over it under "The others today": the same small mark,
+    // never lit; Batch 244 round two, the fresh reader)
+    const begunMark = !focus && (choicesUnderWay.includes(c) || theirsUnderWay.includes(c));
     const time = c.time
       ? <>{begunMark && <span className="block text-xs font-normal text-[#6b5d4a]" data-started>Started</span>}{keepClock(clock(c.time))}</>
       : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
@@ -2411,6 +2413,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
   // (Batch 244: and the person's own plans added in Wander under way, by Home's one rule, lib/homeFirst addedPlanUnderWay)
   const choicesUnderWay = isToday ? timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
+  // (and the others' plans added in Wander under way, by the same rule, for the small "Started" over their time in the
+  // others' part; never among the lines the lit "Started" or "Then" asks about: Batch 244 round two, the fresh reader)
+  const theirsUnderWay = isToday ? timedOwn.filter((c) => theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
   const begunLines = [...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) })), ...choicesUnderWay.map((c) => ({ key: `added-${c.id}`, at: toMin(c.time!) }))];
   const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;
   const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;

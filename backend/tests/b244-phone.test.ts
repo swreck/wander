@@ -286,3 +286,14 @@ describe("R2-1. tomorrow's preview never loses what a person cannot get wrong to
     expect(branch).toMatch(/before: tomorrowBefore,/);
   });
 });
+
+describe("R2-2. another person's plan Home shows as \"Started\" is marked on the day page too, never lit", () => {
+  it("their part of the day page asks the same one rule for the others' added plans", () => {
+    expect(day).toContain("timedOwn.filter((c) => theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow))");
+    expect(day).toMatch(/const begunMark = !focus && \(choicesUnderWay\.includes\(c\) \|\| theirsUnderWay\.includes\(c\)\);/);
+  });
+  it("never the lit line: the lit \"Started\" chooses among the person's own lines only", () => {
+    expect(day).toMatch(/\.\.\.choicesUnderWay\.map\(\(c\) => \(\{ key: `added-\$\{c\.id\}`/);
+    expect(day).not.toMatch(/\.\.\.theirsUnderWay\.map/);
+  });
+});
