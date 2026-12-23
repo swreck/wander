@@ -15,6 +15,7 @@
 import type { GuideItem, Stay } from "./guideData";
 import { isFor, isLanding, scheduledLandingAt, flightRoute, zonedMoment, ymd, countryOfCity, stayPhone, operatedBy, landedAt, landingService, landingHasTakeOff } from "./guideDisplay";
 import { myDays } from "./planScreens";
+import { followingNow } from "./following";
 
 export interface Border {
   /** "Vietnam" */
@@ -54,6 +55,15 @@ const noTerminal = (s: string) => s.replace(/,\s*Terminal\s*\w+\s*$/i, "").trim(
 type TripLike = { stays?: Stay[]; items: GuideItem[]; days: { date: string; cityId?: string | null }[]; trip: { cities?: { id: string; country?: string | null }[] };
   /** the reader's own days on the trip, as the server says them (`me` is always the reader) */
   status?: { mine?: { from?: string | null; to?: string | null } | null } | null };
+
+/** The borders a papers screen is drawn for: none for someone following the trip from home (Batch 243 round four, the
+ *  second reader: two people at home read "Papers for immigration in Cambodia · You arrive in Cambodia on Wed, Dec 30").
+ *  Their screens are drawn as the person they follow (AuthContext viewerOf), so `me` names a traveler and the plan's
+ *  lines are "for" them; the sign-in's "follows" is what says they go nowhere (lib/following). The day page already kept
+ *  its card from them. */
+export function papersBorders(data: TripLike, me: string | null | undefined, tripZone: string, following: boolean = followingNow()): Border[] {
+  return following ? [] : bordersFor(data, me, tripZone);
+}
 
 /** The borders this person crosses, in order */
 export function bordersFor(data: TripLike, me: string | null | undefined, tripZone: string): Border[] {

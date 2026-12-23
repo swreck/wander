@@ -40,6 +40,29 @@ const countries = (bs: any[]) => bs.map((b) => b.country);
 
 beforeEach(() => { store.clear(); });
 
+describe("2. papers only for the people who go there", () => {
+  it("the traveler still has the crossings the plan gives them, as before", () => {
+    expect(countries(B.bordersFor(trip, "Pat", VN))).toEqual(["Vietnam", "Cambodia"]);
+    expect(B.papersBorders(trip, "Pat", VN, false)).toEqual(B.bordersFor(trip, "Pat", VN));
+  });
+  it("someone following Pat from home reads Pat's screens, and has no crossing at all", () => {
+    expect(B.papersBorders(trip, "Pat", VN, true)).toEqual([]);
+  });
+  it("by default it asks the sign-in saved on this phone", () => {
+    store.set("wander_me", JSON.stringify({ displayName: "Robin", follows: "Pat" }));
+    expect(B.papersBorders(trip, "Pat", VN)).toEqual([]);
+    store.set("wander_me", JSON.stringify({ displayName: "Pat" }));
+    expect(countries(B.papersBorders(trip, "Pat", VN))).toEqual(["Vietnam", "Cambodia"]);
+  });
+  it("every papers screen takes its crossings from papersBorders, none from bordersFor directly", () => {
+    const papers = read("components/BorderPapers.tsx");
+    expect(papers).not.toMatch(/\bbordersFor\(/);
+    expect(papers.split("papersBorders(").length - 1).toBe(7);
+    // (the day page's own card was already kept from them)
+    expect(read("pages/DayPage.tsx")).toContain("{tripId && data && !fromHome && <BorderPapers ");
+  });
+});
+
 describe("1. \"See everyone's day\" opens everyone's day", () => {
   const card = read("components/HomeFirst.tsx");
   const glance = read("components/TripGlance.tsx");

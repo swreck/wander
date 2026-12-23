@@ -1717,6 +1717,9 @@ lines before the line naming where its leg goes the clock of the night before's 
 Vietnam's clock, its flight and dinner on Cambodia's). Japan's trip keeps its own rule. The heading over Home's card
 (lib/homeFirst cardHeading): one row with no clock time reads "For you today" (Wander cannot say it is next, and one
 row is not a day in order); one timed row reads "Next for you"; two or more rows are unchanged.
+Round four: someone following the trip from home gets no papers for a country and no "You arrive in …" or "You land at …"
+sentence, on Home, Profile or Scout's panel (lib/borders papersBorders: none when the sign-in follows; the day page
+already kept its card from them). Everyone on the trip sees the same cards on the same days.
 
 ### 2.3 The trip map on Home
 

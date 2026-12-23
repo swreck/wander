@@ -39,6 +39,12 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   Dec 24 a person with nothing of their own tapped it and met them closed behind "What the others do today (3)". Every
   other way into the day keeps them closed. Tests: b243-round-four-phone.test.ts section 1 (2 of 2 failed on 5837d06);
   start-simple-232m7 brought to the new source text.
+- Round four, papers. Andy and Julie, who follow the trip from home, read "Papers for immigration in Cambodia · You
+  arrive in Cambodia on Wed, Dec 30" from Dec 28 to Dec 30, and the same for Japan on Dec 31 and Jan 1. Their screens
+  are drawn as the person they follow, so the plan's crossings read as theirs. Every papers screen now asks
+  lib/borders papersBorders, which gives none when the sign-in follows from home. Ken, Larisa and every traveler keep
+  the same cards word for word. Tests: b243-round-four-phone.test.ts section 2 (4 of 4 failed on 62516c4, 4 of 4
+  after).
 
 ## 2026-12-23 — Scout's first open shows the four questions first
 
