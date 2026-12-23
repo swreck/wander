@@ -24,10 +24,12 @@ const branch = glance.slice(glance.indexOf("if (START_SIMPLE && simple) {"), gla
 type L = { key: string; time: string | null; title: string; place: string | null; mine: boolean };
 const line = (key: string, time: string | null, title = key): L => ({ key, time, title, place: null, mine: true });
 const keys = (g: { lines: L[] } | null | undefined) => (g ? g.lines.map((l) => l.key) : null);
+/** a line with its kind (Wander's "Check out · …" and "Check in · …" are the plan's check-out and check-in) */
+const kl = (key: string, time: string | null, title: string, kind: string): L & { kind: string } => ({ ...line(key, time, title), kind });
 
 describe("4. tomorrow's preview: the same lines whether or not the person has a line today", () => {
   // A move day tomorrow, in the order lived: out of one hotel, into the next before the meeting, then the meeting
-  const move = [line("out", null, "Check out · Riverside Inn"), line("in", null, "Check in · Lakeview Hotel"),
+  const move = [kl("out", null, "Check out · Riverside Inn", "checkout"), kl("in", null, "Check in · Lakeview Hotel", "checkin"),
     line("meet", "10:30 AM", "Meet the guides · Lakeview Hotel"), line("walk", "11:30 AM", "Walk through the old town"), line("lunch", "1:00 PM", "Lunch")];
   const preview = (lines: L[]) => H.tomorrowPreview?.({ date: "2027-03-11" }, "2027-03-10", lines) as { lines: L[]; more: boolean } | null | undefined;
   it("Pat, with a plan today, and Robin, with none: the check-out, the check-in, then the 10:30 AM meeting", () => {
@@ -35,11 +37,11 @@ describe("4. tomorrow's preview: the same lines whether or not the person has a 
     expect(preview(move)!.more).toBe(true);
   });
   it("Home asks one rule for every card: whether the person has a line today is not a question it asks", () => {
-    expect(branch).toContain("tomorrowPreview(nextOwnDay, today, tomorrowOwn)");
+    expect(branch).toContain("tomorrowPreview(nextOwnDay, today, tomorrowOwn");
     expect(branch).not.toMatch(/tomorrowGroup\(later, today, cardLines\.length === 0/);
   });
   it("the check-out is never the row cut when it is tomorrow's first thing (three untimed lines, then the first timed)", () => {
-    const untimed = [line("out", null, "Check out · Riverside Inn"), line("in", null, "Check in · Lakeview Hotel"), line("bags", null, "Bags to the van"),
+    const untimed = [kl("out", null, "Check out · Riverside Inn", "checkout"), kl("in", null, "Check in · Lakeview Hotel", "checkin"), line("bags", null, "Bags to the van"),
       line("meet", "10:30 AM", "Meet the guides")];
     expect(keys(preview(untimed))).toEqual(["out", "in", "meet"]);
   });
@@ -244,5 +246,43 @@ describe("2, the lead's answer: the day page marks \"Started\" only while Home s
     expect(under(two, hm(10, 30))).toEqual(["Aquarium"]);
     expect(under(two, hm(18, 59))).toEqual(["Foodie tour"]);
     expect(under(two, hm(19, 0))).toEqual([]);
+  });
+});
+
+// Round two (the lead, Wed Dec 23 2026, after the fresh reader of commit 85e0d36). Written before the change and shown
+// failing on 3283499.
+describe("R2-1. tomorrow's preview never loses what a person cannot get wrong tomorrow", () => {
+  // A last morning with a hotel to leave and a flight out in the evening, in the order the day page draws it: the
+  // check-out and the guides' closing sentence first (untimed), then the day by the clock
+  const last = [kl("out", null, "Check out · Riverside Inn", "checkout"), kl("ends", null, "The tour ends at 11 am at the inn, or 12:30 pm at the airport.", "note"),
+    kl("bite", "5:00 AM", "Meet in the lobby for a quick bite", "meal"), kl("brunch", "9:00 AM", "Brunch at the inn", "meal"),
+    kl("bye", "10:30 AM", "Farewell in the lobby", "plan"), kl("fly", "7:25 PM", "XX908 · Lakeside → Capital City", "flight")];
+  const pick = (lines: L[], keep: string[]) => H.tomorrowPreview?.({ date: "2027-03-11" }, "2027-03-10", lines, keep) as { lines: L[]; more: boolean } | null | undefined;
+  it("Pat at 7:00 AM the day before: the flight the bottom row showed stays, with the check-out and the 5:00 AM start", () => {
+    expect(keys(pick(last, ["fly"]))).toEqual(["out", "bite", "fly"]);
+    expect(pick(last, ["fly"])!.more).toBe(true);
+  });
+  it("a sentence with no time and a line marked optional take a row only when no timed line is left for it", () => {
+    const day = [kl("ends", null, "Dinner at your leisure at the resort", "meal"), kl("ride", "8:00 AM", "Meet in the parking lot", "tour"),
+      kl("opt", "4:00 PM", "Optional: shuttle to the old citadel", "tour"), kl("dinner", "7:00 PM", "Dinner at the family's home", "meal"),
+      kl("talk", "9:00 PM", "Talk on the terrace", "plan")];
+    expect(keys(pick(day, ["ride"]))).toEqual(["ride", "dinner", "talk"]);
+    const thin = [kl("ends", null, "Dinner at your leisure at the resort", "meal"), kl("ride", "8:00 AM", "Meet in the parking lot", "tour")];
+    expect(keys(pick(thin, ["ride"]))).toEqual(["ends", "ride"]);
+    expect(keys(pick([day[1], day[2]], ["ride"]))).toEqual(["ride", "opt"]);
+  });
+  it("the move day keeps the check-out, the check-in before the meeting and the meeting (Batch 243 R1)", () => {
+    const move = [kl("out", null, "Check out · Riverside Inn", "checkout"), kl("in", null, "Check in · Lakeview Hotel", "checkin"),
+      kl("meet", "10:30 AM", "Meet the guides", "plan"), kl("walk", "11:30 AM", "Walk", "tour")];
+    expect(keys(pick(move, ["meet", "in"]))).toEqual(["out", "in", "meet"]);
+  });
+  it("the rows keep the day page's order, whichever were chosen", () => {
+    const k = keys(pick(last, ["fly"]))!;
+    expect(k).toEqual(last.map((l) => l.key).filter((x) => k.includes(x)));
+  });
+  it("Home passes the row the bottom Tomorrow row shows (and a check-in before it) to the preview, one choice for both", () => {
+    expect(branch).toContain("tomorrowPreview(nextOwnDay, today, tomorrowOwn, tomorrowKeep)");
+    expect(branch).toMatch(/const tomorrowKeep = /);
+    expect(branch).toMatch(/before: tomorrowBefore,/);
   });
 });

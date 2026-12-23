@@ -698,16 +698,40 @@ export interface TomorrowGroup { date: string; label: string; lines: FirstLine[]
  * The same lines whether or not the person has a line today (Batch 244, the first reader of Batch 243: on Dec 24 the
  * people with nothing on today saw tomorrow's Solis check-out, and the people with a plan today saw only the check-in and
  * the 10:30 AM meeting under the bottom row's "first appointment" rule). Tomorrow's first thing is never the row cut.
- * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn)
+ * Which rows (Batch 244 round two, the lead, after the fresh reader: on Dec 31 at 7:00 AM Ken's preview had lost
+ * tomorrow's 7:25 PM flight out of Cambodia to the check-out, the sentence "Backroads ends at 11 am…" and the 5:00 AM
+ * meeting): never fewer than what a person cannot get wrong tomorrow, then the day's next lines.
+ *  - Always: a check-out (a day the person changes hotels), the first timed line, and `keep`, the row the card's bottom
+ *    Tomorrow row would show (the flight the night before it, else a train or the plan's first line when it comes first,
+ *    else the first appointment, and a check-in the plan puts before it: TripGlance tomorrowKeep).
+ *  - Then the day's other lines in its order, up to three rows. A sentence with no time that is neither a check-out nor a
+ *    check-in, and a line marked optional ("Optional: …"), take a row only when no other line is left for it
+ *    (tomorrowFiller).
+ *  - The rows chosen are drawn in the order the day's own page draws them (`tomorrowLines` is in that order).
+ * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn); `kind` is the plan's
  */
-export function tomorrowPreview(later: { date: string } | null, today: string, tomorrowLines: FirstLine[]): TomorrowGroup | null {
+export function tomorrowPreview(later: { date: string } | null, today: string, tomorrowLines: (FirstLine & { kind?: string })[], keep: string[] = []): TomorrowGroup | null {
   const next = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   if (!later || later.date !== next) return null;
   const mine = tomorrowLines.filter((l) => l.mine);
-  const { lines } = nextForYou(mine, mine.length);
+  const optional = (l: { title: string }) => OPTIONAL_LINE.test(l.title);
+  const firstTimed = mine.find((l) => hasClockTime(l) && !optional(l)) ?? mine.find(hasClockTime);
+  const chosen = new Set(mine.filter((l) => l.kind === "checkout" || l === firstTimed || keep.includes(l.key)));
+  for (const l of [...mine.filter((x) => !tomorrowFiller(x)), ...mine.filter(tomorrowFiller)]) {
+    if (chosen.size >= FIRST_CARD_LINES) break;
+    chosen.add(l);
+  }
+  const lines = mine.filter((l) => chosen.has(l));
   if (!lines.length) return null;
   return { date: next, label: tomorrowLabel(next), lines, more: mine.length > lines.length };
 }
+/** A line the plan marks optional: its words begin "Optional" ("Optional: guided walk of the Royal Citadel, 1 hour") */
+export const OPTIONAL_LINE = /^\s*optional\b/i;
+/** A line of tomorrow's that takes a preview row only when no other line is left for it (Batch 244 round two, the lead):
+ *  a sentence with no time that is neither a check-out nor a check-in ("Backroads ends at 11 am…", "Dinner at your
+ *  leisure…"), and a line marked optional */
+export const tomorrowFiller = (l: { time: string | null; title: string; kind?: string }): boolean =>
+  OPTIONAL_LINE.test(l.title) || (!l.time && l.kind !== "checkout" && l.kind !== "checkin");
 /**
  * Wander's leave time for tomorrow's flight, which the bottom Tomorrow row carried (Batch 232h: that row is not drawn with
  * tomorrow's lines, and its fact stays on the card): the row's own words ("Leave about 7:45 AM (Wander's estimate)", or the

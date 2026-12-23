@@ -1232,19 +1232,33 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
     const tomorrowOwn = withOwnTravel(
       tomorrowHome.filter((x, k) => !tomorrowHome.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
-        .map((i): FirstLine => ({ key: i.id, time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
+        .map((i): FirstLine & { kind: string } => ({ key: i.id, time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i), kind: i.kind })),
       [
         ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
-          .map((b): FirstLine => ({ key: b.id, time: withClock(b, timeLabel(b, tomorrowDay) || null), title: b.title, place: null, mine: true, was: wasOf(b) })),
-        ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
+          .map((b): FirstLine & { kind: string } => ({ key: b.id, time: withClock(b, timeLabel(b, tomorrowDay) || null), title: b.title, place: null, mine: true, was: wasOf(b), kind: b.kind })),
+        ...tomorrowTrains.map(({ s, r }): FirstLine & { kind: string } => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true, kind: "train" })),
       ],
       (l): DayPlace => {
         const g = data.items.find((i) => i.id === l.key);
         const t = tomorrowTrains.find(({ s, r }) => `train-${s.id}-${r.row}` === l.key);
         return { pos: tomorrowItems.findIndex((i) => i.id === l.key), at: g?.time ? tripClockMinutes(g, tz) : t ? toMin(colOf(t.r.cols, /^depart/).padStart(5, "0")) : null };
       });
+    // (Batch 243 A) a check-in the plan puts before tomorrow's first appointment stands above it, as the day page draws them
+    const tomorrowBeforeLead = !tomorrowFlight && !trainLeadsHome && !planLeadsHome && tomorrowLeadHome
+      ? tomorrowHome.find((c) => checkinBefore(c, on(tomorrow))?.id === tomorrowLeadHome.id) : undefined;
+    // The row the card's bottom Tomorrow row shows (tomorrowFirst, below, by the same three questions: the flight the night
+    // before it, else a train or her plan's first line when it comes first, else the first appointment) and that check-in:
+    // always among tomorrow's rows (Batch 244 round two, the lead: on Dec 31 at 7:00 AM Ken's preview had lost the 7:25 PM
+    // flight). A plan line her Itinerary also lists is kept by either key.
+    const tomorrowKeep = [
+      ...(tomorrowFlight ? [tomorrowFlight.id]
+        : trainLeadsHome ? [`train-${tomorrowTrains[0].s.id}-${tomorrowTrains[0].r.row}`]
+        : planLeadsHome ? [tomorrowPlanFirst!.id, ...tomorrowItems.filter((g) => saidAgain(tomorrowPlanFirst!, g)).map((g) => g.id)]
+        : tomorrowLeadHome ? [tomorrowLeadHome.id] : []),
+      ...(tomorrowBeforeLead ? [tomorrowBeforeLead.id] : []),
+    ];
     // (the same lines with or without a line of the person's today: Batch 244, lib/homeFirst tomorrowPreview)
-    const tomorrowGrp = tomorrowPreview(nextOwnDay, today, tomorrowOwn);
+    const tomorrowGrp = tomorrowPreview(nextOwnDay, today, tomorrowOwn, tomorrowKeep);
     // (a flight of theirs tomorrow: when and where it lands under it, 232f's rule, and the leave time the bottom row gave)
     const tomorrowAhead = tomorrowGrp && { ...tomorrowGrp, lines: tomorrowGrp.lines.map((l): FirstLine => {
       const f = tomorrowItems.find((i) => i.id === l.key && i.kind === "flight");
@@ -1350,9 +1364,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       // (a flight, a train or her first plan line leads instead of an Itinerary line: none of the others is said yet)
       const more = n + planStops + tomorrowTrains.length - 1;
       // (Batch 243 A) a check-in the plan puts before tomorrow's first line stands above it, as the day page draws them
-      const beforeLead = !tomorrowFlight && !trainLeadsHome && !planLeadsHome && tomorrowLead
-        ? tomorrowHome.find((c) => checkinBefore(c, on(tomorrow))?.id === tomorrowLead.id) : undefined;
-      const tomorrowBefore: FirstLine | null = beforeLead ? { key: beforeLead.id, time: null, title: itemTitle(beforeLead, data.stays, tomorrow), place: null, mine: true } : null;
+      // (tomorrowBeforeLead, above: one choice with tomorrow's rows)
+      const tomorrowBefore: FirstLine | null = tomorrowBeforeLead ? { key: tomorrowBeforeLead.id, time: null, title: itemTitle(tomorrowBeforeLead, data.stays, tomorrow), place: null, mine: true } : null;
       return { label: tomorrowLabel(tomorrow), line, before: tomorrowBefore, more: Math.max(0, more - (tomorrowBefore ? 1 : 0)), open: () => openDay(tomorrow) };
     })() : null;
     // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
