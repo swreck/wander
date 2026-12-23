@@ -1722,8 +1722,13 @@ sentence, on Home, Profile or Scout's panel (lib/borders papersBorders: none whe
 already kept its card from them). Everyone on the trip sees the same cards on the same days.
 
 **Batch 244 (Dec 23 2026).** Tomorrow's lines on Home are the same whether or not the person has a line today
-(lib/homeFirst tomorrowPreview): up to three in the order lived, the first timed one always among them, then "See all of
-tomorrow ›", so a check-out that is tomorrow's first thing is always drawn; the bottom row's "first appointment and N
+(lib/homeFirst tomorrowPreview): up to three, then "See all of tomorrow ›". Round two (the fresh reader: on Dec 31 at
+7:00 AM the 7:25 PM flight out of Cambodia had gone): always a check-out, the first timed line, and the row the bottom
+Tomorrow row would show (the flight the night before it, a train or the plan's first line when it comes first, else the
+first appointment, with a check-in the plan puts before it: TripGlance tomorrowKeep); the rest in the day's order, where
+a sentence with no time that is neither a check-out nor a check-in, and a line marked "Optional", take a row only when
+no other line is left (lib/homeFirst tomorrowFiller); the rows drawn in the order the day page draws them, so Jan 1's
+check-out stands above 5:00 AM as it does there. The bottom row's "first appointment and N
 more" form stays only for a tomorrow with no line of the person's. Under "The others today" a plan someone added goes
 where the day page puts it (lib/homeFirst addedPlanSlot, the rule Home's own rows already used): before the first later
 timed line, else before the evening's first untimed line, else last. A plan added in Wander is under way from its time
@@ -2408,10 +2413,11 @@ data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 1
 (lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
 doneThrough, no end of its own, never a flight, train, landing or check-out, and within the two hours Home's card keeps
 it, homeFirst leadsUntil, so the day's last timed line is no longer marked in its third hour: Batch 244; lib/daySimple
-underWayOnDay) is lit
+underWayOnDay; from its own minute, as on Home, lib/homeFirst timedLinePassed, Batch 244 round two) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
 its time, as both Homes do. A plan the person added in Wander is marked the same way while Home says "Started" over it
-(Batch 244, lib/homeFirst addedPlanUnderWay). The next line says "Then" only when the list draws above it a line of the
+(Batch 244, lib/homeFirst addedPlanUnderWay); another person's added plan under way gets the same small "Started" over
+its time in the others' part, never lit (Batch 244 round two). The next line says "Then" only when the list draws above it a line of the
 person's under way or an untimed line of theirs still ahead (for a plan added in Wander, one above the day's evening);
 otherwise "Next" (Batch 244, lib/daySimple nextWord). "Earlier today" with two or more folded lines names the first and "and N more"; the row's
 last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
@@ -5866,7 +5872,11 @@ With the switch on:
   and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
   time when that ride is not one of the rows); and the card's bottom "TOMORROW · …" row is not drawn. A later day keeps
   the "Next for you: …" row. A card with own lines today shows tomorrow's same lines (Batch 244, lib/homeFirst
-  tomorrowPreview); the bottom row is left for a tomorrow with no line of the person's. On the person's own last day, when the plan holds no flight of
+  tomorrowPreview; which three, Batch 244 round two: the paragraph "Batch 244" above); the bottom row is left for a
+  tomorrow with no line of the person's. A line has begun at its own minute (lib/homeFirst timedLinePassed: "Started
+  5:00 PM" at 5:00 PM, as the day page), and a begun line stands above the lines still ahead, the Next box's included,
+  by its start, with the check-outs and a check-in before a line kept first (lib/homeFirst begunFirst; Batch 244 round
+  two: at 4:45 PM the 5:00 PM plan stood above the drinks begun at 4:30). On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, its phone as a number to tap when the plan holds one

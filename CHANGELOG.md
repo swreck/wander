@@ -25,10 +25,19 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - Not built: Home showing Dec 26's ride while it is under way (Fix 5). The code's rule puts a begun line behind at once
   when an untimed line of the person's follows it, so the ride is never under way. Left out by the lead: it needs an
   end time for the ride from the plan's source, never a new rule.
+- Round two (the fresh reader of 85e0d36):
+  - Home: tomorrow's rows never lose what a person cannot get wrong tomorrow. Always a check-out, the first timed line
+    and the row the old bottom Tomorrow row showed (Dec 31 at 7:00 AM: the 7:25 PM flight again); a sentence with no
+    time or a line marked "Optional" takes a row only when no other line is left; the rows in the day page's order
+    (lib/homeFirst tomorrowPreview, tomorrowFiller; TripGlance tomorrowKeep).
+  - Day page: another person's plan Home shows as "Started" has the same small "Started" over its time, never lit.
+  - Home and the day page: a line has begun at its own minute on both (lib/homeFirst timedLinePassed), and Home draws a
+    begun line above a later one (lib/homeFirst begunFirst).
 - SPEC 2.2 (Batch 244), the day page's "Started" paragraph, the tomorrow-lines and "See everyone's day" paragraphs.
   Tests: b244-phone.test.ts (29 tests; 28 fail on b4238b6, the one that passes there is the class still "Started" at
-  5:59 PM; 29 of 29 after); start-simple-232h, day-started-232r2b,
-  b243-round-three and day-none-mine-232r brought to the new source text. Chat parity: no new action on screen.
+  5:59 PM; 29 of 29 after; round two brings it to 40, 8 failing on 3283499, 40 of 40 after); start-simple-232h,
+  day-started-232r2b, b243-round-three, day-none-mine-232r and time-was-237 brought to the new source text. Chat
+  parity: no new action on screen.
 
 ## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing
 
