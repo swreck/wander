@@ -40,3 +40,21 @@ describe("4. tomorrow's preview: the same lines whether or not the person has a 
     expect(branch).toMatch(/tomorrow=\{tomorrowAhead \? null : tomorrowFirst\}/);
   });
 });
+
+describe("6. under \"The others today\", a plan added in Wander goes where the day page puts it", () => {
+  const slot = (lines: { at: number | null; tail?: boolean }[], at: number | null) => H.addedPlanSlot?.(lines, at) as number | undefined;
+  it("Robin's Home at 2:00 PM: the others' untimed evening line and a 3:00 PM coffee someone added: the coffee first", () => {
+    expect(slot([{ at: null, tail: true }], 15 * 60)).toBe(0);
+  });
+  it("a later timed line of theirs: the coffee goes before it, after their untimed morning line", () => {
+    expect(slot([{ at: null }, { at: 18 * 60 }, { at: null, tail: true }], 15 * 60)).toBe(1);
+  });
+  it("nothing later and no evening line: at the end", () => {
+    expect(slot([{ at: 13 * 60 }, { at: null }], 15 * 60)).toBe(2);
+  });
+  it("Home's own rows and the others' rows ask the one rule; one with no time still goes last among the others", () => {
+    expect(branch).toMatch(/theirRows\.splice\(row\.at === null \? theirRows\.length : addedPlanSlot\(theirRows, row\.at\), 0, row\)/);
+    expect(glance).toMatch(/out\.splice\(addedPlanSlot\(/);
+    expect(branch).toMatch(/const theirTail = theirLines\[planTailIndex\(theirLines\)\];/);
+  });
+});

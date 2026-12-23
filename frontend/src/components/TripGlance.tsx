@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -961,11 +961,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const lines = list.filter((r) => r.guide);
     const mine = lines.filter((r) => !theirs(r.guide)).sort((a, b) => at(a) - at(b));
     const out = [...mine];
+    // (one rule with the others' rows below: lib/homeFirst addedPlanSlot, Batch 244)
     for (const r of list.filter((x) => !x.guide).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))) {
-      const later = r.time ? out.findIndex((m) => !!m.guide?.time && tripClockMinutes(m.guide, tz) > toMin(r.time)) : -1;
       const g = out.filter((m) => m.guide);
-      const k = planTailIndex(g.map((m) => m.guide!));
-      out.splice(later >= 0 ? later : k < g.length ? out.indexOf(g[k]) : out.length, 0, r);
+      const tail = g[planTailIndex(g.map((m) => m.guide!))];
+      out.splice(addedPlanSlot(out.map((m) => ({ at: m.guide?.time ? tripClockMinutes(m.guide, tz) : null, tail: !!tail && m === tail })), r.time ? toMin(r.time) : null), 0, r);
     }
     return [...out, ...lines.filter((r) => theirs(r.guide)).sort((a, b) => at(a) - at(b))];
   }
@@ -1265,19 +1265,22 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const who = (i.forWhom || "").split(/\s*(?:&|\band\b|,)\s*/i).filter(Boolean)[0];
       return !!who && !doneThrough(todays, who, tripNow, { tripZone: tz }).has(i.id);
     };
-    const theirRows = theirLines.flatMap((i) => {
+    // (the evening's first untimed line of theirs: a plan added in Wander goes above it, as on the day page; Batch 244)
+    const theirTail = theirLines[planTailIndex(theirLines)];
+    const theirRows: { line: FirstLine; at: number | null; tail?: boolean }[] = theirLines.flatMap((i) => {
       const l = lineOf({ key: i.id, time: rowTime(i), guide: i });
-      return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null }] : [];
+      return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null, tail: i === theirTail }] : [];
     });
     // (Batch 243 G: a plan someone else added, by its time among the others' lines, with who added it; gone once it has led
     // for its two hours, as the person's own would)
+    // (Batch 244: placed by the day page's rule, lib/homeFirst addedPlanSlot: before a later timed line, else before the
+    // evening's first untimed line; a fresh reader saw an untimed shopping night above a 3:00 PM coffee. One with no time, last)
     const theirChoiceRows = theirChoices.filter((c) => !c.time || tripNow < leadsUntil(toMin(c.time), null));
     for (const c of theirChoiceRows) {
       const l = lineOf({ key: c.id, time: c.time, choice: c });
       if (!l) continue;
       const row = { line: othersRow(l, null), at: c.time ? toMin(c.time) : null };
-      const k = row.at === null ? -1 : theirRows.findIndex((r) => r.at !== null && r.at > row.at!);
-      theirRows.splice(k < 0 ? theirRows.length : k, 0, row);
+      theirRows.splice(row.at === null ? theirRows.length : addedPlanSlot(theirRows, row.at), 0, row);
     }
     // (the slept-in moment: with no line of the person's own left today, the others' lines under way now stand under
     // "Nothing on the plan for you today.", and only the rest under "The others today"; lib/homeFirst begunOthersFirst)

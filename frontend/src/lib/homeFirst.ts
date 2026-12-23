@@ -402,6 +402,18 @@ export const ownLandingLine = (title: string): string => {
 export const STARTED_LEADS_MIN = 120;
 export const leadsUntil = (startMin: number, endMin: number | null): number => endMin ?? startMin + STARTED_LEADS_MIN;
 /**
+ * Where a plan added in Wander goes among a plan trip's lines of the day, as the day page places it (Nov 30 2026, Home's
+ * own rows; Batch 244, the others' rows too: a traveler's "The others today" put an untimed shopping night above
+ * a 3:00 PM coffee): before the first line timed later than it, else before the evening (`tail`: the day's first untimed
+ * evening line, lib/guideDisplay planTailIndex), else at the end. `at`: its minutes on the trip's clock, null with no time.
+ */
+export function addedPlanSlot(lines: { at: number | null; tail?: boolean }[], at: number | null): number {
+  const later = at === null ? -1 : lines.findIndex((l) => l.at !== null && l.at > at);
+  if (later >= 0) return later;
+  const tail = lines.findIndex((l) => !!l.tail);
+  return tail >= 0 ? tail : lines.length;
+}
+/**
  * The others' lines today that are over (Batch 241 E1, the lead: at 8:00 PM Home still listed their 4:00 PM cooking class,
  * and it pushed tomorrow's changed time under the bar). The same clock rule as the person's own lines: a timed line is over
  * once it no longer leads (two hours after its start when the plan gives no end, else its end); an untimed line once a
