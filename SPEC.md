@@ -2411,7 +2411,7 @@ uses the same function (lib/guideDisplay countdownWords). The strip above the ba
 when it is under way or two hours ahead or less, decided from the minutes its words were made from (each lit row's
 data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 120 minutes yes, at 121 no
 (lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
-doneThrough, no end of its own, never a flight, train, landing, check-out or to-do, and within the two hours Home's card keeps
+doneThrough, no end of its own, never a flight, train, landing, check-out, check-in or to-do, and within the two hours Home's card keeps
 it, homeFirst leadsUntil, so the day's last timed line is no longer marked in its third hour: Batch 244; lib/daySimple
 underWayOnDay; from its own minute, as on Home, lib/homeFirst timedLinePassed, Batch 244 round two) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
@@ -2419,7 +2419,12 @@ its time, as both Homes do. A plan the person added in Wander is marked the same
 (Batch 244, lib/homeFirst addedPlanUnderWay); another person's added plan under way gets the same small "Started" over
 its time in the others' part, never lit (Batch 244 round two). A to-do (a deadline) is never under way, as on Home,
 whose rule never lets its hour pass: "Deadline · …" until its time, then "Passed · …" closed and quiet, never lit
-"Started" and never what makes the next line "Then" (Batch 244 round two, R2-5). The next line says "Then" only when the list draws above it a line of the
+"Started" and never what makes the next line "Then" (Batch 244 round two, R2-5). A check-in is never under way either,
+whether its time is a clock time or words ("On arrival"): its hour opens a window, Home never calls it started, and a
+check-in is drawn after the day's last ride, so it was the one line that could be marked "Started" below a bus still
+ahead (Jan 7) and turn the bus's "Next" into "Then" (Batch 244 round three, R3-1). The lit card says "Started" once,
+beside its title: at a line's own minute the line is both under way and the day's next line, and it carries no small
+"Started" over its time (round three, R3-2, lib/daySimple smallStarted). The next line says "Then" only when the list draws above it a line of the
 person's under way or an untimed line of theirs still ahead (for a plan added in Wander, one above the day's evening);
 otherwise "Next" (Batch 244, lib/daySimple nextWord). "Earlier today" with two or more folded lines names the first and "and N more"; the row's
 last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
