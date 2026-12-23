@@ -79,7 +79,8 @@ describe("(c) Home's card: a line under way says it started", () => {
     expect(g).toMatch(/const passed = timedLinePassed\(r\.guide\.kind, r\.guide\.time \? tripClockMinutes\(r\.guide, tz\) : null, tripNow\);/);
     expect(g).toMatch(/const started = startedLine\(\{ passed, endTime: r\.guide\.endTime, kind: r\.guide\.kind, title: r\.guide\.title \}\);/);
     expect(g).toMatch(/passed, note: untimedFlightNote\(r\.guide\), started,/);
-    expect(g).toMatch(/started: startedLine\(\{ passed: timedLinePassed\("plan", [^\n]*endTime: null, kind: "plan", title: r\.choice\.text \}\)/);
+    // (Batch 244: an added plan by the one rule the day page also marks it by, lib/homeFirst addedPlanUnderWay)
+    expect(g).toContain("started: addedPlanUnderWay(r.choice.time ? toMin(r.choice.time) : null, tripNow) };");
     const h = read("components/HomeFirst.tsx");
     // (Batch 236 round two, the lead's ruling after reader 236-A 1: "Started 4:00 PM" on the small line above the words, in that grey)
     expect(h).toMatch(/data-line-time>\n\s*\{l\.started && <span data-started>Started <\/span>\}\{l\.time\}/);
