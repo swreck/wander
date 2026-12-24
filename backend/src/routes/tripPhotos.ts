@@ -11,6 +11,13 @@ function tellOthers(req: AuthRequest, tripId: string) {
   try { broadcastChange(tripId, { userCode: req.user!.code, displayName: req.user!.displayName, description: "updated the trip's photos", quiet: true }); } catch { /* no one listening */ }
 }
 
+/** A reaction or words changed (Batch 222): the others' open screens ask again, and the news names no one. Every member's
+ *  phone hears the trip's stream, a follower's included, and a follower's reaction and name reach only Ken and Larisa
+ *  (by the list, per person); so no name or code rides on this, not even who just did something */
+function tellOthersQuietly(tripId: string) {
+  try { broadcastChange(tripId, { userCode: "", displayName: "", description: "", quiet: true }); } catch { /* no one listening */ }
+}
+
 const router = Router();
 
 // GET /image/:id/:size?t=… — the picture itself, by a signed link (an <img> carries no sign-in)
@@ -70,14 +77,14 @@ router.put("/:id/reaction", async (req: AuthRequest, res) => {
   const done = me ? await reactTo(req.params.id as string, me, req.body?.emoji ?? "") : null;
   if (done === "bad") { res.status(400).json({ error: "Choose one emoji." }); return; }
   if (!done) { res.status(404).json({ error: NOT_THERE }); return; }
-  tellOthers(req, done.tripId);
+  tellOthersQuietly(done.tripId);
   res.json({ ok: true });
 });
 router.delete("/:id/reaction", async (req: AuthRequest, res) => {
   const me = req.user?.travelerId;
   const done = me ? await reactTo(req.params.id as string, me, null) : null;
   if (!done || done === "bad") { res.status(404).json({ error: NOT_THERE }); return; }
-  tellOthers(req, done.tripId);
+  tellOthersQuietly(done.tripId);
   res.json({ ok: true });
 });
 
@@ -88,7 +95,7 @@ router.post("/:id/words", async (req: AuthRequest, res) => {
   const done = me ? await addWords(req.params.id as string, me, req.user!.displayName, req.body?.words) : null;
   if (done === "bad") { res.status(400).json({ error: "Up to 280 characters, please." }); return; }
   if (!done) { res.status(404).json({ error: NOT_THERE }); return; }
-  tellOthers(req, done.tripId);
+  tellOthersQuietly(done.tripId);
   res.json({ id: done.id });
 });
 // DELETE /words/:wordsId — by whoever wrote them, or the photo's taker
@@ -96,7 +103,7 @@ router.delete("/words/:wordsId", async (req: AuthRequest, res) => {
   const me = req.user?.travelerId;
   const done = me ? await removeWords(req.params.wordsId as string, me) : null;
   if (!done) { res.status(404).json({ error: "Those words aren't there anymore." }); return; }
-  tellOthers(req, done.tripId);
+  tellOthersQuietly(done.tripId);
   res.json({ ok: true });
 });
 

@@ -2515,7 +2515,8 @@ No phone alerts in any of it.
   person's trip or not theirs to see answers 404 as an unknown photo does. GET /api/trip-photos/trip/:tripId gives each
   photo sharedAt, reactions [{ emoji, name, mine, at }] and words [{ id, name, words, at, mine }], filtered for the
   caller (nothing on a photo kept back; the rows stay and return when it is shared again), and `seen`. A reaction is a
-  follower's only new write (§27).
+  follower's only new write (§27). A reaction or words tells the others' open screens to ask again by the trip's live
+  stream with no name and no code: every member's phone hears that stream, a follower's included.
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
   Scout tool (Help tells Scout the steps).
 - **Chat parity**: none; Help says how to choose many and save, which Scout reads.

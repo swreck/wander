@@ -24,7 +24,8 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   their one new write; they write no words. SPEC §27.
 - Server: tables trip_photo_reactions and trip_photo_words, column trip_photos.shared_at; routes PUT/DELETE
   /api/trip-photos/:id/reaction, POST /api/trip-photos/:id/words, DELETE /api/trip-photos/words/:wordsId, POST
-  /api/trip-photos/seen; the list gives each photo sharedAt, reactions and words, filtered for the caller.
+  /api/trip-photos/seen; the list gives each photo sharedAt, reactions and words, filtered for the caller. The live
+  stream's news of a reaction or words names no one (every member's phone hears it, a follower's included).
 - Help, Notes: "Touch and hold a shared photo to react with any emoji. You can also write a few words under it."
 - Chat parity: none; Help tells Scout the steps.
 
