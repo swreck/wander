@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 250: a riding day shows the ride while you ride it
+
+- The day at its moments, read as Ken on Dec 26 and 27. The tour's app gives one clock time for a riding morning and
+  the ride, the lunch and the afternoon as words. The plan held those words under the timed line. At 12:30 PM on Dec 27
+  the day page showed "Earlier today" and then the 4:00 PM line, with the ride and the lunch behind a tap. At 12:10 PM
+  on Dec 26 Home's day began with dinner.
+- The plan (trip data, no code): on the seven riding days, Dec 26 to Jan 1, the ride, the lunch and the afternoon are
+  lines of their own with no time, written after the timed line they follow, in the tour's own words. They stay on the
+  day page and on Home until the next timed line begins.
+- One rule changed, on the phone and in the server's copy (lib/guideDisplay doneThrough, services/planUnderWay
+  whereByPlan, FOLLOWED_HELD_MIN): a timed line that lines with no time follow stays under way thirty minutes from its
+  start, then is behind. It was behind at its own minute, so a person five minutes late for "Meet outside by the bikes"
+  or the Dec 25 meeting found its place under "Earlier today". A line with nothing untimed after it keeps its hour, and
+  the day's last timed line its three hours, as before.
+- Tests: tests/ride-day-250-phone.test.ts (a riding day and an arrival day at a rider's minutes, the phone's code
+  beside the server's every minute). Three older tests now state the thirty minutes: batch-171-phone, batch-165-phone,
+  day-page-last-line-232r-phone.
+- Chat parity: Scout's "where should everyone be now" reads the same rule through services/planUnderWay.
+- SPEC.md: updated (Home's day in order).
+
 ## 2026-12-24 — Batch 249: the line you are living opens by itself
 
 - The day at its moments, read as Ken on Dec 25 and 26. At 9:40 AM on Dec 26, in Danang's airport, the day page showed

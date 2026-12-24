@@ -62,14 +62,16 @@ describe("(1) the line I'm on stays current for its first hour", () => {
     expect(done.has(tour.id)).toBe(true);
     expect(done.has(drinks.id)).toBe(false);
   });
-  it("a line the day's untimed lines follow is behind me at its hour, as before (Dec 25: the meeting, then the tour)", () => {
+  it("a line the day's untimed lines follow stays under way thirty minutes, then is behind me (Batch 250; Dec 25: the meeting, then the tour)", () => {
     const d25 = mk("2026-12-25", VN);
     const meet = d25("meeting", "Meet the leaders", { time: "10:30", sourceRef: "plan:day:2026-12-25:line:1" });
     const orient = d25("tour", "Trip orientation", { sourceRef: "plan:day:2026-12-25:line:2" });
     const s = G.sortDay([meet, orient], VN, true);
-    const done = G.doneThrough(s, "Kai", at(10, 45), { tripZone: VN, staysTonight: true });
-    expect(done.has(meet.id)).toBe(true);
-    expect(G.todayInOrder(s, "Kai", at(10, 45), { tripZone: VN, staysTonight: true }).lines.map((i: any) => i.title)).toEqual(["Trip orientation"]);
+    // (a person running late at 10:45 still reads where to meet; at 11:00 people are in the orientation)
+    expect(G.doneThrough(s, "Kai", at(10, 45), { tripZone: VN, staysTonight: true }).has(meet.id)).toBe(false);
+    expect(G.doneThrough(s, "Kai", at(10, 59), { tripZone: VN, staysTonight: true }).has(meet.id)).toBe(false);
+    expect(G.doneThrough(s, "Kai", at(11), { tripZone: VN, staysTonight: true }).has(meet.id)).toBe(true);
+    expect(G.todayInOrder(s, "Kai", at(11), { tripZone: VN, staysTonight: true }).lines.map((i: any) => i.title)).toEqual(["Trip orientation"]);
   });
   it("a check-in after the line does not stop it being current (Dec 18: the 6:00 PM tour, check-in from 3:00 PM)", () => {
     const d18 = mk("2026-12-18", VN);

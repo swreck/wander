@@ -67,8 +67,9 @@ const AT_5535C39: Record<string, [number, string][]> = {
   H: [[0, ""], [600, "H1,H3,H5"], [660, "H1,H2,H3,H5"], [840, "H1,H2,H3,H4,H5"]],
   I: [[0, ""], [960, "I1"]],
 };
-// The ruling's differences: the day's last timed line, open from its second hour to its third
-const HELD: Record<string, [string, number, number]> = { A: ["A3", at(19), at(21)], B: ["B3", at(19), at(21)], C: ["C3", at(18), at(20)], E: ["E1", at(19), at(21)], H: ["H4", at(14), at(16)], I: ["I1", at(16), at(18)] };
+// The ruling's differences: the day's last timed line, open from its second hour to its third. And, since Batch 250, D's
+// meeting, which a line with no time follows: under way its first thirty minutes, where 5535c39 folded it at once.
+const HELD: Record<string, [string, number, number]> = { A: ["A3", at(19), at(21)], B: ["B3", at(19), at(21)], C: ["C3", at(18), at(20)], D: ["D1", at(10, 30), at(11)], E: ["E1", at(19), at(21)], H: ["H4", at(14), at(16)], I: ["I1", at(16), at(18)] };
 
 beforeEach(() => { store.clear(); P.forgetPlanTripsInMemory(); store.set("wander:last-trip-id", "t1"); P.notePlanTrip("t1", true, ["Larisa's sheet"], []); });
 
