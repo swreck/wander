@@ -4195,8 +4195,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const rowKey = `line-${i.id}`;
     const thumbPhoto = !nested && !thumbGone && (["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind) || !!i.photoPlace)
       ? dayShared?.rowPhoto(rowKey) ?? null : null;
-    const rowBtn = (
-        <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
+    const timeCol = (
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split && !deadline ? (
               <>
@@ -4208,6 +4207,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               </>
             ) : <span className="block text-base text-[#6b5d4a]" aria-hidden>{markOf(i)}</span>}
           </span>
+    );
+    const titleCol = (
           <span className="flex-1 min-w-0">
             <span className={`block ${nested ? "text-sm" : "text-[15px]"} leading-snug ${over || past ? "text-[#6b5d4a]" : maybe ? "text-[#6b5d4a] italic" : "text-[#3a3128]"}`}>
               {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : isOpening(i) ? "" : "Deadline · "}</span>}
@@ -4242,11 +4243,43 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {/* (a day the tour leads says "With Backroads" once, atop the day: not again under each of its lines; the opened card keeps it) */}
             {elsewhereFrom && !(tourDay && /^From Backroads/i.test(elsewhereFrom)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{elsewhereFrom}</span>}
           </span>
+    );
+    const rowBtn = (
+        <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
+          {timeCol}
+          {titleCol}
         </button>
     );
+    const boxClass = `day-stop ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`;
+    // A check-in row with its address (Batch 245 B; the third fresh reader of Batch 244, Jan 2 from 3:00 PM Japan time: an
+    // empty band a line and a half tall between "Check in · Shigakogen Prince Hotel ›" and the address). The address sat
+    // under the whole row, so a time column taller than the title ("from / 3:00 PM / Japan time") pushed it down. Here
+    // the address is in the title's own column, a second line under the title, with the time column beside both. The
+    // row still opens from its time, its title and its edges; the address and its buttons stay their own taps.
+    if (rowAddress && !thumbPhoto && !nested) {
+      return (
+        <Box id={`item-${i.id}`} className={boxClass}>
+          <div className="flex gap-3 px-3 pt-3 pb-2 min-h-[44px] cursor-pointer" onClick={() => setOpen(true)} data-check-in-row>
+            {timeCol}
+            <div className="flex-1 min-w-0">
+              <button onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-expanded={false} className="w-full flex text-left">{titleCol}</button>
+              <div onClick={(e) => e.stopPropagation()} className="cursor-auto" data-check-in-under>
+                {i.kind !== "flight" && differ.map((d) => <p key={d} className="text-sm text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1">{differWordsFor(d, v)}</p>)}
+                {stillOpen.map((l) => <p key={l} className="text-sm text-[#6b5d4a] mt-1">{l}</p>)}
+                {askedOf(i, me, today, all, tripZone) && <AskedQuestion i={i} me={me} owner={owner} sources={sources} className="mt-1" />}
+                <AddressCopy address={rowAddress} name={i.title.replace(/^.*Check in · /, "")} className="mt-0.5" />
+                {mapAt && (goTrio
+                  ? <GetThere href={mapAt} name={i.title} className="mt-1 mb-1" mapOnly={far} />
+                  : <a href={mapAt} target={q ? undefined : "_blank"} rel="noreferrer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">Maps ↗</a>)}
+              </div>
+            </div>
+          </div>
+        </Box>
+      );
+    }
     return (
       // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
-      <Box id={`item-${i.id}`} className={`day-stop ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
+      <Box id={`item-${i.id}`} className={boxClass}>
         {thumbPhoto ? (
           // (the words sit level with the photo's middle: a one-line row read top-heavy beside a 56 px photo. The strip above
           // and below the words still opens the row)

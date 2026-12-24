@@ -11,6 +11,7 @@ const SRC = process.env.B245_SRC || new URL("../../frontend/src", import.meta.ur
 const read = (p: string) => { try { return fs.readFileSync(`${SRC}/${p}`, "utf-8"); } catch { return ""; } };
 const H: Record<string, any> = await import(`${SRC}/lib/homeFirst.ts`);
 const glance = read("components/TripGlance.tsx");
+const dayPage = read("pages/DayPage.tsx");
 const at = (h: number, m = 0) => h * 60 + m;
 /** one of the person's own lines on a day they change hotels, as the rule reads it */
 const ln = (kind: string, title: string, time: number | null, more: Record<string, unknown> = {}) => ({ kind, title, at: time, ...more });
@@ -72,5 +73,30 @@ describe("A. Home drops the hotel the person has left", () => {
     expect(glance).toMatch(/toTonight: /);
     expect(glance).toMatch(/&& tripNow < wokeHotelGoneAt\(/);
     expect(glance).not.toMatch(/morningHotelStill\(/);
+  });
+});
+
+describe("B. the closed check-in row: its address is the title's second line, whatever the time column holds", () => {
+  // the closed row's own branch: from the short line's comment to the full card's return
+  const closed = dayPage.slice(dayPage.indexOf("// A short line (day design, Oct 8"), dayPage.indexOf("day-stop mt-2 rounded-lg border p-2.5 transition-shadow"));
+  const ownBranch = closed.slice(closed.indexOf("if (rowAddress && !thumbPhoto && !nested) {"), closed.indexOf("// (under her line in her plan"));
+  it("a check-in row with its address has its own layout: the time column beside one column holding the title and the address", () => {
+    expect(ownBranch.length).toBeGreaterThan(0);
+    const col = ownBranch.slice(ownBranch.indexOf("{timeCol}"));
+    expect(col.indexOf('<div className="flex-1 min-w-0">')).toBeGreaterThan(0);
+    // the title, then the address, in that one column
+    expect(col.indexOf("{titleCol}")).toBeGreaterThan(col.indexOf('<div className="flex-1 min-w-0">'));
+    expect(col.indexOf("<AddressCopy address={rowAddress}")).toBeGreaterThan(col.indexOf("{titleCol}"));
+    // a second line's spacing, as the title column's own second lines have (mt-0.5)
+    expect(col).toMatch(/<AddressCopy address=\{rowAddress\} name=\{[^}]+\} className="mt-0\.5" \/>/);
+  });
+  it("the row still opens from its time and title, and the address's buttons stay their own taps", () => {
+    expect(ownBranch).toMatch(/data-check-in-row/);
+    expect(ownBranch).toMatch(/onClick=\{\(\) => setOpen\(true\)\} data-check-in-row/);
+    expect(ownBranch).toMatch(/<div onClick=\{\(e\) => e\.stopPropagation\(\)\}[^>]*data-check-in-under>/);
+  });
+  it("every other closed row is drawn as before: the one button, and what sits under it below", () => {
+    expect(closed).toMatch(/const rowBtn = \(\n\s*<button onClick=\{\(\) => setOpen\(true\)\} aria-expanded=\{false\} className=\{`w-full flex gap-3 text-left min-h-\[44px\] \$\{nested \? "px-2\.5 pt-2 pb-1\.5" : "px-3 pt-3 pb-2"\}`\}>\n\s*\{timeCol\}\n\s*\{titleCol\}/);
+    expect(closed).toMatch(/\{rowAddress && <AddressCopy address=\{rowAddress\} name=\{i\.title\.replace\(\/\^\.\*Check in · \/, ""\)\} \/>\}/);
   });
 });
