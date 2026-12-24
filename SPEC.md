@@ -2436,6 +2436,27 @@ photo library. I want to look with joy at what someone else posted about their t
   "Sharing…" or "Keeping…"; then select mode ends and the bar holds one line for about four seconds: "12 photos shared
   with the trip." or "12 photos are just yours again." (counting only the ones that changed; "1 photo is just yours
   again."). With no signal: "That didn't go through. Try again when you have signal." and the choice stays.
+- **Delete from the bar** (Batch 248, Dec 24 2026). Ken, with Photos in Select and one of his own photos chosen: "From
+  this spot, can a user delete from wander? There should be a way. Perhaps next to "share," with confirmation." The
+  moment: after dinner, several near-copies and blurred ones, gone in one go, nothing by accident. While at least one
+  chosen photo is the person's own, the count line carries "Delete" at its right end: 14 pt, underlined, the light
+  screens' muted red (#8a3a1a), 44 pt tall, above "Keep just for me" and never over "Share with the trip". Never with
+  nothing chosen, never with only others' photos chosen, never for someone following from home (they have no Select).
+  A tap deletes nothing: the bar's lines and buttons give way, in place, to the question, "Delete this photo from
+  Wander for good?" / "Delete 3 photos from Wander for good?", or with someone else's photo chosen too, "Delete your 2
+  photos from Wander for good? The other 1 is not yours and stays." ("Delete your photo …", "The other 2 are not yours
+  and stay."), over "Don't delete" (outline, left) and "Delete for good" (the muted red filled, white words, right),
+  the share buttons' size and the viewer's own words. Tapping a photo's circle, "Select all" or "Select this day"
+  takes the bar back, since the question no longer matches; "Cancel" leaves Select as before. "Delete for good" reads
+  "Deleting…", both buttons off, a second tap nothing; each of one's own chosen photos goes by the viewer's route
+  (DELETE /api/trip-photos/:id, one call each, side by side; lib/tripPhotos deletePhotos), and those gone leave the
+  grid and the choice at once. The bar's line, for about four seconds: "3 photos deleted." ("Photo deleted."). Someone
+  else's chosen photo stays chosen and Select stays open; nothing left chosen, Select closes as after Share. Some not
+  through: "2 photos deleted. 1 didn't go through. Try again when you have signal.", the ones that failed still chosen;
+  none: "That didn't go through. Try again when you have signal." A photo already gone (deleted on another phone, the
+  server's 404) counts as deleted. No undo. The page's foot is the bar's measured height in every state, the question
+  included, so the last photos scroll just clear of it (12 pt). Words: lib/photosPage deleteChoice, deletedWords,
+  countsAsGone. Tests: backend/tests/photos-page-phone.test.ts, photo-delete.test.ts.
 - **Save to my Photos**: on a shared photo someone else added, in the viewer (one's own photo has "Send or save",
   Batch 247, the same share sheet, below). It hands the
   photo's file to the iPhone's own share sheet, where "Save Image" puts it in the photo library. Asked at the moment of
@@ -3272,6 +3293,10 @@ with text, pdf, text, etc."
   "Select", 2 to 9 photos, "Make a collage", a layout, "Save"; it becomes their own photo, just for them; a day with four
   or more photos also shows "This day as a collage" once the day is over or after 6 PM. Scout can't make one itself and,
   asked, gives these steps (§3.8). Never in a follower's prompt (services/tripPhotos.ts SCOUT_COLLAGE_LINE).
+- **Deleting photos** (Batch 248, Dec 24 2026). After the collage's line, a traveler's Scout is given the steps: for
+  one, open it, "Delete", then "Delete for good"; for several, Photos, "Select", choose them, "Delete", then "Delete for
+  good"; someone else's chosen photo stays; a deleted photo can't be brought back. Scout can't delete photos and, asked,
+  gives these steps (§3.8). Never in a follower's prompt (services/tripPhotos.ts SCOUT_DELETE_LINE).
 
 ### 7.7 Where you are, and how to get there
 

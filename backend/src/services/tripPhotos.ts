@@ -260,6 +260,9 @@ export async function deletePhoto(id: string, me: string): Promise<Touched | nul
  *  and a question about cropping found nothing. Never sent to someone following from home, who cannot crop. */
 /** Batch 247: how a traveler makes a collage, for Scout, which cannot make one itself. Never in a follower's prompt. */
 export const SCOUT_COLLAGE_LINE = "MAKING A COLLAGE: a traveler can make one picture from 2 to 9 trip photos in Wander. They open Photos, tap \"Select\", choose the photos (their own or anyone's shared ones), tap \"Make a collage\", pick a layout, and tap \"Save\". It becomes their own photo, just for them, until they share it. A day with four or more photos also shows \"This day as a collage\" beside its heading in Photos, once the day is over or after 6 PM. You can't make a collage for them: asked, give these steps.";
+/** Batch 248: how a traveler deletes their own photos, one or several, for Scout, which cannot delete one itself. Never in
+ *  a follower's prompt. */
+export const SCOUT_DELETE_LINE = "DELETING PHOTOS: the person who took a trip photo can delete it from Wander for good. For one, they open the photo, tap \"Delete\", then \"Delete for good\". For several, they open Photos, tap \"Select\", choose them, tap \"Delete\", then \"Delete for good\". Someone else's chosen photo stays. A deleted photo can't be brought back. You can't delete photos for them: asked, give these steps.";
 export const SCOUT_CROP_LINE ="CROPPING A PHOTO: the person who took a trip photo can crop it in Wander. They open the photo, tap \"Crop\", drag a side or a corner of the box, and tap \"Save\". The whole first picture is always kept: tapping \"Crop\" again shows it, with \"Back to the whole photo\" to put it back. Only the person who took a photo can crop it, and you can't crop one for them: asked, give these steps.";
 
 /**

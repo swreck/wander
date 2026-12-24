@@ -8,6 +8,7 @@ import { api } from "./api";
 import { whoIs } from "./offlineStore";
 import type { Reaction, PhotoWords } from "./photoNews";
 import type { Frac } from "./cropBox";
+import { countsAsGone } from "./photosPage";
 
 export interface TripPhoto {
   id: string; dayDate: string; takenAt: string | null; caption: string | null; shared: boolean; authorName: string; mine: boolean;
@@ -286,4 +287,14 @@ export async function wholePhotoAgain(id: string): Promise<boolean> {
 }
 export async function deletePhoto(id: string): Promise<boolean> {
   try { await api.delete(`/trip-photos/${id}`); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
+}
+/** Batch 248: several of one's own photos at once, from the Photos select bar: the same route as deletePhoto, one call
+ *  each, side by side, and the list asked for again once at the end. One already gone (404) counts as deleted. */
+export async function deletePhotos(ids: string[]): Promise<{ gone: string[]; failed: string[] }> {
+  const answers = await Promise.all(ids.map(async (id) => {
+    try { await api.delete(`/trip-photos/${id}`); return countsAsGone(true); } catch (e) { return countsAsGone(false, (e as { status?: number })?.status); }
+  }));
+  const gone = ids.filter((_, i) => answers[i]);
+  if (gone.length) window.dispatchEvent(new Event(PHOTOS_CHANGED));
+  return { gone, failed: ids.filter((_, i) => !answers[i]) };
 }

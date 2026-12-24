@@ -15,8 +15,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useFollowing } from "../contexts/AuthContext";
-import { shareMany, photoFile, sheetTakes, toShareSheet, markSeen, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
-import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName } from "../lib/photosPage";
+import { shareMany, deletePhotos, photoFile, sheetTakes, toShareSheet, markSeen, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName, deleteChoice, deletedWords } from "../lib/photosPage";
 import { eveningCount } from "../lib/photoNews";
 import { PhotoViewer } from "../components/DayPhotos";
 import { ReactionPill } from "../components/PhotoTalk";
@@ -38,7 +38,10 @@ export default function PhotosPage() {
     api.get<{ id?: string } | null>("/trips/active").then((r) => { if (live && r?.id) setTripId(r.id); }).catch(() => { /* no signal: the page says so */ });
     return () => { live = false; };
   }, [tripId]);
-  const { photos, answered, listed } = useTripPhotos(tripId);
+  const { photos: listedPhotos, answered, listed } = useTripPhotos(tripId);
+  // (Batch 248: photos deleted from the select bar leave the grid at once, before the list is read again)
+  const [gone, setGone] = useState<Set<string>>(() => new Set());
+  const photos = useMemo(() => (gone.size ? listedPhotos.filter((p) => !gone.has(p.id)) : listedPhotos), [listedPhotos, gone]);
   const cityOf = useCityOfDay(tripId);
   const homeLine = useSeenFromHome(tripId);
   const groups = useMemo(() => byDay(photos), [photos]);
@@ -46,8 +49,12 @@ export default function PhotosPage() {
   const [selecting, setSelecting] = useState(false);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
   const [viewing, setViewing] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"share" | "keep" | "save" | null>(null);
-  const [said, setSaid] = useState<{ words: string; bad?: boolean } | null>(null);
+  const [busy, setBusy] = useState<"share" | "keep" | "save" | "delete" | null>(null);
+  // (brief: a line that goes after about four seconds even while Select stays open, as after deleting some of a mixed
+  // choice)
+  const [said, setSaid] = useState<{ words: string; bad?: boolean; brief?: boolean } | null>(null);
+  // (Batch 248: "Delete" on the count line asks in the bar first; nothing goes until "Delete for good")
+  const [asking, setAsking] = useState(false);
   const files = useRef(new Map<string, File>());
   const fromHome = !!following;
   const hasMine = photos.some((p) => p.mine);
@@ -57,6 +64,9 @@ export default function PhotosPage() {
   // collage", `top` its top pick))
   const [collage, setCollage] = useState<{ ids: string[]; top?: string } | null>(null);
   const offer = collageOffer(chosen.size, fromHome);
+  const del = deleteChoice(photos, chosen, fromHome);
+  // (the question shows only while it still matches: none of one's own chosen, no question)
+  const askingNow = asking && selecting && del.shows;
 
   // (a photo that left the list — taken back, deleted — leaves the choice too)
   useEffect(() => {
@@ -65,7 +75,7 @@ export default function PhotosPage() {
   // (no own photo left: nothing to choose)
   useEffect(() => { if (selecting && !hasMine && !photos.some(canSave)) setSelecting(false); }, [selecting, hasMine, photos]);
   // (the line after Share or Keep stays about four seconds; a line that says something went wrong stays until the next try)
-  useEffect(() => { if (!said || said.bad || selecting) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said, selecting]);
+  useEffect(() => { if (!said || said.bad || (selecting && !said.brief)) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said, selecting]);
   // (someone else's photo, once chosen, is fetched as a file, so "Save" hands it straight to the share sheet in the tap)
   const othersKey = state.others.join("|");
   useEffect(() => {
@@ -125,14 +135,33 @@ export default function PhotosPage() {
   }, [wantDay, groups]);
 
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));
+  // (Batch 248: a change to the choice takes the bar back from the question, which no longer matches; while the photos
+  // are being deleted the choice holds still)
   const toggle = (p: TripPhoto) => {
-    if (!p.mine && !canSave(p)) return;
+    if ((!p.mine && !canSave(p)) || busy === "delete") return;
     setSaid(null);
+    setAsking(false);
     setChosen((c) => { const n = new Set(c); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; });
   };
-  const chooseMany = (ids: string[], on: boolean) => { setSaid(null); setChosen((c) => { const n = new Set(c); for (const id of ids) if (on) n.add(id); else n.delete(id); return n; }); };
-  const startSelecting = () => { setSaid(null); setChosen(new Set()); setSelecting(true); };
-  const stopSelecting = () => { setSelecting(false); setChosen(new Set()); setSaid(null); };
+  const chooseMany = (ids: string[], on: boolean) => { if (busy === "delete") return; setSaid(null); setAsking(false); setChosen((c) => { const n = new Set(c); for (const id of ids) if (on) n.add(id); else n.delete(id); return n; }); };
+  const startSelecting = () => { setSaid(null); setAsking(false); setChosen(new Set()); setSelecting(true); };
+  const stopSelecting = () => { setSelecting(false); setAsking(false); setChosen(new Set()); setSaid(null); };
+  // (Batch 248, "Delete for good": each of one's own chosen photos, by the route the viewer's delete uses. Those gone leave
+  // the grid and the choice at once; someone else's chosen photo stays chosen, and so does one that didn't go through,
+  // ready for another try. Nothing left chosen: Select closes, as after Share, and the line stays about four seconds)
+  const deleteChosen = async () => {
+    if (busy || !del.own.length) return;
+    setBusy("delete");
+    const r = await deletePhotos(del.own);
+    setBusy(null);
+    setAsking(false);
+    if (r.gone.length) setGone((g) => new Set([...g, ...r.gone]));
+    const left = new Set([...chosen].filter((id) => !r.gone.includes(id)));
+    setChosen(left);
+    if (!left.size) setSelecting(false);
+    const w = deletedWords(r.gone.length, r.failed.length);
+    setSaid(w ? { words: w.words, bad: w.bad, brief: !w.bad } : null);
+  };
   const act = async (shared: boolean) => {
     if (!tripId || busy) return;
     setBusy(shared ? "share" : "keep");
@@ -183,6 +212,18 @@ export default function PhotosPage() {
 
   const title = fromHome ? `Photos from ${following!.they}` : "Photos";
   const barUp = selecting || !!said;
+  // (the page's foot is the bar's own height, measured, so the last photos scroll just clear of it whatever the bar
+  // holds, the question included, and no further: Wander's 57 pt bottom bar, the bar, and a 12 pt gap. Batch 248 brings
+  // this over from Batch 247's later work, which was never deployed)
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [barH, setBarH] = useState(0);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!barUp || !el) { setBarH(0); return; }
+    const ro = new ResizeObserver(() => setBarH(Math.ceil(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [barUp]);
   // (said only once the server has answered with none: others' photos show only once their picture has come, so an
   // empty grid a moment before is not "none")
   const empty = answered && listed === 0;
@@ -221,12 +262,12 @@ export default function PhotosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf8f5]" style={{ paddingBottom: barUp ? (selecting && (offer.button || offer.line) ? 280 : 220) : 112 }}>
+    <div className="min-h-screen bg-[#faf8f5]" style={{ paddingBottom: barUp ? (barH ? `calc(env(safe-area-inset-bottom, 0px) + ${barH + 69}px)` : 220) : 112 }}>
       {/* (the row of controls stays at the top while the page scrolls, as in the iPhone's Photos) */}
       <div className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="max-w-xl mx-auto flex items-center justify-between min-h-[48px]">
           {selecting
-            ? <button type="button" data-photos-cancel onClick={stopSelecting} className="min-h-[44px] px-2 text-[15px] text-[#514636]">Cancel</button>
+            ? <button type="button" data-photos-cancel disabled={busy === "delete"} onClick={stopSelecting} className="min-h-[44px] px-2 text-[15px] text-[#514636] disabled:opacity-35">Cancel</button>
             : <button type="button" onClick={back} className="min-h-[44px] px-2 text-[15px] text-[#514636]">‹ Back</button>}
           {selecting
             ? hasMine && <button type="button" data-photos-select-all onClick={() => chooseMany(photos.filter((p) => p.mine).map((p) => p.id), !state.allMine)} className="min-h-[44px] px-2 text-[15px] font-medium text-[#514636]">{state.allMine ? "Select none" : "Select all"}</button>
@@ -268,13 +309,34 @@ export default function PhotosPage() {
       </main>
 
       {/* The select bar: one fixed element, above Wander's bottom bar (its 56 pt row and 1 pt edge, over the safe area).
-          After Share or Keep it holds the line that says what happened, for about four seconds. */}
+          After Share, Keep or Delete it holds the line that says what happened, for about four seconds. */}
       {barUp && (
-        <div data-photos-bar className="fixed inset-x-0 z-40 px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 57px)" }}>
+        <div data-photos-bar ref={barRef} className="fixed inset-x-0 z-40 px-3" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 57px)" }}>
           <div className="max-w-xl mx-auto rounded-2xl bg-white/95 backdrop-blur border border-[#e0d8cc] shadow-[0_4px_18px_rgba(58,49,40,.16)] px-3.5 py-2.5">
-            {selecting ? (
+            {selecting && askingNow ? (
+              // (Batch 248: the question, in place of the bar's lines and buttons. The two buttons are the share buttons'
+              // size, and their words are the viewer's own pair, so the app says it one way)
+              <div data-photos-confirm>
+                <p data-photos-question className="text-[14px] text-[#3a3128]">{del.question}</p>
+                <div className="flex gap-2 mt-2">
+                  <button type="button" data-photos-dont-delete disabled={busy === "delete"} onClick={() => setAsking(false)}
+                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-60">Don't delete</button>
+                  <button type="button" data-photos-delete-for-good disabled={!!busy} onClick={deleteChosen}
+                    className="flex-1 min-h-[44px] px-3 rounded-xl bg-[#8a3a1a] text-white text-[14px] font-medium disabled:opacity-60">{busy === "delete" ? "Deleting…" : "Delete for good"}</button>
+                </div>
+              </div>
+            ) : selecting ? (
               <>
-                <p data-photos-count className="text-[14px] text-[#3a3128]">{chosenWords(chosen.size)}</p>
+                {/* (Batch 248: "Delete" at the count line's right end, away from "Share with the trip", in the light screens'
+                    muted red; only while one's own photo is chosen. Its 44 pt tap height reaches into the padding above
+                    and the gap below, never onto the buttons) */}
+                <div className="flex items-center justify-between gap-3">
+                  <p data-photos-count className="text-[14px] text-[#3a3128]">{chosenWords(chosen.size)}</p>
+                  {del.shows && (
+                    <button type="button" data-photos-delete disabled={!!busy} onClick={() => { setSaid(null); setAsking(true); }}
+                      className="-my-2 min-h-[44px] shrink-0 px-1 text-[14px] text-[#8a3a1a] underline underline-offset-2 disabled:opacity-35">Delete</button>
+                  )}
+                </div>
                 <div className="flex flex-wrap gap-2 mt-2">
                   {(state.mine.length > 0 || state.saveCount === 0) && (
                     <>

@@ -2,6 +2,35 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 248: delete chosen photos from the select bar
+
+- Ken, with Photos in Select and one of his own photos chosen: "From this spot, can a user delete from wander? There
+  should be a way. Perhaps next to "share," with confirmation." Photos → Select (pages/PhotosPage.tsx, the select bar
+  only): while at least one chosen photo is the person's own, the count line carries "Delete" at its right end (14 pt,
+  underlined, the light screens' muted red, 44 pt tall), above "Keep just for me", never over "Share with the trip".
+  Never with only others' photos chosen; never for someone following from home.
+- A tap deletes nothing: the bar's lines and buttons give way to the question, "Delete this photo from Wander for
+  good?", "Delete 3 photos from Wander for good?", or "Delete your 2 photos from Wander for good? The other 1 is not
+  yours and stays.", over "Don't delete" and "Delete for good" (the viewer's own words, the share buttons' size).
+  Choosing another photo, "Select all" or "Select this day" takes the bar back.
+- "Delete for good" reads "Deleting…" and takes no second tap; each of one's own chosen photos goes by the viewer's
+  route, one call each (lib/tripPhotos deletePhotos; no new route, no schema change). They leave the grid and the choice
+  at once; others' chosen photos stay chosen. The bar says "3 photos deleted." ("Photo deleted.") for about four
+  seconds; some not through: "2 photos deleted. 1 didn't go through. Try again when you have signal."; none: "That
+  didn't go through. Try again when you have signal." A photo already deleted elsewhere (404) counts as deleted.
+- The page's foot is the bar's measured height in every state, the question included (brought over from Batch 247's
+  undeployed 5322c65, its PhotosPage part only; the viewer is as live).
+- Help (a plan trip): "To delete several of your own photos, tap **Select**, choose them, and tap **Delete**." A
+  traveler's Scout is given the steps and that it can't delete photos (services/tripPhotos SCOUT_DELETE_LINE); never a
+  follower's.
+- SPEC §3.8 "Delete from the bar", §7 "Deleting photos". Tests, written first and seen failing (10 on the old code):
+  photos-page-phone (8 new: none chosen, one own, several, mixed, only others', a follower, the lines after, the 404),
+  plan-words-phone (the Help sentence), b220c-follower-plan (Scout's line, a traveler's only); photo-delete.test.ts
+  (5 new, chaos on the route as it was: a follower refused, someone else's photo refused and kept, an unknown id,
+  three at once with their reactions and words, a repeated call). Whole backend suite: 5027 passed, 4 failed (the old
+  clock failures in plan-under-way-236e), 12 skipped. Frontend type errors 80. Walk on the local copy as Ken and Andy
+  at 393, 402, 440: 237 checks, 0 failed. scout-panel-check 17 of 17.
+
 ## 2026-12-24 — Batch 247: a collage from trip photos, and the day's collage made for you
 
 - Photos → Select, with 2 to 9 photos chosen (one's own or anyone's shared), shows "Make a collage" in the select bar,

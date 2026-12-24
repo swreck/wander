@@ -84,6 +84,34 @@ export function alreadyWords(state: { mine: string[]; canShare: boolean; canKeep
   return state.canShare ? `${which} just for you now.` : `${which} already shared with the trip.`;
 }
 
+/** Batch 248: "Delete" on the select bar's count line, and the question it asks in the bar before anything goes. Ken
+ *  (Dec 24 2026): "From this spot, can a user delete from wander? There should be a way. Perhaps next to "share," with
+ *  confirmation." Only one's own chosen photos go; someone else's chosen photo stays, and the question says so. Never for
+ *  someone following from home. */
+export function deleteChoice(photos: PagePhoto[], chosen: Set<string>, following: boolean) {
+  const picked = following ? [] : photos.filter((p) => chosen.has(p.id));
+  const own = picked.filter((p) => p.mine).map((p) => p.id);
+  const others = picked.length - own.length;
+  const n = own.length;
+  const question = !n ? null
+    : !others ? (n === 1 ? "Delete this photo from Wander for good?" : `Delete ${n} photos from Wander for good?`)
+    : `Delete your ${n === 1 ? "photo" : `${n} photos`} from Wander for good? ${others === 1 ? "The other 1 is not yours and stays." : `The other ${others} are not yours and stay.`}`;
+  return { shows: n > 0, own, others, question };
+}
+
+/** The bar's line after "Delete for good": how many went, and what did not. bad: it stays until the next try. */
+export function deletedWords(gone: number, failed: number): { words: string; bad: boolean } | null {
+  const again = "Try again when you have signal.";
+  if (!gone && !failed) return null;
+  if (!gone) return { words: `That didn't go through. ${again}`, bad: true };
+  if (!failed) return { words: gone === 1 ? "Photo deleted." : `${gone} photos deleted.`, bad: false };
+  return { words: `${gone} photo${gone === 1 ? "" : "s"} deleted. ${failed} didn't go through. ${again}`, bad: true };
+}
+
+/** A delete the server answered, or answered 404 (already gone: deleted on another phone a moment before), counts as
+ *  deleted. No answer, or any other answer, does not. */
+export const countsAsGone = (ok: boolean, status?: number) => ok || status === 404;
+
 /** "Select this day": that day's own photos */
 export const mineOfDay = (photos: PagePhoto[], date: string) => photos.filter((p) => p.mine && p.dayDate === date).map((p) => p.id);
 

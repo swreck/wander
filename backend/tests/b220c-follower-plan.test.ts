@@ -266,3 +266,18 @@ describe("Batch 247, the collage: a traveler's question says how to make one; a 
     expect(andy.tail).not.toContain("Make a collage");
   });
 });
+
+describe("Batch 248, deleting photos: a traveler's question says how; a follower's does not", () => {
+  it("is with a traveler's question, after the crop's and the collage's, and not with a follower's", async () => {
+    expect(photos.SCOUT_DELETE_LINE).toContain('tap "Select"');
+    expect(photos.SCOUT_DELETE_LINE).toContain('tap "Delete"');
+    expect(photos.SCOUT_DELETE_LINE).toContain('"Delete for good"');
+    expect(photos.SCOUT_DELETE_LINE).toContain("You can't delete photos for them");
+    const quinn = (await ask("B220cQuinn", trip)).tail;
+    expect(quinn).toContain(photos.SCOUT_DELETE_LINE);
+    expect(quinn.indexOf(photos.SCOUT_DELETE_LINE)).toBeGreaterThan(quinn.indexOf(photos.SCOUT_COLLAGE_LINE));
+    const andy = await ask("B220cAndy", trip);
+    expect(andy.tail).not.toContain("DELETING PHOTOS");
+    expect(andy.tail).not.toContain("Delete for good");
+  });
+});
