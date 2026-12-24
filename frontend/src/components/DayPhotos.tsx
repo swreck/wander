@@ -4,15 +4,19 @@
  * photo is yours alone unless "Share with the trip" is on — that switch starts where you left it last time. A tap opens
  * the day's photos full screen, a swipe for the next; on your own, share or not, or delete (gone for real).
  */
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { START_SIMPLE } from "../lib/startSimple";
 import { DayHasNotes, notesSectionShows } from "../lib/daySimple";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { useNavigate } from "react-router-dom";
-import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import { canSave, firstName } from "../lib/photosPage";
-import { useSeenFromHome } from "./PhotoBits";
+import { eveningCount, eveningWords, eveningDue } from "../lib/photoNews";
+import { useSeenFromHome, useTripClock, eveningAnswered, answerEvening, EVENING_CHANGED } from "./PhotoBits";
+import { ReactButton, ReactionBar, ReactionsRow, ReactionsSheet, WordsUnder, ReactionPill } from "./PhotoTalk";
+import { useFollowing } from "../contexts/AuthContext";
+import type { Reaction } from "../lib/photoNews";
 import { loadSamples, sampleFor, type Sample } from "../lib/samples";
 import { SamplePicture, SampleTag, SAMPLE_TEXT } from "./SampleTag";
 
@@ -30,9 +34,15 @@ export const HOLD_TO_SAVE = "Touch and hold the photo, then Save to Photos.";
  * `dayLine` (Batch 221, the Photos page): the photo's day and city under the taker's name ("Sat, Dec 19 · Ho Chi Minh
  * City"), when the photos swiped through run across days. `homeLine`: to Ken and Larisa, on their own photos, who sees
  * what they share from home.
+ *
+ * Batch 222: on a shared photo, reactions as in the iPhone's Messages (touch and hold the photo, or the face button at its
+ * lower right) and a few words under it. Someone following from home reacts and reads; they write no words.
+ * While a box here is being typed in, the viewer is placed on the part of the screen the keyboard leaves (the one
+ * keyboard change of this batch, rules/engineering.md "iPhone": only Ken's phone confirms it).
  */
 export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine }: { photos: TripPhoto[]; start: number; me?: boolean; onClose: () => void; dayLine?: (p: TripPhoto) => string; homeLine?: string | null }) {
   useBackToClose(true, onClose);
+  const following = useFollowing();
   const [at, setAt] = useState(Math.min(start, all.length - 1));
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,20 +53,62 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   // iPhone's share sheet, which wants the tap itself; a line under the photo when the sheet won't take it)
   const [saveHint, setSaveHint] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
+  // (Batch 222: the reaction bar, the list of who reacted, my choice before the server's answer comes back, and a line
+  // when a reaction didn't go through)
+  const [bar, setBar] = useState(false);
+  const [who, setWho] = useState(false);
+  const [mineNow, setMineNow] = useState<Record<string, string | null>>({});
+  const [reactNote, setReactNote] = useState<string | null>(null);
+  const [barAt, setBarAt] = useState(160);
+  const [vp, setVp] = useState<{ top: number; h: number } | null>(null);
   const files = useRef(new Map<string, File>());
   const x0 = useRef<number | null>(null);
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
+  const dialog = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const photos = all.filter((x) => !gone[x.id]);
   useEffect(() => { const unlock = lockScroll(); return unlock; }, []);
+  useEffect(() => () => { if (hold.current.timer) clearTimeout(hold.current.timer); }, []);
   // (the list is the live one: a photo deleted or made private again leaves it at once, here as everywhere)
   useEffect(() => { if (!photos.length) onClose(); }, [photos.length, onClose]);
   useEffect(() => { if (at > photos.length - 1 && photos.length) setAt(photos.length - 1); }, [at, photos.length]);
-  useEffect(() => { setWords(null); setConfirming(false); setSaveHint(null); }, [at]);
+  useEffect(() => { setWords(null); setConfirming(false); setSaveHint(null); setBar(false); setWho(false); setReactNote(null); }, [at]);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "ArrowRight") setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.key === "ArrowLeft") setAt((i) => Math.max(i - 1, 0)); else if (e.key === "Escape") onClose(); };
+    const k = (e: KeyboardEvent) => {
+      // (typing in a box here: the arrows move the cursor, not the photos)
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) { if (e.key === "Escape") t.blur(); return; }
+      if (e.key === "Escape" && (bar || who)) { setBar(false); setWho(false); return; }
+      if (e.key === "ArrowRight") setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.key === "ArrowLeft") setAt((i) => Math.max(i - 1, 0)); else if (e.key === "Escape") onClose();
+    };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
-  }, [photos.length, onClose]);
+  }, [photos.length, onClose, bar, who]);
+  // (typing in the words box or the caption: the viewer takes the part of the screen the keyboard leaves. Only while a
+  // box here is being typed in — an iPhone can go on reporting a keyboard after it has gone, Ken, Oct 9 — and never a
+  // screen too short to be one)
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const a = document.activeElement;
+      const typing = !!a && !!dialog.current?.contains(a) && a.matches("input:not([type='file']), textarea");
+      const h = Math.round(vv.height), top = Math.round(vv.offsetTop);
+      if (!typing || h < 200 || h >= (document.documentElement.clientHeight || window.innerHeight) - 1) { setVp(null); return; }
+      setVp((v) => (v && v.top === top && v.h === h ? v : { top, h }));
+    };
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    const soon = () => requestAnimationFrame(update);
+    document.addEventListener("focusin", soon);
+    document.addEventListener("focusout", soon);
+    return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); document.removeEventListener("focusin", soon); document.removeEventListener("focusout", soon); };
+  }, []);
   const p = photos[Math.min(at, photos.length - 1)];
   const savable = !!p && canSave(p);
+  // (my choice shows at once; the server's list takes over when it comes back)
+  const reactionsKey = JSON.stringify(p?.reactions || []);
+  useEffect(() => { if (p) setMineNow((m) => { if (!(p.id in m)) return m; const n = { ...m }; delete n[p.id]; return n; }); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p?.id, reactionsKey]);
   useEffect(() => {
     if (!p || !savable || files.current.has(p.id)) return;
     let live = true;
@@ -65,6 +117,26 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.id, savable]);
   if (!p) return null;
+  const canReact = p.shared;
+  const serverMine = (p.reactions || []).find((r) => r.mine)?.emoji ?? null;
+  const myEmoji = p.id in mineNow ? mineNow[p.id] : serverMine;
+  const reactions: Reaction[] = [...(p.reactions || []).filter((r) => !r.mine), ...(myEmoji ? [{ emoji: myEmoji, name: "", mine: true, at: (p.reactions || []).find((r) => r.mine)?.at || new Date().toISOString() }] : [])];
+  const openBar = () => {
+    if (!canReact) return;
+    setBarAt(Math.round((panel.current?.offsetHeight || 150) + 10));
+    setReactNote(null);
+    setBar(true);
+  };
+  // (as in Messages: a new choice replaces mine; choosing mine again takes it off)
+  const choose = async (e: string) => {
+    const next = e === myEmoji ? null : e;
+    const id = p.id;
+    setBar(false);
+    setMineNow((m) => ({ ...m, [id]: next }));
+    const ok = await reactPhoto(id, next);
+    if (!ok) { setMineNow((m) => { const n = { ...m }; delete n[id]; return n; }); setReactNote("That didn't go through. Try again when you have signal."); }
+  };
+  const cancelHold = () => { if (hold.current.timer) clearTimeout(hold.current.timer); hold.current.timer = null; };
   const saveWords = async () => { if (words === null) return; setBusy(true); await captionPhoto(p.id, words); setBusy(false); setWords(null); };
   // (asked at the moment of the tap: does this phone's share sheet take a photo's file? A share the person closes says
   // nothing)
@@ -84,33 +156,56 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
     if (r === "blocked") setSaveHint("Ready. Tap Save to my Photos again.");
     else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
   };
+  const still = () => bar || who || vp !== null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Photos from the day" className="fixed inset-0 z-[320] bg-black text-white select-none"
-      onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
-      onTouchEnd={(e) => { if (x0.current === null) return; const dx = e.changedTouches[0].clientX - x0.current; x0.current = null; if (dx < -50) setAt((i) => Math.min(i + 1, photos.length - 1)); else if (dx > 50) setAt((i) => Math.max(i - 1, 0)); }}>
-      {/* (a tap on its right goes on, on its left goes back — as Play does; user-andy2, Oct 16: only a swipe worked) */}
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label="Photos from the day" className="fixed inset-0 z-[320] bg-black text-white select-none"
+      style={vp ? { top: vp.top, height: vp.h, bottom: "auto" } : undefined}
+      onTouchStart={(e) => { hold.current.fired = false; x0.current = still() ? null : e.touches[0].clientX; }}
+      onTouchEnd={(e) => { cancelHold(); if (x0.current === null || hold.current.fired) { x0.current = null; return; } const dx = e.changedTouches[0].clientX - x0.current; x0.current = null; if (dx < -50) setAt((i) => Math.min(i + 1, photos.length - 1)); else if (dx > 50) setAt((i) => Math.max(i - 1, 0)); }}>
+      {/* (a tap on its right goes on, on its left goes back — as Play does; user-andy2, Oct 16: only a swipe worked.
+          Batch 222: touch and hold for half a second opens the reactions, as in Messages; the iPhone's own Save Image
+          sheet is kept from coming up) */}
       <img key={p.id} src={p.url} alt={p.caption || `A photo ${p.mine ? "you" : p.authorName} took`} className="absolute inset-0 w-full h-full object-contain motion-safe:animate-[fadeIn_.25s_ease-out]"
-        onClick={(e) => { if (words !== null) return; const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); if (e.clientX > r.left + r.width * 0.6) setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.clientX < r.left + r.width * 0.4) setAt((i) => Math.max(i - 1, 0)); }}
+        style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" } as CSSProperties} draggable={false} data-viewer-photo
+        onTouchStart={(e) => {
+          cancelHold();
+          if (!canReact || e.touches.length !== 1 || still()) return;
+          hold.current = { timer: setTimeout(() => { hold.current.fired = true; hold.current.timer = null; openBar(); }, 500), x: e.touches[0].clientX, y: e.touches[0].clientY, fired: false };
+        }}
+        onTouchMove={(e) => { const t = e.touches[0]; if (e.touches.length !== 1 || Math.abs(t.clientX - hold.current.x) > 10 || Math.abs(t.clientY - hold.current.y) > 10) cancelHold(); }}
+        onTouchCancel={cancelHold}
+        onContextMenu={(e) => { e.preventDefault(); if (canReact && !still()) { hold.current.fired = true; openBar(); } }}
+        onClick={(e) => { if (words !== null || hold.current.fired || still()) { hold.current.fired = false; return; } const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); if (e.clientX > r.left + r.width * 0.6) setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.clientX < r.left + r.width * 0.4) setAt((i) => Math.max(i - 1, 0)); }}
         onError={() => { setGone((g) => ({ ...g, [p.id]: true })); window.dispatchEvent(new Event(PHOTOS_CHANGED)); }} />
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 bg-gradient-to-b from-black/60 to-transparent" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 6px)" }}>
         <span className="text-[13px] text-white/85">{at + 1} of {photos.length}</span>
         <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] text-xl">✕</button>
       </div>
       {/* (a darker backing: plain white words over a bright photo were hard to read — user-andy2) */}
-      <div className="absolute inset-x-0 bottom-0 px-4 pt-14 bg-gradient-to-t from-black/90 via-black/70 to-transparent" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
-        <p className="text-[15px]">{p.mine ? "You" : firstName(p.authorName)}{timeOf(p) ? ` · ${timeOf(p)}` : ""}{!p.mine ? "" : p.shared ? " · shared with the trip" : " · just you"}</p>
-        {dayLine && <p data-viewer-day className="text-[13px] text-white/75">{dayLine(p)}</p>}
-        {words !== null ? (
-          <form onSubmit={(e) => { e.preventDefault(); saveWords(); }} className="flex items-center gap-2 mt-2">
-            <input autoFocus value={words} maxLength={300} onChange={(e) => setWords(e.target.value)} placeholder="What it is, or what happened"
-              className="flex-1 min-w-0 min-h-[44px] rounded-lg bg-white/15 px-3 py-2 text-[16px] text-white placeholder:text-white/60 outline-none focus:bg-white/20" />
-            <button type="submit" disabled={busy} className="min-h-[44px] px-2 text-[15px] font-medium">Save</button>
-            <button type="button" onClick={() => setWords(null)} className="min-h-[44px] px-1 text-[15px] text-white/80">Cancel</button>
-          </form>
-        ) : p.caption ? <p className="text-[14px] text-white/85 mt-0.5">{p.caption}</p> : null}
+      <div ref={panel} data-viewer-panel className="absolute inset-x-0 bottom-0 px-4 pt-14 bg-gradient-to-t from-black/90 via-black/70 to-transparent" style={{ paddingBottom: vp ? 8 : "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
+        <div className="flex items-end gap-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-[15px]">{p.mine ? "You" : firstName(p.authorName)}{timeOf(p) ? ` · ${timeOf(p)}` : ""}{!p.mine ? "" : p.shared ? " · shared with the trip" : " · just you"}</p>
+            {dayLine && <p data-viewer-day className="text-[13px] text-white/75">{dayLine(p)}</p>}
+            {words !== null ? (
+              <form onSubmit={(e) => { e.preventDefault(); saveWords(); }} className="flex items-center gap-2 mt-2">
+                <input autoFocus value={words} maxLength={300} onChange={(e) => setWords(e.target.value)} placeholder="What it is, or what happened"
+                  className="flex-1 min-w-0 min-h-[44px] rounded-lg bg-white/15 px-3 py-2 text-[16px] text-white placeholder:text-white/60 outline-none focus:bg-white/20" />
+                <button type="submit" disabled={busy} className="min-h-[44px] px-2 text-[15px] font-medium">Save</button>
+                <button type="button" onClick={() => setWords(null)} className="min-h-[44px] px-1 text-[15px] text-white/80">Cancel</button>
+              </form>
+            ) : p.caption ? <p className="text-[14px] text-white/85 mt-0.5">{p.caption}</p> : null}
+          </div>
+          {canReact && words === null && <ReactButton mine={myEmoji} onOpen={openBar} />}
+        </div>
+        {canReact && words === null && <ReactionsRow reactions={reactions} onOpen={() => setWho(true)} />}
+        {reactNote && <p role="status" data-react-note className="text-[13px] text-[#ffb4a0]">{reactNote}</p>}
+        {canReact && words === null && <WordsUnder key={p.id} photo={p} canWrite={!following} />}
         {p.mine && me !== false && words === null && (
           <div className="flex flex-wrap items-center gap-x-5 mt-1">
-            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the words" : "Add a few words"}</button>
+            {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
+                shared photo too) */}
+            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the caption" : "Add a caption"}</button>
             {/* (says it's on its way: on a slow signal the tap showed nothing for seconds — a second tap would undo it) */}
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); setSharing(!p.shared); await sharePhoto(p.id, !p.shared); setSharing(null); setBusy(false); }}
               className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">{sharing === false ? "Keeping it just for you…" : sharing === true ? "Sharing it with the trip…" : p.shared ? "Keep it just for me" : "Share with the trip"}</button>
@@ -131,6 +226,8 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         )}
         {saveHint && <p data-save-hint role="status" className="text-[13px] text-white/85 pb-1">{saveHint}</p>}
       </div>
+      {bar && <ReactionBar mine={myEmoji} bottom={barAt} onChoose={choose} onClose={() => setBar(false)} />}
+      {who && <ReactionsSheet reactions={reactions} onClose={() => setWho(false)} />}
     </div>
   );
 }
@@ -150,6 +247,15 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
   const navigate = useNavigate();
   // (Batch 221: Ken and Larisa, while someone follows them from home, are told by the box who sees what they share)
   const homeLine = useSeenFromHome(tripId);
+  // (Batch 222, the evening line: from 8 PM in the trip's time, on today's page, while today's photos are just yours)
+  const clock = useTripClock(tripId);
+  const [eveningSaid, setEveningSaid] = useState(() => eveningAnswered(date));
+  useEffect(() => {
+    setEveningSaid(eveningAnswered(date));
+    const r = () => setEveningSaid(eveningAnswered(date));
+    window.addEventListener(EVENING_CHANGED, r);
+    return () => window.removeEventListener(EVENING_CHANGED, r);
+  }, [date]);
   const [share, setShare] = useState(false);
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -247,6 +353,11 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
   if (START_SIMPLE && canAdd && !notesSectionShows({ notes: notesHere ? 1 : 0, photos: photos.length, sample: !!sampleTile, adding: !!adding || !!note })) {
     return <input ref={input} type="file" accept="image/*" multiple className="hidden" data-day-photos-quiet onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />;
   }
+  // (Batch 222: Ken at 8:40 PM in the hotel. "Choose which to share" opens Photos with today's own just-yours photos
+  // already chosen; nothing is shared until "Share with the trip" there. "Not tonight" hides it here and on Home until
+  // tomorrow. A line on the page: it never floats, and never takes the visit's ask)
+  const ev = canAdd && date === clock.today ? eveningCount(photos, date) : null;
+  const evening = ev && eveningDue(clock.hour, ev.n, eveningSaid) ? eveningWords(ev.n, ev.total) : null;
   return (
     <section ref={section} aria-label={heading} data-day-photos className="mt-6">
       {/* (a longer heading: the box goes to its own line under it, never squeezed beside it) */}
@@ -259,6 +370,18 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
             <button type="button" data-all-photos onClick={() => navigate(`/photos?day=${date}`)} className="min-h-[44px] shrink-0 text-[13px] text-[#514636] underline underline-offset-2">All photos ›</button>
           </div>
         ) : <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>}
+        {/* (Batch 222: the evening line, right under the heading, above the box) */}
+        {evening && (
+          <div data-evening className="basis-full">
+            <p data-evening-words className="text-[14px] text-[#3a3128]">{evening}</p>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <button type="button" data-evening-choose onClick={() => navigate(`/photos?day=${date}&choose=evening`)} className="min-h-[44px] text-[14px] font-medium text-[#514636] underline underline-offset-2">Choose which to share</button>
+              <button type="button" data-evening-later onClick={() => answerEvening(date, "not-tonight")} className="min-h-[44px] text-[14px] text-[#6b5d4a] underline underline-offset-2">Not tonight</button>
+            </div>
+            {/* (Ken and Larisa, while someone follows them from home: Batch 221's line, said here once) */}
+            {homeLine && <p data-home-line className="text-[12px] text-[#6b5d4a] -mt-1">{homeLine}</p>}
+          </div>
+        )}
         {canAdd && (
           <label className="flex items-center gap-2 text-[13px] text-[#514636] min-h-[44px] cursor-pointer">
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="w-5 h-5 accent-[#514636]" />
@@ -269,7 +392,7 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
           </label>
         )}
       </div>
-      {canAdd && homeLine && <p data-home-line className="text-[12px] text-[#6b5d4a] -mt-1.5 mb-2">{homeLine}</p>}
+      {canAdd && homeLine && !evening && <p data-home-line className="text-[12px] text-[#6b5d4a] -mt-1.5 mb-2">{homeLine}</p>}
       <div ref={strip} className="flex gap-2 overflow-x-auto pb-1 -mr-4 pr-4">
         {canAdd && (
           <button type="button" onClick={() => { fromTop.current = false; input.current?.click(); }} disabled={!!adding}
@@ -285,6 +408,7 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
             <img src={p.thumbUrl} alt="" loading="lazy" className="w-full h-full object-cover" onError={(e) => { const tile = e.currentTarget.parentElement; if (tile) tile.style.display = "none"; }} />
             {!p.mine && <span className="absolute left-1 bottom-1 text-[10px] text-white bg-black/45 rounded px-1">{p.authorName}</span>}
             {p.mine && !p.shared && <span className="absolute left-1 bottom-1 text-[10px] text-white bg-black/45 rounded px-1">just you</span>}
+            {p.shared && <ReactionPill reactions={p.reactions} />}
           </button>
         ))}
         {sampleTile && (

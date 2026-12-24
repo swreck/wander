@@ -68,6 +68,23 @@ describe("following from home: what a follower's taps reach", () => {
     expect(followerRefuses("PATCH", "/trip-photos/trip/x/share")).toBe(true);
   });
 
+  // (Batch 222: a reaction is a follower's ONLY new write; the photos route decides which photos they may react to —
+  // backend tests/follower-photo-reactions.test.ts. Words, and saying when they last looked, stay refused here.)
+  it("a reaction to a photo is reached; words under a photo, removing words, and the seen stamp are refused", async () => {
+    for (const [method, path] of [["PUT", "/trip-photos/p1/reaction"], ["DELETE", "/trip-photos/p1/reaction"]]) {
+      const w = await ask(method, path, { who: "t1" });
+      expect([method, path, w.reached]).toEqual([method, path, true]);
+    }
+    for (const [method, path] of [["POST", "/trip-photos/p1/words"], ["DELETE", "/trip-photos/words/w1"], ["POST", "/trip-photos/seen"], ["PUT", "/trip-photos/p1/reaction/extra"], ["PUT", "/trip-photos/trip/x/reaction/y"]]) {
+      const w = await ask(method, path, { who: "t1" });
+      expect([method, path, w.reached, w.status]).toEqual([method, path, false, 403]);
+    }
+    expect(followerRefuses("PUT", "/trip-photos/p1/reaction")).toBe(false);
+    expect(followerRefuses("DELETE", "/trip-photos/p1/reaction/")).toBe(false);
+    expect(followerRefuses("POST", "/trip-photos/p1/reaction")).toBe(false);
+    expect(followerRefuses("POST", "/trip-photos/p1/words")).toBe(true);
+  });
+
   it("nothing of the trip's can be changed from home; their own Wander can", async () => {
     for (const [method, path] of [["POST", "/trip-notes"], ["POST", "/expenses"], ["PATCH", `/trips/${FOLLOWED}`], ["DELETE", `/guide/items/abc`], ["POST", `/trips/${FOLLOWED}/invite`], ["PUT", "/phrases/prefs"], ["POST", "/eggs/found"]]) {
       const r = await ask(method, path, { who: "t1" });

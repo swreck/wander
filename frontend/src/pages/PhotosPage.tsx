@@ -15,10 +15,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useFollowing } from "../contexts/AuthContext";
-import { shareMany, photoFile, sheetTakes, toShareSheet, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { shareMany, photoFile, sheetTakes, toShareSheet, markSeen, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName } from "../lib/photosPage";
+import { eveningCount } from "../lib/photoNews";
 import { PhotoViewer } from "../components/DayPhotos";
-import { useTripPhotos, useCityOfDay, useSeenFromHome, lastTripId } from "../components/PhotoBits";
+import { ReactionPill } from "../components/PhotoTalk";
+import { useTripPhotos, useCityOfDay, useSeenFromHome, useTripClock, answerEvening, lastTripId } from "../components/PhotoBits";
 
 const NO_SIGNAL = "That didn't go through. Try again when you have signal.";
 const SAVE_MANY_HINT = "Open each photo, then touch and hold it and choose Save to Photos.";
@@ -68,9 +70,40 @@ export default function PhotosPage() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [othersKey]);
+  // (Batch 222: opening Photos is what "new" on Home's row counts from; Wander stamps it. ?open=<id> opens that photo,
+  // from Home's "On your photos", which also counts as having read what is new on one's own. Someone following from
+  // home keeps no such mark)
+  const clock = useTripClock(tripId);
+  const openId = params.get("open");
+  const fromNews = params.get("news") === "1";
+  useEffect(() => {
+    if (!tripId || fromHome) return;
+    markSeen(tripId, "photos");
+    if (fromNews) markSeen(tripId, "news");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tripId, fromHome]);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!openId || opened.current || !photos.some((p) => p.id === openId)) return;
+    opened.current = true;
+    setViewing(openId);
+  }, [openId, photos]);
+  // (?choose=evening, from the evening line: select mode with today's own just-yours photos already chosen. Nothing is
+  // shared until "Share with the trip")
+  const evening = params.get("choose") === "evening";
+  const eveningDay = params.get("day") === "today" ? clock.today : params.get("day");
+  const chose = useRef(false);
+  useEffect(() => {
+    if (!evening || chose.current || fromHome || !eveningDay || !answered) return;
+    const ids = eveningCount(photos, eveningDay).ids;
+    chose.current = true;
+    if (!ids.length) return;
+    setSelecting(true);
+    setChosen(new Set(ids));
+  }, [evening, eveningDay, photos, answered, fromHome]);
   // /photos?day=YYYY-MM-DD opens at that day. Others' photos arrive a moment later and push the days below them down, so
   // the page keeps the day at its top until the person scrolls it themselves.
-  const wantDay = params.get("day");
+  const wantDay = params.get("day") === "today" ? clock.today : params.get("day");
   const held = useRef<"holding" | "let-go">("holding");
   useEffect(() => {
     if (!wantDay) return;
@@ -101,6 +134,8 @@ export default function PhotosPage() {
     const r = await shareMany(tripId, state.mine, shared);
     setBusy(null);
     if (!r) { setSaid({ words: NO_SIGNAL, bad: true }); return; }
+    // (shared from the evening line: that is the answer for today, so it doesn't ask again about the ones kept back)
+    if (shared && evening && eveningDay && r.changed > 0) answerEvening(eveningDay, "shared");
     setSelecting(false);
     setChosen(new Set());
     setSaid(r.changed > 0 ? { words: doneWords(r.changed, shared) } : null);
@@ -154,6 +189,8 @@ export default function PhotosPage() {
         {/* (a chosen photo: a light veil and the filled check, as the iPhone's Photos marks it) */}
         {selecting && on && <span aria-hidden className="absolute inset-0 bg-white/25" />}
         {mark && <span className="absolute left-1.5 bottom-1.5 text-[11px] leading-none text-white bg-black/50 rounded px-1.5 py-1">{mark}</span>}
+        {/* (Batch 222: what people reacted, at the upper right, as Messages stacks them on a bubble) */}
+        {p.shared && <ReactionPill reactions={p.reactions} />}
         {selecting && choosable && (
           <span data-check={on ? "on" : "off"} aria-hidden className={`absolute right-1.5 bottom-1.5 w-[22px] h-[22px] rounded-full flex items-center justify-center ${on ? "bg-[#2f6fde] border-2 border-white" : "border-2 border-white/90 bg-black/15"}`}>
             {on && <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}

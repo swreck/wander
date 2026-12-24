@@ -216,6 +216,8 @@ export const api = {
     request<T>(path, { method: "POST", body: JSON.stringify(body) }, ms),
   patch: <T>(path: string, body: unknown, extraHeaders?: Record<string, string>) =>
     request<T>(path, { method: "PATCH", body: JSON.stringify(body), headers: extraHeaders }),
+  // (Batch 222: a reaction to a photo, one a person, put in place)
+  put: <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body: JSON.stringify(body) }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   upload: <T>(path: string, formData: FormData) => uploadRequest<T>(path, formData),
 };

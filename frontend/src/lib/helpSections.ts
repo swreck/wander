@@ -168,7 +168,7 @@ ${mine ? "If something in Wander looks different from your notes, your notes are
       // (where photos are added, Dec 17 2026: a day's notes and photos are one section, and Today and Notes each have
       // the button. A plan trip's only: a sheet trip's Help is held word for word by plan-words-phone.test.ts D6)
       // (Batch 221: every photo on one page, choosing many, and saving someone else's)
-      "Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip. **All photos**, beside a day's photos, shows every photo you can see, newest day first. To share many at once, tap **Select**, then tap each photo, or **Select this day**, or **Select all**, and tap **Share with the trip** or **Keep just for me**. On a photo someone else shared, **Save to my Photos** puts a copy in your iPhone's photo library.",
+      "Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip. **All photos**, beside a day's photos, shows every photo you can see, newest day first. To share many at once, tap **Select**, then tap each photo, or **Select this day**, or **Select all**, and tap **Share with the trip** or **Keep just for me**. On a photo someone else shared, **Save to my Photos** puts a copy in your iPhone's photo library. Touch and hold a shared photo to react with any emoji. You can also write a few words under it.",
       ...paragraphs("notes").slice(2),
     ].join("\n\n"),
   };
