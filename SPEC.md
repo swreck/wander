@@ -2988,6 +2988,19 @@ what's unknown.
   a check-in time as an arrival or a line's time as a time to leave, copies her transit directions word for word, names
   a restaurant by its booking, never names a vehicle her Guide doesn't, and never assigns a split-day line with no name.
 - **Flights**: only what the schedule supports ("should have landed by now… that's the schedule, not a confirmation").
+  **A flight the plan holds with no time** (Batch 220c, Dec 24 2026). Backroads books two flights and the plan gives
+  them a day and no time ("Flight to Danang" on Dec 26, "Flight to Siem Reap" on Dec 30). The plan's reader keeps such
+  a line as travel, so Scout's list of flights skipped it: asked "When's our next flight?" on Dec 24, it named the
+  Jan 1 flight. Now a line on a plan trip with a day and no time, that is a flight or a travel line whose title says
+  fly or flight (never a "Land at…" line), stands in TRAVEL WINDOWS on its day, among the timed flights in day order.
+  It says what the plan does hold (the first line of its note: the airline, from and to, who books it), that the plan
+  holds no departure time and no flight number so none is ever stated, and that Scout never says they are in the air
+  at a given moment that day. When the same people's timed "Arrive/Land in …" line that day names its destination, the
+  plan's time for it is given as the time for arriving, never a departure (Dec 26: 9:30 AM, from Backroads' app). The
+  live list says whether it has left yet by day alone ("hasn't left yet: it is on Sat, Dec 26; the plan gives no
+  time"). Scout's rule gains one sentence: the next flight is the next one by day, with a time or without. Japan's
+  trip has no such line, and its prompt is unchanged to the byte (services/guide/scoutContext.ts, TRAVEL WINDOWS;
+  tests/b220c-follower-plan.test.ts).
 - **Its own estimates** (a departure plus a ride) are labelled as its estimates.
 - **Distances** are straight lines, never walking minutes of its own.
 - **Bookings**: only the person a booking is under hears "your name".
@@ -3195,6 +3208,11 @@ with text, pdf, text, etc."
   as unread, never guessed at. A menu photo can't prove what's in a dish; Scout says to confirm with the staff.
 - **Nothing sent is kept** unless someone asks Scout to keep a paper (§9.6). The saved conversation keeps only file
   names.
+- **Cropping a photo** (Batch 220c, Dec 24 2026). A traveler's Scout is given one line with each question: the person
+  who took a trip photo opens it, taps "Crop", drags a side or a corner, and taps "Save"; the whole first picture is
+  kept, and "Back to the whole photo" puts it back; only that person can crop it, and Scout can't crop one for them.
+  Asked, Scout gives these steps (§3.8). Someone following from home is never given the line: they can't crop
+  (services/tripPhotos.ts SCOUT_CROP_LINE, routes/chat.ts).
 
 ### 7.7 Where you are, and how to get there
 
@@ -5867,6 +5885,18 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
   reading, so it is checked with real questions (a paid run, Ken's yes first) before it is switched on; until then a
   follower's Wander has no Scout button and Scout's route answers "Scout isn't answering for people following from
   home yet."
+  **Their plan text (Batch 220c, Dec 24 2026).** The paid check showed the whole plan reaching a follower's Scout:
+  seats, room notes, deadlines, other families' landings and hotels, prices, passport and visa lines. Ken's ruling is
+  "only about travel itinerary logistics for Larisa and Ken", so the plan text a follower's Scout is given is now cut
+  to that, at one place (services/follower.ts planLinesForFollower, beside withoutBookings): each line the plan's
+  builder makes says what it is and whom it is for, and the cut drops deadlines, to-dos and reminders, health lines,
+  every line for people other than the ones followed (a line for everyone stays), seats, rooms, booking parts, prices,
+  and passport or visa sentences. A line it can't read fails closed and is left out. Hotels by name with their phone
+  numbers, flights, trains, rides and the day's plans of the people followed stay. A traveler's text is unchanged by
+  one character (tested by its hash). The check after the fix: 7 of 8 questions passed; asked when another traveler
+  lands, Scout declined that person's own flight and offered the flight that traveler shares with Ken and Larisa. So
+  Scout stays off for followers, and nothing more was asked (tests/b220c-follower-plan.test.ts; the questions and
+  answers: trip-data december-plan/follower-scout-exam/RUBRIC.md, kept private).
 - **One gate.** Every request passes services/follower.ts followerGate before any route. Judged per trip: an address
   that names a trip goes by their place on that trip; one that names none goes by the trip their Wander is on. A
   follower's read of a kept-back page and any change but their own Wander's (sign-in, which trip is open, this
