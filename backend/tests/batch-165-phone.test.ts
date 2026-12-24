@@ -172,7 +172,9 @@ describe("(g2) a check-out with no hour, on a day whose first line has one", () 
     const d24 = mk("2026-12-24", VN);
     const rows = [d24("tour", "Christmas shopping night", { sourceRef: "plan:day:2026-12-24:line:2" }), d24("meal", "Tầm Vị", { time: "13:00", sourceRef: "plan:day:2026-12-24:line:1" })];
     expect(G.sortDay(rows, VN, true).map((i: any) => i.title)).toEqual(["Tầm Vị", "Christmas shopping night"]);
-    for (const now of [at(13, 5), at(18), at(19, 15), at(23)]) expect(doneOf(rows, now)).toEqual(["Tầm Vị"]);
+    // (Batch 250: a timed line that a line with no time follows stays under way its first thirty minutes)
+    expect(doneOf(rows, at(13, 5))).toEqual([]);
+    for (const now of [at(13, 30), at(18), at(19, 15), at(23)]) expect(doneOf(rows, now)).toEqual(["Tầm Vị"]);
     // (a line with no such word, on a day with no check-in, is behind you at 6:00 PM as before)
     const plain = [d24("tour", "Christmas shopping", { sourceRef: "plan:day:2026-12-24:line:2" }), d24("meal", "Tầm Vị", { time: "13:00", sourceRef: "plan:day:2026-12-24:line:1" })];
     expect(doneOf(plain, at(17, 55))).toEqual(["Tầm Vị"]);

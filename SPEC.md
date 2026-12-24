@@ -1645,8 +1645,12 @@ During the trip the Today card is today from her Guide, on Japan's date for you:
   for the meeting place in that hour). Your last timed line of the day stays out of the fold three hours from its
   start, on the day page and on Home alike, by one shared rule (Batch 232r: at 7:05 PM a traveler on the 6:00 PM food
   tour found it folded under "Earlier today"). The lines before it fold as before. A flight folds when it leaves. A line the
-  day's untimed lines follow before your next timed one folds at its hour, as before: those lines are lived after it
-  (Dec 25: the 10:30 meeting, then the tour's orientation and walk).
+  day's untimed lines follow before your next timed one stays under way thirty minutes from its start, then folds
+  (lib/guideDisplay FOLLOWED_HELD_MIN, with the server's copy in services/planUnderWay): those lines are lived after it,
+  and a person running late still reads where to meet (Dec 25: the 10:30 meeting, then the tour's orientation and
+  walk; Batch 250: a guided riding day, "8:00 AM Meet outside by the bikes", then the morning ride, the lunch and the
+  afternoon as lines with no time, which stay on the page until the next timed line begins). Before Batch 250 such a
+  line folded at its own minute.
 
 Before the trip, the card says "You leave in N days", shows only your own lines and the deadlines in the next two
 weeks, and says where the others are now (§18.3).

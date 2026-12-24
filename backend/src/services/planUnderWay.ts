@@ -143,6 +143,8 @@ function sortPlanDay(list: PlanLine[], tripZone: string, wayInOf: string | null 
   return out;
 }
 export const LAST_LINE_HELD_MIN = 180;
+/** (the phone's FOLLOWED_HELD_MIN, Batch 250: a timed line that lines with no time follow stays under way this long) */
+export const FOLLOWED_HELD_MIN = 30;
 type DoneOpts = { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean };
 function doneThrough(sorted: PlanLine[], me: string | null | undefined, nowMin: number, opts: DoneOpts = {}): Set<string> {
   const zone = opts.tripZone || "Asia/Tokyo";
@@ -170,9 +172,9 @@ function doneThrough(sorted: PlanLine[], me: string | null | undefined, nowMin: 
   const aside = (i: PlanLine) => ["checkin", "checkout", "deadline"].includes(i.kind);
   const after = mine.slice(last + 1);
   const nextTimedAt = after.findIndex((i) => !!i.time && !aside(i));
-  const keepUntil = (i: PlanLine) => (i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 ? LAST_LINE_HELD_MIN : 60));
   const followed = (nextTimedAt < 0 ? after : after.slice(0, nextTimedAt)).some((i) => !i.time && !aside(i));
-  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && !followed && nowMin < keepUntil(lastLine);
+  const keepUntil = (i: PlanLine) => (followed ? clockOf(i) + FOLLOWED_HELD_MIN : i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 ? LAST_LINE_HELD_MIN : 60));
+  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && nowMin < keepUntil(lastLine);
   const behind = mine.slice(0, onNow ? last : last + 1);
   const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)))
     || (onNow && lastLine!.kind !== "meal" && lastLine!.kind !== "checkout");

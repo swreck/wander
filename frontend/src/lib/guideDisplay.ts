@@ -1589,6 +1589,11 @@ export function countdownWords(mins: number, minutesWithin = COUNTDOWN_MINUTES_W
  *  "Nothing more on the plan for you today." and the day page had folded it into "Earlier today"). Every other begun
  *  line keeps its hour. */
 export const LAST_LINE_HELD_MIN = 180;
+/** How long a timed line stays under way when lines with no time follow it before the person's next timed line (Batch
+ *  250: Backroads' riding days. "8am Meet outside by the bikes", then the ride, the lunch and the afternoon as lines with
+ *  no time). Those lines are lived after it, so it does not keep its whole hour; but it was behind at its own minute,
+ *  and a person five minutes late read where to meet under "Earlier today". */
+export const FOLLOWED_HELD_MIN = 30;
 export function doneThrough(sorted: GuideItem[], me: string | null | undefined, nowMin: number, opts: { tripZone?: string; staysTonight?: boolean; arrivalUnknown?: boolean } = {}): Set<string> {
   const zone = opts.tripZone || "Asia/Tokyo";
   // (a to-do's last day is never behind you: a passed hour must not fold it away)
@@ -1620,17 +1625,17 @@ export function doneThrough(sorted: GuideItem[], me: string | null | undefined, 
   // The line I'm on stays current for an hour after it begins, unless it has its own end or a later line of mine has
   // begun (Batch 171: a traveler at 5:30 PM read his 5:00 PM food tour under "Earlier today", and Home showed nothing for his
   // evening; a person running late looks for the meeting place in that hour). The lines before it are behind me. A
-  // flight is behind me once it leaves; a check-in or a to-do is never "under way". Nor a line the day's untimed lines
-  // follow before my next timed one: those are lived after it (Dec 25: the 10:30 meeting, then the tour's orientation
-  // and walk; at 11:00 people are in those, not the meeting).
+  // flight is behind me once it leaves; a check-in or a to-do is never "under way". A line the day's untimed lines
+  // follow before my next timed one keeps FOLLOWED_HELD_MIN, not its hour: those lines are lived after it (Dec 25: the
+  // 10:30 meeting, then the tour's orientation and walk; at 11:00 people are in those, not the meeting).
   const lastLine = last >= 0 ? mine[last] : undefined;
   const aside = (i: GuideItem) => ["checkin", "checkout", "deadline"].includes(i.kind);
   const after = mine.slice(last + 1);
   const nextTimedAt = after.findIndex((i) => !!i.time && !aside(i));
   // (the person's last timed line of the day stays LAST_LINE_HELD_MIN from its start, on every Home and day page)
-  const keepUntil = (i: GuideItem) => (i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 ? LAST_LINE_HELD_MIN : 60));
   const followed = (nextTimedAt < 0 ? after : after.slice(0, nextTimedAt)).some((i) => !i.time && !aside(i));
-  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && !followed && nowMin < keepUntil(lastLine);
+  const keepUntil = (i: GuideItem) => (followed ? clockOf(i) + FOLLOWED_HELD_MIN : i.endTime ? endOf(i) : clockOf(i) + (nextTimedAt < 0 ? LAST_LINE_HELD_MIN : 60));
+  const onNow = !!lastLine && !!lastLine.time && !["flight", "checkin", "checkout", "deadline"].includes(lastLine.kind) && nowMin < keepUntil(lastLine);
   const behind = mine.slice(0, onNow ? last : last + 1);
   const movedOn = behind.some((i) => i.kind === "checkin" || (!!i.time && i.kind !== "meal" && i.kind !== "checkout" && nowMin >= clockOf(i)))
     || (onNow && lastLine!.kind !== "meal" && lastLine!.kind !== "checkout");
