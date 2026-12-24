@@ -63,7 +63,7 @@ import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn, joinSplit, joinWhose } from "../lib/familyCodes";
-import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, nextWord, smallStarted,opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, nextWord, smallStarted,opensItself, underWayOpens, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
 import { addedPlanUnderWay } from "../lib/homeFirst";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
@@ -2437,7 +2437,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listNoClock = v.plan && !listItems.some((i) => !!i.time) && !timedOwn.length && !timelineTrains.length && !planBlocks.length;
   const card = (i: GuideItem, noClock = listNoClock) => <ItemCard key={i.id} i={i} date={date} today={today} tripZone={tripZone} stays={stays} me={me} highlight={highlight === i.id} day={[...dayItems, ...planBlocks]} all={items} owner={owner} sources={otherSources} tripId={tripId} quotedAbove={headline?.title} compact phoneOnCard={phoneOnCard}
     photo={dayPlay.places[`line-${i.id}`] || null} cityId={bandCity?.id ?? null} noClock={noClock} tourDay={v.plan && day?.dayType === "guided"}
-    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
+    // (Batch 249: and the person's line under way above the lit one, when it has words of its own. lib/daySimple underWayOpens)
+    autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit || underWayOpens({ underWay: underWay.includes(i), words: i.detail }) }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
     focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, thenOrNext(`item-${i.id}`)) : i === startedLit ? nowWords(0) : null}

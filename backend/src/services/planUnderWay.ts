@@ -186,7 +186,8 @@ export function arrivalHourUnknown(items: PlanLine[], me: string | null | undefi
 const isPlanningNote = (i: PlanLine) => i.kind === "note" && /\b(budget|placeholder|amount|cost|price|paid|deposit|lose 1 day|nites)\b/i.test(`${i.title} ${i.detail || ""}`);
 const isFragmentTitle = (i: PlanLine) => ["plan", "note"].includes(i.kind) && /^\s*(see above\s*[-–]?\s*)?[\d/½]+\s*(day|days|nite|nites|night|nights)\s*$/i.test(i.title);
 // ── Copied from frontend/src/lib/homeFirst.ts ──
-const timedLinePassed = (kind: string, at: number | null, nowMin: number): boolean => at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+// (a line has begun from its own minute, as Home says since Batch 244 round two. This copy stayed a minute behind until Batch 249)
+const timedLinePassed = (kind: string, at: number | null, nowMin: number): boolean => at !== null && kind !== "checkin" && kind !== "deadline" && at <= nowMin;
 const ownTravelLine = (i: { kind: string; title: string }) =>
   i.kind === "flight" || i.kind === "train" || (i.kind === "travel" && /\bflights?\b/i.test(i.title));
 // ── End of the copies ──
@@ -222,7 +223,7 @@ export function whereByPlan(sorted: PlanLine[], me: string, nowMin: number, opts
   const underWay = mine.find((i) => !done.has(i.id) && passed(i) && i.kind !== "checkout" && !ownTravelLine(i)) || null;
   const begun = mine.filter((i) => passed(i) && i.kind !== "checkout");
   const lastBegun = underWay ? null : begun.sort((a, b) => at(a) - at(b)).slice(-1)[0] || null;
-  const next = mine.find((i) => !done.has(i.id) && !!i.time && !["checkin", "checkout"].includes(i.kind) && at(i) >= nowMin) || null;
+  const next = mine.find((i) => !done.has(i.id) && !!i.time && !["checkin", "checkout"].includes(i.kind) && at(i) > nowMin) || null; // (a line at this very minute has begun: it is never also "next")
   const from = underWay || lastBegun;
   const fromAt = from ? mine.indexOf(from) : -1;
   const toAt = next ? mine.indexOf(next) : mine.length;

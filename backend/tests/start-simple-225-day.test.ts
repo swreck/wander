@@ -3,7 +3,7 @@
 // waits for the tap, when "Notes and photos from the day" is drawn and when the two links under the summary are the way
 // in, and when the floating "Next · in …" strip may show. Made-up people throughout.
 import { describe, it, expect } from "vitest";
-import { stripMinutes, stripShows, STRIP_WITHIN_MIN, opensItself, closedWhose, closedWhoseShows, ON_OPEN_ONLY, notesSectionShows, addLinksShow } from "../../frontend/src/lib/daySimple";
+import { stripMinutes, stripShows, STRIP_WITHIN_MIN, opensItself, underWayOpens, closedWhose, closedWhoseShows, ON_OPEN_ONLY, notesSectionShows, addLinksShow } from "../../frontend/src/lib/daySimple";
 
 describe("the floating strip shows only when the next thing is within two hours or under way", () => {
   it("reads the minutes from the words the day page lights", () => {
@@ -47,6 +47,18 @@ describe("which line opens by itself", () => {
   it("on every other day all lines start closed, the first timed one too", () => {
     expect(opensItself({ isToday: false, isNowLine: true })).toBe(false);
     expect(opensItself({ isToday: false, isNowLine: false })).toBe(false);
+  });
+  // Batch 249, the day at its moments: at 9:40 AM in an airport, the 9:30 AM line said "Started" and stood closed over
+  // "Change into your biking clothes at the airport. Then a 1½-hour shuttle…", while the open card was noon's.
+  it("a line under way that is not the lit one opens too when the plan gives it words of its own", () => {
+    expect(underWayOpens({ underWay: true, words: "Change into your biking clothes at the airport." })).toBe(true);
+  });
+  it("a line under way with no words of its own stays closed: opening it would show nothing new", () => {
+    expect(underWayOpens({ underWay: true, words: null })).toBe(false);
+    expect(underWayOpens({ underWay: true, words: "  \n " })).toBe(false);
+  });
+  it("a line not under way is left to the rule above", () => {
+    expect(underWayOpens({ underWay: false, words: "Lunch at the family temple." })).toBe(false);
   });
 });
 

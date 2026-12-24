@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 249: the line you are living opens by itself
+
+- The day at its moments, read as Ken on Dec 25 and 26. At 9:40 AM on Dec 26, in Danang's airport, the day page showed
+  "Started 9:30 AM · Arrive in Danang" closed, and the open card was noon's safety talk. The words for that minute,
+  "Change into your biking clothes at the airport. Then a 1½-hour shuttle to the start of the ride", waited behind a tap.
+- Today's page (pages/DayPage.tsx): a line of the person's under way that is not the lit one now opens by itself when the
+  plan gives it words of its own (lib/daySimple underWayOpens). The lit next line opens as before, so both are read
+  with no tap. A line under way with no words of its own stays closed. Other days, Home and Scout are unchanged.
+- Also seen at 5:35 AM on Dec 26 ("Breakfast boxes… Check out now if you did not last night.") and at 8:20 AM on Dec 27
+  (the morning ride, and walking shoes for the mausoleum).
+- Tests: backend/tests/start-simple-225-day.test.ts, three new, failing on the old code. SPEC: the day page, "The
+  person's line under way".
+- Scout and Home agree on the minute a line begins. Since Batch 244 round two Home calls a line "Started" from its own
+  minute; the server's copy of that rule (services/planUnderWay.ts timedLinePassed) still waited one more minute, so
+  asked "where is everyone?" at 9:00 exactly, Scout's RIGHT NOW named the 9:00 line as next while Home said Started.
+  The copy now says begun from the line's own minute, and "next" is the first line after this minute. Chat parity: no
+  tool changed. Test: backend/tests/plan-under-way-236e.test.ts, its four every-minute cases, failing before.
+
 ## 2026-12-24 — Batch 248: delete chosen photos from the select bar
 
 - Ken, with Photos in Select and one of his own photos chosen: "From this spot, can a user delete from wander? There
