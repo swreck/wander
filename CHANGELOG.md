@@ -2,6 +2,19 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 246: Khmer a person can show
+
+- Phrases, Khmer tab: each of the seven everyday lines (Hello, Thank you, Yes, No, How much?, Excuse me, Delicious!)
+  shows its Khmer writing and "Show large", the same row a line added with writing has. The Latin letters and the
+  sounding-out stay. "Yes" shows both words, a man's and a woman's, and says so under its title. Vietnamese and
+  Japanese lines are unchanged (lib/phraseOrder EVERYDAY_WRITING). SPEC §10, the everyday Khmer lines.
+- Phrases, Khmer and Japanese tabs: the allergy card's row and its Show large tell the person holding the phone, in
+  one small line, that no Khmer (or Japanese) reader has checked this draft yet. Never inside the card a stranger
+  reads; Vietnam's card, which a reader in Hanoi wrote, has no such line (lib/phraseOrder draftNote). SPEC §10, a card
+  no local reader has read.
+- The Khmer allergy card's words follow the Hanoi hotel card's short shape (data only, in the trip's words file). SPEC
+  §10, the Khmer card in the hotel card's short shape.
+
 ## 2026-12-24 — Batch 245: Home never says you are somewhere you have left
 
 - Home: "Until you leave · {the hotel you woke in}" goes once the plan has you gone. On Dec 26 at 9:30 AM, landed in

@@ -3725,6 +3725,28 @@ The 日 card: Japanese phrases to say, and characters to find.
     looked at the four questions. Do not include them." Nobody local had read mine. They stay stored and are not
     shown, and Scout is not given them. "Ask them a question ›" there opens the box for the person's own question in
     one tap. Japan's questions are as they were.
+  - **A card no local reader has read says so (Batch 246, Dec 2026).** Ken (Dec 18): my own translation for a
+    stranger "is called a draft on screen until a local reader has read it" (rules/tone.md, "The phrase card"). A
+    reader at the Hanoi hotel wrote Vietnam's card; nobody who reads Khmer or Japanese has read those. So the Khmer and
+    the Japanese card say, in one small line to the person holding the phone, "No Khmer reader has checked this draft
+    yet." (or Japanese): in the row under its few words, and on Show large under the small English above the card.
+    Never inside the card a stranger reads. Vietnam's card has no such line. Which countries' card a reader has read is
+    one list in the phone (`CARD_READ_LOCALLY`, frontend/src/lib/phraseOrder.ts); a country joins it when a reader of
+    its language has read its card and their words are on it.
+  - **The Khmer card in the hotel card's short shape (Batch 246, Dec 2026).** The card's words (in the trip's words
+    file, never in this repo) follow the shape of the card Hanoi's hotel wrote: a title and one sentence ("I have a
+    severe allergy. I cannot eat:"), the pictures, six foods in red, then "I can eat fish and fish sauce", two "please
+    do not add" lines (the pastes and sauce, hard-shelled seafood), "it can endanger life", thanks, and the English
+    block. The small English above it says what the Khmer says, line for line. Every Khmer word is checked against two
+    pages opened in real text; nobody who reads Khmer has read it, and the card says so (above).
+  - **The everyday Khmer lines carry their writing (Batch 246, Dec 2026).** A visitor's spoken Khmer is rarely
+    understood, so the line that works with a market stall or a driver is the one they can show. Each of the Khmer
+    tab's seven everyday lines shows its Khmer writing under its Latin letters and sounding-out, with "Show large",
+    drawn by the same row as a line added with writing (`EVERYDAY_WRITING`, frontend/src/lib/phraseOrder.ts). Show
+    large shows the writing under the line's English title alone. "Yes" shows both words, the one men say and the one
+    women say, with "Men say the first word, women the second." under the title: the card cannot know who holds the
+    phone, and a reader understands either. The Vietnamese and Japanese tabs are unchanged. Scout is sent the seven
+    lines as before, without their writing (`CAMBODIA_EVERYDAY`, backend services/phrasePrefs.ts).
   - **Add and "Ask something else" write the open tab's language (Batch 206, Dec 15 2026).** Ken, in Hanoi, on Scout
     saying it could add to the Japanese tab only: "wander should be able to add phrases in all languages." Add is on
     every tab and its button names the language: "Find the Vietnamese", "Find the Khmer", "Find the Japanese". The
