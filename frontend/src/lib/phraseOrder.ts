@@ -59,6 +59,23 @@ export function draftNote(country: string, headline: string | null | undefined):
   return `No ${language || "local"} reader has checked this draft yet.`;
 }
 
+/**
+ * A card's English block: its last block, after a blank line, when every line of it is plain English (ASCII letters,
+ * spaces and punctuation; no digits, so an emergency line's "119" is never one) and the words before it are not.
+ * Whose moment: a server in Siem Reap is handed the phone and reads the Khmer, so the Khmer is the card's main writing;
+ * the English under it is for staff who read English and for the person holding the phone, and is drawn smaller
+ * (Batch 246). Null when a card has no such block: it is drawn as it always was.
+ */
+export function englishBlock(script: string): { before: string; english: string } | null {
+  const at = script.lastIndexOf("\n\n");
+  if (at < 0) return null;
+  const before = script.slice(0, at).replace(/\s+$/, "");
+  const english = script.slice(at + 2).trim();
+  if (!english || !/[^\x00-\x7F]/.test(before)) return null;
+  if (!english.split("\n").every((l) => /^[A-Za-z][A-Za-z ,.;:'!?()-]*$/.test(l.trim()))) return null;
+  return { before, english };
+}
+
 /** The writing's language, for the browser (it picks the face and the line breaks by it) */
 export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
 

@@ -7,7 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
-import { cardOrder, countryOfLine, draftNote, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, EVERYDAY_WRITING, LANG_OF } from "../lib/phraseOrder";
+import { cardOrder, countryOfLine, draftNote, englishBlock, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, EVERYDAY_WRITING, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { markUsed } from "../lib/used";
@@ -1011,18 +1011,27 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
               const cardAsk = !!largeNow && !!shownLarge.headline;
               // (a card's type is its full size times the fit found for this screen — `largeBox`, above)
               const fitted = (size: string) => (card || cardAsk ? `calc(${size} * var(--fit, 1))` : size);
+              // (by the screen's height too, so a phone on its side shows the whole card; a very long card a size
+              // smaller again, so all of it is in view for the person reading it)
+              const size = cardAsk ? "clamp(30px, min(13vw, 12vh), 84px)" : (largeNow ?? shownLarge).script.length > 100 ? "clamp(20px, min(6.2vw, 4.8vh), 48px)" : (largeNow ?? shownLarge).script.length > 40 ? "clamp(24px, min(7.4vw, 9vh), 56px)" : "clamp(30px, min(10vw, 12vh), 72px)";
+              // (the Khmer card's English block, at its foot, is drawn on its own and smaller: a server in Siem Reap reads
+              // the Khmer, the main writing; the English is for staff who read English and the person holding the phone —
+              // lib/phraseOrder englishBlock, Batch 246. Every other card and line is drawn as it always was.)
+              const tail = card && khmer ? englishBlock(shownLarge.script) : null;
               const words = (
                 <p lang={lang} data-large-card={cardAsk ? "" : undefined} className={`${card ? "" : "my-auto"} w-full text-[#1f1a14] font-medium whitespace-pre-line`}
-                  // (by the screen's height too, so a phone on its side shows the whole card; strict breaks keep ー and small
-                  // kana off the start of a line — verify57)
-                  // (a very long card a size smaller again, so all of it is in view for the person reading it)
+                  // (strict breaks keep ー and small kana off the start of a line — verify57)
                   // (Khmer stacks marks above and below its letters: its lines stand further apart)
-                  style={{ fontSize: fitted(cardAsk ? "clamp(30px, min(13vw, 12vh), 84px)" : (largeNow ?? shownLarge).script.length > 100 ? "clamp(20px, min(6.2vw, 4.8vh), 48px)" : (largeNow ?? shownLarge).script.length > 40 ? "clamp(24px, min(7.4vw, 9vh), 56px)" : "clamp(30px, min(10vw, 12vh), 72px)"), lineHeight: khmer ? 1.7 : 1.35, lineBreak: "strict", textWrap: cardAsk ? "balance" : undefined }}>
+                  style={{ fontSize: fitted(size), lineHeight: khmer ? 1.7 : 1.35, lineBreak: "strict", textWrap: cardAsk ? "balance" : undefined }}>
                   {/* (a card's Japanese never breaks inside a food's name; any other line is drawn as it always was) */}
                   {card || cardAsk
-                    ? wordPieces((largeNow ?? shownLarge).script, lang).map(([piece, whole], i) => whole ? <span key={i} className="whitespace-nowrap">{piece}</span> : piece)
+                    ? wordPieces(tail ? tail.before : (largeNow ?? shownLarge).script, lang).map(([piece, whole], i) => whole ? <span key={i} className="whitespace-nowrap">{piece}</span> : piece)
                     : (largeNow ?? shownLarge).script}
                 </p>
+              );
+              const english = tail && (
+                <p lang="en" data-large-english className="w-full text-[#1f1a14] font-medium whitespace-pre-line"
+                  style={{ fontSize: fitted(`calc(${size} * 0.8)`), lineHeight: 1.35, marginTop: "1em" }}>{tail.english}</p>
               );
               if (!card) return words;
               const { title, glance } = headlineParts(shownLarge.headline);
@@ -1046,6 +1055,7 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
                   <p lang={lang} data-large-headline className="w-full text-center text-[#b3261e] font-bold whitespace-pre-line"
                     style={{ fontSize: fitted("clamp(26px, min(8.4vw, 6vh), 64px)"), lineHeight: khmer ? 1.6 : 1.3, marginBottom: "0.4em" }}>{glanceWords}</p>
                   {words}
+                  {english}
                 </div>
               );
             })()}
