@@ -1504,9 +1504,29 @@ model TripPhoto {
   trip      Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
   reactions TripPhotoReaction[]
   words     TripPhotoWords[]
+  original  TripPhotoOriginal?
 
   @@index([tripId, dayDate])
   @@map("trip_photos")
+}
+
+/// A photo's first picture, kept when its taker first crops it (Batch 219; Ken, Dec 17 2026: "Can you add simple crops
+/// function to all photos to pull in from sides and corners instead of just each corner individually"). Written once, at
+/// the first crop, and never overwritten: every later crop is cut from it again, and "Back to the whole photo" puts it
+/// back (CLAUDE.md §6: the original always kept). Sent only to the photo's taker. Goes with the photo when it is deleted.
+model TripPhotoOriginal {
+  photoId   String   @id @map("photo_id")
+  image     Bytes                                      // the first picture, as it was kept
+  thumb     Bytes                                      // and its small copy
+  width     Int?
+  height    Int?
+  box       Json?                                      // the crop on the photo now, as parts of the first picture { l, t, r, b } (0 to 1); null: the whole photo
+  createdAt DateTime @default(now()) @map("created_at")
+  changedAt DateTime @default(now()) @map("changed_at") // when the photo's picture last changed (its addresses and "not changed" answers carry it)
+
+  photo TripPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+
+  @@map("trip_photo_originals")
 }
 
 /// A reaction to a shared photo, as in the iPhone's Messages (Batch 222; Ken, Dec 18 2026: "Write it. And not just heart.

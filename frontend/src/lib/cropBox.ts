@@ -75,6 +75,31 @@ export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = 
   return dist(p, cs[end]) < dist(p, handleAt(cs, side + 4)) ? end : side + 4;
 }
 
+/**
+ * A trip photo's box as parts of its first picture (Batch 219): left, top, right, bottom, each 0 to 1, four places after
+ * the point. Kept by Wander, so the crop screen opens again with the box where it was left, whatever size the picture is
+ * worked at.
+ */
+export type Frac = { l: number; t: number; r: number; b: number };
+const four = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 10_000) / 10_000;
+export function toFrac(cs: P[], w: number, h: number): Frac {
+  const [tl, , br] = boxOf(cs);
+  return { l: four(tl.x / w), t: four(tl.y / h), r: four(br.x / w), b: four(br.y / h) };
+}
+export function fromFrac(f: Frac, w: number, h: number): P[] {
+  const l = f.l * w, t = f.t * h, r = f.r * w, b = f.b * h;
+  return [{ x: l, y: t }, { x: r, y: t }, { x: r, y: b }, { x: l, y: b }];
+}
+/** The box on the photo's edges, or within a hair of them (null: no box, the whole photo) */
+export function isWhole(f: Frac | null | undefined): boolean {
+  return !f || (f.l <= 0.001 && f.t <= 0.001 && f.r >= 0.999 && f.b >= 0.999);
+}
+/** The same box, to a hair (null and the whole photo are the same) */
+export function sameFrac(a: Frac | null | undefined, b: Frac | null | undefined): boolean {
+  if (isWhole(a) || isWhole(b)) return isWhole(a) && isWhole(b);
+  return Math.abs(a!.l - b!.l) <= 0.001 && Math.abs(a!.t - b!.t) <= 0.001 && Math.abs(a!.r - b!.r) <= 0.001 && Math.abs(a!.b - b!.b) <= 0.001;
+}
+
 /** The point of side `h` nearest to `p`: the magnifier follows the finger along the side it is moving */
 export function onSide(cs: P[], h: number, p: P): P {
   const [i, j] = SIDES[h - 4], a = cs[i], b = cs[j];

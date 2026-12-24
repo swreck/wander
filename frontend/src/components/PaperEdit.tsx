@@ -15,9 +15,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
-import { boxOf, dragged, handleAt, onSide, pickHandle, type P } from "../lib/cropBox";
+import { boxOf, dragged, handleAt, onSide, pickHandle, toFrac, fromFrac, isWhole, sameFrac, type P, type Frac } from "../lib/cropBox";
 
-export type Edited = { data: string; thumb: string };
+/** A paper's: the picture and its small copy. A trip photo's crop (Batch 219) adds its size and the box on the first picture */
+export type Edited = { data: string; thumb: string; width?: number; height?: number; box?: Frac };
+/** A trip photo is kept as a ~1800 px picture and a ~480 px small copy, as when it was added (lib/tripPhotos shrink) */
+const PHOTO_OUT = 1800, PHOTO_Q = 0.82, PHOTO_THUMB = 480, PHOTO_THUMB_Q = 0.75;
+const NOT_SENT = "That didn't go through. Try again when you have signal.";
 
 const WORK = 2400;  // (the photo is worked on at most this size — a 12-megapixel photo whole is too much for a phone's memory)
 const OUT = 2000;   // (and kept at most this size, like every kept paper)
@@ -135,16 +139,20 @@ export function applyMaps(img: ImageData, maps: Uint8ClampedArray[]): ImageData 
 }
 
 function toJpeg(img: ImageData, max: number, q: number): string {
+  return jpegOf(img, max, q).data;
+}
+/** The JPEG and the size it came out (a trip photo's crop sends its size with it) */
+function jpegOf(img: ImageData, max: number, q: number): { data: string; w: number; h: number } {
   const c = document.createElement("canvas");
   c.width = img.width; c.height = img.height;
   c.getContext("2d")!.putImageData(img, 0, 0);
-  if (Math.max(img.width, img.height) <= max) return c.toDataURL("image/jpeg", q);
+  if (Math.max(img.width, img.height) <= max) return { data: c.toDataURL("image/jpeg", q), w: c.width, h: c.height };
   const k = max / Math.max(img.width, img.height), s = document.createElement("canvas");
   s.width = Math.max(1, Math.round(img.width * k)); s.height = Math.max(1, Math.round(img.height * k));
   const g = s.getContext("2d")!;
   g.imageSmoothingQuality = "high";
   g.drawImage(c, 0, 0, s.width, s.height);
-  return s.toDataURL("image/jpeg", q);
+  return { data: s.toDataURL("image/jpeg", q), w: s.width, h: s.height };
 }
 
 type Work = { canvas: HTMLCanvasElement; data: ImageData; small: ImageData; smallK: number };
@@ -170,7 +178,7 @@ const LEAST = 88;
 /** A side is taken hold of anywhere along it, as in the phone's own photo app: a strip this thick, short of each corner's circle */
 const SIDE_THICK = 44, CORNER_ROOM = 56;
 
-export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOriginal }: {
+export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOriginal, kind = "paper", startBox = null }: {
   /** the photo: a chosen file's object address, or a kept paper's link */
   src: string;
   /** "new": before keeping (Keep it / Keep the photo as it is); "kept": a kept paper (Save; Back to the original once edited) */
@@ -179,8 +187,15 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   onAsIs?: () => void;
   onCancel: () => void;
   onOriginal?: () => void | Promise<void>;
+  /** "photo" (Batch 219): a trip photo, opened from its viewer. The simple box only: no straightening, Crisper or Turn
+   *  (a photo is a picture, not a page); "Crop" at the top; drawn above the viewer. `src` is its first picture, and
+   *  `startBox` the box already on it; Save with the box unchanged changes nothing, and a box back on the photo's edges
+   *  is "Back to the whole photo" (onOriginal) */
+  kind?: "paper" | "photo";
+  startBox?: Frac | null;
 }) {
   useBackToClose(true, onCancel);
+  const photo = kind === "photo";
   const [work, setWork] = useState<Work | null>(null);
   const [failed, setFailed] = useState(false);
   const [corners, setCorners] = useState<P[] | null>(null);   // in the work image's pixels: top-left, top-right, bottom-right, bottom-left
@@ -188,6 +203,8 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   const [straight, setStraight] = useState(true);
   const [crisp, setCrisp] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // (a trip photo's crop that didn't reach Wander says so above the buttons, and the box stays for another try)
+  const [note, setNote] = useState<string | null>(null);
   const [dragging, setDragging] = useState<number | null>(null);   // a handle: 0 to 3 a corner, 4 to 7 a side
   const [touch, setTouch] = useState<P | null>(null);
   // (where the finger took hold, and the corners as they were then: a handle keeps its distance from the fingertip)
@@ -211,7 +228,8 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
       const g = c.getContext("2d")!;
       g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
       g.drawImage(img, 0, 0, c.width, c.height);
-      try { setWork(workOf(c)); setCorners(wholePhoto(c)); } catch { setFailed(true); }
+      // (a trip photo cropped before opens with its box where it was left, on the first picture)
+      try { setWork(workOf(c)); setCorners(photo && startBox && !isWhole(startBox) ? fromFrac(startBox, c.width, c.height) : wholePhoto(c)); } catch { setFailed(true); }
     };
     img.onerror = () => { if (!gone) setFailed(true); };
     img.src = src;
@@ -305,8 +323,33 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     setDragging(null); setTouch(null);
   };
 
+  const backToWhole = async () => {
+    if (!onOriginal) return;
+    setNote(null);
+    setBusy(photo ? "Putting the whole photo back…" : "Putting the original back…");
+    try { await onOriginal(); } catch { setBusy(null); if (photo) setNote(NOT_SENT); }
+  };
   const keep = async () => {
     if (!work || !corners) return;
+    setNote(null);
+    if (photo) {
+      const box = toFrac(corners, work.canvas.width, work.canvas.height);
+      // (nothing moved: nothing to save. Pulled back out to the edges: the first picture itself, never a copy of it)
+      if (sameFrac(box, startBox)) { onCancel(); return; }
+      if (isWhole(box)) { if (onOriginal) await backToWhole(); else onCancel(); return; }
+      setBusy("Getting it ready…");
+      await new Promise((ok) => setTimeout(ok, 30));
+      try {
+        const page = cut(work.canvas, corners);
+        const full = jpegOf(page, PHOTO_OUT, PHOTO_Q);
+        await onKeep({ data: full.data.split(",")[1], thumb: jpegOf(page, PHOTO_THUMB, PHOTO_THUMB_Q).data.split(",")[1], width: full.w, height: full.h, box });
+      } catch {
+        // (it didn't reach Wander: the box stays where it is, to try again)
+        setBusy(null);
+        setNote(NOT_SENT);
+      }
+      return;
+    }
     setBusy("Getting it ready…");
     await new Promise((ok) => setTimeout(ok, 30));   // (a frame for the words, before the phone is busy for a moment)
     try {
@@ -333,17 +376,19 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     left: Math.min(Math.max(touch.x > areaW / 2 ? touch.x - LOUPE - 44 : touch.x + 44, 8), areaW - LOUPE - 8),
     top: Math.max(8, touch.y - LOUPE - 12),
   } : null;
-  const title = mode === "new" ? "Fit it before keeping" : "Edit the photo";
+  const title = photo ? "Crop" : mode === "new" ? "Fit it before keeping" : "Edit the photo";
   const btn = "min-h-[44px] px-4 rounded-xl text-[15px] whitespace-nowrap disabled:opacity-50";
   return createPortal(
-    <div className="fixed inset-0 z-[95] bg-black flex flex-col text-white" role="dialog" aria-modal="true" aria-label={title} data-paper-edit>
+    // (a trip photo's crop opens over its full-screen viewer, Batch 219)
+    <div className={`fixed inset-0 ${photo ? "z-[330]" : "z-[95]"} bg-black flex flex-col text-white`} role="dialog" aria-modal="true" aria-label={title} data-paper-edit data-photo-crop={photo ? "" : undefined}>
       <div className="flex items-center justify-between gap-2 px-3" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
         <button onClick={onCancel} disabled={!!busy} className="min-h-[44px] min-w-[64px] text-left text-[15px] disabled:opacity-50">Cancel</button>
         <p className="text-[15px] font-medium truncate">{title}</p>
         <span className="min-w-[64px]" />
       </div>
       <p className="px-4 text-center text-[13px] text-white/75" data-fit-hint>{straight ? "Drag a side or a corner to crop." : "Drag each circle to a corner of the paper."}</p>
-      {!failed && (
+      {/* (a trip photo: the simple box only, Batch 219) */}
+      {!failed && !photo && (
         <button onClick={tilt} disabled={!work || !!busy} data-fit-tilt
           className="self-center min-h-[44px] px-4 text-[14px] text-white underline underline-offset-4 decoration-white/50 disabled:opacity-50">
           {straight ? "Shot at an angle? Straighten it" : "Back to a simple crop"}
@@ -402,17 +447,25 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
         {busy && <p role="status" className="absolute inset-x-0 bottom-3 text-center text-[15px]">{busy}</p>}
       </div>
       <div className="px-4 pt-2 flex flex-col gap-2" style={{ paddingBottom: "max(env(safe-area-inset-bottom, 0px), 12px)" }}>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setCrisp((c) => !c)} disabled={!work || !!busy} aria-pressed={crisp}
-            className={`${btn} ${crisp ? "bg-white text-[#1d1813]" : "bg-white/10 text-white"}`}>Crisper</button>
-          <button onClick={turn} disabled={!work || !!busy} aria-label="Turn the photo a quarter turn" className={`${btn} bg-white/10 text-white`}>Turn ↻</button>
-          <span className="text-[13px] text-white/65 leading-tight">{crisp ? "Whiter paper, darker print" : "Crisper helps faint print"}</span>
-        </div>
+        {!photo && (
+          <div className="flex items-center gap-2">
+            <button onClick={() => setCrisp((c) => !c)} disabled={!work || !!busy} aria-pressed={crisp}
+              className={`${btn} ${crisp ? "bg-white text-[#1d1813]" : "bg-white/10 text-white"}`}>Crisper</button>
+            <button onClick={turn} disabled={!work || !!busy} aria-label="Turn the photo a quarter turn" className={`${btn} bg-white/10 text-white`}>Turn ↻</button>
+            <span className="text-[13px] text-white/65 leading-tight">{crisp ? "Whiter paper, darker print" : "Crisper helps faint print"}</span>
+          </div>
+        )}
+        {note && <p role="status" data-crop-note className="text-[14px] text-[#ffb4a0]">{note}</p>}
         <div className="flex items-center gap-2">
           {mode === "new" && onAsIs && !failed && <button onClick={onAsIs} disabled={!!busy} className="min-h-[44px] pr-2 text-left text-[15px] text-white/85 disabled:opacity-50">Keep the photo as it is</button>}
-          {mode === "kept" && onOriginal && (
+          {mode === "kept" && onOriginal && !photo && (
             <button onClick={async () => { setBusy("Putting the original back…"); try { await onOriginal(); } catch { setBusy(null); } }} disabled={!!busy}
               className="min-h-[44px] pr-2 text-left text-[15px] text-white/85 disabled:opacity-50">Back to the original</button>
+          )}
+          {/* (a trip photo cropped before: the whole first picture back, Batch 219) */}
+          {photo && onOriginal && !failed && (
+            <button onClick={() => void backToWhole()} disabled={!!busy} data-crop-whole
+              className="min-h-[44px] pr-2 text-left text-[15px] text-white/85 underline underline-offset-4 decoration-white/50 disabled:opacity-50">Back to the whole photo</button>
           )}
           <button onClick={() => void keep()} disabled={!work || !corners || !!busy}
             className="ml-auto min-h-[44px] px-6 rounded-xl bg-white text-[#1d1813] text-[15px] font-medium disabled:opacity-50">

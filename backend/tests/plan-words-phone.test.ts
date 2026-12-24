@@ -327,8 +327,9 @@ describe("D6 the help page", () => {
     // (Dec 17 2026: a plan trip's notes section has one paragraph more, where photos are added, after "To write about
     // another day"; its first paragraph is its own, the test above; the rest is today's)
     const notes = plan["notes"].split("\n\n");
-    // (Batch 221: and the Photos page, choosing many, and saving someone else's. Batch 222: and reacting, and words)
-    expect(notes[2]).toBe("Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip. **All photos**, beside a day's photos, shows every photo you can see, newest day first. To share many at once, tap **Select**, then tap each photo, or **Select this day**, or **Select all**, and tap **Share with the trip** or **Keep just for me**. On a photo someone else shared, **Save to my Photos** puts a copy in your iPhone's photo library. Touch and hold a shared photo to react with any emoji. You can also write a few words under it.");
+    // (Batch 221: and the Photos page, choosing many, and saving someone else's. Batch 222: and reacting, and words.
+    // Batch 219: and cropping one's own)
+    expect(notes[2]).toBe("Your photos go on the day too. Tap **+ Add photos** at the top of Today, under the writing box in Notes, or at the bottom of a day's page, where the day's notes and photos are together. A photo is just yours unless you share it with the trip. **All photos**, beside a day's photos, shows every photo you can see, newest day first. To share many at once, tap **Select**, then tap each photo, or **Select this day**, or **Select all**, and tap **Share with the trip** or **Keep just for me**. On a photo someone else shared, **Save to my Photos** puts a copy in your iPhone's photo library. Touch and hold a shared photo to react with any emoji. You can also write a few words under it. Open one of your own photos and tap **Crop** to pull in its sides or corners, and the whole photo is kept in case you want it back.");
     expect([notes[1], ...notes.slice(3)]).toEqual(sheet["notes"].split("\n\n").slice(1));
   });
 });

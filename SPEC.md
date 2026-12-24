@@ -2521,8 +2521,35 @@ No phone alerts in any of it.
   all, a follower's open screen is sent only "ask again": no name, no code, no words, no notice over the screen
   (routes/sse.ts changeNewsFor; since Batch 220 it had been sent every change's name and words). Test:
   backend/tests/follower-live-stream.test.ts.
+- **Cropping one's own photo (Batch 219, Dec 2026).** Ken (Dec 17 2026): "Can you add simple crops function to all
+  photos to pull in from sides and corners instead of just each corner individually." In the viewer the photo's taker
+  sees "Crop" after "Add a caption" (or "Change the caption"), before "Share with the trip" and "Delete"; nobody else
+  sees it, and someone following from home never can. It opens the papers' simple box (components/PaperEdit,
+  kind "photo"; lib/cropBox) over the viewer: "Cancel", the title "Crop", "Drag a side or a corner to crop.", the box on
+  the photo with a circle at each corner and a bar at the middle of each side (a side moves in and out, a corner carries
+  its two sides), and "Save". No straightening, Crisper or Turn: a photo is a picture, not a page. Save cuts the box from
+  the photo's first picture on the phone (at most 1800 px, and a 480 px small copy, as when photos are added) and sends
+  it with the box as parts of the first picture. The photo stays the same photo (id, day, caption, shared or just mine,
+  reactions, words); its picture and thumbnail are replaced and the viewer stays on it, showing the new picture. The
+  first picture is kept the first time and never overwritten (CLAUDE.md §6): Crop on a cropped photo opens on the whole
+  first picture with the box where it was left, and offers "Back to the whole photo", which puts the first picture back
+  (it stays kept). Save with nothing moved changes nothing; a box pulled back out to the photo's edges is "Back to the
+  whole photo". With no signal the crop screen stays open with its box and says "That didn't go through. Try again when
+  you have signal." Server: table trip_photo_originals (photo_id, image, thumb, width, height, box, created_at,
+  changed_at), removed with its photo. PUT /api/trip-photos/:id/crop { image, thumb, width, height, box: { l, t, r, b } }
+  and DELETE /api/trip-photos/:id/crop, the taker only; anyone else is answered 404 as for an unknown photo, and a
+  follower is refused by the follower gate (services/follower MAY_CHANGE has no crop). The list gives the taker, on a
+  cropped photo, `original: { url, box }` (box null when the whole photo shows again); a cropped photo's addresses end
+  in "&v=<when it last changed>", and its picture's "not changed" tag carries the same, so every phone draws the new
+  picture. The first picture's address (/api/trip-photos/image/:id/original) answers its taker only; anyone else, and a
+  photo never cropped, 404 as unknown. A crop of a shared photo tells the others' open screens to ask again with no
+  name (as a reaction does); one that is just mine tells no one. A photo already on someone's screen stays there while
+  its new picture comes (lib/tripPhotos showKey), and a picture no list asks for any more leaves the phone's saved
+  copies. Help's Notes paragraph says how; Scout has no line for it (its photo words, services/planTrip, are as
+  before). Tests: backend/tests/photo-crop.test.ts, photo-crop-phone.test.ts.
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
-  Scout tool (Help tells Scout the steps).
+  Scout tool (Help tells Scout the steps). Batch 219: a crop for receipts, Ideas for Wander pictures and Scout's
+  attachments.
 - **Chat parity**: none; Help says how to choose many and save, which Scout reads.
 
 ---

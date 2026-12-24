@@ -7,12 +7,16 @@ import { useEffect, useState } from "react";
 import { api } from "./api";
 import { whoIs } from "./offlineStore";
 import type { Reaction, PhotoWords } from "./photoNews";
+import type { Frac } from "./cropBox";
 
 export interface TripPhoto {
   id: string; dayDate: string; takenAt: string | null; caption: string | null; shared: boolean; authorName: string; mine: boolean;
   width: number | null; height: number | null; url: string; thumbUrl: string; createdAt: string;
   // (Batch 222: when it was shared, and what people said about it, already filtered for this person by the server)
   sharedAt?: string | null; reactions?: Reaction[]; words?: PhotoWords[];
+  // (Batch 219, to its taker only, on a photo they have cropped: the first picture's address, and the box on it now; null
+  // when the whole photo shows again)
+  original?: { url: string; box: Frac | null };
 }
 export const PHOTOS_CHANGED = "wander:photos-changed";
 
@@ -75,32 +79,39 @@ let retrying = false;
  *  longer gives this person (tourist78: on a weak signal Play showed "Ken's photo · 9:00 PM" and its caption over black,
  *  from the phone's old list, after Ken had made it private). Your own show at once. */
 const cameIn = new Set<string>();
+/** A picture's address without its version (Batch 219): a photo its taker crops keeps showing on the others' screens while
+ *  the new picture comes. It dropped out of their list, and an open viewer with one photo closed, until it had. */
+export const showKey = (url: string) => url.replace(/&v=\d+$/, "");
 export function useShowable(photos: TripPhoto[]): TripPhoto[] {
   const [, redraw] = useState(0);
   const key = photos.map((p) => (p.mine ? "" : p.thumbUrl)).join("|");
   useEffect(() => {
     let live = true;
     for (const p of photos) {
-      if (p.mine || cameIn.has(p.thumbUrl)) continue;
+      if (p.mine || cameIn.has(showKey(p.thumbUrl))) continue;
       const im = new Image();
-      im.onload = () => { cameIn.add(p.thumbUrl); if (live) redraw((n) => n + 1); };
+      im.onload = () => { cameIn.add(showKey(p.thumbUrl)); if (live) redraw((n) => n + 1); };
       im.src = p.thumbUrl;
     }
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return photos.filter((p) => p.mine || cameIn.has(p.thumbUrl));
+  return photos.filter((p) => p.mine || cameIn.has(showKey(p.thumbUrl)));
 }
 /** The phone's copies of photos no longer in any of this person's lists (made private again, deleted, or someone
- *  else's) go — so with no signal later, a photo its taker took back doesn't open from the phone */
+ *  else's) go — so with no signal later, a photo its taker took back doesn't open from the phone. Batch 219: and a
+ *  picture no list asks for any more, such as the one a crop replaced, so what was cropped away doesn't stay on phones */
 function forgetGone(who: string) {
   if (typeof caches === "undefined") return;
   const keep = new Set<string>();
+  const at = (u: string) => { try { const x = new URL(u, location.origin); return x.pathname + x.search; } catch { return u; } };
   try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith(`${PREFIX}${who}:`)) for (const p of JSON.parse(localStorage.getItem(k) || "[]") as TripPhoto[]) keep.add(p.id);
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`${PREFIX}${who}:`)) {
+      for (const p of JSON.parse(localStorage.getItem(k) || "[]") as TripPhoto[]) for (const u of [p.url, p.thumbUrl, p.original?.url]) if (u) keep.add(at(u));
+    }
   } catch { return; }
   caches.open("wander-photos-v1").then(async (c) => {
-    for (const req of await c.keys()) { const id = new URL(req.url).pathname.split("/")[4]; if (id && !keep.has(id)) await c.delete(req); }
+    for (const req of await c.keys()) if (!keep.has(at(req.url))) await c.delete(req);
   }).catch(() => { /* nothing kept */ });
 }
 
@@ -260,6 +271,16 @@ export async function markSeen(tripId: string, what: "photos" | "news"): Promise
 
 export async function captionPhoto(id: string, caption: string): Promise<boolean> {
   try { await api.patch(`/trip-photos/${id}`, { caption }); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
+}
+/** Batch 219: the taker's crop (the new picture, its small copy, its size and the box on the first picture), and "Back to
+ *  the whole photo". Each tells the open photo screens to ask again; false when it didn't go through. */
+export async function cropPhoto(id: string, crop: { image: string; thumb: string; width: number; height: number; box: Frac }): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  try { await api.put(`/trip-photos/${id}/crop`, crop); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
+}
+export async function wholePhotoAgain(id: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  try { await api.delete(`/trip-photos/${id}/crop`); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
 }
 export async function deletePhoto(id: string): Promise<boolean> {
   try { await api.delete(`/trip-photos/${id}`); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
