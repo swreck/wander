@@ -9,8 +9,8 @@
  * this only saves the asking.
  */
 export const NEVER_READ = /^\/(papers|traveler-documents|vault|expenses|reservations|tell-ken|approvals|trip-notes|eggs|samples|sheets-sync|phrases|change-logs|activity-feed|decisions|wander-ideas|action-marks|personal-items|maybes|day-choices|reflections|experience-notes|observations|learnings|interests|capture|import|restore|dedup)(\/|$)/;
-/** What they may change: their own Wander (the server's MAY_CHANGE, held alike by the same test) */
-export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activate$/, /^\/push\//, /^\/phone-reports(\/|$)/, /^\/alerts\/[^/]+\/(seen|shown)$/, /^\/place-photos\/lookup$/];
+/** What they may change: their own Wander, and their reaction to a photo (the server's MAY_CHANGE, held alike by the same test) */
+export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activate$/, /^\/push\//, /^\/phone-reports(\/|$)/, /^\/alerts\/[^/]+\/(seen|shown)$/, /^\/place-photos\/lookup$/, /^\/trip-photos\/[^/]+\/reaction$/];
 export const FOLLOWER_REFUSAL = "You're following this trip from home. That part of Wander is for the people on the trip.";
 
 /** Is this phone's person following the trip their Wander is on? For words made outside a screen's own code, which

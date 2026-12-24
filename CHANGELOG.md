@@ -2,6 +2,36 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 222: photos people talk about
+
+- Reactions, as in the iPhone's Messages, on any shared photo in the full-screen viewer: touch and hold the photo, or
+  the face button at its lower right. The bar holds Messages' six (❤️ 👍 👎 😂 ‼️ ❓), the person's three recent others,
+  and "More emoji", which opens every emoji of Unicode 15.1 laid out as the iPhone's emoji keyboard, with search. One
+  reaction a person; a new one replaces it, the same again takes it off. Under the photo each emoji once with its count
+  and mine in a ring; a tap shows who. Thumbnails carry up to three on a small pill. SPEC §3.8.2.
+- A few words under a shared photo: "Say something about this photo" and "Send", up to 280 characters, kept as written.
+  The writer, or the photo's taker, can remove them. The viewer moves above the keyboard while typing. The taker's
+  caption buttons read "Add a caption" and "Change the caption". SPEC §3.8.2.
+- Home's Photos row in three forms: "New photos from {names}" with four of them (opens Photos at that day); "On your
+  photos" with the newest reactions and words on one's own (opens that photo); otherwise "Photos", "Everyone's shared
+  photos, and yours, by day". A photo now records when it was shared; when a person last looked is kept on Wander.
+  SPEC §3.8.2.
+- The evening line: from 8 PM, on today's page and in Home's row, "6 of today's photos are just yours." with "Choose
+  which to share" (Photos, with those chosen; nothing shared until the button) and "Not tonight". SPEC §3.8.2.
+- Following from home: Andy and Julie open on "Yesterday in {city}" (or "Today in {city}") with that day's photos from
+  Ken and Larisa; they react from the full set, and their reactions reach only Ken and Larisa. No one else on the trip
+  receives a follower's reaction or name, and followers receive no other traveler's reactions or words. A reaction is
+  their one new write; they write no words. SPEC §27.
+- Server: tables trip_photo_reactions and trip_photo_words, column trip_photos.shared_at; routes PUT/DELETE
+  /api/trip-photos/:id/reaction, POST /api/trip-photos/:id/words, DELETE /api/trip-photos/words/:wordsId, POST
+  /api/trip-photos/seen; the list gives each photo sharedAt, reactions and words, filtered for the caller. The live
+  stream's news of a reaction or words names no one (every member's phone hears it, a follower's included).
+- Fixed: since Batch 220 the open screen of someone following from home was sent the name of whoever changed anything
+  on the trip and the words for it. It is now told only to ask again, with no name and no words, and no notice shows
+  over their screen. Nobody was following yet, so no phone received one.
+- Help, Notes: "Touch and hold a shared photo to react with any emoji. You can also write a few words under it."
+- Chat parity: none; Help tells Scout the steps.
+
 ## 2026-12-24 — Batch 221: every photo on one page, choosing many, and what Andy and Julie see from home
 
 - New page, Photos (/photos): every photo a person may see, by day, newest day first, each day opening with its first

@@ -32,8 +32,9 @@ export const NOT_OF_THE_TRIP = [REVIEWER, FOLLOWER];
 export const notOfTheTrip = (m: { role?: string | null }) => m.role === REVIEWER || m.role === FOLLOWER;
 
 /** What a follower may change: their own Wander (sign-in, which trip is open, this phone's reports), and asking Scout
- *  (whose tools that change anything are refused to them in routes/chat.ts). "/place-photos/lookup" only reads. */
-export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activate$/, /^\/push\//, /^\/phone-reports(\/|$)/, /^\/alerts\/[^/]+\/(seen|shown)$/, /^\/place-photos\/lookup$/];
+ *  (whose tools that change anything are refused to them in routes/chat.ts). "/place-photos/lookup" only reads. And
+ *  their own reaction to a photo they may see (Batch 222; the photos route decides which: services/tripPhotos maySee). */
+export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activate$/, /^\/push\//, /^\/phone-reports(\/|$)/, /^\/alerts\/[^/]+\/(seen|shown)$/, /^\/place-photos\/lookup$/, /^\/trip-photos\/[^/]+\/reaction$/];
 /** What a follower is never sent: papers, bookings and money (his ruling 1), and what belongs to the people on the
  *  trip (their notes, to-dos, packing, phrase cards, WanderMints, messages to Ken, the trip's history). The trip's
  *  photos are read (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie"): the photos route answers them only what the

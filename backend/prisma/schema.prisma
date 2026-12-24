@@ -769,6 +769,8 @@ model Traveler {
   pushSubscriptions   PushSubscription[]
   tripPapers          TripPaper[]
   tellKen             TellKen[]
+  photoReactions      TripPhotoReaction[]
+  photoWords          TripPhotoWords[]
 
   @@map("travelers")
 }
@@ -1497,9 +1499,47 @@ model TripPhoto {
   width      Int?
   height     Int?
   createdAt  DateTime  @default(now()) @map("created_at")
+  sharedAt   DateTime? @map("shared_at")                 // when it was last shared with the trip (Batch 222: Home's "New photos from …"); null when just its taker's, and on one shared before Batch 222 (it counts from createdAt)
 
-  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip      Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  reactions TripPhotoReaction[]
+  words     TripPhotoWords[]
 
   @@index([tripId, dayDate])
   @@map("trip_photos")
+}
+
+/// A reaction to a shared photo, as in the iPhone's Messages (Batch 222; Ken, Dec 18 2026: "Write it. And not just heart.
+/// Copy the full flexible emoji options in iPhone iMessage."). One a person, a photo: a new choice replaces theirs. Who
+/// sees whose is decided with who may see the photo (services/tripPhotos maySee). Kept when the photo is kept back, and
+/// not sent until it is shared again.
+model TripPhotoReaction {
+  id         String   @id @default(cuid())
+  photoId    String   @map("photo_id")
+  travelerId String   @map("traveler_id")
+  emoji      String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  photo    TripPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  traveler Traveler  @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+
+  @@unique([photoId, travelerId])
+  @@map("trip_photo_reactions")
+}
+
+/// A few words under a shared photo, by someone on the trip (Batch 222; Ken, Dec 18 2026: "triggering discussion"). Kept
+/// exactly as written, up to 280 characters. Its writer, or the photo's taker, can remove it.
+model TripPhotoWords {
+  id         String   @id @default(cuid())
+  photoId    String   @map("photo_id")
+  travelerId String   @map("traveler_id")
+  authorName String   @map("author_name")
+  words      String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  photo    TripPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  traveler Traveler  @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+
+  @@index([photoId])
+  @@map("trip_photo_words")
 }

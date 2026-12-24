@@ -3,12 +3,19 @@ import { Router } from "express";
 import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
-import { listPhotos, addPhoto, changePhoto, deletePhoto, shareDefault, viewerFromLink, photoAudience, maySee, shareMany } from "../services/tripPhotos.js";
+import { listPhotos, addPhoto, changePhoto, deletePhoto, shareDefault, viewerFromLink, photoAudience, maySee, shareMany, reactTo, addWords, removeWords, markSeen, seenOf } from "../services/tripPhotos.js";
 import { broadcastChange } from "./sse.js";
 
 /** The others' open screens fetch the photos again (no notice) when a change touched what they can see */
 function tellOthers(req: AuthRequest, tripId: string) {
   try { broadcastChange(tripId, { userCode: req.user!.code, displayName: req.user!.displayName, description: "updated the trip's photos", quiet: true }); } catch { /* no one listening */ }
+}
+
+/** A reaction or words changed (Batch 222): the others' open screens ask again, and the news names no one. Every member's
+ *  phone hears the trip's stream, a follower's included, and a follower's reaction and name reach only Ken and Larisa
+ *  (by the list, per person); so no name or code rides on this, not even who just did something */
+function tellOthersQuietly(tripId: string) {
+  try { broadcastChange(tripId, { userCode: "", displayName: "", description: "", quiet: true }); } catch { /* no one listening */ }
 }
 
 const router = Router();
@@ -47,8 +54,57 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
   const date = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : null;
   const tripId = req.params.tripId as string;
   const photos = await listPhotos(tripId, me, date);
-  // (someone following from home adds nothing: their default is never "share", Batch 221)
-  res.json({ photos, shareDefault: (await photoAudience(tripId, me)) === null ? await shareDefault(me) : false });
+  // (someone following from home adds nothing: their default is never "share", Batch 221. `seen`: when this person last
+  // opened Photos and last read what is new on their own, for Home's Photos row, Batch 222)
+  res.json({ photos, shareDefault: (await photoAudience(tripId, me)) === null ? await shareDefault(me) : false, seen: await seenOf(me) });
+});
+
+// POST /seen — { what: "photos" | "news" }: this person has opened Photos, or read what is new on their own photos
+// (Batch 222). Stamped by Wander's clock.
+router.post("/seen", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  if (!me) { res.status(403).json({ error: "Photos are kept per person — sign in on your own phone." }); return; }
+  if (!(await markSeen(me, req.body?.what))) { res.status(400).json({ error: "Seen what?" }); return; }
+  res.json({ ok: true });
+});
+
+// PUT /:id/reaction — { emoji }: one reaction a person, a photo, as in the iPhone's Messages (Batch 222). DELETE takes it
+// off. A photo that isn't shared, or isn't theirs to see, answers as an unknown photo does. Someone following from home
+// may react (services/follower MAY_CHANGE); the photo decides to what.
+const NOT_THERE = "That photo isn't there anymore.";
+router.put("/:id/reaction", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  const done = me ? await reactTo(req.params.id as string, me, req.body?.emoji ?? "") : null;
+  if (done === "bad") { res.status(400).json({ error: "Choose one emoji." }); return; }
+  if (!done) { res.status(404).json({ error: NOT_THERE }); return; }
+  tellOthersQuietly(done.tripId);
+  res.json({ ok: true });
+});
+router.delete("/:id/reaction", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  const done = me ? await reactTo(req.params.id as string, me, null) : null;
+  if (!done || done === "bad") { res.status(404).json({ error: NOT_THERE }); return; }
+  tellOthersQuietly(done.tripId);
+  res.json({ ok: true });
+});
+
+// POST /:id/words — { words }: a few words under a shared photo (Batch 222), up to 280 characters. The people on the
+// trip only.
+router.post("/:id/words", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  const done = me ? await addWords(req.params.id as string, me, req.user!.displayName, req.body?.words) : null;
+  if (done === "bad") { res.status(400).json({ error: "Up to 280 characters, please." }); return; }
+  if (!done) { res.status(404).json({ error: NOT_THERE }); return; }
+  tellOthersQuietly(done.tripId);
+  res.json({ id: done.id });
+});
+// DELETE /words/:wordsId — by whoever wrote them, or the photo's taker
+router.delete("/words/:wordsId", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  const done = me ? await removeWords(req.params.wordsId as string, me) : null;
+  if (!done) { res.status(404).json({ error: "Those words aren't there anymore." }); return; }
+  tellOthersQuietly(done.tripId);
+  res.json({ ok: true });
 });
 
 // PATCH /trip/:tripId/share — { ids: string[] (1 to 500), shared: boolean }: many of your own photos at once (Batch 221).

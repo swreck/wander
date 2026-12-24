@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { verifyToken, type AuthRequest } from "../middleware/auth.js";
 import prisma from "../services/db.js";
+import { isFollower } from "../services/follower.js";
 import type { Response } from "express";
 
 const router = Router();
@@ -9,6 +10,29 @@ interface SSEClient {
   res: Response;
   userCode: string;
   clientId: string;
+  /** Someone following from home (services/follower.ts): told only to ask again, never who did what */
+  follower: boolean;
+}
+
+type ChangeNews = { userCode: string; displayName: string; description: string; quiet?: boolean };
+
+/**
+ * What one open screen is sent about a change. Someone following from home "is sent no notice" and follows only the
+ * planners (Ken, Dec 18 2026: "they're only following [Larisa and] me, not the others"), so their screen is told only
+ * to ask again: no name, no code, no words, nothing shown over the screen (Batch 222; since Batch 220 it had been sent
+ * every change's name and words).
+ */
+export function changeNewsFor(client: { follower: boolean }, data: ChangeNews, now: number = Date.now()) {
+  if (client.follower) return { type: "change", quiet: true, timestamp: now };
+  return {
+    type: "change",
+    userCode: data.userCode,
+    displayName: data.displayName,
+    description: data.description,
+    // (quiet: open screens catch up, with no notice over them — a photo shared or taken back, Oct 15 2026)
+    ...(data.quiet ? { quiet: true } : {}),
+    timestamp: now,
+  };
 }
 
 // In-memory connection registry: tripId → set of connected clients
@@ -41,7 +65,7 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
   res.setHeader("X-Accel-Buffering", "no"); // Disable nginx buffering
   res.flushHeaders();
 
-  const client: SSEClient = { res, userCode, clientId };
+  const client: SSEClient = { res, userCode, clientId, follower: isFollower(member) };
 
   if (!connections.has(tripId)) {
     connections.set(tripId, new Set());
@@ -69,26 +93,17 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
 
 export function broadcastChange(
   tripId: string,
-  data: { userCode: string; displayName: string; description: string; quiet?: boolean },
+  data: ChangeNews,
 ) {
   const clients = connections.get(tripId);
   if (!clients || clients.size === 0) return;
 
-  const payload = JSON.stringify({
-    type: "change",
-    userCode: data.userCode,
-    displayName: data.displayName,
-    description: data.description,
-    // (quiet: open screens catch up, with no notice over them — a photo shared or taken back, Oct 15 2026)
-    ...(data.quiet ? { quiet: true } : {}),
-    timestamp: Date.now(),
-  });
-
+  const now = Date.now();
   for (const client of clients) {
     // Don't send to the user who made the change
     if (client.userCode === data.userCode) continue;
     try {
-      client.res.write(`data: ${payload}\n\n`);
+      client.res.write(`data: ${JSON.stringify(changeNewsFor(client, data, now))}\n\n`);
     } catch {
       // Client disconnected — will be cleaned up on 'close'
     }

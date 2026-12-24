@@ -13,9 +13,13 @@ import { FOLLOWER, followedIds } from "./follower.js";
 const SECRET = process.env.JWT_SECRET || "dev-secret";
 const MAX_FULL = 4 * 1024 * 1024, MAX_THUMB = 400 * 1024;
 
+/** A reaction and a few words, as the list sends them to one viewer (Batch 222). `name`: the person's name in Wander */
+export type ReactionView = { emoji: string; name: string; mine: boolean; at: string };
+export type WordsView = { id: string; name: string; words: string; at: string; mine: boolean };
 export type PhotoView = {
   id: string; dayDate: string; takenAt: string | null; caption: string | null; shared: boolean; authorName: string; mine: boolean;
   width: number | null; height: number | null; url: string; thumbUrl: string; createdAt: string;
+  sharedAt: string | null; reactions: ReactionView[]; words: WordsView[];
 };
 
 /** A link to a photo for one viewer, for an <img> (which carries no sign-in) — the same all day. The picture route checks,
@@ -41,25 +45,142 @@ export async function photoAudience(tripId: string, viewer: string): Promise<str
   if (!m || m.role !== FOLLOWER) return null;
   return m.followsTravelerId ? followedIds(tripId, m.followsTravelerId) : [];
 }
-/** May this viewer see this photo? Its taker always; a shared photo, anyone on the trip, and someone following from home
- *  when one of the people they follow added it. The one decision, asked by the list and by the picture itself. */
-export function maySee(row: { travelerId: string; shared: boolean }, viewer: string, audience: string[] | null): boolean {
-  if (row.travelerId === viewer) return true;
-  return row.shared && (audience === null || audience.includes(row.travelerId));
+/** Each person following the trip from home, and the people they follow (Batch 222: whose reactions reach whom). Throws
+ *  when it can't be read, so a list fails closed. */
+export type Followers = Map<string, string[]>;
+export async function followersOf(tripId: string): Promise<Followers> {
+  const rows = await prisma.tripMember.findMany({ where: { tripId, role: FOLLOWER }, select: { travelerId: true, followsTravelerId: true } });
+  const out: Followers = new Map();
+  for (const f of rows) out.set(f.travelerId, f.followsTravelerId ? await followedIds(tripId, f.followsTravelerId) : []);
+  return out;
+}
+
+/**
+ * May this viewer see this photo? Its taker always; a shared photo, anyone on the trip, and someone following from home
+ * when one of the people they follow added it. The one decision, asked by the list and by the picture itself.
+ *
+ * `by` (Batch 222): and may they see what this person said about it, a reaction or a few words? Only on a shared photo
+ * they may see. Ken's ruling of Dec 18 2026, "they're only following [Larisa and] me, not the others", both ways:
+ * - someone on the trip hears everyone on the trip; a follower's reaction and name reach only the people that follower
+ *   follows (Ken and Larisa), never another traveler;
+ * - a follower hears themselves, the people they follow, and another follower who may see this same photo; never
+ *   another traveler.
+ */
+export function maySee(row: { travelerId: string; shared: boolean }, viewer: string, audience: string[] | null, by?: { author: string; followers: Followers }): boolean {
+  const photo = row.travelerId === viewer || (row.shared && (audience === null || audience.includes(row.travelerId)));
+  if (!photo || !by) return photo;
+  if (!row.shared) return false;
+  if (by.author === viewer) return true;
+  const theyFollow = by.followers.get(by.author);
+  if (audience === null) return !theyFollow || theyFollow.includes(viewer);
+  return audience.includes(by.author) || (!!theyFollow && theyFollow.includes(row.travelerId));
 }
 
 export async function listPhotos(tripId: string, me: string, date?: string | null): Promise<PhotoView[]> {
   const audience = await photoAudience(tripId, me);
   const rows = (await prisma.tripPhoto.findMany({
     where: { tripId, ...(date ? { dayDate: date } : {}), OR: [{ travelerId: me }, { shared: true, ...(audience ? { travelerId: { in: audience } } : {}) }] },
-    select: { id: true, dayDate: true, takenAt: true, caption: true, shared: true, authorName: true, travelerId: true, width: true, height: true, createdAt: true },
+    select: { id: true, dayDate: true, takenAt: true, caption: true, shared: true, authorName: true, travelerId: true, width: true, height: true, createdAt: true, sharedAt: true },
   // (the same decision the picture asks: what the query chose, checked once more by maySee)
   })).filter((r) => maySee(r, me, audience));
+  // (Batch 222: what people said about the shared ones, each line asked of the same decision with its author. A photo
+  // kept back keeps its rows; they are not sent until it is shared again)
+  const shared = rows.filter((r) => r.shared).map((r) => r.id);
+  const [reactions, words, followers, members] = shared.length
+    ? await Promise.all([
+      prisma.tripPhotoReaction.findMany({ where: { photoId: { in: shared } }, select: { photoId: true, travelerId: true, emoji: true, createdAt: true, traveler: { select: { displayName: true } } }, orderBy: { createdAt: "asc" } }),
+      prisma.tripPhotoWords.findMany({ where: { photoId: { in: shared } }, select: { id: true, photoId: true, travelerId: true, authorName: true, words: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+      followersOf(tripId),
+      prisma.tripMember.findMany({ where: { tripId }, select: { travelerId: true } }),
+    ])
+    : [[], [], new Map() as Followers, []];
+  // (an author with no row on the trip any more is heard by no one but themself: who they were, traveler or follower,
+  // can no longer be told, so the rule fails closed. The one reader's finding, Batch 222)
+  const onTrip = new Set(members.map((m) => m.travelerId));
+  const heard = (r: { travelerId: string; shared: boolean }, author: string) => (author === me || onTrip.has(author)) && maySee(r, me, audience, { author, followers });
   return rows
     // (by the photo's own clock; one without a clock after them, in the order kept — as "Play the day" plays them)
     .sort((a, b) => (a.dayDate + (a.takenAt ? `0${a.takenAt}` : `1${a.createdAt.toISOString()}`)).localeCompare(b.dayDate + (b.takenAt ? `0${b.takenAt}` : `1${b.createdAt.toISOString()}`)))
     .map((r) => ({ id: r.id, dayDate: r.dayDate, takenAt: r.takenAt, caption: r.caption, shared: r.shared, authorName: r.authorName, mine: r.travelerId === me,
-      width: r.width, height: r.height, url: linkFor(r.id, "full", me), thumbUrl: linkFor(r.id, "thumb", me), createdAt: r.createdAt.toISOString() }));
+      width: r.width, height: r.height, url: linkFor(r.id, "full", me), thumbUrl: linkFor(r.id, "thumb", me), createdAt: r.createdAt.toISOString(),
+      sharedAt: r.shared && r.sharedAt ? r.sharedAt.toISOString() : null,
+      reactions: reactions.filter((x) => x.photoId === r.id && heard(r, x.travelerId))
+        .map((x) => ({ emoji: x.emoji, name: x.traveler.displayName, mine: x.travelerId === me, at: x.createdAt.toISOString() })),
+      words: words.filter((x) => x.photoId === r.id && heard(r, x.travelerId))
+        .map((x) => ({ id: x.id, name: x.authorName, words: x.words, at: x.createdAt.toISOString(), mine: x.travelerId === me })) }));
+}
+
+/**
+ * Exactly one emoji (Batch 222): one grapheme, and an RGI emoji. A server whose Unicode is older than the phone's emoji
+ * (production runs Node 20; the phone's set is Emoji 15.1) still takes a newer one: one grapheme built only of emoji
+ * parts, with a picture, a flag pair or a keycap in it. `rgi`: for the tests of that second path.
+ */
+const RGI = (() => { try { return new RegExp("^\\p{RGI_Emoji}$", "v"); } catch { return null; } })();
+const EMOJI_PARTS = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|[‍️⃣#*0-9]|[\u{E0020}-\u{E007F}])+$/u;
+const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" });
+export function oneEmoji(s: unknown, rgi: RegExp | null = RGI): s is string {
+  if (typeof s !== "string" || !s || s.length > 40) return false;
+  let n = 0;
+  for (const _ of graphemes.segment(s)) if (++n > 1) return false;
+  if (rgi) return rgi.test(s);
+  return EMOJI_PARTS.test(s) && (/\p{Extended_Pictographic}/u.test(s) || /^\p{Regional_Indicator}{2}$/u.test(s) || /^[#*0-9]️?⃣$/u.test(s));
+}
+
+/** A shared photo this person may react to or write under: on their trip, and theirs to see. null for anything else
+ *  (the routes answer 404, as for an unknown photo) */
+async function sharedFor(id: string, me: string): Promise<{ id: string; tripId: string; travelerId: string; role: string | null } | null> {
+  if (typeof id !== "string" || !id || id.length > 64) return null;
+  const row = await prisma.tripPhoto.findUnique({ where: { id }, select: { id: true, tripId: true, travelerId: true, shared: true } });
+  if (!row || !row.shared) return null;
+  const member = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId: row.tripId, travelerId: me } }, select: { role: true } });
+  if (!member) return null;
+  return maySee(row, me, await photoAudience(row.tripId, me)) ? { id: row.id, tripId: row.tripId, travelerId: row.travelerId, role: member.role } : null;
+}
+
+/** One reaction a person, a photo, as in Messages: `emoji` puts theirs (a new choice replaces it), null takes it off.
+ *  "bad": not exactly one emoji. null: not a photo they may react to. */
+export async function reactTo(photoId: string, me: string, emoji: unknown | null): Promise<Touched | "bad" | null> {
+  if (emoji !== null && !oneEmoji(emoji)) return "bad";
+  const row = await sharedFor(photoId, me);
+  if (!row) return null;
+  if (emoji === null) await prisma.tripPhotoReaction.deleteMany({ where: { photoId: row.id, travelerId: me } });
+  else await prisma.tripPhotoReaction.upsert({ where: { photoId_travelerId: { photoId: row.id, travelerId: me } }, create: { photoId: row.id, travelerId: me, emoji }, update: { emoji, createdAt: new Date() } });
+  return { tripId: row.tripId, others: true };
+}
+
+/** A few words under a shared photo: up to 280 characters as a person counts them, kept exactly as written. Someone
+ *  following from home writes none, whatever route asks. "bad": none, or too long. null: not a photo they may write under. */
+export const WORDS_MAX = 280;
+export async function addWords(photoId: string, me: string, name: string, words: unknown): Promise<(Touched & { id: string }) | "bad" | null> {
+  if (typeof words !== "string" || !words.trim() || Array.from(words).length > WORDS_MAX) return "bad";
+  const row = await sharedFor(photoId, me);
+  if (!row || row.role === FOLLOWER) return null;
+  const w = await prisma.tripPhotoWords.create({ data: { photoId: row.id, travelerId: me, authorName: name, words } });
+  return { tripId: row.tripId, others: true, id: w.id };
+}
+/** Its writer, or the photo's taker, takes words away. null for anyone else, or words not there */
+export async function removeWords(wordsId: string, me: string): Promise<Touched | null> {
+  if (typeof wordsId !== "string" || !wordsId || wordsId.length > 64) return null;
+  const w = await prisma.tripPhotoWords.findUnique({ where: { id: wordsId }, select: { id: true, travelerId: true, photo: { select: { tripId: true, travelerId: true } } } });
+  if (!w || (w.travelerId !== me && w.photo.travelerId !== me)) return null;
+  await prisma.tripPhotoWords.deleteMany({ where: { id: w.id } });
+  return { tripId: w.photo.tripId, others: true };
+}
+
+/** When this person last opened Photos ("photos") or last read what is new on their own photos ("news"), by Wander's
+ *  clock, kept in their preferences beside the rest (Home's Photos row, Batch 222) */
+export const SEEN_KEYS = { photos: "photosSeenAt", news: "photoNewsSeenAt" } as const;
+export async function markSeen(me: string, what: unknown): Promise<boolean> {
+  if (what !== "photos" && what !== "news") return false;
+  const t = await prisma.traveler.findUnique({ where: { id: me }, select: { preferences: true } });
+  const prefs = (t?.preferences as any) || {};
+  await prisma.traveler.update({ where: { id: me }, data: { preferences: { ...prefs, [SEEN_KEYS[what]]: new Date().toISOString() } } });
+  return true;
+}
+export async function seenOf(me: string): Promise<{ photos: string | null; news: string | null }> {
+  const prefs = ((await prisma.traveler.findUnique({ where: { id: me }, select: { preferences: true } }))?.preferences as any) || {};
+  const at = (v: unknown) => (typeof v === "string" ? v : null);
+  return { photos: at(prefs[SEEN_KEYS.photos]), news: at(prefs[SEEN_KEYS.news]) };
 }
 
 const b64 = (s: unknown) => (typeof s === "string" ? Buffer.from(s.replace(/^data:[^,]+,/, ""), "base64") : null);
@@ -74,7 +195,7 @@ export async function addPhoto(input: { tripId: string; travelerId: string; auth
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.dayDate)) return { error: "Which day is it from?" };
   const takenAt = typeof input.takenAt === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(input.takenAt) ? input.takenAt.slice(0, 16) : null;
   const row = await prisma.tripPhoto.create({ data: { tripId: input.tripId, travelerId: input.travelerId, authorName: input.authorName, dayDate: input.dayDate, takenAt,
-    caption: (input.caption || "").trim().slice(0, 300) || null, shared: input.shared === true, image, thumb,
+    caption: (input.caption || "").trim().slice(0, 300) || null, shared: input.shared === true, sharedAt: input.shared === true ? new Date() : null, image, thumb,
     width: Number.isFinite(input.width) ? Math.round(input.width!) : null, height: Number.isFinite(input.height) ? Math.round(input.height!) : null } });
   await rememberShare(input.travelerId, input.shared === true);
   return { id: row.id };
@@ -89,7 +210,8 @@ export async function changePhoto(id: string, me: string, change: { shared?: boo
   const row = await prisma.tripPhoto.findFirst({ where: { id, travelerId: me }, select: { id: true, tripId: true, shared: true } });
   if (!row) return null;
   await prisma.tripPhoto.update({ where: { id }, data: {
-    ...(typeof change.shared === "boolean" ? { shared: change.shared } : {}),
+    // (Batch 222: when it was shared, for Home's "New photos from …": set as it turns shared, cleared as it is kept back)
+    ...(typeof change.shared === "boolean" ? { shared: change.shared, ...(change.shared !== row.shared ? { sharedAt: change.shared ? new Date() : null } : {}) } : {}),
     ...(change.caption !== undefined ? { caption: (change.caption || "").trim().slice(0, 300) || null } : {}),
   } });
   // (one photo shared or kept back is about that photo — the box when adding says what new ones do; user-andy1, Oct 16:
@@ -112,7 +234,7 @@ export async function shareMany(tripId: string, me: string, ids: unknown, shared
   const asked = [...new Set(ids as string[])];
   const mine = await prisma.tripPhoto.findMany({ where: { id: { in: asked }, tripId, travelerId: me }, select: { id: true } });
   const own = mine.map((r) => r.id);
-  const r = own.length ? await prisma.tripPhoto.updateMany({ where: { id: { in: own }, tripId, travelerId: me, shared: !shared }, data: { shared } }) : { count: 0 };
+  const r = own.length ? await prisma.tripPhoto.updateMany({ where: { id: { in: own }, tripId, travelerId: me, shared: !shared }, data: { shared, sharedAt: shared ? new Date() : null } }) : { count: 0 };
   return { tripId, others: r.count > 0, changed: r.count, ids: own };
 }
 

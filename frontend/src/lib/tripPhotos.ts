@@ -6,10 +6,13 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { whoIs } from "./offlineStore";
+import type { Reaction, PhotoWords } from "./photoNews";
 
 export interface TripPhoto {
   id: string; dayDate: string; takenAt: string | null; caption: string | null; shared: boolean; authorName: string; mine: boolean;
   width: number | null; height: number | null; url: string; thumbUrl: string; createdAt: string;
+  // (Batch 222: when it was shared, and what people said about it, already filtered for this person by the server)
+  sharedAt?: string | null; reactions?: Reaction[]; words?: PhotoWords[];
 }
 export const PHOTOS_CHANGED = "wander:photos-changed";
 
@@ -33,16 +36,30 @@ export function savedPhotos(tripId: string, date: string | null): TripPhoto[] | 
   if (!who) return undefined;
   try { const raw = localStorage.getItem(key(who, tripId, date)); return raw ? JSON.parse(raw) : undefined; } catch { return undefined; }
 }
-export async function photosOf(tripId: string, date: string | null): Promise<{ photos: TripPhoto[]; shareDefault: boolean } | null> {
+export type Seen = { photos: string | null; news: string | null };
+const SEEN = (who: string) => `wander:photos-seen:${who}`;
+/** When this person last opened Photos and last read what is new on their own (Batch 222), as Wander last said */
+export function savedSeen(): Seen {
+  const who = whoIs(token());
+  try { const s = who ? JSON.parse(localStorage.getItem(SEEN(who)) || "null") : null; return s && typeof s === "object" ? { photos: s.photos ?? null, news: s.news ?? null } : { photos: null, news: null }; } catch { return { photos: null, news: null }; }
+}
+export async function photosOf(tripId: string, date: string | null): Promise<{ photos: TripPhoto[]; shareDefault: boolean; seen?: Seen } | null> {
   const asked = token(), who = whoIs(asked);
   if (!who) return null;
   try {
-    const r = await api.get<{ photos: TripPhoto[]; shareDefault: boolean }>(`/trip-photos/trip/${tripId}${date ? `?date=${date}` : ""}`);
+    const r = await api.get<{ photos: TripPhoto[]; shareDefault: boolean; seen?: Seen }>(`/trip-photos/trip/${tripId}${date ? `?date=${date}` : ""}`);
     if (token() !== asked) return null;                       // someone else is signed in now: not theirs to see or keep
     // (a day's list, and the whole trip's: the Photos page and Home's Photos row read it back for their first paint,
     // Batch 221. It is replaced on every answer, so a photo taken back leaves it with the next one — tourist77 was a
     // whole-trip list kept but never read back or replaced)
     try { localStorage.setItem(key(who, tripId, date), JSON.stringify(r.photos)); } catch { /* full */ }
+    // (the later of Wander's answer and what this phone just marked: an answer to a request sent before "seen" landed
+    // must not bring back news already read. Both are Wander's times)
+    if (r.seen) {
+      const had = savedSeen(), later = (a: string | null, b: string | null) => (a && b ? (a > b ? a : b) : a || b);
+      r.seen = { photos: later(r.seen.photos, had.photos), news: later(r.seen.news, had.news) };
+      try { localStorage.setItem(SEEN(who), JSON.stringify(r.seen)); } catch { /* full */ }
+    }
     forgetGone(who);
     return r;
   } catch {
@@ -207,6 +224,38 @@ export async function toShareSheet(files: File[]): Promise<"shared" | "cancelled
     if (e?.name === "NotAllowedError") return "blocked";
     return "failed";
   }
+}
+
+/**
+ * Batch 222: reacting, words, and "seen". Each tells the open photo screens to ask again; the server's answer is what
+ * shows. A reaction: `emoji` puts mine (a new one replaces it), null takes it off.
+ */
+export async function reactPhoto(id: string, emoji: string | null): Promise<boolean> {
+  try {
+    if (emoji) await api.put(`/trip-photos/${id}/reaction`, { emoji }); else await api.delete(`/trip-photos/${id}/reaction`);
+    window.dispatchEvent(new Event(PHOTOS_CHANGED));
+    return true;
+  } catch { return false; }
+}
+export async function writeWords(id: string, words: string): Promise<boolean> {
+  try { await api.post(`/trip-photos/${id}/words`, { words }); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
+}
+export async function removeWords(wordsId: string): Promise<boolean> {
+  try { await api.delete(`/trip-photos/words/${wordsId}`); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
+}
+/** This person has opened Photos ("photos"), or read what is new on their own ("news"). Wander stamps it by its own
+ *  clock; until its next answer the phone counts as seen everything its own lists already hold, so Home doesn't call
+ *  something new that was just looked at, whatever this phone's clock says. */
+export async function markSeen(tripId: string, what: "photos" | "news"): Promise<void> {
+  const who = whoIs(token());
+  if (!who) return;
+  // (only Wander's own times: a phone clock that runs ahead would otherwise hide what comes next)
+  let latest = savedSeen()[what] || "";
+  for (const p of savedPhotos(tripId, null) || []) {
+    for (const t of [p.sharedAt, p.createdAt, ...(p.reactions || []).map((r) => r.at), ...(p.words || []).map((w) => w.at)]) if (t && t > latest) latest = t;
+  }
+  if (latest) try { localStorage.setItem(SEEN(who), JSON.stringify({ ...savedSeen(), [what]: latest })); } catch { /* full */ }
+  try { await api.post("/trip-photos/seen", { what }); } catch { /* no signal: the next open says it again */ }
 }
 
 export async function captionPhoto(id: string, caption: string): Promise<boolean> {
