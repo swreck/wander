@@ -86,14 +86,18 @@ export async function listPhotos(tripId: string, me: string, date?: string | nul
   // (Batch 222: what people said about the shared ones, each line asked of the same decision with its author. A photo
   // kept back keeps its rows; they are not sent until it is shared again)
   const shared = rows.filter((r) => r.shared).map((r) => r.id);
-  const [reactions, words, followers] = shared.length
+  const [reactions, words, followers, members] = shared.length
     ? await Promise.all([
       prisma.tripPhotoReaction.findMany({ where: { photoId: { in: shared } }, select: { photoId: true, travelerId: true, emoji: true, createdAt: true, traveler: { select: { displayName: true } } }, orderBy: { createdAt: "asc" } }),
       prisma.tripPhotoWords.findMany({ where: { photoId: { in: shared } }, select: { id: true, photoId: true, travelerId: true, authorName: true, words: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
       followersOf(tripId),
+      prisma.tripMember.findMany({ where: { tripId }, select: { travelerId: true } }),
     ])
-    : [[], [], new Map() as Followers];
-  const heard = (r: { travelerId: string; shared: boolean }, author: string) => maySee(r, me, audience, { author, followers });
+    : [[], [], new Map() as Followers, []];
+  // (an author with no row on the trip any more is heard by no one but themself: who they were, traveler or follower,
+  // can no longer be told, so the rule fails closed. The one reader's finding, Batch 222)
+  const onTrip = new Set(members.map((m) => m.travelerId));
+  const heard = (r: { travelerId: string; shared: boolean }, author: string) => (author === me || onTrip.has(author)) && maySee(r, me, audience, { author, followers });
   return rows
     // (by the photo's own clock; one without a clock after them, in the order kept — as "Play the day" plays them)
     .sort((a, b) => (a.dayDate + (a.takenAt ? `0${a.takenAt}` : `1${a.createdAt.toISOString()}`)).localeCompare(b.dayDate + (b.takenAt ? `0${b.takenAt}` : `1${b.createdAt.toISOString()}`)))

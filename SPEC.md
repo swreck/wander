@@ -2488,7 +2488,8 @@ No phone alerts in any of it.
   with its author): someone on the trip sees the reactions and words of everyone on the trip on any photo they may see;
   a follower's reaction and name reach only the people that follower follows (Ken and Larisa), never another traveler.
   A follower sees their own, another follower's who may see the same photo, and the followed planners' own; never
-  another traveler's. Followers write no words.
+  another traveler's. Followers write no words. What someone no longer on the trip at all once said reaches no one but
+  themself (backend/tests/photo-talk-left-trip.test.ts).
 - **Home's Photos row** for someone on the trip, the first form that is true: (1) new photos from others since this
   person last opened Photos: "New photos from {names}" ("Mara", "Mara and Ken", "Mara, Ken and 2 others"; who shared
   last first), under it the newest one's day and city, the four newest; it opens Photos at that day. (2) Something new
