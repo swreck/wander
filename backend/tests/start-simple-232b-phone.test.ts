@@ -169,7 +169,7 @@ describe("5b. A kept paper, on the day of a border: one plain row in the card", 
     expect(first.indexOf("{papersRow && <li>{papersRow}</li>}")).toBeLessThan(first.indexOf("<li data-more-today>"));
     expect(first.lastIndexOf("{papersRow}")).toBeLessThan(first.lastIndexOf("data-see-all-today"));
     expect(branch).toContain("<BorderPapersToday tripId={tripId} data={data} me={me} tz={data.trip.timeZone || \"Asia/Tokyo\"} date={today}>");
-    expect(branch).toContain("papers={border.first ? null : border.row}");
+    expect(branch).toContain("papers={border.first || ridesDone ? null : border.row}" /* Batch 245 C: and not once every ride of the day has ended */);
   });
 });
 

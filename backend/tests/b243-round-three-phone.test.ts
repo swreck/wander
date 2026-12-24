@@ -56,14 +56,16 @@ describe("2. a time's clock words, one rule for Home and the day page", () => {
     expect(glance).toMatch(/const zoneTag = \(i: GuideItem\) => \{ const w = lineClockWords\(/);
     expect(glance).not.toMatch(/i\.timeZone !== tz\s*\n\s*\? <span/);
     expect(glance).not.toContain("i.timeZone !== tz ? ` ${zoneWords(i.timeZone)}`");
-    expect(day).toContain("const zone = lineClockWords(i, tripZone, !!v.plan);");
+    // (Batch 244: only beside a clock time, through clockWordsBeside, which gives lineClockWords' words unchanged)
+    expect(day).toContain("const zone = clockWordsBeside(timeLabel(i, day), i, tripZone, !!v.plan);");
     expect(day).toContain("const zone = timed ? lineClockWords({ time, timeZone: own, date }, tripZone) : null;");
-    expect(day.match(/lineClockWords\(tomorrowFirst, tripZone, !!v\.plan\)/g)?.length).toBe(2);
+    expect(day.match(/clockWordsBeside\(timeLabel\(tomorrowFirst\), tomorrowFirst, tripZone, !!v\.plan\)/g)?.length).toBe(2);
     expect(day).not.toMatch(/tomorrowFirst\.timeZone && tomorrowFirst\.timeZone !== tripZone/);
   });
   it("Home's card says it on today's lines and tomorrow's too, only after a time with the clock's digits", () => {
     const glance = read("components/TripGlance.tsx");
-    expect(glance).toContain("const withClock = (i: GuideItem, words: string | null): string | null => (words && /\\d/.test(words) && isPlanTrip(tripId) ? `${words}${zoneTag(i)}` : words);");
+    // (Batch 244: the same rule through clockWordsBeside, which asks for the clock's digits itself)
+    expect(glance).toContain("const withClock = (i: GuideItem, words: string | null): string | null => { const w = isPlanTrip(tripId) ? clockWordsBeside(words, i, tz, true) : null; return words && w ? `${words} ${w}` : words; };");
     expect(glance).toContain("time: withClock(r.guide, timeLabel(r.guide, dayWithPlan) || null)");
     expect(glance).toContain("time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null");
     expect(glance).toContain("time: withClock(b, timeLabel(b, tomorrowDay) || null)");

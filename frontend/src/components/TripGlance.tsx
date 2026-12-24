@@ -50,7 +50,7 @@ import {
   ymd, clock, sortDay, timeLabel, itemTitle, isFor, partyOf, isLanding, nightOf, myNight, sleepsSomewhere,
   deadlineOver, deadlineOnDate, deadlineWhen, deadlineTimeWords, isOpening, openingAt, rowToOpen, leaveForAirport, tomorrowLeaveWords, minutesToClock,
   freshness, isPlanningNote, isFragmentTitle, deadlineJustPassed, leavingOn, checkoutBeforeFirst, leaveBeforeCheckout, leadItem, ownerlessInSplit, tabsDiffer, saidAgain, currentPlanLine, planLineEndSaid, currentUnownedLine,
-  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, lineClockWords, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
+  withCheckoutWho, oneRowEachHotel, mapsLink, stayMapsQuery, lateLeaveWords, landingStatus, checkinAfterLanding, zoneWords, lineClockWords, clockWordsBeside, landingTitle, bookedByName, bookedWords, askedOf, nowMinutesOn, finalArrival, operatedBy, tripClockMinutes, homeOnJapanDate, countryOfCity, partiesOf, zonedMoment, scheduledLanding, scheduledLandingAt, openQuestionsOn, besideHotel, voiceFor, noGroupWords, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, sameThing, differWordsFor, firstFlightFromAfar, flightBeforeWords, flightHomeMissing, mealTimeWords, routeOfDay,
   samePerson, travelerToday, deadlineIsMine, startsSomething, speaksAsHer, arrivedForTonight, getsYouTo, mealUnderWay, namesMe, lineNamesMe, outvoted, leavesMorningTownAt,
   doneThrough, todayInOrder, arrivalHourUnknown, isPlanEveningLine, sameDayLanding, planTailIndex, checkOutBeforeWords, stayPhone, checkinBefore,
   airportWords,
@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowGroup, tomorrowLeaveNote, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, morningHotelStill, begunOthersFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, wokeHotelGoneAt, ridesDoneAt, begunOthersFirst, begunFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -178,7 +178,8 @@ function ItemLine({ i, me, stays, date, day, onOpen, picks, all, tz, railSaysIt,
         {/* …and on a phone still on home time, so does a Japan time (round 11: "Tomorrow · 3:00 PM · Land at
             Narita" read as Wednesday afternoon in California; it's 11:00 PM Tuesday there) */}
         {/* (whose clock, by one rule with the day page: lib/guideDisplay lineClockWords, Batch 243 round three) */}
-        {tz && i.time && (() => { const w = lineClockWords(i, tz); return w ? <span className="block text-xs text-[#6b5d4a]">{w}</span> : null; })()}
+        {/* (only under a clock time, never under "On arrival": clockWordsBeside, Batch 244) */}
+        {tz && i.time && (() => { const w = clockWordsBeside(timeLabel(i, day), i, tz); return w ? <span className="block text-xs text-[#6b5d4a]">{w}</span> : null; })()}
       </span>}
       <span className={`flex-1 min-w-0 text-sm leading-snug ${maybe ? "italic text-[#6b5d4a]" : quiet ? "text-[#6b5d4a]" : "text-[#3a3128]"}`}>
         {i.kind === "deadline" && <span className="font-medium">Deadline · </span>}
@@ -961,11 +962,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const lines = list.filter((r) => r.guide);
     const mine = lines.filter((r) => !theirs(r.guide)).sort((a, b) => at(a) - at(b));
     const out = [...mine];
+    // (one rule with the others' rows below: lib/homeFirst addedPlanSlot, Batch 244)
     for (const r of list.filter((x) => !x.guide).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))) {
-      const later = r.time ? out.findIndex((m) => !!m.guide?.time && tripClockMinutes(m.guide, tz) > toMin(r.time)) : -1;
       const g = out.filter((m) => m.guide);
-      const k = planTailIndex(g.map((m) => m.guide!));
-      out.splice(later >= 0 ? later : k < g.length ? out.indexOf(g[k]) : out.length, 0, r);
+      const tail = g[planTailIndex(g.map((m) => m.guide!))];
+      out.splice(addedPlanSlot(out.map((m) => ({ at: m.guide?.time ? tripClockMinutes(m.guide, tz) : null, tail: !!tail && m === tail })), r.time ? toMin(r.time) : null), 0, r);
     }
     return [...out, ...lines.filter((r) => theirs(r.guide)).sort((a, b) => at(a) - at(b))];
   }
@@ -1008,7 +1009,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // (the card's own lines, today's and tomorrow's, say it too: a phone in California read a bare "7:00 AM" for a breakfast
   // on Vietnam's clock; only a time with the clock's digits, never "Morning" or "After landing"; a plan trip's card only,
   // Japan's as it was)
-  const withClock = (i: GuideItem, words: string | null): string | null => (words && /\d/.test(words) && isPlanTrip(tripId) ? `${words}${zoneTag(i)}` : words);
+  // (only beside a clock time: lib/guideDisplay clockWordsBeside, one rule with the day page, Batch 244)
+  const withClock = (i: GuideItem, words: string | null): string | null => { const w = isPlanTrip(tripId) ? clockWordsBeside(words, i, tz, true) : null; return words && w ? `${words} ${w}` : words; };
   // A landing Tonight already gives ("On the plane — lands at Narita …") isn't said again as Tomorrow's (round 11:
   // Julie's Home had her landing both tonight and tomorrow)
   const landingSaidTonight = !!night?.away.some((a) => /^On the plane/.test(a.text));
@@ -1072,7 +1074,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       if (r.choice) return { key: r.choice.id, time: r.choice.time ? clock(r.choice.time) : null, title: r.choice.text, place: null, mine: true,
         added: isPlanTrip(tripId) ? addedByWords(r.choice, me, owner || "Larisa") : null,
         passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow),
-        started: startedLine({ passed: timedLinePassed("plan", r.choice.time ? toMin(r.choice.time) : null, tripNow), endTime: null, kind: "plan", title: r.choice.text }) };
+        // (under way by the one rule the day page marks it by: lib/homeFirst addedPlanUnderWay, Batch 244)
+        started: addedPlanUnderWay(r.choice.time ? toMin(r.choice.time) : null, tripNow) };
       if (r.train) return { key: `train-${r.train.s.id}-${r.train.r.row}`, time: twelveHour(colOf(r.train.r.cols, /^depart/)), title: `${colOf(r.train.r.cols, /^train$/)} · ${colOf(r.train.r.cols, /^route$/)}`, place: null, mine: true,
         passed: timedLinePassed("train", toMin(colOf(r.train.r.cols, /^depart/).padStart(5, "0")), tripNow) };
       return null;
@@ -1080,14 +1083,17 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // Tonight's one hotel, and whether today is a day this person lands with it ahead (Batch 232c: one box for tonight)
     const one = night && night.away.length === 0 && night.stays.length === 1 ? night.stays[0].stay : null;
     // The hotel the person woke in, on a day they change hotels (Batch 232r PART TWO, the lead's ruling): said above
-    // tonight's, with its own driver sheet and Maps link, until their first timed flight, train or transfer of the day
-    // begins, or noon with none. Larisa on Dec 30 at 9:00 AM, still in Hoi An, was shown the Siem Reap hotel's address.
+    // tonight's, with its own driver sheet and Maps link, until the plan has them gone (lib/homeFirst wokeHotelGoneAt,
+    // Batch 245 A: the check-out's own hour, a flight or train, the line tonight's check-in comes before, a transfer or a
+    // "Leave …" line; noon with none). Larisa on Dec 30 at 9:00 AM, still in Hoi An, was shown the Siem Reap hotel's
+    // address; on Dec 26 at 9:30 AM, landed in Danang, everyone was still shown the Metropole.
     const lastNight = myNight(nightOf(addDays(today, -1), data.stays, data.items, tripWide, true), me);
     const woke = lastNight && lastNight.away.length === 0 && lastNight.stays.length === 1 ? lastNight.stays[0].stay : null;
-    const movesToday = mineToday.filter((i) => ["flight", "train", "travel"].includes(i.kind) && !!i.time && !isLanding(i)).map((i) => tripClockMinutes(i, tz));
+    const tonightCheckinBefore = new Set(mineToday.filter((i) => i.kind === "checkin").map((i) => checkinBefore(i, todays)?.id).filter(Boolean));
+    const wokeLines = mineToday.map((i) => ({ kind: i.kind, title: i.title, at: i.time ? tripClockMinutes(i, tz) : null, landing: isLanding(i), toTonight: tonightCheckinBefore.has(i.id) }));
     const wokeCity = cityOn(addDays(today, -1)) || cityOn(today);
     const wokeIn = woke && woke.address && night && night.stays.length > 0 && !night.stays.some((s) => s.stay.id === woke.id || s.stay.name === woke.name)
-      && morningHotelStill(movesToday, tripNow)
+      && tripNow < wokeHotelGoneAt(wokeLines)
       ? { name: woke.name, address: woke.address, phone: stayPhone(woke, data.items), country: countryOfCity(data.trip.cities, woke.cityId),
           mapsHref: mapsLink(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))),
           directionsHref: hotelDirectionsHref(stayMapsQuery(woke, wokeCity, countryOfCity(data.trip.cities, woke.cityId))) }
@@ -1112,7 +1118,23 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (a line the plan names "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM: round four)
     // (a begun line leads for two hours from its start when the plan gives no end, else until its end; a flight, a train,
     // a landing or a check-out keeps its own rule: Batch 240, lib/homeFirst leadsUntil)
+    // (Batch 245 C) Once every ride of the person's own today has ended (lib/homeFirst ridesDoneAt), the flights, trains
+    // and landings the card keeps all day leave it, and so does the border's row, so Home leads with tonight's hotel. A
+    // plan trip only: Japan's October trip, over, stays as it was.
+    const rideEnd = (i: GuideItem): number | null => {
+      if (!i.time || !i.date) return null;
+      if (i.kind === "flight") return isLanding(i) ? zonedMoment(ymd(i.date), toMin(i.time), i.timeZone || tz).getTime() : flightEnds(i, tz, today)?.lands.getTime() ?? null;
+      const start = toMin(i.time), end = i.endTime ? toMin(i.endTime) : null;
+      return zonedMoment(ymd(i.date), leadsUntil(start, end !== null && end < start ? end + 24 * 60 : end), i.timeZone || tz).getTime();
+    };
+    const ridesDone = ((): boolean => {
+      if (!isPlanTrip(tripId)) return false;
+      const done = ridesDoneAt(mineToday.filter((i) => !theirs(i) && ["flight", "train", "travel"].includes(i.kind)).map((i) => ({ end: rideEnd(i), flight: i.kind === "flight" })));
+      return done !== null && Date.now() >= done;
+    })();
+    const rideLine = (key: string) => key.startsWith("train-") || mineToday.some((i) => i.id === key && ["flight", "train", "travel"].includes(i.kind));
     const leadUntilOf = (l: FirstLine): number | null => {
+      if (ridesDone && rideLine(l.key)) return -1;
       if (!l.passed) return null;
       const g = dayWithPlanAll.find((i) => i.id === l.key);
       if (g) return !g.time || ownTravelLine(g) || isLanding(g) || ["checkin", "checkout", "deadline"].includes(g.kind) ? null
@@ -1121,10 +1143,20 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       return c?.time ? leadsUntil(toMin(c.time), null) : null;
     };
     // (such a check-in's address is said once, in the box for tonight and under the line it comes before: Batch 243 A)
-    const ahead = [...outs, ...box, ...rows].map(lineOf).map((l) => (l && beforeNext.some((b) => b.key === l.key) ? { ...l, place: null } : l))
+    const aheadAsListed = [...outs, ...box, ...rows].map(lineOf).map((l) => (l && beforeNext.some((b) => b.key === l.key) ? { ...l, place: null } : l))
       .filter((l): l is FirstLine => !!l && !seenKeys.has(l.key) && !!seenKeys.add(l.key) && !partOfDayOver(l.title, tripNow))
       .filter((l) => !behindNow.has(l.key) && !(one && checkinAt(dayWithPlanAll.find((i) => i.id === l.key) || { kind: "", title: "" }, one.name) && !beforeNext.some((b) => b.key === l.key)))
       .filter((l) => { const u = leadUntilOf(l); return u === null || tripNow < u; });
+    // (a line begun stands above the lines still ahead, the Next box's included, by its start; the check-outs and a
+    // check-in before a line keep their place first: Batch 244 round two, lib/homeFirst begunFirst)
+    const startOf = (l: FirstLine): number | null => {
+      const g = dayWithPlanAll.find((i) => i.id === l.key);
+      if (g) return g.time ? tripClockMinutes(g, tz) : null;
+      const c = todayChoices.find((x) => x.id === l.key);
+      return c?.time ? toMin(c.time) : null;
+    };
+    const outsFirst = aheadAsListed.findIndex((l) => !outs.some((o) => o.key === l.key));
+    const ahead = begunFirst(aheadAsListed, startOf, outsFirst < 0 ? aheadAsListed.length : outsFirst);
     const ownToday = todays.filter((i) => !theirs(i)).length + todayChoices.length + trainsOn(today).length;
     // (all of the person's own lines left today when five or fewer remain; more, five and a "Later today" row: Batch 232i)
     const nextLines = ownLinesToday(ahead, ownToday);
@@ -1160,7 +1192,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       ...mineToday.filter((i) => travelAllDay(i) && !theirs(i)).map((i): Row => ({ key: i.id, time: rowTime(i), guide: i })),
       ...trainsOn(today).map(({ s, r }): Row => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
       ...(way?.how ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : []),
-    ].map(lineOf).filter((l): l is FirstLine => !!l);
+    ].map(lineOf).filter((l): l is FirstLine => !!l && !(ridesDone && rideLine(l.key)));
     const placeOf = (l: FirstLine): DayPlace => {
       const g = dayWithPlanAll.find((i) => i.id === l.key);
       const t = l.key.startsWith("train-") ? trainsOn(today).find(({ s, r }) => `train-${s.id}-${r.row}` === l.key) : undefined;
@@ -1213,11 +1245,14 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       ...trainsOn(today).map(({ r }) => zonedMoment(today, toMin(colOf(r.cols, /^depart/).padStart(5, "0")), tz).getTime()),
     ].sort((a, b) => a - b)[0] ?? null;
     const laterDays: { date: string; lines: FirstLine[] }[] = [];
-    if (nextLines.empty) for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
+    for (let d = addDays(today, 1); d <= last; d = addDays(d, 1)) {
       const dayLines = on(d);
       laterDays.push({ date: d, lines: dayLines.filter((i) => isFor(i, me)).map((i) => ({ key: i.id, time: i.time ? timeLabel(i, dayLines) || null : null, title: landingTitle(i, me, itemTitle(i, data.stays, d)), place: null, mine: !theirs(i) })) });
     }
-    const later = nextLines.empty ? firstLaterDay(laterDays, today, last) : null;
+    // (the person's next own day after today, whether or not they have a line today: tomorrow's lines are the same either
+    // way, Batch 244. The "Next for you: <day> · … ›" row stays for a card with nothing left today)
+    const nextOwnDay = firstLaterDay(laterDays, today, last);
+    const later = nextLines.empty ? nextOwnDay : null;
     // Tomorrow said once (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, near its top and at
     // its foot). With no own line left on the card and the next one tomorrow: tomorrow's own lines where the "Next for you:
     // <day> · … ›" row stood, by 232g's rule, and no bottom Tomorrow row. Tomorrow's lines are the ones that row counts: the
@@ -1226,18 +1261,33 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const tomorrowDay = tomorrow <= last ? on(tomorrow) : [];
     const tomorrowOwn = withOwnTravel(
       tomorrowHome.filter((x, k) => !tomorrowHome.slice(0, k).some((y) => !!y.time && y.time === x.time && sameThing(x.title, y.title)))
-        .map((i): FirstLine => ({ key: i.id, time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i) })),
+        .map((i): FirstLine & { kind: string } => ({ key: i.id, time: i.time ? withClock(i, timeLabel(i, tomorrowDay) || null) : null, title: landingTitle(i, me, itemTitle(i, data.stays, tomorrow)), place: null, mine: true, was: wasOf(i), kind: i.kind })),
       [
         ...planOn(tomorrow).timed.filter((b) => (isFor(b, me) || !b.forWhom) && !tomorrowItems.some((g) => saidAgain(b, g)))
-          .map((b): FirstLine => ({ key: b.id, time: withClock(b, timeLabel(b, tomorrowDay) || null), title: b.title, place: null, mine: true, was: wasOf(b) })),
-        ...tomorrowTrains.map(({ s, r }): FirstLine => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true })),
+          .map((b): FirstLine & { kind: string } => ({ key: b.id, time: withClock(b, timeLabel(b, tomorrowDay) || null), title: b.title, place: null, mine: true, was: wasOf(b), kind: b.kind })),
+        ...tomorrowTrains.map(({ s, r }): FirstLine & { kind: string } => ({ key: `train-${s.id}-${r.row}`, time: twelveHour(colOf(r.cols, /^depart/)), title: `${colOf(r.cols, /^train$/)} · ${colOf(r.cols, /^route$/)}`, place: null, mine: true, kind: "train" })),
       ],
       (l): DayPlace => {
         const g = data.items.find((i) => i.id === l.key);
         const t = tomorrowTrains.find(({ s, r }) => `train-${s.id}-${r.row}` === l.key);
         return { pos: tomorrowItems.findIndex((i) => i.id === l.key), at: g?.time ? tripClockMinutes(g, tz) : t ? toMin(colOf(t.r.cols, /^depart/).padStart(5, "0")) : null };
       });
-    const tomorrowGrp = tomorrowGroup(later, today, cardLines.length === 0, tomorrowOwn);
+    // (Batch 243 A) a check-in the plan puts before tomorrow's first appointment stands above it, as the day page draws them
+    const tomorrowBeforeLead = !tomorrowFlight && !trainLeadsHome && !planLeadsHome && tomorrowLeadHome
+      ? tomorrowHome.find((c) => checkinBefore(c, on(tomorrow))?.id === tomorrowLeadHome.id) : undefined;
+    // The row the card's bottom Tomorrow row shows (tomorrowFirst, below, by the same three questions: the flight the night
+    // before it, else a train or her plan's first line when it comes first, else the first appointment) and that check-in:
+    // always among tomorrow's rows (Batch 244 round two, the lead: on Dec 31 at 7:00 AM Ken's preview had lost the 7:25 PM
+    // flight). A plan line her Itinerary also lists is kept by either key.
+    const tomorrowKeep = [
+      ...(tomorrowFlight ? [tomorrowFlight.id]
+        : trainLeadsHome ? [`train-${tomorrowTrains[0].s.id}-${tomorrowTrains[0].r.row}`]
+        : planLeadsHome ? [tomorrowPlanFirst!.id, ...tomorrowItems.filter((g) => saidAgain(tomorrowPlanFirst!, g)).map((g) => g.id)]
+        : tomorrowLeadHome ? [tomorrowLeadHome.id] : []),
+      ...(tomorrowBeforeLead ? [tomorrowBeforeLead.id] : []),
+    ];
+    // (the same lines with or without a line of the person's today: Batch 244, lib/homeFirst tomorrowPreview)
+    const tomorrowGrp = tomorrowPreview(nextOwnDay, today, tomorrowOwn, tomorrowKeep);
     // (a flight of theirs tomorrow: when and where it lands under it, 232f's rule, and the leave time the bottom row gave)
     const tomorrowAhead = tomorrowGrp && { ...tomorrowGrp, lines: tomorrowGrp.lines.map((l): FirstLine => {
       const f = tomorrowItems.find((i) => i.id === l.key && i.kind === "flight");
@@ -1261,19 +1311,22 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const who = (i.forWhom || "").split(/\s*(?:&|\band\b|,)\s*/i).filter(Boolean)[0];
       return !!who && !doneThrough(todays, who, tripNow, { tripZone: tz }).has(i.id);
     };
-    const theirRows = theirLines.flatMap((i) => {
+    // (the evening's first untimed line of theirs: a plan added in Wander goes above it, as on the day page; Batch 244)
+    const theirTail = theirLines[planTailIndex(theirLines)];
+    const theirRows: { line: FirstLine; at: number | null; tail?: boolean }[] = theirLines.flatMap((i) => {
       const l = lineOf({ key: i.id, time: rowTime(i), guide: i });
-      return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null }] : [];
+      return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null, tail: i === theirTail }] : [];
     });
     // (Batch 243 G: a plan someone else added, by its time among the others' lines, with who added it; gone once it has led
     // for its two hours, as the person's own would)
+    // (Batch 244: placed by the day page's rule, lib/homeFirst addedPlanSlot: before a later timed line, else before the
+    // evening's first untimed line; a fresh reader saw an untimed shopping night above a 3:00 PM coffee. One with no time, last)
     const theirChoiceRows = theirChoices.filter((c) => !c.time || tripNow < leadsUntil(toMin(c.time), null));
     for (const c of theirChoiceRows) {
       const l = lineOf({ key: c.id, time: c.time, choice: c });
       if (!l) continue;
       const row = { line: othersRow(l, null), at: c.time ? toMin(c.time) : null };
-      const k = row.at === null ? -1 : theirRows.findIndex((r) => r.at !== null && r.at > row.at!);
-      theirRows.splice(k < 0 ? theirRows.length : k, 0, row);
+      theirRows.splice(row.at === null ? theirRows.length : addedPlanSlot(theirRows, row.at), 0, row);
     }
     // (the slept-in moment: with no line of the person's own left today, the others' lines under way now stand under
     // "Nothing on the plan for you today.", and only the rest under "The others today"; lib/homeFirst begunOthersFirst)
@@ -1321,7 +1374,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         : tomorrowLead
         // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
         // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") || null : null,
+        ? { ...lead(tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (() => { const w = clockWordsBeside(timeLabel(tomorrowLead, on(tomorrow)), tomorrowLead, tz, isPlanTrip(tripId)); return w ? ` ${w}` : ""; })() || null : null,
             /tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)), was: wasOf(tomorrowLead) }
         : lead(null, (() => {
             // No line in the Guide for tomorrow: say where you'll be, plainly
@@ -1340,9 +1393,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       // (a flight, a train or her first plan line leads instead of an Itinerary line: none of the others is said yet)
       const more = n + planStops + tomorrowTrains.length - 1;
       // (Batch 243 A) a check-in the plan puts before tomorrow's first line stands above it, as the day page draws them
-      const beforeLead = !tomorrowFlight && !trainLeadsHome && !planLeadsHome && tomorrowLead
-        ? tomorrowHome.find((c) => checkinBefore(c, on(tomorrow))?.id === tomorrowLead.id) : undefined;
-      const tomorrowBefore: FirstLine | null = beforeLead ? { key: beforeLead.id, time: null, title: itemTitle(beforeLead, data.stays, tomorrow), place: null, mine: true } : null;
+      // (tomorrowBeforeLead, above: one choice with tomorrow's rows)
+      const tomorrowBefore: FirstLine | null = tomorrowBeforeLead ? { key: tomorrowBeforeLead.id, time: null, title: itemTitle(tomorrowBeforeLead, data.stays, tomorrow), place: null, mine: true } : null;
       return { label: tomorrowLabel(tomorrow), line, before: tomorrowBefore, more: Math.max(0, more - (tomorrowBefore ? 1 : 0)), open: () => openDay(tomorrow) };
     })() : null;
     // A Backroads day (Batch 232i, the fourth reader: Dec 26's card said nothing of the day's guides): production's own
@@ -1466,8 +1518,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
-        papers={border.first ? null : border.row}
-        papersFirst={border.first ? border.row : null}
+        papers={border.first || ridesDone ? null : border.row}
+        papersFirst={border.first && !ridesDone ? border.row : null}
         openLine={openToday}
         moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
@@ -1838,7 +1890,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
               : tomorrowLead
               // Tomorrow's first appointment (8:30 meet Backroads), not the check-out listed ahead of it
               // (two places booked for one time: say so, never name one — round 9: "8:00 PM · Cafe Ensou")
-              ? `${tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (/\d/.test(timeLabel(tomorrowLead, on(tomorrow))) ? zoneTag(tomorrowLead) : "") + " · " : ""}${/tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)}`
+              ? `${tomorrowLead.time ? timeLabel(tomorrowLead, on(tomorrow)) + (() => { const w = clockWordsBeside(timeLabel(tomorrowLead, on(tomorrow)), tomorrowLead, tz, isPlanTrip(tripId)); return w ? ` ${w}` : ""; })() + " · " : ""}${/tab lists \d+ places for this date and time/.test(tomorrowLead.detail || "") ? `${v.herGuide} lists two places` : itemTitle(tomorrowLead, data.stays, tomorrow)}`
               : (() => {
                   // No line in the Guide for tomorrow: say where you'll be, plainly
                   const d = data.days.find((x) => ymd(x.date) === tomorrow);

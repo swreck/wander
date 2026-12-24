@@ -42,10 +42,14 @@ describe("the day page's line under way", () => {
   });
   it("the day page: the person's own lines; lit as \"Started\", open; otherwise \"Started\" over the time", () => {
     expect(day).toContain("const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];");
-    expect(day).toContain("const startedLit = startedLitOf(underWay, (i) => tripClockMinutes(i, tripZone), !!nowLine);");
+    // (Batch 244: the lit one is chosen over the plan's lines under way and the person's added plans under way together)
+    expect(day).toContain("...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) }))");
+    expect(day).toContain("const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;");
+    expect(day).toContain("const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;");
     expect(day).toContain(": i === startedLit ? nowWords(0) : null}");
     expect(day).toContain("isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit");
-    expect(day).toContain("started={underWay.includes(i) && i !== startedLit}");
+    // (Batch 244 round three: and never on the line lit at its own minute; lib/daySimple smallStarted)
+    expect(day).toContain("started={smallStarted({ underWay: underWay.includes(i), lit: i === startedLit || (isToday && nowLine?.key === `item-${i.id}`) })}");
     // (over its time in the closed row and in the open one, in Home's words and look)
     expect(day.match(/\{started && <span className="block text-xs text-\[#6b5d4a\]" data-started>Started<\/span>\}/g)?.length).toBe(1);
     expect(day.match(/\{started && <div className="text-xs text-\[#6b5d4a\]" data-started>Started<\/div>\}/g)?.length).toBe(1);

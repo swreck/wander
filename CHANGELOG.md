@@ -2,6 +2,86 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 246: Khmer a person can show
+
+- Phrases, Khmer tab: each of the seven everyday lines (Hello, Thank you, Yes, No, How much?, Excuse me, Delicious!)
+  shows its Khmer writing and "Show large", the same row a line added with writing has. The Latin letters and the
+  sounding-out stay. "Yes" shows both words, a man's and a woman's, and says so under its title. Vietnamese and
+  Japanese lines are unchanged (lib/phraseOrder EVERYDAY_WRITING). SPEC §10, the everyday Khmer lines.
+- Phrases, Khmer and Japanese tabs: the allergy card's row and its Show large tell the person holding the phone, in
+  one small line, that no Khmer (or Japanese) reader has checked this draft yet. Never inside the card a stranger
+  reads; Vietnam's card, which a reader in Hanoi wrote, has no such line (lib/phraseOrder draftNote). SPEC §10, a card
+  no local reader has read.
+- The Khmer allergy card's words follow the Hanoi hotel card's short shape (data only, in the trip's words file). SPEC
+  §10, the Khmer card in the hotel card's short shape.
+- Phrases, Khmer tab, the allergy card's Show large: the Khmer is the main writing. The English block at the card's foot
+  is drawn under it at 0.8 of its size, in the same card and the same fit; at 393 × 852 the Khmer grows from 15.2 px to
+  at least 16.6 px and the card still needs no scroll. The Vietnamese and Japanese cards are unchanged (lib/phraseOrder
+  englishBlock). SPEC §10, on the Khmer card the Khmer is the main writing.
+
+## 2026-12-24 — Batch 245: Home never says you are somewhere you have left
+
+- Home: "Until you leave · {the hotel you woke in}" goes once the plan has you gone. On Dec 26 at 9:30 AM, landed in
+  Danang, Home still named the Metropole: that day has no timed flight, train or transfer, only the 5:45 AM "Leave the
+  Metropole" line, so the old rule waited for noon. Now a check-out's own hour (once passed, never earlier), a flight or
+  train begun, the line tonight's check-in is put before (Dec 25's 10:30 AM meeting), or a transfer or "Leave …" line
+  the minute after it starts; noon with none (lib/homeFirst wokeHotelGoneAt). SPEC: Batch 232r part two.
+- Day page: a closed check-in row's address is a second line under its title, with the time column beside both. On Jan
+  2 from 3:00 PM Japan time the three-line time column ("from / 3:00 PM / Japan time") pushed the address a line and a
+  half below the title. Every check-in row's address now sits 2 pt under the title's column, as a second line does;
+  every other row is drawn as before. SPEC: a hotel's address, one tap from a car app.
+- Home, on the December plan: once every ride of your own today has ended, the flights, trains and landings Home keeps
+  all day leave the card, and so does the border's row, so the evening leads with tonight's hotel and its address. Jan
+  7 at 9:00 PM no longer lists the 7:05 PM train that arrived at 8:23 PM; Jan 2 from 3:00 PM no longer leads with the
+  morning's landing, train and "Entering Japan today" (lib/homeFirst ridesDoneAt). SPEC: Home's card, Batch 232b.
+
+## 2026-12-24 — Batch 244: "Then" and "Started" on the day page, tomorrow's lines for everyone, clock words, the landing
+
+- Day page: the next line says "Then" only when the list draws above it a line of the person's under way or an untimed
+  line of theirs still ahead; otherwise "Next". On Dec 24 at 2:00 PM Ken's and Larisa's page read "THEN · IN 2
+  HR" over the 4:30 PM plan because an untimed night line, drawn below it, was still ahead (lib/daySimple nextWord).
+  Dec 26's "Flight to Danang" above the 9:30 AM arrival keeps "Then" (Batch 165).
+- Day page: a plan the person added that Home shows as "Started" is marked under way there too, lit "Started" when
+  nothing ahead is lit, else "Started" over its time. One rule for both (lib/homeFirst addedPlanUnderWay).
+- Day page: a plan line is marked "Started" only while Home's card still says it, two hours from its start. The day's
+  last timed line stays out of "Earlier today" for three hours (doneThrough), but from its second hour Home reads
+  "Nothing more on the plan for you today", so the day page drew "STARTED" over a line Home had let go
+  (lib/daySimple underWayOnDay, homeFirst leadsUntil).
+- Day page and Home: no country's clock words under "On arrival", "After landing" or "Morning"; every clock time keeps
+  its words (lib/guideDisplay clockWordsBeside).
+- Home: tomorrow's lines are the same whether or not the person has a line today, so Dec 24's Solis check-out shows to
+  people with a plan that day as to those with none (lib/homeFirst tomorrowPreview, was tomorrowGroup).
+- Home: under "The others today" a plan someone added goes where the day page puts it, before the evening's untimed
+  line (lib/homeFirst addedPlanSlot).
+- Day page: after "See everyone's day" or "What the others do today", nothing above the others' row is cut by the top
+  bar (DayPage cutByBar). Only a real iPhone confirms Safari's scroll.
+- Not built: Home showing Dec 26's ride while it is under way (Fix 5). The code's rule puts a begun line behind at once
+  when an untimed line of the person's follows it, so the ride is never under way. Left out by the lead: it needs an
+  end time for the ride from the plan's source, never a new rule.
+- Round two (the fresh reader of 85e0d36):
+  - Home: tomorrow's rows never lose what a person cannot get wrong tomorrow. Always a check-out, the first timed line
+    and the row the old bottom Tomorrow row showed (Dec 31 at 7:00 AM: the 7:25 PM flight again); a sentence with no
+    time or a line marked "Optional" takes a row only when no other line is left; the rows in the day page's order
+    (lib/homeFirst tomorrowPreview, tomorrowFiller; TripGlance tomorrowKeep).
+  - Day page: another person's plan Home shows as "Started" has the same small "Started" over its time, never lit.
+  - Home and the day page: a line has begun at its own minute on both (lib/homeFirst timedLinePassed), and Home draws a
+    begun line above a later one (lib/homeFirst begunFirst).
+  - Day page: a to-do is never under way (lib/daySimple underWayOnDay). At 10:15 PM on Dec 31 it lit "STARTED" over
+    "Passed · Free cancellation ends …" while Home said "Ended"; now the card is closed and quiet, nothing is lit, and a
+    passed to-do no longer turns the next line's "Next" into "Then".
+- Round three (the second fresh reader of b239f52):
+  - Day page: a check-in is never under way, as Home never calls one started (lib/daySimple underWayOnDay now asks
+    Home's timedLinePassed). On Jan 7 "Started" sat over the Tokyo hotel's "On arrival" check-in while the bus and the
+    train were still ahead, and the bus read "THEN"; it reads "NEXT" again. On Jan 2 the mountain hotel's check-in is no
+    longer lit "STARTED" from 3:00 PM into the night.
+  - Day page: the lit card says "Started" once. At a line's own minute it no longer also carries the small "Started"
+    over its time (lib/daySimple smallStarted).
+- SPEC 2.2 (Batch 244), the day page's "Started" paragraph, the tomorrow-lines and "See everyone's day" paragraphs.
+  Tests: b244-phone.test.ts (29 tests; 28 fail on b4238b6, the one that passes there is the class still "Started" at
+  5:59 PM; 29 of 29 after; round two brings it to 40, 8 failing on 3283499, 40 of 40 after; R2-5 to 46, 3 failing on 3283499, 46 of 46 after; round three to 53, 4 failing on b239f52, 53 of 53 after); start-simple-232h,
+  day-started-232r2b, b243-round-three, day-none-mine-232r and time-was-237 brought to the new source text. Chat
+  parity: no new action on screen.
+
 ## 2026-12-24 — Dec 25's check-in before the meeting; the others' rows; one line's note; Scout for a day with nothing
 
 - Dec 25: the Metropole check-in now stands above the 10:30 AM meeting on the day page, on tomorrow's row on Home and on

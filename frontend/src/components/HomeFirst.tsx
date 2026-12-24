@@ -555,7 +555,8 @@ export interface FirstCardProps {
    *  "and N more today ›", that opens the day page at the first of those (Batch 232m-5) */
   moreToday?: { words: string; open: () => void } | null;
   later: { words: string; open: () => void } | null;
-  /** with no own line left today and the next one tomorrow (Batch 232h, lib/homeFirst tomorrowGroup): tomorrow's label and
+  /** with the person's next own line tomorrow, whether or not lines of theirs remain today (Batch 232h; Batch 244, lib/homeFirst
+   *  tomorrowPreview): tomorrow's label and
    *  lines at the card's foot, under "See all of today ›" where the Tomorrow row stands on other days (Batch 232i: today
    *  first), each opening tomorrow's page; "See all of tomorrow ›" when more remain. The card's bottom Tomorrow row is then
    *  not passed. */

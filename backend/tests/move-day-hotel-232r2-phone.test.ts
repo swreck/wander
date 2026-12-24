@@ -19,24 +19,27 @@ describe("the hotel the person woke in, until they leave", () => {
     expect(H.UNTIL_YOU_LEAVE).toBe("Until you leave");
     expect(read("components/HomeFirst.tsx")).toMatch(/\{UNTIL_YOU_LEAVE\} · <\/span>\{wokeIn\.name\}/);
   });
+  // (Batch 245 A: the rule is lib/homeFirst wokeHotelGoneAt, which reads the person's own lines; a flight takes the hotel
+  // at its minute, as here. Its other cases: b245-phone.test.ts)
+  const still = (flights: number[], now: number) => now < H.wokeHotelGoneAt(flights.map((t) => ({ kind: "flight", title: "XY 1", at: t })));
   it("no timed flight, train or transfer: until noon", () => {
-    expect(H.morningHotelStill([], at(9))).toBe(true);
-    expect(H.morningHotelStill([], at(11, 59))).toBe(true);
-    expect(H.morningHotelStill([], at(12))).toBe(false);
-    expect(H.morningHotelStill([], at(15))).toBe(false);
+    expect(still([], at(9))).toBe(true);
+    expect(still([], at(11, 59))).toBe(true);
+    expect(still([], at(12))).toBe(false);
+    expect(still([], at(15))).toBe(false);
   });
   it("with one: until the first begins, earlier or later than noon", () => {
-    expect(H.morningHotelStill([at(10, 30)], at(10, 29))).toBe(true);
-    expect(H.morningHotelStill([at(10, 30)], at(10, 30))).toBe(false);
-    expect(H.morningHotelStill([at(14), at(16)], at(13))).toBe(true);
-    expect(H.morningHotelStill([at(16), at(14)], at(14, 5))).toBe(false);
+    expect(still([at(10, 30)], at(10, 29))).toBe(true);
+    expect(still([at(10, 30)], at(10, 30))).toBe(false);
+    expect(still([at(14), at(16)], at(13))).toBe(true);
+    expect(still([at(16), at(14)], at(14, 5))).toBe(false);
   });
   it("only on a day the hotel changes, and only with the morning's hotel's address", () => {
     const g = read("components/TripGlance.tsx");
     expect(g).toMatch(/const lastNight = myNight\(nightOf\(addDays\(today, -1\), data\.stays, data\.items, tripWide, true\), me\);/);
     expect(g).toMatch(/woke && woke\.address && night && night\.stays\.length > 0 && !night\.stays\.some\(\(s\) => s\.stay\.id === woke\.id \|\| s\.stay\.name === woke\.name\)/);
-    expect(g).toMatch(/\["flight", "train", "travel"\]\.includes\(i\.kind\) && !!i\.time && !isLanding\(i\)/);
-    expect(g).toMatch(/&& morningHotelStill\(movesToday, tripNow\)/);
+    expect(g).toMatch(/landing: isLanding\(i\)/);
+    expect(g).toMatch(/&& tripNow < wokeHotelGoneAt\(wokeLines\)/);
   });
   it("its own driver sheet and its own Maps link, for that hotel", () => {
     const c = read("components/HomeFirst.tsx");

@@ -11,7 +11,7 @@
  */
 import { createContext } from "react";
 import { whoseWords } from "../contexts/AuthContext";
-import { startedLine } from "./homeFirst";
+import { startedLine, leadsUntil, timedLinePassed } from "./homeFirst";
 
 /** Whether the day has a note this person may see, for DayPhotos inside "Notes and photos from the day"
  *  (components/DayNotesPhotos). Anywhere else DayPhotos is drawn as before: the default says yes. */
@@ -32,17 +32,42 @@ export function earlierTodayTail(words: string): [string, string] {
 /** The day page's lines under way (Batch 232r PART TWO, after reader 19: at 6:30 PM Home said "Started" over the 6:00 PM
  *  food tour and the day page's line said nothing): a timed line whose time has come that doneThrough has not put behind
  *  the person (`done`), by Home's own rule for "Started" (homeFirst startedLine: no end the plan gives, never a flight, a
- *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock. */
+ *  train, a landing or a check-out). `startOf`: its start in minutes on the day's clock.
+ *  Batch 244, the lead: and only while Home's card still says it, two hours from its start (homeFirst leadsUntil; such a
+ *  line has no end). doneThrough keeps the person's last timed line three hours; from its second hour to its third Home
+ *  has let it go, so the day page no longer marks it "Started" either.
+ *  Its time has come by Home's own rule (homeFirst timedLinePassed), so never a to-do or a check-in: a to-do's hour closes
+ *  a window, a check-in's opens one, and Home never calls either started. Batch 244 round two, the fresh reader of
+ *  3283499: at 10:15 PM the day page lit "Started" over "Passed · Free cancellation ends …" while Home said "Ended".
+ *  Round three, the second reader of b239f52: on Jan 7 the day page put "Started" over the city hotel's "On arrival"
+ *  check-in, drawn below a 4:10 PM bus and a 7:05 PM train still ahead, and so read "Then" over the bus, while Home said
+ *  "Next for you"; on Jan 2 the mountain hotel's check-in stayed lit "Started" from 3:00 PM into the night. */
 export function underWayOnDay<T extends { id: string; time?: string | null; endTime?: string | null; kind: string; title: string }>(
   lines: T[], done: Set<string>, startOf: (l: T) => number, nowMin: number): T[] {
-  return lines.filter((l) => !!l.time && !done.has(l.id) && startOf(l) <= nowMin
-    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title }));
+  return lines.filter((l) => !!l.time && !done.has(l.id) && timedLinePassed(l.kind, startOf(l), nowMin)
+    && startedLine({ passed: true, endTime: l.endTime, kind: l.kind, title: l.title })
+    && nowMin < leadsUntil(startOf(l), null));
+}
+/** The small "Started" over a line's time on the day page: a line under way that is not the lit one. The lit card says
+ *  "Started" once, beside its title (round three, the second reader of b239f52: at a line's own minute, Dec 27 at 8:00 AM,
+ *  the lit card carried both). `lit`: the line lit "Started", or the day's next line, lit at its own minute. */
+export function smallStarted({ underWay, lit }: { underWay: boolean; lit: boolean }): boolean {
+  return underWay && !lit;
 }
 /** The line under way the day page lights "Started", where "Now" used to be: the latest begun, when nothing ahead is lit
  *  (`aheadLit`); while a line ahead is lit, none, and the line under way says "Started" over its time, as Home does */
 export function startedLitOf<T>(underWay: T[], startOf: (l: T) => number, aheadLit: boolean): T | null {
   if (aheadLit || !underWay.length) return null;
   return [...underWay].sort((a, b) => startOf(a) - startOf(b))[underWay.length - 1];
+}
+/**
+ * The word over the day page's next line (Batch 244, the second reader of Batch 243: on Dec 24 at 2:00 PM a 4:30 PM plan
+ * read "THEN · IN 2 HR" with nothing above it under way; the untimed shopping night that made it "Then" was drawn below
+ * it). "Then" only when the list draws above it a line of the person's under way ("Started"), or a line of theirs with no
+ * time still ahead of them (Batch 165: the morning's untimed tour above "Then · in 10 hr" on the evening's); else "Next".
+ */
+export function nextWord(above: { underWay: boolean; untimedAhead: boolean }): "Then" | "Next" {
+  return above.underWay || above.untimedAhead ? "Then" : "Next";
 }
 
 /** The strip's window: the next thing starts within two hours, or is under way */

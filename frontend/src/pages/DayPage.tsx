@@ -27,7 +27,7 @@ import {
   leaveForAirport, tomorrowLeaveWords, isPlanningNote, isFragment, partyOf, myNight, moreThanOnePlace, sleepsSomewhere, leavingOn, tentativeRow, stayMapsQuery,
   checkoutBeforeFirst, leaveBeforeCheckout, checkinAfterLanding, checkinAfterRide, leadItem, withCheckoutWho, oneRowEachHotel, minutesToClock, lateLeaveWords,
   ownerlessInSplit, tabsDiffer, linkLabel, currentPlanLine, planLineEnd, planLineEndSaid, saidAgain, sameThing, currentUnownedLine, mealUnderWay, outvoted, namesMe, notLandedYet as beforeMyLanding, linksIn, besideHotel, voiceFor, tabLabel,
-  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb, lineClockWords,
+  landingStatus, phoneIsElsewhere, homeOnJapanDate, departureInTripZone, landingTitle, landVerb, lineClockWords, clockWordsBeside,
   nowMinutesOn, zonedMoment, scheduledLanding, bookedByName, bookedWords, askedOf, distinctWords, openQuestionsIn,
   noGroupWords, pictureGroupOf, pictureYou, PICTURE_GROUP, tripClockMinutes, confirmationWords, isFreeCancel, FREE_CANCEL_WORDS, differWordsFor,
   samePerson, travelerToday, askedParts, othersPartysJob, startsSomething, inHerVoice, speaksAsHer, arrivedForTonight, getsYouTo,
@@ -63,7 +63,8 @@ import { SampleRow } from "../components/SampleTag";
 import { TentativeTag } from "../components/TentativeTag";
 import { START_SIMPLE } from "../lib/startSimple";
 import { familyCodeWords, everyoneWho, namesIn, joinSplit, joinWhose } from "../lib/familyCodes";
-import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { earlierTodayWords, earlierTodayTail, underWayOnDay, startedLitOf, nextWord, smallStarted,opensItself, closedWhose, closedWhoseShowsMine, DayWhoseShows, noneMineThisDay, nothingForYouWords, othersDayHeading } from "../lib/daySimple";
+import { addedPlanUnderWay } from "../lib/homeFirst";
 import DayNotesPhotos, { DayAddLinks } from "../components/DayNotesPhotos";
 import { noOwnHotelWords, othersNightWords, othersDayWords } from "../lib/firstSteps";
 
@@ -1189,6 +1190,20 @@ function LineAbout({ tripId, cityId, block, ctx, dark = false, beside }: { tripI
  *  higher, and a row stopped at 96 had its first lines behind it (day-pin-check, Dec 3 2026). The rows' own stop:
  *  .day-stop, index.css. (--day-pin was the pinned "Next · …" line's height until Dec 4 2026; nothing sets it now.) */
 const dayPin = () => Math.ceil((document.querySelector("[data-day-header]")?.getBoundingClientRect().height ?? 61) + 35);
+/** What the top bar's lower edge cuts above `el` (Batch 244): of the blocks before it on the page (its earlier siblings,
+ *  then its parents' earlier siblings), the one that starts above that edge and ends below it; null when none does */
+function cutByBar(el: HTMLElement): HTMLElement | null {
+  const bar = document.querySelector("[data-day-header]")?.getBoundingClientRect().bottom ?? 0;
+  for (let n: HTMLElement | null = el; n && n !== document.body; n = n.parentElement) {
+    for (let s = n.previousElementSibling as HTMLElement | null; s; s = s.previousElementSibling as HTMLElement | null) {
+      const r = s.getBoundingClientRect();
+      if (!r.height) continue;
+      if (r.bottom <= bar + 0.5) return null;
+      if (r.top < bar - 0.5) return s;
+    }
+  }
+  return null;
+}
 
 // (NowJump, the "Now · … ↓" line under the day's summary, Oct 16 – Dec 4 2026: its job is the Now button's now, NowButton)
 
@@ -1696,12 +1711,27 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       if (scrolledFor.current === `${date}:others`) return;
       scrolledFor.current = `${date}:others`;
       othersDay![1](date);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      // (Batch 244, the third reader of Batch 243: after "See everyone's day" the "Add a note" and "Add photos" row stood
+      // half under the top bar. The row lands as before; then whatever the bar's edge cuts above it is taken fully off
+      // the screen, or, at the page's end, fully onto it. Again as the day above fills in, never once they've scrolled.)
+      let touched = false;
+      const mark = () => { touched = true; };
+      window.addEventListener("touchstart", mark, { once: true, passive: true });
+      window.addEventListener("wheel", mark, { once: true, passive: true });
+      const land = () => {
         const el = document.querySelector<HTMLElement>("[data-others-day]");
-        if (!el) return;
+        if (!el || touched) return;
         el.style.scrollMarginTop = `${dayPin() + 8}px`;
         el.scrollIntoView({ block: "start" });
-      }));
+        const cut = cutByBar(el);
+        if (!cut) return;
+        const bar = document.querySelector("[data-day-header]")?.getBoundingClientRect().bottom ?? 0;
+        window.scrollBy(0, Math.ceil(cut.getBoundingClientRect().bottom - bar));
+        if (cutByBar(el) === cut) window.scrollBy(0, Math.floor(cut.getBoundingClientRect().top - bar));
+      };
+      requestAnimationFrame(() => requestAnimationFrame(land));
+      setTimeout(land, 700);
+      setTimeout(land, 1600);
       return;
     }
     // "See Larisa's full plan" from Home: straight to her plan
@@ -2035,11 +2065,19 @@ export default function DayPage({ now = false }: { now?: boolean }) {
         )}
       </div>
     );
-    const time = c.time ? keepClock(clock(c.time)) : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
     // (when it is the day's next line, it says so as the plan's own lines do: Batch 232q, Q3)
-    const focus = isToday && nowLine?.key === `added-${c.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : null;
+    // (and when it is under way, as Home says "Started" over it, by Home's one rule, lib/homeFirst addedPlanUnderWay: lit
+    // "Started" when nothing ahead is lit, else "Started" over its time; Batch 244, the second reader of Batch 243)
+    const isNext = isToday && nowLine?.key === `added-${c.id}`;
+    const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, thenOrNext(`added-${c.id}`)) : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
+    // (another person's plan under way, as Home says "Started" over it under "The others today": the same small mark,
+    // never lit; Batch 244 round two, the fresh reader)
+    const begunMark = !focus && (choicesUnderWay.includes(c) || theirsUnderWay.includes(c));
+    const time = c.time
+      ? <>{begunMark && <span className="block text-xs font-normal text-[#6b5d4a]" data-started>Started</span>}{keepClock(clock(c.time))}</>
+      : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
     if (focus && look === "card") return (
-      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={Math.max(0, nowLine!.at - tripNow)} data-now-title={c.text}
+      <li key={`added-${c.id}`} id={`added-${c.id}`} data-added data-now={focus} data-now-in={isNext ? Math.max(0, nowLine!.at - tripNow) : 0} data-now-title={c.text}
         className="day-stop rounded-xl border border-l-4 bg-[#fbf3f1] border-[#ead9d4] p-3" style={{ borderLeftColor: NOW_MAROON }}>
         <div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium" style={{ color: NOW_MAROON }}>{time}</div>
           <div className="flex-1 min-w-0"><p className="text-[12px] uppercase tracking-wide font-semibold mb-0.5" style={{ color: NOW_MAROON }}>{focus}</p>{body}</div></div>
@@ -2373,7 +2411,20 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // tour and this page's line said nothing): lit "Started" and open, where "Now" used to be, when nothing ahead is lit;
   // while a line ahead is lit, "Started" over its time, as Home says it (lib/daySimple underWayOnDay)
   const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
-  const startedLit = startedLitOf(underWay, (i) => tripClockMinutes(i, tripZone), !!nowLine);
+  // (Batch 244: and the person's own plans added in Wander under way, by Home's one rule, lib/homeFirst addedPlanUnderWay)
+  const choicesUnderWay = isToday ? timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
+  // (and the others' plans added in Wander under way, by the same rule, for the small "Started" over their time in the
+  // others' part; never among the lines the lit "Started" or "Then" asks about: Batch 244 round two, the fresh reader)
+  const theirsUnderWay = isToday ? timedOwn.filter((c) => theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
+  const begunLines = [...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) })), ...choicesUnderWay.map((c) => ({ key: `added-${c.id}`, at: toMin(c.time!) }))];
+  const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;
+  const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;
+  // "Then" over the next line only when the list draws above it a line of the person's under way, or an untimed line of
+  // theirs still ahead (lib/daySimple nextWord, Batch 244). A plan's next line has every such untimed line above it (they
+  // come before it in the plan's order); a plan added in Wander has those above the day's evening, which it goes before.
+  // (Dec 24, 2:00 PM: the untimed "Christmas shopping night", drawn below the 4:30 PM plan, made it "Then")
+  const thenOrNext = (key: string) => nextWord({ underWay: begunLines.length > 0,
+    untimedAhead: key.startsWith("added-") ? T.lines.some((l) => listItems.indexOf(l) < planTailIndex(listItems)) : T.lines.length > 0 });
   // (a line with no time, once the evening has come and nothing timed is left today: Backroads' morning lines still read
   // as ahead at 9:30 PM on Dec 26 — fresh look 3, Batch 143. An evening line, a check-in and a to-do keep their look.)
   const dayOver = isToday && !nowLine && tripNow >= 18 * 60;
@@ -2389,9 +2440,10 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     autoOpen={START_SIMPLE ? opensItself({ isToday, isNowLine: nowLine?.key === `item-${i.id}` || i === startedLit }) : nowLine?.key === `item-${i.id}` || i === startedLit} past={pastLine(i)} far={farIds.has(i.id)}
     // ("Then", as Next's card says it, while lines with no hour come first: Dec 21 at 8 AM read "Next · in 10 hr" on the
     // evening tour with the morning's tour still ahead. Batch 165)
-    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, T.lines.length > 0 ? "Then" : "Next") : i === startedLit ? nowWords(0) : null}
+    focus={isToday && nowLine?.key === `item-${i.id}` ? nowWords(nowLine.at - tripNow).replace(/^Next/, thenOrNext(`item-${i.id}`)) : i === startedLit ? nowWords(0) : null}
     focusIn={isToday && nowLine?.key === `item-${i.id}` ? Math.max(0, nowLine.at - tripNow) : i === startedLit ? 0 : null}
-    started={underWay.includes(i) && i !== startedLit}
+    // (the lit card says "Started" once: at a line's own minute it is both under way and the next line; round three)
+    started={smallStarted({ underWay: underWay.includes(i), lit: i === startedLit || (isToday && nowLine?.key === `item-${i.id}`) })}
     doneMark={i.kind === "deadline" ? doneMarks.get(deadlineKey(i)) : undefined} doneMarks={doneMarks} />;
   const pastTrain = (x: { s: OtherSource; r: RailRow }) => isToday && nowLine?.key !== `train-${railKey(x)}` && (arrOf(x) ?? Infinity) < tripNow;
   // Where her Guide has a train at another time: with the train on other days (today it's said at the top)
@@ -3277,7 +3329,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className="w-full text-left mt-3 pt-2 border-t border-[#efe9df] min-h-[44px] text-sm text-[#3a3128]">
                     <span className="text-[#6b5d4a]">Tomorrow · </span>
                     {/* its clock named when the phone isn't on it (round 11: "6:30 PM · Yakiniku" on a California phone) */}
-                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                    {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = clockWordsBeside(timeLabel(tomorrowFirst), tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                     {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                     {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                   </button>
@@ -3791,7 +3843,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   )}
                   {tomorrowFirst && (
                     <button onClick={() => navigate(`/day/${addDays(date, 1)}`)} className={`w-full text-left min-h-[44px] py-2 text-[15px] text-[#3a3128] ${tomorrowTrain ? "border-t border-[#efe9df]" : ""}`}>
-                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = lineClockWords(tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
+                      {tomorrowFirst.time ? `${timeLabel(tomorrowFirst)}${(() => { const w = clockWordsBeside(timeLabel(tomorrowFirst), tomorrowFirst, tripZone, !!v.plan); return w ? ` ${w}` : ""; })()} · ` : ""}{briefFlight(itemTitle(tomorrowFirst, stays, addDays(date, 1)))}
                       {/* The night before flying: when to leave (the plan's own ride, else Wander's estimate), same as Home says */}
                       {tomorrowLeaveWords(tomorrowFirst, items, me, addDays(date, 1), cityName)} ›
                     </button>
@@ -3965,8 +4017,9 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
   const over = deadline && deadlineOver(i, tripZone);
   // Whose clock a time is on: another zone's always; the trip's own when this phone is somewhere else (round 8:
   // Julie in California read "3:00 PM" for a Narita landing with no zone). A plan trip: only when the phone's clock reads
-  // differently, in the words of the line's own clock (lib/guideDisplay lineClockWords, Batch 243 round three)
-  const zone = lineClockWords(i, tripZone, !!v.plan);
+  // differently, in the words of the line's own clock (lib/guideDisplay lineClockWords, Batch 243 round three); only under a
+  // clock time, never under "On arrival" or "Morning" (clockWordsBeside, Batch 244)
+  const zone = clockWordsBeside(timeLabel(i, day), i, tripZone, !!v.plan);
   // Her own links, each on its own; her own map link stands in for Wander's search (round 12: two Maps links, one card)
   const allHerLinks = linksIn(i.link);
   const herMap = allHerLinks.find((u) => linkLabel(u) === "Map") || null;
@@ -4142,8 +4195,7 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
     const rowKey = `line-${i.id}`;
     const thumbPhoto = !nested && !thumbGone && (["meal", "stop", "tour", "checkin", "checkout"].includes(i.kind) || !!i.photoPlace)
       ? dayShared?.rowPhoto(rowKey) ?? null : null;
-    const rowBtn = (
-        <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
+    const timeCol = (
           <span className={nested ? "hidden" : noClock && !i.time ? "w-6 shrink-0 text-center" : "w-16 shrink-0 text-right"}>
             {i.time && !split && !deadline ? (
               <>
@@ -4155,6 +4207,8 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
               </>
             ) : <span className="block text-base text-[#6b5d4a]" aria-hidden>{markOf(i)}</span>}
           </span>
+    );
+    const titleCol = (
           <span className="flex-1 min-w-0">
             <span className={`block ${nested ? "text-sm" : "text-[15px]"} leading-snug ${over || past ? "text-[#6b5d4a]" : maybe ? "text-[#6b5d4a] italic" : "text-[#3a3128]"}`}>
               {deadline && <span className="font-medium">{over ? (startsSomething(i) ? "Started · " : "Passed · ") : othersJob ? `${actor}'s to-do · ` : isOpening(i) ? "" : "Deadline · "}</span>}
@@ -4189,11 +4243,43 @@ function ItemCard({ i, date, today, tripZone, stays, me, highlight, day, all, ow
             {/* (a day the tour leads says "With Backroads" once, atop the day: not again under each of its lines; the opened card keeps it) */}
             {elsewhereFrom && !(tourDay && /^From Backroads/i.test(elsewhereFrom)) && <span className="block text-xs text-[#6b5d4a] mt-0.5">{elsewhereFrom}</span>}
           </span>
+    );
+    const rowBtn = (
+        <button onClick={() => setOpen(true)} aria-expanded={false} className={`w-full flex gap-3 text-left min-h-[44px] ${nested ? "px-2.5 pt-2 pb-1.5" : "px-3 pt-3 pb-2"}`}>
+          {timeCol}
+          {titleCol}
         </button>
     );
+    const boxClass = `day-stop ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`;
+    // A check-in row with its address (Batch 245 B; the third fresh reader of Batch 244, Jan 2 from 3:00 PM Japan time: an
+    // empty band a line and a half tall between "Check in · Shigakogen Prince Hotel ›" and the address). The address sat
+    // under the whole row, so a time column taller than the title ("from / 3:00 PM / Japan time") pushed it down. Here
+    // the address is in the title's own column, a second line under the title, with the time column beside both. The
+    // row still opens from its time, its title and its edges; the address and its buttons stay their own taps.
+    if (rowAddress && !thumbPhoto && !nested) {
+      return (
+        <Box id={`item-${i.id}`} className={boxClass}>
+          <div className="flex gap-3 px-3 pt-3 pb-2 min-h-[44px] cursor-pointer" onClick={() => setOpen(true)} data-check-in-row>
+            {timeCol}
+            <div className="flex-1 min-w-0">
+              <button onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-expanded={false} className="w-full flex text-left">{titleCol}</button>
+              <div onClick={(e) => e.stopPropagation()} className="cursor-auto" data-check-in-under>
+                {i.kind !== "flight" && differ.map((d) => <p key={d} className="text-sm text-[#8a5a1a] bg-[#fff8ec] rounded-md px-2 py-1 mt-1">{differWordsFor(d, v)}</p>)}
+                {stillOpen.map((l) => <p key={l} className="text-sm text-[#6b5d4a] mt-1">{l}</p>)}
+                {askedOf(i, me, today, all, tripZone) && <AskedQuestion i={i} me={me} owner={owner} sources={sources} className="mt-1" />}
+                <AddressCopy address={rowAddress} name={i.title.replace(/^.*Check in · /, "")} className="mt-0.5" />
+                {mapAt && (goTrio
+                  ? <GetThere href={mapAt} name={i.title} className="mt-1 mb-1" mapOnly={far} />
+                  : <a href={mapAt} target={q ? undefined : "_blank"} rel="noreferrer" className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-sm text-[#514636] underline underline-offset-2">Maps ↗</a>)}
+              </div>
+            </div>
+          </div>
+        </Box>
+      );
+    }
     return (
       // (under her line in her plan — Oct 15's Yazawa booking: no time column of its own, the line above has the time)
-      <Box id={`item-${i.id}`} className={`day-stop ${nested ? `mt-2 rounded-lg border ${tone === "bg-white border-[#e0d8cc]" ? "bg-[#faf8f5] border-[#efe8dc]" : tone}` : `rounded-xl border ${tone}`}`}>
+      <Box id={`item-${i.id}`} className={boxClass}>
         {thumbPhoto ? (
           // (the words sit level with the photo's middle: a one-line row read top-heavy beside a 56 px photo. The strip above
           // and below the words still opens the row)

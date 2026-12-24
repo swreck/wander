@@ -295,10 +295,25 @@ export const cardHeading = (lines: { passed?: boolean; time?: string | null }[],
   (outOfOrder ? FOR_YOU_TODAY
     : lines.length === 1 && !hasClockTime(lines[0]) ? FOR_YOU_TODAY
     : lines.some((l) => !hasClockTime(l)) ? YOUR_DAY_IN_ORDER : lines[0]?.passed ? FOR_YOU_TODAY : NEXT_FOR_YOU);
-/** A timed line of the day has passed: its time (minutes on the trip's clock) is behind the clock now. A check-in's hour
- *  opens a window and a to-do's closes one: neither is a line that has passed. */
+/** A timed line of the day has passed: its time (minutes on the trip's clock) has come. A check-in's hour
+ *  opens a window and a to-do's closes one: neither is a line that has passed.
+ *  At its own minute a line has begun (Batch 244 round two, the fresh reader: at 5:00 PM exactly Home listed a 5:00 PM
+ *  plan under "Next for you" while the day page, whose rule is "Started" from its minute, lit it "Started"). */
 export function timedLinePassed(kind: string, at: number | null, nowMin: number): boolean {
-  return at !== null && kind !== "checkin" && kind !== "deadline" && at < nowMin;
+  return at !== null && kind !== "checkin" && kind !== "deadline" && at <= nowMin;
+}
+/**
+ * Home's own lines in the order lived (Batch 244 round two, the fresh reader: at 4:45 PM a traveler's card drew the 5:00
+ * PM plan, which takes Home's Next box, above the drinks that had begun at 4:30): every line begun (`passed`) comes before
+ * the lines still ahead, the begun ones by their start (`at`, minutes on the trip's clock), the rest in the order given.
+ * The first `pinned` lines keep their place (the check-outs, and a check-in the plan puts before a line, which Home draws
+ * above its Next line).
+ */
+export function begunFirst<T extends { passed?: boolean }>(lines: T[], at: (l: T) => number | null, pinned = 0): T[] {
+  const top = lines.slice(0, pinned), rest = lines.slice(pinned);
+  const begun = rest.filter((l) => !!l.passed).map((l, k) => ({ l, k, at: at(l) }))
+    .sort((a, b) => (a.at ?? Infinity) - (b.at ?? Infinity) || a.k - b.k).map((x) => x.l);
+  return [...top, ...begun, ...rest.filter((l) => !l.passed)];
 }
 
 /** A line of today's day, in the day page's order, anyone's: its kind, its minutes on the trip's clock (null with no
@@ -401,6 +416,27 @@ export const ownLandingLine = (title: string): string => {
  *  today." A fresh reader at 9 PM read "Started 3:00 PM · Coffee at Cafe Dinh" first on the card, six hours on. */
 export const STARTED_LEADS_MIN = 120;
 export const leadsUntil = (startMin: number, endMin: number | null): number => endMin ?? startMin + STARTED_LEADS_MIN;
+/**
+ * A plan added in Wander is under way (Batch 244, the second reader of Batch 243: at 4:00 PM Larisa's Home said "Started
+ * 3:00 PM" over her own 3:00 PM coffee, and her day page drew the coffee with no mark). An added plan has no end, so it is
+ * under way from its time until it has led Home's card for its two hours (leadsUntil), when Home lets it go. One rule:
+ * Home's card says "Started" by it and the day page marks the same line by it. Minutes on the trip's clock.
+ */
+export function addedPlanUnderWay(atMin: number | null, nowMin: number): boolean {
+  return atMin !== null && timedLinePassed("plan", atMin, nowMin) && nowMin < leadsUntil(atMin, null);
+}
+/**
+ * Where a plan added in Wander goes among a plan trip's lines of the day, as the day page places it (Nov 30 2026, Home's
+ * own rows; Batch 244, the others' rows too: a traveler's "The others today" put an untimed shopping night above
+ * a 3:00 PM coffee): before the first line timed later than it, else before the evening (`tail`: the day's first untimed
+ * evening line, lib/guideDisplay planTailIndex), else at the end. `at`: its minutes on the trip's clock, null with no time.
+ */
+export function addedPlanSlot(lines: { at: number | null; tail?: boolean }[], at: number | null): number {
+  const later = at === null ? -1 : lines.findIndex((l) => l.at !== null && l.at > at);
+  if (later >= 0) return later;
+  const tail = lines.findIndex((l) => !!l.tail);
+  return tail >= 0 ? tail : lines.length;
+}
 /**
  * The others' lines today that are over (Batch 241 E1, the lead: at 8:00 PM Home still listed their 4:00 PM cooking class,
  * and it pushed tomorrow's changed time under the bar). The same clock rule as the person's own lines: a timed line is over
@@ -670,20 +706,47 @@ export interface TomorrowGroup { date: string; label: string; lines: FirstLine[]
 /**
  * Tomorrow said once on the card (Batch 232h, the lead: at 9:00 PM on Dec 21 Ken's card named tomorrow twice, "Next for
  * you: Tue, Dec 22 · City exploration …" near the top and "Tomorrow · 4:00 PM · Cooking class and 1 more" at its foot). When
- * the card shows no own line today (`cardEmpty`) and the person's next own line is tomorrow (`later`, firstLaterDay's
- * answer), tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always
- * among them) under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you:
- * <day> · … ›" row, and a card with own lines today keeps the bottom Tomorrow row.
- * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn)
+ * the person's next own line after today is tomorrow (`later`, firstLaterDay's answer over the days after today),
+ * tomorrow's own lines by 232g's rule (nextForYou: up to three in the order lived, the first timed one always among them)
+ * under one label; `more` when lines remain beyond them. Null otherwise: a later day keeps the "Next for you: <day> · … ›"
+ * row on an empty card, and the bottom Tomorrow row says where they will be.
+ * The same lines whether or not the person has a line today (Batch 244, the first reader of Batch 243: on Dec 24 the
+ * people with nothing on today saw tomorrow's Solis check-out, and the people with a plan today saw only the check-in and
+ * the 10:30 AM meeting under the bottom row's "first appointment" rule). Tomorrow's first thing is never the row cut.
+ * Which rows (Batch 244 round two, the lead, after the fresh reader: on Dec 31 at 7:00 AM Ken's preview had lost
+ * tomorrow's 7:25 PM flight out of Cambodia to the check-out, the sentence "Backroads ends at 11 am…" and the 5:00 AM
+ * meeting): never fewer than what a person cannot get wrong tomorrow, then the day's next lines.
+ *  - Always: a check-out (a day the person changes hotels), the first timed line, and `keep`, the row the card's bottom
+ *    Tomorrow row would show (the flight the night before it, else a train or the plan's first line when it comes first,
+ *    else the first appointment, and a check-in the plan puts before it: TripGlance tomorrowKeep).
+ *  - Then the day's other lines in its order, up to three rows. A sentence with no time that is neither a check-out nor a
+ *    check-in, and a line marked optional ("Optional: …"), take a row only when no other line is left for it
+ *    (tomorrowFiller).
+ *  - The rows chosen are drawn in the order the day's own page draws them (`tomorrowLines` is in that order).
+ * @param tomorrowLines tomorrow's lines in the order lived, anyone's (only the person's own are drawn); `kind` is the plan's
  */
-export function tomorrowGroup(later: { date: string } | null, today: string, cardEmpty: boolean, tomorrowLines: FirstLine[]): TomorrowGroup | null {
+export function tomorrowPreview(later: { date: string } | null, today: string, tomorrowLines: (FirstLine & { kind?: string })[], keep: string[] = []): TomorrowGroup | null {
   const next = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-  if (!cardEmpty || !later || later.date !== next) return null;
+  if (!later || later.date !== next) return null;
   const mine = tomorrowLines.filter((l) => l.mine);
-  const { lines } = nextForYou(mine, mine.length);
+  const optional = (l: { title: string }) => OPTIONAL_LINE.test(l.title);
+  const firstTimed = mine.find((l) => hasClockTime(l) && !optional(l)) ?? mine.find(hasClockTime);
+  const chosen = new Set(mine.filter((l) => l.kind === "checkout" || l === firstTimed || keep.includes(l.key)));
+  for (const l of [...mine.filter((x) => !tomorrowFiller(x)), ...mine.filter(tomorrowFiller)]) {
+    if (chosen.size >= FIRST_CARD_LINES) break;
+    chosen.add(l);
+  }
+  const lines = mine.filter((l) => chosen.has(l));
   if (!lines.length) return null;
   return { date: next, label: tomorrowLabel(next), lines, more: mine.length > lines.length };
 }
+/** A line the plan marks optional: its words begin "Optional" ("Optional: guided walk of the Royal Citadel, 1 hour") */
+export const OPTIONAL_LINE = /^\s*optional\b/i;
+/** A line of tomorrow's that takes a preview row only when no other line is left for it (Batch 244 round two, the lead):
+ *  a sentence with no time that is neither a check-out nor a check-in ("Backroads ends at 11 am…", "Dinner at your
+ *  leisure…"), and a line marked optional */
+export const tomorrowFiller = (l: { time: string | null; title: string; kind?: string }): boolean =>
+  OPTIONAL_LINE.test(l.title) || (!l.time && l.kind !== "checkout" && l.kind !== "checkin");
 /**
  * Wander's leave time for tomorrow's flight, which the bottom Tomorrow row carried (Batch 232h: that row is not drawn with
  * tomorrow's lines, and its fact stays on the card): the row's own words ("Leave about 7:45 AM (Wander's estimate)", or the
@@ -816,12 +879,56 @@ export function placeBeyondTitle(title: string, place: string | null | undefined
 /** Above "Tonight" on a day the person changes hotels, the hotel they woke in (Batch 232r PART TWO, the lead's ruling:
  *  Larisa on Dec 30 at 9:00 AM, still in Hoi An, tapped "Show a driver the address" and got the Siem Reap hotel) */
 export const UNTIL_YOU_LEAVE = "Until you leave";
-/** With no timed flight, train or transfer of the person's own that day, the morning's hotel is said until noon */
+/** With nothing in the person's own day that takes them away, the morning's hotel is said until noon */
 export const MORNING_HOTEL_UNTIL = 12 * 60;
-/** Whether the hotel the person woke in is still said: until their first timed flight, train or transfer line of the
- *  day begins (`moves`: those lines' starts, in minutes on the trip's clock), or noon with none. `nowMin` the same clock. */
-export function morningHotelStill(moves: number[], nowMin: number): boolean {
-  return nowMin < (moves.length ? Math.min(...moves) : MORNING_HOTEL_UNTIL);
+/** A line of the day that says it leaves ("Leave the Metropole for Hanoi airport", Dec 26's 5:45 AM) */
+const LEAVE_LINE = /^leave\b/i;
+/** One of the person's own lines of today, as the rule for the hotel they woke in reads it: its kind, its words, its start
+ *  in minutes on the trip's clock (null with no time), whether it is a landing, and whether tonight's check-in is put
+ *  before it (lib/guideDisplay checkinBefore: Dec 25's 10:30 meeting, held at tonight's hotel) */
+export interface WokeLine { kind: string; title: string; at: number | null; landing?: boolean; toTonight?: boolean }
+/**
+ * The minute (on the trip's clock) from which Home no longer names the hotel the person woke in (Batch 245 A; reader 2
+ * of Batch 244: on Dec 26 at 9:30 AM, everyone landed in Danang, Home still said "Until you leave · Sofitel Legend
+ * Metropole Hanoi"). The plan has them gone:
+ *  - a check-out with its own hour: once that hour has passed, and never earlier (a morning outing before it does not
+ *    count; Jan 7's 11:00 AM check-out);
+ *  - otherwise the first of: a flight or a train begun (it starts at the airport or the station: gone at its minute); the
+ *    line tonight's check-in is put before, begun (they are at tonight's hotel: gone at its minute); a transfer, or a line
+ *    that says it leaves, begun (it starts at the hotel: in its own minute the person is in the lobby, gone the minute
+ *    after);
+ *  - with none of those, noon (Batch 232r PART TWO). A landing never counts.
+ */
+export function wokeHotelGoneAt(lines: WokeLine[]): number {
+  const out = lines.filter((l) => l.kind === "checkout" && l.at !== null).map((l) => l.at! + 1);
+  if (out.length) return Math.min(...out);
+  const from = lines.flatMap((l) => l.at === null || l.landing || l.kind === "checkout" || l.kind === "checkin" ? []
+    : l.kind === "flight" || l.kind === "train" || l.toTonight ? [l.at]
+    : l.kind === "travel" || LEAVE_LINE.test(l.title.trim()) ? [l.at + 1] : []);
+  return from.length ? Math.min(...from) : MORNING_HOTEL_UNTIL;
+}
+
+/** One of the person's own rides of today, in the day's order (a flight, a landing, a train, a transfer): the moment it
+ *  ends, in ms (a flight's landing; a ride's own end, or two hours after its start with none), null when the plan gives
+ *  no time or no landing; and whether it ends with a flight landing */
+export interface DayRide { end: number | null; flight: boolean }
+/** A flight landing as the day's last ride keeps the day's rides on Home this long after it lands: the belt and the
+ *  bags (Ken, Dec 17 2026, at Saigon's belts: the flight's number is how a person finds the belt on the board) */
+export const LANDED_FLIGHT_HELD_MIN = 60;
+/**
+ * The moment the person's rides of today have all ended (Batch 245 C; the third fresh reader of Batch 244: on Jan 7 at
+ * 9:00 PM Japan time Home still listed the 7:05 PM Kagayaki 514, which arrived at 8:23 PM, and on Jan 2 from 3:00 PM it
+ * led with the 5:45 AM landing and the 8:33 AM train while they stood in the hotel). A person's own flights and trains
+ * stay in Home's card all day on purpose (Batch 232b, 242 E: on a travel day the day is the travel); from this moment
+ * they leave it. Null while it cannot be known: no ride, or the last ride in the day's order has no time or no landing
+ * (Dec 30's "Flight to Siem Reap", which Backroads books). An untimed ride before a timed one (Jan 2's "Haneda → Tokyo
+ * Station" before the 8:33 AM train) has ended by the time the later one has.
+ */
+export function ridesDoneAt(rides: DayRide[]): number | null {
+  if (!rides.length || rides[rides.length - 1].end === null) return null;
+  const known = rides.filter((r) => r.end !== null);
+  const last = known.reduce((a, b) => (b.end! >= a.end! ? b : a));
+  return last.end! + (last.flight ? LANDED_FLIGHT_HELD_MIN * 60_000 : 0);
 }
 
 /** Where a tapped line opens: its day, at the line when the day still holds it (a line taken out of the plan since

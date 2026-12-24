@@ -19,6 +19,63 @@ export const ADD_LANGUAGE: Record<string, string> = { japan: "Japanese", vietnam
 export const writtenAsSaid = (p: { script?: string | null; local?: string | null; romaji?: string | null }): boolean =>
   !!p.script && p.script.trim() === (p.local ?? p.romaji ?? "").trim();
 
+/**
+ * The everyday lines' own writing, for a tab whose lines are in Latin letters but whose writing is another script
+ * (Batch 246, Dec 2026: Khmer). A visitor's spoken Khmer is rarely understood, so the line that works with a market
+ * stall or a driver is the one they can show: each of these lines draws its writing and "Show large", as a line added
+ * with writing does. Keyed by the line's English title (PhraseCard.tsx COUNTRY_PHRASES). Each word was checked against
+ * a dictionary and a phrase page in real text; nobody who reads Khmer has read them on the card. `english` is Show
+ * large's small line when the English title alone does not say what is shown: "Yes" shows both words, a man's and a
+ * woman's, since the card cannot know who holds the phone and a reader understands either. Vietnamese is written in
+ * the letters it is said from, and Japanese lines are said in romaji: neither tab is here.
+ */
+export const EVERYDAY_WRITING: Record<string, Record<string, { script: string; english?: string }>> = {
+  cambodia: {
+    Hello: { script: "ជម្រាបសួរ" },
+    "Thank you": { script: "អរគុណ" },
+    Yes: { script: "បាទ / ច៎ា", english: "Men say the first word, women the second." },
+    No: { script: "អត់ទេ" },
+    "How much?": { script: "ថ្លៃប៉ុន្មាន?" },
+    "Excuse me": { script: "សុំទោស" },
+    "Delicious!": { script: "ឆ្ងាញ់!" },
+  },
+};
+
+/**
+ * The countries whose card to show a stranger (a line with a headline, an allergy) a local reader has read. Ken (Dec 18
+ * 2026): a senior staff member at his Hanoi hotel rewrote the Vietnamese card, and "whatever translation and message
+ * preparation you used is not the one you should use in the future"; my own translation "is called a draft on screen
+ * until a local reader has read it" (rules/tone.md, "The phrase card"). A country joins this list when a reader of its
+ * language has read its card and their words are on it.
+ */
+export const CARD_READ_LOCALLY: string[] = ["vietnam"];
+
+/** The one small line the person holding the phone sees on such a card no local reader has read; never on the card a
+ *  stranger reads. Null for a line with no headline (a line to say), and for a card a local reader has read. */
+export function draftNote(country: string, headline: string | null | undefined): string | null {
+  if (!headline || CARD_READ_LOCALLY.includes(country)) return null;
+  const language = ADD_LANGUAGE[country];
+  // (one line beside Show large's Close at 393 pt: the large card it sits above has no room to spare)
+  return `No ${language || "local"} reader has checked this draft yet.`;
+}
+
+/**
+ * A card's English block: its last block, after a blank line, when every line of it is plain English (ASCII letters,
+ * spaces and punctuation; no digits, so an emergency line's "119" is never one) and the words before it are not.
+ * Whose moment: a server in Siem Reap is handed the phone and reads the Khmer, so the Khmer is the card's main writing;
+ * the English under it is for staff who read English and for the person holding the phone, and is drawn smaller
+ * (Batch 246). Null when a card has no such block: it is drawn as it always was.
+ */
+export function englishBlock(script: string): { before: string; english: string } | null {
+  const at = script.lastIndexOf("\n\n");
+  if (at < 0) return null;
+  const before = script.slice(0, at).replace(/\s+$/, "");
+  const english = script.slice(at + 2).trim();
+  if (!english || !/[^\x00-\x7F]/.test(before)) return null;
+  if (!english.split("\n").every((l) => /^[A-Za-z][A-Za-z ,.;:'!?()-]*$/.test(l.trim()))) return null;
+  return { before, english };
+}
+
 /** The writing's language, for the browser (it picks the face and the line breaks by it) */
 export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
 

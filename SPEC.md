@@ -1721,6 +1721,22 @@ Round four: someone following the trip from home gets no papers for a country an
 sentence, on Home, Profile or Scout's panel (lib/borders papersBorders: none when the sign-in follows; the day page
 already kept its card from them). Everyone on the trip sees the same cards on the same days.
 
+**Batch 244 (Dec 23 2026).** Tomorrow's lines on Home are the same whether or not the person has a line today
+(lib/homeFirst tomorrowPreview): up to three, then "See all of tomorrow ›". Round two (the fresh reader: on Dec 31 at
+7:00 AM the 7:25 PM flight out of Cambodia had gone): always a check-out, the first timed line, and the row the bottom
+Tomorrow row would show (the flight the night before it, a train or the plan's first line when it comes first, else the
+first appointment, with a check-in the plan puts before it: TripGlance tomorrowKeep); the rest in the day's order, where
+a sentence with no time that is neither a check-out nor a check-in, and a line marked "Optional", take a row only when
+no other line is left (lib/homeFirst tomorrowFiller); the rows drawn in the order the day page draws them, so Jan 1's
+check-out stands above 5:00 AM as it does there. The bottom row's "first appointment and N
+more" form stays only for a tomorrow with no line of the person's. Under "The others today" a plan someone added goes
+where the day page puts it (lib/homeFirst addedPlanSlot, the rule Home's own rows already used): before the first later
+timed line, else before the evening's first untimed line, else last. A plan added in Wander is under way from its time
+until it has led Home's card for two hours (lib/homeFirst addedPlanUnderWay): Home's "Started" and the day page's mark
+come from that one rule. A country's clock words stand only beside or under a clock time, never under "On arrival",
+"After landing" or "Morning" (lib/guideDisplay clockWordsBeside). The day page's "Then" and the landing after "See
+everyone's day" are in §3 (the day page).
+
 ### 2.3 The trip map on Home
 
 Numbered markers in visit order, each in its city's calendar colour, with names beside them and gently arced legs with
@@ -1882,7 +1898,9 @@ in Apple Maps, stay Apple's.
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
   card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
   holds it: each fact once, Batch 203), in a check-in row once opened, and on the check-in row itself before it is
-  opened, for the people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
+  opened (there in the title's own column, a second line under the title with the time column beside both, so a time
+  column taller than the title, "from / 3:00 PM / Japan time", leaves no empty band above it: Batch 245 B), for the
+  people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
   to Ho Chi Minh City: "Unless I'm missing something this is the next hotel and it has no quick copy of address for
   grab."). Where that row holds it the night's card leaves it out, and a row for someone else's check-in has none. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
@@ -2395,9 +2413,22 @@ uses the same function (lib/guideDisplay countdownWords). The strip above the ba
 when it is under way or two hours ahead or less, decided from the minutes its words were made from (each lit row's
 data-now-in), since "in 2 hr" stands for anything from 2 hr to 2 hr 59 min: at 120 minutes yes, at 121 no
 (lib/daySimple stripShows). The person's line under way (begun, not yet behind them by
-doneThrough, no end of its own, never a flight, train, landing or check-out: lib/daySimple underWayOnDay) is lit
+doneThrough, no end of its own, never a flight, train, landing, check-out, check-in or to-do, and within the two hours Home's card keeps
+it, homeFirst leadsUntil, so the day's last timed line is no longer marked in its third hour: Batch 244; lib/daySimple
+underWayOnDay; from its own minute, as on Home, lib/homeFirst timedLinePassed, Batch 244 round two) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
-its time, as both Homes do. "Earlier today" with two or more folded lines names the first and "and N more"; the row's
+its time, as both Homes do. A plan the person added in Wander is marked the same way while Home says "Started" over it
+(Batch 244, lib/homeFirst addedPlanUnderWay); another person's added plan under way gets the same small "Started" over
+its time in the others' part, never lit (Batch 244 round two). A to-do (a deadline) is never under way, as on Home,
+whose rule never lets its hour pass: "Deadline · …" until its time, then "Passed · …" closed and quiet, never lit
+"Started" and never what makes the next line "Then" (Batch 244 round two, R2-5). A check-in is never under way either,
+whether its time is a clock time or words ("On arrival"): its hour opens a window, Home never calls it started, and a
+check-in is drawn after the day's last ride, so it was the one line that could be marked "Started" below a bus still
+ahead (Jan 7) and turn the bus's "Next" into "Then" (Batch 244 round three, R3-1). The lit card says "Started" once,
+beside its title: at a line's own minute the line is both under way and the day's next line, and it carries no small
+"Started" over its time (round three, R3-2, lib/daySimple smallStarted). The next line says "Then" only when the list draws above it a line of the
+person's under way or an untimed line of theirs still ahead (for a plan added in Wander, one above the day's evening);
+otherwise "Next" (Batch 244, lib/daySimple nextWord). "Earlier today" with two or more folded lines names the first and "and N more"; the row's
 last words and its mark never part. A line's words read her family codes as the people, through the trip's own parties
 (lib/familyCodes). "(join ABC?)" on that family's line makes the family the line's firm people and the rest of its
 people those who may join (joinSplit). The whose row, open and closed, names only the firm people (joinWhose): to one of
@@ -3694,6 +3725,35 @@ The 日 card: Japanese phrases to say, and characters to find.
     looked at the four questions. Do not include them." Nobody local had read mine. They stay stored and are not
     shown, and Scout is not given them. "Ask them a question ›" there opens the box for the person's own question in
     one tap. Japan's questions are as they were.
+  - **A card no local reader has read says so (Batch 246, Dec 2026).** Ken (Dec 18): my own translation for a
+    stranger "is called a draft on screen until a local reader has read it" (rules/tone.md, "The phrase card"). A
+    reader at the Hanoi hotel wrote Vietnam's card; nobody who reads Khmer or Japanese has read those. So the Khmer and
+    the Japanese card say, in one small line to the person holding the phone, "No Khmer reader has checked this draft
+    yet." (or Japanese): in the row under its few words, and on Show large under the small English above the card.
+    Never inside the card a stranger reads. Vietnam's card has no such line. Which countries' card a reader has read is
+    one list in the phone (`CARD_READ_LOCALLY`, frontend/src/lib/phraseOrder.ts); a country joins it when a reader of
+    its language has read its card and their words are on it.
+  - **The Khmer card in the hotel card's short shape (Batch 246, Dec 2026).** The card's words (in the trip's words
+    file, never in this repo) follow the shape of the card Hanoi's hotel wrote: a title and one sentence ("I have a
+    severe allergy. I cannot eat:"), the pictures, six foods in red, then "I can eat fish sauce", two "please
+    do not add" lines (the pastes and sauce, hard-shelled seafood), "it can endanger life", thanks, and the English
+    block. The small English above it says what the Khmer says, line for line. Every Khmer word is checked against two
+    pages opened in real text; nobody who reads Khmer has read it, and the card says so (above).
+  - **On the Khmer card the Khmer is the main writing (Batch 246, Dec 2026).** A server in Siem Reap is handed the
+    phone and reads the Khmer; the English block at the card's foot is for staff who read English and for the person
+    holding the phone. On Show large that block (the card's last block, after a blank line, every line plain English) is
+    drawn as its own paragraph inside the card, at 0.8 of the Khmer's size with line height 1.35, the same dark colour,
+    and the whole card still takes the one fit for its screen. At 393 × 852 the Khmer is at least 16.6 px and nothing
+    scrolls. Only the Khmer card is drawn this way (`englishBlock`, frontend/src/lib/phraseOrder.ts); the Vietnamese and
+    Japanese cards and every follow-up are drawn as before.
+  - **The everyday Khmer lines carry their writing (Batch 246, Dec 2026).** A visitor's spoken Khmer is rarely
+    understood, so the line that works with a market stall or a driver is the one they can show. Each of the Khmer
+    tab's seven everyday lines shows its Khmer writing under its Latin letters and sounding-out, with "Show large",
+    drawn by the same row as a line added with writing (`EVERYDAY_WRITING`, frontend/src/lib/phraseOrder.ts). Show
+    large shows the writing under the line's English title alone. "Yes" shows both words, the one men say and the one
+    women say, with "Men say the first word, women the second." under the title: the card cannot know who holds the
+    phone, and a reader understands either. The Vietnamese and Japanese tabs are unchanged. Scout is sent the seven
+    lines as before, without their writing (`CAMBODIA_EVERYDAY`, backend services/phrasePrefs.ts).
   - **Add and "Ask something else" write the open tab's language (Batch 206, Dec 15 2026).** Ken, in Hanoi, on Scout
     saying it could add to the Japanese tab only: "wander should be able to add phrases in all languages." Add is on
     every tab and its button names the language: "Find the Vietnamese", "Find the Khmer", "Find the Japanese". The
@@ -5788,7 +5848,14 @@ With the switch on:
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
-  place in the day, until the day ends (Batch 232b). A line with no time is behind the person, and not drawn, the way
+  place in the day, until the day ends (Batch 232b), or on the December plan until every ride of the person's own that
+  day has ended (Batch 245 C, lib/homeFirst ridesDoneAt): the flights, trains and landings leave the card, and so does
+  the border's row ("Entering Japan today · If the officer asks ›"), so in the evening Home leads with tonight's hotel
+  and its address (Jan 7 at 9:00 PM it listed the 7:05 PM Kagayaki 514, arrived at 8:23 PM; Jan 2 from 3:00 PM it led
+  with the 5:45 AM landing and the 8:33 AM train). A ride ends at its landing (a flight), its own end, or two hours
+  after its start with none; the last ride in the day's order must have a time (Dec 30's untimed "Flight to Siem Reap"
+  keeps everything as before), an untimed ride before a timed one has ended when that one has, and a flight landing as
+  the day's last ride keeps them an hour more, for the belt. A line with no time is behind the person, and not drawn, the way
   the day page orders it: a check-out from noon, a line before a timed line that has passed, and on the person's last
   day from 5:00 PM every line but the evening's (Batch 232c). On a day the person lands with one hotel tonight
   (Batch 232c): the landing line, the plan's own line for the ride when it names one, then ONE box: "Tonight · {hotel}",
@@ -5849,7 +5916,12 @@ With the switch on:
   only when more remain; a flight of theirs among them has its landing under it before it leaves (Batch 232f's rule)
   and the bottom row's leave time ("Leave about 7:45 AM (Wander's estimate)", or the plan's ride to the airport and its
   time when that ride is not one of the rows); and the card's bottom "TOMORROW · …" row is not drawn. A later day keeps
-  the "Next for you: …" row; a card with own lines today keeps the bottom row. On the person's own last day, when the plan holds no flight of
+  the "Next for you: …" row. A card with own lines today shows tomorrow's same lines (Batch 244, lib/homeFirst
+  tomorrowPreview; which three, Batch 244 round two: the paragraph "Batch 244" above); the bottom row is left for a
+  tomorrow with no line of the person's. A line has begun at its own minute (lib/homeFirst timedLinePassed: "Started
+  5:00 PM" at 5:00 PM, as the day page), and a begun line stands above the lines still ahead, the Next box's included,
+  by its start, with the check-outs and a check-in before a line kept first (lib/homeFirst begunFirst; Batch 244 round
+  two: at 4:45 PM the 5:00 PM plan stood above the drinks begun at 4:30). On the person's own last day, when the plan holds no flight of
   theirs leaving, "Your flight home isn't in Wander." (Batch 232d), with nothing to tap under it (Batch 232e); with three
   or more of the others' lines, one row "What the others do today (n) ›", opening the day page with that row open; "Tonight · {hotel}" with one button, "Show a driver the
   address", whose sheet holds the hotel's name, its address in large type, its phone as a number to tap when the plan holds one
@@ -5915,8 +5987,13 @@ tests/start-simple-232l-phone.test.ts.
 
 **Batch 232r part two (Dec 21 2026).** On a day the person changes hotels, the hotel box holds "Until you leave · {the
 hotel they woke in}" above "Tonight", with that stay's address under its name, its own "Show a driver the address"
-(that hotel's sheet) and beside it "Directions ↗" (Batch 236 C), until their first timed flight, train or transfer of the day begins, or noon with none
-(lib/homeFirst morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle).
+(that hotel's sheet) and beside it "Directions ↗" (Batch 236 C), until the plan has them gone (Batch 245 A, lib/homeFirst
+wokeHotelGoneAt, which replaced morningHotelStill; on Dec 26 at 9:30 AM, landed in Danang, it still named the
+Metropole): a check-out with its own hour, once that hour has passed and never earlier; otherwise the first of a flight
+or train begun (at its minute), the line tonight's check-in is put before begun (Dec 25's 10:30 AM meeting at the
+Metropole, at its minute), or a transfer or a line that says "Leave …" begun (it starts at the hotel: in its own minute
+the person is in the lobby, gone the minute after; Dec 26's 5:45 AM "Leave the Metropole"); noon with none of those.
+A landing never counts. The grey place under a line says only what the line's words lack (placeBeyondTitle).
 With no plan on the phone, Scout's card offers no question until the plan is in hand (its first line still opens Scout).
 
 **Batch 236 (Dec 21 2026): the new Home reworked to Ken's three faults.** Ken, on the new Home on his phone: "A lot of
@@ -5943,7 +6020,9 @@ whose place the plan holds gives directions there. The older Home and a follower
   (never a flight, a check-out or a check-in; lib/homeFirst nextDirections), at the right end of its address line, as a
   begun line's has. Under "Nothing on the plan for you today." the row reads "See everyone's day ›". It opens the day with the others' plans open
   under "What the others do today (n)", as that row on Home does (#others); the Today tab, the calendar and "See all of
-  Today ›" open the day with them closed (Batch 243 round four). Tonight's two
+  Today ›" open the day with them closed (Batch 243 round four). Either way in, the others' row lands under the top bar
+  and nothing above it is cut by the bar's edge: what the edge would cut goes fully off the screen, or at the page's end
+  fully onto it, again as the day above fills in, never once the person has scrolled (Batch 244, DayPage cutByBar). Tonight's two
   buttons fill the box, each in proportion to its words, on one row. Tomorrow has one form at every hour: its label,
   then rows as the day's rows ("and N more ›" a row at the card's edge). "Everyone's WanderMints today" left Home's list
   (only the trip's organizer had it); the organizer reaches it from Settings. After the trip the three rows share one
