@@ -23,11 +23,13 @@ export const NAMES_OF = {
   "near-plan": { a: "Pat Hashnplan", b: "Sam Hashnplan" }, "near-japan": { a: "Pat Hashnjp", b: "Sam Hashnjp" },
   // (Sources on a plan trip: each line's own words, Batch 241 J1, Dec 22 2026)
   "sources-plan": { a: "Pat Hashsrcplan", b: "Sam Hashsrcplan" },
+  // (following from home: a traveler is sent the plan as before, Batch 220c)
+  "follow-plan": { a: "Pat Hashfplan", b: "Sam Hashfplan" },
 };
 export const TRIP_NAMES = { japan: "Hashtest Japan Trip", plan: "Hashtest Plan Trip", "sample-japan": "Hashtest Sample Japan Trip", "sample-plan": "Hashtest Sample Plan Trip",
   "weather-japan": "Hashtest Weather Japan Trip", "weather-plan": "Hashtest Weather Plan Trip", "packing-japan": "Hashtest Packing Japan Trip", "packing-plan": "Hashtest Packing Plan Trip", "card-plan": "Hashtest Card Plan Trip",
   "vault-plan": "Hashtest Vault Plan Trip", "vault-japan": "Hashtest Vault Japan Trip", "near-plan": "Hashtest Near Plan Trip", "near-japan": "Hashtest Near Japan Trip",
-  "sources-plan": "Hashtest Sources Plan Trip" };
+  "sources-plan": "Hashtest Sources Plan Trip", "follow-plan": "Hashtest Follow Plan Trip" };
 type Which = keyof typeof NAMES_OF;
 
 export async function cleanFixtures(prisma: PrismaClient, which: Which) {
@@ -110,7 +112,7 @@ export function makeJapan(prisma: PrismaClient, which: "japan" | "sample-japan" 
 }
 
 /** A trip built from a plan: Vietnam, Cambodia, then Japan, flown from California through Seoul and Bangkok */
-export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" | "card-plan" | "vault-plan" | "near-plan" | "sources-plan" = "plan") {
+export function makePlan(prisma: PrismaClient, which: "plan" | "sample-plan" | "weather-plan" | "packing-plan" | "card-plan" | "vault-plan" | "near-plan" | "sources-plan" | "follow-plan" = "plan") {
   return build(prisma, {
     which, name: TRIP_NAMES[which], start: "2026-12-14", end: "2027-01-02", zone: VN, kind: "wander_plan", sourceName: "The plan",
     cities: [

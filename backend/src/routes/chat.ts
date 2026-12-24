@@ -22,7 +22,7 @@ import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS, PLAN_SAME_DAY_NONE } from "../services/planTrip.js";
-import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
+import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, planLinesForFollower, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
 import { wrongWeekdays, withoutWrongWeekdays } from "../services/weekdays.js";
@@ -5693,6 +5693,12 @@ router.post("/", async (req: AuthRequest, res) => {
         guideContext = parts.stable;
         guideLines = parts.stableLines.filter((l) => l.text.trim());
         liveLines = parts.liveLines.filter((l) => l.text.trim());
+        // (someone following from home is sent Ken and Larisa's itinerary only: no one else's lines, no to-dos, no seats,
+        // rooms, codes, prices, passports or health. Every traveler's lines are as they were. follower.ts)
+        if (following) {
+          guideLines = planLinesForFollower(guideLines, following.names);
+          liveLines = planLinesForFollower(liveLines, following.names);
+        }
         guideCopy = parts.copy;
       } catch (e: any) { console.warn("[scout] guide context unavailable:", e.message); }
     }
@@ -5828,6 +5834,10 @@ router.post("/", async (req: AuthRequest, res) => {
         if (lines.length) photoLinesNow = [`THEIR PHOTOS (the photos this person can see in Wander, by day — their own and the ones shared with them; ${ps.length} in all; Wander has who, when and the caption, not what's in the picture):`, ...lines];
       } catch (e: any) { console.warn("[scout] photos unavailable:", e.message); }
     }
+    // (cropping a photo, Batch 219: Scout's own prompt has no words for it. A traveler's only: cleared below for someone
+    // following from home, who cannot crop)
+    let cropLine = "";
+    if (tripId && req.user?.travelerId) cropLine = (await import("../services/tripPhotos.js")).SCOUT_CROP_LINE;
 
     // The storm watch, when it has anything (services/stormWatch — Ken's decision 2): a typhoon heading for their hotel on
     // a travel day is said whatever they asked about that day ("Anything I should know about the 21st?" went unwarned
@@ -6111,7 +6121,7 @@ RULES:
     // the trip's papers, photos, notes, messages or phrase card. Their rule goes with RIGHT NOW.
     let followingLine = "";
     if (following) {
-      nearLines = []; paperLinesNow = []; photoLinesNow = []; toldLines = []; notesLine = ""; keptLine = ""; phraseLine = ""; learningsContext = "";
+      nearLines = []; paperLinesNow = []; photoLinesNow = []; cropLine = ""; toldLines = []; notesLine = ""; keptLine = ""; phraseLine = ""; learningsContext = "";
       const zone = planClock || "Asia/Tokyo";
       const tripNow = `${new Date().toLocaleString("en-US", { timeZone: zone, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${planClock ? zoneWordsOf(planClock) : "in Japan"}`;
       followingLine = followerScoutLine(req.user?.displayName || "This person", following.names, tripNow);
@@ -6127,6 +6137,7 @@ RULES:
       ...nearLines,
       ...paperLinesNow,
       ...photoLinesNow,
+      cropLine,
       ...watchLines,
       ...toldLines,
       notesLine,

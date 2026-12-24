@@ -200,6 +200,48 @@ export function withoutBookings<T>(value: T, depth = 0): T {
   }
   return value;
 }
+/** The plan as it is sent to Scout for someone following from home (his ruling: "only about travel itinerary logistics
+ *  for Larisa and Ken"). Left out: a line for other people only (their flights, stays, check-ins and days: `for`
+ *  names none of `names` and is not "Everyone"); every deadline, a to-do for the travelers; a stay's room notes and
+ *  codes; and in what a line says, each sentence of seats, rooms, passports or visas, health, or money. Codes said in
+ *  words go as everywhere (withoutCodes). A line with no `about` (a heading, a rule to Scout) is kept as written.
+ *  Every traveler is sent the lines unchanged: only chat.ts's follower path calls this. */
+const FOR_EVERYONE = /^everyone$/i;
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const HEALTH = /\bmalaria\b|\bvaccin\w*|\bmedic(?:ine|ation)s?\b|\bprescriptions?\b|\bpills?\b|\bdoctor\b|\bclinic\b/i;
+const NOT_THEIRS_TO_READ = /\bseats?\b|\bpassports?\b|\bvisas?\b|\bmalaria\b|\bvaccin\w*|\bmedic(?:ine|ation)s?\b|\bprescriptions?\b|\bprices?\b|\bpriced\b|\bfares?\b|\bcosts?\b|\bon the bill\b|\b(?:US )?dollars?\b|\bUSD\b|\bđồng\b|\bVND\b|[$€£¥₫]\s?\d|\d\s?%/i;
+const ROOM_LINE = /^\s*Room:/i;
+function scrubbed(detail: string): string {
+  return detail.split("\n").filter((l) => !ROOM_LINE.test(l))
+    .map((l) => l.split(/(?<=[.!?])\s+/).filter((s) => !NOT_THEIRS_TO_READ.test(s)).join(" "))
+    .filter((l) => l.trim()).join("\n");
+}
+export function planLinesForFollower<L extends { text: string; about?: { kind: string; forWhom: string | null; detail?: string; drop?: string[] } }>(lines: L[], names: string[]): L[] {
+  const theirs = (forWhom: string | null) => !forWhom?.trim() || FOR_EVERYONE.test(forWhom.trim())
+    || names.some((n) => !!n.trim() && new RegExp(`(?:^|[^\\p{L}])${escaped(n.trim())}(?:$|[^\\p{L}])`, "iu").test(forWhom));
+  const out: L[] = [];
+  for (const l of lines) {
+    const a = l.about;
+    if (!a) { out.push({ ...l, text: withoutCodes(l.text) }); continue; }
+    // (a to-do, another family's line, or a line about someone's health: none of it is theirs to read)
+    if (a.kind === "deadline" || !theirs(a.forWhom) || HEALTH.test(l.text)) continue;
+    let text = l.text;
+    for (const piece of a.drop || []) {
+      if (text.includes(piece)) text = text.replace(piece, "");
+      // (a piece not found as it was given: a stay's booking details are its line's end, and go from there)
+      else if (a.kind === "stay") text = text.replace(/; (?:confirmation|notes:) [\s\S]*$/, "");
+    }
+    if (a.detail && text.includes(a.detail)) {
+      const kept = scrubbed(a.detail);
+      text = kept ? text.replace(a.detail, () => kept) : text.replace(` — ${a.detail}`, "").replace(a.detail, "");
+      // (a fact of the plan is all detail: nothing left, nothing said)
+      if (a.kind === "fact" && !kept) continue;
+    } else if (a.detail) continue;
+    out.push({ ...l, text: withoutCodes(text) });
+  }
+  return out;
+}
+
 /** A day's summary was written to the people on the trip ("Pick-up is at …, your hotel", "The plan has no meeting place
  *  for it. Look in the booking confirmation."). Someone at home reads it about them: "your" is "their", and a sentence
  *  that sends the reader to a booking, with the gap it was about, is left out (they hold no booking). "" when nothing

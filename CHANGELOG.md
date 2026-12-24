@@ -2,6 +2,33 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 220c: Scout counts a flight with no time; a follower's plan text cut to Ken and Larisa's
+
+- Scout now counts a flight the plan holds with no time. Backroads' "Flight to Danang" (Dec 26) and "Flight to Siem
+  Reap" (Dec 30) have a day and no time, so the plan's reader keeps them as travel, and Scout's list of flights left
+  them out: asked "When's our next flight?" on Dec 24, it answered with Jan 1. Each now stands in Scout's list on its
+  day, in day order with the timed flights, with what the plan holds (airline, from and to, who books it), the words
+  that the plan holds no departure time and no flight number, and the same people's arrival time that day named as an
+  arrival (Dec 26: 9:30 AM). Scout's rule gains one sentence: the next flight is the next by day, timed or not. Asked
+  again after the fix, Ken's question named Dec 26, Danang and Vietnam Airlines, with no time invented. Japan's prompt
+  is unchanged to the byte (its hash, old code against new, on the walk copy and in a test). SPEC §7.3.
+- What someone following from home would be given is cut to Ken and Larisa's own itinerary (Ken, Dec 18 2026: "only
+  about travel itinerary logistics for Larisa and Ken"). Left out of their plan text: deadlines, to-dos, reminders,
+  health lines, other travelers' own flights and stays, seats, rooms, booking parts, prices, passport and visa
+  sentences. A line the cut can't read is left out. A traveler's text is unchanged by one character (a hash test
+  taken on the old code). backend services/follower.ts planLinesForFollower; services/guide/sources.ts ContextLine
+  `about` (never sent to Scout). SPEC §27.
+- A traveler's Scout can say how to crop a photo: one line with each question (open the photo, "Crop", drag a side or
+  a corner, "Save"; the first picture kept; Scout can't crop one itself). Never in a follower's. SPEC §7.6.
+- Scout for someone following from home stays off. Its check after the fix passed 7 of 8 questions: asked when another
+  traveler lands, it declined that person's own flight and offered the one that traveler shares with Ken and Larisa.
+  Nothing more was asked; the check's cost is spent.
+- Chat parity: this batch is Scout itself. The flights and the crop steps are what Scout says; nothing on a screen
+  changed.
+- Tests: backend/tests/b220c-follower-plan.test.ts (9), 7 failing on the old code first (the hash test's hashes were
+  taken there). Whole backend suite: 4980 passed, 4 failed (the old clock failures in plan-under-way-236e), 12
+  skipped. Frontend type errors: 80, as before.
+
 ## 2026-12-24 — Batch 219: cropping your own photo
 
 - Ken (Dec 17 2026): "Can you add simple crops function to all photos to pull in from sides and corners instead of just

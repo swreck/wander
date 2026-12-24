@@ -137,12 +137,16 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const planWordsOf = (text: string) => text.replace(/^\s*-\s*/, "").replace(/\s*\[[^\]]*\]/g, "").replace(/\s*\(source: [^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();
   const dayShortOf = (k: string) => new Date(`${k}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
   const placeFound = plan ? planPlaceFoundOf((await prisma.sheetSyncConfig.findUnique({ where: { tripId }, select: { tabMappings: true } }).catch(() => null))?.tabMappings) : {};
-  const say = (to: ContextLine[], text: string, src: SourceView | null = null) => {
+  const say = (to: ContextLine[], text: string, src: SourceView | null = null, about?: ContextLine["about"]) => {
     if (plan && src?.type === "guide" && !src.cells.length) src = { type: "plan", words: planWordsOf(text), ...(src.wanderNotes?.length ? { wanderNotes: src.wanderNotes } : {}) };
     if (src?.type === "guide") src = { ...src, cells: completeCells(text, src.cells, tabs, src.label) };
     // (a plan trip: what Scout worked out is from the plan, never filed under a source's name with nothing of it — J1)
     else if (src?.type === "wander") src = { ...src, from: src.from.map((f) => ({ ...f, ...(plan && !f.cells.length ? { label: "The plan" } : {}), cells: completeCells(text, f.cells, tabs, f.label) })) };
-    to.push({ text, src });
+    to.push(about ? { text, src, about } : { text, src });
+  };
+  const aboutOf = (kind: string, forWhom: string | null | undefined, detail?: string | null, drop?: (string | null)[]): ContextLine["about"] => {
+    const pieces = (drop || []).filter((p): p is string => !!p);
+    return { kind, forWhom: forWhom ?? null, ...(detail ? { detail } : {}), ...(pieces.length ? { drop: pieces } : {}) };
   };
   const partOf = (i: (typeof items)[number]): SourcePart => ({ label: i.source, cells: cellsOfItem(i, tabs) });
   const worked = (what: string, from: SourcePart[]): SourceView => ({ type: "wander", what, from });
@@ -251,7 +255,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     ].filter(Boolean).join("\n");
     say(out, `- ${parts.join("; ")}`, plan
       ? { type: "plan", words: stayWords, ...(sepNote.length ? { wanderNotes: sepNote } : {}) }
-      : { type: "guide", label: s.name, cells: dedupeCells(stayCells(s)), ...(sepNote.length ? { wanderNotes: sepNote } : {}) });
+      : { type: "guide", label: s.name, cells: dedupeCells(stayCells(s)), ...(sepNote.length ? { wanderNotes: sepNote } : {}) },
+      aboutOf("stay", s.forWhom, null, [s.confirmationNumber ? `; confirmation ${s.confirmationNumber}` : null, s.notes ? `; notes: ${s.notes}` : null]));
   }
   // (Dec 4 2026: nights the plan has people in a city with no hotel chosen yet. Said here, where Scout looks for where
   // people sleep, so it never gives them the booked hotel as their bed, and never invents one in that city.)
@@ -260,7 +265,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     for (const o of planOpenNightsOf(cfg?.tabMappings)) {
       const nightList: string[] = [];
       for (let d = new Date(`${o.from}T00:00:00Z`); ymd(d) < o.to; d.setUTCDate(d.getUTCDate() + 1)) nightList.push(ymd(d));
-      say(out, `- ${o.city}, no hotel chosen yet: for ${o.who}, sleeping there the ${nightList.length === 1 ? "night" : "nights"} of ${nightList.join(", ")}. Never name a hotel in ${o.city} for them. A stay above that covers one of these nights is still in the plan as booked.`, { type: "guide", label: "The plan", cells: [] });
+      say(out, `- ${o.city}, no hotel chosen yet: for ${o.who}, sleeping there the ${nightList.length === 1 ? "night" : "nights"} of ${nightList.join(", ")}. Never name a hotel in ${o.city} for them. A stay above that covers one of these nights is still in the plan as booked.`, { type: "guide", label: "The plan", cells: [] }, aboutOf("stay", o.who));
     }
   }
   // Nights where the Guide lists more than one place — an open question, not an error
@@ -428,7 +433,8 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       ].filter(Boolean).join("\n") : "";
       say(out, `  - ${parts.join(" ")}`, plan
         ? { type: "plan", words: lineWords, ...(addedPlace ? { added: [{ words: i.place!, foundAt: placeFound[i.sourceRef] ?? null }] } : {}), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) }
-        : { type: "guide", label: i.source, cells: cellsOfItem(i, tabs), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) });
+        : { type: "guide", label: i.source, cells: cellsOfItem(i, tabs), ...(notesOnLine.length ? { wanderNotes: notesOnLine } : {}) },
+        aboutOf(i.kind, i.forWhom, i.detail ? asPeople(i.detail) : null, [i.confirmation ? ` Confirmation ${i.confirmation}` : null]));
     }
     for (const c of choicesByDate.get(k) || []) {
       say(out, `  - ${c.time || "(no time given)"} ADDED IN WANDER by ${c.traveler.displayName} (not in ${W("the Guide", "the plan")}): ${c.text}`,
@@ -504,10 +510,10 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       const mark = marks.get(deadlineKey(i));
       const done = mark ? ` — MARKED DONE in Wander by ${mark.byName} on ${mark.at.slice(0, 10)} (Wander's record, not ${W("her sheet", "the plan")}): it's done; never remind anyone to do it` : "";
       say(lines, `  - ${i.title}${i.forWhom ? ` (For ${i.forWhom})` : ""}: ${status}${done}`,
-        worked(`Whether "${i.title}" is still open, worked out from its date${timeMin !== null ? " and time" : ""} and the time on the phone`, [partOf(i)]));
+        worked(`Whether "${i.title}" is still open, worked out from its date${timeMin !== null ? " and time" : ""} and the time on the phone`, [partOf(i)]), aboutOf("deadline", i.forWhom));
     }
     if (lines.length) {
-      say(live, "DEADLINES — STATUS RIGHT NOW (already worked out from the phone's clock; for anything about cancelling, charges or reconfirming, use ONLY these — never work out a policy's dates yourself):");
+      say(live, "DEADLINES — STATUS RIGHT NOW (already worked out from the phone's clock; for anything about cancelling, charges or reconfirming, use ONLY these — never work out a policy's dates yourself):", null, aboutOf("deadline", null));
       live.push(...lines);
     }
   }
@@ -518,7 +524,43 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   const tripZone = trip.timeZone || "Asia/Tokyo";
   const windows: ContextLine[] = [];
   const travelNow: ContextLine[] = [];
+  // A flight the plan holds with no time, on its day with the others. Dec 24 2026: Backroads books the Dec 26 flight to
+  // Danang and the Dec 30 flight to Siem Reap, and the plan has no time or number for either. Their lines are "travel"
+  // (the plan's reader files a flight with no time so), only timed flights reached this list, and asked "When's their
+  // next flight?" Scout skipped both and named Jan 1's. A plan trip only: a Guide trip's list is as it was
+  // (scout-japan-unchanged.test.ts holds Japan's by hash).
+  const untimedFlight = (f: (typeof items)[number]) => plan && !!f.date && !f.time && !/^Land at/i.test(f.title)
+    && (f.kind === "flight" || (f.kind === "travel" && /\b(flights?|fly|flies|flying)\b/i.test(f.title)));
+  let untimedFlights = 0;
   for (const f of items) {
+    if (untimedFlight(f)) {
+      untimedFlights++;
+      const k = ymd(f.date);
+      const dayClock = zoneFor(days.find((d) => ymd(d.date) === k)?.city.timeZone, trip.timeZone);
+      const who = f.forWhom || "(the plan doesn't say who)";
+      const said = (f.detail || "").split("\n")[0].trim();
+      const numbered = /\b[A-Z0-9]{2}\s?\d{2,4}\b/.test(`${f.title} ${said}`);
+      // (the plan's own arrival for it, when a line that day says so: "Arrive in Danang" at 9:30 AM, from Backroads' app)
+      const to = (f.title.match(/\bto ([^,·(—]+)/i)?.[1] || "").trim();
+      const arrival = to ? items.find((x) => x.id !== f.id && ymd(x.date) === k && !!x.time && sameFolks(x.forWhom, f.forWhom)
+        && new RegExp(`^(?:arrive|land)\\w* (?:in|at) ${to.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(x.title)) : undefined;
+      const parts = [
+        `- ${who} — ${f.title}: on ${dayShortOf(k)}`,
+        `THE PLAN HOLDS NO DEPARTURE TIME${numbered ? "" : " AND NO FLIGHT NUMBER"} for it, so never state one${said ? `; what the plan does hold: "${said}"` : ""}`,
+        ...(arrival ? [`the plan's line "${arrival.title}" that day is at ${clockOf(toMin(arrival.time!))} ${zoneWords(arrival.timeZone || dayClock)} (source: ${arrival.source}): that is the plan's time for arriving, never a departure time`] : []),
+        "with no time, never say they are in the air at a given moment that day; say the plan has them flying that day",
+      ];
+      const from = [partOf(f), ...(arrival ? [partOf(arrival)] : [])];
+      say(windows, parts.join("; "), worked(`${f.title}: a flight the plan holds with no time, on its day`, from), aboutOf("flight", f.forWhom));
+      if (opts.now) {
+        const today = opts.now.toLocaleDateString("en-CA", { timeZone: dayClock });
+        const status = today < k ? `hasn't left yet — it is on ${dayShortOf(k)}; the plan gives no time`
+          : today === k ? `is today, ${dayShortOf(k)}; the plan gives no time, so never say whether it has left or landed`
+          : `was on ${dayShortOf(k)}`;
+        say(travelNow, `- ${who} — ${f.title}: ${status}`, worked(`Where ${f.title} stands, from its day and the time on the phone (the plan gives it no time)`, from), aboutOf("flight", f.forWhom));
+      }
+      continue;
+    }
     if (f.kind !== "flight" || /^Land at/i.test(f.title) || !f.time || !f.date) continue;
     const departZone = f.timeZone || tripZone;
     const departs = zonedMoment(ymd(f.date), toMin(f.time), departZone);
@@ -565,13 +607,13 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         : lands
         ? `landed — it was due at ${landWords}, more than 12 hours ago`
         : `was due to take off ${momentWords(departs, departZone)} by its schedule; Wander can't see the real flight`;
-      say(travelNow, `- ${who} — ${f.title}: ${status}`, worked(`Where ${f.title} should be right now by its schedule, from its times and the time on the phone (Wander can't see the real flight)`, [partOf(f)]));
+      say(travelNow, `- ${who} — ${f.title}: ${status}`, worked(`Where ${f.title} should be right now by its schedule, from its times and the time on the phone (Wander can't see the real flight)`, [partOf(f)]), aboutOf("flight", f.forWhom));
     }
-    say(windows, parts.join("; "), worked(W(`${f.title}'s departure and landing in both Japan and California time, worked out from her flight details`, `${f.title}'s departure and landing, each on its own clock, worked out from the plan's flight details`), [partOf(f)]));
+    say(windows, parts.join("; "), worked(W(`${f.title}'s departure and landing in both Japan and California time, worked out from her flight details`, `${f.title}'s departure and landing, each on its own clock, worked out from the plan's flight details`), [partOf(f)]), aboutOf("flight", f.forWhom));
   }
   if (windows.length) {
     say(out, plan
-      ? "\nTRAVEL WINDOWS (worked out from the plan's flights, each time on its own clock — before saying anyone is traveling, in the air, or somewhere at a given moment, compare THAT moment with these; where each flight stands right now is under RIGHT NOW, with their latest message):"
+      ? `\nTRAVEL WINDOWS (worked out from the plan's flights, each time on its own clock — before saying anyone is traveling, in the air, or somewhere at a given moment, compare THAT moment with these; where each flight stands right now is under RIGHT NOW, with their latest message${untimedFlights ? ". A flight the plan holds with no time is here too, on its day: the next flight is the next one by day, with a time or without" : ""}):`
       : "\nTRAVEL WINDOWS (worked out from the Guide's flights in both zones — before saying anyone is traveling, in the air, or somewhere at a given moment, compare THAT moment with these; where each flight stands right now is under RIGHT NOW, with their latest message):");
     out.push(...windows);
   }
@@ -598,20 +640,20 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
       say(estimates, plan
         ? `- ${weekday(ymd(f.date))}: the plan has its own way of getting to the airport — use what the plan has under this date in DAY BY DAY, not an estimate. If two things in the plan disagree on a time, say both, with where each came from.`
         : `- ${weekday(ymd(f.date))}: Larisa's Guide has its own plan for getting to the airport — use HER plan (the DAY BY DAY lines for this date, with their tabs), not an estimate. If her tabs disagree on a time (e.g. the Itinerary tab's note vs the day's tab), say both with their tabs.`,
-        worked(W(`Her own plan for getting to the airport on ${weekday(ymd(f.date))}`, `The plan's own way of getting to the airport on ${weekday(ymd(f.date))}`), herPlan.map(partOf)));
+        worked(W(`Her own plan for getting to the airport on ${weekday(ymd(f.date))}`, `The plan's own way of getting to the airport on ${weekday(ymd(f.date))}`), herPlan.map(partOf)), aboutOf("estimate", f.forWhom));
       continue;
     }
     const [h, m] = f.time.split(":").map(Number);
     const leave = Math.floor((h * 60 + m - (within ? 120 : 150) - travel) / 5) * 5;
     say(estimates, `- ${weekday(ymd(f.date))}: ${f.title} at ${clockOf(h * 60 + m)} → leave ${named ? named.city : cityName} for ${airportWords} by about ${clockOf(leave)} (about ${travel} min to the airport + ${within ? `2 hr there for a flight within ${within}` : "2 hr 30 min there for an international flight"}). This is WANDER'S OWN ESTIMATE, shown on ${W("Home and Now", "Home and Next")}; if asked, give this same time, say it's an estimate, and add how you'd get there if useful.`,
-      worked(`Wander's estimate of when to leave for the airport: the flight's time, less about ${travel} minutes to ${airportWords} and ${within ? "2 hours" : "2½ hours"} there. Not in ${W("her Guide", "the plan")}`, [partOf(f)]));
+      worked(`Wander's estimate of when to leave for the airport: the flight's time, less about ${travel} minutes to ${airportWords} and ${within ? "2 hours" : "2½ hours"} there. Not in ${W("her Guide", "the plan")}`, [partOf(f)]), aboutOf("estimate", f.forWhom));
   }
   if (estimates.length) { say(out, `\nLEAVING FOR THE AIRPORT (Wander's estimate, not ${W("the Guide", "the plan")}):`); out.push(...estimates); }
 
   const undated = itemsByDate.get("undated") || [];
   if (undated.length) {
     say(out, "Undated notes:");
-    for (const i of undated) say(out, `  - ${i.title}${i.detail ? ` — ${i.detail}` : ""} (source: ${i.source})`, { type: "guide", label: i.source, cells: cellsOfItem(i, tabs) });
+    for (const i of undated) say(out, `  - ${i.title}${i.detail ? ` — ${i.detail}` : ""} (source: ${i.source})`, { type: "guide", label: i.source, cells: cellsOfItem(i, tabs) }, aboutOf(i.kind, i.forWhom, i.detail));
   }
 
   // What the plan says that belongs to no one day: ideas for a town (nothing booked) and facts, kept by the plan tool
@@ -624,7 +666,7 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
     if (extras.ideas.length || extras.facts.length) {
       say(out, "\nALSO IN THE PLAN (belongs to no one day; an idea is an idea, with nothing booked):");
       for (const g of extras.ideas) say(out, `- Ideas for ${g.city}, from ${g.from || "the plan"}, nothing booked: ${g.items.join(" · ")}.${g.note ? ` The plan's note on them: "${g.note}"` : ""}`, { type: "guide", label: g.from || "The plan", cells: [] });
-      for (const f of extras.facts) say(out, `- ${f.text} (${f.from || "the plan"})`, { type: "guide", label: f.from || "The plan", cells: [] });
+      for (const f of extras.facts) say(out, `- ${f.text} (${f.from || "the plan"})`, { type: "guide", label: f.from || "The plan", cells: [] }, aboutOf("fact", null, f.text));
     }
   }
 
@@ -740,14 +782,18 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
   // Every date Scout reads carries its weekday, so Scout copies it instead of working it out — Oct 15, Andy asked where
   // they sleep tonight and Scout said "through the night of Fri, Oct 17" (a Saturday) from "the nights of … 2026-10-17"
   const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const dated = (s: string) => s.replace(/\b(\d{4})-(\d{2})-(\d{2})\b(?! ?\((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\))/g, (d, y, m, dd, at: number, all: string) => {
+    // (a day's heading already names it — "Wednesday, October 7 (2026-10-07)" — and daySummaries finds days by it)
+    if (all[at - 1] === "(" && all[at + d.length] === ")") return d;
+    const day = new Date(Date.UTC(Number(y), Number(m) - 1, Number(dd)));
+    return isNaN(day.getTime()) ? d : `${d} (${DAY[day.getUTCDay()]})`;
+  });
   const withWeekdays = (lines: ContextLine[]) => lines.map((l) => {
-    const t = l.text.replace(/\b(\d{4})-(\d{2})-(\d{2})\b(?! ?\((?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\))/g, (d, y, m, dd, at: number, all: string) => {
-      // (a day's heading already names it — "Wednesday, October 7 (2026-10-07)" — and daySummaries finds days by it)
-      if (all[at - 1] === "(" && all[at + d.length] === ")") return d;
-      const day = new Date(Date.UTC(Number(y), Number(m) - 1, Number(dd)));
-      return isNaN(day.getTime()) ? d : `${d} (${DAY[day.getUTCDay()]})`;
-    });
-    return t === l.text ? l : { ...l, text: t };
+    const t = dated(l.text);
+    if (t === l.text) return l;
+    // (a line's pieces for a follower's copy are pieces of its text, so they are dated the same way)
+    const about = l.about && { ...l.about, ...(l.about.detail ? { detail: dated(l.about.detail) } : {}), ...(l.about.drop ? { drop: l.about.drop.map(dated) } : {}) };
+    return { ...l, text: t, ...(about ? { about } : {}) };
   });
   const outDated = withWeekdays(out), liveDated = withWeekdays(live);
   const text = (lines: ContextLine[]) => lines.map((l) => l.text).join("\n");
