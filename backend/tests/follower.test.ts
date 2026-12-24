@@ -47,12 +47,25 @@ describe("following from home: what a follower's taps reach", () => {
     }
   });
 
-  it("a paper, a booking, Budget, a note, a phrase card, a photo: refused in plain words, the route never reached", async () => {
-    for (const path of [`/papers/${FOLLOWED}`, `/traveler-documents?tripId=${FOLLOWED}`.split("?")[0], "/vault", `/expenses/${FOLLOWED}`, `/reservations/trip/${FOLLOWED}`, `/trip-notes/${FOLLOWED}`, `/phrases/${FOLLOWED}`, `/trip-photos/${FOLLOWED}`, "/tell-ken", `/maybes/${FOLLOWED}`]) {
+  it("a paper, a booking, Budget, a note, a phrase card: refused in plain words, the route never reached", async () => {
+    for (const path of [`/papers/${FOLLOWED}`, `/traveler-documents?tripId=${FOLLOWED}`.split("?")[0], "/vault", `/expenses/${FOLLOWED}`, `/reservations/trip/${FOLLOWED}`, `/trip-notes/${FOLLOWED}`, `/phrases/${FOLLOWED}`, "/tell-ken", `/maybes/${FOLLOWED}`]) {
       const r = await ask("GET", path, { who: "t1" });
       expect([path, r.reached, r.status]).toEqual([path, false, 403]);
       expect(r.body).toEqual({ error: FOLLOWER_REFUSAL, following: true });
     }
+  });
+
+  // (Batch 221: Ken, Dec 18 2026, "yes to andy and Julie". The photos route answers them only what Ken and Larisa
+  // shared: backend tests/follower-photos.test.ts. Adding, sharing, keeping back and deleting stay refused here.)
+  it("the trip's photos list is reached, and the route decides what is in it; any change to a photo is refused", async () => {
+    const r = await ask("GET", `/trip-photos/trip/${FOLLOWED}`, { who: "t1" });
+    expect([r.reached, r.status, r.following]).toEqual([true, 200, true]);
+    for (const [method, path] of [["POST", `/trip-photos/trip/${FOLLOWED}`], ["PATCH", `/trip-photos/trip/${FOLLOWED}/share`], ["PATCH", "/trip-photos/p1"], ["DELETE", "/trip-photos/p1"]]) {
+      const w = await ask(method, path, { who: "t1" });
+      expect([method, path, w.reached, w.status]).toEqual([method, path, false, 403]);
+    }
+    expect(followerRefuses("GET", "/trip-photos/trip/x")).toBe(false);
+    expect(followerRefuses("PATCH", "/trip-photos/trip/x/share")).toBe(true);
   });
 
   it("nothing of the trip's can be changed from home; their own Wander can", async () => {

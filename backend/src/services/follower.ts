@@ -35,8 +35,10 @@ export const notOfTheTrip = (m: { role?: string | null }) => m.role === REVIEWER
  *  (whose tools that change anything are refused to them in routes/chat.ts). "/place-photos/lookup" only reads. */
 export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activate$/, /^\/push\//, /^\/phone-reports(\/|$)/, /^\/alerts\/[^/]+\/(seen|shown)$/, /^\/place-photos\/lookup$/];
 /** What a follower is never sent: papers, bookings and money (his ruling 1), and what belongs to the people on the
- *  trip (their notes, to-dos, photos, packing, phrase cards, WanderMints, messages to Ken, the trip's history). */
-export const NEVER_READ = /^\/(papers|traveler-documents|vault|expenses|reservations|tell-ken|approvals|trip-notes|eggs|samples|sheets-sync|phrases|change-logs|activity-feed|decisions|wander-ideas|action-marks|personal-items|maybes|day-choices|reflections|experience-notes|observations|learnings|interests|capture|import|restore|dedup|trip-photos)(\/|$)/;
+ *  trip (their notes, to-dos, packing, phrase cards, WanderMints, messages to Ken, the trip's history). The trip's
+ *  photos are read (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie"): the photos route answers them only what the
+ *  people they follow shared (services/tripPhotos photoAudience), and adding or changing one stays refused here. */
+export const NEVER_READ = /^\/(papers|traveler-documents|vault|expenses|reservations|tell-ken|approvals|trip-notes|eggs|samples|sheets-sync|phrases|change-logs|activity-feed|decisions|wander-ideas|action-marks|personal-items|maybes|day-choices|reflections|experience-notes|observations|learnings|interests|capture|import|restore|dedup)(\/|$)/;
 
 /** Is this request one a follower may not make? `path` is the path under /api, without the query. */
 export function followerRefuses(method: string, path: string): boolean {
@@ -115,13 +117,21 @@ export async function followingOf(tripId: string | null | undefined, travelerId:
   if (!followed || !tripId) return null;
   return { name: followed.name, names: await followedNames(tripId, followed.travelerId) };
 }
+/** The people a follower follows: the person whose link they opened, then the trip's other planners. One source for
+ *  the names their screens say and for whose shared photos they see. Throws when it can't be read. */
+async function followedPeople(tripId: string, followedId: string): Promise<{ id: string; name: string }[]> {
+  const planners = await prisma.tripMember.findMany({ where: { tripId, role: { in: ["owner", "planner"] } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
+  const first = planners.find((p) => p.travelerId === followedId) || null;
+  const me = first ? first.traveler.displayName : (await prisma.traveler.findUnique({ where: { id: followedId }, select: { displayName: true } }))?.displayName || "";
+  return [{ id: followedId, name: me }, ...planners.filter((p) => p.travelerId !== followedId).map((p) => ({ id: p.travelerId, name: p.traveler.displayName }))];
+}
 export async function followedNames(tripId: string, followedId: string): Promise<string[]> {
-  try {
-    const planners = await prisma.tripMember.findMany({ where: { tripId, role: { in: ["owner", "planner"] } }, select: { travelerId: true, traveler: { select: { displayName: true } } }, orderBy: { joinedAt: "asc" } });
-    const first = planners.find((p) => p.travelerId === followedId) || null;
-    const me = first ? first.traveler.displayName : (await prisma.traveler.findUnique({ where: { id: followedId }, select: { displayName: true } }))?.displayName || "";
-    return [me, ...planners.filter((p) => p.travelerId !== followedId).map((p) => p.traveler.displayName)].filter(Boolean);
-  } catch { return []; }
+  try { return (await followedPeople(tripId, followedId)).map((p) => p.name).filter(Boolean); } catch { return []; }
+}
+/** Their traveler ids, for what a follower may see of what people add (Batch 221: photos). Throws when it can't be
+ *  read, so a check of what someone may see fails closed. */
+export async function followedIds(tripId: string, followedId: string): Promise<string[]> {
+  return (await followedPeople(tripId, followedId)).map((p) => p.id);
 }
 export const namesAnd = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 

@@ -5,7 +5,7 @@
  * backend/tests/start-simple-224-phone.test.ts checks them.
  */
 
-export type HomeRowKey = "papers" | "todos" | "whole" | "weather" | "story" | "people" | "mints" | "history" | "activity" | "help" | "ideas";
+export type HomeRowKey = "papers" | "todos" | "whole" | "weather" | "photos" | "story" | "people" | "mints" | "history" | "activity" | "help" | "ideas";
 
 export interface HomeRowPerson {
   planner: boolean;
@@ -22,14 +22,17 @@ export interface HomeRowPerson {
 /**
  * The list's rows, in the plan's order. Someone following from home is not drawn by this rule: their Home stays as
  * Batch 220 left it.
- * @param show what Home already decides: the weather row, the whole trip's row, the story's row
+ * @param show what Home already decides: the weather row, the whole trip's row, the story's row, and the Photos row
+ * (Batch 221: once this person may see a photo)
  */
-export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: boolean; story: boolean }): HomeRowKey[] {
+export function homeRows(p: HomeRowPerson, show: { weather: boolean; wholeTrip: boolean; story: boolean; photos?: boolean }): HomeRowKey[] {
   const rows: HomeRowKey[] = [];
   if (p.planner || (p.openTodos ?? 0) > 0) rows.push("todos");
   // (weather above the whole trip, the order Home has today: nobody asked for these two to swap)
   if (show.weather) rows.push("weather");
   if (show.wholeTrip) rows.push("whole");
+  // (the trip's photos just above its story, which shows them a day at a time)
+  if (show.photos) rows.push("photos");
   if (show.story) rows.push("story");
   rows.push("people");
   // (Ken, Dec 19 2026: "nobody will touch the application until they're already in country, so all of the preparation

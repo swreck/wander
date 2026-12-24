@@ -40,6 +40,7 @@ import WelcomeOnce from "../components/WelcomeOnce";
 import LeavingSoonCard from "../components/LeavingSoonCard";
 import SafetyTipsNote from "../components/SafetyTipsNote";
 import HomeLinks from "../components/HomeLinks";
+import { FollowerPhotosRow } from "../components/PhotoBits";
 import { guideOwnerOf } from "../lib/tellGuideOwner";
 import { voiceFor } from "../lib/guideDisplay";
 import { notePlanTrip, isPlanTrip } from "../lib/planTrip";
@@ -804,6 +805,8 @@ export default function TripOverview() {
         {simple ? null : settingUpHere && faceIdHere && <AddToHomeScreen variant="card" />}
         {/* Scout's evening question — after 6 PM on a trip day, once (Oct 1 2026) */}
         {simple ? null : !fromHome && <EveningQuestion tripId={trip?.id} className="mb-3" />}
+        {/* (Batch 221: under that line, what Ken and Larisa shared, the four newest, components/PhotoBits FollowerPhotosRow;
+            no row until there is one) */}
         {/* Someone following from home: whose trip this is, said once, above their day. (A traveler under the switch: the
             top's two rows, "Good morning, Andy." with search and the gear, then the trip's name and dates; Batch 236 A) */}
         {/* (and under them, Scout's one card: "Ask Scout anything about the trip" and its questions together, where Batch
@@ -825,7 +828,7 @@ export default function TripOverview() {
               );
             })}
           </HomeTop>
-          <ScoutUnit tripId={trip!.id} /></> : fromHome && <p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p>}
+          <ScoutUnit tripId={trip!.id} /></> : fromHome && <><p data-following-line className="text-sm text-[#514636] mb-3">You're following {followed} from home.</p><FollowerPhotosRow tripId={trip!.id} names={followed} /></>}
         <TripGlance tripId={trip.id} simple={simple} />
         {/* The visit's one offer under today's card, in the page's flow and never above it: the tour's offer, Face ID's card,
             the evening question, Scout's nightly ask and Scout's tips, in that order, one a visit (lib/visitAsks), none on a

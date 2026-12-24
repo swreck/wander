@@ -3,7 +3,7 @@ import { Router } from "express";
 import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
-import { listPhotos, addPhoto, changePhoto, deletePhoto, shareDefault, viewerFromLink } from "../services/tripPhotos.js";
+import { listPhotos, addPhoto, changePhoto, deletePhoto, shareDefault, viewerFromLink, photoAudience, maySee, shareMany } from "../services/tripPhotos.js";
 import { broadcastChange } from "./sse.js";
 
 /** The others' open screens fetch the photos again (no notice) when a change touched what they can see */
@@ -19,9 +19,11 @@ router.get("/image/:id/:size", async (req, res) => {
   const viewer = viewerFromLink(id, String(req.query.t || ""));
   if (!viewer) { res.status(403).json({ error: "This photo link has expired. Reopen the page." }); return; }
   const thumb = req.params.size === "thumb";
-  const row = await prisma.tripPhoto.findUnique({ where: { id }, select: { imageType: true, shared: true, travelerId: true } });
-  // (still theirs, or still shared — asked every time, so a photo made private again stops showing at once)
-  if (!row || !(row.shared || row.travelerId === viewer)) { res.status(404).json({ error: "That photo isn't there anymore." }); return; }
+  const row = await prisma.tripPhoto.findUnique({ where: { id }, select: { imageType: true, shared: true, travelerId: true, tripId: true } });
+  // (still theirs, or still shared — asked every time, so a photo made private again stops showing at once; and for
+  // someone following from home, shared by one of the people they follow: services/tripPhotos maySee, Batch 221. A
+  // photo they may not see answers exactly as one that isn't there)
+  if (!row || !maySee(row, viewer, await photoAudience(row.tripId, viewer))) { res.status(404).json({ error: "That photo isn't there anymore." }); return; }
   res.setHeader("Content-Type", row.imageType || "image/jpeg");
   // (the phone asks again each time it shows it — answered "not changed" when it hasn't — never shows a copy on its own)
   res.setHeader("Cache-Control", "private, no-cache");
@@ -43,7 +45,21 @@ router.get("/trip/:tripId", async (req: AuthRequest, res) => {
   const me = req.user?.travelerId;
   if (!me) { res.status(403).json({ error: "Photos are kept per person — sign in on your own phone." }); return; }
   const date = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date) ? req.query.date : null;
-  res.json({ photos: await listPhotos(req.params.tripId as string, me, date), shareDefault: await shareDefault(me) });
+  const tripId = req.params.tripId as string;
+  const photos = await listPhotos(tripId, me, date);
+  // (someone following from home adds nothing: their default is never "share", Batch 221)
+  res.json({ photos, shareDefault: (await photoAudience(tripId, me)) === null ? await shareDefault(me) : false });
+});
+
+// PATCH /trip/:tripId/share — { ids: string[] (1 to 500), shared: boolean }: many of your own photos at once (Batch 221).
+// Registered above PATCH /:id. Answers { changed, ids }: ids are the ones that are yours; anyone else's is left out.
+router.patch("/trip/:tripId/share", async (req: AuthRequest, res) => {
+  const me = req.user?.travelerId;
+  if (!me) { res.status(403).json({ error: "Photos are kept per person — sign in on your own phone." }); return; }
+  const r = await shareMany(req.params.tripId as string, me, req.body?.ids, req.body?.shared);
+  if ("error" in r) { res.status(400).json(r); return; }
+  if (r.others) tellOthers(req, r.tripId);
+  res.json({ changed: r.changed, ids: r.ids });
 });
 
 // POST /trip/:tripId — { image, thumb (base64 JPEG), dayDate, takenAt?, caption?, shared?, width?, height? }

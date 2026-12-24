@@ -3876,6 +3876,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 )}
               </DayPhotos>
             )}
+            {/* Someone following from home (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie"): the day's photos Ken and
+                Larisa shared, to look at only. No way to add, no box, no sample; a day with none has no row */}
+            {tripId && date && tripFirst && last && fromHome && <DayPhotos tripId={tripId} date={date} canAdd={false} trip={{ first: tripFirst, last }} showSamples={false} />}
 
             {/* Every day of the stay (and Now): Larisa's note for the whole stay, as background — one row, opened in place */}
             {stopNotes.map((s) => (

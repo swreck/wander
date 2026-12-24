@@ -9,7 +9,10 @@ import { START_SIMPLE } from "../lib/startSimple";
 import { DayHasNotes, notesSectionShows } from "../lib/daySimple";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
-import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { useNavigate } from "react-router-dom";
+import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { canSave, firstName } from "../lib/photosPage";
+import { useSeenFromHome } from "./PhotoBits";
 import { loadSamples, sampleFor, type Sample } from "../lib/samples";
 import { SamplePicture, SampleTag, SAMPLE_TEXT } from "./SampleTag";
 
@@ -20,7 +23,15 @@ const timeOf = (p: TripPhoto) => {
   return `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`;
 };
 
-export function PhotoViewer({ photos: all, start, me, onClose }: { photos: TripPhoto[]; start: number; me?: boolean; onClose: () => void }) {
+/** Said under the photo when this phone's share sheet won't take a photo (Batch 221, item A's fallback) */
+export const HOLD_TO_SAVE = "Touch and hold the photo, then Save to Photos.";
+
+/**
+ * `dayLine` (Batch 221, the Photos page): the photo's day and city under the taker's name ("Sat, Dec 19 · Ho Chi Minh
+ * City"), when the photos swiped through run across days. `homeLine`: to Ken and Larisa, on their own photos, who sees
+ * what they share from home.
+ */
+export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine }: { photos: TripPhoto[]; start: number; me?: boolean; onClose: () => void; dayLine?: (p: TripPhoto) => string; homeLine?: string | null }) {
   useBackToClose(true, onClose);
   const [at, setAt] = useState(Math.min(start, all.length - 1));
   const [confirming, setConfirming] = useState(false);
@@ -28,20 +39,51 @@ export function PhotoViewer({ photos: all, start, me, onClose }: { photos: TripP
   const [sharing, setSharing] = useState<boolean | null>(null);   // a share or keep-it-mine on its way
   const [words, setWords] = useState<string | null>(null);     // the caption being written, while it is
   const [gone, setGone] = useState<Record<string, boolean>>({}); // pictures the server says aren't there for you anymore
+  // (Save to my Photos, Batch 221: the photo's file is fetched as the photo shows, so the tap hands it straight to the
+  // iPhone's share sheet, which wants the tap itself; a line under the photo when the sheet won't take it)
+  const [saveHint, setSaveHint] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
+  const files = useRef(new Map<string, File>());
   const x0 = useRef<number | null>(null);
   const photos = all.filter((x) => !gone[x.id]);
   useEffect(() => { const unlock = lockScroll(); return unlock; }, []);
   // (the list is the live one: a photo deleted or made private again leaves it at once, here as everywhere)
   useEffect(() => { if (!photos.length) onClose(); }, [photos.length, onClose]);
   useEffect(() => { if (at > photos.length - 1 && photos.length) setAt(photos.length - 1); }, [at, photos.length]);
-  useEffect(() => { setWords(null); setConfirming(false); }, [at]);
+  useEffect(() => { setWords(null); setConfirming(false); setSaveHint(null); }, [at]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "ArrowRight") setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.key === "ArrowLeft") setAt((i) => Math.max(i - 1, 0)); else if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [photos.length, onClose]);
   const p = photos[Math.min(at, photos.length - 1)];
+  const savable = !!p && canSave(p);
+  useEffect(() => {
+    if (!p || !savable || files.current.has(p.id)) return;
+    let live = true;
+    photoFile(p).then((f) => { if (live && f) files.current.set(p.id, f); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p?.id, savable]);
   if (!p) return null;
   const saveWords = async () => { if (words === null) return; setBusy(true); await captionPhoto(p.id, words); setBusy(false); setWords(null); };
+  // (asked at the moment of the tap: does this phone's share sheet take a photo's file? A share the person closes says
+  // nothing)
+  const saveToPhotos = async () => {
+    setSaveHint(null);
+    let f = files.current.get(p.id) || null;
+    if (!f) {
+      if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") { setSaveHint(HOLD_TO_SAVE); return; }
+      setFetching(true);
+      f = await photoFile(p);
+      setFetching(false);
+      if (!f) { setSaveHint("That didn't come through. Try again when you have signal."); return; }
+      files.current.set(p.id, f);
+    }
+    if (!sheetTakes([f])) { setSaveHint(HOLD_TO_SAVE); return; }
+    const r = await toShareSheet([f]);
+    if (r === "blocked") setSaveHint("Ready. Tap Save to my Photos again.");
+    else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
+  };
   return (
     <div role="dialog" aria-modal="true" aria-label="Photos from the day" className="fixed inset-0 z-[320] bg-black text-white select-none"
       onTouchStart={(e) => { x0.current = e.touches[0].clientX; }}
@@ -56,7 +98,8 @@ export function PhotoViewer({ photos: all, start, me, onClose }: { photos: TripP
       </div>
       {/* (a darker backing: plain white words over a bright photo were hard to read — user-andy2) */}
       <div className="absolute inset-x-0 bottom-0 px-4 pt-14 bg-gradient-to-t from-black/90 via-black/70 to-transparent" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
-        <p className="text-[15px]">{p.mine ? "You" : p.authorName}{timeOf(p) ? ` · ${timeOf(p)}` : ""}{!p.mine ? "" : p.shared ? " · shared with the trip" : " · just you"}</p>
+        <p className="text-[15px]">{p.mine ? "You" : firstName(p.authorName)}{timeOf(p) ? ` · ${timeOf(p)}` : ""}{!p.mine ? "" : p.shared ? " · shared with the trip" : " · just you"}</p>
+        {dayLine && <p data-viewer-day className="text-[13px] text-white/75">{dayLine(p)}</p>}
         {words !== null ? (
           <form onSubmit={(e) => { e.preventDefault(); saveWords(); }} className="flex items-center gap-2 mt-2">
             <input autoFocus value={words} maxLength={300} onChange={(e) => setWords(e.target.value)} placeholder="What it is, or what happened"
@@ -80,6 +123,13 @@ export function PhotoViewer({ photos: all, start, me, onClose }: { photos: TripP
             ) : <button type="button" onClick={() => setConfirming(true)} className="min-h-[44px] text-[15px] text-white/80 underline underline-offset-4">Delete</button>}
           </div>
         )}
+        {p.mine && me !== false && words === null && homeLine && <p data-viewer-home-line className="text-[12px] text-white/70">{homeLine}</p>}
+        {savable && words === null && (
+          <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
+            {fetching ? "Getting the photo…" : "Save to my Photos"}
+          </button>
+        )}
+        {saveHint && <p data-save-hint role="status" className="text-[13px] text-white/85 pb-1">{saveHint}</p>}
       </div>
     </div>
   );
@@ -97,6 +147,9 @@ export const ADD_DAY_PHOTOS = "wander:add-day-photos";
 export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = true, heading = "Photos from the day", children }: { tripId: string; date: string; canAdd: boolean; trip: { first: string; last: string }; showSamples?: boolean; heading?: string; children?: ReactNode }) {
   const [listed, setPhotos] = useState<TripPhoto[]>(() => savedPhotos(tripId, date) || []);
   const photos = useShowable(listed);
+  const navigate = useNavigate();
+  // (Batch 221: Ken and Larisa, while someone follows them from home, are told by the box who sees what they share)
+  const homeLine = useSeenFromHome(tripId);
   const [share, setShare] = useState(false);
   const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -198,7 +251,14 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     <section ref={section} aria-label={heading} data-day-photos className="mt-6">
       {/* (a longer heading: the box goes to its own line under it, never squeezed beside it) */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 mb-2">
-        <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>
+        {/* (Batch 221: "All photos ›" at the row's right end, to every photo of the trip at this day; shown once the day
+            has a photo. With it the box takes the line under, where it already sat beside the longer heading) */}
+        {photos.length > 0 ? (
+          <div className="flex flex-1 basis-full items-center justify-between gap-x-3">
+            <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>
+            <button type="button" data-all-photos onClick={() => navigate(`/photos?day=${date}`)} className="min-h-[44px] shrink-0 text-[13px] text-[#514636] underline underline-offset-2">All photos ›</button>
+          </div>
+        ) : <h2 className="text-xs uppercase tracking-wide text-[#6b5d4a]">{heading}</h2>}
         {canAdd && (
           <label className="flex items-center gap-2 text-[13px] text-[#514636] min-h-[44px] cursor-pointer">
             <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="w-5 h-5 accent-[#514636]" />
@@ -209,6 +269,7 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
           </label>
         )}
       </div>
+      {canAdd && homeLine && <p data-home-line className="text-[12px] text-[#6b5d4a] -mt-1.5 mb-2">{homeLine}</p>}
       <div ref={strip} className="flex gap-2 overflow-x-auto pb-1 -mr-4 pr-4">
         {canAdd && (
           <button type="button" onClick={() => { fromTop.current = false; input.current?.click(); }} disabled={!!adding}
@@ -250,8 +311,9 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
         </p>
       )}
       {children}
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
-      {open !== null && <PhotoViewer photos={photos} start={open} onClose={() => setOpen(null)} />}
+      {/* (only where photos can be added: someone following from home has no way to add one, not even a hidden one) */}
+      {canAdd && <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />}
+      {open !== null && <PhotoViewer photos={photos} start={open} onClose={() => setOpen(null)} homeLine={homeLine} />}
     </section>
   );
 }

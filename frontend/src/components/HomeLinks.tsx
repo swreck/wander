@@ -17,6 +17,8 @@ import { useActivity, activityWords } from "./ActivityFeed";
 import { START_SIMPLE } from "../lib/startSimple";
 import { timesChanged, rowTimeChange, type TimeChanged } from "../lib/timesChanged";
 import { ideasUnseen } from "../lib/wanderIdeas";
+import { useHomePhotos, PhotoThumbs } from "./PhotoBits";
+import type { TripPhoto } from "../lib/tripPhotos";
 
 /** The to-dos row's numbers, from this phone's copies first so Home never waits, then fresh */
 function useTodoSummary(tripId: string): TodoSummary | null {
@@ -90,6 +92,8 @@ export const ICONS = {
   people: <I><circle cx="9" cy="8" r="3.2" /><path d="M3 20c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><circle cx="17" cy="9" r="2.4" /><path d="M16.5 14.2c2.5 0 4 1.5 4.5 4.3" /></I>,
   mints: <I><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z" /><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" /></I>,
   story: <I><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h10" /></I>,
+  // (Batch 221: a picture, with a hill and the sun)
+  photos: <I><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.7" /><path d="M21 16l-5-5-9 8" /></I>,
   // (Batch 224's rows: a passport, a clock turned back, and a list with its newest line)
   papers: <I><rect x="5" y="3" width="14" height="18" rx="2" /><circle cx="12" cy="10" r="3" /><path d="M8.5 17h7" /></I>,
   history: <I><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3 4v4h4" /><path d="M12 7.5V12l3 2" /></I>,
@@ -99,7 +103,7 @@ export const ICONS = {
   ideas: <I><path d="M9 18h6M10 21h4" /><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" /></I>,
 };
 
-export interface HomeLink { key: keyof typeof ICONS; title: string; sub: string; onOpen: () => void; strong?: boolean; quiet?: boolean; open?: boolean }
+export interface HomeLink { key: keyof typeof ICONS; title: string; sub: string; onOpen: () => void; strong?: boolean; quiet?: boolean; open?: boolean; thumbs?: TripPhoto[] }
 
 /** The rows Home offers, in the order people reach for them: what's yours to do, then the trip's pages, then people */
 export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos }: { tripId: string; showWeather: boolean; showWholeTrip: boolean; showStory: boolean; onTodos: () => void }) {
@@ -110,10 +114,15 @@ export function useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, on
   const fromHome = !!user?.follows;
   const todos = useTodoSummary(tripId);
   const mints = useMintsShown(tripId);
+  // (Batch 221; Ken, Dec 19 2026, on photos: "the dramatic improvement in the usability, feasibility, visibility". The four
+  // newest this person may see; no row when there are none. Someone following from home has theirs under the line that
+  // says whom they follow: components/PhotoBits FollowerPhotosRow)
+  const photos = useHomePhotos(fromHome ? null : tripId);
   const links: HomeLink[] = [
     ...(fromHome ? [] : [{ key: "todos" as const, title: "To-dos and deadlines", sub: todoWords(todos), onOpen: onTodos, strong: !!todos?.count, quiet: todos?.count === 0 }]),
     ...(showWeather ? [{ key: "weather" as const, title: "Weather, day by day", sub: `Highs, lows and rain where ${fromHome ? "they" : "you"} sleep each night`, onOpen: () => navigate("/weather") }] : []),
     ...(showWholeTrip ? [{ key: "whole" as const, title: "The whole trip on one page", sub: "Every day: beds, booked meals, flights and trains", onOpen: () => navigate("/whole-trip") }] : []),
+    ...(photos && !fromHome ? [{ key: "photos" as const, title: "Photos", sub: photos.line, onOpen: () => navigate("/photos"), thumbs: photos.thumbs }] : []),
     ...(showStory && !fromHome ? [{ key: "story" as const, title: "The story so far", sub: "Each day so far, with its photos and the notes people shared", onOpen: () => navigate("/story") }] : []),
     ...(fromHome ? [] : [{ key: "people" as const, title: "People on this trip", sub: isPlanner ? "Who's in, and letting someone in" : "Who's using Wander on this trip", onOpen: () => navigate("/people") }]),
     ...(mints && !fromHome ? [{ key: "mints" as const, title: "Everyone's WanderMints today", sub: "Each person's short story, and whether they saw it", onOpen: () => navigate("/stories") }] : []),
@@ -164,7 +173,7 @@ function useSimpleLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos
   const base = useHomeLinks({ tripId, showWeather, showWholeTrip, showStory, onTodos });
   const byKey = new Map(base.links.map((l) => [l.key, l] as const));
   const keys = newHomeRows(homeRows({ planner: isPlanner, openTodos: base.todos ? base.todos.count : null, papersOwed: papers.owed, mints: byKey.has("mints"), activity: feed.length > 0 || !!moved },
-    { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story") }), { ideas: !!ideas?.member });
+    { weather: byKey.has("weather"), wholeTrip: byKey.has("whole"), story: byKey.has("story"), photos: byKey.has("photos") }), { ideas: !!ideas?.member });
   const links: HomeLink[] = keys.map((k): HomeLink => {
     if (k === "papers") return { key: "papers", title: "A backup of your travel papers", sub: "Pictures of your passport and what you'll show at immigration, kept on this phone", onOpen: papers.open };
     // (Batch 230: one name for this, and its newest line said once. Batch 236 A: a planner's row opens What changed as
@@ -221,6 +230,7 @@ function Row({ l, last }: { l: HomeLink; last: boolean }) {
       <span className="flex-1 min-w-0">
         <span className="block text-[15px] text-[#3a3128]">{l.title}</span>
         <span className={`block text-xs mt-0.5 leading-snug ${l.strong ? "text-[#8a5a1a]" : l.quiet ? "text-[#8a7a62]" : "text-[#6b5d4a]"}`}>{l.sub}</span>
+        {l.thumbs && l.thumbs.length > 0 && <PhotoThumbs photos={l.thumbs} />}
       </span>
       <span className="text-[#a89880] shrink-0" aria-hidden>›</span>
     </button>
