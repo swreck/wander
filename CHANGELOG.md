@@ -29,6 +29,8 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - Fixed: since Batch 220 the open screen of someone following from home was sent the name of whoever changed anything
   on the trip and the words for it. It is now told only to ask again, with no name and no words, and no notice shows
   over their screen. Nobody was following yet, so no phone received one.
+- Fixed before it went live: a reaction or words from someone no longer on the trip at all reaches no one but themself
+  (backend/tests/photo-talk-left-trip.test.ts). The one reader's finding.
 - Help, Notes: "Touch and hold a shared photo to react with any emoji. You can also write a few words under it."
 - Chat parity: none; Help tells Scout the steps.
 
