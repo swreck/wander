@@ -2,6 +2,39 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 247: a collage from trip photos, and the day's collage made for you
+
+- Photos → Select, with 2 to 9 photos chosen (one's own or anyone's shared), shows "Make a collage" on its own row of the
+  select bar; over 9 the bar's small line reads "A collage holds up to 9 photos." It opens a full-screen black collage
+  screen (components/CollageMaker.tsx): Cancel · "Collage" · Save at the top; the collage already laid out, square, with
+  thin light gaps; under it the layouts for that count as small drawings (two to four for each count from 2 to 9),
+  "Shuffle", and, when every photo is of one day, "Day and city": the day as Photos heads it, in a thin light band under
+  the photos, part of the picture. A photo dragged inside its frame slides within what the frame can't show, never to
+  an empty edge. Wander's first layout cuts least of the photos (tall photos to tall frames), the order taken kept
+  where moving saves nothing.
+- Save draws the collage on the phone from the full pictures, 2048 on its longest side, and keeps it through the same
+  path as adding a photo: the person's own photo, just for them, on the day of its newest photo. The viewer then opens
+  on it. No signal: "That didn't go through. Try again when you have signal." and nothing is lost. Cancel goes back to
+  Select with the same photos chosen. lib/tripPhotos keepPhotos now also returns the new photo's id; no server change,
+  no schema change, nothing sent to any AI or outside service.
+- On Photos, a day with four or more photos the person may see shows "This day as a collage" at the right of its
+  heading once the day is over or after 6 PM on the trip's clock (never while choosing, never for someone following
+  from home). It opens the same screen already made from Wander's picks (lib/collage dayPicks): most reactions from
+  different people first, then photos with words under them, then the rest by the clock; a near-copy taken within two
+  minutes waits; no more than half from one person while others' remain; the top pick in the largest frame; the band
+  on; "Choose the photos myself" goes to Select with the picks chosen. A saved collage is never among the picks.
+- Help's Notes paragraph gains one sentence on making a collage; a traveler's Scout is given the steps beside the
+  crop's (services/tripPhotos SCOUT_COLLAGE_LINE), never a follower's. SPEC §3.8, §7.6.
+- Known and accepted: a collage holding another traveler's shared photo stays with its maker if that photo is later
+  taken back, as a copy saved to their Photos would.
+- Chat parity: Scout can't make a collage, which is drawn on the phone; asked, it gives the steps. Nothing new for Scout
+  to change in Wander's data: a collage is an ordinary photo.
+- Tests: backend/tests/collage-phone.test.ts (28; failing on the old code, the lib absent), the Scout line in
+  b220c-follower-plan.test.ts (failing on the old code), and Help's held words in plan-words-phone.test.ts. Whole backend
+  suite: 5008 passed, 5 failed (the 4 old clock failures in plan-under-way-236e, and Help's held words, then held and
+  passing), 12 skipped. Frontend type errors: 80, as before. A walk on a local copy as Ken and Andy at 393, 402 and 440:
+  294 checks, 0 failed. Scout's panel check: 14 of 14 on Japan and on December.
+
 ## 2026-12-24 — Batch 220c: Scout counts a flight with no time; a follower's plan text cut to Ken and Larisa's
 
 - Scout now counts a flight the plan holds with no time. Backroads' "Flight to Danang" (Dec 26) and "Flight to Siem

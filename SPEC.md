@@ -2547,6 +2547,49 @@ No phone alerts in any of it.
   its new picture comes (lib/tripPhotos showKey), and a picture no list asks for any more leaves the phone's saved
   copies. Help's Notes paragraph says how; Scout has no line for it (its photo words, services/planTrip, are as
   before). Tests: backend/tests/photo-crop.test.ts, photo-crop-phone.test.ts.
+- **A collage, and the day's collage made for you (Batch 247, Dec 2026).** Ken (Dec 24 2026): "Yes on collage", and "make
+  photos impress me." The moment: a traveler with a dozen pictures of the day wants one picture to send home or keep.
+  - *Make a collage.* In Photos → Select, with 2 to 9 photos chosen (one's own, or anyone's shared ones), the bar shows
+    "Make a collage" on its own row, under the share row and "Save … to my Photos". Over 9 the button is not there and
+    the bar's small line reads "A collage holds up to 9 photos." Someone following from home chooses nothing, so never
+    sees it. The collage screen (components/CollageMaker.tsx; rules lib/collage.ts) is full screen and black: "Cancel",
+    "Collage", "Save" at the top; the collage in the middle, already laid out, square, with thin light gaps around and
+    between the photos; under it, the layouts for that number of photos as small drawings (two to four for each count
+    from 2 to 9; the one in use marked), "Shuffle" (the photos change places, never into the order showing), and, when
+    every photo is of one day, "Day and city" (on at first): the day as Photos heads it ("Tue, Dec 22 · Hanoi") in quiet
+    dark type in a thin light band under the photos, part of the picture, so it never covers a face. Photos of several
+    days have no band and no control. One line of help, "Drag a photo to move it inside its frame.", shows until the
+    person first drags a photo, then never again on that phone. A photo dragged inside its frame (one finger or a
+    mouse) slides within what the frame can't show, never to an empty edge; the page under it never moves. The first
+    layout is Wander's: of the count's layouts, the one that cuts least of the photos (tall photos to tall frames), with
+    the order taken kept wherever moving a photo would save nothing. A new layout fits the photos the same way.
+  - *Save.* The collage is drawn on the phone from the full pictures (lib/tripPhotos photoFile), one at a time, 2048 on
+    its longest side (2048 square, or 1905 × 2048 with the band), as a JPEG, and kept through the same path as adding a
+    photo (keepPhotos, which now also returns the new photo's id; no server change): one of the person's own photos,
+    just for them, on the day of the newest photo in it, with no clock of its own (so it sits after that day's photos
+    with times). While it saves, "Saving…". No signal: "That didn't go through. Try again when you have signal.", and
+    the collage screen stays as it was. A picture that won't load: "One of the photos didn't load, so there's no
+    collage yet. Try again when you have signal." over the collage, and Save is off. Then Select closes and the viewer
+    opens on the new photo, with the caption, Crop, "Share with the trip" and Delete. "Cancel" changes nothing and goes
+    back to Select with the same photos chosen. Nothing is sent to any AI or outside service.
+  - *This day as a collage.* On Photos, a day with four or more photos this person may see shows "This day as a
+    collage" at the right of its heading, once the day is over or after 6 PM on the trip's clock; never while choosing,
+    never for someone following from home, nothing under four. No badge, no notice, no Home block (Ken, Dec 19: "a quick
+    Easter egg you can enjoy and ignore"). A tap opens the same screen, already made from Wander's picks (lib/collage
+    dayPicks, the same answer each time for the same photos): 4 photos give 4, 5 give 5, 6 or more give 6; only photos
+    this person may see (their own, just-for-them ones included, and others' shared ones); most reactions from
+    different people first, then photos with words under them (anyone's words, or the taker's caption), then the rest
+    by the clock; of two taken within two minutes of each other, the one with more reactions (else the one taken first)
+    goes ahead and the other waits until every other photo has been placed; with two or more takers, no more than half
+    the picks from one person while that day's other photos remain. The top pick takes the largest frame (the first
+    layout is the least-cut of those with one largest frame); the rest are in the order taken. The band is on. One more
+    control: "Choose the photos myself", which goes to Select with Wander's picks chosen. A collage Wander saved (no
+    clock of its own, and exactly a collage's shape) is never among the picks or counted toward four, so one collage
+    never lands inside the next; a person can still choose one by hand.
+  - *Known and accepted*: a collage may hold another traveler's shared photo. If that traveler later takes the photo
+    back, the collage stays with the person who made it, as a copy saved to their iPhone's Photos would.
+  - Help's Notes paragraph says how (one sentence after the crop's); a traveler's Scout is given the steps (§7.6).
+    Tests: backend/tests/collage-phone.test.ts (28), b220c-follower-plan.test.ts (the Scout line).
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
   Scout tool (Help tells Scout the steps). Batch 219: a crop for receipts, Ideas for Wander pictures and Scout's
   attachments.
@@ -3213,6 +3256,10 @@ with text, pdf, text, etc."
   kept, and "Back to the whole photo" puts it back; only that person can crop it, and Scout can't crop one for them.
   Asked, Scout gives these steps (§3.8). Someone following from home is never given the line: they can't crop
   (services/tripPhotos.ts SCOUT_CROP_LINE, routes/chat.ts).
+- **Making a collage** (Batch 247, Dec 2026). Beside the crop's line, a traveler's Scout is given the steps: Photos,
+  "Select", 2 to 9 photos, "Make a collage", a layout, "Save"; it becomes their own photo, just for them; a day with four
+  or more photos also shows "This day as a collage" once the day is over or after 6 PM. Scout can't make one itself and,
+  asked, gives these steps (§3.8). Never in a follower's prompt (services/tripPhotos.ts SCOUT_COLLAGE_LINE).
 
 ### 7.7 Where you are, and how to get there
 
