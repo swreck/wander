@@ -10,7 +10,8 @@ import { DayHasNotes, notesSectionShows } from "../lib/daySimple";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { useNavigate } from "react-router-dom";
-import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, cropPhoto, wholePhotoAgain, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import PaperEdit, { type Edited } from "./PaperEdit";
 import { canSave, firstName } from "../lib/photosPage";
 import { eveningCount, eveningWords, eveningDue } from "../lib/photoNews";
 import { useSeenFromHome, useTripClock, eveningAnswered, answerEvening, EVENING_CHANGED } from "./PhotoBits";
@@ -61,6 +62,8 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   const [reactNote, setReactNote] = useState<string | null>(null);
   const [barAt, setBarAt] = useState(160);
   const [vp, setVp] = useState<{ top: number; h: number } | null>(null);
+  // (Batch 219: the photo whose crop screen is open over the viewer, as it was when Crop was tapped)
+  const [cropping, setCropping] = useState<TripPhoto | null>(null);
   const files = useRef(new Map<string, File>());
   const x0 = useRef<number | null>(null);
   const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
@@ -78,11 +81,13 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
       // (typing in a box here: the arrows move the cursor, not the photos)
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) { if (e.key === "Escape") t.blur(); return; }
+      // (the crop screen open: the photos underneath stay put, and Escape closes only the crop)
+      if (cropping) { if (e.key === "Escape") setCropping(null); return; }
       if (e.key === "Escape" && (bar || who)) { setBar(false); setWho(false); return; }
       if (e.key === "ArrowRight") setAt((i) => Math.min(i + 1, photos.length - 1)); else if (e.key === "ArrowLeft") setAt((i) => Math.max(i - 1, 0)); else if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
-  }, [photos.length, onClose, bar, who]);
+  }, [photos.length, onClose, bar, who, cropping]);
   // (typing in the words box or the caption: the viewer takes the part of the screen the keyboard leaves. Only while a
   // box here is being typed in — an iPhone can go on reporting a keyboard after it has gone, Ken, Oct 9 — and never a
   // screen too short to be one)
@@ -109,13 +114,14 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   const reactionsKey = JSON.stringify(p?.reactions || []);
   useEffect(() => { if (p) setMineNow((m) => { if (!(p.id in m)) return m; const n = { ...m }; delete n[p.id]; return n; }); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.id, reactionsKey]);
+  // (each file by its picture's address: a photo its taker crops while it is open here is fetched again, Batch 219)
   useEffect(() => {
-    if (!p || !savable || files.current.has(p.id)) return;
+    if (!p || !savable || files.current.has(p.url)) return;
     let live = true;
-    photoFile(p).then((f) => { if (live && f) files.current.set(p.id, f); });
+    photoFile(p).then((f) => { if (live && f) files.current.set(p.url, f); });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p?.id, savable]);
+  }, [p?.id, p?.url, savable]);
   if (!p) return null;
   const canReact = p.shared;
   const serverMine = (p.reactions || []).find((r) => r.mine)?.emoji ?? null;
@@ -142,22 +148,34 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   // nothing)
   const saveToPhotos = async () => {
     setSaveHint(null);
-    let f = files.current.get(p.id) || null;
+    let f = files.current.get(p.url) || null;
     if (!f) {
       if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") { setSaveHint(HOLD_TO_SAVE); return; }
       setFetching(true);
       f = await photoFile(p);
       setFetching(false);
       if (!f) { setSaveHint("That didn't come through. Try again when you have signal."); return; }
-      files.current.set(p.id, f);
+      files.current.set(p.url, f);
     }
     if (!sheetTakes([f])) { setSaveHint(HOLD_TO_SAVE); return; }
     const r = await toShareSheet([f]);
     if (r === "blocked") setSaveHint("Ready. Tap Save to my Photos again.");
     else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
   };
-  const still = () => bar || who || vp !== null;
+  const still = () => bar || who || vp !== null || cropping !== null;
+  // (Batch 219: the taker's crop. It throws when it didn't reach Wander, so the crop screen stays open with its box and
+  // says so; the viewer then shows the new picture, as every open screen does when the list comes back)
+  const saveCrop = async (photo: TripPhoto, e: Edited) => {
+    if (!e.box || !e.width || !e.height) throw new Error("no box");
+    if (!(await cropPhoto(photo.id, { image: e.data, thumb: e.thumb, width: e.width, height: e.height, box: e.box }))) throw new Error("not sent");
+    setCropping(null);
+  };
+  const wholeAgain = async (photo: TripPhoto) => {
+    if (!(await wholePhotoAgain(photo.id))) throw new Error("not sent");
+    setCropping(null);
+  };
   return (
+    <>
     <div ref={dialog} role="dialog" aria-modal="true" aria-label="Photos from the day" className="fixed inset-0 z-[320] bg-black text-white select-none"
       style={vp ? { top: vp.top, height: vp.h, bottom: "auto" } : undefined}
       onTouchStart={(e) => { hold.current.fired = false; x0.current = still() ? null : e.touches[0].clientX; }}
@@ -206,6 +224,9 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
             {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
                 shared photo too) */}
             <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the caption" : "Add a caption"}</button>
+            {/* (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in from sides and
+                corners". The taker only, the word every photo app uses) */}
+            <button type="button" data-photo-crop-open onClick={() => setCropping(p)} className="min-h-[44px] text-[15px] underline underline-offset-4">Crop</button>
             {/* (says it's on its way: on a slow signal the tap showed nothing for seconds — a second tap would undo it) */}
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); setSharing(!p.shared); await sharePhoto(p.id, !p.shared); setSharing(null); setBusy(false); }}
               className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">{sharing === false ? "Keeping it just for you…" : sharing === true ? "Sharing it with the trip…" : p.shared ? "Keep it just for me" : "Share with the trip"}</button>
@@ -229,6 +250,14 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
       {bar && <ReactionBar mine={myEmoji} bottom={barAt} onChoose={choose} onClose={() => setBar(false)} />}
       {who && <ReactionsSheet reactions={reactions} onClose={() => setWho(false)} />}
     </div>
+    {/* (Batch 219: the simple box over the viewer, on the photo's first picture with the box already on it. Drawn beside
+        the viewer, never inside it, so a finger on the box never swipes the photos underneath) */}
+    {cropping && (
+      <PaperEdit kind="photo" mode="kept" src={cropping.original?.url || cropping.url} startBox={cropping.original?.box ?? null}
+        onKeep={(e) => saveCrop(cropping, e)} onCancel={() => setCropping(null)}
+        onOriginal={cropping.original?.box ? () => wholeAgain(cropping) : undefined} />
+    )}
+    </>
   );
 }
 

@@ -16,19 +16,27 @@ const MAX_FULL = 4 * 1024 * 1024, MAX_THUMB = 400 * 1024;
 /** A reaction and a few words, as the list sends them to one viewer (Batch 222). `name`: the person's name in Wander */
 export type ReactionView = { emoji: string; name: string; mine: boolean; at: string };
 export type WordsView = { id: string; name: string; words: string; at: string; mine: boolean };
+/** A crop's box, as parts of the photo's first picture: left, top, right, bottom, each 0 to 1 (Batch 219) */
+export type CropBox = { l: number; t: number; r: number; b: number };
 export type PhotoView = {
   id: string; dayDate: string; takenAt: string | null; caption: string | null; shared: boolean; authorName: string; mine: boolean;
   width: number | null; height: number | null; url: string; thumbUrl: string; createdAt: string;
   sharedAt: string | null; reactions: ReactionView[]; words: WordsView[];
+  /** Batch 219, to the taker only, on a photo they have cropped: the first picture's address, and the box on it now
+   *  (null: the whole photo is showing again) */
+  original?: { url: string; box: CropBox | null };
 };
 
 /** A link to a photo for one viewer, for an <img> (which carries no sign-in) — the same all day. The picture route checks,
  *  every time, that the photo is still the viewer's or still shared (tourist75: a link kept working after its taker made
- *  the photo private again) */
-function linkFor(id: string, size: "full" | "thumb", viewer: string) {
+ *  the photo private again). "original": a cropped photo's first picture, answered to its taker only (Batch 219) */
+function linkFor(id: string, size: "full" | "thumb" | "original", viewer: string) {
   const day = Math.floor(Date.now() / 86_400_000) * 86_400;
   return `/api/trip-photos/image/${id}/${size}?t=${jwt.sign({ photo: id, viewer, iat: day }, SECRET, { expiresIn: "2d" })}`;
 }
+/** A cropped photo's picture changes while its id stays (Batch 219): its addresses carry when, so every phone asks for the
+ *  new picture, and the link check above ignores it */
+const versionOf = (original: { changedAt: Date } | null | undefined) => (original ? `&v=${original.changedAt.getTime()}` : "");
 /** The viewer a link was made for, when it's a good link to this photo */
 export function viewerFromLink(id: string, token: string): string | null {
   try { const p = jwt.verify(token, SECRET) as any; return p?.photo === id && typeof p.viewer === "string" ? p.viewer : null; } catch { return null; }
@@ -80,7 +88,8 @@ export async function listPhotos(tripId: string, me: string, date?: string | nul
   const audience = await photoAudience(tripId, me);
   const rows = (await prisma.tripPhoto.findMany({
     where: { tripId, ...(date ? { dayDate: date } : {}), OR: [{ travelerId: me }, { shared: true, ...(audience ? { travelerId: { in: audience } } : {}) }] },
-    select: { id: true, dayDate: true, takenAt: true, caption: true, shared: true, authorName: true, travelerId: true, width: true, height: true, createdAt: true, sharedAt: true },
+    select: { id: true, dayDate: true, takenAt: true, caption: true, shared: true, authorName: true, travelerId: true, width: true, height: true, createdAt: true, sharedAt: true,
+      original: { select: { box: true, changedAt: true } } },
   // (the same decision the picture asks: what the query chose, checked once more by maySee)
   })).filter((r) => maySee(r, me, audience));
   // (Batch 222: what people said about the shared ones, each line asked of the same decision with its author. A photo
@@ -102,8 +111,9 @@ export async function listPhotos(tripId: string, me: string, date?: string | nul
     // (by the photo's own clock; one without a clock after them, in the order kept — as "Play the day" plays them)
     .sort((a, b) => (a.dayDate + (a.takenAt ? `0${a.takenAt}` : `1${a.createdAt.toISOString()}`)).localeCompare(b.dayDate + (b.takenAt ? `0${b.takenAt}` : `1${b.createdAt.toISOString()}`)))
     .map((r) => ({ id: r.id, dayDate: r.dayDate, takenAt: r.takenAt, caption: r.caption, shared: r.shared, authorName: r.authorName, mine: r.travelerId === me,
-      width: r.width, height: r.height, url: linkFor(r.id, "full", me), thumbUrl: linkFor(r.id, "thumb", me), createdAt: r.createdAt.toISOString(),
+      width: r.width, height: r.height, url: linkFor(r.id, "full", me) + versionOf(r.original), thumbUrl: linkFor(r.id, "thumb", me) + versionOf(r.original), createdAt: r.createdAt.toISOString(),
       sharedAt: r.shared && r.sharedAt ? r.sharedAt.toISOString() : null,
+      ...(r.travelerId === me && r.original ? { original: { url: linkFor(r.id, "original", me), box: boxOf(r.original.box) } } : {}),
       reactions: reactions.filter((x) => x.photoId === r.id && heard(r, x.travelerId))
         .map((x) => ({ emoji: x.emoji, name: x.traveler.displayName, mine: x.travelerId === me, at: x.createdAt.toISOString() })),
       words: words.filter((x) => x.photoId === r.id && heard(r, x.travelerId))
@@ -245,6 +255,66 @@ export async function deletePhoto(id: string, me: string): Promise<Touched | nul
   const r = await prisma.tripPhoto.deleteMany({ where: { id, travelerId: me } });
   return r.count === 1 ? { tripId: row.tripId, others: row.shared } : null;
 }
+
+/**
+ * A crop, by the photo's taker (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in
+ * from sides and corners instead of just each corner individually"). The phone cuts the box out of the photo's first
+ * picture and sends the new picture, its small copy and the box. The photo stays the same photo: id, day, caption, who
+ * sees it, reactions and words. Its first picture is kept the first time, inside the database itself, and never
+ * overwritten (CLAUDE.md §6: the original always kept). A box that is the whole photo puts the first picture back.
+ * "bad": not a picture Wander can keep, or not a box. null: not this person's photo (the route answers as for an unknown
+ * one).
+ */
+export async function cropPhoto(id: string, me: string, input: { image?: unknown; thumb?: unknown; width?: unknown; height?: unknown; box?: unknown }): Promise<Touched | "bad" | null> {
+  if (typeof id !== "string" || !id || id.length > 64) return null;
+  const row = await prisma.tripPhoto.findFirst({ where: { id, travelerId: me }, select: { id: true, tripId: true, shared: true } });
+  if (!row) return null;
+  const box = boxOf(input.box);
+  if (!box) return "bad";
+  if (isWholeBox(box)) return wholePhoto(id, me);
+  const image = b64(input.image), thumb = b64(input.thumb);
+  if (!image?.length || !thumb?.length || image.length > MAX_FULL || thumb.length > MAX_THUMB) return "bad";
+  if (!(image[0] === 0xff && image[1] === 0xd8) || !(thumb[0] === 0xff && thumb[1] === 0xd8)) return "bad";
+  const size = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 100_000 ? Math.round(v) : null);
+  try {
+    await prisma.$transaction([
+      // (the first picture is copied inside the database, before the new one goes in: kept at the first crop, and a crop
+      // after that only moves the box. Times as UTC, as Wander keeps them)
+      prisma.$executeRaw`INSERT INTO trip_photo_originals (photo_id, image, thumb, width, height, box, created_at, changed_at)
+        SELECT id, image, thumb, width, height, ${JSON.stringify(box)}::jsonb, now() at time zone 'utc', now() at time zone 'utc' FROM trip_photos WHERE id = ${id}
+        ON CONFLICT (photo_id) DO UPDATE SET box = EXCLUDED.box, changed_at = EXCLUDED.changed_at`,
+      prisma.tripPhoto.update({ where: { id }, data: { image, thumb, width: size(input.width), height: size(input.height) } }),
+    ]);
+  } catch { return null; }   // (deleted meanwhile)
+  return { tripId: row.tripId, others: row.shared };
+}
+
+/** "Back to the whole photo": the first picture back on the photo, by its taker; it stays kept. A photo never cropped, or
+ *  already whole, is left as it is. null: not this person's photo. */
+export async function wholePhoto(id: string, me: string): Promise<Touched | null> {
+  if (typeof id !== "string" || !id || id.length > 64) return null;
+  const row = await prisma.tripPhoto.findFirst({ where: { id, travelerId: me }, select: { id: true, tripId: true, shared: true, original: { select: { box: true } } } });
+  if (!row) return null;
+  if (!row.original || row.original.box === null) return { tripId: row.tripId, others: false };
+  await prisma.$transaction([
+    prisma.$executeRaw`UPDATE trip_photos AS p SET image = o.image, thumb = o.thumb, width = o.width, height = o.height
+      FROM trip_photo_originals AS o WHERE o.photo_id = p.id AND p.id = ${id}`,
+    prisma.$executeRaw`UPDATE trip_photo_originals SET box = NULL, changed_at = now() at time zone 'utc' WHERE photo_id = ${id}`,
+  ]);
+  return { tripId: row.tripId, others: row.shared };
+}
+
+/** A box as the phone sends it: four numbers from 0 to 1, left of right and top above bottom, at least a hundredth across.
+ *  Kept to four places. null for anything else (and for the database's "no box") */
+export function boxOf(v: unknown): CropBox | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const { l, t, r, b } = v as Record<string, unknown>;
+  const n = [l, t, r, b];
+  if (!n.every((x) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1)) return null;
+  const [L, T, R, B] = (n as number[]).map((x) => Math.round(x * 10_000) / 10_000);
+  return R - L >= 0.01 && B - T >= 0.01 ? { l: L, t: T, r: R, b: B } : null;
+}
+const isWholeBox = (x: CropBox) => x.l <= 0.001 && x.t <= 0.001 && x.r >= 0.999 && x.b >= 0.999;
 
 /** Each person's last choice, offered as their next default */
 async function rememberShare(travelerId: string, share: boolean) {
