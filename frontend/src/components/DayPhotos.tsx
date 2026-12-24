@@ -12,7 +12,7 @@ import { lockScroll } from "../lib/scrollLock";
 import { useNavigate } from "react-router-dom";
 import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, cropPhoto, wholePhotoAgain, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import PaperEdit, { type Edited } from "./PaperEdit";
-import { canSave, firstName } from "../lib/photosPage";
+import { sheetWords, firstName } from "../lib/photosPage";
 import { eveningCount, eveningWords, eveningDue } from "../lib/photoNews";
 import { useSeenFromHome, useTripClock, eveningAnswered, answerEvening, EVENING_CHANGED } from "./PhotoBits";
 import { ReactButton, ReactionBar, ReactionsRow, ReactionsSheet, WordsUnder, ReactionPill } from "./PhotoTalk";
@@ -109,7 +109,9 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
     return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); document.removeEventListener("focusin", soon); document.removeEventListener("focusout", soon); };
   }, []);
   const p = photos[Math.min(at, photos.length - 1)];
-  const savable = !!p && canSave(p);
+  // (Batch 247: one's own photo gets the same share sheet as "Send or save"; the own-photo row is hidden when me is false)
+  const sheet = !p || (p.mine && me === false) ? null : sheetWords(p, !!following);
+  const savable = sheet !== null;
   // (my choice shows at once; the server's list takes over when it comes back)
   const reactionsKey = JSON.stringify(p?.reactions || []);
   useEffect(() => { if (p) setMineNow((m) => { if (!(p.id in m)) return m; const n = { ...m }; delete n[p.id]; return n; }); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +161,7 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
     }
     if (!sheetTakes([f])) { setSaveHint(HOLD_TO_SAVE); return; }
     const r = await toShareSheet([f]);
-    if (r === "blocked") setSaveHint("Ready. Tap Save to my Photos again.");
+    if (r === "blocked") setSaveHint(`Ready. Tap ${sheet} again.`);
     else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
   };
   const still = () => bar || who || vp !== null || cropping !== null;
@@ -220,13 +222,25 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         {reactNote && <p role="status" data-react-note className="text-[13px] text-[#ffb4a0]">{reactNote}</p>}
         {canReact && words === null && <WordsUnder key={p.id} photo={p} canWrite={!following} />}
         {p.mine && me !== false && words === null && (
-          <div className="flex flex-wrap items-center gap-x-5 mt-1">
-            {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
-                shared photo too) */}
-            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the caption" : "Add a caption"}</button>
+          <>
+          {/* (Batch 247: five quiet text buttons do not fit one row at 393 pt, so two rows by meaning, never a wrap
+              wherever it falls: what you do with the picture, then who sees it and deleting it) */}
+          <div data-viewer-own-row="picture" className="flex items-center gap-x-5 mt-1">
+            {/* (Batch 247: the iPhone's share sheet on one's own photo, first, as a photo app puts Share. A collage or
+                a cropped photo is in no iPhone's Photos, so this is how it reaches home) */}
+            {sheet && (
+              <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
+                {fetching ? "Getting the photo…" : sheet}
+              </button>
+            )}
             {/* (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in from sides and
                 corners". The taker only, the word every photo app uses) */}
             <button type="button" data-photo-crop-open onClick={() => setCropping(p)} className="min-h-[44px] text-[15px] underline underline-offset-4">Crop</button>
+            {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
+                shared photo too) */}
+            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4 whitespace-nowrap">{p.caption ? "Change the caption" : "Add a caption"}</button>
+          </div>
+          <div data-viewer-own-row="who" className="flex flex-wrap items-center gap-x-5">
             {/* (says it's on its way: on a slow signal the tap showed nothing for seconds — a second tap would undo it) */}
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); setSharing(!p.shared); await sharePhoto(p.id, !p.shared); setSharing(null); setBusy(false); }}
               className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">{sharing === false ? "Keeping it just for you…" : sharing === true ? "Sharing it with the trip…" : p.shared ? "Keep it just for me" : "Share with the trip"}</button>
@@ -238,11 +252,12 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
               </>
             ) : <button type="button" onClick={() => setConfirming(true)} className="min-h-[44px] text-[15px] text-white/80 underline underline-offset-4">Delete</button>}
           </div>
+          </>
         )}
         {p.mine && me !== false && words === null && homeLine && <p data-viewer-home-line className="text-[12px] text-white/70">{homeLine}</p>}
-        {savable && words === null && (
+        {savable && !p.mine && words === null && (
           <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
-            {fetching ? "Getting the photo…" : "Save to my Photos"}
+            {fetching ? "Getting the photo…" : sheet}
           </button>
         )}
         {saveHint && <p data-save-hint role="status" className="text-[13px] text-white/85 pb-1">{saveHint}</p>}

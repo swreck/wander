@@ -22,18 +22,25 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   from home). It opens the same screen already made from Wander's picks (lib/collage dayPicks): most reactions from
   different people first, then photos with words under them, then the rest by the clock; a near-copy taken within two
   minutes waits; no more than half from one person while others' remain; the top pick in the largest frame; the band
-  on; "Choose the photos myself" goes to Select with the picks chosen. A saved collage is never among the picks.
-- Help's Notes paragraph gains one sentence on making a collage; a traveler's Scout is given the steps beside the
+  on; "Choose the photos myself" goes to Select with the picks chosen. A saved collage is never among the picks (its
+  one known miss: one's own square photo with no taken time is skipped too, and can still be chosen by hand).
+- The viewer offers "Send or save" on every photo of one's own (a collage, a cropped photo, any other): the iPhone's
+  share sheet, the same code path as "Save to my Photos", which stays the words on someone else's shared photo. Never on
+  one's own photo for someone following from home (lib/photosPage sheetWords). The own-photo buttons are now two rows:
+  "Send or save", Crop, the caption; then Share or Keep, and Delete. Help says it in one sentence.
+- Help's Notes paragraph gains one sentence on making a collage and one on Send or save; a traveler's Scout is given the steps beside the
   crop's (services/tripPhotos SCOUT_COLLAGE_LINE), never a follower's. SPEC §3.8, §7.6.
 - Known and accepted: a collage holding another traveler's shared photo stays with its maker if that photo is later
   taken back, as a copy saved to their Photos would.
 - Chat parity: Scout can't make a collage, which is drawn on the phone; asked, it gives the steps. Nothing new for Scout
   to change in Wander's data: a collage is an ordinary photo.
 - Tests: backend/tests/collage-phone.test.ts (28; failing on the old code, the lib absent), the Scout line in
-  b220c-follower-plan.test.ts (failing on the old code), and Help's held words in plan-words-phone.test.ts. Whole backend
-  suite: 5008 passed, 5 failed (the 4 old clock failures in plan-under-way-236e, and Help's held words, then held and
+  b220c-follower-plan.test.ts (failing on the old code), Send or save in photos-page-phone.test.ts (4; failing on the
+  old code), and Help's held words in plan-words-phone.test.ts. Whole backend suite, last run: 5010 passed, 7 failed (the
+  4 old clock failures in plan-under-way-236e, and 3 for the word "sheet" in a plan trip's Help, then reworded and
   passing), 12 skipped. Frontend type errors: 80, as before. A walk on a local copy as Ken and Andy at 393, 402 and 440:
-  294 checks, 0 failed. Scout's panel check: 14 of 14 on Japan and on December.
+  345 checks, 0 failed (Send or save on his collage and his own photo, the sheet handed one JPEG, Larisa's photo and
+  Andy's view still "Save to my Photos"). Scout's panel check: 14 of 14 on Japan and on December.
 
 ## 2026-12-24 — Batch 220c: Scout counts a flight with no time; a follower's plan text cut to Ken and Larisa's
 

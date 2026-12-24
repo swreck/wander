@@ -2436,7 +2436,8 @@ photo library. I want to look with joy at what someone else posted about their t
   "Sharing…" or "Keeping…"; then select mode ends and the bar holds one line for about four seconds: "12 photos shared
   with the trip." or "12 photos are just yours again." (counting only the ones that changed; "1 photo is just yours
   again."). With no signal: "That didn't go through. Try again when you have signal." and the choice stays.
-- **Save to my Photos**: on a shared photo someone else added, in the viewer (never on one's own). It hands the
+- **Save to my Photos**: on a shared photo someone else added, in the viewer (one's own photo has "Send or save",
+  Batch 247, the same share sheet, below). It hands the
   photo's file to the iPhone's own share sheet, where "Save Image" puts it in the photo library. Asked at the moment of
   the tap: a phone whose sheet takes no file shows "Touch and hold the photo, then Save to Photos." under it. A sheet
   the person closes says nothing. In select mode another person's shared photo can be chosen for this alone: "Save 2 to
@@ -2570,7 +2571,7 @@ No phone alerts in any of it.
     with times). While it saves, "Saving…". No signal: "That didn't go through. Try again when you have signal.", and
     the collage screen stays as it was. A picture that won't load: "One of the photos didn't load, so there's no
     collage yet. Try again when you have signal." over the collage, and Save is off. Then Select closes and the viewer
-    opens on the new photo, with the caption, Crop, "Share with the trip" and Delete. "Cancel" changes nothing and goes
+    opens on the new photo, with "Send or save", Crop, the caption, "Share with the trip" and Delete. "Cancel" changes nothing and goes
     back to Select with the same photos chosen. Nothing is sent to any AI or outside service.
   - *This day as a collage.* On Photos, a day with four or more photos this person may see shows "This day as a
     collage" at the right of its heading, once the day is over or after 6 PM on the trip's clock; never while choosing,
@@ -2585,11 +2586,21 @@ No phone alerts in any of it.
     layout is the least-cut of those with one largest frame); the rest are in the order taken. The band is on. One more
     control: "Choose the photos myself", which goes to Select with Wander's picks chosen. A collage Wander saved (no
     clock of its own, and exactly a collage's shape) is never among the picks or counted toward four, so one collage
-    never lands inside the next; a person can still choose one by hand.
+    never lands inside the next; a person can still choose one by hand. Its one known miss: a person's own square photo
+    with no taken time (a screenshot, or a square photo whose clock was lost) looks like a collage, so Wander's picks
+    skip it; it can still be chosen by hand.
+  - *Send or save.* On every photo of one's own in the viewer (a collage, a cropped photo, any other), "Send or save"
+    hands the picture to the iPhone's share sheet, the same code path as "Save to my Photos" (to text it home, or Save
+    Image to the photo library); a phone whose sheet takes no file shows "Touch and hold the photo, then Save to
+    Photos." On someone else's shared photo the words stay "Save to my Photos". Never on one's own photo for someone
+    following from home (lib/photosPage sheetWords). The viewer's own-photo buttons are two rows of quiet text: "Send
+    or save", "Crop", the caption; then "Share with the trip" (or "Keep it just for me") and "Delete". Five do not fit
+    one row at 393 pt, and a wrap would break them wherever it fell. Help's Notes paragraph says it in one sentence.
   - *Known and accepted*: a collage may hold another traveler's shared photo. If that traveler later takes the photo
     back, the collage stays with the person who made it, as a copy saved to their iPhone's Photos would.
   - Help's Notes paragraph says how (one sentence after the crop's); a traveler's Scout is given the steps (§7.6).
-    Tests: backend/tests/collage-phone.test.ts (28), b220c-follower-plan.test.ts (the Scout line).
+    Tests: backend/tests/collage-phone.test.ts (28), b220c-follower-plan.test.ts (the Scout line),
+    photos-page-phone.test.ts (Send or save: mine, others' shared, a follower).
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
   Scout tool (Help tells Scout the steps). Batch 219: a crop for receipts, Ideas for Wander pictures and Scout's
   attachments.
