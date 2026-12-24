@@ -22,7 +22,7 @@ import type { ContextLine } from "../services/guide/sources.js";
 import { keepScoutWarm } from "../services/scoutWarm.js";
 import { currentTripIdFor, chooseTrip } from "../services/currentTrip.js";
 import { isPlanTrip, planAskerLine, planSystemPrompt, planTools, MAYBES_TOOLS, PLAN_SAME_DAY_NONE } from "../services/planTrip.js";
-import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
+import { followingOf, markFollowing, followerAsking, followerScoutOn, followerScoutLine, withoutBookings, planLinesForFollower, FOLLOWER_TOOLS, FOLLOWER_TOOL_REFUSAL, FOLLOWER_SCOUT_OFF } from "../services/follower.js";
 import { familySystemPrompt, familyTools } from "../services/scoutFamilyMoney.js";
 import { zoneWords as zoneWordsOf } from "../services/zoneWords.js";
 import { wrongWeekdays, withoutWrongWeekdays } from "../services/weekdays.js";
@@ -5693,6 +5693,12 @@ router.post("/", async (req: AuthRequest, res) => {
         guideContext = parts.stable;
         guideLines = parts.stableLines.filter((l) => l.text.trim());
         liveLines = parts.liveLines.filter((l) => l.text.trim());
+        // (someone following from home is sent Ken and Larisa's itinerary only: no one else's lines, no to-dos, no seats,
+        // rooms, codes, prices, passports or health. Every traveler's lines are as they were. follower.ts)
+        if (following) {
+          guideLines = planLinesForFollower(guideLines, following.names);
+          liveLines = planLinesForFollower(liveLines, following.names);
+        }
         guideCopy = parts.copy;
       } catch (e: any) { console.warn("[scout] guide context unavailable:", e.message); }
     }

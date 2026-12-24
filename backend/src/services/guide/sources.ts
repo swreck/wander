@@ -37,7 +37,11 @@ export type SourceView =
   // The forecast Scout read this turn (get_weather), its own lines, for a temperature Scout gave (Batch 241 J1)
   | { type: "forecast"; lines: string[] };
 
-export interface ContextLine { text: string; src: SourceView | null }
+/** `about`: what a plan line is and whom it is for, so what is sent to someone following from home can leave out other
+ *  people's lines, the to-dos and a booking's details (follower.ts planLinesForFollower). `detail` and `drop` are
+ *  exact pieces of `text`: the line's own detail, and what is a booking's (a room's notes, a code). Never sent: only
+ *  `text` reaches Scout. */
+export interface ContextLine { text: string; src: SourceView | null; about?: { kind: string; forWhom: string | null; detail?: string; drop?: string[] } }
 
 // Her tabs for a Guide copy, read once per copy (a copy never changes; a new read is a new copy)
 const tabsByCopy = new Map<string, GuideTab[]>();
