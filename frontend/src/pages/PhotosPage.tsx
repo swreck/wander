@@ -16,7 +16,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useFollowing } from "../contexts/AuthContext";
 import { shareMany, photoFile, sheetTakes, toShareSheet, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
-import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, dayHeading, mineOfDay, firstName } from "../lib/photosPage";
+import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName } from "../lib/photosPage";
 import { PhotoViewer } from "../components/DayPhotos";
 import { useTripPhotos, useCityOfDay, useSeenFromHome, lastTripId } from "../components/PhotoBits";
 
@@ -48,6 +48,7 @@ export default function PhotosPage() {
   const fromHome = !!following;
   const hasMine = photos.some((p) => p.mine);
   const state = barState(photos, chosen);
+  const already = alreadyWords(state);
 
   // (a photo that left the list — taken back, deleted — leaves the choice too)
   useEffect(() => {
@@ -225,6 +226,7 @@ export default function PhotosPage() {
                       className="flex-1 basis-full min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-35">{busy === "save" ? "Getting the photos…" : `Save ${state.saveCount} to my Photos`}</button>
                   )}
                 </div>
+                {already && !said && <p data-photos-already className="text-[12px] text-[#6b5d4a] mt-1.5">{already}</p>}
                 {homeLine && state.mine.length > 0 && <p data-home-line className="text-[12px] text-[#6b5d4a] mt-1.5">{homeLine}</p>}
                 {said && <p role="status" data-photos-said={said.bad ? "bad" : "ok"} className={`text-[13px] mt-1.5 ${said.bad ? "text-[#8a3a1a]" : "text-[#514636]"}`}>{said.words}</p>}
               </>

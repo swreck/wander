@@ -67,6 +67,14 @@ export function barState(photos: PagePhoto[], chosen: Set<string>) {
   };
 }
 
+/** Why Share or Keep is grey: every one of my chosen photos is already that way. Null while both can act, or none of
+ *  mine is chosen. */
+export function alreadyWords(state: { mine: string[]; canShare: boolean; canKeep: boolean }): string | null {
+  if (!state.mine.length || (state.canShare && state.canKeep)) return null;
+  const which = state.mine.length === 1 ? "The photo you chose is" : "The photos you chose are";
+  return state.canShare ? `${which} just for you now.` : `${which} already shared with the trip.`;
+}
+
 /** "Select this day": that day's own photos */
 export const mineOfDay = (photos: PagePhoto[], date: string) => photos.filter((p) => p.mine && p.dayDate === date).map((p) => p.id);
 

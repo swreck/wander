@@ -2429,7 +2429,9 @@ photo library. I want to look with joy at what someone else posted about their t
   shows a filled round check at its lower right and a light veil; one that can be chosen, an empty ring.
 - **The bar** (one fixed element, just above Wander's bottom bar): the count ("Tap photos to choose them", "1 photo
   chosen", "12 photos chosen"), then "Share with the trip" and "Keep just for me", each off with none of mine chosen or
-  when every one of mine chosen is already that way. They act on my own chosen photos only. On a tap they read
+  when every one of mine chosen is already that way. When that is why one is off, a small line under the buttons says
+  so: "The photos you chose are already shared with the trip." or "The photo you chose is just for you now."
+  (alreadyWords). They act on my own chosen photos only. On a tap they read
   "Sharing…" or "Keeping…"; then select mode ends and the bar holds one line for about four seconds: "12 photos shared
   with the trip." or "12 photos are just yours again." (counting only the ones that changed; "1 photo is just yours
   again."). With no signal: "That didn't go through. Try again when you have signal." and the choice stays.

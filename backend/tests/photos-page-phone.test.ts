@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  byDay, pageOrder, newestFirst, canSave, tileMark, chosenWords, doneWords, barState, seenFromHome, dayHeading, firstName, mineOfDay,
+  byDay, pageOrder, newestFirst, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, seenFromHome, dayHeading, firstName, mineOfDay,
 } from "../../frontend/src/lib/photosPage.ts";
 
 type P = { id: string; dayDate: string; takenAt: string | null; createdAt: string; mine: boolean; shared: boolean; authorName: string };
@@ -99,6 +99,13 @@ describe("choosing many", () => {
     const both = barState(list, new Set(["a1", "a2"]));
     expect(both.mine).toEqual(["a1"]);
     expect(both.others).toEqual(["a2"]);
+  });
+  it("a grey Share or Keep says why: the chosen photos are already that way", () => {
+    expect(alreadyWords(barState(list, new Set(["b1"])))).toBe("The photo you chose is already shared with the trip.");
+    expect(alreadyWords(barState(list, new Set(["a1", "b3"])))).toBe("The photos you chose are just for you now.");
+    expect(alreadyWords(barState(list, new Set(["a1", "b1"])))).toBeNull();
+    expect(alreadyWords(barState(list, new Set()))).toBeNull();
+    expect(alreadyWords(barState(list, new Set(["a2", "b2"])))).toBeNull();
   });
   it("Select all chooses my own photos; it reads Select none once every one of mine is chosen", () => {
     const all = barState(list, new Set(["a1", "b1", "b3", "c1"]));
