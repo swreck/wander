@@ -908,6 +908,29 @@ export function wokeHotelGoneAt(lines: WokeLine[]): number {
   return from.length ? Math.min(...from) : MORNING_HOTEL_UNTIL;
 }
 
+/** One of the person's own rides of today, in the day's order (a flight, a landing, a train, a transfer): the moment it
+ *  ends, in ms (a flight's landing; a ride's own end, or two hours after its start with none), null when the plan gives
+ *  no time or no landing; and whether it ends with a flight landing */
+export interface DayRide { end: number | null; flight: boolean }
+/** A flight landing as the day's last ride keeps the day's rides on Home this long after it lands: the belt and the
+ *  bags (Ken, Dec 17 2026, at Saigon's belts: the flight's number is how a person finds the belt on the board) */
+export const LANDED_FLIGHT_HELD_MIN = 60;
+/**
+ * The moment the person's rides of today have all ended (Batch 245 C; the third fresh reader of Batch 244: on Jan 7 at
+ * 9:00 PM Japan time Home still listed the 7:05 PM Kagayaki 514, which arrived at 8:23 PM, and on Jan 2 from 3:00 PM it
+ * led with the 5:45 AM landing and the 8:33 AM train while they stood in the hotel). A person's own flights and trains
+ * stay in Home's card all day on purpose (Batch 232b, 242 E: on a travel day the day is the travel); from this moment
+ * they leave it. Null while it cannot be known: no ride, or the last ride in the day's order has no time or no landing
+ * (Dec 30's "Flight to Siem Reap", which Backroads books). An untimed ride before a timed one (Jan 2's "Haneda → Tokyo
+ * Station" before the 8:33 AM train) has ended by the time the later one has.
+ */
+export function ridesDoneAt(rides: DayRide[]): number | null {
+  if (!rides.length || rides[rides.length - 1].end === null) return null;
+  const known = rides.filter((r) => r.end !== null);
+  const last = known.reduce((a, b) => (b.end! >= a.end! ? b : a));
+  return last.end! + (last.flight ? LANDED_FLIGHT_HELD_MIN * 60_000 : 0);
+}
+
 /** Where a tapped line opens: its day, at the line when the day still holds it (a line taken out of the plan since
  *  opens its day at the top) */
 export function lineHref(date: string, id: string | null | undefined, ids: Iterable<string>): string {

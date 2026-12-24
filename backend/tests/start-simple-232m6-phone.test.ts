@@ -52,12 +52,12 @@ describe("Larisa, Wed Dec 30, 9:00 AM: the border's row is with her own lines, n
     expect(today).toContain('data-desk-today className="w-full text-left min-h-[44px] text-sm text-[#514636]"');
   });
   it("both rows go there: the kept-papers row and the desk row are the one row the card is given", () => {
-    expect(branch).toContain("papers={border.first ? null : border.row}");
+    expect(branch).toContain("papers={border.first || ridesDone ? null : border.row}" /* Batch 245 C: and not once every ride of the day has ended */);
     expect(today).toContain("{GUIDE_TITLE} ›</button>");
     expect(today).toContain("{deskRowWords(border!.country)}</button>");
   });
   it("inside the window, as 232m-5 built it: the card's first row, above a deadline and \"Next for you\"", () => {
-    expect(branch).toContain("papersFirst={border.first ? border.row : null}");
+    expect(branch).toContain("papersFirst={border.first && !ridesDone ? border.row : null}" /* Batch 245 C: and not once every ride of the day has ended */);
     const top = at('{papersFirst && <div data-card-part="papers-first">{papersFirst}</div>}');
     expect(top).toBeGreaterThan(at("{band("));
     expect(top).toBeLessThan(at('data-card-part="deadlines-today"'));

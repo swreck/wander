@@ -100,3 +100,32 @@ describe("B. the closed check-in row: its address is the title's second line, wh
     expect(closed).toMatch(/\{rowAddress && <AddressCopy address=\{rowAddress\} name=\{i\.title\.replace\(\/\^\.\*Check in · \/, ""\)\} \/>\}/);
   });
 });
+
+describe("C. in the evening Home does not lead with rides that have ended", () => {
+  const T = (h: number, m = 0) => Date.UTC(2027, 0, 7, h, m);
+  const done = (rides: { end: number | null; flight: boolean }[]) => (typeof H.ridesDoneAt === "function" ? H.ridesDoneAt(rides) : "missing");
+  const ride = (end: number | null, flight = false) => ({ end, flight });
+  it("a day of a bus and a train: the rides have all ended when the train arrives", () => {
+    expect(done([ride(T(17, 59)), ride(T(20, 23))])).toBe(T(20, 23));
+  });
+  it("a landing, an untimed transfer, a train and a bus: ended with the bus; the untimed one before them does not hold it", () => {
+    expect(done([ride(T(5, 45), true), ride(null), ride(T(9, 56)), ride(T(12, 51))])).toBe(T(12, 51));
+  });
+  it("the day's last ride has no time (a flight the tour books): never known, so nothing leaves", () => {
+    expect(done([ride(T(13, 30)), ride(null, true)])).toBeNull();
+    expect(done([])).toBeNull();
+  });
+  it("a flight landing as the last ride keeps the day's rides an hour more, for the belt", () => {
+    expect(H.LANDED_FLIGHT_HELD_MIN).toBe(60);
+    expect(done([ride(T(9)), ride(T(14), true)])).toBe(T(15));
+    // an earlier flight followed by a later train: the train's end
+    expect(done([ride(T(8), true), ride(T(11))])).toBe(T(11));
+  });
+  it("Home's switched branch: once they have ended, the ride lines and the border's row leave the card, on the plan trip only", () => {
+    expect(glance).toMatch(/if \(!isPlanTrip\(tripId\)\) return false;\n\s*const done = ridesDoneAt\(/);
+    expect(glance).toMatch(/if \(ridesDone && rideLine\(l\.key\)\) return -1;/);
+    expect(glance).toMatch(/\.filter\(\(l\): l is FirstLine => !!l && !\(ridesDone && rideLine\(l\.key\)\)\);/);
+    expect(glance).toMatch(/papers=\{border\.first \|\| ridesDone \? null : border\.row\}/);
+    expect(glance).toMatch(/papersFirst=\{border\.first && !ridesDone \? border\.row : null\}/);
+  });
+});

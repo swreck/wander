@@ -74,8 +74,8 @@ describe("1. Larisa, Wed Dec 30, at the desk in Siem Reap with nothing kept: one
   });
   it("inside the window it is the card's first row, above a deadline and \"Next for you\"; outside it, above \"See all of today ›\"", () => {
     expect(today).toContain("const first = !!row && inLandingWindow(border!);");
-    expect(branch).toContain("papers={border.first ? null : border.row}");
-    expect(branch).toContain("papersFirst={border.first ? border.row : null}");
+    expect(branch).toContain("papers={border.first || ridesDone ? null : border.row}" /* Batch 245 C: and not once every ride of the day has ended */);
+    expect(branch).toContain("papersFirst={border.first && !ridesDone ? border.row : null}" /* Batch 245 C: and not once every ride of the day has ended */);
     const top = card.indexOf('{papersFirst && <div data-card-part="papers-first">{papersFirst}</div>}');
     expect(top).toBeGreaterThan(card.indexOf("{band("));
     expect(top).toBeLessThan(card.indexOf('data-card-part="deadlines-today"'));

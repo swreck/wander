@@ -61,7 +61,7 @@ import { HOME_NO_HOTEL } from "../lib/firstSteps";
 import { type CurbWords, FirstCard } from "./HomeFirst";
 import {
   firstLaterDay, laterWords, othersRowWords, lineHref, withOwnTravel, timedLinePassed, untimedBehind, ownTravelLine, checkinAt, untimedFlightNote, ownLandingLine, EVENING_FROM,
-  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, wokeHotelGoneAt, begunOthersFirst, begunFirst,
+  flightEnds, withFlightEnds, othersAsLines, othersRow, hotelDirectionsHref, tomorrowPreview, tomorrowLeaveNote, addedPlanSlot, addedPlanUnderWay, ownLinesToday, moreTodayWords, ROW_PAD, startedLine, startedDirections, placeBeyondTitle, wokeHotelGoneAt, ridesDoneAt, begunOthersFirst, begunFirst,
   nextDirections, tomorrowLabel, ROW_MIN, partOfDayOver, leadsUntil, othersOver, othersBehind, onlyLineNote, travelAllDay, SEE_ALL_TODAY, tomorrowCityWords, travelSections, BEFORE_YOUR_FLIGHT, BEFORE_YOUR_TRAIN, waysToTravel, planeTonightWords,
   type FirstLine, type DayPlace, type DayLine, leaveHeading,
 } from "../lib/homeFirst";
@@ -1118,7 +1118,23 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     // (a line the plan names "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM: round four)
     // (a begun line leads for two hours from its start when the plan gives no end, else until its end; a flight, a train,
     // a landing or a check-out keeps its own rule: Batch 240, lib/homeFirst leadsUntil)
+    // (Batch 245 C) Once every ride of the person's own today has ended (lib/homeFirst ridesDoneAt), the flights, trains
+    // and landings the card keeps all day leave it, and so does the border's row, so Home leads with tonight's hotel. A
+    // plan trip only: Japan's October trip, over, stays as it was.
+    const rideEnd = (i: GuideItem): number | null => {
+      if (!i.time || !i.date) return null;
+      if (i.kind === "flight") return isLanding(i) ? zonedMoment(ymd(i.date), toMin(i.time), i.timeZone || tz).getTime() : flightEnds(i, tz, today)?.lands.getTime() ?? null;
+      const start = toMin(i.time), end = i.endTime ? toMin(i.endTime) : null;
+      return zonedMoment(ymd(i.date), leadsUntil(start, end !== null && end < start ? end + 24 * 60 : end), i.timeZone || tz).getTime();
+    };
+    const ridesDone = ((): boolean => {
+      if (!isPlanTrip(tripId)) return false;
+      const done = ridesDoneAt(mineToday.filter((i) => !theirs(i) && ["flight", "train", "travel"].includes(i.kind)).map((i) => ({ end: rideEnd(i), flight: i.kind === "flight" })));
+      return done !== null && Date.now() >= done;
+    })();
+    const rideLine = (key: string) => key.startsWith("train-") || mineToday.some((i) => i.id === key && ["flight", "train", "travel"].includes(i.kind));
     const leadUntilOf = (l: FirstLine): number | null => {
+      if (ridesDone && rideLine(l.key)) return -1;
       if (!l.passed) return null;
       const g = dayWithPlanAll.find((i) => i.id === l.key);
       if (g) return !g.time || ownTravelLine(g) || isLanding(g) || ["checkin", "checkout", "deadline"].includes(g.kind) ? null
@@ -1176,7 +1192,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       ...mineToday.filter((i) => travelAllDay(i) && !theirs(i)).map((i): Row => ({ key: i.id, time: rowTime(i), guide: i })),
       ...trainsOn(today).map(({ s, r }): Row => ({ key: `train-${s.id}-${r.row}`, time: colOf(r.cols, /^depart/).padStart(5, "0"), train: { s, r } })),
       ...(way?.how ? [{ key: way.how.id, time: rowTime(way.how), guide: way.how } as Row] : []),
-    ].map(lineOf).filter((l): l is FirstLine => !!l);
+    ].map(lineOf).filter((l): l is FirstLine => !!l && !(ridesDone && rideLine(l.key)));
     const placeOf = (l: FirstLine): DayPlace => {
       const g = dayWithPlanAll.find((i) => i.id === l.key);
       const t = l.key.startsWith("train-") ? trainsOn(today).find(({ s, r }) => `train-${s.id}-${r.row}` === l.key) : undefined;
@@ -1502,8 +1518,8 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         next={cardLines.length ? { lines: cardLines, empty: null, outOfOrder, before: beforeTravel } : nextLines}
         landing={landingDay ? { way: way ? { airport: way.airport, hotel: one!.name, mapsHref: way.mapsHref, say: way.say } : null } : null}
         noFlightHome={isPlanTrip(tripId) && today === last && flightHomeMissing(data.items, me, last)}
-        papers={border.first ? null : border.row}
-        papersFirst={border.first ? border.row : null}
+        papers={border.first || ridesDone ? null : border.row}
+        papersFirst={border.first && !ridesDone ? border.row : null}
         openLine={openToday}
         moreToday={nextLines.rest ? { words: moreTodayWords(nextLines.rest.n), open: () => openToday(nextLines.rest!.first) } : null}
         later={later ? { words: laterWords(later.date, later.line), open: () => openDay(later.date, later.line.key) } : null}
