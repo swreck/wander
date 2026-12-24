@@ -14,6 +14,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   (the morning ride, and walking shoes for the mausoleum).
 - Tests: backend/tests/start-simple-225-day.test.ts, three new, failing on the old code. SPEC: the day page, "The
   person's line under way".
+- Scout and Home agree on the minute a line begins. Since Batch 244 round two Home calls a line "Started" from its own
+  minute; the server's copy of that rule (services/planUnderWay.ts timedLinePassed) still waited one more minute, so
+  asked "where is everyone?" at 9:00 exactly, Scout's RIGHT NOW named the 9:00 line as next while Home said Started.
+  The copy now says begun from the line's own minute, and "next" is the first line after this minute. Chat parity: no
+  tool changed. Test: backend/tests/plan-under-way-236e.test.ts, its four every-minute cases, failing before.
 
 ## 2026-12-24 — Batch 248: delete chosen photos from the select bar
 
