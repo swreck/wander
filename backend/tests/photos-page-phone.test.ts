@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import {
   byDay, pageOrder, newestFirst, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, seenFromHome, dayHeading, firstName, mineOfDay, sheetWords,
+  deleteChoice, deletedWords, countsAsGone,
 } from "../../frontend/src/lib/photosPage.ts";
 
 type P = { id: string; dayDate: string; takenAt: string | null; createdAt: string; mine: boolean; shared: boolean; authorName: string };
@@ -144,5 +145,66 @@ describe("who sees what Ken and Larisa share, from home", () => {
     expect(seenFromHome(["Andy"])).toBe("Andy sees what you share, from home.");
     expect(seenFromHome(["Andy", "Julie", "Pat"])).toBe("Andy, Julie and Pat see what you share, from home.");
     expect(seenFromHome([])).toBe(null);
+  });
+});
+
+// Batch 248 (Dec 24 2026). Ken, with Photos in Select and one of his own photos chosen: "From this spot, can a user delete
+// from wander? There should be a way. Perhaps next to "share," with confirmation." Ken in Hanoi after dinner chooses the
+// blurred near-duplicates and wants them gone in one go, sure that nothing goes by accident.
+describe("Batch 248: Delete on the select bar", () => {
+  // (list: a1, b1, b3, c1 are mine; a2 and b2 are Larisa's shared)
+  it("shows nothing while nothing is chosen", () => {
+    const d = deleteChoice(list, new Set(), false);
+    expect(d.shows).toBe(false);
+    expect(d.own).toEqual([]);
+    expect(d.question).toBeNull();
+  });
+  it("one of my own: asks about this photo", () => {
+    const d = deleteChoice(list, new Set(["a1"]), false);
+    expect(d.shows).toBe(true);
+    expect(d.own).toEqual(["a1"]);
+    expect(d.question).toBe("Delete this photo from Wander for good?");
+  });
+  it("several of my own: asks with the count", () => {
+    const d = deleteChoice(list, new Set(["a1", "b1", "b3"]), false);
+    expect(d.own).toEqual(["a1", "b1", "b3"]);
+    expect(d.question).toBe("Delete 3 photos from Wander for good?");
+  });
+  it("mine and someone else's: only mine go, and the question says the other stays", () => {
+    const two = deleteChoice(list, new Set(["a1", "b3", "a2"]), false);
+    expect(two.shows).toBe(true);
+    expect(two.own).toEqual(["a1", "b3"]);
+    expect(two.others).toBe(1);
+    expect(two.question).toBe("Delete your 2 photos from Wander for good? The other 1 is not yours and stays.");
+    const one = deleteChoice(list, new Set(["c1", "a2", "b2"]), false);
+    expect(one.own).toEqual(["c1"]);
+    expect(one.question).toBe("Delete your photo from Wander for good? The other 2 are not yours and stay.");
+  });
+  it("only someone else's photos chosen: no Delete", () => {
+    const d = deleteChoice(list, new Set(["a2", "b2"]), false);
+    expect(d.shows).toBe(false);
+    expect(d.own).toEqual([]);
+    expect(d.question).toBeNull();
+  });
+  it("someone following from home never sees Delete", () => {
+    const d = deleteChoice(list, new Set(["a1", "b1"]), true);
+    expect(d.shows).toBe(false);
+    expect(d.own).toEqual([]);
+    expect(d.question).toBeNull();
+  });
+  it("the line after: how many went, and what did not", () => {
+    expect(deletedWords(3, 0)).toEqual({ words: "3 photos deleted.", bad: false });
+    expect(deletedWords(1, 0)).toEqual({ words: "Photo deleted.", bad: false });
+    expect(deletedWords(2, 1)).toEqual({ words: "2 photos deleted. 1 didn't go through. Try again when you have signal.", bad: true });
+    expect(deletedWords(1, 2)).toEqual({ words: "1 photo deleted. 2 didn't go through. Try again when you have signal.", bad: true });
+    expect(deletedWords(0, 3)).toEqual({ words: "That didn't go through. Try again when you have signal.", bad: true });
+    expect(deletedWords(0, 1)).toEqual({ words: "That didn't go through. Try again when you have signal.", bad: true });
+  });
+  it("a photo already gone (the server's 404) counts as deleted; no answer at all does not", () => {
+    expect(countsAsGone(true)).toBe(true);
+    expect(countsAsGone(false, 404)).toBe(true);
+    expect(countsAsGone(false, 500)).toBe(false);
+    expect(countsAsGone(false, 403)).toBe(false);
+    expect(countsAsGone(false, undefined)).toBe(false);
   });
 });
