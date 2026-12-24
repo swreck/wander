@@ -2516,7 +2516,10 @@ No phone alerts in any of it.
   photo sharedAt, reactions [{ emoji, name, mine, at }] and words [{ id, name, words, at, mine }], filtered for the
   caller (nothing on a photo kept back; the rows stay and return when it is shared again), and `seen`. A reaction is a
   follower's only new write (§27). A reaction or words tells the others' open screens to ask again by the trip's live
-  stream with no name and no code: every member's phone hears that stream, a follower's included.
+  stream with no name and no code: every member's phone hears that stream, a follower's included. For any change at
+  all, a follower's open screen is sent only "ask again": no name, no code, no words, no notice over the screen
+  (routes/sse.ts changeNewsFor; since Batch 220 it had been sent every change's name and words). Test:
+  backend/tests/follower-live-stream.test.ts.
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
   Scout tool (Help tells Scout the steps).
 - **Chat parity**: none; Help says how to choose many and save, which Scout reads.

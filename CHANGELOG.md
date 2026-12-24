@@ -26,6 +26,9 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   /api/trip-photos/:id/reaction, POST /api/trip-photos/:id/words, DELETE /api/trip-photos/words/:wordsId, POST
   /api/trip-photos/seen; the list gives each photo sharedAt, reactions and words, filtered for the caller. The live
   stream's news of a reaction or words names no one (every member's phone hears it, a follower's included).
+- Fixed: since Batch 220 the open screen of someone following from home was sent the name of whoever changed anything
+  on the trip and the words for it. It is now told only to ask again, with no name and no words, and no notice shows
+  over their screen. Nobody was following yet, so no phone received one.
 - Help, Notes: "Touch and hold a shared photo to react with any emoji. You can also write a few words under it."
 - Chat parity: none; Help tells Scout the steps.
 
