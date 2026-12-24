@@ -39,9 +39,10 @@ export async function photosOf(tripId: string, date: string | null): Promise<{ p
   try {
     const r = await api.get<{ photos: TripPhoto[]; shareDefault: boolean }>(`/trip-photos/trip/${tripId}${date ? `?date=${date}` : ""}`);
     if (token() !== asked) return null;                       // someone else is signed in now: not theirs to see or keep
-    // (a day's list only: the story's whole-trip list was never read back, and kept the phone's copies of photos taken
-    // back since — tourist77)
-    if (date) try { localStorage.setItem(key(who, tripId, date), JSON.stringify(r.photos)); } catch { /* full */ }
+    // (a day's list, and the whole trip's: the Photos page and Home's Photos row read it back for their first paint,
+    // Batch 221. It is replaced on every answer, so a photo taken back leaves it with the next one — tourist77 was a
+    // whole-trip list kept but never read back or replaced)
+    try { localStorage.setItem(key(who, tripId, date), JSON.stringify(r.photos)); } catch { /* full */ }
     forgetGone(who);
     return r;
   } catch {
@@ -157,6 +158,57 @@ export async function keepPhotos(tripId: string, files: File[], day: string, sha
 export async function sharePhoto(id: string, shared: boolean): Promise<boolean> {
   try { await api.patch(`/trip-photos/${id}`, { shared }); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
 }
+/** Share many of your own photos with the trip, or keep them just for you (Batch 221). How many changed, or null when
+ *  it didn't go through (no signal): then nothing on the phone changes. */
+export async function shareMany(tripId: string, ids: string[], shared: boolean): Promise<{ changed: number; ids: string[] } | null> {
+  if (!ids.length) return { changed: 0, ids: [] };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+  try {
+    const r = await api.patch<{ changed: number; ids: string[] }>(`/trip-photos/trip/${tripId}/share`, { ids, shared });
+    if (!r || typeof r.changed !== "number") return null;
+    // (the phone's own lists, at once, so a list read before the next answer says the same: then everyone asks again)
+    const who = whoIs(token());
+    const now = new Set(r.ids);
+    if (who) try {
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith(`${PREFIX}${who}:${tripId}:`)) continue;
+        const list = JSON.parse(localStorage.getItem(k) || "[]") as TripPhoto[];
+        localStorage.setItem(k, JSON.stringify(list.map((p) => (now.has(p.id) ? { ...p, shared } : p))));
+      }
+    } catch { /* full or unreadable: the next answer replaces it */ }
+    window.dispatchEvent(new Event(PHOTOS_CHANGED));
+    return r;
+  } catch { return null; }
+}
+
+/**
+ * A photo as a file, for the iPhone's own share sheet, where "Save Image" puts it in the photo library (Batch 221; Ken,
+ * Dec 19 2026: "I might want to download other people's photos that are made visible to me into my own photo
+ * library"). null when it can't be fetched (taken back since, or no signal).
+ */
+export async function photoFile(p: TripPhoto): Promise<File | null> {
+  try {
+    const r = await fetch(p.url);
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    const who = (p.authorName.trim().split(/\s+/)[0] || "Wander").replace(/[^A-Za-z0-9-]/g, "");
+    return new File([blob], `${who}-${p.dayDate}-${p.id.slice(-5)}.jpg`, { type: blob.type || "image/jpeg" });
+  } catch { return null; }
+}
+/** Will this phone's share sheet take these files? Asked at the moment of the tap */
+export function sheetTakes(files: File[]): boolean {
+  try { return typeof navigator !== "undefined" && typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files }); } catch { return false; }
+}
+/** Hand files to the share sheet: "shared", "cancelled" (the person closed it: not an error, nothing is said),
+ *  "blocked" (the phone wants a fresh tap) or "failed" */
+export async function toShareSheet(files: File[]): Promise<"shared" | "cancelled" | "blocked" | "failed"> {
+  try { await navigator.share({ files }); return "shared"; } catch (e: any) {
+    if (e?.name === "AbortError") return "cancelled";
+    if (e?.name === "NotAllowedError") return "blocked";
+    return "failed";
+  }
+}
+
 export async function captionPhoto(id: string, caption: string): Promise<boolean> {
   try { await api.patch(`/trip-photos/${id}`, { caption }); window.dispatchEvent(new Event(PHOTOS_CHANGED)); return true; } catch { return false; }
 }

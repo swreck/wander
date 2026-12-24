@@ -2403,6 +2403,53 @@ trip".
 - **Also in**: Play the day (§3.7) and the story of the trip, where shared photos lead their day (§9.8).
 - **Privacy**: nobody else ever sees a photo its taker hasn't shared (§19).
 
+#### 3.8.1 Photos: every photo on one page, choosing many, saving someone else's (Batch 221, Dec 2026)
+
+Ken (Dec 18 2026): "Make sharing a flexible feature: one, all, or select in a way similar to iPhone photo app selection
+from all available photos", and "yes to andy and Julie". Ken (Dec 19 2026): "It's not intended to be a full album, but
+it is intended to allow sharing. I might want to download other people's photos that are made visible to me into my own
+photo library. I want to look with joy at what someone else posted about their trip".
+
+- **Where**: the page "Photos" (/photos). From a day's photo row, "All photos ›" at the right end of its heading (once
+  the day has a photo; it opens /photos?day=that day, at that day). From the story's header, "All photos ›" (once there
+  is a photo). From Home: a traveler's list has a row "Photos", with the newest photo's day ("Mon, Dec 21 · Hanoi") and
+  the four newest photos this person may see; no row while there are none. It sits in the list under the calendar,
+  above "The story so far", so today's card never moves. Someone following from home: §27.
+- **The page**: every photo this person may see (their own, and everyone's shared), by day, newest day first, each day
+  headed as a day's page heads it ("Sat, Dec 19 · Ho Chi Minh City", the person's own city for that day). Each day opens
+  with its first photo across the full width, whole, in a box from square to wide over a soft blur of itself; the rest
+  three across, square, in the day row's order. Another person's photo carries their first name on its lower edge; my
+  own kept back, "Just me"; my own shared, nothing. With none: "No photos yet. Add them from a day's page."
+- **The viewer**: a tap opens the full-screen viewer at that photo, with the taker's first name and the time, and under
+  them the day and the city. A swipe carries on from one day's last photo into the next day's first. Everything the
+  viewer does on one's own photo stays (words, share or keep, delete).
+- **Choosing many**: "Select", top right, shown to someone with a photo of their own. Then "Cancel" top left, "Select
+  all" (my own; "Select none" once all of mine are chosen) top right, "Select this day" ("Unselect this day") beside
+  each day with a photo of mine, and the line "Choose your own to share or keep, and anyone's to save." A chosen photo
+  shows a filled round check at its lower right and a light veil; one that can be chosen, an empty ring.
+- **The bar** (one fixed element, just above Wander's bottom bar): the count ("Tap photos to choose them", "1 photo
+  chosen", "12 photos chosen"), then "Share with the trip" and "Keep just for me", each off with none of mine chosen or
+  when every one of mine chosen is already that way. When that is why one is off, a small line under the buttons says
+  so: "The photos you chose are already shared with the trip." or "The photo you chose is just for you now."
+  (alreadyWords). They act on my own chosen photos only. On a tap they read
+  "Sharing…" or "Keeping…"; then select mode ends and the bar holds one line for about four seconds: "12 photos shared
+  with the trip." or "12 photos are just yours again." (counting only the ones that changed; "1 photo is just yours
+  again."). With no signal: "That didn't go through. Try again when you have signal." and the choice stays.
+- **Save to my Photos**: on a shared photo someone else added, in the viewer (never on one's own). It hands the
+  photo's file to the iPhone's own share sheet, where "Save Image" puts it in the photo library. Asked at the moment of
+  the tap: a phone whose sheet takes no file shows "Touch and hold the photo, then Save to Photos." under it. A sheet
+  the person closes says nothing. In select mode another person's shared photo can be chosen for this alone: "Save 2 to
+  my Photos" (Share and Keep never touch it); with no sheet, "Open each photo, then touch and hold it and choose Save
+  to Photos."
+- **Who sees what you share**: to Ken and Larisa only, while someone follows the trip from home, one small line in the
+  bar, in the viewer on their own photo and under the day row's box: "Andy and Julie see what you share, from home."
+  ("Andy sees…" for one). The names are those People gives a planner; nobody else is ever shown it (§27).
+- **Server**: PATCH /api/trip-photos/trip/:tripId/share { ids (1 to 500), shared } changes only the caller's own photos
+  on that trip in one go and answers { changed, ids }, ids being the ones that are the caller's; anyone else's id is
+  left alone and never named back. One decision, services/tripPhotos maySee, answers both the list and the picture.
+- **Not built, on purpose**: drag to choose a run of photos, albums, favourites, reactions (Batch 222), any phone notice.
+- **Chat parity**: none; Help says how to choose many and save, which Scout reads.
+
 ---
 
 **Batch 232r part two (Dec 21 2026).** A countdown never says more time than there is. Over a line ("Next · in …",
@@ -5687,8 +5734,19 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
 - **What they never get.** Booking and confirmation codes, prices and who paid (dropped from every answer the server
   gives them, and a code said in words becomes "…"), the plan's deadlines ("Free cancellation ends…", so the whole
   trip has no "Dates to keep in mind" for them), papers, Budget, notes, to-dos, the phrase card, Convert, packing,
-  WanderMints, photos the travelers add, History, People, Tell Ken, and any button that adds, changes, sends or calls
+  WanderMints, History, People, Tell Ken, and any button that adds, changes, sends or calls
   a car. No notice reaches their phone. They change nothing on the trip.
+- **Photos (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie").** They see only photos that are shared AND were
+  added by one of the people they follow (the person whose link they opened and the trip's other planners: the names
+  their sign-in gives them). Never a photo kept back, never one from anyone else on the trip, shared or not. Home: under
+  "You're following {names} from home.", a card "Photos from Ken and Larisa" with the newest photo's day and the four
+  newest; a tap opens Photos; no card while there are none. Photos (/photos): "Photos from Ken and Larisa", the same
+  days and grid, each photo with its taker's first name, the viewer with "Save to my Photos" and nothing to share, keep,
+  caption or delete, and no Select; with none, "Ken and Larisa haven't shared photos yet." A day's page: the day's such
+  photos, read only ("All photos ›", no "+ Add photos", no box, no sample); a day with none has no photo row. The server
+  holds the rule: their list leaves the rest out, and the picture of any other photo answers 404 exactly as an unknown
+  one does (services/tripPhotos photoAudience and maySee); adding, sharing, keeping back and deleting stay refused by
+  the gate. /story stays kept from them.
 - **Who is shown them.** The trip's planners see them last on People as "Following from home". Nobody else is shown
   them anywhere: not on People, in counts, in "seen by", in Tell everyone, in reminders or in Scout's list of who is
   on the trip.

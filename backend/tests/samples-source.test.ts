@@ -49,9 +49,13 @@ describe("C6 source reads", () => {
     expect(day).toMatch(/<DayPhotos [^>]*showSamples=\{!now\}/);
     // (Batch 225: the switch-on and switch-off branches each draw it once, both told showSamples={!now}; the switch-on
     // section that shows samples itself, DayNotesPhotos, is drawn only when it is not Next)
+    // (Batch 221: and a third, for someone following from home, which never shows a sample and can't add)
     const strips = day.match(/<DayPhotos [^>]*/g) || [];
-    expect(strips.length).toBe(2);
-    for (const s of strips) expect(s).toMatch(/showSamples=\{!now\}/);
+    expect(strips.length).toBe(3);
+    const travelers = strips.filter((s) => !/canAdd=\{false\}/.test(s));
+    expect(travelers.length).toBe(2);
+    for (const s of travelers) expect(s).toMatch(/showSamples=\{!now\}/);
+    expect(strips.filter((s) => /canAdd=\{false\}/.test(s)).every((s) => /showSamples=\{false\}/.test(s))).toBe(true);
     expect(day).toMatch(/\(!now && date <= today\s*\n\s*\? <DayNotesPhotos /);
     expect(read("frontend/src/components/DayPhotos.tsx")).toMatch(/if \(!showSamples\) \{ setSamples\(\[\]\); return; \}/);
   });

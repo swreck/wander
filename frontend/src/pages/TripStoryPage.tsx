@@ -201,6 +201,8 @@ export default function TripStoryPage() {
     <div className="min-h-screen bg-[#faf8f5] pb-24">
       <header className="relative bg-[#3a3128] text-white px-5 pb-8 text-center" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
         <button type="button" onClick={back} className="absolute left-3 min-h-[44px] px-2 text-white/75 text-sm" style={{ top: "calc(env(safe-area-inset-top, 0px) + 4px)" }}>‹ Back</button>
+        {/* (Batch 221: every photo of the trip on one page, once there is one) */}
+        {photos.length > 0 && <button type="button" data-all-photos onClick={() => navigate("/photos")} className="absolute right-3 min-h-[44px] px-2 text-white/85 text-sm underline underline-offset-2" style={{ top: "calc(env(safe-area-inset-top, 0px) + 4px)" }}>All photos ›</button>}
         <p className="text-[12px] uppercase tracking-[.16em] text-white/60 mt-9">{story.over ? "The story of the trip" : "The story so far"}</p>
         {/* (the trip's own name, for everyone: the story holds every day lived, the days before the reader joined and
             after they left too, so their own countries over it would be a wrong heading. Batch 162's walk) */}

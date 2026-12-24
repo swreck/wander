@@ -8,6 +8,7 @@
  */
 import jwt from "jsonwebtoken";
 import prisma from "./db.js";
+import { FOLLOWER, followedIds } from "./follower.js";
 
 const SECRET = process.env.JWT_SECRET || "dev-secret";
 const MAX_FULL = 4 * 1024 * 1024, MAX_THUMB = 400 * 1024;
@@ -29,11 +30,31 @@ export function viewerFromLink(id: string, token: string): string | null {
   try { const p = jwt.verify(token, SECRET) as any; return p?.photo === id && typeof p.viewer === "string" ? p.viewer : null; } catch { return null; }
 }
 
+/**
+ * Whose shared photos on this trip this viewer may see: null for everyone on the trip (every shared photo, as since Oct
+ * 15), or, for someone following from home (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie", and "they're only
+ * following [Larisa and] me, not the others"), the traveler ids of the people they follow. Throws when it can't be
+ * read, so the list and the picture fail closed.
+ */
+export async function photoAudience(tripId: string, viewer: string): Promise<string[] | null> {
+  const m = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: viewer } }, select: { role: true, followsTravelerId: true } });
+  if (!m || m.role !== FOLLOWER) return null;
+  return m.followsTravelerId ? followedIds(tripId, m.followsTravelerId) : [];
+}
+/** May this viewer see this photo? Its taker always; a shared photo, anyone on the trip, and someone following from home
+ *  when one of the people they follow added it. The one decision, asked by the list and by the picture itself. */
+export function maySee(row: { travelerId: string; shared: boolean }, viewer: string, audience: string[] | null): boolean {
+  if (row.travelerId === viewer) return true;
+  return row.shared && (audience === null || audience.includes(row.travelerId));
+}
+
 export async function listPhotos(tripId: string, me: string, date?: string | null): Promise<PhotoView[]> {
-  const rows = await prisma.tripPhoto.findMany({
-    where: { tripId, ...(date ? { dayDate: date } : {}), OR: [{ travelerId: me }, { shared: true }] },
+  const audience = await photoAudience(tripId, me);
+  const rows = (await prisma.tripPhoto.findMany({
+    where: { tripId, ...(date ? { dayDate: date } : {}), OR: [{ travelerId: me }, { shared: true, ...(audience ? { travelerId: { in: audience } } : {}) }] },
     select: { id: true, dayDate: true, takenAt: true, caption: true, shared: true, authorName: true, travelerId: true, width: true, height: true, createdAt: true },
-  });
+  // (the same decision the picture asks: what the query chose, checked once more by maySee)
+  })).filter((r) => maySee(r, me, audience));
   return rows
     // (by the photo's own clock; one without a clock after them, in the order kept — as "Play the day" plays them)
     .sort((a, b) => (a.dayDate + (a.takenAt ? `0${a.takenAt}` : `1${a.createdAt.toISOString()}`)).localeCompare(b.dayDate + (b.takenAt ? `0${b.takenAt}` : `1${b.createdAt.toISOString()}`)))
@@ -74,6 +95,25 @@ export async function changePhoto(id: string, me: string, change: { shared?: boo
   // (one photo shared or kept back is about that photo — the box when adding says what new ones do; user-andy1, Oct 16:
   // sharing one in the viewer turned "Share with the trip" on for everything he added after)
   return { tripId: row.tripId, others: row.shared || change.shared === true };
+}
+
+/**
+ * Share many of your own photos with the trip, or keep them just for you, in one go (Batch 221; Ken, Dec 18 2026: "one,
+ * all, or select in a way similar to iPhone photo app selection"). Only the caller's own photos on this trip change; an
+ * id that is someone else's or another trip's is left alone and never named back. `changed`: how many actually changed
+ * (one already that way is counted in `ids`, not in `changed`). As one photo's change, the default for new ones stays.
+ */
+export const SHARE_MANY_MAX = 500;
+export async function shareMany(tripId: string, me: string, ids: unknown, shared: unknown): Promise<(Touched & { changed: number; ids: string[] }) | { error: string }> {
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > SHARE_MANY_MAX || !ids.every((x) => typeof x === "string" && x.length > 0 && x.length <= 64)) {
+    return { error: `Choose between 1 and ${SHARE_MANY_MAX} photos.` };
+  }
+  if (typeof shared !== "boolean") return { error: "Share them, or keep them just for you?" };
+  const asked = [...new Set(ids as string[])];
+  const mine = await prisma.tripPhoto.findMany({ where: { id: { in: asked }, tripId, travelerId: me }, select: { id: true } });
+  const own = mine.map((r) => r.id);
+  const r = own.length ? await prisma.tripPhoto.updateMany({ where: { id: { in: own }, tripId, travelerId: me, shared: !shared }, data: { shared } }) : { count: 0 };
+  return { tripId, others: r.count > 0, changed: r.count, ids: own };
 }
 
 /** Gone for real — its taker only */
