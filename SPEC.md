@@ -2642,7 +2642,9 @@ doneThrough, no end of its own, never a flight, train, landing, check-out, check
 it, homeFirst leadsUntil, so the day's last timed line is no longer marked in its third hour: Batch 244; lib/daySimple
 underWayOnDay; from its own minute, as on Home, lib/homeFirst timedLinePassed, Batch 244 round two) is lit
 "Started" and open, where "Now" used to be, when nothing ahead is lit; while a line ahead is lit, it says "Started" over
-its time, as both Homes do. A plan the person added in Wander is marked the same way while Home says "Started" over it
+its time, as both Homes do, and (Batch 249) it opens by itself too when the plan gives it words of its own, so the line
+someone is living is read without a tap ("Arrive in Danang": "Change into your biking clothes at the airport…"); with
+no words of its own it stays closed (lib/daySimple underWayOpens). A plan the person added in Wander is marked the same way while Home says "Started" over it
 (Batch 244, lib/homeFirst addedPlanUnderWay); another person's added plan under way gets the same small "Started" over
 its time in the others' part, never lit (Batch 244 round two). A to-do (a deadline) is never under way, as on Home,
 whose rule never lets its hour pass: "Deadline · …" until its time, then "Passed · …" closed and quiet, never lit

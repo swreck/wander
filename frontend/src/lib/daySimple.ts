@@ -98,6 +98,13 @@ export function stripShows(label: string | null | undefined, minutes?: number | 
 export function opensItself({ isToday, isNowLine }: { isToday: boolean; isNowLine: boolean }): boolean {
   return isToday && isNowLine;
 }
+/** A line under way that is not the lit one opens too when the plan gives it words of its own (Batch 249, the day at its
+ *  moments: at 9:40 AM on Dec 26, in Danang's airport, "Started 9:30 AM · Arrive in Danang" stood closed over "Change
+ *  into your biking clothes at the airport. Then a 1½-hour shuttle…", and the open card was noon's safety talk). The
+ *  line someone is living is read without a tap. With no words of its own it stays closed: opening it shows nothing new. */
+export function underWayOpens({ underWay, words }: { underWay: boolean; words: string | null | undefined }): boolean {
+  return underWay && !!(words || "").trim();
+}
 
 /** "Yours · Ken & Larisa" on a closed line when it is a few people's (the open line's own words); null otherwise */
 export function closedWhose(forWhom: string | null | undefined, mine: boolean, fromHome: boolean): string | null {
