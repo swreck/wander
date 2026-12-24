@@ -258,7 +258,9 @@ export async function deletePhoto(id: string, me: string): Promise<Touched | nul
 
 /** What Scout is told of the crop, with each traveler's question (routes/chat.ts): Scout's own prompt had no words for it,
  *  and a question about cropping found nothing. Never sent to someone following from home, who cannot crop. */
-export const SCOUT_CROP_LINE = "CROPPING A PHOTO: the person who took a trip photo can crop it in Wander. They open the photo, tap \"Crop\", drag a side or a corner of the box, and tap \"Save\". The whole first picture is always kept: tapping \"Crop\" again shows it, with \"Back to the whole photo\" to put it back. Only the person who took a photo can crop it, and you can't crop one for them: asked, give these steps.";
+/** Batch 247: how a traveler makes a collage, for Scout, which cannot make one itself. Never in a follower's prompt. */
+export const SCOUT_COLLAGE_LINE = "MAKING A COLLAGE: a traveler can make one picture from 2 to 9 trip photos in Wander. They open Photos, tap \"Select\", choose the photos (their own or anyone's shared ones), tap \"Make a collage\", pick a layout, and tap \"Save\". It becomes their own photo, just for them, until they share it. A day with four or more photos also shows \"This day as a collage\" beside its heading in Photos, once the day is over or after 6 PM. You can't make a collage for them: asked, give these steps.";
+export const SCOUT_CROP_LINE ="CROPPING A PHOTO: the person who took a trip photo can crop it in Wander. They open the photo, tap \"Crop\", drag a side or a corner of the box, and tap \"Save\". The whole first picture is always kept: tapping \"Crop\" again shows it, with \"Back to the whole photo\" to put it back. Only the person who took a photo can crop it, and you can't crop one for them: asked, give these steps.";
 
 /**
  * A crop, by the photo's taker (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in

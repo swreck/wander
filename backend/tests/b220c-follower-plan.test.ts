@@ -253,3 +253,16 @@ describe("the crop: a traveler's question says how; a follower's does not", () =
     expect(andy.tail).toContain("FOLLOWING FROM HOME");
   });
 });
+
+describe("Batch 247, the collage: a traveler's question says how to make one; a follower's does not", () => {
+  it("is with a traveler's question, beside the crop's, and not with a follower's", async () => {
+    expect(photos.SCOUT_COLLAGE_LINE).toContain('tap "Make a collage"');
+    expect(photos.SCOUT_COLLAGE_LINE).toContain("You can't make a collage for them");
+    const quinn = (await ask("B220cQuinn", trip)).tail;
+    expect(quinn).toContain(photos.SCOUT_COLLAGE_LINE);
+    expect(quinn.indexOf(photos.SCOUT_COLLAGE_LINE)).toBeGreaterThan(quinn.indexOf(photos.SCOUT_CROP_LINE));
+    const andy = await ask("B220cAndy", trip);
+    expect(andy.tail).not.toContain("MAKING A COLLAGE");
+    expect(andy.tail).not.toContain("Make a collage");
+  });
+});

@@ -39,6 +39,15 @@ export function newestFirst<T extends PagePhoto>(photos: T[], n = 4): T[] {
 /** Save to my Photos: on a shared photo someone else added */
 export const canSave = (p: PagePhoto) => !p.mine && p.shared;
 
+/** Batch 247: the words on the viewer's button that hands the photo to the iPhone's share sheet, or null for none.
+ *  Someone else's shared photo: "Save to my Photos", as in Batch 221, a follower's view included. One's own photo, shared
+ *  or just theirs: "Send or save", since a collage or a cropped photo is in no iPhone's Photos and sending it home is the
+ *  point. Never on one's own photo for someone following from home. */
+export function sheetWords(p: PagePhoto, following: boolean): string | null {
+  if (canSave(p)) return "Save to my Photos";
+  return p.mine && !following ? "Send or save" : null;
+}
+
 /** What a thumbnail says on its lower edge: another person's first name; "Just me" on my own kept back; nothing on my
  *  own shared one */
 export function tileMark(p: PagePhoto): string | null {

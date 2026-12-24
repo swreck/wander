@@ -5837,7 +5837,8 @@ router.post("/", async (req: AuthRequest, res) => {
     // (cropping a photo, Batch 219: Scout's own prompt has no words for it. A traveler's only: cleared below for someone
     // following from home, who cannot crop)
     let cropLine = "";
-    if (tripId && req.user?.travelerId) cropLine = (await import("../services/tripPhotos.js")).SCOUT_CROP_LINE;
+    // (Batch 247: and making a collage, beside it, a traveler's only in the same way)
+    if (tripId && req.user?.travelerId) { const tp = await import("../services/tripPhotos.js"); cropLine = `${tp.SCOUT_CROP_LINE}\n${tp.SCOUT_COLLAGE_LINE}`; }
 
     // The storm watch, when it has anything (services/stormWatch — Ken's decision 2): a typhoon heading for their hotel on
     // a travel day is said whatever they asked about that day ("Anything I should know about the 21st?" went unwarned

@@ -12,7 +12,7 @@ import { lockScroll } from "../lib/scrollLock";
 import { useNavigate } from "react-router-dom";
 import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, cropPhoto, wholePhotoAgain, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import PaperEdit, { type Edited } from "./PaperEdit";
-import { canSave, firstName } from "../lib/photosPage";
+import { sheetWords, firstName } from "../lib/photosPage";
 import { eveningCount, eveningWords, eveningDue } from "../lib/photoNews";
 import { useSeenFromHome, useTripClock, eveningAnswered, answerEvening, EVENING_CHANGED } from "./PhotoBits";
 import { ReactButton, ReactionBar, ReactionsRow, ReactionsSheet, WordsUnder, ReactionPill } from "./PhotoTalk";
@@ -109,7 +109,9 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
     return () => { vv.removeEventListener("resize", update); vv.removeEventListener("scroll", update); document.removeEventListener("focusin", soon); document.removeEventListener("focusout", soon); };
   }, []);
   const p = photos[Math.min(at, photos.length - 1)];
-  const savable = !!p && canSave(p);
+  // (Batch 247: one's own photo gets the same share sheet as "Send or save"; the own-photo row is hidden when me is false)
+  const sheet = !p || (p.mine && me === false) ? null : sheetWords(p, !!following);
+  const savable = sheet !== null;
   // (my choice shows at once; the server's list takes over when it comes back)
   const reactionsKey = JSON.stringify(p?.reactions || []);
   useEffect(() => { if (p) setMineNow((m) => { if (!(p.id in m)) return m; const n = { ...m }; delete n[p.id]; return n; }); // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +161,7 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
     }
     if (!sheetTakes([f])) { setSaveHint(HOLD_TO_SAVE); return; }
     const r = await toShareSheet([f]);
-    if (r === "blocked") setSaveHint("Ready. Tap Save to my Photos again.");
+    if (r === "blocked") setSaveHint(`Ready. Tap ${sheet} again.`);
     else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
   };
   const still = () => bar || who || vp !== null || cropping !== null;
@@ -220,7 +222,7 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         {reactNote && <p role="status" data-react-note className="text-[13px] text-[#ffb4a0]">{reactNote}</p>}
         {canReact && words === null && <WordsUnder key={p.id} photo={p} canWrite={!following} />}
         {p.mine && me !== false && words === null && (
-          <div className="flex flex-wrap items-center gap-x-5 mt-1">
+          <div data-viewer-own-row className="flex flex-wrap items-center gap-x-5 mt-1">
             {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
                 shared photo too) */}
             <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the caption" : "Add a caption"}</button>
@@ -240,9 +242,11 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
           </div>
         )}
         {p.mine && me !== false && words === null && homeLine && <p data-viewer-home-line className="text-[12px] text-white/70">{homeLine}</p>}
+        {/* (Batch 247: the same button and share sheet on one's own photo, below the four links as on others' photos,
+            reading "Send or save": a collage or a cropped photo is in no iPhone's Photos, so this is how it reaches home) */}
         {savable && words === null && (
           <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
-            {fetching ? "Getting the photo…" : "Save to my Photos"}
+            {fetching ? "Getting the photo…" : sheet}
           </button>
         )}
         {saveHint && <p data-save-hint role="status" className="text-[13px] text-white/85 pb-1">{saveHint}</p>}

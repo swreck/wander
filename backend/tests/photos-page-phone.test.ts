@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  byDay, pageOrder, newestFirst, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, seenFromHome, dayHeading, firstName, mineOfDay,
+  byDay, pageOrder, newestFirst, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, seenFromHome, dayHeading, firstName, mineOfDay, sheetWords,
 } from "../../frontend/src/lib/photosPage.ts";
 
 type P = { id: string; dayDate: string; takenAt: string | null; createdAt: string; mine: boolean; shared: boolean; authorName: string };
@@ -61,6 +61,25 @@ describe("Save to my Photos", () => {
   it("a photo kept back afterwards leaves the list, so it no longer offers it", () => {
     const after = list.filter((x) => x.id !== "a2");
     expect(after.filter(canSave).map((x) => x.id)).toEqual(["b2"]);
+  });
+});
+
+// Batch 247: sending a collage home is its point, and a collage or a cropped photo is in no iPhone's Photos.
+describe("Send or save, the share sheet on one's own photo", () => {
+  it("my own photo says Send or save, shared with the trip or just mine", () => {
+    expect(sheetWords(list[0], false)).toBe("Send or save");
+    expect(sheetWords(list[2], false)).toBe("Send or save");
+  });
+  it("someone else's shared photo still says Save to my Photos, a follower's view included", () => {
+    expect(sheetWords(list[1], false)).toBe("Save to my Photos");
+    expect(sheetWords(list[1], true)).toBe("Save to my Photos");
+  });
+  it("someone else's photo not shared offers nothing", () => {
+    expect(sheetWords({ ...list[1], shared: false }, false)).toBe(null);
+  });
+  it("someone following from home is never offered it on a photo of their own", () => {
+    expect(sheetWords(list[0], true)).toBe(null);
+    expect(sheetWords(list[2], true)).toBe(null);
   });
 });
 
