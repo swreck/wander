@@ -2,6 +2,33 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 219: cropping your own photo
+
+- Ken (Dec 17 2026): "Can you add simple crops function to all photos to pull in from sides and corners instead of just
+  each corner individually." In the full-screen viewer the photo's taker sees "Crop" beside the caption, share and
+  delete. It opens the simple box from papers over the photo: pull in any side or corner, then "Cancel" or "Save". No
+  straightening, Crisper or Turn. Nobody else sees "Crop"; someone following from home never can. SPEC §3.8.2.
+- The photo stays the same photo: day, caption, shared or just mine, reactions and words. Its picture and thumbnail
+  are replaced, and every open screen shows the new one. The first picture is kept at the first crop and never
+  overwritten: Crop again opens on it with the box where it was left, and "Back to the whole photo" puts it back. With
+  no signal the crop screen keeps its box and says so. SPEC §3.8.2.
+- Server: table trip_photo_originals (additive); PUT and DELETE /api/trip-photos/:id/crop, the taker only (anyone else
+  404 as an unknown photo, a follower refused by the follower gate); the taker's list gives `original: { url, box }` on
+  a cropped photo; a cropped photo's addresses and "not changed" tag carry when it last changed; the first picture's
+  address answers its taker only. A crop of a shared photo tells the others' open screens to ask again, naming no one.
+- Not in this batch: receipts. A receipt's photo is replaced outright when another is attached
+  (services/expenses attachReceipt), so a crop there needs a new place to keep the first picture: a new server shape.
+  Ideas for Wander pictures and Scout's attachments: not in this batch.
+- Help, Notes: "Open one of your own photos and tap **Crop** to pull in its sides or corners, and the whole photo is
+  kept in case you want it back."
+- Chat parity: none. A crop is a finger on a picture, and Scout has no photo tools. Scout does not read the Help page:
+  its own words on photos (services/planTrip, the "+ Add photos" line) say nothing of cropping, and were left as they
+  are (Scout's words are not this batch's to change).
+- Tests: backend/tests/photo-crop.test.ts (14) and photo-crop-phone.test.ts (5), 18 of them seen failing on the old
+  code first; plan-words-phone.test.ts holds the new Help sentence. Whole backend suite: 4971 passed, 4 failed (the old
+  clock failures in plan-under-way-236e), 12 skipped. Local walk (scratch b219-walk.mjs) as Ken, another traveler and Andy at 375,
+  393, 402 and 440 points.
+
 ## 2026-12-24 — Batch 222: photos people talk about
 
 - Reactions, as in the iPhone's Messages, on any shared photo in the full-screen viewer: touch and hold the photo, or
