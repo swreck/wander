@@ -2551,7 +2551,8 @@ No phone alerts in any of it.
 - **A collage, and the day's collage made for you (Batch 247, Dec 2026).** Ken (Dec 24 2026): "Yes on collage", and "make
   photos impress me." The moment: a traveler with a dozen pictures of the day wants one picture to send home or keep.
   - *Make a collage.* In Photos → Select, with 2 to 9 photos chosen (one's own, or anyone's shared ones), the bar shows
-    "Make a collage" on its own row, under the share row and "Save … to my Photos". Over 9 the button is not there and
+    "Make a collage" under the share row, beside "Save … to my Photos" on one row as the two share buttons are (each half
+    the row, the same type; one alone takes the whole row), so the bar stays low. Over 9 the button is not there and
     the bar's small line reads "A collage holds up to 9 photos." Someone following from home chooses nothing, so never
     sees it. The collage screen (components/CollageMaker.tsx; rules lib/collage.ts) is full screen and black: "Cancel",
     "Collage", "Save" at the top; the collage in the middle, already laid out, square, with thin light gaps around and
@@ -2571,7 +2572,7 @@ No phone alerts in any of it.
     with times). While it saves, "Saving…". No signal: "That didn't go through. Try again when you have signal.", and
     the collage screen stays as it was. A picture that won't load: "One of the photos didn't load, so there's no
     collage yet. Try again when you have signal." over the collage, and Save is off. Then Select closes and the viewer
-    opens on the new photo, with "Send or save", Crop, the caption, "Share with the trip" and Delete. "Cancel" changes nothing and goes
+    opens on the new photo, with the caption, Crop, "Share with the trip" and Delete, and "Send or save" under them. "Cancel" changes nothing and goes
     back to Select with the same photos chosen. Nothing is sent to any AI or outside service.
   - *This day as a collage.* On Photos, a day with four or more photos this person may see shows "This day as a
     collage" at the right of its heading, once the day is over or after 6 PM on the trip's clock; never while choosing,
@@ -2593,9 +2594,9 @@ No phone alerts in any of it.
     hands the picture to the iPhone's share sheet, the same code path as "Save to my Photos" (to text it home, or Save
     Image to the photo library); a phone whose sheet takes no file shows "Touch and hold the photo, then Save to
     Photos." On someone else's shared photo the words stay "Save to my Photos". Never on one's own photo for someone
-    following from home (lib/photosPage sheetWords). The viewer's own-photo buttons are two rows of quiet text: "Send
-    or save", "Crop", the caption; then "Share with the trip" (or "Keep it just for me") and "Delete". Five do not fit
-    one row at 393 pt, and a wrap would break them wherever it fell. Help's Notes paragraph says it in one sentence.
+    following from home (lib/photosPage sheetWords). It is the same button others' shared photos have, in the same
+    place: under the four quiet links (the caption, "Crop", "Share with the trip" or "Keep it just for me", "Delete"),
+    which stay as they were, a full row at 393 pt. Help's Notes paragraph says it in one sentence.
   - *Known and accepted*: a collage may hold another traveler's shared photo. If that traveler later takes the photo
     back, the collage stays with the person who made it, as a copy saved to their iPhone's Photos would.
   - Help's Notes paragraph says how (one sentence after the crop's); a traveler's Scout is given the steps (§7.6).

@@ -4,8 +4,8 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 
 ## 2026-12-24 — Batch 247: a collage from trip photos, and the day's collage made for you
 
-- Photos → Select, with 2 to 9 photos chosen (one's own or anyone's shared), shows "Make a collage" on its own row of the
-  select bar; over 9 the bar's small line reads "A collage holds up to 9 photos." It opens a full-screen black collage
+- Photos → Select, with 2 to 9 photos chosen (one's own or anyone's shared), shows "Make a collage" in the select bar,
+  beside "Save … to my Photos" on one row (one alone takes the row), so the bar stays low; over 9 the bar's small line reads "A collage holds up to 9 photos." It opens a full-screen black collage
   screen (components/CollageMaker.tsx): Cancel · "Collage" · Save at the top; the collage already laid out, square, with
   thin light gaps; under it the layouts for that count as small drawings (two to four for each count from 2 to 9),
   "Shuffle", and, when every photo is of one day, "Day and city": the day as Photos heads it, in a thin light band under
@@ -26,8 +26,9 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   one known miss: one's own square photo with no taken time is skipped too, and can still be chosen by hand).
 - The viewer offers "Send or save" on every photo of one's own (a collage, a cropped photo, any other): the iPhone's
   share sheet, the same code path as "Save to my Photos", which stays the words on someone else's shared photo. Never on
-  one's own photo for someone following from home (lib/photosPage sheetWords). The own-photo buttons are now two rows:
-  "Send or save", Crop, the caption; then Share or Keep, and Delete. Help says it in one sentence.
+  one's own photo for someone following from home (lib/photosPage sheetWords). It is the same button
+  others' photos have, in the same place, under the four links (caption, Crop, Share or Keep, Delete), which stay as
+  they were. Help says it in one sentence.
 - Help's Notes paragraph gains one sentence on making a collage and one on Send or save; a traveler's Scout is given the steps beside the
   crop's (services/tripPhotos SCOUT_COLLAGE_LINE), never a follower's. SPEC §3.8, §7.6.
 - Known and accepted: a collage holding another traveler's shared photo stays with its maker if that photo is later
@@ -36,11 +37,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   to change in Wander's data: a collage is an ordinary photo.
 - Tests: backend/tests/collage-phone.test.ts (28; failing on the old code, the lib absent), the Scout line in
   b220c-follower-plan.test.ts (failing on the old code), Send or save in photos-page-phone.test.ts (4; failing on the
-  old code), and Help's held words in plan-words-phone.test.ts. Whole backend suite, last run: 5010 passed, 7 failed (the
-  4 old clock failures in plan-under-way-236e, and 3 for the word "sheet" in a plan trip's Help, then reworded and
-  passing), 12 skipped. Frontend type errors: 80, as before. A walk on a local copy as Ken and Andy at 393, 402 and 440:
-  345 checks, 0 failed (Send or save on his collage and his own photo, the sheet handed one JPEG, Larisa's photo and
-  Andy's view still "Save to my Photos"). Scout's panel check: 14 of 14 on Japan and on December.
+  old code), and Help's held words in plan-words-phone.test.ts. Whole backend suite: 5013 passed, 4 failed (the old
+  clock failures in plan-under-way-236e), 12 skipped. Frontend type errors: 80, as before. A walk on a local copy as
+  Ken and Andy at 393, 402 and 440: 378 checks, 0 failed (the bar's save and collage side by side with the words whole,
+  one alone across the row; Send or save under his four links on his collage and his own photo, the sheet handed one
+  JPEG, Larisa's photo and Andy's view still "Save to my Photos"). Scout's panel check: 14 of 14 on Japan and on December.
 
 ## 2026-12-24 — Batch 220c: Scout counts a flight with no time; a follower's plan text cut to Ken and Larisa's
 

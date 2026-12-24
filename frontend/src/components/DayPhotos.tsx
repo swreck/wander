@@ -222,25 +222,13 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         {reactNote && <p role="status" data-react-note className="text-[13px] text-[#ffb4a0]">{reactNote}</p>}
         {canReact && words === null && <WordsUnder key={p.id} photo={p} canWrite={!following} />}
         {p.mine && me !== false && words === null && (
-          <>
-          {/* (Batch 247: five quiet text buttons do not fit one row at 393 pt, so two rows by meaning, never a wrap
-              wherever it falls: what you do with the picture, then who sees it and deleting it) */}
-          <div data-viewer-own-row="picture" className="flex items-center gap-x-5 mt-1">
-            {/* (Batch 247: the iPhone's share sheet on one's own photo, first, as a photo app puts Share. A collage or
-                a cropped photo is in no iPhone's Photos, so this is how it reaches home) */}
-            {sheet && (
-              <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
-                {fetching ? "Getting the photo…" : sheet}
-              </button>
-            )}
+          <div data-viewer-own-row className="flex flex-wrap items-center gap-x-5 mt-1">
+            {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
+                shared photo too) */}
+            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4">{p.caption ? "Change the caption" : "Add a caption"}</button>
             {/* (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in from sides and
                 corners". The taker only, the word every photo app uses) */}
             <button type="button" data-photo-crop-open onClick={() => setCropping(p)} className="min-h-[44px] text-[15px] underline underline-offset-4">Crop</button>
-            {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
-                shared photo too) */}
-            <button type="button" onClick={() => setWords(p.caption || "")} className="min-h-[44px] text-[15px] underline underline-offset-4 whitespace-nowrap">{p.caption ? "Change the caption" : "Add a caption"}</button>
-          </div>
-          <div data-viewer-own-row="who" className="flex flex-wrap items-center gap-x-5">
             {/* (says it's on its way: on a slow signal the tap showed nothing for seconds — a second tap would undo it) */}
             <button type="button" disabled={busy} onClick={async () => { setBusy(true); setSharing(!p.shared); await sharePhoto(p.id, !p.shared); setSharing(null); setBusy(false); }}
               className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">{sharing === false ? "Keeping it just for you…" : sharing === true ? "Sharing it with the trip…" : p.shared ? "Keep it just for me" : "Share with the trip"}</button>
@@ -252,10 +240,11 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
               </>
             ) : <button type="button" onClick={() => setConfirming(true)} className="min-h-[44px] text-[15px] text-white/80 underline underline-offset-4">Delete</button>}
           </div>
-          </>
         )}
         {p.mine && me !== false && words === null && homeLine && <p data-viewer-home-line className="text-[12px] text-white/70">{homeLine}</p>}
-        {savable && !p.mine && words === null && (
+        {/* (Batch 247: the same button and share sheet on one's own photo, below the four links as on others' photos,
+            reading "Send or save": a collage or a cropped photo is in no iPhone's Photos, so this is how it reaches home) */}
+        {savable && words === null && (
           <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
             {fetching ? "Getting the photo…" : sheet}
           </button>

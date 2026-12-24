@@ -284,17 +284,24 @@ export default function PhotosPage() {
                         className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-35">{busy === "keep" ? "Keeping…" : "Keep just for me"}</button>
                     </>
                   )}
-                  {state.saveCount > 0 && (
-                    <button type="button" data-photos-save disabled={!!busy} onClick={saveChosen}
-                      className="flex-1 basis-full min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-35">{busy === "save" ? "Getting the photos…" : `Save ${state.saveCount} to my Photos`}</button>
-                  )}
-                  {/* (Batch 247: 2 to 9 chosen, their own or anyone's shared) */}
-                  {offer.button && (
-                    <button type="button" data-photos-collage disabled={!!busy} onClick={() => setCollage({ ids: [...chosen] })}
-                      className="flex-1 basis-full min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium flex items-center justify-center gap-2 disabled:opacity-35">
-                      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><rect x="1" y="1" width="8.5" height="14" rx="1.5" fill="#8a7b66" /><rect x="11" y="1" width="4" height="6.5" rx="1.2" fill="#8a7b66" /><rect x="11" y="8.5" width="4" height="6.5" rx="1.2" fill="#8a7b66" /></svg>
-                      Make a collage
-                    </button>
+                  {/* (Batch 247: saving and the collage side by side on one row, as the two share buttons above them, so
+                      the bar stays low; when only one shows it takes the whole row. Both show only for 2 to 9 chosen, so
+                      "Save 9 to my Photos" is the longest the words get) */}
+                  {(state.saveCount > 0 || offer.button) && (
+                    <div data-photos-bar-row="save" className="basis-full flex gap-2">
+                      {state.saveCount > 0 && (
+                        <button type="button" data-photos-save disabled={!!busy} onClick={saveChosen}
+                          className="flex-1 min-w-0 min-h-[44px] px-2 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium whitespace-nowrap disabled:opacity-35">{busy === "save" ? "Getting the photos…" : `Save ${state.saveCount} to my Photos`}</button>
+                      )}
+                      {/* (Batch 247: 2 to 9 chosen, their own or anyone's shared) */}
+                      {offer.button && (
+                        <button type="button" data-photos-collage disabled={!!busy} onClick={() => setCollage({ ids: [...chosen] })}
+                          className="flex-1 min-w-0 min-h-[44px] px-2 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-35">
+                          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0"><rect x="1" y="1" width="8.5" height="14" rx="1.5" fill="#8a7b66" /><rect x="11" y="1" width="4" height="6.5" rx="1.2" fill="#8a7b66" /><rect x="11" y="8.5" width="4" height="6.5" rx="1.2" fill="#8a7b66" /></svg>
+                          Make a collage
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
                 {offer.line && <p data-photos-collage-line className="text-[12px] text-[#6b5d4a] mt-1.5">{offer.line}</p>}
