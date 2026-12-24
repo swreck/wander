@@ -1898,7 +1898,9 @@ in Apple Maps, stay Apple's.
   address the plan or her Guide holds for a stay is shown as words with **Copy address** beside it: on the landing
   card, on the night's card of today and every day ahead (left out there while the landing card on the same screen
   holds it: each fact once, Batch 203), in a check-in row once opened, and on the check-in row itself before it is
-  opened, for the people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
+  opened (there in the title's own column, a second line under the title with the time column beside both, so a time
+  column taller than the title, "from / 3:00 PM / Japan time", leaves no empty band above it: Batch 245 B), for the
+  people checking in, today and every day ahead (Batch 210, Dec 17 2026; Ken, the night before flying
   to Ho Chi Minh City: "Unless I'm missing something this is the next hotel and it has no quick copy of address for
   grab."). Where that row holds it the night's card leaves it out, and a row for someone else's check-in has none. A tap puts exactly those
   words on the phone's clipboard and the button says "Copied"; a phone that refuses says "Press and hold it", and the
@@ -5817,7 +5819,14 @@ With the switch on:
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
   time can change)", Batch 232c), passed or not, in the day page's words for that line (its number in them) and in its
-  place in the day, until the day ends (Batch 232b). A line with no time is behind the person, and not drawn, the way
+  place in the day, until the day ends (Batch 232b), or on the December plan until every ride of the person's own that
+  day has ended (Batch 245 C, lib/homeFirst ridesDoneAt): the flights, trains and landings leave the card, and so does
+  the border's row ("Entering Japan today · If the officer asks ›"), so in the evening Home leads with tonight's hotel
+  and its address (Jan 7 at 9:00 PM it listed the 7:05 PM Kagayaki 514, arrived at 8:23 PM; Jan 2 from 3:00 PM it led
+  with the 5:45 AM landing and the 8:33 AM train). A ride ends at its landing (a flight), its own end, or two hours
+  after its start with none; the last ride in the day's order must have a time (Dec 30's untimed "Flight to Siem Reap"
+  keeps everything as before), an untimed ride before a timed one has ended when that one has, and a flight landing as
+  the day's last ride keeps them an hour more, for the belt. A line with no time is behind the person, and not drawn, the way
   the day page orders it: a check-out from noon, a line before a timed line that has passed, and on the person's last
   day from 5:00 PM every line but the evening's (Batch 232c). On a day the person lands with one hotel tonight
   (Batch 232c): the landing line, the plan's own line for the ride when it names one, then ONE box: "Tonight · {hotel}",
@@ -5949,8 +5958,13 @@ tests/start-simple-232l-phone.test.ts.
 
 **Batch 232r part two (Dec 21 2026).** On a day the person changes hotels, the hotel box holds "Until you leave · {the
 hotel they woke in}" above "Tonight", with that stay's address under its name, its own "Show a driver the address"
-(that hotel's sheet) and beside it "Directions ↗" (Batch 236 C), until their first timed flight, train or transfer of the day begins, or noon with none
-(lib/homeFirst morningHotelStill). The grey place under a line says only what the line's words lack (placeBeyondTitle).
+(that hotel's sheet) and beside it "Directions ↗" (Batch 236 C), until the plan has them gone (Batch 245 A, lib/homeFirst
+wokeHotelGoneAt, which replaced morningHotelStill; on Dec 26 at 9:30 AM, landed in Danang, it still named the
+Metropole): a check-out with its own hour, once that hour has passed and never earlier; otherwise the first of a flight
+or train begun (at its minute), the line tonight's check-in is put before begun (Dec 25's 10:30 AM meeting at the
+Metropole, at its minute), or a transfer or a line that says "Leave …" begun (it starts at the hotel: in its own minute
+the person is in the lobby, gone the minute after; Dec 26's 5:45 AM "Leave the Metropole"); noon with none of those.
+A landing never counts. The grey place under a line says only what the line's words lack (placeBeyondTitle).
 With no plan on the phone, Scout's card offers no question until the plan is in hand (its first line still opens Scout).
 
 **Batch 236 (Dec 21 2026): the new Home reworked to Ken's three faults.** Ken, on the new Home on his phone: "A lot of

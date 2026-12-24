@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 245: Home never says you are somewhere you have left
+
+- Home: "Until you leave · {the hotel you woke in}" goes once the plan has you gone. On Dec 26 at 9:30 AM, landed in
+  Danang, Home still named the Metropole: that day has no timed flight, train or transfer, only the 5:45 AM "Leave the
+  Metropole" line, so the old rule waited for noon. Now a check-out's own hour (once passed, never earlier), a flight or
+  train begun, the line tonight's check-in is put before (Dec 25's 10:30 AM meeting), or a transfer or "Leave …" line
+  the minute after it starts; noon with none (lib/homeFirst wokeHotelGoneAt). SPEC: Batch 232r part two.
+- Day page: a closed check-in row's address is a second line under its title, with the time column beside both. On Jan
+  2 from 3:00 PM Japan time the three-line time column ("from / 3:00 PM / Japan time") pushed the address a line and a
+  half below the title. Every check-in row's address now sits 2 pt under the title's column, as a second line does;
+  every other row is drawn as before. SPEC: a hotel's address, one tap from a car app.
+- Home, on the December plan: once every ride of your own today has ended, the flights, trains and landings Home keeps
+  all day leave the card, and so does the border's row, so the evening leads with tonight's hotel and its address. Jan
+  7 at 9:00 PM no longer lists the 7:05 PM train that arrived at 8:23 PM; Jan 2 from 3:00 PM no longer leads with the
+  morning's landing, train and "Entering Japan today" (lib/homeFirst ridesDoneAt). SPEC: Home's card, Batch 232b.
+
 ## 2026-12-24 — Batch 244: "Then" and "Started" on the day page, tomorrow's lines for everyone, clock words, the landing
 
 - Day page: the next line says "Then" only when the list draws above it a line of the person's under way or an untimed
