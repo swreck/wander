@@ -14,6 +14,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   no local reader has read.
 - The Khmer allergy card's words follow the Hanoi hotel card's short shape (data only, in the trip's words file). SPEC
   §10, the Khmer card in the hotel card's short shape.
+- Phrases, Khmer tab, the allergy card's Show large: the Khmer is the main writing. The English block at the card's foot
+  is drawn under it at 0.8 of its size, in the same card and the same fit; at 393 × 852 the Khmer grows from 15.2 px to
+  at least 16.6 px and the card still needs no scroll. The Vietnamese and Japanese cards are unchanged (lib/phraseOrder
+  englishBlock). SPEC §10, on the Khmer card the Khmer is the main writing.
 
 ## 2026-12-24 — Batch 245: Home never says you are somewhere you have left
 

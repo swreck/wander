@@ -3735,10 +3735,17 @@ The 日 card: Japanese phrases to say, and characters to find.
     its language has read its card and their words are on it.
   - **The Khmer card in the hotel card's short shape (Batch 246, Dec 2026).** The card's words (in the trip's words
     file, never in this repo) follow the shape of the card Hanoi's hotel wrote: a title and one sentence ("I have a
-    severe allergy. I cannot eat:"), the pictures, six foods in red, then "I can eat fish and fish sauce", two "please
+    severe allergy. I cannot eat:"), the pictures, six foods in red, then "I can eat fish sauce", two "please
     do not add" lines (the pastes and sauce, hard-shelled seafood), "it can endanger life", thanks, and the English
     block. The small English above it says what the Khmer says, line for line. Every Khmer word is checked against two
     pages opened in real text; nobody who reads Khmer has read it, and the card says so (above).
+  - **On the Khmer card the Khmer is the main writing (Batch 246, Dec 2026).** A server in Siem Reap is handed the
+    phone and reads the Khmer; the English block at the card's foot is for staff who read English and for the person
+    holding the phone. On Show large that block (the card's last block, after a blank line, every line plain English) is
+    drawn as its own paragraph inside the card, at 0.8 of the Khmer's size with line height 1.35, the same dark colour,
+    and the whole card still takes the one fit for its screen. At 393 × 852 the Khmer is at least 16.6 px and nothing
+    scrolls. Only the Khmer card is drawn this way (`englishBlock`, frontend/src/lib/phraseOrder.ts); the Vietnamese and
+    Japanese cards and every follow-up are drawn as before.
   - **The everyday Khmer lines carry their writing (Batch 246, Dec 2026).** A visitor's spoken Khmer is rarely
     understood, so the line that works with a market stall or a driver is the one they can show. Each of the Khmer
     tab's seven everyday lines shows its Khmer writing under its Latin letters and sounding-out, with "Show large",
