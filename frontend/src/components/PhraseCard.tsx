@@ -7,7 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
-import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, LANG_OF } from "../lib/phraseOrder";
+import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, EVERYDAY_WRITING, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { markUsed } from "../lib/used";
@@ -572,10 +572,16 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
 
   // The card's phrases as this person has arranged them: their order first, anything new after in its first order;
   // the ones they took off apart (services/phrasePrefs keys the same way)
-  type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean; headline?: string | null };
+  // (largeEnglish: Show large's small line for an everyday line with writing — lib/phraseOrder EVERYDAY_WRITING)
+  type Row = { key: string; local: string; pronunciation?: string | null; script?: string | null; followUps?: FollowUp[] | null; english: string; id?: string; forAll?: boolean; offForAll?: boolean; headline?: string | null; largeEnglish?: string };
   // (an added line is on its own country's card; one with no country is Japanese, as every line was — Dec 2026)
+  // (an everyday Khmer line carries its writing, so it is drawn by the same row as a line added with writing, Batch 246)
   const allRows: Row[] = [
-    ...activePhrases.phrases.map((p) => { const key = `core:${activeCountry}:${p.english}`; return { key, local: changed[key]?.local ?? p.local, pronunciation: changed[key]?.pronunciation ?? p.pronunciation, english: p.english }; }),
+    ...activePhrases.phrases.map((p) => {
+      const key = `core:${activeCountry}:${p.english}`;
+      const writing = EVERYDAY_WRITING[activeCountry]?.[p.english];
+      return { key, local: changed[key]?.local ?? p.local, pronunciation: changed[key]?.pronunciation ?? p.pronunciation, english: p.english, script: writing?.script, largeEnglish: writing ? writing.english ?? "" : undefined };
+    }),
     ...added.filter((p) => countryOfLine(p) === activeCountry).map((p) => ({ key: `p:${p.id}`, local: p.romaji, pronunciation: p.pronunciation, script: p.script, followUps: p.followUps, english: p.english, id: p.id, forAll: !!p.mayRemoveForAll, offForAll: !!p.removedAt, headline: p.headline })),
   ];
   const byKey = new Map(allRows.map((r) => [r.key, r]));
@@ -878,12 +884,13 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
                     {p.pronunciation && <span className="text-[#6b5d4a]"> ({p.pronunciation})</span>}
                   </div>
                   {/* (the Japanese to show someone, and the way to show it large — Ken, Oct 14. A Vietnamese line to say
-                      is its own writing: the list has it once, and Show large shows it under its English title alone) */}
+                      is its own writing: the list has it once, and Show large shows it under its English title alone.
+                      An everyday Khmer line likewise: its English title says what it shows, Batch 246) */}
                   {p.script && (
                     <div className="mt-0.5">
                       {!writtenAsSaid(p) && <div lang={lang} className="text-base text-[#3a3128] whitespace-pre-line" style={{ lineBreak: "strict" }}>{p.script}</div>}
                       {!editing && (
-                        <button onClick={() => showLarge({ title: p.english, english: writtenAsSaid(p) ? "" : p.local, script: p.script!, followUps: p.followUps, country: activeCountry })}
+                        <button onClick={() => showLarge({ title: p.english, english: p.largeEnglish ?? (writtenAsSaid(p) ? "" : p.local), script: p.script!, followUps: p.followUps, country: activeCountry })}
                           className="min-h-[44px] -mb-2 text-sm text-[#514636] underline underline-offset-2">Show large</button>
                       )}
                     </div>

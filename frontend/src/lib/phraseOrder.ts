@@ -19,6 +19,28 @@ export const ADD_LANGUAGE: Record<string, string> = { japan: "Japanese", vietnam
 export const writtenAsSaid = (p: { script?: string | null; local?: string | null; romaji?: string | null }): boolean =>
   !!p.script && p.script.trim() === (p.local ?? p.romaji ?? "").trim();
 
+/**
+ * The everyday lines' own writing, for a tab whose lines are in Latin letters but whose writing is another script
+ * (Batch 246, Dec 2026: Khmer). A visitor's spoken Khmer is rarely understood, so the line that works with a market
+ * stall or a driver is the one they can show: each of these lines draws its writing and "Show large", as a line added
+ * with writing does. Keyed by the line's English title (PhraseCard.tsx COUNTRY_PHRASES). Each word was checked against
+ * a dictionary and a phrase page in real text; nobody who reads Khmer has read them on the card. `english` is Show
+ * large's small line when the English title alone does not say what is shown: "Yes" shows both words, a man's and a
+ * woman's, since the card cannot know who holds the phone and a reader understands either. Vietnamese is written in
+ * the letters it is said from, and Japanese lines are said in romaji: neither tab is here.
+ */
+export const EVERYDAY_WRITING: Record<string, Record<string, { script: string; english?: string }>> = {
+  cambodia: {
+    Hello: { script: "ជម្រាបសួរ" },
+    "Thank you": { script: "អរគុណ" },
+    Yes: { script: "បាទ / ច៎ា", english: "Men say the first word, women the second." },
+    No: { script: "អត់ទេ" },
+    "How much?": { script: "ថ្លៃប៉ុន្មាន?" },
+    "Excuse me": { script: "សុំទោស" },
+    "Delicious!": { script: "ឆ្ងាញ់!" },
+  },
+};
+
 /** The writing's language, for the browser (it picks the face and the line breaks by it) */
 export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
 
