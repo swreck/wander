@@ -5834,6 +5834,10 @@ router.post("/", async (req: AuthRequest, res) => {
         if (lines.length) photoLinesNow = [`THEIR PHOTOS (the photos this person can see in Wander, by day — their own and the ones shared with them; ${ps.length} in all; Wander has who, when and the caption, not what's in the picture):`, ...lines];
       } catch (e: any) { console.warn("[scout] photos unavailable:", e.message); }
     }
+    // (cropping a photo, Batch 219: Scout's own prompt has no words for it. A traveler's only: cleared below for someone
+    // following from home, who cannot crop)
+    let cropLine = "";
+    if (tripId && req.user?.travelerId) cropLine = (await import("../services/tripPhotos.js")).SCOUT_CROP_LINE;
 
     // The storm watch, when it has anything (services/stormWatch — Ken's decision 2): a typhoon heading for their hotel on
     // a travel day is said whatever they asked about that day ("Anything I should know about the 21st?" went unwarned
@@ -6117,7 +6121,7 @@ RULES:
     // the trip's papers, photos, notes, messages or phrase card. Their rule goes with RIGHT NOW.
     let followingLine = "";
     if (following) {
-      nearLines = []; paperLinesNow = []; photoLinesNow = []; toldLines = []; notesLine = ""; keptLine = ""; phraseLine = ""; learningsContext = "";
+      nearLines = []; paperLinesNow = []; photoLinesNow = []; cropLine = ""; toldLines = []; notesLine = ""; keptLine = ""; phraseLine = ""; learningsContext = "";
       const zone = planClock || "Asia/Tokyo";
       const tripNow = `${new Date().toLocaleString("en-US", { timeZone: zone, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${planClock ? zoneWordsOf(planClock) : "in Japan"}`;
       followingLine = followerScoutLine(req.user?.displayName || "This person", following.names, tripNow);
@@ -6133,6 +6137,7 @@ RULES:
       ...nearLines,
       ...paperLinesNow,
       ...photoLinesNow,
+      cropLine,
       ...watchLines,
       ...toldLines,
       notesLine,

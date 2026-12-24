@@ -256,6 +256,10 @@ export async function deletePhoto(id: string, me: string): Promise<Touched | nul
   return r.count === 1 ? { tripId: row.tripId, others: row.shared } : null;
 }
 
+/** What Scout is told of the crop, with each traveler's question (routes/chat.ts): Scout's own prompt had no words for it,
+ *  and a question about cropping found nothing. Never sent to someone following from home, who cannot crop. */
+export const SCOUT_CROP_LINE = "CROPPING A PHOTO: the person who took a trip photo can crop it in Wander. They open the photo, tap \"Crop\", drag a side or a corner of the box, and tap \"Save\". The whole first picture is always kept: tapping \"Crop\" again shows it, with \"Back to the whole photo\" to put it back. Only the person who took a photo can crop it, and you can't crop one for them: asked, give these steps.";
+
 /**
  * A crop, by the photo's taker (Batch 219; Ken, Dec 17 2026: "Can you add simple crops function to all photos to pull in
  * from sides and corners instead of just each corner individually"). The phone cuts the box out of the photo's first

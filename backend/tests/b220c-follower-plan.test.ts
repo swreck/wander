@@ -12,6 +12,7 @@
  * for Larisa and Ken". Sent to a follower: no line for other people only, no deadline, no seats, rooms, codes, prices,
  * passports or health. A traveler's two documents are held by hash, taken on the code before this batch.
  *
+ * And the crop (Batch 219): a traveler's question carries one line on cropping a photo; a follower's does not.
  * The model is stubbed and no network is reached. Invented trip and people only.
  */
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -44,6 +45,7 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { buildGuideContextParts } = await import("../src/services/guide/scoutContext.js");
 const follower: any = await import("../src/services/follower.js");
+const photos: any = await import("../src/services/tripPhotos.js");
 const prisma = new PrismaClient();
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 const at0 = (s: string) => new Date(`${s}T00:00:00Z`);
@@ -239,5 +241,15 @@ describe("a traveler's documents are byte for byte as before this batch", () => 
     if (process.env.HASH_LOG) console.log("B220C TRAVELER HASHES", JSON.stringify(got));
     expect(plan.length).toBeGreaterThan(10);
     expect(got).toEqual(HELD);
+  });
+});
+
+describe("the crop: a traveler's question says how; a follower's does not", () => {
+  it("is with a traveler's question, and not with a follower's", async () => {
+    expect(photos.SCOUT_CROP_LINE).toContain('tap "Crop"');
+    expect((await ask("B220cQuinn", trip)).tail).toContain(photos.SCOUT_CROP_LINE);
+    const andy = await ask("B220cAndy", trip);
+    expect(andy.tail).not.toContain("CROPPING A PHOTO");
+    expect(andy.tail).toContain("FOLLOWING FROM HOME");
   });
 });
