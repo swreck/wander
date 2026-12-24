@@ -21,6 +21,8 @@ import { eveningCount } from "../lib/photoNews";
 import { PhotoViewer } from "../components/DayPhotos";
 import { ReactionPill } from "../components/PhotoTalk";
 import { useTripPhotos, useCityOfDay, useSeenFromHome, useTripClock, answerEvening, lastTripId } from "../components/PhotoBits";
+import CollageMaker from "../components/CollageMaker";
+import { collageOffer, dayCollageShown, dayCandidates, dayPicks, takenOrder, DAY_LINK } from "../lib/collage";
 
 const NO_SIGNAL = "That didn't go through. Try again when you have signal.";
 const SAVE_MANY_HINT = "Open each photo, then touch and hold it and choose Save to Photos.";
@@ -51,6 +53,10 @@ export default function PhotosPage() {
   const hasMine = photos.some((p) => p.mine);
   const state = barState(photos, chosen);
   const already = alreadyWords(state);
+  // (Batch 247: the collage screen, on the photos chosen in Select, or on Wander's picks for a day ("This day as a
+  // collage", `top` its top pick))
+  const [collage, setCollage] = useState<{ ids: string[]; top?: string } | null>(null);
+  const offer = collageOffer(chosen.size, fromHome);
 
   // (a photo that left the list — taken back, deleted — leaves the choice too)
   useEffect(() => {
@@ -161,6 +167,20 @@ export default function PhotosPage() {
     else if (r === "failed") setSaid({ words: SAVE_MANY_HINT });
   };
 
+  // (Batch 247. Saved: the collage is one of this person's own photos now; Select closes and the viewer opens on it once
+  // the list holds it. The collage screen's Back step comes off first, so it never takes the viewer's with it)
+  const collaged = (id: string | null) => {
+    let done = false;
+    const open = () => { if (done) return; done = true; window.removeEventListener("popstate", open); if (id) setViewing(id); };
+    window.addEventListener("popstate", open);
+    setTimeout(open, 600);
+    setCollage(null);
+    stopSelecting();
+  };
+  // ("Choose the photos myself", on the day's collage: Select, with Wander's picks already chosen)
+  const chooseFromPicks = (ids: string[]) => { setCollage(null); setSaid(null); setSelecting(true); setChosen(new Set(ids)); };
+  const collagePhotos = collage ? photos.filter((p) => collage.ids.includes(p.id)).sort(takenOrder) : [];
+
   const title = fromHome ? `Photos from ${following!.they}` : "Photos";
   const barUp = selecting || !!said;
   // (said only once the server has answered with none: others' photos show only once their picture has come, so an
@@ -201,7 +221,7 @@ export default function PhotosPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#faf8f5]" style={{ paddingBottom: barUp ? 220 : 112 }}>
+    <div className="min-h-screen bg-[#faf8f5]" style={{ paddingBottom: barUp ? (selecting && (offer.button || offer.line) ? 280 : 220) : 112 }}>
       {/* (the row of controls stays at the top while the page scrolls, as in the iPhone's Photos) */}
       <div className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="max-w-xl mx-auto flex items-center justify-between min-h-[48px]">
@@ -225,9 +245,15 @@ export default function PhotosPage() {
           return (
             <section key={g.date} data-photos-day={g.date} className="mt-6 scroll-mt-[60px]">
               <div className="flex items-center justify-between gap-3 mb-2 min-h-[32px]">
-                <h2 className="text-[15px] font-medium text-[#3a3128]">{dayHeading(g.date, cityOf(g.date))}</h2>
+                <h2 className="min-w-0 text-[15px] font-medium text-[#3a3128]">{dayHeading(g.date, cityOf(g.date))}</h2>
                 {selecting && mineHere.length > 0 && (
                   <button type="button" data-photos-select-day onClick={() => chooseMany(mineHere, !allHere)} className="min-h-[44px] shrink-0 text-[14px] text-[#514636] underline underline-offset-2">{allHere ? "Unselect this day" : "Select this day"}</button>
+                )}
+                {/* (Batch 247: the day's collage, made for this person: a quiet link, never a badge or a notice. Ken, Dec 19:
+                    "a quick Easter egg you can enjoy and ignore") */}
+                {tripId && dayCollageShown({ count: dayCandidates(photos, g.date).length, date: g.date, today: clock.today, hour: clock.hour, selecting, following: fromHome }) && (
+                  <button type="button" data-day-collage={g.date} onClick={() => { const pk = dayPicks(photos, g.date); if (pk) setCollage({ ids: pk.ids, top: pk.top }); }}
+                    className="min-h-[44px] shrink-0 text-[13px] text-[#514636] underline underline-offset-2 decoration-[#c8bba8]">{DAY_LINK}</button>
                 )}
               </div>
               {tile(first, true)}
@@ -262,7 +288,16 @@ export default function PhotosPage() {
                     <button type="button" data-photos-save disabled={!!busy} onClick={saveChosen}
                       className="flex-1 basis-full min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-35">{busy === "save" ? "Getting the photos…" : `Save ${state.saveCount} to my Photos`}</button>
                   )}
+                  {/* (Batch 247: 2 to 9 chosen, their own or anyone's shared) */}
+                  {offer.button && (
+                    <button type="button" data-photos-collage disabled={!!busy} onClick={() => setCollage({ ids: [...chosen] })}
+                      className="flex-1 basis-full min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium flex items-center justify-center gap-2 disabled:opacity-35">
+                      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden><rect x="1" y="1" width="8.5" height="14" rx="1.5" fill="#8a7b66" /><rect x="11" y="1" width="4" height="6.5" rx="1.2" fill="#8a7b66" /><rect x="11" y="8.5" width="4" height="6.5" rx="1.2" fill="#8a7b66" /></svg>
+                      Make a collage
+                    </button>
+                  )}
                 </div>
+                {offer.line && <p data-photos-collage-line className="text-[12px] text-[#6b5d4a] mt-1.5">{offer.line}</p>}
                 {already && !said && <p data-photos-already className="text-[12px] text-[#6b5d4a] mt-1.5">{already}</p>}
                 {homeLine && state.mine.length > 0 && <p data-home-line className="text-[12px] text-[#6b5d4a] mt-1.5">{homeLine}</p>}
                 {said && <p role="status" data-photos-said={said.bad ? "bad" : "ok"} className={`text-[13px] mt-1.5 ${said.bad ? "text-[#8a3a1a]" : "text-[#514636]"}`}>{said.words}</p>}
@@ -277,6 +312,11 @@ export default function PhotosPage() {
       {viewing && order.some((p) => p.id === viewing) && (
         <PhotoViewer photos={order} start={Math.max(0, order.findIndex((p) => p.id === viewing))} onClose={() => setViewing(null)}
           dayLine={(p) => dayHeading(p.dayDate, cityOf(p.dayDate))} homeLine={homeLine} />
+      )}
+      {collage && tripId && collagePhotos.length >= 2 && (
+        <CollageMaker tripId={tripId} photos={collagePhotos} top={collage.top} cityOf={cityOf}
+          onCancel={() => setCollage(null)} onSaved={collaged}
+          onChooseMyself={collage.top ? () => chooseFromPicks(collage.ids) : undefined} />
       )}
     </div>
   );

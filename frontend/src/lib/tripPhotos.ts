@@ -162,25 +162,27 @@ async function shrink(file: File): Promise<{ image: string; thumb: string; width
 }
 
 /** Keep photos, one at a time (`onEach` after each). The day each goes under: its own clock's day if it's on the trip,
- *  else `day`. Returns how many were kept and the first problem, if any. */
+ *  else `day`. Returns how many were kept, their ids (Batch 247: the viewer opens on a collage just kept), and the first
+ *  problem, if any. */
 export async function keepPhotos(tripId: string, files: File[], day: string, shared: boolean, trip: { first: string; last: string },
-  onEach?: (done: number, total: number) => void): Promise<{ kept: number; days: string[]; elsewhereCount: number; error: string | null }> {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return { kept: 0, days: [], elsewhereCount: 0, error: "No signal right now. Add them again when there's signal." };
+  onEach?: (done: number, total: number) => void): Promise<{ kept: number; ids: string[]; days: string[]; elsewhereCount: number; error: string | null }> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return { kept: 0, ids: [], days: [], elsewhereCount: 0, error: "No signal right now. Add them again when there's signal." };
   let kept = 0, elsewhereCount = 0, error: string | null = null;
-  const days = new Set<string>();
+  const days = new Set<string>(), ids: string[] = [];
   for (const f of files) {
     const [taken, small] = await Promise.all([takenAtOf(f), shrink(f)]);
     if (!small) { error ??= `“${f.name || "That photo"}” couldn't be read on this phone.`; continue; }
     const own = taken?.slice(0, 10);
     const dayDate = own && own >= trip.first && own <= trip.last ? own : day;
     try {
-      await api.post(`/trip-photos/trip/${tripId}`, { ...small, dayDate, takenAt: taken, shared });
+      const r = await api.post<{ id?: string }>(`/trip-photos/trip/${tripId}`, { ...small, dayDate, takenAt: taken, shared });
+      if (r?.id) ids.push(r.id);
       kept++; days.add(dayDate); if (dayDate !== day) elsewhereCount++;
     } catch (e: any) { error ??= e?.message && !/^Request failed|Failed to fetch|Load failed/i.test(e.message) ? e.message : "A photo didn't upload — the signal may be weak. Try that one again."; }
     onEach?.(kept, files.length);
   }
   if (kept) window.dispatchEvent(new Event(PHOTOS_CHANGED));
-  return { kept, days: [...days], elsewhereCount, error };
+  return { kept, ids, days: [...days], elsewhereCount, error };
 }
 
 export async function sharePhoto(id: string, shared: boolean): Promise<boolean> {
