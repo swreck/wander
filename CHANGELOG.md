@@ -2,6 +2,29 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-25 — Batch 251: a booking a traveler tells Scout goes on its day for everyone
+
+- Ken (Dec 17): "Yes on a person adding own info. Telling scout is a yes." Before, on a plan trip a flight or hotel
+  given to Scout was refused: nothing reached a day, the ticket went to their papers, and Scout offered to pass it to Ken.
+- Now Scout reads the booking back in one sentence (day, times, places), asks if it is right, and saves nothing until
+  they say yes. On the yes it is a plan for that day, for everyone, "added by" them, in words that open with whose it is
+  and never hold a confirmation code, ticket number, price or card. It shows where every plan added in Wander shows: the
+  day page, Home and Next. Scout says where it is in a few words, never "in the plan".
+- Where the plan already has that booking and theirs differs, both stay on the day, the plan's line untouched, and Ken
+  gets a Tell Ken message holding both word for word. A failed send never fails the save, and Scout then says Ken
+  wasn't sent it. Scout never says which is right.
+- Asked about someone's flight or plans, Scout counts the lines added in Wander and says who added them.
+- Server (routes/chat.ts): add_same_day_plan's executor reads `booking` and `differsFromPlan`; `NOT_IN_THE_PLAN` (what
+  Scout is told when it tries to write a flight, hotel or city on a plan trip) now names the one way onto the days.
+  planTrip.ts: the two inputs and one sentence of add_same_day_plan's description, a plan trip's only (`planTools`;
+  Japan's tools are held by their hash), and three lines in PLAN_BLOCK. No schema change, no screen change.
+- Left as they were: a plain same-day plan is saved at once; the plan's own flights and hotels are never written;
+  Wander's airport-leaving estimate and Home's flight card stay with the plan's own flights.
+- Tests: tests/told-booking-251.test.ts (12; 7 failed on the old code). scout-plan-trip's word-for-word copy of
+  PLAN_BLOCK takes the three lines.
+- Chat parity: the day page's "+ Add a plan for this day" already writes the same rows Scout's booking line does.
+- SPEC.md: updated (§7.9).
+
 ## 2026-12-24 — Batch 250: a riding day shows the ride while you ride it
 
 - The day at its moments, read as Ken on Dec 26 and 27. The tour's app gives one clock time for a riding morning and

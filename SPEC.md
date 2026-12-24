@@ -3403,6 +3403,28 @@ and the days still read the old city. Now nothing is written, and Scout is told 
 show it once the plan does. It can keep each person's own ticket in their papers and, on a yes, pass the booking to Ken
 (tell_ken). A ticket kept on such a trip is its owner's alone unless they say to share it, and Scout says who sees it.
 Japan's trip is unchanged (add_route_segment, add_accommodation, add_city, update_route_segment; `NOT_IN_THE_PLAN`).
+*[The way onto the days changed Dec 25 2026, Batch 251: below. The plan's own flights, hotels and cities are still
+never written.]*
+
+**A booking a traveler tells Scout goes on its day for everyone** (Batch 251, Dec 25 2026). Ken (Dec 17): "I think if
+a user specifically describes their plan, it should be allowed." · "Yes on a person adding own info. Telling scout is a
+yes." On a plan trip a flight, a hotel or a tour someone booked, given in words, a photo, a PDF or an email's words, is
+read back in one sentence with its day, times and places, and Scout asks if it is right. Nothing is saved until they
+say yes. On their yes it is a plan for that day (add_same_day_plan with `booking`: flight, stay or other), on the date it
+leaves or begins in that place, at the ticket's time, in words that open with whose it is ("Quinn's flight: ZIPAIR ZG
+26, Tokyo Narita to San Francisco. Leaves 9:25 PM, lands 1:50 PM."), never a confirmation code, ticket number, price or
+card. It shows on that day for everyone (the day page, Home, Next), "added by" them, as every plan added in Wander does,
+and Scout says where it is in a few words ("On Jan 8 for everyone, as from you."), never "in the plan". It may be
+someone else's booking ("Rae's family flies home Jan 1 at 3 PM"): the words open with whose it is, and the label says
+who added it. When DAY BY DAY already has that booking and theirs differs (another time, number, hotel or day), the
+read-back says both, the plan's line is untouched, theirs sits beside it, and Ken is sent both word for word as a Tell
+Ken message (`differsFromPlan`): `<name> told Scout: "<their line>" (<day>, <time>). The plan has: "<the plan's
+line>".` Scout never says which is right. A failed send never fails the save; Scout then says Ken wasn't sent the
+difference. When they gave a confirmation the ticket is also kept in their papers, theirs alone, as before. Asked about
+someone's flight or plans, the lines added in Wander count, with who added them. Left as they were: a plain same-day
+plan is saved at once with no read-back (rule 46b); asked to change the plan's own flight, Scout still changes nothing
+and offers to put theirs beside it; Wander's airport-leaving estimate and Home's flight card stay with the plan's own
+flights. Both new inputs are a plan trip's only (planTrip.ts `planTools`); Japan's tools are unchanged.
 
 ### 7.10 "Remember that", then "bring it back"
 

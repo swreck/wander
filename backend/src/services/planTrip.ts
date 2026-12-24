@@ -325,6 +325,19 @@ export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Re
   the same way. Any other question about such a day (a time, a place, the weather) gets no ideas. A fact there is
   said with whose it is.
 ${PLAN_NO_MAYBES}
+- A booking someone tells you (a flight, a hotel, a tour they booked; in words, a photo, a PDF or an email's words)
+  goes on its day for everyone as added by them. First read it back in one sentence with the day, the times and the
+  places, and ask if it is right. Save nothing until they say yes. On their yes: add_same_day_plan with booking set,
+  the date it leaves or begins as that place's own date, the time as the ticket gives it, and words that open with
+  whose it is ("Quinn's flight: ZIPAIR ZG 26, Tokyo Narita to San Francisco. Leaves 9:25 PM, lands 1:50 PM."). A
+  landing on another date says its date. Never a confirmation code, a ticket number, a price or a card in those
+  words. Then say where it is in a few words ("On Jan 8 for everyone, as from you."). It is on the day, never "in
+  the plan": the plan's own lines stay as they are.
+- When DAY BY DAY already has that booking and what they tell you differs (another time, flight number, hotel or
+  day): say both in the read-back, in one sentence, and pass the plan's line word for word in differsFromPlan. Both
+  stay on the day and Ken is sent both. Never choose between them and never say which is right.
+- Asked about someone's flight, hotel or plans: lines marked ADDED IN WANDER count. Give them and say who added
+  them. Never say the plan has nothing for someone before reading those lines.
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
@@ -706,6 +719,13 @@ export const CHANGE_PHRASE = {
   }, required: ["tripId", "phrase"] },
 };
 
+/** What add_same_day_plan takes on a plan trip only (Batch 251, Dec 25 2026: a booking a traveler tells Scout goes on its
+ *  day for everyone, as added by them; Ken, Dec 17: "Yes on a person adding own info. Telling scout is a yes."). Japan's
+ *  tools stay as they were: routes/chat.ts reads both inputs, and sends Ken both lines only on a plan trip. */
+export const SAME_DAY_BOOKING = { type: "string", enum: ["flight", "stay", "other"], description: "Only when the line is a booking the person gave you (a flight, a stay at a hotel, or another booking such as a tour), after you read it back and they said yes." };
+export const SAME_DAY_DIFFERS = { type: "string", description: "Only when DAY BY DAY already has this booking and what they told you differs (another time, flight number, hotel or day): the plan's own line for it, word for word from DAY BY DAY. Ken is sent both." };
+export const SAME_DAY_BOOKING_WORDS = " A booking someone gives you (a flight, a hotel, a tour they booked) also goes here, with booking set, only after you read it back and they said yes. Its words open with whose it is and never hold a confirmation code, a ticket number, a price or a card.";
+
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
 
@@ -763,9 +783,17 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   const pn = out.findIndex((t) => t.name === "places_near_me");
   if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
   return out.map((t) => {
-    if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper") return t;
+    if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper" && t.name !== "add_same_day_plan") return t;
     const copy: any = JSON.parse(JSON.stringify(t));
     if (!copy.input_schema?.properties) throw new Error(`Scout's tool ${t.name} no longer takes anything`);
+    // (a booking told to Scout: on its day for everyone, after a read-back and their yes; both lines to Ken where it
+    // differs from the plan's own. Batch 251)
+    if (t.name === "add_same_day_plan") {
+      copy.input_schema.properties.booking = SAME_DAY_BOOKING;
+      copy.input_schema.properties.differsFromPlan = SAME_DAY_DIFFERS;
+      copy.description = `${copy.description}${SAME_DAY_BOOKING_WORDS}`;
+      return copy as T;
+    }
     // (a paper for a border: Home shows it on the way there, from the phone's own copy; Ken, Dec 12 2026. Kept by Scout
     // too: his first two, the Vietnam pre-arrival QR codes, were)
     if (t.name === "keep_paper") { copy.input_schema.properties.border = KEEP_FOR_BORDER; copy.description = `${copy.description} ${KEEP_FOR_BORDER_WORDS}`; }

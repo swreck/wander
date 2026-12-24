@@ -1654,7 +1654,9 @@ const NOT_YOURS_PLAN = "That's part of the plan Larisa and Ken are building, so 
 // A flight, hotel or city ADDED on a plan trip (Ken, Dec 9 2026: he pasted an airline's confirmation and Scout said
 // "Both flights are in" — they sat in a table no screen of that trip draws, and the days still read the old city).
 // The days, flights and hotels of a plan trip come only from the plan, so nothing is written and Scout says so.
-export const NOT_IN_THE_PLAN = "Nothing was added, and no screen changed: on this trip the days, flights and hotels come only from the plan Larisa and Ken keep, and Wander can't add to it from here. Never say it is in, added or recorded. Say plainly that the days will show it once the plan does. What you can do, and say exactly which you did: keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named, isPrivate true); and offer to pass the booking to Ken so the plan gets it (tell_ken, on their yes).";
+// (Batch 251, Dec 25 2026: a booking the person gave has one way onto the days, a line added in Wander after a read-back
+// and their yes. Ken, Dec 17: "Yes on a person adding own info. Telling scout is a yes.")
+export const NOT_IN_THE_PLAN = "Nothing was added by this tool, and no screen changed: on this trip the plan's own days, flights and hotels come only from the plan Larisa and Ken keep. Never say it is in the plan. A booking the person gave you has one way onto the days: read it back in one sentence, ask if it is right, and on their yes use add_same_day_plan with booking set. It then shows on that day for everyone as added by them, beside the plan's lines and never in place of them. When they gave a confirmation, also keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named, isPrivate true). Say exactly which of these you did, and nothing you did not.";
 
 export async function guideItemRefusal(toolName: string, input: any): Promise<string | null> {
   const isGuideIdea = async (id: string) => {
@@ -4038,8 +4040,30 @@ async function runTool(
         tripId: input.tripId, user: user as any, actionType: "day_choice_added", entityType: "day_choice", entityId: added.choice.id,
         entityName: added.choice.text, description: `added "${added.choice.text}" to ${plainDay(added.choice.date)}`, newState: added.choice,
       }).catch(() => {});
+      const result: Record<string, unknown> = { saved: true, choice: added.choice, whoSees: "everyone on the trip", guideChanged: false };
+      // (Batch 251, Dec 25 2026: a booking someone gave, read back and said yes to. Where it differs from the plan's own
+      // line, both stay on the day and Ken is sent both, word for word; a failed send never fails the save)
+      const booking = ["flight", "stay", "other"].includes(input.booking) ? String(input.booking) : null;
+      const differs = typeof input.differsFromPlan === "string" ? input.differsFromPlan.trim() : "";
+      const says: string[] = [];
+      if (booking) says.push("One short line: where it is ('On Jan 8 for everyone, as from you.'). It is on the day, not in the plan. If kenHasBoth: add that Ken has both.");
+      if (differs && (await isPlanTrip(input.tripId))) {
+        const c = added.choice;
+        const [h, m] = (c.time || "").split(":").map(Number);
+        const clock = c.time ? `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}` : null;
+        const words = `${user.displayName} told Scout: "${c.text}" (${plainDay(c.date)}${clock ? `, ${clock}` : ""}). The plan has: "${differs}".`;
+        let sent = false;
+        try {
+          const { tellKen } = await import("../services/tellKen.js");
+          const r = await tellKen({ tripId: input.tripId, travelerId: traveler.id, authorName: user.displayName, words, screen: null, image: null });
+          sent = !("error" in r);
+        } catch { sent = false; }
+        result.kenHasBoth = sent;
+        if (!sent) says.push("It is on the day for everyone, as from them, but Ken was NOT sent the difference from the plan: say so plainly in one short line, and never say Ken has both.");
+      }
+      if (says.length) result.say = says.join(" ");
       return {
-        result: { saved: true, choice: added.choice, whoSees: "everyone on the trip", guideChanged: false },
+        result,
         actionDescription: `On ${plainDay(added.choice.date)}: ${added.choice.text}`,
       };
     }
