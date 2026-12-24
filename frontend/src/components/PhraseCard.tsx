@@ -7,7 +7,7 @@ import useBackToClose from "../hooks/useBackToClose";
 import { screenShift } from "../lib/screenShift";
 import { startVoice, stopVoice, voiceSupported, type VoiceHandlers } from "../lib/voice";
 import { countriesInVisitOrder, openingCountry, type CityForPhrases } from "../lib/phraseCountries";
-import { cardOrder, countryOfLine, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, EVERYDAY_WRITING, LANG_OF } from "../lib/phraseOrder";
+import { cardOrder, countryOfLine, draftNote, glanceLine, glanceParts, headlineParts, orderToSave, rowCase, wordPieces, writtenAsSaid, ADD_LANGUAGE, EVERYDAY_WRITING, LANG_OF } from "../lib/phraseOrder";
 import { isPlanTrip } from "../lib/planTrip";
 import { guideData, savedGuideData, PLAN_ARRIVED } from "../lib/guideData";
 import { markUsed } from "../lib/used";
@@ -871,6 +871,8 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
                   <div className="flex-1 min-w-0 py-1">
                     <div className="text-base font-medium text-[#3a3128]">{p.english}</div>
                     <div lang={lang} data-glance-line className="text-base text-[#3a3128] truncate">{rowCase(glanceLine(glanceParts(headlineParts(p.headline).glance).words))}</div>
+                    {/* (a card no local reader has read says so, to the person whose list it is — lib/phraseOrder) */}
+                    {draftNote(activeCountry, p.headline) && <div data-draft-note className="text-xs text-[#6b5d4a] mt-0.5">{draftNote(activeCountry, p.headline)}</div>}
                     {!editing && p.script && (
                       <button onClick={() => showLarge({ title: p.english, english: p.local, script: p.script!, followUps: p.followUps, headline: p.headline, country: activeCountry })}
                         className="min-h-[44px] -mb-2 text-sm text-[#514636] underline underline-offset-2">Show large</button>
@@ -959,6 +961,9 @@ export default function PhraseCard({ mode, inHeader = false, trip, onBar = true,
               {/* (what the Japanese says, so they know what they're showing — Ken, Oct 14) */}
               {/* (a card's English is long and read once before the phone is handed over: a size larger and darker) */}
               <div className={shownLarge.headline ? "text-[13px] leading-snug text-[#514636]" : "text-xs text-[#6b5d4a]"}>{(largeNow ?? shownLarge).english}</div>
+              {/* (a card no local reader has read: said here, to the person holding the phone, above the card and never
+                  inside the words the stranger reads — Batch 246) */}
+              {!largeNow && draftNote(shownLarge.country || "japan", shownLarge.headline) && <div data-draft-note className="text-xs text-[#6b5d4a] mt-1">{draftNote(shownLarge.country || "japan", shownLarge.headline)}</div>}
             </div>
             <button onClick={() => showLarge(null)} className="shrink-0 min-h-[44px] px-4 rounded-xl bg-[#514636] text-white text-base">Close</button>
           </div>

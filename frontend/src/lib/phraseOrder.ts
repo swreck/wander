@@ -41,6 +41,24 @@ export const EVERYDAY_WRITING: Record<string, Record<string, { script: string; e
   },
 };
 
+/**
+ * The countries whose card to show a stranger (a line with a headline, an allergy) a local reader has read. Ken (Dec 18
+ * 2026): a senior staff member at his Hanoi hotel rewrote the Vietnamese card, and "whatever translation and message
+ * preparation you used is not the one you should use in the future"; my own translation "is called a draft on screen
+ * until a local reader has read it" (rules/tone.md, "The phrase card"). A country joins this list when a reader of its
+ * language has read its card and their words are on it.
+ */
+export const CARD_READ_LOCALLY: string[] = ["vietnam"];
+
+/** The one small line the person holding the phone sees on such a card no local reader has read; never on the card a
+ *  stranger reads. Null for a line with no headline (a line to say), and for a card a local reader has read. */
+export function draftNote(country: string, headline: string | null | undefined): string | null {
+  if (!headline || CARD_READ_LOCALLY.includes(country)) return null;
+  const language = ADD_LANGUAGE[country];
+  // (one line beside Show large's Close at 393 pt: the large card it sits above has no room to spare)
+  return `No ${language || "local"} reader has checked this draft yet.`;
+}
+
 /** The writing's language, for the browser (it picks the face and the line breaks by it) */
 export const LANG_OF: Record<string, string> = { japan: "ja", vietnam: "vi", cambodia: "km", portugal: "pt" };
 
