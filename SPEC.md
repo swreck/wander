@@ -2414,7 +2414,8 @@ photo library. I want to look with joy at what someone else posted about their t
   the day has a photo; it opens /photos?day=that day, at that day). From the story's header, "All photos ›" (once there
   is a photo). From Home: a traveler's list has a row "Photos", with the newest photo's day ("Mon, Dec 21 · Hanoi") and
   the four newest photos this person may see; no row while there are none. It sits in the list under the calendar,
-  above "The story so far", so today's card never moves. Someone following from home: §27.
+  above "The story so far", so today's card never moves. Someone following from home: §27. (Batch 222 gives this row
+  three forms: §3.8.2.)
 - **The page**: every photo this person may see (their own, and everyone's shared), by day, newest day first, each day
   headed as a day's page heads it ("Sat, Dec 19 · Ho Chi Minh City", the person's own city for that day). Each day opens
   with its first photo across the full width, whole, in a box from square to wide over a soft blur of itself; the rest
@@ -2448,6 +2449,75 @@ photo library. I want to look with joy at what someone else posted about their t
   on that trip in one go and answers { changed, ids }, ids being the ones that are the caller's; anyone else's id is
   left alone and never named back. One decision, services/tripPhotos maySee, answers both the list and the picture.
 - **Not built, on purpose**: drag to choose a run of photos, albums, favourites, reactions (Batch 222), any phone notice.
+
+#### 3.8.2 Photos people talk about: reactions, a few words, Home's row, the evening line (Batch 222, Dec 2026)
+
+Ken (Dec 18 2026): "Think through real world use cases and the way real humans might allow themselves to be drawn into
+other people's photos and recommend new user experiences. And yes to andy and Julie. Think about optimizing for them from
+home AND [another family] sharing and getting excited about sharing and triggering discussion." To the five ideas: "Write
+it. And not just heart. Copy the full flexible emoji options in iPhone iMessage. Other than that all your suggestions."
+No phone alerts in any of it.
+
+- **Reacting, as in the iPhone's Messages**, on any SHARED photo in the full-screen viewer, for everyone who may see it,
+  its taker and someone following from home included. Two ways: touch and hold the photo for half a second (the photo
+  is built with -webkit-touch-callout: none, so the iPhone's own Save Image sheet stays away), or the button at the
+  photo's lower right, a smiling face with a small plus ("React to this photo"); once this person has reacted, their
+  emoji sits in that button in a ring. Either opens the bar over the photo: Messages' six in its order, ❤️ 👍 👎 😂 ‼️
+  ❓, then this person's three most recent others (kept on the phone, `wander:emoji-recent`), then "More emoji". One
+  reaction a person, a photo: a new choice replaces theirs; choosing theirs again takes it off. A tap outside the bar,
+  or Escape, closes it. A reaction that doesn't go through: "That didn't go through. Try again when you have signal."
+- **More emoji**: the full set in a sheet from the bottom, laid out as the iPhone's emoji keyboard: "Search emoji" and
+  "Done", then the keyboard's groups in its order with its headings (Smileys & People, Animals & Nature, Food & Drink,
+  Activity, Travel & Places, Objects, Symbols, Flags), eight across, scrolling, and a button for each group along the
+  bottom. Every fully-qualified emoji of Unicode Emoji 15.1 without skin-tone forms (1,898; frontend/src/data/emoji.json,
+  made by trip-data/session-tools/december/make-emoji-json.mjs from unicode.org's emoji-test.txt). The sheet and its data
+  load only when "More emoji" is first tapped. Search finds every emoji with a word in its name that starts with each
+  word typed ("bowl" finds 🥣 🍜 🎳); none: "No emoji with that name." Choosing one reacts with it and puts it first
+  among the recents.
+- **What everyone sees**: under the photo, each different emoji once, most used first, its count when above one, mine in
+  a blue ring; a tap opens "Reactions": each person's first name ("You" for mine) and emoji, newest first, and "Done".
+  On a thumbnail (the Photos grid, a day's photo row), up to three different emoji, most used first, on a small white
+  pill at the upper right, no count.
+- **A few words under a shared photo**: under the reactions, what people wrote, oldest first, each "{First name}  {words}"
+  ("You" for mine), then (for someone on the trip) one box, "Say something about this photo", and "Send". Up to 280
+  characters as a person counts them, kept exactly as written; the last 20 are counted down under the box. The writer
+  can remove their own, and the photo's taker any under their photo: "Remove", then "Remove these words?" with "Remove"
+  and "Keep". While the box (or the caption box) is being typed in, the viewer takes the part of the screen the keyboard
+  leaves, and only then. The taker's own caption buttons now read "Add a caption" and "Change the caption".
+- **Who sees whose** (inside the one decision of §3.8.1, services/tripPhotos maySee, asked for each reaction and words
+  with its author): someone on the trip sees the reactions and words of everyone on the trip on any photo they may see;
+  a follower's reaction and name reach only the people that follower follows (Ken and Larisa), never another traveler.
+  A follower sees their own, another follower's who may see the same photo, and the followed planners' own; never
+  another traveler's. Followers write no words.
+- **Home's Photos row** for someone on the trip, the first form that is true: (1) new photos from others since this
+  person last opened Photos: "New photos from {names}" ("Mara", "Mara and Ken", "Mara, Ken and 2 others"; who shared
+  last first), under it the newest one's day and city, the four newest; it opens Photos at that day. (2) Something new
+  on my shared photos since I last looked: "On your photos", under it the newest three, each "{Name} {emoji}" or
+  "{Name}: {first words}…", joined by " · "; it opens that newest photo in the viewer. (3) Otherwise "Photos", under it
+  "Everyone's shared photos, and yours, by day". The first two read strong. "New" counts from when a photo was shared
+  (TripPhoto.sharedAt, set as it turns shared by any route, cleared when it is kept back; one shared before this batch
+  counts from when it was added). "Last looked" is kept per person on Wander, stamped by Wander's own clock: opening
+  Photos (POST /api/trip-photos/seen { what: "photos" }) and opening a photo from the second form ({ what: "news" }).
+- **The evening line**: from 8 PM in the trip's time, on TODAY's page and in Home's row, while this person has photos of
+  today that are just theirs, until they answer for today. The day page, at the top of "Notes and photos from the day":
+  "{n} of today's photos are just yours." ("1 of today's photos is just yours."; all of today's: "Today's {n} photos
+  are just yours.", "Today's photo is just yours.") with "Choose which to share" and "Not tonight". Home's row, in its
+  third form only: under "Photos", "{n} of today's photos are just yours. Share some?". "Choose which to share" (and a
+  tap on that row) opens Photos at that day in select mode with today's own just-mine photos already chosen; nothing is
+  shared until "Share with the trip", and sharing from there answers for today. "Not tonight" hides both until tomorrow
+  (`wander:photos-evening:<date>` on the phone). Ken and Larisa, while someone follows them, see "Andy and Julie see what
+  you share, from home." under it (once in the section). Both are lines on the page; neither floats or takes the
+  visit's ask.
+- **Server**: tables trip_photo_reactions (one per person and photo) and trip_photo_words, both removed with their
+  photo or person; TripPhoto.shared_at. PUT /api/trip-photos/:id/reaction { emoji } (exactly one emoji: one grapheme, an
+  RGI emoji, or on an older server's Unicode one built only of emoji parts) and DELETE /api/trip-photos/:id/reaction;
+  POST /api/trip-photos/:id/words { words } and DELETE /api/trip-photos/words/:wordsId; a photo not shared, not on the
+  person's trip or not theirs to see answers 404 as an unknown photo does. GET /api/trip-photos/trip/:tripId gives each
+  photo sharedAt, reactions [{ emoji, name, mine, at }] and words [{ id, name, words, at, mine }], filtered for the
+  caller (nothing on a photo kept back; the rows stay and return when it is shared again), and `seen`. A reaction is a
+  follower's only new write (§27).
+- **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
+  Scout tool (Help tells Scout the steps).
 - **Chat parity**: none; Help says how to choose many and save, which Scout reads.
 
 ---
@@ -5747,6 +5817,14 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
   holds the rule: their list leaves the rest out, and the picture of any other photo answers 404 exactly as an unknown
   one does (services/tripPhotos photoAudience and maySee); adding, sharing, keeping back and deleting stay refused by
   the gate. /story stays kept from them.
+- **Their morning, and reacting (Batch 222).** Whenever the trip's today or yesterday has such photos, Home's card is
+  "Yesterday in {city}" (the followed person's city that day, the trip's own yesterday whatever their phone's clock),
+  that date under it ("Sun, Dec 20"), and up to four of that day's photos, the first twice as wide; once today has any,
+  "Today in {city}" with today's. A tap opens Photos at that day. Otherwise Batch 221's card as above. In the viewer
+  they react to what they are shown (§3.8.2), from the full set too; their reaction and name reach Ken and Larisa only,
+  never anyone else on the trip, and they receive no other traveler's reaction or words. They write no words: no box.
+  PUT and DELETE /api/trip-photos/:id/reaction are the one thing added to what a follower may change (MAY_CHANGE);
+  words, removing words and the "seen" stamp stay refused.
 - **Who is shown them.** The trip's planners see them last on People as "Following from home". Nobody else is shown
   them anywhere: not on People, in counts, in "seen by", in Tell everyone, in reminders or in Scout's list of who is
   on the trip.
