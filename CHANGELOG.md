@@ -2,6 +2,30 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-24 — Batch 221: every photo on one page, choosing many, and what Andy and Julie see from home
+
+- New page, Photos (/photos): every photo a person may see, by day, newest day first, each day opening with its first
+  photo across the width and the rest three across; another person's photo carries their first name, one's own kept
+  back says "Just me". Reached from "All photos ›" on a day's photo row (opens at that day), from the story's header,
+  and from a new Home row "Photos" with the four newest (no row while there are none; in the list under the calendar,
+  so today's card never moves). SPEC §3.8.1.
+- Choosing many, as in the iPhone's Photos: Select, then tap photos, "Select this day" or "Select all", then "Share with
+  the trip" or "Keep just for me" in a bar above the bottom bar. One request (PATCH /api/trip-photos/trip/:tripId/share)
+  changes only the person's own photos; the line after says how many changed. SPEC §3.8.1.
+- Save to my Photos: on a shared photo someone else added, the viewer hands the photo's file to the iPhone's share
+  sheet; a phone whose sheet takes no file is told to touch and hold the photo. Several at once from select mode.
+  SPEC §3.8.1.
+- The viewer: the taker's first name, and under it the day and city when opened from Photos; a swipe carries on from
+  one day into the next there. SPEC §3.8.1.
+- Ken and Larisa, while someone follows the trip from home: "Andy and Julie see what you share, from home." in the
+  bar, the viewer and under the day row's box. Nobody else is shown it. SPEC §3.8.1, §27.
+- Following from home: Andy and Julie now see what Ken and Larisa shared, and nothing else: a Home card "Photos from
+  Ken and Larisa", the Photos page with nothing to change, and each day's such photos read only. The server answers
+  their list and each picture by one rule (a photo of anyone else, or kept back, answers 404 as an unknown one does);
+  adding or changing a photo stays refused. SPEC §27.
+- Help, Notes: how to see every photo, choose many and save someone else's.
+- Chat parity: none; Help tells Scout the steps.
+
 ## 2026-12-24 — Batch 246: Khmer a person can show
 
 - Phrases, Khmer tab: each of the seven everyday lines (Hello, Thank you, Yes, No, How much?, Excuse me, Delicious!)
