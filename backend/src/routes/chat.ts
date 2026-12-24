@@ -4046,7 +4046,7 @@ async function runTool(
       const booking = ["flight", "stay", "other"].includes(input.booking) ? String(input.booking) : null;
       const differs = typeof input.differsFromPlan === "string" ? input.differsFromPlan.trim() : "";
       const says: string[] = [];
-      if (booking) says.push("One short line: where it is ('On Jan 8 for everyone, as from you.'). It is on the day, not in the plan. If kenHasBoth: add that Ken has both.");
+      if (booking) says.push("One short line: where it is ('On Jan 8 for everyone, as from you.'). It is on the day, not in the plan. If kenHasBoth: add that Ken has both. If they gave the airline's or hotel's own confirmation and its ticket is not in their papers yet: keep it now (save_travel_document, type ticket, one per person named, isPrivate true) and say it is in their papers.");
       if (differs && (await isPlanTrip(input.tripId))) {
         const c = added.choice;
         const [h, m] = (c.time || "").split(":").map(Number);

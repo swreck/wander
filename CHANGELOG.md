@@ -14,10 +14,13 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   gets a Tell Ken message holding both word for word. A failed send never fails the save, and Scout then says Ken
   wasn't sent it. Scout never says which is right.
 - Asked about someone's flight or plans, Scout counts the lines added in Wander and says who added them.
+- When what they gave is the airline's or hotel's own confirmation, the same yes also keeps each traveler's own ticket
+  in their papers, and Scout says so. The confirmation code is kept there, never on the day. (Found by the batch's
+  Scout exam: the first build put the flight on the day and kept no ticket. PLAN_BLOCK has a fourth line for it.)
 - Server (routes/chat.ts): add_same_day_plan's executor reads `booking` and `differsFromPlan`; `NOT_IN_THE_PLAN` (what
   Scout is told when it tries to write a flight, hotel or city on a plan trip) now names the one way onto the days.
   planTrip.ts: the two inputs and one sentence of add_same_day_plan's description, a plan trip's only (`planTools`;
-  Japan's tools are held by their hash), and three lines in PLAN_BLOCK. No schema change, no screen change.
+  Japan's tools are held by their hash), and four lines in PLAN_BLOCK. No schema change, no screen change.
 - Left as they were: a plain same-day plan is saved at once; the plan's own flights and hotels are never written;
   Wander's airport-leaving estimate and Home's flight card stay with the plan's own flights.
 - Tests: tests/told-booking-251.test.ts (12; 7 failed on the old code). scout-plan-trip's word-for-word copy of

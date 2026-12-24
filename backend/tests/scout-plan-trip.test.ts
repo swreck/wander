@@ -220,6 +220,9 @@ describe("S7 the plan trip's prompt", () => {
   stay on the day and Ken is sent both. Never choose between them and never say which is right.
 - Asked about someone's flight, hotel or plans: lines marked ADDED IN WANDER count. Give them and say who added
   them. Never say the plan has nothing for someone before reading those lines.
+- When what they gave is the airline's or hotel's own confirmation (a photo, a PDF or its words): on that same yes
+  also keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named,
+  isPrivate true), and say it is in their papers. The confirmation code lives there, never on the day.
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
