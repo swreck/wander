@@ -263,6 +263,9 @@ export const SCOUT_COLLAGE_LINE = "MAKING A COLLAGE: a traveler can make one pic
 /** Batch 248: how a traveler deletes their own photos, one or several, for Scout, which cannot delete one itself. Never in
  *  a follower's prompt. */
 export const SCOUT_DELETE_LINE = "DELETING PHOTOS: the person who took a trip photo can delete it from Wander for good. For one, they open the photo, tap \"Delete\", then \"Delete for good\". For several, they open Photos, tap \"Select\", choose them, tap \"Delete\", then \"Delete for good\". Someone else's chosen photo stays. A deleted photo can't be brought back. You can't delete photos for them: asked, give these steps.";
+/** Batch 252: how a traveler sends trip photos or puts them in their iPhone's Photos, for Scout, which can do neither.
+ *  Never in a follower's prompt. */
+export const SCOUT_SEND_LINE = "SENDING OR SAVING PHOTOS: a traveler can send trip photos to someone, or put them in their iPhone's Photos. For one, they open the photo and tap the send button at the top, the square with an arrow rising out of it, then choose Messages, Mail or \"Save Image\". For several (up to 20), they open Photos, tap \"Select\", choose them, and tap \"Send or save\". On someone else's shared photo, \"Save to my Photos\" does the same. You can't send or save a photo for them: asked, give these steps.";
 export const SCOUT_CROP_LINE ="CROPPING A PHOTO: the person who took a trip photo can crop it in Wander. They open the photo, tap \"Crop\", drag a side or a corner of the box, and tap \"Save\". The whole first picture is always kept: tapping \"Crop\" again shows it, with \"Back to the whole photo\" to put it back. Only the person who took a photo can crop it, and you can't crop one for them: asked, give these steps.";
 
 /**

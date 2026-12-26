@@ -281,3 +281,21 @@ describe("Batch 248, deleting photos: a traveler's question says how; a follower
     expect(andy.tail).not.toContain("Delete for good");
   });
 });
+
+// Batch 252 (Dec 26 2026): the send button. Ken: "with standard "send" button". Scout can't send or save a photo; asked,
+// it gives the screen's own steps, by the buttons' own words.
+describe("Batch 252, sending or saving photos: a traveler's question says how; a follower's does not", () => {
+  it("is with a traveler's question, after the delete's, and not with a follower's", async () => {
+    expect(photos.SCOUT_SEND_LINE).toContain("send button at the top");
+    expect(photos.SCOUT_SEND_LINE).toContain('tap "Select"');
+    expect(photos.SCOUT_SEND_LINE).toContain('tap "Send or save"');
+    expect(photos.SCOUT_SEND_LINE).toContain('"Save Image"');
+    expect(photos.SCOUT_SEND_LINE).toContain("You can't send or save a photo for them");
+    const quinn = (await ask("B220cQuinn", trip)).tail;
+    expect(quinn).toContain(photos.SCOUT_SEND_LINE);
+    expect(quinn.indexOf(photos.SCOUT_SEND_LINE)).toBeGreaterThan(quinn.indexOf(photos.SCOUT_DELETE_LINE));
+    const andy = await ask("B220cAndy", trip);
+    expect(andy.tail).not.toContain("SENDING OR SAVING PHOTOS");
+    expect(andy.tail).not.toContain("Send or save");
+  });
+});

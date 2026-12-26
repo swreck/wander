@@ -10,22 +10,34 @@
  * and Larisa shared, and nothing to change. Each day opens with its first photo across the width, the rest three
  * across; a tap opens the full-screen viewer, whose swipe carries on from one day into the next.
  * Rules: lib/photosPage (pure, tested). The select bar is this page's one fixed element (rules/engineering.md, iPhone).
+ *
+ * Batch 252 (Dec 26 2026). Ken: "Ensure I can review the set of saved photos in UI like Apple iPhone photo list, with
+ * standard "send" button and dates x subtle but visible (e.g., to quickly tell me if a date gap exists in case I forget to
+ * save anything from a particular location/date)". A strip of the trip's days so far under the title, pale where a day
+ * has no photos; a row for each such day in its place, with "Add" (the day page's own way of adding); "Send or save" with
+ * the iPhone's share glyph on the select bar for every chosen photo one may send. None of the days for a follower.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useFollowing } from "../contexts/AuthContext";
 import { shareMany, deletePhotos, photoFile, sheetTakes, toShareSheet, markSeen, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
-import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName, deleteChoice, deletedWords } from "../lib/photosPage";
+import { byDay, pageOrder, canSave, tileMark, chosenWords, doneWords, barState, alreadyWords, dayHeading, mineOfDay, firstName, deleteChoice, deletedWords, sendChoice, pageDays, stripCells, TOO_MANY_TO_SEND } from "../lib/photosPage";
 import { eveningCount } from "../lib/photoNews";
 import { PhotoViewer } from "../components/DayPhotos";
 import { ReactionPill } from "../components/PhotoTalk";
-import { useTripPhotos, useCityOfDay, useSeenFromHome, useTripClock, answerEvening, lastTripId } from "../components/PhotoBits";
+import { useTripPhotos, useCityOfDay, useSeenFromHome, useTripClock, useDaysSoFar, answerEvening, lastTripId } from "../components/PhotoBits";
 import CollageMaker from "../components/CollageMaker";
+import SendGlyph from "../components/SendGlyph";
+import { useAddPhotos, addingWords } from "../components/useAddPhotos";
 import { collageOffer, dayCollageShown, dayCandidates, dayPicks, takenOrder, DAY_LINK } from "../lib/collage";
 
 const NO_SIGNAL = "That didn't go through. Try again when you have signal.";
 const SAVE_MANY_HINT = "Open each photo, then touch and hold it and choose Save to Photos.";
+// (Batch 252: what Select is for, now that any photo one may send can be chosen)
+const CHOOSE_LINE = "Choose photos to send or save, and your own to share or keep.";
+// (Batch 252: on the strip, a day with no photos is in pale ink, #9c8e7a, 3.0:1 on the page's #faf8f5; a day with photos is
+// the page's dark ink, #3a3128, medium weight)
 
 export default function PhotosPage() {
   const navigate = useNavigate();
@@ -38,7 +50,7 @@ export default function PhotosPage() {
     api.get<{ id?: string } | null>("/trips/active").then((r) => { if (live && r?.id) setTripId(r.id); }).catch(() => { /* no signal: the page says so */ });
     return () => { live = false; };
   }, [tripId]);
-  const { photos: listedPhotos, answered, listed } = useTripPhotos(tripId);
+  const { photos: listedPhotos, answered, listed, shareDefault } = useTripPhotos(tripId);
   // (Batch 248: photos deleted from the select bar leave the grid at once, before the list is read again)
   const [gone, setGone] = useState<Set<string>>(() => new Set());
   const photos = useMemo(() => (gone.size ? listedPhotos.filter((p) => !gone.has(p.id)) : listedPhotos), [listedPhotos, gone]);
@@ -55,11 +67,24 @@ export default function PhotosPage() {
   const [said, setSaid] = useState<{ words: string; bad?: boolean; brief?: boolean } | null>(null);
   // (Batch 248: "Delete" on the count line asks in the bar first; nothing goes until "Delete for good")
   const [asking, setAsking] = useState(false);
+  // (Batch 252: each chosen photo that "Send or save" will hand over, as a file, by its picture's address)
   const files = useRef(new Map<string, File>());
   const fromHome = !!following;
   const hasMine = photos.some((p) => p.mine);
   const state = barState(photos, chosen);
   const already = alreadyWords(state);
+  const send = sendChoice(photos, chosen, fromHome);
+  // (Batch 252: the days of the trip so far, the page's rows with a row for each day with none, and the strip of days.
+  // None of it for someone following from home)
+  const { days: soFar, trip: tripSpan } = useDaysSoFar(tripId, fromHome);
+  const rows = useMemo(() => pageDays(photos, soFar), [photos, soFar]);
+  const cells = useMemo(() => stripCells(soFar, photos), [soFar, photos]);
+  // ("Add" on a day: the phone's picker, then the day page's own way of keeping them, components/useAddPhotos)
+  const add = useAddPhotos();
+  const addInput = useRef<HTMLInputElement>(null);
+  const addDay = useRef<string | null>(null);
+  // (Batch 252: the collage just saved, for the viewer's one line about it)
+  const [justMade, setJustMade] = useState<string | null>(null);
   // (Batch 247: the collage screen, on the photos chosen in Select, or on Wander's picks for a day ("This day as a
   // collage", `top` its top pick))
   const [collage, setCollage] = useState<{ ids: string[]; top?: string } | null>(null);
@@ -76,16 +101,23 @@ export default function PhotosPage() {
   useEffect(() => { if (selecting && !hasMine && !photos.some(canSave)) setSelecting(false); }, [selecting, hasMine, photos]);
   // (the line after Share or Keep stays about four seconds; a line that says something went wrong stays until the next try)
   useEffect(() => { if (!said || said.bad || (selecting && !said.brief)) return; const t = setTimeout(() => setSaid(null), 4000); return () => clearTimeout(t); }, [said, selecting]);
-  // (someone else's photo, once chosen, is fetched as a file, so "Save" hands it straight to the share sheet in the tap)
-  const othersKey = state.others.join("|");
+  // (Batch 252: each photo "Send or save" takes is fetched as a file once chosen, mine and others' alike, so the tap hands
+  // them straight to the share sheet in the tap. Never more than 20, and a photo that leaves the choice leaves the phone's
+  // memory too, so a phone never holds dozens)
+  // (more than 20 chosen: nothing new is fetched, since the tap will only say to choose fewer)
+  const wanted = useRef(new Set<string>());
+  const sendKey = `${send.ids.join("|")}/${send.fetch.length}`;
   useEffect(() => {
-    for (const id of state.others) {
-      if (files.current.has(id)) continue;
+    const urlOf = (id: string) => photos.find((x) => x.id === id)?.url;
+    wanted.current = new Set(send.ids.map(urlOf).filter((u): u is string => !!u));
+    for (const k of [...files.current.keys()]) if (!wanted.current.has(k)) files.current.delete(k);
+    for (const id of send.fetch) {
       const p = photos.find((x) => x.id === id);
-      if (p) photoFile(p).then((f) => { if (f) files.current.set(id, f); });
+      if (!p || files.current.has(p.url)) continue;
+      photoFile(p).then((f) => { if (f && wanted.current.has(p.url)) files.current.set(p.url, f); });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [othersKey]);
+  }, [sendKey]);
   // (Batch 222: opening Photos is what "new" on Home's row counts from; Wander stamps it. ?open=<id> opens that photo,
   // from Home's "On your photos", which also counts as having read what is new on one's own. Someone following from
   // home keeps no such mark)
@@ -131,8 +163,28 @@ export default function PhotosPage() {
   }, [wantDay]);
   useEffect(() => {
     if (!wantDay || held.current !== "holding") return;
-    document.querySelector(`[data-photos-day="${wantDay}"]`)?.scrollIntoView({ block: "start" });
-  }, [wantDay, groups]);
+    document.querySelector(`[data-photos-day="${wantDay}"], [data-photos-empty-day="${wantDay}"]`)?.scrollIntoView({ block: "start" });
+  }, [wantDay, groups, rows.length]);
+  // (Batch 252: a tap on the strip's day goes to that day's photos, or its row saying it has none)
+  const goToDay = (date: string) => {
+    held.current = "let-go";
+    document.querySelector(`[data-photos-day="${date}"], [data-photos-empty-day="${date}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
+  // (the strip opens at its right end, the newest days, as the iPhone's Calendar strip shows this week)
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => { const el = stripRef.current; if (el) el.scrollLeft = el.scrollWidth; }, [cells.length, selecting]);
+  // ("Add" on a day: the picker opens in the tap itself, as the phone requires; the day is remembered for its answer)
+  const addTo = (date: string) => {
+    if (add.adding || !tripId || !tripSpan) return;
+    addDay.current = date;
+    addInput.current?.click();
+  };
+  const added = (picked: FileList | null) => {
+    const date = addDay.current;
+    addDay.current = null;
+    if (!date || !tripId || !tripSpan) return;
+    add.pick({ tripId, files: picked, date, share: shareDefault, trip: tripSpan, had: new Set(photos.filter((p) => p.dayDate === date).map((p) => p.id)) });
+  };
 
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));
   // (Batch 248: a change to the choice takes the bar back from the question, which no longer matches; while the photos
@@ -175,24 +227,28 @@ export default function PhotosPage() {
     setChosen(new Set());
     setSaid(r.changed > 0 ? { words: doneWords(r.changed, shared) } : null);
   };
-  const saveChosen = async () => {
+  // (Batch 252, "Send or save": every chosen photo one may send, in one go, so the iPhone offers Messages, AirDrop, Mail and
+  // "Save N Images". Batch 221's flow whole: the files fetched as each photo was chosen, so the tap goes straight to the
+  // sheet; "Getting the photos…" when some are still coming; a line when the tap's permission ran out on the way)
+  const sendChosen = async () => {
     if (busy) return;
     setSaid(null);
-    const ids = state.others;
-    let ready = ids.map((id) => files.current.get(id)).filter((f): f is File => !!f);
+    if (send.tooMany) { setSaid({ words: TOO_MANY_TO_SEND }); return; }
+    const list = send.ids.map((id) => photos.find((x) => x.id === id)).filter((p): p is TripPhoto => !!p);
+    let ready = list.map((p) => files.current.get(p.url)).filter((f): f is File => !!f);
     if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") { setSaid({ words: SAVE_MANY_HINT }); return; }
-    if (ready.length < ids.length) {
+    if (ready.length < list.length) {
       setBusy("save");
-      const got = await Promise.all(ids.map(async (id) => files.current.get(id) || (await photoFile(photos.find((x) => x.id === id)!))));
+      const got = await Promise.all(list.map(async (p) => files.current.get(p.url) || (await photoFile(p))));
       setBusy(null);
-      got.forEach((f, i) => { if (f) files.current.set(ids[i], f); });
+      got.forEach((f, i) => { if (f) files.current.set(list[i].url, f); });
       ready = got.filter((f): f is File => !!f);
-      if (ready.length < ids.length) { setSaid({ words: NO_SIGNAL, bad: true }); return; }
+      if (ready.length < list.length) { setSaid({ words: NO_SIGNAL, bad: true }); return; }
     }
     if (!sheetTakes(ready)) { setSaid({ words: SAVE_MANY_HINT }); return; }
     const r = await toShareSheet(ready);
     if (r === "shared") stopSelecting();
-    else if (r === "blocked") setSaid({ words: `Ready. Tap Save ${ready.length === 1 ? "it" : "them"} again.` });
+    else if (r === "blocked") setSaid({ words: "Ready. Tap Send or save again." });
     else if (r === "failed") setSaid({ words: SAVE_MANY_HINT });
   };
 
@@ -200,7 +256,7 @@ export default function PhotosPage() {
   // the list holds it. The collage screen's Back step comes off first, so it never takes the viewer's with it)
   const collaged = (id: string | null) => {
     let done = false;
-    const open = () => { if (done) return; done = true; window.removeEventListener("popstate", open); if (id) setViewing(id); };
+    const open = () => { if (done) return; done = true; window.removeEventListener("popstate", open); if (id) { setJustMade(id); setViewing(id); } };
     window.addEventListener("popstate", open);
     setTimeout(open, 600);
     setCollage(null);
@@ -276,27 +332,87 @@ export default function PhotosPage() {
       </div>
       <main className="max-w-xl mx-auto px-4">
         <h1 className="text-[28px] font-light text-[#3a3128] leading-tight mt-1">{title}</h1>
-        {selecting && <p data-photos-choose-line className="text-[14px] text-[#6b5d4a] mt-1">Choose your own to share or keep, and anyone's to save.</p>}
-        {empty && <p data-photos-empty className="text-[15px] text-[#514636] mt-6">{fromHome ? `${following!.they} haven't shared photos yet.` : "No photos yet. Add them from a day's page."}</p>}
+        {/* (Batch 252: the strip of the trip's days so far, one quiet line of day numbers as the iPhone's Calendar shows
+            its week: dark where a day has photos, pale where it has none, each a tap to that day. While Select is open the
+            choose line takes its place in a box of the same height, so the photos never move under the finger) */}
+        {cells.length > 0 ? (
+          <div data-photos-strip-box className="h-[44px]">
+            {selecting ? (
+              <p data-photos-choose-line className="h-full flex items-center text-[14px] leading-[18px] text-[#6b5d4a]">{CHOOSE_LINE}</p>
+            ) : (
+              <div ref={stripRef} data-photos-strip aria-label="Days of the trip so far"
+                className="h-full flex items-stretch overflow-x-auto overscroll-x-contain -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {cells.map((c, i) => (
+                  <span key={c.date} className="contents">
+                    {c.month && <span aria-hidden className={`self-center shrink-0 text-[11px] text-[#6b5d4a] mr-0.5 ${i ? "ml-2" : ""}`}>{c.month}</span>}
+                    <button type="button" data-strip-day={c.date} data-has={c.has ? "1" : "0"} onClick={() => goToDay(c.date)}
+                      aria-label={`${dayHeading(c.date)}${c.has ? "" : ", no photos"}`}
+                      className={`shrink-0 h-[44px] min-w-[26px] px-[2px] text-[13px] tabular-nums ${c.has ? "font-medium text-[#3a3128]" : "text-[#9c8e7a]"}`}>{c.day}</button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : selecting && <p data-photos-choose-line className="text-[14px] text-[#6b5d4a] mt-1">{CHOOSE_LINE}</p>}
+        {empty && <p data-photos-empty className="text-[15px] text-[#514636] mt-4">{fromHome ? `${following!.they} haven't shared photos yet.` : soFar.length ? "No photos yet. Tap Add beside a day to put that day's photos here." : "No photos yet. Add them from a day's page."}</p>}
         {!photos.length && !answered && !listed && <p className="text-[14px] text-[#6b5d4a] mt-6" aria-live="polite">Gathering the photos…</p>}
-        {groups.map((g) => {
+        {rows.map((g, i) => {
+          const afterEmpty = i > 0 && rows[i - 1].kind === "empty";
+          // (the first day right under the strip: the strip's own 44 pt line already gives it room)
+          const underStrip = i === 0 && cells.length > 0;
+          // (Batch 252: "Add" on a day: off while Select is open, kept in place so nothing moves; the count while photos
+          // go, on the day they were asked for)
+          const addingHere = add.adding?.date === g.date ? add.adding : null;
+          const addLink = (
+            addingHere ? <span role="status" data-photos-adding className="text-[13px] text-[#6b5d4a]">{addingWords(addingHere)}</span>
+            : <button type="button" data-photos-add={g.date} disabled={selecting || !!add.adding} onClick={() => addTo(g.date)} aria-hidden={selecting || undefined}
+                className={`min-h-[44px] px-1 -mr-1 text-[14px] font-medium text-[#514636] underline underline-offset-2 disabled:opacity-40 ${selecting ? "invisible" : ""}`}>Add</button>
+          );
+          const noteHere = add.note?.date === g.date && (
+            <p data-photo-note={add.bad ? "bad" : "ok"} role="status" className={`text-[13px] flex flex-wrap items-center gap-x-3 ${add.bad ? "text-[#8a3a1a]" : "text-[#4a6a3a]"}`}>
+              <span>{add.note.words}</span>
+              {add.flip && (
+                <button type="button" disabled={add.flipping} onClick={add.changeWho} className="min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2 disabled:opacity-60">{add.flipWords}</button>
+              )}
+            </p>
+          );
+          if (g.kind === "empty") return (
+            <div key={g.date} data-photos-empty-day={g.date} className={`${afterEmpty || underStrip ? "" : "mt-4"} scroll-mt-[60px]`}>
+              <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                <p className="min-w-0 text-[15px] text-[#6b5d4a]">{dayHeading(g.date, cityOf(g.date))}</p>
+                <div className="shrink-0 flex items-center gap-3">
+                  {!addingHere && <span className="text-[13px] text-[#6b5d4a]">No photos</span>}
+                  {addLink}
+                </div>
+              </div>
+              {noteHere}
+            </div>
+          );
           const mineHere = mineOfDay(photos, g.date);
           const allHere = mineHere.length > 0 && mineHere.every((id) => chosen.has(id));
           const [first, ...rest] = g.photos;
           return (
-            <section key={g.date} data-photos-day={g.date} className="mt-6 scroll-mt-[60px]">
-              <div className="flex items-center justify-between gap-3 mb-2 min-h-[32px]">
+            <section key={g.date} data-photos-day={g.date} className={`${underStrip ? "mt-2" : afterEmpty ? "mt-4" : "mt-6"} scroll-mt-[60px]`}>
+              <div className={`flex items-center justify-between gap-3 min-h-[32px] ${g.noneOfMine || noteHere ? "" : "mb-2"}`}>
                 <h2 className="min-w-0 text-[15px] font-medium text-[#3a3128]">{dayHeading(g.date, cityOf(g.date))}</h2>
                 {selecting && mineHere.length > 0 && (
-                  <button type="button" data-photos-select-day onClick={() => chooseMany(mineHere, !allHere)} className="min-h-[44px] shrink-0 text-[14px] text-[#514636] underline underline-offset-2">{allHere ? "Unselect this day" : "Select this day"}</button>
+                  <button type="button" data-photos-select-day onClick={() => chooseMany(mineHere, !allHere)} className="min-h-[44px] -my-1.5 shrink-0 text-[14px] text-[#514636] underline underline-offset-2">{allHere ? "Unselect this day" : "Select this day"}</button>
                 )}
                 {/* (Batch 247: the day's collage, made for this person: a quiet link, never a badge or a notice. Ken, Dec 19:
                     "a quick Easter egg you can enjoy and ignore") */}
                 {tripId && dayCollageShown({ count: dayCandidates(photos, g.date).length, date: g.date, today: clock.today, hour: clock.hour, selecting, following: fromHome }) && (
                   <button type="button" data-day-collage={g.date} onClick={() => { const pk = dayPicks(photos, g.date); if (pk) setCollage({ ids: pk.ids, top: pk.top }); }}
-                    className="min-h-[44px] shrink-0 text-[13px] text-[#514636] underline underline-offset-2 decoration-[#c8bba8]">{DAY_LINK}</button>
+                    className="min-h-[44px] -my-1.5 shrink-0 text-[13px] text-[#514636] underline underline-offset-2 decoration-[#c8bba8]">{DAY_LINK}</button>
                 )}
               </div>
+              {/* (Batch 252: a day of the trip so far with only other people's photos: one quiet line, and "Add") */}
+              {g.noneOfMine && (
+                <div data-photos-none-of-yours={g.date} className={`flex items-center gap-3 min-h-[44px] -mt-1.5 ${noteHere ? "" : "mb-1"}`}>
+                  {!addingHere && <p className="text-[12px] text-[#6b5d4a]">None of yours on this day.</p>}
+                  {addLink}
+                </div>
+              )}
+              {noteHere && <div className="mb-2">{noteHere}</div>}
               {tile(first, true)}
               {rest.length > 0 && (
                 <div className="grid grid-cols-3 gap-[3px] mt-[3px]">
@@ -346,14 +462,16 @@ export default function PhotosPage() {
                         className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium disabled:opacity-35">{busy === "keep" ? "Keeping…" : "Keep just for me"}</button>
                     </>
                   )}
-                  {/* (Batch 247: saving and the collage side by side on one row, as the two share buttons above them, so
-                      the bar stays low; when only one shows it takes the whole row. Both show only for 2 to 9 chosen, so
-                      "Save 9 to my Photos" is the longest the words get) */}
-                  {(state.saveCount > 0 || offer.button) && (
+                  {/* (Batch 247: the send button and the collage side by side on one row, as the two share buttons above
+                      them, so the bar stays low; when only one shows it takes the whole row. Batch 252: "Send or save", the
+                      iPhone's share glyph and its words, on every chosen photo one may send, mine and others' alike) */}
+                  {(send.count > 0 || offer.button) && (
                     <div data-photos-bar-row="save" className="basis-full flex gap-2">
-                      {state.saveCount > 0 && (
-                        <button type="button" data-photos-save disabled={!!busy} onClick={saveChosen}
-                          className="flex-1 min-w-0 min-h-[44px] px-2 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium whitespace-nowrap disabled:opacity-35">{busy === "save" ? "Getting the photos…" : `Save ${state.saveCount} to my Photos`}</button>
+                      {send.count > 0 && (
+                        <button type="button" data-photos-send disabled={!!busy} onClick={sendChosen}
+                          className="flex-1 min-w-0 min-h-[44px] px-2 rounded-xl border border-[#c8bba8] text-[#3a3128] text-[14px] font-medium whitespace-nowrap flex items-center justify-center gap-2 disabled:opacity-35">
+                          {busy === "save" ? "Getting the photos…" : <><SendGlyph size={18} className="shrink-0 text-[#514636] -mt-0.5" />Send or save</>}
+                        </button>
                       )}
                       {/* (Batch 247: 2 to 9 chosen, their own or anyone's shared) */}
                       {offer.button && (
@@ -379,9 +497,11 @@ export default function PhotosPage() {
       )}
 
       {viewing && order.some((p) => p.id === viewing) && (
-        <PhotoViewer photos={order} start={Math.max(0, order.findIndex((p) => p.id === viewing))} onClose={() => setViewing(null)}
-          dayLine={(p) => dayHeading(p.dayDate, cityOf(p.dayDate))} homeLine={homeLine} />
+        <PhotoViewer photos={order} start={Math.max(0, order.findIndex((p) => p.id === viewing))} onClose={() => { setViewing(null); setJustMade(null); }}
+          dayLine={(p) => dayHeading(p.dayDate, cityOf(p.dayDate))} homeLine={homeLine} justMade={justMade} />
       )}
+      {/* (Batch 252: the phone's photo picker for "Add" on a day; never for someone following from home) */}
+      {!fromHome && <input ref={addInput} type="file" accept="image/*" multiple className="hidden" data-photos-add-input onChange={(e) => { added(e.target.files); e.target.value = ""; }} />}
       {collage && tripId && collagePhotos.length >= 2 && (
         <CollageMaker tripId={tripId} photos={collagePhotos} top={collage.top} cityOf={cityOf}
           onCancel={() => setCollage(null)} onSaved={collaged}

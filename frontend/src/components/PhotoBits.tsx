@@ -10,7 +10,9 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { photosOf, savedPhotos, savedSeen, useShowable, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
-import { newestFirst, dayHeading, seenFromHome } from "../lib/photosPage";
+import { newestFirst, dayHeading, seenFromHome, daysSoFar } from "../lib/photosPage";
+import { myFirstDay, ymd } from "../lib/guideDisplay";
+import { myDays } from "../lib/planScreens";
 import { homeRow, eveningCount, eveningDue, homeEveningWords, followerCard, PLAIN_LINE, EVENING_KEY } from "../lib/photoNews";
 import { savedGuideData, guideData, PLAN_ARRIVED, type TripGuideData } from "../lib/guideData";
 import { cityRowFor } from "../lib/cityFor";
@@ -20,19 +22,47 @@ import { zoneOfDay } from "../lib/dayZone";
 export const lastTripId = (): string | null => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
 /** Every photo this person may see on the trip, the phone's copy first. `answered`: the server has said, this visit */
-export function useTripPhotos(tripId: string | null | undefined): { photos: TripPhoto[]; answered: boolean; listed: number } {
+export function useTripPhotos(tripId: string | null | undefined): { photos: TripPhoto[]; answered: boolean; listed: number; shareDefault: boolean } {
   const [listed, setListed] = useState<TripPhoto[]>(() => (tripId ? savedPhotos(tripId, null) || [] : []));
   const [answered, setAnswered] = useState(false);
+  // (Batch 252: whether the photos this person adds next are shared, where they left it last time, as a day's box starts)
+  const [shareDefault, setShareDefault] = useState(false);
   useEffect(() => {
     if (!tripId) return;
     let live = true;
     setListed(savedPhotos(tripId, null) || []);
-    const get = () => photosOf(tripId, null).then((r) => { if (live && r) { setListed(r.photos); setAnswered(true); } });
+    const get = () => photosOf(tripId, null).then((r) => { if (live && r) { setListed(r.photos); setShareDefault(!!r.shareDefault); setAnswered(true); } });
     get();
     window.addEventListener(PHOTOS_CHANGED, get);
     return () => { live = false; window.removeEventListener(PHOTOS_CHANGED, get); };
   }, [tripId]);
-  return { photos: useShowable(listed), answered, listed: listed.length };
+  return { photos: useShowable(listed), answered, listed: listed.length, shareDefault };
+}
+
+/** Batch 252: the days of the trip so far for this person (lib/photosPage daysSoFar), oldest first, and the trip's first
+ *  and last days. Their own first day is the day page's own reading (lib/guideDisplay myFirstDay, lib/planScreens
+ *  myDays) of the plan this phone holds; today is the trip's clock. None for someone following from home. */
+export function useDaysSoFar(tripId: string | null | undefined, following: boolean): { days: string[]; trip: { first: string; last: string } | null } {
+  const { user } = useAuth();
+  const me = viewerOf(user) || null;
+  const [data, setData] = useState<TripGuideData | null>(() => (tripId ? savedGuideData(tripId) : null));
+  useEffect(() => {
+    if (!tripId) return;
+    let live = true;
+    setData(savedGuideData(tripId));
+    guideData(tripId).then((d) => { if (live) setData(d); }).catch(() => { /* the phone's copy stands */ });
+    const again = () => { const d = savedGuideData(tripId); if (live && d) setData(d); };
+    window.addEventListener(PLAN_ARRIVED, again);
+    return () => { live = false; window.removeEventListener(PLAN_ARRIVED, again); };
+  }, [tripId]);
+  const { today } = useTripClock(tripId);
+  return useMemo(() => {
+    const first = ymd(data?.trip.startDate), last = ymd(data?.trip.endDate);
+    if (!data || !first || !last) return { days: [], trip: null };
+    const lineFirst = myFirstDay(data.items || [], me, first, data.trip.timeZone || "Asia/Tokyo").myTripStart;
+    const own = myDays(data.status?.mine, first, last, lineFirst);
+    return { days: daysSoFar({ tripFirst: first, tripLast: last, myFirst: own.first, today, following }), trip: { first, last } };
+  }, [data, me, today, following]);
 }
 
 /** A day's city for this person (the person they follow, for someone at home), as the day page names it */
