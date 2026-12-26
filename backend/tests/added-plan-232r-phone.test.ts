@@ -40,10 +40,14 @@ describe("a plan someone added", () => {
     // (241 round three: the words live in lib/addedBy, shared with Home's row; the same words)
     expect(p).toContain('{addedByWords(c, me, owner || "Larisa")}');
     const a = fs.readFileSync(`${SRC}/lib/addedBy.ts`, "utf-8");
-    expect(a).toMatch(/return `Added by \$\{me && c\.addedBy === me \? "you" : c\.addedBy\}`;/);
+    // (Batch 254, the plan's part D: to everyone else, "Added by <their name> · come along if you like" unless its words
+    // name the reader; tests/b254-place-form-phone.test.ts holds the words)
+    expect(a).toMatch(/if \(me && c\.addedBy === me\) return "Added by you";/);
+    expect(a).toContain("`Added by ${c.addedBy} · come along if you like` : `Added by ${c.addedBy}`");
     expect(p).not.toMatch(/Added by \$\{[^`]*\} · not in /);
     expect(p).toMatch(/\{!fromHome && !c\._pending && <SendOut label="Share ›" title=\{c\.text\} text=\{\(\) => addedPlanText\(c, date\)\} \/>\}/);
-    expect(p).toMatch(/const placeQ = addedPlanPlace\(c\.text\);/);
+    // (Batch 254: a plan with a real place has that place, never a search for its words)
+    expect(p).toMatch(/const placeQ = c\.place \? null : addedPlanPlace\(c\.text\);/);
     // (Batch 241 G1: and the caption that Maps will search for its words)
     expect(p).toMatch(/\{placeQ && \(date >= today \? <GetThere href=\{mapsLink\(placeQ\)\} name=\{c\.text\} search=\{placeQ\} \/>/);
   });

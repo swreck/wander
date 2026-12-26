@@ -1770,8 +1770,9 @@ async function runTool(
   said?: string[],
   // what Scout said in it, newest first (keep_in_my_notes with fromScout: Scout's own answer, kept as Scout's)
   scoutSaid?: string[],
-  // where they are and what they sent with this message (tell_ken keeps the screen and one picture)
-  asked?: { screen?: string | null; image?: { mediaType: string; data: string } | null },
+  // where they are and what they sent with this message (tell_ken keeps the screen and one picture; lookup_place measures
+  // from `here`, the phone's point when the question carried it, Batch 254)
+  asked?: { screen?: string | null; image?: { mediaType: string; data: string } | null; here?: { lat: number; lng: number } | null },
 ): Promise<{ result: any; actionDescription?: string; placeCards?: any[]; navigate?: { path: string; label: string; go: boolean; headline?: string }; route?: { label: string; apple: string; google: string; search?: string; place?: string }; forecasts?: { date: string; weather: unknown }[]; vault?: { id: string; type: string; label?: string }[] }> {
   // Larisa's own items (her ideas, stops, hotels, days) come from her Guide; the next read of it
   // would silently undo any change Scout made to them, losing what the person meant. So Scout
@@ -3614,6 +3615,12 @@ async function runTool(
     case "lookup_place": {
       const apiKey = process.env.GOOGLE_MAPS_API_KEY;
       if (!apiKey) return { result: { error: "Google Maps API key not configured" } };
+      // (a trip built from a plan, Batch 254: the day form's own finder, in its words — the place's id, that day's hours,
+      // how far, a warning for the time — so Scout's read-back matches the line it adds; services/dayPlace.ts)
+      if (input.tripId && (await isPlanTrip(String(input.tripId)))) {
+        const { scoutLookup } = await import("../services/dayPlace.js");
+        return scoutLookup({ tripId: String(input.tripId), person: user.displayName, query: String(input.query || ""), date: input.date, time: input.time, here: asked?.here ?? null });
+      }
 
       const fields = "place_id,name,formatted_address,geometry,rating,user_ratings_total,photos,price_level";
       let findUrl = `https://maps.googleapis.com/maps/api/place/findplacefromtext/json?input=${encodeURIComponent(input.query)}&inputtype=textquery&fields=${fields}&key=${apiKey}`;
@@ -3626,10 +3633,14 @@ async function runTool(
       const candidate = findData?.candidates?.[0];
       if (!candidate) return { result: { found: false, message: `No place found for "${input.query}"` } };
 
-      const photoRef = candidate.photos?.[0]?.photo_reference;
-      const photoUrl = photoRef
-        ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${photoRef}&key=${apiKey}`
-        : null;
+      // (its photo by Wander's own place-photos route, never Google's address with the key in it: that address reached
+      // the phone's chat bubble, key and all — Batch 254, the code map's finding)
+      let photoUrl: string | null = null;
+      if (candidate.place_id && candidate.photos?.length) {
+        const { placeRowFor } = await import("../services/dayPlace.js");
+        const row = await placeRowFor({ placeId: String(candidate.place_id), name: String(candidate.name || input.query), address: String(candidate.formatted_address || ""), hours: null }).catch(() => null);
+        photoUrl = row ? `/api/place-photos/${row.id}/0?v=${row.checkedAt.getTime()}&size=small` : null;
+      }
 
       const placeData = {
         found: true,
@@ -4033,7 +4044,9 @@ async function runTool(
     case "add_same_day_plan": {
       const traveler = await prisma.traveler.findUnique({ where: { displayName: user.displayName }, select: { id: true } });
       if (!traveler) return { result: { error: "I couldn't tell who's asking — try again after signing in." } };
-      const added = await addDayChoice({ tripId: input.tripId, travelerId: traveler.id, date: input.date, text: input.text, time: input.time, experienceId: input.experienceId });
+      // (placeId, a trip built from a plan's only: the place lookup_place found, the same line the day's form adds; Batch 254)
+      const added = await addDayChoice({ tripId: input.tripId, travelerId: traveler.id, date: input.date, text: input.text, time: input.time, experienceId: input.experienceId,
+        placeId: typeof input.placeId === "string" && input.placeId ? input.placeId : null });
       if (!added.ok) return { result: { error: added.error } };
       // In History like one added by tapping
       logChange({
@@ -6501,7 +6514,8 @@ RULES:
           // (where they are, and the first picture they sent — for tell_ken)
           const firstPicture = photo || sent.find((a) => /^image\/(jpeg|png|webp|gif)$/.test(a.mediaType)) || null;
           const { result, actionDescription, placeCards: cards, navigate, route, forecasts, vault } = await executeTool(toolBlock.name, toolBlock.input, user, theirWords, scoutWords,
-            toolBlock.name === "tell_ken" || toolBlock.name === "add_wander_idea" ? { screen: tellKenScreen(context), image: firstPicture } : undefined);
+            toolBlock.name === "tell_ken" || toolBlock.name === "add_wander_idea" ? { screen: tellKenScreen(context), image: firstPicture }
+              : toolBlock.name === "lookup_place" ? { here: here && "lat" in here ? { lat: here.lat, lng: here.lng } : null } : undefined);
           if (forecasts) for (const f of forecasts) if (!forecastsRead.some((x) => x.date === f.date)) forecastsRead.push(f);
           if (vault) for (const v of vault) if (!vaultPapers.some((x) => x.id === v.id) && vaultPapers.length < 4) vaultPapers.push(v);
           if (route && !routes.some((w) => w.apple === route.apple) && routes.length < 3) routes.push(route);

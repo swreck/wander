@@ -257,7 +257,18 @@ describe("D6 the help page", () => {
   const PAPERCLIP_THEN = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF: tap the paperclip, or paste it into the box.";
   const CAMERA_NOW = "Send Scout a photo or a file, like a menu, a sign, a ticket or a PDF. On a phone, tap the camera beside the box to take a photo. It goes to Scout and stays out of your photo library. Tap the paperclip to choose a photo or a file you already have, or paste it into the box.";
   const withCamera = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(PAPERCLIP_THEN, CAMERA_NOW) }));
-  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withCamera(lessMaybes(sections))]));
+  // (Batch 254: the day page's button reads "+ Add a place or a plan" on every trip; the kept text's name for it is read as today's)
+  const BUTTON_THEN = "**+ Add a plan for this day**";
+  const BUTTON_NOW = "**+ Add a place or a plan**";
+  const withButton = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(BUTTON_THEN, BUTTON_NOW) }));
+  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withButton(withCamera(lessMaybes(sections)))]));
+  it("the kept text named the day page's button once each, and today's has its new words in its place", () => {
+    for (const who of ["Ken", "Larisa", "Andy"]) {
+      expect(JSON.stringify(RAW[who]).split(BUTTON_THEN).length - 1, who).toBe(1);
+      expect(JSON.stringify(FIXTURE[who]), who).not.toContain(BUTTON_THEN);
+      expect(JSON.stringify(FIXTURE[who]).split(BUTTON_NOW).length - 1, who).toBe(1);
+    }
+  });
   it("the kept text had the paperclip sentence once each, and today's names the camera in its place", () => {
     for (const who of ["Ken", "Larisa", "Andy"]) {
       expect(JSON.stringify(RAW[who]).split(PAPERCLIP_THEN).length - 1, who).toBe(1);
@@ -304,7 +315,10 @@ describe("D6 the help page", () => {
     expect(ken["quick-start"]).not.toMatch(/KL|AJ|weather/);
     expect(ken["getting-around"]).toContain("Each line says where it came from, and the bottom says when the plan was last updated.");
     expect(ken["getting-around"]).not.toMatch(/weather|Larisa wrote a detailed plan/);
-    expect(ken["getting-around"]).toContain("Everyone sees it, marked as added in Wander.");
+    // (Batch 254: the line says who added it, "Added by Ken · come along if you like", so the help says so too)
+    expect(ken["getting-around"]).toContain("**+ Add a place or a plan** puts your own plan on it");
+    expect(ken["getting-around"]).toContain("tap **Find this place** to put the real place there");
+    expect(ken["getting-around"]).toContain("Everyone sees it, marked as added by you.");
     expect(ken["travel-days"]).toContain("where the plan has you right now");
     expect(ken["chat"]).toContain("Scout has read the whole plan and knows what day and time it is where you are.");
     for (const q of ['"Where are we sleeping tonight?"', '"What time do we meet Backroads?"', '"When do we land in Tokyo?"', '"Anywhere for coffee near here?"']) expect(ken["chat"]).toContain(q);

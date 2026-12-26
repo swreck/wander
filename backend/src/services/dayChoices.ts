@@ -19,6 +19,9 @@ export interface DayChoiceView {
   createdAt: string;
   /** Picked from one of Larisa's own ideas (her Activities tab), rather than something new */
   fromGuideIdea: boolean;
+  /** A real place the person chose for it (Batch 254): Google's id, and its name, address and point as Google gives them.
+   *  The name and the rest are null for a moment when Google couldn't be reached as it was added; filled in later. */
+  place: { placeId: string; name: string | null; address: string | null; lat: number | null; lng: number | null } | null;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,7 +40,7 @@ export async function offListIdeas(ids: string[]): Promise<Set<string>> {
   return new Set((await prisma.experience.findMany({ where: { id: { in: ids }, removedAt: { not: null } }, select: { id: true } })).map((e) => e.id));
 }
 
-export async function listDayChoices(tripId: string, date?: string): Promise<DayChoiceView[]> {
+export async function listDayChoices(tripId: string, date?: string, opts: { fill?: boolean } = {}): Promise<DayChoiceView[]> {
   const rows = await prisma.dayChoice.findMany({
     where: { tripId, ...(date ? { date } : {}) },
     include: { traveler: { select: { displayName: true } } },
@@ -48,14 +51,33 @@ export async function listDayChoices(tripId: string, date?: string): Promise<Day
     ? (await prisma.experience.findMany({ where: { id: { in: ideaIds }, sheetRowRef: { not: null }, NOT: { sheetRowRef: { startsWith: "Removed from Guide|" } } }, select: { id: true } })).map((e) => e.id)
     : []);
   const off = await offListIdeas(ideaIds);
+  if (opts.fill !== false) await fillPlaces(rows);
   return rows.filter((r) => !r.experienceId || !off.has(r.experienceId)).map((r) => ({
     id: r.id, date: r.date, time: r.time, text: r.text, experienceId: r.experienceId,
     addedBy: r.traveler.displayName, addedById: r.travelerId, createdAt: r.createdAt.toISOString(),
     fromGuideIdea: !!r.experienceId && guideIdeas.has(r.experienceId),
+    place: r.placeIdGoogle ? { placeId: r.placeIdGoogle, name: r.placeName, address: r.placeAddress, lat: r.placeLat, lng: r.placeLng } : null,
   }));
 }
 
-export type AddResult = { ok: true; choice: DayChoiceView; replaced?: string[] } | { ok: false; status: number; error: string };
+/** A place added while Google couldn't be reached (a plan queued on a phone with no signal, sent later) keeps only its
+ *  id; its name, address and point are asked for again when the day is next read, at most every two minutes a place */
+const fillTried = new Map<string, number>();
+async function fillPlaces(rows: { id: string; placeIdGoogle: string | null; placeName: string | null; placeAddress: string | null; placeLat: number | null; placeLng: number | null }[]): Promise<void> {
+  const missing = rows.filter((r) => r.placeIdGoogle && !r.placeName && (fillTried.get(r.placeIdGoogle) || 0) < Date.now() - 2 * 60_000);
+  if (!missing.length) return;
+  const { placeById, placeRowFor } = await import("./dayPlace.js");
+  for (const r of missing.slice(0, 5)) {
+    fillTried.set(r.placeIdGoogle!, Date.now());
+    const f = await placeById(r.placeIdGoogle!);
+    if (!f || f === "down") continue;
+    await prisma.dayChoice.update({ where: { id: r.id }, data: { placeName: f.name, placeAddress: f.address, placeLat: f.lat, placeLng: f.lng } }).catch(() => {});
+    Object.assign(r, { placeName: f.name, placeAddress: f.address, placeLat: f.lat, placeLng: f.lng });
+    await placeRowFor(f).catch(() => {});
+  }
+}
+
+export type AddResult = { ok: true; choice: DayChoiceView; replaced?: string[]; already?: boolean } | { ok: false; status: number; error: string };
 
 export async function addDayChoice(input: {
   tripId: string; travelerId: string; date: string; text?: string | null; time?: string | null; experienceId?: string | null;
@@ -63,13 +85,31 @@ export async function addDayChoice(input: {
    *  pick for that line, in one step. Two separate steps (take off, then add) left two picks for everyone
    *  when someone changed their mind twice with no signal (round 6). */
   pickFor?: string | null;
+  /** A real place the person chose (Batch 254): Google's id for it, and nothing else of it from the phone. Its name,
+   *  address and point are Google's, fetched here by the id. */
+  placeId?: string | null;
 }): Promise<AddResult> {
   const date = String(input.date || "").slice(0, 10);
   if (!DATE.test(date)) return { ok: false, status: 400, error: "Which day is this for?" };
   const time = input.time ? String(input.time).slice(0, 5) : null;
   if (time && !TIME.test(time)) return { ok: false, status: 400, error: "That time didn't make sense — try something like 14:30." };
 
+  // The place, by Google's id (Batch 254). Google out of reach (a plan queued with no signal, sent later): kept with its
+  // id and the person's words, its name and address filled in when the day is next read.
+  let place: { placeIdGoogle: string; placeName: string | null; placeAddress: string | null; placeLat: number | null; placeLng: number | null } | null = null;
+  let found: import("./dayPlace.js").FoundPlace | null = null;
+  if (input.placeId != null && input.placeId !== "") {
+    const { isPlaceId, placeById } = await import("./dayPlace.js");
+    if (!isPlaceId(input.placeId)) return { ok: false, status: 400, error: "That place didn't come through. Find it again?" };
+    const got = await placeById(input.placeId);
+    if (got === null) return { ok: false, status: 400, error: "Maps couldn't find that place. Find it again, or add it in your own words." };
+    if (got !== "down") found = got;
+    place = { placeIdGoogle: input.placeId, placeName: found?.name ?? null, placeAddress: found?.address ?? null, placeLat: found?.lat ?? null, placeLng: found?.lng ?? null };
+  }
+
   let text = (input.text || "").trim();
+  // (no words of their own: the place's name, as Google gives it)
+  if (!text && found) text = found.name;
   let experienceId: string | null = null;
   if (input.experienceId) {
     const exp = await prisma.experience.findFirst({ where: { id: input.experienceId, tripId: input.tripId }, select: { id: true, name: true } });
@@ -110,10 +150,22 @@ export async function addDayChoice(input: {
     return { ok: true, choice: (await listDayChoices(input.tripId, date)).find((c) => c.id === row.id)!, replaced };
   }
 
+  // The same place at the same time on the same day once is enough (two people adding the café they all agreed on)
+  if (place) {
+    const dup = await prisma.dayChoice.findFirst({ where: { tripId: input.tripId, date, time, placeIdGoogle: place.placeIdGoogle } });
+    if (dup) return { ok: true, choice: (await listDayChoices(input.tripId, date)).find((c) => c.id === dup.id)!, already: true };
+  }
+
   const row = await prisma.dayChoice.create({
-    data: { tripId: input.tripId, travelerId: input.travelerId, date, time, text, experienceId },
+    data: { tripId: input.tripId, travelerId: input.travelerId, date, time, text, experienceId, ...(place ?? {}) },
   });
-  return { ok: true, choice: (await listDayChoices(input.tripId, date)).find((c) => c.id === row.id)! };
+  // (its photos, hours and "About this place": the place's own row, made from the id; a hiccup never fails the add)
+  if (found) {
+    const { placeRowFor } = await import("./dayPlace.js");
+    await placeRowFor(found).catch((e) => console.warn("[day-place] row:", e?.message || e));
+  }
+  // (not asked of Google again in the same breath when it was just out of reach: the next read of the day asks)
+  return { ok: true, choice: (await listDayChoices(input.tripId, date, { fill: false })).find((c) => c.id === row.id)! };
 }
 
 export type RemoveResult = { ok: true; removed: DayChoiceView } | { ok: false; status: number; error: string };
