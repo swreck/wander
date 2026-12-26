@@ -2,6 +2,39 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-26 — Batch 254: a real place on today
+
+- The moment (trip-data plan, Ken's Dec 19 "Yes. Go"): lunch in Hué, someone read about the salt coffee there and says
+  "let's go at 3". In under a minute the café is on today at 3:00 PM for everyone as a real place.
+- The day page's button reads "+ Add a place or a plan". The form (components/AddPlace) keeps "What's the plan?"; once
+  three letters are typed, "Find this place" lists up to three places near that day's city, each with its address, that
+  day's hours in words and how far it is from that night's hotel, then "None of these". A pasted Google Maps link is read
+  first (maps.app.goo.gl and google.com/maps only). A picked place shows as a card with "Not this place". Warnings,
+  never blocks: "Closed at 3:00 PM on Sunday." and "The plan has <line> at 2:30 PM.". Nothing found, a link that didn't
+  open, no signal and Maps not answering each have their own sentence; the words still go on.
+- The line: a plan with a place is drawn as a place line of the plan is: its photo, that day's hours (and the closed
+  warning for its time), the address with Copy address and Paste in Grab (Vietnam and Cambodia), About this place, and
+  Walk and Taxi to that very place by Google's id. "Added by you" stays; to everyone else "Added by <name> · come along
+  if you like" (also on Home), unless its words name the reader. Home's row for an added plan opens the day at it,
+  another person's opened from under the others' row.
+- Home: "+ Add a place or a plan", the last row of today's own lines, opens today with the form open.
+- Server: day_choices gains place_id_google, place_name, place_address, place_lat, place_lng (all empty for a plan in
+  words). The phone sends only the place's Google id; the name, address and point are fetched from Google by it. The
+  place's photos, hours and About come through its own place_photos row (services/dayPlace). New route GET
+  /api/day-choices/:tripId/find. The same place at the same time is one line.
+- Security (G): POST /api/day-choices/:tripId read the whole body after the signed-in person, so a body's travelerId
+  added as someone else, and a tripId put the plan on another of the caller's trips. Only named fields are read now.
+- Scout: on a plan trip lookup_place takes the day and the time and answers in the form's words (place id, hours that
+  day, how far: from the phone when the question carries where it is, else the hotel; closedWords, planNear);
+  add_same_day_plan takes placeId; PLAN_BLOCK's new rule reads back and asks before adding; HOW WANDER WORKS names the
+  new button. lookup_place's photo now comes by Wander's place-photos route on every trip: Google's key had reached the
+  phone in the card's photo address. Japan's prompt and tools are unchanged (hash test).
+- Help (lib/helpSections): the button's new words; the plan trip's day help says what "Find this place" does.
+- Tests: b254-place-on-day (30, server and Scout's tools, Google faked) and b254-place-form-phone (11); 40 of 41 failed on
+  b3a5334 (the one that passed: a plan in words goes on as before). added-plan-232r-phone, plan-words-phone,
+  scout-plan-trip and scout-plan-weather moved to the new button's words.
+- SPEC.md: updated (§18 the day's added plans and "A real place on a day"; Scout's "A named place on a day"; Home's card).
+
 ## 2026-12-26 — Batch 253: a traveler already on the trip is never told they are still at home
 
 - Ken said yes to showing one traveler's own flight home, a day after everyone else's. With it in the plan, that

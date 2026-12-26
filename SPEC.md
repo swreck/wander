@@ -2179,11 +2179,48 @@ untimed lines come after you land, and the airport leg follows the landing. The 
 Larisa's trains today (4) ›").
 
 **Plans added in Wander** sit at their time, "Added by you" (or by whoever added them; Batch 232r: "Share ›" sends that one plan, and words that name a place by the plan's own "at …" rule get the way there a plan row has), with
-Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a plan for this day** and
+Tell Larisa and Take off this day. A plan with no time sits under "Added in Wander". **+ Add a place or a plan** (Batch
+254; it read "+ Add a plan for this day") and
 **+ Add a note for this day** are on every day (§9.3), side by side on one line where the phone is wide enough (Batch 204).
 On today and a day already lived, "+ Add a note for this day" sits with that day's notes and photos instead (§3.5, Batch 209).
 On the new Home's list (Batch 241 round three, plan trips) the same words sit small under the plan's own row: "Added by
-<name>", or "Added by you" to the person who added it (lib/addedBy, one helper for both screens).
+<name>", or "Added by you" to the person who added it (lib/addedBy, one helper for both screens). Since Batch 254, to
+everyone else: "Added by <name> · come along if you like", unless its words name the reader (then "Added by <name>"); one of
+Larisa's ideas keeps "Put on this day by <name> · one of Larisa's ideas".
+
+**A real place on a day** (Batch 254, Dec 26 2026; Ken's Dec 19 "Yes. Go"). The moment: lunch in Hué, someone read about
+the salt coffee there and says "let's go at 3". The form (components/AddPlace) keeps "What's the plan?", its placeholder
+and the optional time. Once three letters are typed a link appears under the words: "Find this place". It asks
+GET /api/day-choices/:tripId/find?date&words (members only; services/dayPlace findPlaces): Google's text search near that
+day's city (the city's point, 20 km; a place over 30 km away or closed for good is left out), up to three, each with its
+name, address, that day's hours in words ("Open 7 AM to 10 PM on Sunday"; "Closed on Sunday"; "Open 24 hours"; nothing
+at all when Google gives no hours, never "open") and how far it is in a straight line from that night's hotel for the
+person ("About 1.7 km from the Riverside Hotel (1.1 miles)"; the hotel's own point or Google's for its name; none
+when neither is known). A Google Maps link in the words is read first: a maps.app.goo.gl share link is followed hop by
+hop, only to google.com/maps (no other host is ever opened); a link that names a place id opens that place, else the
+name and point it gives are searched within 300 m. Its one match is offered. While Maps is asked the link reads "Looking
+for it on Maps…" and a second tap asks nothing more. The list's last row is "None of these" (the list closes, the words
+stay). A picked place shows as a small card (name, address, hours, distance) with "Not this place". Under the time, as
+warnings that never block: "Closed at 3:00 PM on Sunday." (or "Closed all day on Sunday.") when the time falls outside
+its hours, and "The plan has <line> at 2:30 PM." for the plan's own timed line nearest that time within an hour. Nothing
+found: "Maps found no place by that name near Hué. You can still add it in your own words." A link that didn't open:
+"Wander couldn't open that link. Type the place's name instead." No signal: "Finding a place needs a signal. Your words
+will still be added." Maps gave no answer: "Maps didn't answer just now. Your words will still be added." (both with "Try
+again"). New words bring "Find this place" back. "Add to this day" sends the words (the place's name when none were
+typed), the time and the place's Google id alone; the server fetches the place's name, address and point from Google by
+that id and keeps them on the plan (day_choices place_id_google, place_name, place_address, place_lat, place_lng), never a
+name or address from a phone. Google out of reach then (a plan queued with no signal and sent later): kept with its id
+and words, the rest filled in when the day is next read. The same place at the same time on the same day is one line
+("That's already on this day at 3:00 PM."). The hours and warnings are said in the same words on the phone (lib/placeDay)
+and on the server (services/dayPlace), held equal by a test.
+The line: drawn as a place line of the plan is. Under its words and "Added by …": "At <place>" when the words are other
+words, the place's photo (its place_photos row, made from the id the person chose, with no "is it her line" check; its
+photos looked at by the photo check when first opened, as every place's are), that day's hours (and the closed warning
+for its time), the address with Copy address and, on a day in Vietnam or Cambodia, Paste in Grab, About this place, and
+Walk and Taxi to that very place by Google's id (`query_place_id`, kept as `destination_place_id` by lib/directions; never
+"Maps will search for"). A day gone: Maps only. Share sends its words, the place's name and address, and the day.
+Home's row for a plan added in Wander opens the day at that line (`#added-<id>`); another person's, folded under the
+others' row, opens that row first.
 
 **Each line is short until tapped** (Oct 9). A row is its time and what it is; a tap opens the rest in place, "Show
 less ‹" closes it. What you can't be without stays in sight: a train's essentials; a line's open question or
@@ -3462,6 +3499,18 @@ show it once the plan does. It can keep each person's own ticket in their papers
 Japan's trip is unchanged (add_route_segment, add_accommodation, add_city, update_route_segment; `NOT_IN_THE_PLAN`).
 *[The way onto the days changed Dec 25 2026, Batch 251: below. The plan's own flights, hotels and cities are still
 never written.]*
+
+**A named place on a day, told to Scout** (Batch 254, Dec 26 2026). On a plan trip lookup_place takes the trip, the day
+and the time, and answers in the day form's own words (services/dayPlace scoutLookup, the finder's first match): the
+place's id, name and address, its hours that day (`hoursWords`), how far it is (`howFar`: from where the phone is when the
+question carries it, else that night's hotel), and with a time `closedWords` and `planNear`. Its card's photo comes by
+Wander's place-photos route; Google's key never reaches a phone (it had, in the card's photo address, on every trip;
+Japan's lookup now uses the route too). PLAN_BLOCK's rule: read back the name, address, hours that day and distance, with
+what closedWords and planNear say, and ask; save nothing until yes; on yes add_same_day_plan with `placeId` (a plan
+trip's input), the time, and their words or the place's name; never call a place open when no hours are given; a pasted
+Maps link goes to lookup_place as it is, and when it didn't open (or is Instagram, TikTok or another site) say so and ask
+for the name; after naming a place someone asked about, offer once to put it on a day. The line is the one the form
+adds. DAY BY DAY's line for an added plan with a place ends "(the place, from Google: <name>, <address>)".
 
 **A booking a traveler tells Scout goes on its day for everyone** (Batch 251, Dec 25 2026). Ken (Dec 17): "I think if
 a user specifically describes their plan, it should be allowed." · "Yes on a person adding own info. Telling scout is a
@@ -6218,6 +6267,9 @@ With the switch on:
   left today is listed, or the day has none, that row reads "See all of today ›", in the same style and place, opening
   the day page: the one way to the rest of today, and no "See all of today ›" anywhere else on the card (Batch 232m-7:
   an underlined one under the deadlines, about 380 pt below, opened the same page in another style).
+  Under it, the own lines' last row: "+ Add a place or a plan" (Batch 254; the backlog after Batch 241, item 4: Home
+  never said a plan can be added), one quiet row in the link colour, 44 pt to tap, that opens today's page with its form
+  open and in view (`/day/<today>#add`). Not for someone following from home. No new section.
   Each line (time,
   name, place) opens its line on the day page, and with them stands every flight or train
   of the person's own that day, and a line of the plan's own that names a flight ("Flight to Siem Reap, 2 hours (the
