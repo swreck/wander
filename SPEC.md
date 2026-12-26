@@ -4726,7 +4726,11 @@ someone whose trips are all over), no week-old re-check of a stop's photos by Go
 the photo it had. A stop never looked at is still looked at once (Nov 15; Ken: "they don't need to update"). Before that, on a Japan date
 you're still at home, a day screen says so at the top ("You're still at home", with your take-off time) and "The rest of
 this day is the others' plan." Notes doesn't call a city "where you are", and Maybes doesn't call it "today", before you
-land.
+land. The flight that decides it is your first flight of your own with a take-off time; once a landing or a check-in
+of yours is on an earlier date, that flight is a later one, never the one out from home, and no day says you're still at
+home (Batch 253, Dec 26 2026: a traveler whose arrival is a landing alone and whose other flights are shared read "you're
+still at home" on every day before their flight home). A note or a to-do naming you, or a line for everyone, doesn't
+count as being there (lib/guideDisplay.ts homeOnJapanDate).
 
 ### 18.3 Where the others are
 
@@ -5069,7 +5073,9 @@ trip. A flight or check-in of the person's own still decides their first day, th
 list's day is earlier (Batch 156, Dec 7 2026): then the list's day is their first, and Wander says it holds no flight of
 theirs. With none, their
 first day is the list's, and Home and Next say "You join the trip" (§2.1). Their last day is the list's when it is not
-before their first day, else the trip's. Where a person's days are used:
+before their first day, else the trip's. A traveler's own last day may fall after everyone else's, and the trip then
+runs to it: that day holds their flight home and the others read it under what the others do (Batch 253, Dec 26 2026).
+The plan tool writes only the organizers' memberships, so such a last day sits on the list of people. Where a person's days are used:
 - Home's before-trip card, "Welcome home", "Tonight" and "Tomorrow" (§2.1, §2.2), Next (§2.4), and the calendar (§2.1).
 - The bar's Today tab (§18.2) and the offer to ask each night (§9.1).
 - Trip notices (the first paragraph above) and the evening notification and question, which also skip the person's own

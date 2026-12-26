@@ -189,6 +189,42 @@ describe("4. on a plan trip the first day is the day you leave", () => {
   });
 });
 
+// Batch 253 (Dec 26 2026): someone whose arrival is a landing-only line and whose only flight of their own with a take-off
+// time is their flight HOME was told on every day before it "you're still at home — your flight takes off …" (on a
+// made-up traveler, Mira: her landing Dec 23, her room from Dec 23, flights shared with Ken and Larisa on Jan 1, her
+// flight home Jan 9). A flight is not the one out from home once a landing or a check-in names the person on a date
+// before it.
+describe("4b. a flight home is never the flight out from home", () => {
+  const JP = "Asia/Tokyo";
+  const mira = (o: any) => item({ forWhom: "Mira", ...o });
+  const land23 = mira({ kind: "flight", title: "Land at Hanoi Noi Bai (HAN) · ZZ 897", date: day("2026-12-23"), time: "23:05", timeZone: VN });
+  const in23 = mira({ kind: "checkin", title: "Check in · A Made-Up Hanoi Hotel", date: day("2026-12-23") });
+  const shared1 = item({ kind: "flight", title: "PG908 · Siem Reap–Angkor (SAI) → Bangkok Suvarnabhumi (BKK)", date: day("2027-01-01"), time: "19:25", timeZone: "Asia/Phnom_Penh", forWhom: "Ken, Larisa & Mira" });
+  const home9 = mira({ kind: "flight", title: "Tokyo Narita (NRT) → Chicago O'Hare (ORD)", date: day("2027-01-09"), time: "17:05", timeZone: JP, detail: "Lands at Chicago O'Hare (ORD) Sat, Jan 9, 1:50 PM Chicago time" });
+  it("with her landing and her check-in before it: no still-at-home sentence on any day of hers", () => {
+    const its = [land23, in23, shared1, home9];
+    for (const d of ["2026-12-24", "2026-12-27", "2027-01-08", "2027-01-09"]) expect(G.homeOnJapanDate(its, "Mira", d, d < "2027-01-02" ? VN : JP, true)).toBeNull();
+  });
+  it("her landing alone, or her check-in alone, is enough", () => {
+    expect(G.homeOnJapanDate([land23, shared1, home9], "Mira", "2027-01-08", JP, true)).toBeNull();
+    expect(G.homeOnJapanDate([in23, shared1, home9], "Mira", "2027-01-08", JP, true)).toBeNull();
+  });
+  it("someone else's landing before it does not count: with nothing of hers earlier, the flight is still her flight out", () => {
+    const other = item({ kind: "flight", title: "Land at Hanoi Noi Bai (HAN) · ZZ 733", date: day("2026-12-21"), time: "22:25", timeZone: VN, forWhom: "Tess & Ona" });
+    expect(G.homeOnJapanDate([other, home9], "Mira", "2027-01-08", JP, true)?.title).toBe(home9.title);
+  });
+  it("a to-do naming her, or a check-in for everyone, before it does not count either", () => {
+    const todo = mira({ kind: "todo", title: "Mira: send passport photo", date: day("2026-12-20") });
+    const everyoneIn = item({ kind: "checkin", title: "Check in · A Made-Up Hanoi Hotel", date: day("2026-12-23"), forWhom: "everyone" });
+    expect(G.homeOnJapanDate([todo, everyoneIn, home9], "Mira", "2027-01-08", JP, true)?.title).toBe(home9.title);
+  });
+  it("Ken's Dec 14 flight from home is unchanged: a check-in of his on Dec 15, after it, does not count", () => {
+    const its = [dec14, land15, dep15, checkin15];
+    expect(G.homeOnJapanDate(its, "Ken", "2026-12-13", VN, true)?.title).toBe(dec14.title);
+    expect(G.homeOnJapanDate(its, "Ken", "2026-12-14", VN, true)).toBeNull();
+  });
+});
+
 describe("5. a hotel outside Japan is not searched for in Japan", () => {
   const stay = (name: string) => ({ name });
   it("a Vietnam city, a Cambodia city, a Japan city on a plan trip", () => {

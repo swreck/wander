@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-26 — Batch 253: a traveler already on the trip is never told they are still at home
+
+- Ken said yes to showing one traveler's own flight home, a day after everyone else's. With it in the plan, that
+  traveler read on Home, the day page and Next "On this … date you're still at home — your flight takes off …" on every
+  day before it: their arrival is a landing alone and their other flights are shared, so the flight home was taken as
+  their first flight of their own, the one out from home.
+- The fix (lib/guideDisplay.ts homeOnJapanDate, one place): a flight is never the one out from home once a landing or a
+  check-in names the person on an earlier date. A note or a to-do naming them, or a line for everyone, doesn't count, so
+  a real "still at home" before someone's first flight stays (a sheet trip's included). No caller changed; lineNamesMe
+  now sits above it. Also follows: that traveler's last day no longer says their flight home isn't in Wander, and a
+  question asked of them before their last day is no longer hidden.
+- Plan data (no code): a traveler's own last day can fall after the others'; the trip's days run to it, and the
+  others read that day's flight under what the others do.
+- Tests: plan-s3-fix-phone 4b (5 tests, made-up traveler; 2 seen failing on the old code first).
+- SPEC.md: updated (§18.2 the day page's "still at home"; the paragraph on how a person's days are found).
+
 ## 2026-12-26 — Batch 252: Photos gets the iPhone's send button, and shows the days with no photos
 
 - Ken (Dec 26): "Ensure I can review the set of saved photos in UI like Apple iPhone photo list, with standard "send"
