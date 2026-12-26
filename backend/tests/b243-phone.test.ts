@@ -189,10 +189,12 @@ describe("G. a plan someone else added says who it is for, or is not drawn as th
     expect(A.choiceIsFor?.({ addedBy: "Cy", text: "Coffee at a cafe, everyone welcome" }, "Bo")).toBe(true);
     expect(A.choiceIsFor?.({ addedBy: "Cy", text: "Boat ride" }, "Bo")).toBe(false);
   });
-  it("Home draws another's plan under \"The others today\", with who added it", () => {
+  // (Batch 254 round two, Dec 27 2026: a plan anyone adds is everyone's, in each person's own day with "Added by Cy · come
+  // along if you like" under it, never under "The others today": b254-round-two-phone)
+  it("Home draws another's plan in the reader's day, with who added it", () => {
     const src = read("components/TripGlance.tsx");
-    expect(src).toContain("const theirChoices = ");
-    expect(src).toMatch(/choiceIsFor\(c, me\)/);
+    expect(src).toContain("const todayChoices = allTodayChoices;");
+    expect(src).not.toMatch(/theirChoices/);
     expect(read("lib/homeFirst.ts")).toMatch(/added: l\.added \?\? null/);
   });
 });

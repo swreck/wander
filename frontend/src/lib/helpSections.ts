@@ -25,7 +25,7 @@ When you wrote a detailed plan for the day, **Your plan for the day** comes next
 
 The arrows at the top move a day at a time. **‹ Back** goes back where you came from.
 
-**+ Add a plan for this day** puts a plan of your own on it, like "Ken and Andy: Musée Tomo at 3." Everyone sees it, marked as added in Wander, and your Guide doesn't change.`
+**+ Add a place or a plan** puts a plan of your own on it, like "Ken and Andy: Musée Tomo at 3." Everyone sees it, marked as added in Wander, and your Guide doesn't change.`
       : `A day shows everything Larisa's Guide says for that date, in time order: flights, meetings, tours, meals, check-ins and check-outs, deadlines, and where everyone sleeps that night. Each line says where in the Guide it came from, and the bottom says when Wander last read the Guide.
 
 Near the top is the weather where you sleep that night. More than a week away, it's an early outlook.
@@ -34,7 +34,7 @@ When Larisa wrote a detailed plan for the day, **Larisa's plan for the day** com
 
 The arrows at the top move a day at a time. **‹ Back** goes back where you came from.
 
-**+ Add a plan for this day** puts your own plan on it, like "Ken and Andy: Musée Tomo at 3." Everyone sees it, marked as added in Wander. **Tell Larisa** sends it to her as a message, already written.`,
+**+ Add a place or a plan** puts your own plan on it, like "Ken and Andy: Musée Tomo at 3." Everyone sees it, marked as added in Wander. **Tell Larisa** sends it to her as a message, already written.`,
   },
   {
     id: "travel-days",
@@ -149,7 +149,7 @@ To open Wander from your Home Screen, set up Face ID first: **Settings → Set u
 
 The arrows at the top move a day at a time. The word at the top left, like **‹ Home**, goes back where you came from.
 
-**+ Add a plan for this day** puts your own plan on it, like "Ken and Larisa: the night market at 7." Everyone sees it, marked as added in Wander.`,
+**+ Add a place or a plan** puts your own plan on it, like "Ken and Larisa: the night market at 7." Type a café's or a restaurant's name and tap **Find this place** to put the real place there, with its hours that day, its address and the way to it. Everyone sees it, marked as added by you. Home's today ends with the same link.`,
     "travel-days": `On today's page, when the day has times, the maroon button just above the bar says where the plan has you right now, or what's next and how long until it. Tap it to go to that line on the page. **Walk** and **Taxi** under the line open Google Maps from where you're standing.${japan ? " In Japan there is **Train** as well." : ""} In the evening, the button takes you to tonight's hotel and tomorrow. On a day Backroads leads, they set the times as the day goes, so the button comes in the evening.`,
     chat: [
       "Scout has read the whole plan and knows what day and time it is where you are. It answers from the plan first and tells you so. If the plan doesn't have something, Scout says that. It can also look things up online. It never changes the plan.",

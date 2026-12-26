@@ -115,8 +115,10 @@ export function bookingText(i: GuideItem, date: string): string {
 
 /** A plan someone added in Wander, sent on its own from its "Share ›" (Batch 232r, Q8): its words, then its day and its
  *  time when it has one. What, when; where is in its words. */
-export function addedPlanText(c: { text: string; time?: string | null }, date: string): string {
-  return [c.text, `${longDay(date)}${c.time ? `, ${clock(c.time)}` : ""}`].join("\n");
+export function addedPlanText(c: { text: string; time?: string | null; place?: { name: string | null; address: string | null } | null }, date: string): string {
+  // (a real place chosen for it, Batch 254: its address under the words, so the friend it goes to can find it)
+  const at = c.place?.address ? (c.place.name && c.place.name.trim().toLowerCase() !== c.text.trim().toLowerCase() ? `${c.place.name}, ${c.place.address}` : c.place.address) : null;
+  return [c.text, ...(at ? [at] : []), `${longDay(date)}${c.time ? `, ${clock(c.time)}` : ""}`].join("\n");
 }
 /** The place an added plan's words name, by the plan's own rule for a line's "at …" (a tour line's: "Egg coffee at Cafe
  *  Giang" → "Cafe Giang"; "Coffee with the kids" → none; "at the hotel" alone names no place). Batch 232r, Q8. */

@@ -73,6 +73,8 @@ async function main() {
     check("The to-do form offers a reminder on their phone", app.text.includes("Remind on their phone (optional)"));
     // (Batch 220, Dec 18 2026: following a trip from home)
     check("The app holds following from home: the choice on People and Home's line", app.text.includes("Following from home") && app.text.includes("You're following "));
+    // (Batch 254, Dec 27 2026: a real place on a day)
+    check("The app holds adding a real place to a day", app.text.includes("Add a place or a plan") && app.text.includes("Find this place") && app.text.includes("come along if you like"));
   }
   const weatherPage = await get("/weather");
   check("The weather page's address loads the app", weatherPage.status === 200 && !!bundle && weatherPage.text.includes(bundle), `status ${weatherPage.status}`);
@@ -162,6 +164,11 @@ async function main() {
         const past = await post("/api/sheets-sync/actions", { tripId: trip.id, action: "Functional check: never added", remindAt: "2020-01-01T08:00" }, token);
         check("A reminder time already past is refused, nothing added", past.status === 400 && past.json?.error === "That time has already passed.", `status ${past.status}`);
         check("Cards waiting for me can be read", (await get("/api/alerts/pending", token)).status === 200);
+        // (Batch 254, Dec 27 2026: plans added to a day can hold a real place; the list reads the new place columns,
+        // so a missing schema push fails here. The finder is never called: it would spend a Maps search each deploy.)
+        check("Plans added to a day ask for sign-in", (await get(`/api/day-choices/${trip.id}`)).status === 401);
+        const added = await get(`/api/day-choices/${trip.id}`, token);
+        check("Plans added to a day can be read, places and all", added.status === 200 && Array.isArray(added.json), `status ${added.status}`);
       }
     }
   }

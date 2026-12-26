@@ -592,6 +592,18 @@ export interface FirstCardProps {
   deadlinesSoon?: ReactNode;
   /** "The plan was last updated …", placed at Home's foot */
   fresh: ReactNode;
+  /** "+ Add a place or a plan" (Batch 254, the backlog after Batch 241, item 4: Home never said a plan can be added): one
+   *  quiet link, the last row of today's own lines, opening today with its form open. Not for someone following from home. */
+  addPlan?: (() => void) | null;
+}
+/** Home's one way to add to today (Batch 254) */
+export const ADD_PLAN_WORDS = "+ Add a place or a plan";
+/** …as the last row of today's own lines: quiet, a row's height and padding, the card's link colour */
+function AddPlanRow({ open }: { open: () => void }) {
+  return (
+    <button type="button" onClick={open} className="w-full text-left text-sm text-[#514636] flex items-center"
+      style={{ paddingTop: ROW_PAD, paddingBottom: ROW_PAD, minHeight: ROW_MIN }}>{ADD_PLAN_WORDS}</button>
+  );
 }
 
 /** The empty space above and below the words of a 44 pt button of one line (text-sm, 20 pt): the card's spacing counts it
@@ -613,7 +625,7 @@ const DEADLINE_ROW_ABOVE = 6;
 export interface CurbWords { head: string; notes: { text: string; from: string }[] }
 
 /** Today's card on a traveler's first screen */
-export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, begunOthers = null, tonight, wokeIn = null, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh }: FirstCardProps) {
+export function FirstCard({ band, forecast, next, landing, noFlightHome, papers, papersFirst, openLine, moreToday, later, tomorrowAhead, others, othersLines, begunOthers = null, tonight, wokeIn = null, driver, hotelDirections, seeAll, tomorrow, deadlinesToday, deadlinesSoon, fresh, addPlan = null }: FirstCardProps) {
   // (which hotel's sheet is up: tonight's, or on a move day the one the person woke in)
   const [sheet, setSheet] = useState<false | "tonight" | "woke">(false);
   const weather = useCardForecast(forecast.tripId, forecast.date, forecast.japanToday, forecast.away);
@@ -681,7 +693,7 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
   const endWords = tomorrowAhead ?(tomorrowAhead.more ? SEE_ALL_TOMORROW : lastWords(tomorrowAhead.lines[tomorrowAhead.lines.length - 1]))
     : tomorrow ? (tomorrow.more > 0 ? `and ${tomorrow.more} more ›` : lastWords(tomorrow.line))
     : othersShown ? othersEndWords
-    : moreToday ? words(moreToday.words) : words(seeAllWords(seeAll.words, next));
+    : addPlan ? ADD_PLAN_WORDS : moreToday ? words(moreToday.words) : words(seeAllWords(seeAll.words, next));
   const cardFoot = cardEnd === "rows" ? (hasTail(words(endWords)) ? CARD_FOOT.rows : CARD_FOOT.rowsNoTail) : CARD_FOOT[cardEnd];
   const DEADLINES_ONE_LINE = "[&>div:first-child]:mt-0 [&>div:first-child]:pt-0 [&>div:first-child]:border-t-0 [&>div+div]:mt-0 [&>div+div]:pt-[16.5px]";
   // The border's row outside its landing window, inside today's own lines: directly above the row that ends them, "and N
@@ -746,6 +758,8 @@ export function FirstCard({ band, forecast, next, landing, noFlightHome, papers,
           {moreToday
             ? <li data-more-today><LineRow l={{ key: "more-today", time: null, title: moreToday.words, place: null, mine: true }} open={moreToday.open} /></li>
             : <li data-see-all-today><LineRow l={{ key: "see-all-today", time: null, title: seeAllWords(seeAll.words, next), place: null, mine: true }} open={seeAllOpen(seeAll, next)} /></li>}
+          {/* (and under it, the one quiet way to add to today: today opens with its form open; Batch 254) */}
+          {addPlan && <li data-add-plan><AddPlanRow open={addPlan} /></li>}
         </ul>
       </div>
       {/* Tonight, one look on every day (Batch 232g; a landing day's box, Batch 232c): tonight's hotel once, its address whole

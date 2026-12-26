@@ -355,6 +355,8 @@ describe("W8 what a plan trip's prompt says about the weather", () => {
     `62. Photos: and say they're on that day's page under "Photos from the day" (and in Play the day), never a link.`,
     // (the GETTING THERE rule's two sentences, Batch 232r PART TWO — scout-directions-232r2.test.ts)
     ...GETTING_THERE_SWAPS.map(([was]: [string, string], i: number) => `g${i}. ${was}`),
+    // (the day page's button, Batch 254: its new words and the real place it finds — scout-plan-trip.test.ts)
+    "- A day also has \"+ Add a plan for this day\": a same-day plan anyone can add (\"Ken and Andy: <a museum> this afternoon\"). It shows on that day for everyone, labelled as added in Wander. It never changes the Guide.",
     // (Maybes left Wander, Dec 17 2026: its words inside other rules, and its own lines — scout-plan-trip.test.ts)
     ...MAYBES_WORDS.map(([was]: [string, string], i: number) => `m${i}. ${was}`),
     ...MAYBES_LINES.map(([start]: [string, string | null]) => `${start} and the rest of Japan's line.`),

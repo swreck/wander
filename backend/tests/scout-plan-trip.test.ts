@@ -223,6 +223,17 @@ describe("S7 the plan trip's prompt", () => {
 - When what they gave is the airline's or hotel's own confirmation (a photo, a PDF or its words): on that same yes
   also keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named,
   isPrivate true), and say it is in their papers. The confirmation code lives there, never on the day.
+- A named place on a day ("can we go to the salt coffee place at 3?"): lookup_place with the day and the time.
+  Read back its name, its address, its hours that day and how far it is, in one or two sentences, with what
+  closedWords and planNear say when they are given, and ask whether to put it on the day. Save nothing until they
+  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. When
+  lookup_place gives choose, name each place in one short line by its street, how far it is, and its hours that day
+  when hoursWords is given (what closedWords says in their place when it is given); for a place with no hoursWords
+  say nothing about its hours and never call it open. Ask which one to put on the day, and add nothing until they
+  choose; their choice is their yes, for that one's placeId. Never
+  call a place open when lookup_place gives no hours. A Google Maps link they paste goes to lookup_place as it is;
+  when it says the link didn't open, or the link is to Instagram, TikTok or another site, say you couldn't open it
+  and ask for the place's name. After naming a place someone asked about, you may offer once to put it on a day.
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
@@ -412,6 +423,9 @@ describe("S7 the plan trip's prompt", () => {
     // (rule 62, Dec 17 2026: the section a day's photos are under is "Notes and photos from the day")
     // (Batch 232r PART TWO, Q5: the directions rule's two sentences — scout-directions-232r2.test.ts)
     ...GETTING_THERE_SWAPS,
+    // (a real place on a day, Batch 254: the day page's button has new words and finds a real place)
+    ["\"+ Add a plan for this day\": a same-day plan anyone can add (\"Ken and Andy: <a museum> this afternoon\"). It shows on that day for everyone, labelled as added in Wander. It never changes the Guide.",
+      "\"+ Add a place or a plan\" (Home's today card ends with it too): a same-day plan anyone can add in their own words, or a real place found with \"Find this place\" (its name, address, hours that day and how far, then on the day its photo, Copy address, Paste in Grab, About this place and directions). It shows on that day for everyone, as added by them. It never changes the plan."],
     ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
   ];
   const OLD_RULE = `- Every date in the Guide is a Japan date. A person still at home lives on another calendar: Julie's "Oct 13" in California (the day she flies) is not the Guide's Oct 13 (when she is still at home). Before saying where someone is on a Guide date, read that date's WHERE line in DAY BY DAY; never map a Japan date onto their own calendar day.`;

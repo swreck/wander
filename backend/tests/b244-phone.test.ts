@@ -86,7 +86,8 @@ describe("2. a plan added in Wander that Home says has started is marked under w
   });
   it("Home's \"Started\" over an added plan and the day page's mark ask the one rule; the day page keeps no copy of it", () => {
     expect(branch).toContain("started: addedPlanUnderWay(r.choice.time ? toMin(r.choice.time) : null, tripNow)");
-    expect(day).toContain("timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow))");
+    // (Batch 254 round two: every added plan is a line of the reader's day, whoever added it)
+    expect(day).toContain("timedOwn.filter((c) => addedPlanUnderWay(toMin(c.time!), tripNow))");
     expect(day).not.toMatch(/leadsUntil|STARTED_LEADS_MIN/);
   });
   it("on the day page: lit \"Started\" when nothing ahead is lit, else \"Started\" over its time, as the plan's own lines", () => {
@@ -152,8 +153,9 @@ describe("6. under \"The others today\", a plan added in Wander goes where the d
   it("nothing later and no evening line: at the end", () => {
     expect(slot([{ at: 13 * 60 }, { at: null }], 15 * 60)).toBe(2);
   });
-  it("Home's own rows and the others' rows ask the one rule; one with no time still goes last among the others", () => {
-    expect(branch).toMatch(/theirRows\.splice\(row\.at === null \? theirRows\.length : addedPlanSlot\(theirRows, row\.at\), 0, row\)/);
+  // (Batch 254 round two: no added plan is one of the others' rows any more; every one stands in Home's own rows)
+  it("Home's own rows ask the one rule; no added plan is placed among the others' rows", () => {
+    expect(branch).not.toMatch(/theirRows\.splice\(/);
     expect(glance).toMatch(/out\.splice\(addedPlanSlot\(/);
     expect(branch).toMatch(/const theirTail = theirLines\[planTailIndex\(theirLines\)\];/);
   });
@@ -288,14 +290,15 @@ describe("R2-1. tomorrow's preview never loses what a person cannot get wrong to
   });
 });
 
-describe("R2-2. another person's plan Home shows as \"Started\" is marked on the day page too, never lit", () => {
-  it("their part of the day page asks the same one rule for the others' added plans", () => {
-    expect(day).toContain("timedOwn.filter((c) => theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow))");
-    expect(day).toMatch(/const begunMark = !focus && \(choicesUnderWay\.includes\(c\) \|\| theirsUnderWay\.includes\(c\)\);/);
+// (Batch 254 round two, Dec 27 2026: a plan anyone adds is everyone's, so there is no "another person's plan" part of the
+// day page any more; every added plan under way is marked and may be lit by the one rule, as Home's row for it is)
+describe("R2-2. an added plan Home shows as \"Started\" is marked on the day page too, whoever added it", () => {
+  it("the day page asks the one rule for every added plan", () => {
+    expect(day).toMatch(/const begunMark = !focus && choicesUnderWay\.includes\(c\);/);
+    expect(day).not.toMatch(/theirsUnderWay/);
   });
-  it("never the lit line: the lit \"Started\" chooses among the person's own lines only", () => {
+  it("the lit \"Started\" chooses among the day's own lines and its added plans", () => {
     expect(day).toMatch(/\.\.\.choicesUnderWay\.map\(\(c\) => \(\{ key: `added-\$\{c\.id\}`/);
-    expect(day).not.toMatch(/\.\.\.theirsUnderWay\.map/);
   });
 });
 

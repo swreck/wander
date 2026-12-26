@@ -341,6 +341,17 @@ ${PLAN_NO_MAYBES}
 - When what they gave is the airline's or hotel's own confirmation (a photo, a PDF or its words): on that same yes
   also keep each traveler's own ticket in their papers (save_travel_document, type ticket, one per person named,
   isPrivate true), and say it is in their papers. The confirmation code lives there, never on the day.
+- A named place on a day ("can we go to the salt coffee place at 3?"): lookup_place with the day and the time.
+  Read back its name, its address, its hours that day and how far it is, in one or two sentences, with what
+  closedWords and planNear say when they are given, and ask whether to put it on the day. Save nothing until they
+  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. When
+  lookup_place gives choose, name each place in one short line by its street, how far it is, and its hours that day
+  when hoursWords is given (what closedWords says in their place when it is given); for a place with no hoursWords
+  say nothing about its hours and never call it open. Ask which one to put on the day, and add nothing until they
+  choose; their choice is their yes, for that one's placeId. Never
+  call a place open when lookup_place gives no hours. A Google Maps link they paste goes to lookup_place as it is;
+  when it says the link didn't open, or the link is to Instagram, TikTok or another site, say you couldn't open it
+  and ask for the place's name. After naming a place someone asked about, you may offer once to put it on a day.
 - Where someone sleeps: WHERE EVERYONE SLEEPS says who each stay is for, and RIGHT NOW, with their question, says
   where the person asking sleeps tonight by the plan, or that the plan has no stay for them, and the next night it
   has. Give that as it stands: "Wander doesn't have where you're sleeping tonight. The first night the plan has
@@ -597,6 +608,9 @@ const SWAPS: [string, string][] = [
   ...GETTING_THERE_SWAPS,
   // (rule 62, Dec 17 2026: a day's notes and photos are one section on its page — frontend DayPage.tsx; Ken: "Adding a
   // picture on TODAY and add notes should be integrated")
+  // (a real place on a day, Batch 254: the button's new words, and what the form finds; Japan's line stays as it was)
+  ["\"+ Add a plan for this day\": a same-day plan anyone can add (\"Ken and Andy: <a museum> this afternoon\"). It shows on that day for everyone, labelled as added in Wander. It never changes the Guide.",
+    "\"+ Add a place or a plan\" (Home's today card ends with it too): a same-day plan anyone can add in their own words, or a real place found with \"Find this place\" (its name, address, hours that day and how far, then on the day its photo, Copy address, Paste in Grab, About this place and directions). It shows on that day for everyone, as added by them. It never changes the plan."],
   ["and say they're on that day's page under \"Photos from the day\" (and in Play the day)", "and say they're on that day's page under \"Notes and photos from the day\" (and in Play the day). Asked how to add a photo or a note themselves, give the screen's own ways first, by their words: \"+ Add photos\" and \"✎ Add a note\" at the top of Today; the writing box on Notes, with \"+ Add photos\" under it; \"+ Add photos\" and \"+ Add a note for this day\" under \"Notes and photos from the day\" on that day's page. Then, in one line, that they can send one to you here. A photo is theirs alone until they open it and tap \"Share with the trip\", turn on \"Share the photos I add\" beside the photos, or ask you"],
 ];
 
@@ -728,6 +742,16 @@ export const CHANGE_PHRASE = {
 export const SAME_DAY_BOOKING = { type: "string", enum: ["flight", "stay", "other"], description: "Only when the line is a booking the person gave you (a flight, a stay at a hotel, or another booking such as a tour), after you read it back and they said yes." };
 export const SAME_DAY_DIFFERS = { type: "string", description: "Only when DAY BY DAY already has this booking and what they told you differs (another time, flight number, hotel or day): the plan's own line for it, word for word from DAY BY DAY. Ken is sent both." };
 export const SAME_DAY_BOOKING_WORDS = " A booking someone gives you (a flight, a hotel, a tour they booked) also goes here, with booking set, only after you read it back and they said yes. Its words open with whose it is and never hold a confirmation code, a ticket number, a price or a card.";
+/** A real place on a day (Batch 254, Dec 26 2026): add_same_day_plan takes the place lookup_place found, by its id, and
+ *  the line is the very one the day's form adds; lookup_place takes the day and the time, and answers in the form's words.
+ *  Japan's tools stay as they were. */
+export const SAME_DAY_PLACE = { type: "string", description: "The placeId lookup_place gave, when the plan is to go to that place. Its name, address, hours, photo and directions then show on the day. Only after you read the place back and they said yes." };
+/** (round two: Scout saved "…, at 3:00 PM" with the time 15:00, and the day showed the time twice) */
+export const SAME_DAY_TEXT_WORDS = " Never the time in these words when time is given: the day shows the time beside them.";
+const LOOKUP_TRIP = { type: "string" };
+const LOOKUP_DATE = { type: "string", description: "YYYY-MM-DD, the day they mean (today unless they say otherwise): the hours given are that day's." };
+const LOOKUP_TIME = { type: "string", description: "HH:MM 24-hour, when they gave a time: says whether it is closed then and what the plan has near that time." };
+export const LOOKUP_PLACE_WORDS = " On this trip it gives the place's placeId, its hours that day (hoursWords), how far it is (howFar, from where they are when you have it, else that night's hotel), and, with a time, closedWords and planNear. When more than one place nearby has that name it gives choose and matches (each with its street, howFar, hoursWords, and with a time closedWords) in place of one place. A Google Maps link they paste goes in query as it is.";
 
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
@@ -786,15 +810,27 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   const pn = out.findIndex((t) => t.name === "places_near_me");
   if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
   return out.map((t) => {
-    if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper" && t.name !== "add_same_day_plan") return t;
+    if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper" && t.name !== "add_same_day_plan" && t.name !== "lookup_place") return t;
     const copy: any = JSON.parse(JSON.stringify(t));
     if (!copy.input_schema?.properties) throw new Error(`Scout's tool ${t.name} no longer takes anything`);
     // (a booking told to Scout: on its day for everyone, after a read-back and their yes; both lines to Ken where it
-    // differs from the plan's own. Batch 251)
+    // differs from the plan's own. Batch 251. A real place, by the id lookup_place gave: Batch 254)
     if (t.name === "add_same_day_plan") {
       copy.input_schema.properties.booking = SAME_DAY_BOOKING;
       copy.input_schema.properties.differsFromPlan = SAME_DAY_DIFFERS;
+      copy.input_schema.properties.placeId = SAME_DAY_PLACE;
+      // (the time goes in time alone: the day draws it beside the words; round two of Batch 254)
+      copy.input_schema.properties.text = { ...copy.input_schema.properties.text, description: `${copy.input_schema.properties.text?.description ?? ""}${SAME_DAY_TEXT_WORDS}` };
+      // (the place's own words are on placeId and in PLAN_BLOCK: the description stays as Batch 251 held it)
       copy.description = `${copy.description}${SAME_DAY_BOOKING_WORDS}`;
+      return copy as T;
+    }
+    // (the day and the time the place is wanted for, and the trip: Batch 254)
+    if (t.name === "lookup_place") {
+      copy.input_schema.properties.tripId = LOOKUP_TRIP;
+      copy.input_schema.properties.date = LOOKUP_DATE;
+      copy.input_schema.properties.time = LOOKUP_TIME;
+      copy.description = `${copy.description}${LOOKUP_PLACE_WORDS}`;
       return copy as T;
     }
     // (a paper for a border: Home shows it on the way there, from the phone's own copy; Ken, Dec 12 2026. Kept by Scout

@@ -49,7 +49,9 @@ export function GrabButton({ address, name }: { address: string; name: string })
  *  (Ken, Dec 17 2026: "these are in phases getting a little crowded… lots of random user interface elements have
  *  been put together and had never been unified. Keep that in mind again"). Side by side at each their own width,
  *  the two stacked in the narrow column beside a time, above Walk and Taxi: three rows of buttons, none aligned. */
-export default function AddressCopy({ address, name, className = "mt-1" }: { address: string; name: string; className?: string }) {
+export default function AddressCopy({ address, name, className = "mt-1", under = null }: { address: string; name: string; className?: string;
+  /** one quiet line under the address (a place added to a day: how far it is from that night's hotel, Batch 254) */
+  under?: string | null }) {
   // (someone following from home calls no car there: the address and its copy button only)
   const fromHome = !!useFollowing();
   const grab = grabRunsIn(useContext(GetThereCountry)) && !fromHome;
@@ -59,10 +61,12 @@ export default function AddressCopy({ address, name, className = "mt-1" }: { add
       {address.split(/(\d{3}-\d{4})/).map((part, k) => (k % 2 ? <span key={k} className="whitespace-nowrap">{part}</span> : part))}
     </span>
   );
+  const below = under ? <span className="block text-sm text-[#6b5d4a]" data-address-under>{under}</span> : null;
   if (grab) {
     return (
       <span className={`flex flex-col gap-1 ${className}`} data-address-copy>
         {words}
+        {below}
         <span className="flex flex-wrap gap-2">
           <CopyButton text={address} what={`address of ${name}`} label="Copy address" className="flex-1 min-w-[118px]! px-2! whitespace-nowrap" />
           <GrabButton address={address} name={name} />
@@ -74,6 +78,8 @@ export default function AddressCopy({ address, name, className = "mt-1" }: { add
     <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${className}`} data-address-copy>
       {words}
       <CopyButton text={address} what={`address of ${name}`} label="Copy address" className="min-w-[128px]!" />
+      {/* (beside "Copy address" the address shares its row: the line goes under both, the row's whole width) */}
+      {below && <span className="basis-full">{below}</span>}
     </span>
   );
 }

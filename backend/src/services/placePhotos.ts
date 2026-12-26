@@ -53,7 +53,8 @@ export type Hours = {
  *  its place in the order ("0"), and opening it is what looks at the place. */
 export type PlaceHit = { id: string; v: number; name: string | null; photos: { id?: string; credit: string | null; ok?: boolean }[]; hours?: Hours | null } | null;
 const HOURS_FIELDS = "opening_hours,current_opening_hours,business_status";
-const hoursOf = (r: any): Hours | null => {
+// (exported for a place a traveler chose for a plan on a day: services/dayPlace.ts, Batch 254)
+export const hoursOf = (r: any): Hours | null => {
   const weekly = (r?.opening_hours?.periods || []).filter((x: any) => x?.open).map((x: any) => ({ open: { day: x.open.day, time: x.open.time }, ...(x.close ? { close: { day: x.close.day, time: x.close.time } } : {}) }));
   const dated = (r?.current_opening_hours?.periods || []).filter((x: any) => x?.open?.date).map((x: any) => ({ open: { date: x.open.date, time: x.open.time }, ...(x.close?.date ? { close: { date: x.close.date, time: x.close.time } } : {}) }));
   if (!weekly.length && !dated.length && !r?.business_status) return null;

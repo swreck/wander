@@ -437,7 +437,9 @@ export async function buildGuideContextParts(tripId: string, opts: { phoneZone?:
         aboutOf(i.kind, i.forWhom, i.detail ? asPeople(i.detail) : null, [i.confirmation ? ` Confirmation ${i.confirmation}` : null]));
     }
     for (const c of choicesByDate.get(k) || []) {
-      say(out, `  - ${c.time || "(no time given)"} ADDED IN WANDER by ${c.traveler.displayName} (not in ${W("the Guide", "the plan")}): ${c.text}`,
+      // (a real place chosen for it, Batch 254: Google's name and address for it, so "where is the coffee place?" has its answer)
+      const at = c.placeName ? ` (the place, from Google: ${c.placeName}${c.placeAddress ? `, ${c.placeAddress}` : ""})` : "";
+      say(out, `  - ${c.time || "(no time given)"} ADDED IN WANDER by ${c.traveler.displayName} (not in ${W("the Guide", "the plan")}): ${c.text}${at}`,
         { type: "added", by: c.traveler.displayName, text: c.text });
     }
     // (a plan trip's empty day says so in the words a person would hear: with nothing under the date Scout told Larisa
