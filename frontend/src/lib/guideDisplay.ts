@@ -857,6 +857,10 @@ export function departureInTripZone(i: GuideItem, tripZone: string, plan: boolea
   return `${Date.now() >= departs.getTime() ? "Take-off was due" : "Takes off"} ${departs.toLocaleString("en-US", { timeZone: tripZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${zoneWords(tripZone)}`;
 }
 
+/** A line that names this person among its people: never a line for everyone, never one with no names (Batch 232o) */
+export const lineNamesMe = (i: { forWhom?: string | null }, me: string | null | undefined): boolean =>
+  !!i.forWhom && !/^everyone$/i.test(i.forWhom) && hasName(i.forWhom, me);
+
 /**
  * This person's flight out from home, when they are still at home on this Japan date — every Guide date is a
  * Japan date, and before their flight takes off (in Japan's time) nothing on it is theirs but that flight
@@ -871,17 +875,20 @@ export function homeOnJapanDate(items: GuideItem[], me: string | null | undefine
     .filter((f) => f.kind === "flight" && !isLanding(f) && f.date && f.time && f.forWhom === party && f.timeZone && (plan || f.timeZone !== tripZone))
     .sort((a, b) => ymd(a.date).localeCompare(ymd(b.date)))[0];
   if (!flight) return null;
+  // (Batch 253, Dec 26 2026: a flight is not the one out from home once a landing or a check-in names this person on a
+  // date before it. A traveler whose arrival is a landing-only line, and whose other flights are shared, had their flight
+  // HOME as their first flight of their own with a take-off time, and read "you're still at home" on every day before it)
+  // Narrower than earlierIsOthers' onTrip on purpose: a note or a to-do naming them before it never counts.
+  const arrivedBefore = items.some((i) => (isLanding(i) || i.kind === "checkin") && i.date && ymd(i.date) < ymd(flight.date)
+    && lineNamesMe(i, me));
+  if (arrivedBefore) return null;
   const departs = zonedMoment(ymd(flight.date), mins(flight.time) ?? 0, flight.timeZone!);
   // (a plan trip: still at home only on a date BEFORE the flight's own date, the date the flight line carries; S3 fix 4)
   const departJapanDay = plan ? ymd(flight.date) : new Intl.DateTimeFormat("en-CA", { timeZone: tripZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(departs);
   return date < departJapanDay ? flight : null;
 }
 
-// ── whose the day's other lines are (Batch 232o) ──
-
-/** A line that names this person among its people: never a line for everyone, never one with no names */
-export const lineNamesMe = (i: { forWhom?: string | null }, me: string | null | undefined): boolean =>
-  !!i.forWhom && !/^everyone$/i.test(i.forWhom) && hasName(i.forWhom, me);
+// ── whose the day's other lines are (Batch 232o; lineNamesMe sits above homeOnJapanDate, which uses it) ──
 
 /**
  * The day page's landing card says "Anything earlier on this day is the others' plan." only when it is true for the person
