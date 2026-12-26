@@ -74,7 +74,8 @@ export function dayHoursWords(h: Hours | null | undefined, date: string): string
   return `Open ${[...own].sort((a, b) => a[0] - b[0]).map(([o, c]) => `${clockWords(o)} to ${clockWords(c)}`).join(" and ")} on ${weekday(date)}`;
 }
 
-/** Said when the time chosen falls outside the hours: "Closed at 3:00 PM on Sunday." Null when it is open then, or when
+/** Said when the time chosen falls outside the hours: "Not open at 3:00 PM on Sunday." (round three: "Closed at 11:30 PM"
+ *  read as a closing time). Null when it is open then, or when
  *  nothing is known. A warning, never a block. */
 export function closedWords(h: Hours | null | undefined, date: string, time: string | null | undefined): string | null {
   if (!h || !time || !/^\d{2}:\d{2}$/.test(time) || !DATE.test(date)) return null;
@@ -87,10 +88,11 @@ export function closedWords(h: Hours | null | undefined, date: string, time: str
   const late = spill(h, date);
   if ([...own, ...late].some(([o, c]) => o <= t && t < c)) return null;
   if (!own.length && !late.length) return `Closed all day on ${weekday(date)}.`;
-  return `Closed at ${clockWords(t, true)} on ${weekday(date)}.`;
+  return `Not open at ${clockWords(t, true)} on ${weekday(date)}.`;
 }
 
-/** A timed line of that day within an hour of the time: "The plan has Cooking class at 2:30 PM." (the nearest) */
+/** A timed line of that day within an hour of the time: "The plan has “Cooking class” at 2:30 PM." (the nearest; its
+ *  words in curly quotes, so they read as the plan's own: round three) */
 export function planNearWords(lines: { time: string | null; title: string }[], time: string | null | undefined): string | null {
   if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
   const t = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -98,7 +100,7 @@ export function planNearWords(lines: { time: string | null; title: string }[], t
     .map((l) => ({ l, m: Number(l.time!.slice(0, 2)) * 60 + Number(l.time!.slice(3, 5)) }))
     .filter((x) => Math.abs(x.m - t) <= 60)
     .sort((a, b) => Math.abs(a.m - t) - Math.abs(b.m - t))[0];
-  return near ? `The plan has ${near.l.title.trim()} at ${clockWords(near.m, true)}.` : null;
+  return near ? `The plan has “${near.l.title.trim()}” at ${clockWords(near.m, true)}.` : null;
 }
 
 // ── How far ──
@@ -275,12 +277,26 @@ export async function placeRowFor(p: { placeId: string; name: string; address: s
   });
 }
 
-/** What a day's line needs to draw a place: its photo row, that day's hours and a warning for its time */
-export interface PlaceDrawn { rowId: string | null; hit: PlaceHit | null; hoursWords: string | null; closedWords: string | null }
-export async function drawnPlaces(choices: { id: string; date: string; time: string | null; place: { placeId: string } | null }[]): Promise<Map<string, PlaceDrawn>> {
+/** What a day's line needs to draw a place: its photo row, that day's hours, a warning for its time, and how far it is
+ *  from that night's hotel for the person looking, in the finder's own words (round three: Larisa at 2:40 PM chooses
+ *  Walk or Taxi by it). No point for that hotel, or none for the place: no distance. */
+export interface PlaceDrawn { rowId: string | null; hit: PlaceHit | null; hoursWords: string | null; closedWords: string | null; howFar: string | null }
+export async function drawnPlaces(choices: { id: string; date: string; time: string | null; place: { placeId: string; lat?: number | null; lng?: number | null } | null }[],
+  viewer?: { tripId: string; person: string }): Promise<Map<string, PlaceDrawn>> {
   const withPlace = choices.filter((c) => c.place);
   const out = new Map<string, PlaceDrawn>();
   if (!withPlace.length) return out;
+  // (that night's hotel, once a date: the hotel's own point, or Google's for its name, kept while the server runs)
+  const fromOn = new Map<string, Promise<{ at: Point; from: string } | null>>();
+  const farOf = async (c: (typeof withPlace)[number]): Promise<string | null> => {
+    const p = c.place!;
+    if (!viewer || p.lat == null || p.lng == null) return null;
+    const date = String(c.date).slice(0, 10);
+    if (!fromOn.has(date)) fromOn.set(date, measureFrom(viewer.tripId, viewer.person, date, null).catch(() => null));
+    const from = await fromOn.get(date)!;
+    return from ? howFarWords(metresBetween(from.at, { lat: p.lat, lng: p.lng }), from.from) : null;
+  };
+  const far = new Map(await Promise.all(withPlace.map(async (c) => [c.id, await farOf(c)] as const)));
   const ids = [...new Set(withPlace.map((c) => c.place!.placeId))];
   const rows = await prisma.placePhoto.findMany({ where: { OR: [{ query: { in: ids.map(placeRowKey) } }, { placeId: { in: ids }, verdict: "yes" }] },
     select: { id: true, query: true, placeId: true, name: true, verdict: true, checkedAt: true, hours: true }, orderBy: { checkedAt: "desc" } });
@@ -289,7 +305,7 @@ export async function drawnPlaces(choices: { id: string; date: string; time: str
   for (const c of withPlace) {
     const row = rowOf(c.place!.placeId);
     const hours = (row?.hours as Hours | null) ?? null;
-    out.set(c.id, { rowId: row?.id ?? null, hit: row ? hits.get(row.id) ?? null : null, hoursWords: dayHoursWords(hours, c.date), closedWords: closedWords(hours, c.date, c.time) });
+    out.set(c.id, { rowId: row?.id ?? null, hit: row ? hits.get(row.id) ?? null : null, hoursWords: dayHoursWords(hours, c.date), closedWords: closedWords(hours, c.date, c.time), howFar: far.get(c.id) ?? null });
   }
   return out;
 }
@@ -357,7 +373,7 @@ export async function scoutLookup(input: { tripId: string; person: string; query
     const matches = alike.map((x) => ({ placeId: x.placeId, name: x.name, street: streetOf(x.address), address: x.address, hoursWords: x.hoursWords, closedWords: closedWords(x.hours, date, time), howFar: x.howFar }));
     return {
       result: { found: true, choose: true, date, matches,
-        say: `${matches.length} places share this name. Name each in one short line by its street and how far it is (with closedWords when given), ask which one they mean, and add nothing until they choose. Their choice of one, in answer to that, is their yes: then add_same_day_plan with that one's placeId. If their answer fits none or more than one, ask again.` },
+        say: `${matches.length} places share this name. Name each in one short line by its street, how far it is, and its hours that day (hoursWords) when given; when closedWords is given, say it in place of the hours. For one with no hoursWords, say nothing about its hours, and never say it is open. Ask which one they mean, and add nothing until they choose. Their choice of one, in answer to that, is their yes: then add_same_day_plan with that one's placeId. If their answer fits none or more than one, ask again.` },
       placeCards: matches.map((x) => ({ found: true, name: x.name, address: x.address, photoUrl: null })),
     };
   }

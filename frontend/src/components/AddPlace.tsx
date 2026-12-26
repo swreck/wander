@@ -25,9 +25,11 @@ import GetThere from "./GetThere";
 const keepClock = (s: string) => s.replace(/(\d) ([AP]M)\b/g, "$1 $2");
 
 /** A choice as the day's list sends it, with its place when it has one (routes/dayChoices.ts) */
-export interface ChoicePlace { placeId: string; name: string | null; address: string | null; rowId?: string | null; hit?: PlaceHit | null; hoursWords?: string | null; closedWords?: string | null }
+export interface ChoicePlace { placeId: string; name: string | null; address: string | null; rowId?: string | null; hit?: PlaceHit | null; hoursWords?: string | null; closedWords?: string | null;
+  /** how far from that night's hotel, in the finder's words ("About 1.5 km from …"); none when the hotel has no point */
+  howFar?: string | null }
 
-export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
+export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel, onStep }: {
   tripId: string; date: string;
   /** the day's lines with a time, for "The plan has … at …" */
   lines: { time: string | null; title: string }[];
@@ -36,6 +38,8 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
   /** after the add: what the server answered (or the phone kept, with no signal), and the words to say */
   onAdded: (r: { choice: any; queued: boolean; already: boolean; body: ReturnType<typeof addBody> }) => void;
   onCancel: () => void;
+  /** a new step in the form (new words, a new search, a pick, a drop): the day page lets "That's already on this day" go */
+  onStep?: () => void;
 }) {
   const [draft, setDraft] = useState("");
   const [time, setTime] = useState("");
@@ -49,6 +53,7 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
 
   async function find() {
     if (asking.current || !findShows(draft)) return;
+    onStep?.();
     asking.current = true;
     setFinding(true); setOutcome(null); setFailed(null);
     try {
@@ -88,7 +93,7 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
       <input
         id="day-plan" value={draft} autoFocus
         // (new words: what was found for the old ones goes, and "Find this place" is there again; a picked place stays)
-        onChange={(e) => { setDraft(e.target.value); if (!picked) setOutcome(null); }}
+        onChange={(e) => { setDraft(e.target.value); onStep?.(); if (!picked) setOutcome(null); }}
         onKeyDown={(e) => { if (e.key === "Enter") add(); }}
         // (no names — a fixed "Ken and Andy" named Andy on days he's still at home; round 12)
         placeholder="A walk by the river after dinner"
@@ -115,7 +120,7 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
         <ul className="mt-2 rounded-lg border border-[#e0d8cc] divide-y divide-[#efe9df] overflow-hidden" data-find-matches aria-label="Places Maps found">
           {outcome.matches.map((m) => (
             <li key={m.placeId}>
-              <button type="button" onClick={() => setPicked(m)} data-find-match className="w-full text-left px-3 py-2.5 min-h-[44px] bg-white active:bg-[#f6f1e8]">
+              <button type="button" onClick={() => { setPicked(m); onStep?.(); }} data-find-match className="w-full text-left px-3 py-2.5 min-h-[44px] bg-white active:bg-[#f6f1e8]">
                 <span className="block text-[15px] leading-snug font-medium text-[#3a3128] [overflow-wrap:anywhere]">{m.name}</span>
                 {m.address && <span className="block text-[13px] leading-snug text-[#514636] mt-0.5 [overflow-wrap:anywhere]">{m.address}</span>}
                 {m.hoursWords && <span className="block text-[13px] leading-snug text-[#6b5d4a] mt-0.5">{keepClock(m.hoursWords)}</span>}
@@ -124,7 +129,7 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
             </li>
           ))}
           <li>
-            <button type="button" onClick={() => setOutcome(null)} data-find-none-of-these className="w-full text-left px-3 min-h-[44px] text-sm text-[#514636] bg-white">None of these</button>
+            <button type="button" onClick={() => { setOutcome(null); onStep?.(); }} data-find-none-of-these className="w-full text-left px-3 min-h-[44px] text-sm text-[#514636] bg-white">None of these</button>
           </li>
         </ul>
       )}
@@ -134,7 +139,7 @@ export function AddPlaceForm({ tripId, date, lines, note, onAdded, onCancel }: {
           {picked.address && <p className="text-[13px] leading-snug text-[#514636] mt-0.5 [overflow-wrap:anywhere]">{picked.address}</p>}
           {picked.hoursWords && <p className="text-[13px] leading-snug text-[#6b5d4a] mt-0.5">{keepClock(picked.hoursWords)}</p>}
           {picked.howFar && <p className="text-[13px] leading-snug text-[#6b5d4a] mt-0.5">{picked.howFar}</p>}
-          <button type="button" onClick={() => { setPicked(null); setOutcome(null); }} data-not-this-place className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Not this place</button>
+          <button type="button" onClick={() => { setPicked(null); setOutcome(null); onStep?.(); }} data-not-this-place className="min-h-[44px] text-sm text-[#514636] underline underline-offset-2">Not this place</button>
         </div>
       )}
       <div className="flex items-center gap-2 mt-2">
@@ -176,7 +181,8 @@ export function PlaceOnLine({ place, text, past }: { place: ChoicePlace; text: s
       {place.hit && <MomentPhoto hit={place.hit} title={name} onOpen={() => setOpen(true)} />}
       {place.hoursWords && <p className="text-sm text-[#6b5d4a] mt-1.5" data-place-hours>{keepClock(place.hoursWords)}</p>}
       {place.closedWords && <p className="text-sm text-[#8a5a1a] mt-0.5" data-place-closed>{keepClock(place.closedWords)}</p>}
-      {place.address && <AddressCopy address={place.address} name={name} className="mt-1.5" />}
+      {/* (how far from that night's hotel, one quiet line under the address: Larisa at 2:40 PM chooses Walk or Taxi by it) */}
+      {place.address && <AddressCopy address={place.address} name={name} className="mt-1.5" under={place.howFar || null} />}
       {place.rowId && <AboutPlaceButton id={place.rowId} title={name} hit={place.hit ?? null} />}
       <GetThere href={href} name={name} mapOnly={past} className="mt-1" />
       {open && place.hit && <PlaceGallery hit={place.hit} title={name} time={null} map={null} onClose={() => setOpen(false)} />}

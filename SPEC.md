@@ -2205,8 +2205,10 @@ hop, only to google.com/maps (no other host is ever opened); a link that names a
 name and point it gives are searched within 300 m. Its one match is offered. While Maps is asked the link reads "Looking
 for it on Maps…" and a second tap asks nothing more. The list's last row is "None of these" (the list closes, the words
 stay). A picked place shows as a small card (name, address, hours, distance) with "Not this place". Under the time, as
-warnings that never block: "Closed at 3:00 PM on Sunday." (or "Closed all day on Sunday.") when the time falls outside
-its hours, and "The plan has <line> at 2:30 PM." for the plan's own timed line nearest that time within an hour. Nothing
+warnings that never block: "Not open at 3:00 PM on Sunday." (or "Closed all day on Sunday.") when the time falls outside
+its hours, and The plan has “<line>” at 2:30 PM. (its words in curly quotes) for the plan's own timed line nearest that
+time within an hour (round three: "Closed at 11:30 PM" read as a closing time, and the plan's words ran into the
+sentence). Nothing
 found: "Maps found no place by that name near Hué. You can still add it in your own words." A link that didn't open:
 "Wander couldn't open that link. Type the place's name instead." No signal: "Finding a place needs a signal. Your words
 will still be added." Maps gave no answer: "Maps didn't answer just now. Your words will still be added." (both with "Try
@@ -2215,12 +2217,16 @@ typed), the time and the place's Google id alone; the server fetches the place's
 that id and keeps them on the plan (day_choices place_id_google, place_name, place_address, place_lat, place_lng), never a
 name or address from a phone. Google out of reach then (a plan queued with no signal and sent later): kept with its id
 and words, the rest filled in when the day is next read. The same place at the same time on the same day is one line
-("That's already on this day at 3:00 PM."). The hours and warnings are said in the same words on the phone (lib/placeDay)
+("That's already on this day at 3:00 PM.", which goes at the form's next step: new words, a new search, a pick or a drop;
+lib/placeDay afterFormStep). The hours and warnings are said in the same words on the phone (lib/placeDay)
 and on the server (services/dayPlace), held equal by a test.
 The line: drawn as a place line of the plan is. Under its words and "Added by …": "At <place>" when the words are other
 words, the place's photo (its place_photos row, made from the id the person chose, with no "is it her line" check; its
 photos looked at by the photo check when first opened, as every place's are), that day's hours (and the closed warning
-for its time), the address with Copy address and, on a day in Vietnam or Cambodia, Paste in Grab, About this place, and
+for its time), the address, then under it one quiet line of how far it is from that night's hotel for the person looking,
+in the finder's words ("About 1.5 km from the Riverside Hotel (0.9 miles)"; none when the hotel has no point;
+round three: Larisa at 2:40 PM chooses Walk or Taxi by it; services/dayPlace drawnPlaces, AddressCopy `under`), Copy
+address and, on a day in Vietnam or Cambodia, Paste in Grab, About this place, and
 Walk and Taxi to that very place by Google's id (`query_place_id`, kept as `destination_place_id` by lib/directions; never
 "Maps will search for"). A day gone: Maps only. Share sends its words, the place's name and address, and the day.
 Home's row for a plan added in Wander opens the day at that line (`#added-<id>`); another person's, folded under the
@@ -3518,9 +3524,11 @@ adds. DAY BY DAY's line for an added plan with a place ends "(the place, from Go
 Round two (Dec 27 2026). Places that share a name: Hué has three "Cà Phê Muối", and Scout had taken Google's first, not
 the one the walk picked. When more of the finder's matches than the first carry its name, or nearly (services/dayPlace
 alikeNames: every word of the shorter name, coffee's common words aside, in the other), lookup_place gives `choose` and
-those `matches`, each with its `street` and `howFar`, and no one place; the cards carry no photo. PLAN_BLOCK: name each
-in one short line by its street and how far it is, ask which one to put on the day, add nothing until they choose; their
-choice is their yes. One clear match is read back and asked as before. The time is said once: on a plan trip
+those `matches`, each with its `street`, `howFar`, `hoursWords` and, with a time, `closedWords`, and no one place; the
+cards carry no photo. PLAN_BLOCK: name each in one short line by its street, how far it is, and its hours that day when
+given (closedWords in their place when given; round three, the fresh reader's R8: the three-café answer had no hours);
+for a place with no hours say nothing about them and never call it open; ask which one to put on the day, add nothing
+until they choose; their choice is their yes. One clear match is read back and asked as before. The time is said once: on a plan trip
 add_same_day_plan's words are told to leave the time out when it is given, and the server drops a time at the words'
 end that is the line's own time ("…, at 3:00 PM", "at 3 PM", "at 15:00"; services/dayPlace dropSaidTime; another time, and
 words that are only a time, stay; her picks keep her words exactly).

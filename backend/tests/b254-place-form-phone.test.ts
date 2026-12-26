@@ -74,8 +74,8 @@ describe("The form: \"What's the plan?\", then \"Find this place\"", () => {
     const f = await lib("lib/placeDay.ts");
     const picked = { placeId: "ChIJx", name: "Cà Phê Muối", hours: H(every("0700", "1400")) };
     const lines = [{ time: "14:30", title: "Cooking class at Made Up Kitchen" }];
-    expect(f.formWarnings({ picked, date: SUN, time: "15:00", lines })).toEqual(["Closed at 3:00 PM on Sunday.", "The plan has Cooking class at Made Up Kitchen at 2:30 PM."]);
-    expect(f.formWarnings({ picked: null, date: SUN, time: "15:00", lines })).toEqual(["The plan has Cooking class at Made Up Kitchen at 2:30 PM."]);
+    expect(f.formWarnings({ picked, date: SUN, time: "15:00", lines })).toEqual(["Not open at 3:00 PM on Sunday.", "The plan has “Cooking class at Made Up Kitchen” at 2:30 PM."]);
+    expect(f.formWarnings({ picked: null, date: SUN, time: "15:00", lines })).toEqual(["The plan has “Cooking class at Made Up Kitchen” at 2:30 PM."]);
     expect(f.formWarnings({ picked: { ...picked, hours: null }, date: SUN, time: "18:00", lines })).toEqual([]);
   });
 });

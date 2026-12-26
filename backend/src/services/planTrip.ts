@@ -345,8 +345,10 @@ ${PLAN_NO_MAYBES}
   Read back its name, its address, its hours that day and how far it is, in one or two sentences, with what
   closedWords and planNear say when they are given, and ask whether to put it on the day. Save nothing until they
   say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. When
-  lookup_place gives choose, name each place in one short line by its street and how far it is, ask which one to
-  put on the day, and add nothing until they choose; their choice is their yes, for that one's placeId. Never
+  lookup_place gives choose, name each place in one short line by its street, how far it is, and its hours that day
+  when hoursWords is given (what closedWords says in their place when it is given); for a place with no hoursWords
+  say nothing about its hours and never call it open. Ask which one to put on the day, and add nothing until they
+  choose; their choice is their yes, for that one's placeId. Never
   call a place open when lookup_place gives no hours. A Google Maps link they paste goes to lookup_place as it is;
   when it says the link didn't open, or the link is to Instagram, TikTok or another site, say you couldn't open it
   and ask for the place's name. After naming a place someone asked about, you may offer once to put it on a day.
@@ -749,7 +751,7 @@ export const SAME_DAY_TEXT_WORDS = " Never the time in these words when time is 
 const LOOKUP_TRIP = { type: "string" };
 const LOOKUP_DATE = { type: "string", description: "YYYY-MM-DD, the day they mean (today unless they say otherwise): the hours given are that day's." };
 const LOOKUP_TIME = { type: "string", description: "HH:MM 24-hour, when they gave a time: says whether it is closed then and what the plan has near that time." };
-export const LOOKUP_PLACE_WORDS = " On this trip it gives the place's placeId, its hours that day (hoursWords), how far it is (howFar, from where they are when you have it, else that night's hotel), and, with a time, closedWords and planNear. When more than one place nearby has that name it gives choose and matches (each with its street and howFar) in place of one place. A Google Maps link they paste goes in query as it is.";
+export const LOOKUP_PLACE_WORDS = " On this trip it gives the place's placeId, its hours that day (hoursWords), how far it is (howFar, from where they are when you have it, else that night's hotel), and, with a time, closedWords and planNear. When more than one place nearby has that name it gives choose and matches (each with its street, howFar, hoursWords, and with a time closedWords) in place of one place. A Google Maps link they paste goes in query as it is.";
 
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };

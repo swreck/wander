@@ -262,7 +262,7 @@ describe("Ken picks Cà Phê Muối and adds it at 3:00 PM", () => {
     const r = await add(mira, { date: SUN, time: "22:30", text: "Late salt coffee", placeId: ID.salt });
     expect(r.status).toBe(201);
     const c = (await list(ken)).body.find((x: any) => x.id === r.body.id);
-    expect(c.place.closedWords).toBe("Closed at 10:30 PM on Sunday.");
+    expect(c.place.closedWords).toBe("Not open at 10:30 PM on Sunday.");
     // (Mira added it: "Take off this day" for Mira and for Ken, the trip's first member)
     expect(c.canTakeOff).toBe(true);
     await request(app).delete(`/api/day-choices/${trip}/${r.body.id}`).set(auth(mira)).expect(200);
@@ -337,8 +337,8 @@ describe("Hours in words, the line's warning and the plan's line near that time"
   it("closed at the time, said plainly; silence when it's open or nothing is known", () => {
     const h = H(every("0700", "2200"));
     expect(dp.closedWords(h, SUN, "15:00")).toBeNull();
-    expect(dp.closedWords(h, SUN, "06:30")).toBe("Closed at 6:30 AM on Sunday.");
-    expect(dp.closedWords(h, SUN, "22:00")).toBe("Closed at 10:00 PM on Sunday.");
+    expect(dp.closedWords(h, SUN, "06:30")).toBe("Not open at 6:30 AM on Sunday.");
+    expect(dp.closedWords(h, SUN, "22:00")).toBe("Not open at 10:00 PM on Sunday.");
     expect(dp.closedWords(H([{ open: { day: 1, time: "0700" }, close: { day: 1, time: "2200" } }]), SUN, "15:00")).toBe("Closed all day on Sunday.");
     expect(dp.closedWords(null, SUN, "15:00")).toBeNull();
     expect(dp.closedWords(H([]), SUN, "15:00")).toBeNull();
@@ -348,18 +348,18 @@ describe("Hours in words, the line's warning and the plan's line near that time"
   it("open past midnight: Saturday's late hours cover Sunday's small hours", () => {
     const late = H(PLACES[ID.late].opening_hours.periods);
     expect(dp.closedWords(late, SUN, "01:00")).toBeNull();
-    expect(dp.closedWords(late, SUN, "03:00")).toBe("Closed at 3:00 AM on Sunday.");
+    expect(dp.closedWords(late, SUN, "03:00")).toBe("Not open at 3:00 AM on Sunday.");
     expect(dp.closedWords(late, SUN, "23:30")).toBeNull();
-    expect(dp.closedWords(late, SUN, "15:00")).toBe("Closed at 3:00 PM on Sunday.");
+    expect(dp.closedWords(late, SUN, "15:00")).toBe("Not open at 3:00 PM on Sunday.");
   });
   it("a day's own hours, when Google gives them for that date, come first", () => {
     const h = { weekly: every("0700", "2200"), dated: [{ open: { date: SUN, time: "0900" }, close: { date: SUN, time: "1200" } }, { open: { date: MON, time: "0700" }, close: { date: MON, time: "2200" } }], status: "OPERATIONAL", at: Date.now() };
     expect(dp.dayHoursWords(h, SUN)).toBe("Open 9 AM to 12 PM on Sunday");
-    expect(dp.closedWords(h, SUN, "15:00")).toBe("Closed at 3:00 PM on Sunday.");
+    expect(dp.closedWords(h, SUN, "15:00")).toBe("Not open at 3:00 PM on Sunday.");
   });
   it("the plan's line within an hour of the time", () => {
     const lines = [{ time: "14:30", title: "Cooking class at Made Up Kitchen" }, { time: "19:00", title: "Dinner" }];
-    expect(dp.planNearWords(lines, "15:00")).toBe("The plan has Cooking class at Made Up Kitchen at 2:30 PM.");
+    expect(dp.planNearWords(lines, "15:00")).toBe("The plan has “Cooking class at Made Up Kitchen” at 2:30 PM.");
     expect(dp.planNearWords(lines, "16:31")).toBeNull();
     expect(dp.planNearWords(lines, null)).toBeNull();
   });
@@ -383,7 +383,7 @@ describe("Scout: \"Mira read about the salt coffee place in Hué, Cà Phê Muố
     const form = (await find(ken, "Cà Phê Muối")).body.matches[0];
     expect(result).toMatchObject({ found: true, placeId: ID.salt, name: form.name, address: form.address, hoursWords: form.hoursWords, howFar: form.howFar, closedWords: null });
     // (the plan has a line within the hour: said so the read-back can say it)
-    expect(result.planNear).toBe("The plan has Cooking class at Made Up Kitchen at 2:30 PM.");
+    expect(result.planNear).toBe("The plan has “Cooking class at Made Up Kitchen” at 2:30 PM.");
     // (its photo comes by Wander's place-photos route; no key reaches a phone)
     expect(placeCards?.[0]?.photoUrl).toMatch(/^\/api\/place-photos\/[a-z0-9]+\/0\?v=\d+&size=small$/);
     noKeyIn({ result, placeCards });
@@ -486,7 +486,81 @@ describe("Round two: Scout and places that share a name (three \"Cà Phê Muối
     expect(dp.alikeNames?.("Cà Phê Muối", "Cộng Cà Phê")).toBe(false);
   });
   it("the plan trip's prompt: name each by its street and distance, ask which, add nothing until they choose", () => {
-    expect(PLAN_BLOCK.replace(/\s+/g, " ")).toMatch(/When lookup_place gives choose, name each place in one short line by its street and how far it is/);
-    expect(PLAN_BLOCK).toMatch(/add nothing until they choose/);
+    expect(PLAN_BLOCK.replace(/\s+/g, " ")).toMatch(/When lookup_place gives choose, name each place in one short line by its street, how far it is/);
+    expect(PLAN_BLOCK.replace(/\s+/g, " ")).toMatch(/add nothing until they choose/);
+  });
+});
+
+// ── Round three (Dec 27 2026), from the fresh reader; written before its code and run failing on 09a8a60 ──
+
+describe("Round three: Larisa at 2:40 PM chooses Walk or Taxi by how far the café is", () => {
+  it("the day's line of an added place says how far it is from that night's hotel, in the finder's own words", async () => {
+    const r = await add(ken, { date: SUN, time: "15:00", text: "", placeId: ID.salt });
+    expect([200, 201]).toContain(r.status);
+    const form = (await find(ken, "Cà Phê Muối")).body.matches.find((m: any) => m.placeId === ID.salt);
+    const c = (await list(larisa)).body.find((x: any) => x.id === r.body.id);
+    expect(c.place.howFar).toMatch(/^About 1\.\d km from Hue Stay Hotel \(0\.\d miles\)$/);
+    expect(c.place.howFar).toBe(form.howFar);
+    // (Ken's own view says the same)
+    expect((await list(ken)).body.find((x: any) => x.id === r.body.id).place.howFar).toBe(form.howFar);
+  });
+  it("no point for that night's hotel: no line", async () => {
+    const r = await add(ken, { date: MON, time: "10:00", text: "", placeId: ID.hoian });
+    expect(r.status).toBe(201);
+    const c = (await list(larisa, MON)).body.find((x: any) => x.id === r.body.id);
+    expect(c.place.placeId).toBe(ID.hoian);
+    expect(c.place.howFar).toBeNull();
+    await request(app).delete(`/api/day-choices/${trip}/${r.body.id}`).set(auth(ken)).expect(200);
+  });
+});
+
+describe("Round three: a time outside the hours reads as not open then, never as a closing time", () => {
+  const H = (periods: any[]) => ({ weekly: periods, dated: [], status: "OPERATIONAL", at: Date.now() });
+  it("\"Not open at 11:30 PM on Sunday.\"; a day it never opens keeps \"Closed all day\"", () => {
+    expect(dp.closedWords(H(every("0700", "2200")), SUN, "23:30")).toBe("Not open at 11:30 PM on Sunday.");
+    expect(dp.closedWords(H(every("0700", "2200")), SUN, "06:30")).toBe("Not open at 6:30 AM on Sunday.");
+    expect(dp.closedWords(H([{ open: { day: 1, time: "0700" }, close: { day: 1, time: "2200" } }]), SUN, "15:00")).toBe("Closed all day on Sunday.");
+  });
+  it("the line and Scout say it in the same words", async () => {
+    const r = await add(mira, { date: SUN, time: "23:30", text: "Late salt coffee", placeId: ID.salt });
+    expect(r.status).toBe(201);
+    expect((await list(larisa)).body.find((x: any) => x.id === r.body.id).place.closedWords).toBe("Not open at 11:30 PM on Sunday.");
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối, 10 Nguyễn Lương Bằng", date: SUN, time: "23:30" }, as(ken));
+    expect(result.closedWords).toBe("Not open at 11:30 PM on Sunday.");
+    await request(app).delete(`/api/day-choices/${trip}/${r.body.id}`).set(auth(mira)).expect(200);
+  });
+});
+
+describe("Round three: the plan's line near the time is quoted, so its words read as its own", () => {
+  it("The plan has “Cooking class at Made Up Kitchen” at 2:30 PM.", async () => {
+    const lines = [{ time: "16:00", title: "Optional: shuttle from the lobby for a short tour of the Citadel" }];
+    expect(dp.planNearWords(lines, "15:00")).toBe("The plan has “Optional: shuttle from the lobby for a short tour of the Citadel” at 4:00 PM.");
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối, 10 Nguyễn Lương Bằng", date: SUN, time: "15:00" }, as(ken));
+    expect(result.planNear).toBe("The plan has “Cooking class at Made Up Kitchen” at 2:30 PM.");
+  });
+});
+
+describe("Round three: Scout names each same-named café with its hours that day (the reader's R8 failure)", () => {
+  it("the choose answer tells Scout to give each one's street, how far, and its hours that day, or that it isn't open then", async () => {
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối", date: SUN, time: "15:00" }, as(ken));
+    expect(result.choose).toBe(true);
+    expect(result.matches[0].hoursWords).toBe("Open 7 AM to 10 PM on Sunday");
+    const say = String(result.say);
+    expect(say).toMatch(/street, how far it is, and its hours that day/);
+    expect(say).toMatch(/closedWords/);
+    expect(say).toMatch(/no hoursWords, say nothing about its hours, and never say it is open/);
+  });
+  it("asked at 11:30 PM: the café that isn't open then carries the words that say so", async () => {
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối", date: SUN, time: "23:30" }, as(ken));
+    expect(result.matches[0].closedWords).toBe("Not open at 11:30 PM on Sunday.");
+    // (no hours known for the other: nothing is said for it)
+    expect(result.matches[1].closedWords).toBeNull();
+  });
+  it("the plan trip's prompt and the tool's words say the same", () => {
+    const block = PLAN_BLOCK.replace(/\s+/g, " ");
+    expect(block).toMatch(/name each place in one short line by its street, how far it is, and its hours that day/);
+    expect(block).toMatch(/for a place with no hoursWords say nothing about its hours and never call it open/);
+    const lookup = (planTools(scoutTools as any[]) as any[]).find((t) => t.name === "lookup_place");
+    expect(lookup.description).toMatch(/each with its street, howFar, hoursWords/);
   });
 });

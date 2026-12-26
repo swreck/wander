@@ -1030,6 +1030,7 @@ import { keptPlacePhotos, lookUpPlacePhotos, mapsQueryOf, placePhotoUrl, whyNoPh
 import PlaceGallery from "../components/PlaceGallery";
 import MomentPhoto from "../components/MomentPhoto";
 import { AddPlaceForm, PlaceOnLine, placeNameWords, type ChoicePlace } from "../components/AddPlace";
+import { alreadyWords, afterFormStep } from "../lib/placeDay";
 import { DayPlacePhotos, useDayPhotos } from "../components/DayPlacePhotos";
 import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDay";
 import DayForecast from "../components/DayForecast";
@@ -1786,7 +1787,8 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     } else {
       setChoices((c) => [...c.filter((x) => x.id !== r.choice.id), r.choice]);
       // (the same place at the same time is one line: said, so a second tap never reads as lost)
-      setNotice(r.already ? `That's already on this day${r.choice.time ? ` at ${clock(r.choice.time)}` : ""}.` : null);
+      // (it goes on the form's next step: new words, a new search, a pick or a drop; round three)
+      setNotice(r.already ? alreadyWords(r.choice.time) : null);
     }
     setAdding(false);
   }
@@ -3638,7 +3640,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                 // (a real place or the person's own words: components/AddPlace, Batch 254)
                 <AddPlaceForm tripId={tripId} date={date} lines={formLines}
                   note={`Everyone on the trip sees it on this day.${v.plan ? "" : ` ${v.Guide} stays as it is.`}`}
-                  onAdded={choiceAdded} onCancel={() => setAdding(false)} />
+                  onAdded={choiceAdded} onCancel={() => setAdding(false)} onStep={() => setNotice(afterFormStep)} />
               ) : fromHome ? null : (
                 <button onClick={() => setAdding(true)} data-add-plan className="mt-3 mr-6 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
                   + Add a place or a plan

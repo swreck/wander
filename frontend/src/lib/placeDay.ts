@@ -43,7 +43,7 @@ export function dayHoursWords(h: Hours | null | undefined, date: string): string
   return `Open ${[...own].sort((a, b) => a[0] - b[0]).map(([o, c]) => `${clockWords(o)} to ${clockWords(c)}`).join(" and ")} on ${weekday(date)}`;
 }
 
-/** "Closed at 3:00 PM on Sunday." when the time falls outside the hours; null when open then or nothing is known */
+/** "Not open at 3:00 PM on Sunday." when the time falls outside the hours; null when open then or nothing is known */
 export function closedWords(h: Hours | null | undefined, date: string, time: string | null | undefined): string | null {
   if (!h || !time || !/^\d{2}:\d{2}$/.test(time) || !DATE.test(date)) return null;
   const st = statusWords(h);
@@ -55,10 +55,10 @@ export function closedWords(h: Hours | null | undefined, date: string, time: str
   const late = spill(h, date);
   if ([...own, ...late].some(([o, c]) => o <= t && t < c)) return null;
   if (!own.length && !late.length) return `Closed all day on ${weekday(date)}.`;
-  return `Closed at ${clockWords(t, true)} on ${weekday(date)}.`;
+  return `Not open at ${clockWords(t, true)} on ${weekday(date)}.`;
 }
 
-/** "The plan has Cooking class at 2:30 PM.": the day's timed line nearest the time, within an hour */
+/** "The plan has “Cooking class” at 2:30 PM.": the day's timed line nearest the time, within an hour, its words quoted */
 export function planNearWords(lines: { time: string | null; title: string }[], time: string | null | undefined): string | null {
   if (!time || !/^\d{2}:\d{2}$/.test(time)) return null;
   const t = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
@@ -66,8 +66,17 @@ export function planNearWords(lines: { time: string | null; title: string }[], t
     .map((l) => ({ l, m: Number(l.time!.slice(0, 2)) * 60 + Number(l.time!.slice(3, 5)) }))
     .filter((x) => Math.abs(x.m - t) <= 60)
     .sort((a, b) => Math.abs(a.m - t) - Math.abs(b.m - t))[0];
-  return near ? `The plan has ${near.l.title.trim()} at ${clockWords(near.m, true)}.` : null;
+  return near ? `The plan has “${near.l.title.trim()}” at ${clockWords(near.m, true)}.` : null;
 }
+
+/** Said under the form when the same place at the same time is already on the day: "That's already on this day at
+ *  3:00 PM." */
+const ALREADY = "That's already on this day";
+export const alreadyWords = (time: string | null | undefined): string =>
+  `${ALREADY}${time && /^\d{2}:\d{2}/.test(time) ? ` at ${clockWords(Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)), true)}` : ""}.`;
+/** The day's notice once the person takes a new step in the form (new words, a new search, a pick or a drop): "That's
+ *  already on this day" goes, as it is about the last add; any other notice stays (round three) */
+export const afterFormStep = (notice: string | null): string | null => (notice && notice.startsWith(ALREADY) ? null : notice);
 
 // ── The form ──
 /** One place the finder offers (GET /api/day-choices/:tripId/find) */

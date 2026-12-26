@@ -46,6 +46,21 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
     alikeNames; PLAN_BLOCK). It had taken Google's first of three "Cà Phê Muối".
   - Tests: b254-round-two-phone (4) and 8 more in b254-place-on-day; 9 of the 12 failed on ba6c556. b243-phone,
     b243-round-three-phone, b244-phone and day-none-mine-232r-phone moved to the new placement.
+- Round three (Dec 27 2026), from the fresh reader (10 of 11 rubric lines passed; R8 failed):
+  - The line says how far: under the address, "About 1.5 km from <that night's hotel> (0.9 miles)" for the person
+    looking, in the finder's words; none when the hotel has no point (services/dayPlace drawnPlaces; AddressCopy
+    `under`, an optional line that changes nothing where it isn't given).
+  - "Closed at 11:30 PM on Sunday." read as a closing time: it is "Not open at 11:30 PM on Sunday." on the form, the line
+    and in Scout's lookup. "Closed all day on Sunday." stays.
+  - The plan warning quotes the plan's words: The plan has “Optional: shuttle from the lobby …” at 4:00 PM.
+  - "That's already on this day at 3:00 PM." goes at the form's next step: new words, a new search, a pick or a drop
+    (lib/placeDay alreadyWords, afterFormStep; AddPlaceForm onStep).
+  - Scout, same-named places: the choose answer, PLAN_BLOCK and lookup_place's words have it give each place's street,
+    distance and hours that day (closedWords in their place when given; nothing about hours when none are known).
+  - test-functional.ts: three production checks for this batch (the app holds the form's words; added plans ask for
+    sign-in; signed in, they can be read with their places).
+  - Tests: b254-round-three-phone (6) and 8 more in b254-place-on-day; all 14 failed on 09a8a60. The older b254 tests and
+    scout-plan-trip's PLAN_BLOCK copy moved to the new words.
 
 ## 2026-12-26 — Batch 253: a traveler already on the trip is never told they are still at home
 

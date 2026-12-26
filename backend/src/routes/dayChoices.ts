@@ -21,10 +21,11 @@ async function member(req: AuthRequest, tripId: string) {
   return req.user?.travelerId ? !!(await getUserRole(req.user.travelerId, tripId)) : false;
 }
 
-/** A choice as a day's page draws it: with its place's photo row, that day's hours and a warning for its time (Batch 254) */
-async function drawn<C extends DayChoiceView>(list: C[]) {
-  const places = await drawnPlaces(list).catch(() => new Map());
-  return list.map((c) => (c.place ? { ...c, place: { ...c.place, ...(places.get(c.id) ?? { rowId: null, hit: null, hoursWords: null, closedWords: null }) } } : c));
+/** A choice as a day's page draws it: with its place's photo row, that day's hours, a warning for its time, and how far
+ *  it is from that night's hotel for the person looking (Batch 254) */
+async function drawn<C extends DayChoiceView>(list: C[], req: AuthRequest, tripId: string) {
+  const places = await drawnPlaces(list, { tripId, person: req.user?.displayName || "" }).catch(() => new Map());
+  return list.map((c) => (c.place ? { ...c, place: { ...c.place, ...(places.get(c.id) ?? { rowId: null, hit: null, hoursWords: null, closedWords: null, howFar: null }) } } : c));
 }
 
 router.get("/:tripId", async (req: AuthRequest, res) => {
@@ -34,7 +35,7 @@ router.get("/:tripId", async (req: AuthRequest, res) => {
   // (canTakeOff: the day page shows "Take off this day" only to the person who added it and the trip's first member —
   // Batch 241 J2)
   const [list, first] = await Promise.all([listDayChoices(tripId, date), firstMemberOf(tripId)]);
-  res.json(await drawn(list.map((c) => ({ ...c, canTakeOff: mayTakeOff(c, req.user?.travelerId, first) }))));
+  res.json(await drawn(list.map((c) => ({ ...c, canTakeOff: mayTakeOff(c, req.user?.travelerId, first) })), req, tripId));
 });
 
 // GET /:tripId/find?date=YYYY-MM-DD&words=… — "Find this place" on the day's form (Batch 254): up to three places near
@@ -61,7 +62,7 @@ router.post("/:tripId", async (req: AuthRequest, res) => {
   const result = await addDayChoice({ tripId, travelerId: req.user!.travelerId!, date: String(b.date ?? ""), text: str(b.text), time: str(b.time),
     experienceId: str(b.experienceId), pickFor: str(b.pickFor), placeId: str(b.placeId) });
   if (!result.ok) { res.status(result.status).json({ error: result.error }); return; }
-  if (result.already) { res.status(200).json({ ...(await drawn([result.choice]))[0], already: true }); return; }
+  if (result.already) { res.status(200).json({ ...(await drawn([result.choice], req, tripId))[0], already: true }); return; }
   // A change of mind is one event in History ("switched Lunch to Omen"), not a take-off and an add
   const pickFor = typeof req.body?.pickFor === "string" ? req.body.pickFor.trim() : "";
   const picked = pickFor ? result.choice.text.slice(pickFor.length + 2) : "";
@@ -73,7 +74,7 @@ router.post("/:tripId", async (req: AuthRequest, res) => {
       : `added "${result.choice.text}" to ${plainDay(result.choice.date)}`,
     newState: result.choice,
   }).catch(() => {});
-  res.status(201).json((await drawn([result.choice]))[0]);
+  res.status(201).json((await drawn([result.choice], req, tripId))[0]);
 });
 
 router.delete("/:tripId/:id", async (req: AuthRequest, res) => {
