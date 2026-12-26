@@ -10,9 +10,11 @@ import { DayHasNotes, notesSectionShows } from "../lib/daySimple";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { useNavigate } from "react-router-dom";
-import { photosOf, savedPhotos, keepPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, cropPhoto, wholePhotoAgain, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
+import { photosOf, savedPhotos, sharePhoto, captionPhoto, deletePhoto, useShowable, photoFile, sheetTakes, toShareSheet, reactPhoto, cropPhoto, wholePhotoAgain, PHOTOS_CHANGED, type TripPhoto } from "../lib/tripPhotos";
 import PaperEdit, { type Edited } from "./PaperEdit";
-import { sheetWords, firstName } from "../lib/photosPage";
+import { sheetWords, firstName, canSave } from "../lib/photosPage";
+import { useAddPhotos, addingWords } from "./useAddPhotos";
+import SendGlyph from "./SendGlyph";
 import { eveningCount, eveningWords, eveningDue } from "../lib/photoNews";
 import { useSeenFromHome, useTripClock, eveningAnswered, answerEvening, EVENING_CHANGED } from "./PhotoBits";
 import { ReactButton, ReactionBar, ReactionsRow, ReactionsSheet, WordsUnder, ReactionPill } from "./PhotoTalk";
@@ -41,7 +43,13 @@ export const HOLD_TO_SAVE = "Touch and hold the photo, then Save to Photos.";
  * While a box here is being typed in, the viewer is placed on the part of the screen the keyboard leaves (the one
  * keyboard change of this batch, rules/engineering.md "iPhone": only Ken's phone confirms it).
  */
-export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine }: { photos: TripPhoto[]; start: number; me?: boolean; onClose: () => void; dayLine?: (p: TripPhoto) => string; homeLine?: string | null }) {
+/**
+ * Batch 252: the send button, the iPhone's share glyph alone, at the top right beside ✕, on every photo the person may
+ * send (sheetWords). It replaces the "Send or save" link on one's own photo; someone else's shared photo keeps its "Save
+ * to my Photos" link too. `justMade`: the collage just saved, for the one line said on that opening only, which goes once
+ * another photo shows or the viewer closes.
+ */
+export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine, justMade }: { photos: TripPhoto[]; start: number; me?: boolean; onClose: () => void; dayLine?: (p: TripPhoto) => string; homeLine?: string | null; justMade?: string | null }) {
   useBackToClose(true, onClose);
   const following = useFollowing();
   const [at, setAt] = useState(Math.min(start, all.length - 1));
@@ -53,7 +61,10 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   // (Save to my Photos, Batch 221: the photo's file is fetched as the photo shows, so the tap hands it straight to the
   // iPhone's share sheet, which wants the tap itself; a line under the photo when the sheet won't take it)
   const [saveHint, setSaveHint] = useState<string | null>(null);
-  const [fetching, setFetching] = useState(false);
+  // (which was tapped while the file is fetched: the send button at the top, or the "Save to my Photos" link)
+  const [fetching, setFetching] = useState<"glyph" | "link" | null>(null);
+  // (Batch 252: the line after a collage is saved, while that collage shows)
+  const [made, setMade] = useState<string | null>(justMade || null);
   // (Batch 222: the reaction bar, the list of who reacted, my choice before the server's answer comes back, and a line
   // when a reaction didn't go through)
   const [bar, setBar] = useState(false);
@@ -116,6 +127,8 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   const reactionsKey = JSON.stringify(p?.reactions || []);
   useEffect(() => { if (p) setMineNow((m) => { if (!(p.id in m)) return m; const n = { ...m }; delete n[p.id]; return n; }); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p?.id, reactionsKey]);
+  // (the collage's line goes for good once another photo shows: swiping back does not bring it again)
+  useEffect(() => { if (made && p && p.id !== made) setMade(null); }, [p?.id, made]); // eslint-disable-line react-hooks/exhaustive-deps
   // (each file by its picture's address: a photo its taker crops while it is open here is fetched again, Batch 219)
   useEffect(() => {
     if (!p || !savable || files.current.has(p.url)) return;
@@ -148,20 +161,21 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
   const saveWords = async () => { if (words === null) return; setBusy(true); await captionPhoto(p.id, words); setBusy(false); setWords(null); };
   // (asked at the moment of the tap: does this phone's share sheet take a photo's file? A share the person closes says
   // nothing)
-  const saveToPhotos = async () => {
+  // (Batch 252: `via` names the button the hint asks to tap again: the send button at the top, or the link's own words)
+  const saveToPhotos = async (via: "glyph" | "link") => {
     setSaveHint(null);
     let f = files.current.get(p.url) || null;
     if (!f) {
       if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") { setSaveHint(HOLD_TO_SAVE); return; }
-      setFetching(true);
+      setFetching(via);
       f = await photoFile(p);
-      setFetching(false);
+      setFetching(null);
       if (!f) { setSaveHint("That didn't come through. Try again when you have signal."); return; }
       files.current.set(p.url, f);
     }
     if (!sheetTakes([f])) { setSaveHint(HOLD_TO_SAVE); return; }
     const r = await toShareSheet([f]);
-    if (r === "blocked") setSaveHint(`Ready. Tap ${sheet} again.`);
+    if (r === "blocked") setSaveHint(via === "glyph" ? "Ready. Tap the send button again." : `Ready. Tap ${sheet} again.`);
     else if (r === "failed") setSaveHint(HOLD_TO_SAVE);
   };
   const still = () => bar || who || vp !== null || cropping !== null;
@@ -199,7 +213,16 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         onError={() => { setGone((g) => ({ ...g, [p.id]: true })); window.dispatchEvent(new Event(PHOTOS_CHANGED)); }} />
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-3 bg-gradient-to-b from-black/60 to-transparent" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 6px)" }}>
         <span className="text-[13px] text-white/85">{at + 1} of {photos.length}</span>
-        <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] text-xl">✕</button>
+        {/* (Batch 252: the send button left of ✕, 8 pt apart, each 44 pt square, as the iPhone's Photos puts it) */}
+        <div className="flex items-center gap-2">
+          {savable && (
+            <button type="button" data-viewer-send aria-label="Send or save" disabled={fetching !== null} onClick={() => saveToPhotos("glyph")}
+              className="w-[44px] h-[44px] flex items-center justify-center disabled:opacity-50">
+              <SendGlyph size={23} />
+            </button>
+          )}
+          <button type="button" onClick={onClose} aria-label="Close" className="min-w-[44px] min-h-[44px] text-xl">✕</button>
+        </div>
       </div>
       {/* (a darker backing: plain white words over a bright photo were hard to read — user-andy2) */}
       <div ref={panel} data-viewer-panel className="absolute inset-x-0 bottom-0 px-4 pt-14 bg-gradient-to-t from-black/90 via-black/70 to-transparent" style={{ paddingBottom: vp ? 8 : "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}>
@@ -221,6 +244,15 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
         {canReact && words === null && <ReactionsRow reactions={reactions} onOpen={() => setWho(true)} />}
         {reactNote && <p role="status" data-react-note className="text-[13px] text-[#ffb4a0]">{reactNote}</p>}
         {canReact && words === null && <WordsUnder key={p.id} photo={p} canWrite={!following} />}
+        {/* (Batch 252: said on the opening after a collage is saved, above the links: where it is, and how it reaches the
+            iPhone's Photos. "Save Image" is the share sheet's own row for one picture) */}
+        {made === p.id && savable && words === null && (
+          <p data-viewer-made className="text-[14px] text-white/90 mt-1.5 leading-snug">
+            Kept in Wander, just for you. To put it in your iPhone's Photos, tap{" "}
+            <SendGlyph size={16} className="inline-block align-[-2px]" /><span className="sr-only">the send button</span>{" "}
+            at the top, then Save Image.
+          </p>
+        )}
         {p.mine && me !== false && words === null && (
           <div data-viewer-own-row className="flex flex-wrap items-center gap-x-5 mt-1">
             {/* (Batch 222: "caption", the word every photo app uses, now that a few words from anyone can sit under a
@@ -242,11 +274,11 @@ export function PhotoViewer({ photos: all, start, me, onClose, dayLine, homeLine
           </div>
         )}
         {p.mine && me !== false && words === null && homeLine && <p data-viewer-home-line className="text-[12px] text-white/70">{homeLine}</p>}
-        {/* (Batch 247: the same button and share sheet on one's own photo, below the four links as on others' photos,
-            reading "Send or save": a collage or a cropped photo is in no iPhone's Photos, so this is how it reaches home) */}
-        {savable && words === null && (
-          <button type="button" data-save-photo disabled={fetching} onClick={saveToPhotos} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
-            {fetching ? "Getting the photo…" : sheet}
+        {/* (Batch 221: "Save to my Photos" on someone else's shared photo, beside the send button at the top. Batch 252: one's
+            own photo has the send button alone; its "Send or save" link went, the row already holding four) */}
+        {savable && canSave(p) && words === null && (
+          <button type="button" data-save-photo disabled={fetching !== null} onClick={() => saveToPhotos("link")} className="min-h-[44px] text-[15px] underline underline-offset-4 disabled:opacity-70">
+            {fetching === "link" ? "Getting the photo…" : sheet}
           </button>
         )}
         {saveHint && <p data-save-hint role="status" className="text-[13px] text-white/85 pb-1">{saveHint}</p>}
@@ -290,8 +322,12 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     return () => window.removeEventListener(EVENING_CHANGED, r);
   }, [date]);
   const [share, setShare] = useState(false);
-  const [adding, setAdding] = useState<{ done: number; total: number } | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  // (Batch 252: adding, its count, its line and the one tap that changes who sees them, shared with the Photos page's
+  // "Add" on a day with no photos: components/useAddPhotos)
+  const add = useAddPhotos();
+  const adding = add.adding?.date === date ? add.adding : null;
+  const note = add.note?.date === date ? add.note.words : null;
+  const { bad, flip, flipping, changeWho } = add;
   const [open, setOpen] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -300,11 +336,6 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
   // past the row's right edge and "Added" was the only sign of it. The row moves, never the page.)
   const strip = useRef<HTMLDivElement>(null);
   const [newest, setNewest] = useState<string | null>(null);
-  // (a message that says something went wrong: its own colour, and it stays until the next try)
-  const [bad, setBad] = useState(false);
-  // (right after adding: one tap changes who sees what was just added — from Today's top the box below isn't in view)
-  const [flip, setFlip] = useState<{ ids: string[]; to: boolean } | null>(null);
-  const [flipping, setFlipping] = useState(false);
   useEffect(() => {
     if (!canAdd) return;
     const open = (e: Event) => { if ((e as CustomEvent).detail !== date) return; fromTop.current = true; input.current?.click(); };
@@ -322,8 +353,6 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
     window.addEventListener(PHOTOS_CHANGED, get);
     return () => { live = false; window.removeEventListener(PHOTOS_CHANGED, get); };
   }, [tripId, date]);
-  // (the line stays while it carries a choice)
-  useEffect(() => { if (!note || flip || bad) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note, flip, bad]);
   useEffect(() => {
     const row = strip.current;
     if (!newest || !row) return;
@@ -342,43 +371,16 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
   const sampleTile = sampleFor("trip_photo", date, samples);
   if (!photos.length && !canAdd && !sampleTile) return null;
   const pick = async (files: FileList | null) => {
-    const list = Array.from(files || []).filter((f) => f.type.startsWith("image/") || !f.type).slice(0, 30);
     const cameFromTop = fromTop.current;
     fromTop.current = false;
-    if (!list.length) return;
-    setNote(null);
-    setBad(false);
-    setFlip(null);
-    setAdding({ done: 0, total: list.length });
-    // (asked for from the top of Today: the page comes to where they land, so the count and then the photos are seen)
-    // (Batch 225: on a day with nothing yet the section is drawn only now, so the page comes to it a frame later)
-    if (cameFromTop) START_SIMPLE ? requestAnimationFrame(() => section.current?.scrollIntoView({ behavior: "smooth", block: "center" })) : section.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     const had = new Set(listed.map((p) => p.id));
-    const r = await keepPhotos(tripId, list, date, share, trip, (done, total) => setAdding({ done, total }));
-    // (the new ones in the strip before "added" is said — the note and the photos arrive together)
-    const fresh = await photosOf(tripId, date);
-    if (fresh) setPhotos(fresh.photos);
-    setNewest((fresh?.photos || []).find((p) => !had.has(p.id))?.id || null);
-    setAdding(null);
-    setBad(!!r.error);
-    const elsewhere = r.days.filter((d) => d !== date);
-    // (where the others went, by name: "3 added, shared with the trip (some on Oct 14, when they were taken)")
-    const named = elsewhere.slice().sort().map((d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
-    const days = named.length <= 2 ? named.join(" and ") : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
-    const away = r.elsewhereCount;
-    setNote(r.error ? r.error : `${r.kept === 1 ? "Added" : `${r.kept} added`}${share ? ", shared with the trip" : ", just for you"}${away ? ` (${away === r.kept ? "" : away === 1 ? "one " : "some "}on ${days}, when ${away === 1 ? "it was" : "they were"} taken)` : ""}.`);
-    // (only when every one of them is here to change: a photo filed under the day it was taken isn't in this list)
-    const mineNew = (fresh?.photos || []).filter((p) => p.mine && !had.has(p.id) && p.shared === share).map((p) => p.id);
-    if (!r.error && r.kept > 0 && mineNew.length === r.kept) setFlip({ ids: mineNew, to: !share });
-  };
-  const changeWho = async () => {
-    if (!flip) return;
-    setFlipping(true);
-    const done = await Promise.all(flip.ids.map((id) => sharePhoto(id, flip.to)));
-    setFlipping(false);
-    setFlip(null);
-    setBad(!done.every(Boolean));
-    setNote(done.every(Boolean) ? (flip.to ? "Shared with the trip." : "Kept just for you.") : "That didn't go through. The signal may be weak. Open a photo to change who sees it.");
+    await add.pick({
+      tripId, files, date, share, trip, had,
+      // (asked for from the top of Today: the page comes to where they land, so the count and then the photos are seen)
+      // (Batch 225: on a day with nothing yet the section is drawn only now, so the page comes to it a frame later)
+      onStart: () => { if (cameFromTop) START_SIMPLE ? requestAnimationFrame(() => section.current?.scrollIntoView({ behavior: "smooth", block: "center" })) : section.current?.scrollIntoView({ behavior: "smooth", block: "center" }); },
+      onFresh: (fresh) => { setPhotos(fresh); setNewest(fresh.find((p) => !had.has(p.id))?.id || null); },
+    });
   };
   // (Batch 225, behind the start-simple switch: a day with no note and no photo this person may see draws no section —
   // no heading, no empty box, no tick. The links under the summary are the way in; the hidden picker stays for them, and
@@ -431,7 +433,7 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
           <button type="button" onClick={() => { fromTop.current = false; input.current?.click(); }} disabled={!!adding}
             className="shrink-0 w-[104px] h-[104px] rounded-xl border-2 border-dashed border-[#d9c7a6] bg-[#fdf8f0] flex flex-col items-center justify-center text-[#8a5a1a] disabled:opacity-60">
             <span className="text-2xl leading-none" aria-hidden>+</span>
-            <span className="text-[12px] mt-1">{adding ? `Adding ${Math.min(adding.done + 1, adding.total)} of ${adding.total}` : "Add photos"}</span>
+            <span className="text-[12px] mt-1">{adding ? addingWords(adding) : "Add photos"}</span>
           </button>
         )}
         {photos.map((p, i) => (
@@ -462,7 +464,7 @@ export default function DayPhotos({ tripId, date, canAdd, trip, showSamples = tr
           <span>{note}</span>
           {flip && (
             <button type="button" disabled={flipping} onClick={changeWho} className="min-h-[44px] text-[13px] text-[#514636] underline underline-offset-2 disabled:opacity-60">
-              {flipping ? (flip.to ? "Sharing…" : "Keeping…") : flip.to ? `Share ${flip.ids.length === 1 ? "it" : "them"} with the trip` : `Keep ${flip.ids.length === 1 ? "it" : "them"} just for me`}
+              {add.flipWords}
             </button>
           )}
         </p>

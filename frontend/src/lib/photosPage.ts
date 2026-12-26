@@ -112,6 +112,59 @@ export function deletedWords(gone: number, failed: number): { words: string; bad
  *  deleted. No answer, or any other answer, does not. */
 export const countsAsGone = (ok: boolean, status?: number) => ok || status === 404;
 
+/** Batch 252: what the select bar's "Send or save" hands the iPhone's share sheet. Every chosen photo the person may send,
+ *  the viewer's own rule (sheetWords): their own, shared or just theirs, and anyone's shared one; never someone else's
+ *  photo that is not shared, and never one's own for someone following from home. In the page's order. More than
+ *  SEND_MAX: the tap says TOO_MANY_TO_SEND and nothing else happens. `fetch`: the files the phone gets ready ahead of the
+ *  tap, none while more than SEND_MAX are chosen, so a phone never fetches or holds more than SEND_MAX. */
+export const SEND_MAX = 20;
+export const TOO_MANY_TO_SEND = `Choose ${SEND_MAX} or fewer to send at once.`;
+export function sendChoice<T extends PagePhoto>(photos: T[], chosen: Set<string>, following: boolean) {
+  const ids = photos.filter((p) => chosen.has(p.id) && sheetWords(p, following) !== null).map((p) => p.id);
+  const tooMany = ids.length > SEND_MAX;
+  return { ids, count: ids.length, tooMany, fetch: tooMany ? [] : ids };
+}
+
+const nextDay = (ymd: string) => new Date(Date.parse(`${ymd}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+/** Batch 252: the days of the trip so far for this person, oldest first: from their own first day on the trip (the day
+ *  page's own reading of it, lib/planScreens myDays; the trip's first day when the phone has none) to today by the
+ *  trip's clock, never past the trip's last day. None before it begins, and none for someone following from home. */
+export function daysSoFar(o: { tripFirst: string; tripLast: string; myFirst: string | null; today: string; following: boolean }): string[] {
+  if (o.following || !o.tripFirst || !o.tripLast || !o.today) return [];
+  const from = o.myFirst && o.myFirst >= o.tripFirst && o.myFirst <= o.tripLast ? o.myFirst : o.tripFirst;
+  const to = o.today < o.tripLast ? o.today : o.tripLast;
+  const out: string[] = [];
+  for (let d = from; d <= to && out.length < 400; d = nextDay(d)) out.push(d);
+  return out;
+}
+
+/** Batch 252: the page's rows, newest first. Each day with photos, as byDay gives them, and each day of the trip so far
+ *  with none ("empty": its heading, "No photos", and "Add"). A day of the trip so far that has only other people's
+ *  photos says "None of yours on this day." (noneOfMine). With no days so far (someone following from home, a trip not
+ *  begun) the page is the photo days alone, as it was. */
+export function pageDays<T extends PagePhoto>(photos: T[], soFar: string[]): { date: string; photos: T[]; kind: "photos" | "empty"; noneOfMine: boolean }[] {
+  const there = new Set(soFar);
+  const rows = byDay(photos).map((g) => ({ ...g, kind: "photos" as const, noneOfMine: there.has(g.date) && !g.photos.some((p) => p.mine) }));
+  const has = new Set(rows.map((r) => r.date));
+  const empty = soFar.filter((d) => !has.has(d)).map((date) => ({ date, photos: [] as T[], kind: "empty" as const, noneOfMine: false }));
+  return [...rows, ...empty].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Batch 252: the strip of day numbers under the title, oldest at the left: "Dec 14 15 16 … 31 Jan 1 2". The days of the
+ *  trip so far for this person, so each pale day has its row with "Add" below (someone who joined late finds the others'
+ *  earlier photos on the page, not on the strip). A month word on its first cell and where a month starts; `has`: a
+ *  photo of this person's own is on that day. Ken (Dec 26 2026): "to quickly tell me if a date gap exists in case I
+ *  forget to save anything". A day that carries only what someone else shared is still a day he added nothing to, so it
+ *  stays pale, and its section says "None of yours on this day." None with no days so far. */
+export function stripCells(soFar: string[], photos: PagePhoto[]): { date: string; day: string; month: string | null; has: boolean }[] {
+  const withPhotos = new Set(photos.filter((p) => p.mine).map((p) => p.dayDate));
+  return soFar.map((d, i) => {
+    const dt = new Date(`${d}T12:00:00Z`);
+    const month = !i || d.slice(8) === "01" ? dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" }) : null;
+    return { date: d, day: String(dt.getUTCDate()), month, has: withPhotos.has(d) };
+  });
+}
+
 /** "Select this day": that day's own photos */
 export const mineOfDay = (photos: PagePhoto[], date: string) => photos.filter((p) => p.mine && p.dayDate === date).map((p) => p.id);
 

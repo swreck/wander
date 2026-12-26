@@ -2,6 +2,38 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-26 — Batch 252: Photos gets the iPhone's send button, and shows the days with no photos
+
+- Ken (Dec 26): "Ensure I can review the set of saved photos in UI like Apple iPhone photo list, with standard "send"
+  button and dates x subtle but visible (e.g., to quickly tell me if a date gap exists in case I forget to save
+  anything from a particular location/date)".
+- The send button: the iPhone's share glyph (components/SendGlyph), named "Send or save". On the Photos select bar,
+  "Save N to my Photos" became one button, the glyph then "Send or save", for every chosen photo one may send (one's
+  own, shared or not, and anyone's shared one), all handed to the share sheet in one go; more than 20: "Choose 20 or
+  fewer to send at once."; refused once: "Ready. Tap Send or save again." Files are fetched as photos are chosen, own
+  ones too, none ahead while more than 20 are chosen, and dropped when a photo leaves the choice. In the viewer, the
+  glyph alone at the top right, 8 pt left of ✕, on every photo one may send; on one's own photo it replaces the "Send
+  or save" link; someone else's shared photo keeps "Save to my Photos" too. After a collage is saved the viewer opens
+  on it with one line, for that opening only: "Kept in Wander, just for you. To put it in your iPhone's Photos, tap
+  [glyph] at the top, then Save Image."
+- The days with no photos, a traveler's only: a strip of the trip's days so far under the title (dark where a day has
+  a photo of the person's own, pale #9c8e7a where it has none of theirs, each a tap to that day; opens at its right end); a row for each day of the
+  trip so far with none, in its place ("Sat, Dec 26 · Hué", "No photos", "Add"); "None of yours on this day." with
+  "Add" under a day that has only others' photos. "Add" opens the picker and keeps the photos on that day by the day
+  page's own path, moved out of DayPhotos into components/useAddPhotos so both use one version. With no photos at all:
+  "No photos yet. Tap Add beside a day to put that day's photos here." None of it for someone following from home.
+- Select no longer moves the photos: the choose line ("Choose photos to send or save, and your own to share or keep.")
+  takes the strip's 44 pt box; each "Add" goes out of sight in place; "Select this day" and "This day as a collage"
+  keep their 44 pt tap height but take 32 pt of the heading's line (before, a day without the collage link grew 12 pt
+  when Select opened).
+- Help (plan trip, Notes paragraph): the send button in one sentence and the days with none in one. Scout: a traveler's
+  prompt gains SCOUT_SEND_LINE (services/tripPhotos.ts) after the delete's line; Scout can't send or save a photo and,
+  asked, gives the steps. Japan's prompt is unchanged (its hash test passes).
+- Tests: photos-page-phone.test.ts (22 new, seen failing first), plan-words-phone D6 (Help's words),
+  b220c-follower-plan (the Scout line, seen failing first).
+- SPEC.md: updated (§3.8.1 the page, the days with no photos, the send button; §3.8.2 the collage's Save and Send or
+  save; §7.6; §27).
+
 ## 2026-12-25 — Batch 251: a booking a traveler tells Scout goes on its day for everyone
 
 - Ken (Dec 17): "Yes on a person adding own info. Telling scout is a yes." Before, on a plan trip a flight or hotel

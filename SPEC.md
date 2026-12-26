@@ -2424,13 +2424,44 @@ photo library. I want to look with joy at what someone else posted about their t
   headed as a day's page heads it ("Sat, Dec 19 · Ho Chi Minh City", the person's own city for that day). Each day opens
   with its first photo across the full width, whole, in a box from square to wide over a soft blur of itself; the rest
   three across, square, in the day row's order. Another person's photo carries their first name on its lower edge; my
-  own kept back, "Just me"; my own shared, nothing. With none: "No photos yet. Add them from a day's page."
+  own kept back, "Just me"; my own shared, nothing. With none: "No photos yet. Add them from a day's page." (Batch 252:
+  with days of the trip so far, "No photos yet. Tap Add beside a day to put that day's photos here." and a row for each
+  day, below.)
+- **The days with no photos** (Batch 252, Dec 26 2026). Ken: "Ensure I can review the set of saved photos in UI like
+  Apple iPhone photo list, with standard "send" button and dates x subtle but visible (e.g., to quickly tell me if a
+  date gap exists in case I forget to save anything from a particular location/date)". The moment: the evening at the
+  hotel, which day of the trip so far has none, and add them right there. For a traveler only (none of it for someone
+  following from home):
+  - *The days of the trip so far*: from the person's own first day on the trip (the day page's reading of it,
+    lib/guideDisplay myFirstDay and lib/planScreens myDays; the trip's first day when the phone has none) to today on the
+    trip's clock, never past the trip's last day; none before the trip begins (lib/photosPage daysSoFar, PhotoBits
+    useDaysSoFar).
+  - *The strip*: one quiet line under the title of those days' numbers, oldest at the left, a small month word where a
+    month starts ("Dec 14 15 16 … 31 Jan 1 2"). A day with a photo of this person's own in the page's dark ink
+    (#3a3128), medium; a day with none of theirs in a pale ink (#9c8e7a, 3.0:1 on the page), also when someone else
+    shared photos that day, since the gap a person looks for is their own. 13 pt numerals, each a 44 pt-high
+    button that scrolls the page to that day (its photos or its row); a screen reader hears "Wed, Dec 16, none of yours".
+    No box, border, heading or count. Wider than the phone, it scrolls sideways and opens at its right end, the newest
+    days (lib/photosPage stripCells). Someone who joined late sees the others' earlier days on the page, not on the strip.
+  - *A row for each day of the trip so far with no photo*, in its place among the days (newest first): one line, the
+    day's heading words ("Sat, Dec 26 · Hué") in the muted ink, then "No photos" and "Add" (44 pt tall; the row 44 pt).
+    A day that has only other people's photos says under its heading, in 12 pt muted, "None of yours on this day." with
+    the same "Add" (lib/photosPage pageDays).
+  - *Add*: the phone's photo picker; the photos chosen are kept on that day by the day page's own path
+    (components/useAddPhotos, shared with DayPhotos: keepPhotos, "Adding 1 of 2", the same failure words, a photo whose
+    own clock says another trip day goes there and the line says so, the one tap to change who sees them, shared or
+    not as the person last chose). When they are kept the row becomes a day.
+  - *While Select is open*: the choose line takes the strip's place in a box of the same 44 pt; each "Add" is off and
+    out of sight in place, so no photo moves under the finger. "Select this day" and "This day as a collage" take 44 pt
+    to tap but 32 pt of the line, so a day's heading is the same height in both modes.
+  - Tests: backend/tests/photos-page-phone.test.ts (the days so far, the rows, none of yours, the strip, a follower).
 - **The viewer**: a tap opens the full-screen viewer at that photo, with the taker's first name and the time, and under
   them the day and the city. A swipe carries on from one day's last photo into the next day's first. Everything the
   viewer does on one's own photo stays (words, share or keep, delete).
 - **Choosing many**: "Select", top right, shown to someone with a photo of their own. Then "Cancel" top left, "Select
   all" (my own; "Select none" once all of mine are chosen) top right, "Select this day" ("Unselect this day") beside
-  each day with a photo of mine, and the line "Choose your own to share or keep, and anyone's to save." A chosen photo
+  each day with a photo of mine, and the line "Choose photos to send or save, and your own to share or keep." (Batch
+  252; it was "Choose your own to share or keep, and anyone's to save.") A chosen photo
   shows a filled round check at its lower right and a light veil; one that can be chosen, an empty ring.
 - **The bar** (one fixed element, just above Wander's bottom bar): the count ("Tap photos to choose them", "1 photo
   chosen", "12 photos chosen"), then "Share with the trip" and "Keep just for me", each off with none of mine chosen or
@@ -2461,13 +2492,32 @@ photo library. I want to look with joy at what someone else posted about their t
   server's 404) counts as deleted. No undo. The page's foot is the bar's measured height in every state, the question
   included, so the last photos scroll just clear of it (12 pt). Words: lib/photosPage deleteChoice, deletedWords,
   countsAsGone. Tests: backend/tests/photos-page-phone.test.ts, photo-delete.test.ts.
-- **Save to my Photos**: on a shared photo someone else added, in the viewer (one's own photo has "Send or save",
-  Batch 247, the same share sheet, below). It hands the
-  photo's file to the iPhone's own share sheet, where "Save Image" puts it in the photo library. Asked at the moment of
-  the tap: a phone whose sheet takes no file shows "Touch and hold the photo, then Save to Photos." under it. A sheet
-  the person closes says nothing. In select mode another person's shared photo can be chosen for this alone: "Save 2 to
-  my Photos" (Share and Keep never touch it); with no sheet, "Open each photo, then touch and hold it and choose Save
-  to Photos."
+- **Save to my Photos**: on a shared photo someone else added, in the viewer, beside the send button at the top
+  (Batch 252, below). It hands the photo's file to the iPhone's own share sheet, where "Save Image" puts it in the photo
+  library. Asked at the moment of the tap: a phone whose sheet takes no file shows "Touch and hold the photo, then Save
+  to Photos." under it. A sheet the person closes says nothing.
+- **The send button** (Batch 252, Dec 26 2026; Ken: "with standard "send" button"). The iPhone's share glyph (a square
+  open at its top, an arrow rising out of it, a 1.9 pt line; components/SendGlyph), named "Send or save", the one
+  drawing in three places:
+  - *The select bar*: one button, the glyph then "Send or save", shown as soon as one chosen photo is one the person may
+    send (their own, shared or just theirs, and anyone's shared one; lib/photosPage sendChoice, the viewer's rule). It
+    shares its row with "Make a collage"; alone it takes the row; with only others' photos chosen, Share and Keep are
+    gone and it sits with the collage. It hands every such chosen photo to the share sheet in one go, so the iPhone
+    offers Messages, AirDrop, Mail and "Save N Images". The files are fetched as each photo is chosen, so the tap goes
+    straight to the sheet ("Getting the photos…" when some are still coming); a photo taken out of the choice leaves the
+    phone's memory too. More than 20 chosen: nothing is fetched ahead, and the tap says "Choose 20 or fewer to send at
+    once." and does nothing else. The sheet refuses the tap (its permission ran out while the files came): "Ready. Tap
+    Send or save again." A phone whose sheet takes no files: "Open each photo, then touch and hold it and choose Save to
+    Photos." After the sheet, Select closes. (It replaced Batch 221's "Save N to my Photos", which took only others'.)
+  - *The viewer*: the glyph alone at the top right, left of ✕, each 44 pt square and 8 pt apart, on every photo the
+    person may send (sheetWords). On one's own photo it replaced Batch 247's "Send or save" link under the four links; on
+    someone else's shared photo "Save to my Photos" stays too. Refused once: "Ready. Tap the send button again."
+  - *After a collage is saved*: the viewer opens on it as before, with one line above the links for that opening only:
+    "Kept in Wander, just for you. To put it in your iPhone's Photos, tap [the glyph, drawn in the line] at the top,
+    then Save Image." ("Save Image" is the sheet's own row for one picture.) It goes once another photo shows or the
+    viewer closes, and does not come back on swiping back.
+  - Tests: backend/tests/photos-page-phone.test.ts (what the button takes: none, mine, others' shared, mixed, a
+    just-mine photo, never another's unshared one, a follower, 21).
 - **Who sees what you share**: to Ken and Larisa only, while someone follows the trip from home, one small line in the
   bar, in the viewer on their own photo and under the day row's box: "Andy and Julie see what you share, from home."
   ("Andy sees…" for one). The names are those People gives a planner; nobody else is ever shown it (§27).
@@ -2597,7 +2647,8 @@ No phone alerts in any of it.
     with times). While it saves, "Saving…". No signal: "That didn't go through. Try again when you have signal.", and
     the collage screen stays as it was. A picture that won't load: "One of the photos didn't load, so there's no
     collage yet. Try again when you have signal." over the collage, and Save is off. Then Select closes and the viewer
-    opens on the new photo, with the caption, Crop, "Share with the trip" and Delete, and "Send or save" under them. "Cancel" changes nothing and goes
+    opens on the new photo, with the caption, Crop, "Share with the trip" and Delete, and the send button at the top
+    with its one line (Batch 252, §3.8.1 "The send button"). "Cancel" changes nothing and goes
     back to Select with the same photos chosen. Nothing is sent to any AI or outside service.
   - *This day as a collage.* On Photos, a day with four or more photos this person may see shows "This day as a
     collage" at the right of its heading, once the day is over or after 6 PM on the trip's clock; never while choosing,
@@ -2615,13 +2666,12 @@ No phone alerts in any of it.
     never lands inside the next; a person can still choose one by hand. Its one known miss: a person's own square photo
     with no taken time (a screenshot, or a square photo whose clock was lost) looks like a collage, so Wander's picks
     skip it; it can still be chosen by hand.
-  - *Send or save.* On every photo of one's own in the viewer (a collage, a cropped photo, any other), "Send or save"
-    hands the picture to the iPhone's share sheet, the same code path as "Save to my Photos" (to text it home, or Save
-    Image to the photo library); a phone whose sheet takes no file shows "Touch and hold the photo, then Save to
-    Photos." On someone else's shared photo the words stay "Save to my Photos". Never on one's own photo for someone
-    following from home (lib/photosPage sheetWords). It is the same button others' shared photos have, in the same
-    place: under the four quiet links (the caption, "Crop", "Share with the trip" or "Keep it just for me", "Delete"),
-    which stay as they were, a full row at 393 pt. Help's Notes paragraph says it in one sentence.
+  - *Send or save.* On every photo of one's own in the viewer (a collage, a cropped photo, any other), the picture goes
+    to the iPhone's share sheet, the same code path as "Save to my Photos" (to text it home, or Save Image to the photo
+    library); a phone whose sheet takes no file shows "Touch and hold the photo, then Save to Photos." Never on one's
+    own photo for someone following from home (lib/photosPage sheetWords). Since Batch 252 it is the send button at the
+    top right (§3.8.1 "The send button"); its "Send or save" link under the four quiet links is gone. Help's Notes
+    paragraph says it in one sentence.
   - *Known and accepted*: a collage may hold another traveler's shared photo. If that traveler later takes the photo
     back, the collage stays with the person who made it, as a copy saved to their iPhone's Photos would.
   - Help's Notes paragraph says how (one sentence after the crop's); a traveler's Scout is given the steps (§7.6).
@@ -2630,7 +2680,9 @@ No phone alerts in any of it.
 - **Not built, on purpose**: skin tones, phone alerts, words from followers, reactions on a photo that is "just me", any
   Scout tool (Help tells Scout the steps). Batch 219: a crop for receipts, Ideas for Wander pictures and Scout's
   attachments.
-- **Chat parity**: none; Help says how to choose many and save, which Scout reads.
+- **Chat parity**: none; Help says how to choose many and save, which Scout reads. Batch 252: Scout is given the send
+  button's steps (§7.6, SCOUT_SEND_LINE); Scout already keeps a photo sent to it on the day asked (keep_photo), the
+  same as "Add" on a day with none.
 
 ---
 
@@ -3303,6 +3355,11 @@ with text, pdf, text, etc."
   one, open it, "Delete", then "Delete for good"; for several, Photos, "Select", choose them, "Delete", then "Delete for
   good"; someone else's chosen photo stays; a deleted photo can't be brought back. Scout can't delete photos and, asked,
   gives these steps (§3.8). Never in a follower's prompt (services/tripPhotos.ts SCOUT_DELETE_LINE).
+- **Sending or saving photos** (Batch 252, Dec 26 2026). After the delete's line, a traveler's Scout is given the steps:
+  for one, open it and tap the send button at the top (the square with an arrow rising out of it), then Messages, Mail
+  or "Save Image"; for several (up to 20), Photos, "Select", choose them, "Send or save"; on someone else's shared photo
+  "Save to my Photos" does the same. Scout can't send or save a photo and, asked, gives these steps (§3.8.1). Never in a
+  follower's prompt (services/tripPhotos.ts SCOUT_SEND_LINE).
 
 ### 7.7 Where you are, and how to get there
 
@@ -5973,8 +6030,9 @@ and Ken"; shown to the others on the trip: "No because they're only following [L
   their sign-in gives them). Never a photo kept back, never one from anyone else on the trip, shared or not. Home: under
   "You're following {names} from home.", a card "Photos from Ken and Larisa" with the newest photo's day and the four
   newest; a tap opens Photos; no card while there are none. Photos (/photos): "Photos from Ken and Larisa", the same
-  days and grid, each photo with its taker's first name, the viewer with "Save to my Photos" and nothing to share, keep,
-  caption or delete, and no Select; with none, "Ken and Larisa haven't shared photos yet." A day's page: the day's such
+  days and grid, each photo with its taker's first name, the viewer with "Save to my Photos" and the send button at its
+  top (Batch 252) and nothing to share, keep, caption or delete, and no Select, no strip of days and no rows for days
+  with none (Batch 252); with none, "Ken and Larisa haven't shared photos yet." A day's page: the day's such
   photos, read only ("All photos ›", no "+ Add photos", no box, no sample); a day with none has no photo row. The server
   holds the rule: their list leaves the rest out, and the picture of any other photo answers 404 exactly as an unknown
   one does (services/tripPhotos photoAudience and maySee); adding, sharing, keeping back and deleting stay refused by
