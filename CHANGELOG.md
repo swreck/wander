@@ -34,6 +34,18 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   b3a5334 (the one that passed: a plan in words goes on as before). added-plan-232r-phone, plan-words-phone,
   scout-plan-trip and scout-plan-weather moved to the new button's words.
 - SPEC.md: updated (§18 the day's added plans and "A real place on a day"; Scout's "A named place on a day"; Home's card).
+- Round two (Dec 27 2026), after the lead read the walk's pictures:
+  - A plan anyone adds is everyone's: on Home and the day page it stands in each person's own day at its time, with
+    "Added by Ken · come along if you like" under it, and may be next. Batch 243 G had put another person's under "The
+    others today", below the Tonight card: at 2:40 PM Larisa's day jumped from the afternoon shuttle to 4:00 PM.
+  - The time is said once: add_same_day_plan's words (plan trips) leave the time out when it is given, and the server
+    drops a time at the words' end that is the line's own (services/dayPlace dropSaidTime). Scout had saved "…, at 3:00
+    PM" at 15:00.
+  - Places that share a name: lookup_place on a plan trip gives `choose` with each place's street and distance when
+    more than one nearby match carries the name, and Scout asks which before adding anything (services/dayPlace
+    alikeNames; PLAN_BLOCK). It had taken Google's first of three "Cà Phê Muối".
+  - Tests: b254-round-two-phone (4) and 8 more in b254-place-on-day; 9 of the 12 failed on ba6c556. b243-phone,
+    b243-round-three-phone, b244-phone and day-none-mine-232r-phone moved to the new placement.
 
 ## 2026-12-26 — Batch 253: a traveler already on the trip is never told they are still at home
 

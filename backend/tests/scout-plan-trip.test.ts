@@ -226,7 +226,9 @@ describe("S7 the plan trip's prompt", () => {
 - A named place on a day ("can we go to the salt coffee place at 3?"): lookup_place with the day and the time.
   Read back its name, its address, its hours that day and how far it is, in one or two sentences, with what
   closedWords and planNear say when they are given, and ask whether to put it on the day. Save nothing until they
-  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. Never
+  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. When
+  lookup_place gives choose, name each place in one short line by its street and how far it is, ask which one to
+  put on the day, and add nothing until they choose; their choice is their yes, for that one's placeId. Never
   call a place open when lookup_place gives no hours. A Google Maps link they paste goes to lookup_place as it is;
   when it says the link didn't open, or the link is to Instagram, TikTok or another site, say you couldn't open it
   and ask for the place's name. After naming a place someone asked about, you may offer once to put it on a day.

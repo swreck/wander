@@ -82,22 +82,25 @@ describe("1. the day page: whose an added plan is, by Home's rule", () => {
     expect([drinks, nails, coffee].map((c) => A.choiceIsFor(c, "Mira"))).toEqual([true, true, false]);
     expect([drinks, nails, coffee].map((c) => A.choiceIsFor(c, "Sol"))).toEqual([true, false, true]);
   });
-  it("the day page takes it from lib/addedBy, and keeps no copy of its own", () => {
+  // (Batch 254 round two, Dec 27 2026: a plan anyone adds is everyone's. Home and this page both draw it in each person's
+  // own day at its time, with "Added by Teo · come along if you like" under it; neither folds it with the others' lines.
+  // The rule above now chooses only those words, lib/addedBy addedByWords. b254-round-two-phone holds the placement.)
+  it("the day page keeps no rule of its own for whose an added plan is", () => {
     const day = read("pages/DayPage.tsx");
-    expect(day).toMatch(/import \{ addedByWords, choiceIsFor \} from "\.\.\/lib\/addedBy";/);
-    expect(day).toContain("const theirPlan = (c: DayChoice) => !!v.plan && !choiceIsFor(c, me);");
+    expect(day).toMatch(/import \{ addedByWords \} from "\.\.\/lib\/addedBy";/);
+    expect(day).not.toMatch(/theirPlan/);
     expect(day).not.toMatch(/everyone\|everybody/);
   });
-  it("another's plan is never Next: the next added plan is the reader's own", () => {
-    expect(read("pages/DayPage.tsx")).toMatch(/const upcomingChoice = isToday\s*\n\s*\? ownPlans\.filter\(\(c\) => c\.time && toMin\(c\.time\) >= tripNow && !theirPlan\(c\)\)/);
+  it("the next added plan is the day's next, whoever added it", () => {
+    expect(read("pages/DayPage.tsx")).toMatch(/const upcomingChoice = isToday\s*\n\s*\? ownPlans\.filter\(\(c\) => c\.time && toMin\(c\.time\) >= tripNow\)/);
   });
-  it("\"Nothing on the plan for you today.\" counts every plan that is the reader's, not only the ones they added", () => {
+  it("\"Nothing on the plan for you today.\" never stands above an added plan on a plan trip", () => {
     const day = read("pages/DayPage.tsx");
-    expect(day).toContain("addedByMe: ownPlans.filter((c) => !!me && (v.plan ? !theirPlan(c) : c.addedBy === me)).length })");
+    expect(day).toContain("addedByMe: ownPlans.filter((c) => !!me && (v.plan || c.addedBy === me)).length })");
     expect(day).not.toContain("addedByMe: ownPlans.filter((c) => !!me && c.addedBy === me).length })");
   });
-  it("another's timed plan folds with the others' lines, where \"What the others do\" shows it", () => {
-    expect(read("pages/DayPage.tsx")).toContain("...timedOwn.filter(theirPlan).map((c) => `added-${c.id}`)]),");
+  it("no added plan folds with the others' lines", () => {
+    expect(read("pages/DayPage.tsx")).not.toContain("timedOwn.filter(theirPlan)");
   });
 });
 

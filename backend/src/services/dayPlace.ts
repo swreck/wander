@@ -301,6 +301,43 @@ export async function planLinesOn(tripId: string, date: string): Promise<{ time:
   return items;
 }
 
+// ── A plan's words with its time said again (Batch 254 round two: Scout saved "Cà phê Muối, the salt coffee place in
+// Huế, at 3:00 PM" at 15:00, and the day showed the time twice) ──
+const SAID_TIME = /(?:,\s*(?:at\s+)?|\s+at\s+)(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*(?:m\.?)?\s*\.?\s*$/i;
+/** The words without a time at their end that is the plan's own time ("…, at 3:00 PM", "at 3 PM", "at 15:00", ", 3pm").
+ *  A time with no AM or PM counts only with its minutes ("15:00", "3:00" for 3:00 AM or PM is not guessed). Another time
+ *  is the person's own words and stays, as do words that are only a time. */
+export function dropSaidTime(text: string, time: string | null | undefined): string {
+  if (!time || !/^\d{2}:\d{2}$/.test(time)) return text;
+  const m = text.match(SAID_TIME);
+  if (!m || m.index === undefined) return text;
+  let h = Number(m[1]);
+  const min = m[2] ? Number(m[2]) : 0;
+  const half = m[3]?.toLowerCase();
+  if (!half && !m[2]) return text;
+  if (half) { if (h < 1 || h > 12) return text; h = (h % 12) + (half === "p" ? 12 : 0); }
+  else if (h > 23 || (h <= 12 && h !== Number(time.slice(0, 2)))) return text;
+  if (h * 60 + min !== Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))) return text;
+  const rest = text.slice(0, m.index).replace(/[\s,;–—-]+$/, "");
+  return rest.trim() ? rest : text;
+}
+
+// ── Places that share a name (Batch 254 round two: the form showed three "Cà Phê Muối" in Huế; Scout took Google's
+// first, not the one the person meant) ──
+/** Words every café or eatery's name may hold, left aside when names are compared */
+const COMMON = new Set(["ca", "phe", "cafe", "caphe", "coffee", "quan", "nha", "hang", "the", "a", "an", "and", "restaurant", "bar", "shop", "house", "tiem", "va"]);
+const nameWords = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** Two names a person could mean by the same words: equal, or every word of the shorter (coffee's words aside) in the other */
+export function alikeNames(a: string, b: string): boolean {
+  const [wa, wb] = [nameWords(a), nameWords(b)];
+  if (wa.join(" ") === wb.join(" ")) return true;
+  const [ka, kb] = [wa.filter((w) => !COMMON.has(w)), wb.filter((w) => !COMMON.has(w))];
+  const [short, long] = ka.length <= kb.length ? [ka, kb] : [kb, ka];
+  return short.length > 0 && short.every((w) => long.includes(w));
+}
+/** The street of an address, as a person says it: its first part ("10 Nguyễn Lương Bằng") */
+export const streetOf = (address: string) => (address.split(",")[0] || "").trim();
+
 // ── Scout's lookup on a trip built from a plan ──
 /** lookup_place on a plan trip: the finder's first match, in the finder's own words, with the day's hours, a warning for
  *  the time, the plan's line near it, and how far (from the phone when Scout's question carries where it is). Its photo
@@ -309,11 +346,21 @@ export async function scoutLookup(input: { tripId: string; person: string; query
   const { tripToday } = await import("./dayCountry.js");
   const date = input.date && DATE.test(String(input.date)) ? String(input.date) : await tripToday(input.tripId);
   const time = input.time && /^\d{2}:\d{2}$/.test(String(input.time)) ? String(input.time) : null;
-  const r = await findPlaces({ tripId: input.tripId, person: input.person, date, words: String(input.query || ""), here: input.here ?? null, most: 1 });
+  const r = await findPlaces({ tripId: input.tripId, person: input.person, date, words: String(input.query || ""), here: input.here ?? null, most: 3 });
   if (!r.ok) return { result: { found: false, error: r.error, say: r.status === 400 ? r.error : "Say Maps didn't answer just now, and offer to try again." } };
   if (r.linkFailed) return { result: { found: false, say: "Say you couldn't open that link, and ask for the place's name." } };
   const m = r.matches[0];
   if (!m) return { result: { found: false, say: `Google found no place by that name${r.city ? ` near ${r.city}` : ""}. Say so, and ask for another spelling or a Google Maps link.` } };
+  // (the finder's matches that share the first one's name: the person says which, never Google's order; round two)
+  const alike = r.matches.filter((x) => alikeNames(m.name, x.name));
+  if (alike.length > 1) {
+    const matches = alike.map((x) => ({ placeId: x.placeId, name: x.name, street: streetOf(x.address), address: x.address, hoursWords: x.hoursWords, closedWords: closedWords(x.hours, date, time), howFar: x.howFar }));
+    return {
+      result: { found: true, choose: true, date, matches,
+        say: `${matches.length} places share this name. Name each in one short line by its street and how far it is (with closedWords when given), ask which one they mean, and add nothing until they choose. Their choice of one, in answer to that, is their yes: then add_same_day_plan with that one's placeId. If their answer fits none or more than one, ask again.` },
+      placeCards: matches.map((x) => ({ found: true, name: x.name, address: x.address, photoUrl: null })),
+    };
+  }
   const f = await placeById(m.placeId);
   const row = await placeRowFor(f && f !== "down" ? f : { placeId: m.placeId, name: m.name, address: m.address, hours: m.hours }).catch(() => null);
   const planNear = time ? planNearWords(await planLinesOn(input.tripId, date), time) : null;

@@ -36,7 +36,7 @@ import BorderPapers, { PapersGuideOffer, BorderPapersToday } from "./BorderPaper
 import PlaceGallery from "./PlaceGallery";
 import { dayLinePlaces, cityGalleryStops } from "../lib/cityGallery";
 import { isPlanTrip } from "../lib/planTrip";
-import { addedByWords, choiceIsFor } from "../lib/addedBy";
+import { addedByWords } from "../lib/addedBy";
 import { crossingFrom } from "../lib/phraseCountries";
 import { sheetNotes, savedSheetNotes, airportWaysTo, type NotesByTab } from "../lib/sheetNotes";
 import { loadMarks, savedMarks, deadlineKey, type Mark } from "../lib/actionMarks";
@@ -881,10 +881,11 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
   // Larisa's 13 Scout plans doubled her new Tuesday; the day screen shows what more they said under her line)
   const allTodayChoices = choices.filter((c) => c.date === today && !plan.all.some((b) => c.text.startsWith(`${b.title}: `))
     && !(c.time && plan.all.some((b) => b.time === c.time && sameThing(c.text.split(/\s[—–]\s|,|\(/)[0], b.title))));
-  // (Batch 243 G: on a plan trip, a plan someone else added whose words name neither the reader nor everyone is theirs,
-  // never the reader's "Next for you": lib/addedBy choiceIsFor. Home draws it under "The others today", with "Added by …")
-  const theirChoices = v.plan ? allTodayChoices.filter((c) => !choiceIsFor(c, me)) : [];
-  const todayChoices = allTodayChoices.filter((c) => !theirChoices.includes(c));
+  // (Batch 254 round two: a plan anyone adds is everyone's, as the form tells the one adding it. It stands in each
+  // person's own day at its time, with "Added by Ken · come along if you like" under it (lib/addedBy). Batch 243 G had
+  // drawn another person's under "The others today", below the Tonight card: at 2:40 PM Larisa's day went from the
+  // afternoon shuttle to 4:00 PM with Ken's 3:00 PM coffee out of sight.)
+  const todayChoices = allTodayChoices;
   // A plan added in Wander that comes before her Guide's next line is "Next", as on Now (round 12: after adding a
   // 10:30 plan, Now said "Next 10:30" while Home still said "Next 11:45 …")
   const nextPlan = todayChoices.filter((c) => c.time && toMin(c.time) >= tripNow).sort((a, b) => a.time!.localeCompare(b.time!))[0];
@@ -962,7 +963,7 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
     const lines = list.filter((r) => r.guide);
     const mine = lines.filter((r) => !theirs(r.guide)).sort((a, b) => at(a) - at(b));
     const out = [...mine];
-    // (one rule with the others' rows below: lib/homeFirst addedPlanSlot, Batch 244)
+    // (one rule with the day page: lib/homeFirst addedPlanSlot, Batch 244)
     for (const r of list.filter((x) => !x.guide).sort((a, b) => (a.time || "99:99").localeCompare(b.time || "99:99"))) {
       const g = out.filter((m) => m.guide);
       const tail = g[planTailIndex(g.map((m) => m.guide!))];
@@ -1317,23 +1318,13 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       const l = lineOf({ key: i.id, time: rowTime(i), guide: i });
       return l ? [{ line: othersRow({ ...l, started: !!l.started && underWayFor(i) }, i.forWhom), at: i.time ? tripClockMinutes(i, tz) : null, tail: i === theirTail }] : [];
     });
-    // (Batch 243 G: a plan someone else added, by its time among the others' lines, with who added it; gone once it has led
-    // for its two hours, as the person's own would)
-    // (Batch 244: placed by the day page's rule, lib/homeFirst addedPlanSlot: before a later timed line, else before the
-    // evening's first untimed line; a fresh reader saw an untimed shopping night above a 3:00 PM coffee. One with no time, last)
-    const theirChoiceRows = theirChoices.filter((c) => !c.time || tripNow < leadsUntil(toMin(c.time), null));
-    for (const c of theirChoiceRows) {
-      const l = lineOf({ key: c.id, time: c.time, choice: c });
-      if (!l) continue;
-      const row = { line: othersRow(l, null), at: c.time ? toMin(c.time) : null };
-      theirRows.splice(row.at === null ? theirRows.length : addedPlanSlot(theirRows, row.at), 0, row);
-    }
+    // (a plan added in Wander is never one of these rows: it stands in the person's own day; Batch 254 round two)
     // (the slept-in moment: with no line of the person's own left today, the others' lines under way now stand under
     // "Nothing on the plan for you today.", and only the rest under "The others today"; lib/homeFirst begunOthersFirst)
     const { begun: begunOthers, rest: othersRest } = begunOthersFirst(cardLines.length, theirRows);
     const othersLines = othersAsLines(othersRest.length) ? othersRest : null;
     // (the count row keeps the day page's own count: it opens that page, where every line of theirs stands)
-    const othersWords = v.plan && !othersLines && othersRest.length > 0 ? othersRowWords(theirLines.length + theirChoiceRows.length) : null;
+    const othersWords = v.plan && !othersLines && othersRest.length > 0 ? othersRowWords(theirLines.length) : null;
     const ids = dayWithPlanAll.map((i) => i.id);
     const tonight = v.plan && night && night.stays.length === 0 && night.away.length === 0 && !homeToday
       ? <p className="text-sm text-[#3a3128] mt-1" data-own-no-hotel><span className="text-[#6b5d4a]">Tonight · </span>{HOME_NO_HOTEL}</p>

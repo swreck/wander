@@ -51,6 +51,8 @@ function fakeGoogle(raw: string): Response {
     const q = u.searchParams.get("query") || "";
     if (/nowhere/i.test(q)) return json({ status: "ZERO_RESULTS", results: [] });
     if (/Chú Long/.test(q)) return json({ status: "OK", results: [PLACES[ID.uncle]] });
+    // (a name and its street: the one place, as Scout asks once the person has said which)
+    if (/Nguyễn Lương Bằng/.test(q)) return json({ status: "OK", results: [PLACES[ID.salt]].map(({ opening_hours, ...r }) => ({ ...r, opening_hours: { open_now: true } })) });
     // (Hội An's search: its own café first; Huế's: every Huế café and the two that must be left out)
     const list = at[0] && at[0] < 16.2 ? [PLACES[ID.hoian]] : [PLACES[ID.salt], PLACES[ID.shut], PLACES[ID.hanoi], PLACES[ID.uncle], PLACES[ID.late], PLACES[ID.sixth]];
     return json({ status: "OK", results: list.map(({ opening_hours, ...r }) => ({ ...r, opening_hours: opening_hours ? { open_now: true } : undefined })) });
@@ -376,7 +378,8 @@ describe("Scout: \"Mira read about the salt coffee place in Hué, Cà Phê Muố
   });
 
   it("lookup_place gives the place's id, that day's hours and how far from the hotel: the same words as the form's finder", async () => {
-    const { result, placeCards } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối", date: SUN, time: "15:00" }, as(ken));
+    // (one clear match: the name with its street, as Scout asks once the person has said which; round two)
+    const { result, placeCards } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối, 10 Nguyễn Lương Bằng", date: SUN, time: "15:00" }, as(ken));
     const form = (await find(ken, "Cà Phê Muối")).body.matches[0];
     expect(result).toMatchObject({ found: true, placeId: ID.salt, name: form.name, address: form.address, hoursWords: form.hoursWords, howFar: form.howFar, closedWords: null });
     // (the plan has a line within the hour: said so the read-back can say it)
@@ -387,7 +390,7 @@ describe("Scout: \"Mira read about the salt coffee place in Hué, Cà Phê Muố
   });
 
   it("asked with where the phone is: how far from where they are, not the hotel", async () => {
-    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối", date: SUN }, as(ken), undefined, undefined, { here: { lat: 16.4655, lng: 107.5812 } } as any);
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối, 10 Nguyễn Lương Bằng", date: SUN }, as(ken), undefined, undefined, { here: { lat: 16.4655, lng: 107.5812 } } as any);
     expect(result.howFar).toMatch(/^About 1\.\d km from where you are \(0\.\d miles\)$/);
   });
 
@@ -416,5 +419,74 @@ describe("Scout: \"Mira read about the salt coffee place in Hué, Cà Phê Muố
 
   it("the plan trip's prompt holds the rule for a named place on a day", () => {
     expect(PLAN_BLOCK).toContain("- A named place on a day (\"can we go to the salt coffee place at 3?\"): lookup_place with the day and the time.");
+  });
+});
+
+// ── Round two (Dec 27 2026), written before its code and run failing on ba6c556 ──
+
+describe("Round two: Scout's words carry no second time (the day showed \"… at 3:00 PM\" beside 3:00 PM)", () => {
+  it("a time at the end of the words that is the plan's own time is dropped; any other is kept", () => {
+    expect(dp.dropSaidTime?.("Cà phê Muối, the salt coffee place in Huế, at 3:00 PM", "15:00")).toBe("Cà phê Muối, the salt coffee place in Huế");
+    expect(dp.dropSaidTime?.("Salt coffee at 3 PM", "15:00")).toBe("Salt coffee");
+    expect(dp.dropSaidTime?.("Salt coffee at 15:00", "15:00")).toBe("Salt coffee");
+    expect(dp.dropSaidTime?.("Salt coffee, 3pm.", "15:00")).toBe("Salt coffee");
+    expect(dp.dropSaidTime?.("Salt coffee at 3:30 PM", "15:30")).toBe("Salt coffee");
+    // (another time is the person's own words: kept)
+    expect(dp.dropSaidTime?.("Salt coffee at 4:00 PM", "15:00")).toBe("Salt coffee at 4:00 PM");
+    expect(dp.dropSaidTime?.("Salt coffee at 3:00 AM", "15:00")).toBe("Salt coffee at 3:00 AM");
+    // (words with no time, a time in the middle, and words that are only the time: untouched)
+    expect(dp.dropSaidTime?.("A walk by the river after dinner", "20:00")).toBe("A walk by the river after dinner");
+    expect(dp.dropSaidTime?.("At 3 PM salt coffee with Ken", "15:00")).toBe("At 3 PM salt coffee with Ken");
+    expect(dp.dropSaidTime?.("at 3:00 PM", "15:00")).toBe("at 3:00 PM");
+  });
+  it("Scout's add with the time in its words puts the words on the day without it", async () => {
+    const r = (await executeTool("add_same_day_plan", { tripId: trip, date: SUN, time: "16:00", text: "Salt coffee with the group, at 4:00 PM" }, as(ken))).result;
+    expect(r.saved).toBe(true);
+    expect(r.choice.text).toBe("Salt coffee with the group");
+    expect(r.choice.time).toBe("16:00");
+  });
+  it("the form's words keep a time that isn't the plan's", async () => {
+    const r = await add(larisa, { date: SUN, time: "17:00", text: `${TAG} drinks, then dinner at 7 PM` });
+    expect(r.status).toBe(201);
+    expect(r.body.text).toBe(`${TAG} drinks, then dinner at 7 PM`);
+  });
+  it("on a plan trip, add_same_day_plan's words are told to leave the time out when it is given", () => {
+    const addTool = (planTools(scoutTools as any[]) as any[]).find((t) => t.name === "add_same_day_plan");
+    expect(addTool.input_schema.properties.text.description).toMatch(/never the time/i);
+  });
+});
+
+describe("Round two: Scout and places that share a name (three \"Cà Phê Muối\" in Huế; the wrong café is the worst outcome)", () => {
+  it("two places by the same name: Scout gets each by its street and distance, and no one place to add", async () => {
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối", date: SUN, time: "15:00" }, as(ken));
+    expect(result.found).toBe(true);
+    expect(result.choose).toBe(true);
+    expect(result.placeId).toBeUndefined();
+    const form = (await find(ken, "Cà Phê Muối")).body.matches;
+    expect(result.matches.map((m: any) => m.placeId)).toEqual([ID.salt, ID.uncle]);
+    expect(result.matches[0]).toMatchObject({ name: "Cà Phê Muối", street: "10 Nguyễn Lương Bằng", hoursWords: form[0].hoursWords, howFar: form[0].howFar });
+    expect(result.matches[1]).toMatchObject({ name: "Cà Phê Muối Chú Long", street: "3 Lê Lợi", hoursWords: null, howFar: form[1].howFar });
+    // (a café by another name is not offered as one of them)
+    expect(result.matches.some((m: any) => m.placeId === ID.late)).toBe(false);
+    expect(result.say).toMatch(/street/i);
+    expect(result.say).toMatch(/which/i);
+    expect(result.say).toMatch(/add nothing until they choose/i);
+    noKeyIn(result);
+  });
+  it("one clear match: read back and asked as before", async () => {
+    const { result } = await executeTool("lookup_place", { tripId: trip, query: "Cà Phê Muối Chú Long", date: SUN }, as(ken));
+    expect(result.choose).toBeUndefined();
+    expect(result.placeId).toBe(ID.uncle);
+  });
+  it("names alike: the same name, a name inside a longer one, coffee's words aside; different names are not", () => {
+    expect(dp.alikeNames?.("Cà Phê Muối", "Cà phê Muối - Đặc sản Huế")).toBe(true);
+    expect(dp.alikeNames?.("Cà Phê Muối", "Cafe Muối")).toBe(true);
+    expect(dp.alikeNames?.("Cà Phê Muối", "Cà Phê Muối Chú Long")).toBe(true);
+    expect(dp.alikeNames?.("Cà Phê Muối", "Salt Coffee Late")).toBe(false);
+    expect(dp.alikeNames?.("Cà Phê Muối", "Cộng Cà Phê")).toBe(false);
+  });
+  it("the plan trip's prompt: name each by its street and distance, ask which, add nothing until they choose", () => {
+    expect(PLAN_BLOCK.replace(/\s+/g, " ")).toMatch(/When lookup_place gives choose, name each place in one short line by its street and how far it is/);
+    expect(PLAN_BLOCK).toMatch(/add nothing until they choose/);
   });
 });

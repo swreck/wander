@@ -118,6 +118,9 @@ export async function addDayChoice(input: {
     if (!text) text = exp.name;
   }
   if (!text) return { ok: false, status: 400, error: "What's the plan?" };
+  // (the time said again at the words' end is the line's own time: shown once; round two of Batch 254. Her picks keep
+  // her words exactly)
+  if (time && !input.pickFor) text = (await import("./dayPlace.js")).dropSaidTime(text, time);
   if (text.length > 500) text = text.slice(0, 500);
 
   // The day has to be one of the trip's days

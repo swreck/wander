@@ -36,8 +36,8 @@ describe("(a) a day with no line of this person's", () => {
   });
   it("the day page: no button to play the day, the sentence where the list starts, the others under their own heading", () => {
     const p = read("pages/DayPage.tsx");
-    expect(p).toMatch(/const noneMine = noneMineThisDay\(\{ plan: !!v\.plan, following: fromHome, lines: listItems\.map\(\(i\) => \(\{ mine: isFor\(i, me\) \}\)\), addedByMe: ownPlans\.filter\(\(c\) => !!me && \(v\.plan \? !theirPlan\(c\) : c\.addedBy === me\)\)\.length \}\) && !planBlocks\.length;/);
-    // (Batch 243 round three: a plan trip counts every added plan that is the reader's by Home's rule, lib/addedBy choiceIsFor)
+    expect(p).toMatch(/const noneMine = noneMineThisDay\(\{ plan: !!v\.plan, following: fromHome, lines: listItems\.map\(\(i\) => \(\{ mine: isFor\(i, me\) \}\)\), addedByMe: ownPlans\.filter\(\(c\) => !!me && \(v\.plan \|\| c\.addedBy === me\)\)\.length \}\) && !planBlocks\.length;/);
+    // (Batch 254 round two: on a plan trip every added plan is everyone's, so any one of them means the day has a line for you)
     expect(p).toMatch(/\{!planBlocks\.length && docAsked && dayPlay\.moments\.length > 0 && !noneMine && \(/);
     expect(p).toMatch(/\{noneMine && <p data-none-mine[^>]*>\{nothingForYouWords\(isToday \? "today" : "this day"\)\}<\/p>\}/);
     // (with the switch off nothing folds the others' lines: a heading over them says whose they are)

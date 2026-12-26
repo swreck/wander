@@ -1714,7 +1714,10 @@ everyone (the data holds who added it and nothing of whom it is for); any other 
 "Added by …", never under "Next for you". Before the trip, "Right now in Vietnam (…): the plan has the others in Hanoi".
 Round three: the day page takes the same rule (lib/addedBy choiceIsFor): an added plan that is not the reader's folds
 under "What the others do today" with the others' lines and is never "Next"; "Nothing on the plan for you today."
-counts every plan that is theirs. A time's clock words ("Vietnam time") are one rule for Home and the day page
+counts every plan that is theirs. *[Replaced Dec 27 2026, Batch 254 round two: a plan anyone adds is everyone's, on
+Home and the day page alike, at its time in each person's own day with "Added by <name> · come along if you like"
+under it; it may be next. At 2:40 PM Larisa's day went from the afternoon shuttle to 4:00 PM, Ken's 3:00 PM coffee
+below the Tonight card. choiceIsFor now chooses only those words.]* A time's clock words ("Vietnam time") are one rule for Home and the day page
 (lib/guideDisplay lineClockWords): none when the phone's clock reads the same as the line's at that moment, whatever the
 zones are called; otherwise the words of the line's own clock, on Home's card lines too. The plan tool gives a day's
 lines before the line naming where its leg goes the clock of the night before's city (Dec 30's morning in Hoi An is on
@@ -1733,9 +1736,10 @@ first appointment, with a check-in the plan puts before it: TripGlance tomorrowK
 a sentence with no time that is neither a check-out nor a check-in, and a line marked "Optional", take a row only when
 no other line is left (lib/homeFirst tomorrowFiller); the rows drawn in the order the day page draws them, so Jan 1's
 check-out stands above 5:00 AM as it does there. The bottom row's "first appointment and N
-more" form stays only for a tomorrow with no line of the person's. Under "The others today" a plan someone added goes
-where the day page puts it (lib/homeFirst addedPlanSlot, the rule Home's own rows already used): before the first later
-timed line, else before the evening's first untimed line, else last. A plan added in Wander is under way from its time
+more" form stays only for a tomorrow with no line of the person's. A plan someone added goes where the day page puts
+it (lib/homeFirst addedPlanSlot, the rule Home's own rows use): before the first later timed line, else before the
+evening's first untimed line, else last (since Batch 254 round two, in every person's own rows, never under "The others
+today"). A plan added in Wander is under way from its time
 until it has led Home's card for two hours (lib/homeFirst addedPlanUnderWay): Home's "Started" and the day page's mark
 come from that one rule. A country's clock words stand only beside or under a clock time, never under "On arrival",
 "After landing" or "Morning" (lib/guideDisplay clockWordsBeside). The day page's "Then" and the landing after "See
@@ -3501,7 +3505,7 @@ Japan's trip is unchanged (add_route_segment, add_accommodation, add_city, updat
 never written.]*
 
 **A named place on a day, told to Scout** (Batch 254, Dec 26 2026). On a plan trip lookup_place takes the trip, the day
-and the time, and answers in the day form's own words (services/dayPlace scoutLookup, the finder's first match): the
+and the time, and answers in the day form's own words (services/dayPlace scoutLookup, the finder's matches): the
 place's id, name and address, its hours that day (`hoursWords`), how far it is (`howFar`: from where the phone is when the
 question carries it, else that night's hotel), and with a time `closedWords` and `planNear`. Its card's photo comes by
 Wander's place-photos route; Google's key never reaches a phone (it had, in the card's photo address, on every trip;
@@ -3511,6 +3515,15 @@ trip's input), the time, and their words or the place's name; never call a place
 Maps link goes to lookup_place as it is, and when it didn't open (or is Instagram, TikTok or another site) say so and ask
 for the name; after naming a place someone asked about, offer once to put it on a day. The line is the one the form
 adds. DAY BY DAY's line for an added plan with a place ends "(the place, from Google: <name>, <address>)".
+Round two (Dec 27 2026). Places that share a name: Hué has three "Cà Phê Muối", and Scout had taken Google's first, not
+the one the walk picked. When more of the finder's matches than the first carry its name, or nearly (services/dayPlace
+alikeNames: every word of the shorter name, coffee's common words aside, in the other), lookup_place gives `choose` and
+those `matches`, each with its `street` and `howFar`, and no one place; the cards carry no photo. PLAN_BLOCK: name each
+in one short line by its street and how far it is, ask which one to put on the day, add nothing until they choose; their
+choice is their yes. One clear match is read back and asked as before. The time is said once: on a plan trip
+add_same_day_plan's words are told to leave the time out when it is given, and the server drops a time at the words'
+end that is the line's own time ("…, at 3:00 PM", "at 3 PM", "at 15:00"; services/dayPlace dropSaidTime; another time, and
+words that are only a time, stay; her picks keep her words exactly).
 
 **A booking a traveler tells Scout goes on its day for everyone** (Batch 251, Dec 25 2026). Ken (Dec 17): "I think if
 a user specifically describes their plan, it should be allowed." · "Yes on a person adding own info. Telling scout is a

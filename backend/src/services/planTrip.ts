@@ -344,7 +344,9 @@ ${PLAN_NO_MAYBES}
 - A named place on a day ("can we go to the salt coffee place at 3?"): lookup_place with the day and the time.
   Read back its name, its address, its hours that day and how far it is, in one or two sentences, with what
   closedWords and planNear say when they are given, and ask whether to put it on the day. Save nothing until they
-  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. Never
+  say yes. On their yes: add_same_day_plan with its placeId, the time, and their words or the place's name. When
+  lookup_place gives choose, name each place in one short line by its street and how far it is, ask which one to
+  put on the day, and add nothing until they choose; their choice is their yes, for that one's placeId. Never
   call a place open when lookup_place gives no hours. A Google Maps link they paste goes to lookup_place as it is;
   when it says the link didn't open, or the link is to Instagram, TikTok or another site, say you couldn't open it
   and ask for the place's name. After naming a place someone asked about, you may offer once to put it on a day.
@@ -742,10 +744,12 @@ export const SAME_DAY_BOOKING_WORDS = " A booking someone gives you (a flight, a
  *  the line is the very one the day's form adds; lookup_place takes the day and the time, and answers in the form's words.
  *  Japan's tools stay as they were. */
 export const SAME_DAY_PLACE = { type: "string", description: "The placeId lookup_place gave, when the plan is to go to that place. Its name, address, hours, photo and directions then show on the day. Only after you read the place back and they said yes." };
+/** (round two: Scout saved "…, at 3:00 PM" with the time 15:00, and the day showed the time twice) */
+export const SAME_DAY_TEXT_WORDS = " Never the time in these words when time is given: the day shows the time beside them.";
 const LOOKUP_TRIP = { type: "string" };
 const LOOKUP_DATE = { type: "string", description: "YYYY-MM-DD, the day they mean (today unless they say otherwise): the hours given are that day's." };
 const LOOKUP_TIME = { type: "string", description: "HH:MM 24-hour, when they gave a time: says whether it is closed then and what the plan has near that time." };
-export const LOOKUP_PLACE_WORDS = " On this trip it gives the place's placeId, its hours that day (hoursWords), how far it is (howFar, from where they are when you have it, else that night's hotel), and, with a time, closedWords and planNear. A Google Maps link they paste goes in query as it is.";
+export const LOOKUP_PLACE_WORDS = " On this trip it gives the place's placeId, its hours that day (hoursWords), how far it is (howFar, from where they are when you have it, else that night's hotel), and, with a time, closedWords and planNear. When more than one place nearby has that name it gives choose and matches (each with its street and howFar) in place of one place. A Google Maps link they paste goes in query as it is.";
 
 /** What packing_tips takes on a plan trip only: the notes alone, for a question about one thing (rule 55) */
 const NOTES_ONLY = { type: "boolean", description: "true for a question about one thing (a visa, an entry paper, medicines, malaria, a dress rule): the checked notes alone, without the weather." };
@@ -813,6 +817,8 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
       copy.input_schema.properties.booking = SAME_DAY_BOOKING;
       copy.input_schema.properties.differsFromPlan = SAME_DAY_DIFFERS;
       copy.input_schema.properties.placeId = SAME_DAY_PLACE;
+      // (the time goes in time alone: the day draws it beside the words; round two of Batch 254)
+      copy.input_schema.properties.text = { ...copy.input_schema.properties.text, description: `${copy.input_schema.properties.text?.description ?? ""}${SAME_DAY_TEXT_WORDS}` };
       // (the place's own words are on placeId and in PLAN_BLOCK: the description stays as Batch 251 held it)
       copy.description = `${copy.description}${SAME_DAY_BOOKING_WORDS}`;
       return copy as T;

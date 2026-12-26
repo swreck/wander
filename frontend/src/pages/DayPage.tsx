@@ -1040,7 +1040,7 @@ import type { GalleryStop } from "../components/PlaceGallery";
 import { cityGalleryStops } from "../lib/cityGallery";
 import { guideOwnerOf, sendToGuideOwner, planMessage } from "../lib/tellGuideOwner";
 import { isPlanTrip } from "../lib/planTrip";
-import { addedByWords, choiceIsFor } from "../lib/addedBy";
+import { addedByWords } from "../lib/addedBy";
 import { markOf, NOW_MAROON } from "../lib/lineMarks";
 import { loadMarks, savedMarks, deadlineKey, markDay, type Mark } from "../lib/actionMarks";
 import { DayPapers } from "../components/Papers";
@@ -1682,13 +1682,11 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       setTimeout(land, 1600);
       return;
     }
-    // (a plan added in Wander, from its row on Home: that line in view; another person's sits folded under the others' row,
-    // which opens first. Batch 254)
+    // (a plan added in Wander, from its row on Home: that line in view, a line of the day for everyone. Batch 254)
     if (location.hash.startsWith("#added-")) {
       const key = location.hash.slice(1);
       if (scrolledFor.current === `${date}:${key}`) return;
       scrolledFor.current = `${date}:${key}`;
-      if (START_SIMPLE && othersDay && !document.getElementById(key)) othersDay[1](date);
       let touched = false;
       const mark = () => { touched = true; };
       window.addEventListener("touchstart", mark, { once: true, passive: true });
@@ -2009,11 +2007,9 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       <span className="text-[#6b5d4a]">{me && c.addedBy === me ? "You added" : `${c.addedBy} added`}: </span>{more}</p>] : [];
   });
   const ownPlans = choices.filter((c) => !pickTexts.has(c.text) && !folded.has(c.id));
-  // Whose an added plan is, by Home's own rule (lib/addedBy choiceIsFor, Batch 243 G; the day page took it in round three:
-  // on Dec 24 at 2:00 PM a reader's day page said "Nothing on the plan for you today." over three added plans, and marked
-  // another person's coffee "NEXT · IN 1 HR" while Home said the 4:30 PM drinks for everyone were next). A plan trip's plan
-  // that is not the reader's is drawn with the others' lines, "Added by …", and is never "Next".
-  const theirPlan = (c: DayChoice) => !!v.plan && !choiceIsFor(c, me);
+  // (Batch 254 round two: a plan anyone adds is everyone's, on this page as on Home. It is a line of the day at its time,
+  // with "Added by Ken · come along if you like" under it (lib/addedBy), and may be "Next". Batch 243 G had drawn another
+  // person's with the others' lines; at 2:40 PM Larisa's Home and this page left Ken's 3:00 PM coffee out of her day.)
   // A plan added in Wander with a time sits in the day at its time, among her lines (Oct 8, Ken: "does it become an equal
   // item to activities extracted from the sheet?" — on Home and Next it did; here it waited in its own section); one with
   // no time stays under "Added in Wander". Always marked as added, never as hers.
@@ -2072,9 +2068,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     // "Started" when nothing ahead is lit, else "Started" over its time; Batch 244, the second reader of Batch 243)
     const isNext = isToday && nowLine?.key === `added-${c.id}`;
     const focus = isNext ? nowWords(nowLine!.at - tripNow).replace(/^Next/, thenOrNext(`added-${c.id}`)) : startedLitKey === `added-${c.id}` ? nowWords(0) : null;
-    // (another person's plan under way, as Home says "Started" over it under "The others today": the same small mark,
-    // never lit; Batch 244 round two, the fresh reader)
-    const begunMark = !focus && (choicesUnderWay.includes(c) || theirsUnderWay.includes(c));
+    const begunMark = !focus && choicesUnderWay.includes(c);
     const time = c.time
       ? <>{begunMark && <span className="block text-xs font-normal text-[#6b5d4a]" data-started>Started</span>}{keepClock(clock(c.time))}</>
       : <span className="text-[#6b5d4a]" aria-hidden>✦</span>;
@@ -2091,7 +2085,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
       : <li key={`added-${c.id}`} id={`added-${c.id}`} data-added className="bg-white rounded-xl border border-[#e0d8cc] p-3"><div className="flex gap-3"><div className="w-16 shrink-0 text-right text-sm font-medium text-[#3a3128]">{time}</div>{body}</div></li>;
   };
   const upcomingChoice = isToday
-    ? ownPlans.filter((c) => c.time && toMin(c.time) >= tripNow && !theirPlan(c)).sort((a, b) => a.time!.localeCompare(b.time!))[0]
+    ? ownPlans.filter((c) => c.time && toMin(c.time) >= tripNow).sort((a, b) => a.time!.localeCompare(b.time!))[0]
     : undefined;
   const nextIsChoice = !!upcomingChoice && (!upcomingGuide || upcomingChoice.time! < upcomingGuide.time!);
   const upcoming = now ? upcomingGuide : undefined;
@@ -2218,7 +2212,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   const listDrawn = !(dayItems.length === 0 && choices.length === 0 && planBlocks.length === 0);
   // (Batch 232r, Q4: a plan day with no line of this person's and no plan they added: the page says so where the list
   // starts, has no "Play the day", and the others' lines sit under their own heading. lib/daySimple)
-  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && (v.plan ? !theirPlan(c) : c.addedBy === me)).length }) && !planBlocks.length;
+  const noneMine = noneMineThisDay({ plan: !!v.plan, following: fromHome, lines: listItems.map((i) => ({ mine: isFor(i, me) })), addedByMe: ownPlans.filter((c) => !!me && (v.plan || c.addedBy === me)).length }) && !planBlocks.length;
   // "Play the day" on a day her Guide gives no timed plan (Oct 15 2026 — Ken: "Create play every day. Use what you have
   // from the backroads content."): a Backroads day is their itinerary's moments in its order, in their words, with her
   // own lines where they are those moments (the 8:30 meeting, her dinner, the check-out); any other day is her lines in
@@ -2414,10 +2408,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // while a line ahead is lit, "Started" over its time, as Home says it (lib/daySimple underWayOnDay)
   const underWay = v.plan && isToday ? underWayOnDay(listItems.filter((i) => isFor(i, me)), done, (i) => tripClockMinutes(i, tripZone), tripNow) : [];
   // (Batch 244: and the person's own plans added in Wander under way, by Home's one rule, lib/homeFirst addedPlanUnderWay)
-  const choicesUnderWay = isToday ? timedOwn.filter((c) => !theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
-  // (and the others' plans added in Wander under way, by the same rule, for the small "Started" over their time in the
-  // others' part; never among the lines the lit "Started" or "Then" asks about: Batch 244 round two, the fresh reader)
-  const theirsUnderWay = isToday ? timedOwn.filter((c) => theirPlan(c) && addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
+  const choicesUnderWay = isToday ? timedOwn.filter((c) => addedPlanUnderWay(toMin(c.time!), tripNow)) : [];
   const begunLines = [...underWay.map((i) => ({ key: `item-${i.id}`, at: tripClockMinutes(i, tripZone) })), ...choicesUnderWay.map((c) => ({ key: `added-${c.id}`, at: toMin(c.time!) }))];
   const startedLitKey = startedLitOf(begunLines, (b) => b.at, !!nowLine)?.key ?? null;
   const startedLit = underWay.find((i) => `item-${i.id}` === startedLitKey) ?? null;
@@ -3560,7 +3551,7 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   // the check-out and the lines with no time that only got you here fold into one quiet "Earlier today" row
                   // A plan trip: what is behind me is what doneThrough says, nothing else is guessed (Nov 30 2026)
                   // (Batch 230, behind the start-simple switch: a person's own lines first, the others' under one row after them)
-                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set([...listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id), ...timedOwn.filter(theirPlan).map((c) => `added-${c.id}`)]),
+                  if (START_SIMPLE && v.plan && !fromHome) foldTheirs(out, new Set([...listItems.filter((i) => !isFor(i, me) && nowLine?.key !== `item-${i.id}`).map((i) => i.id)]),
                     (n) => othersDayWords(isToday ? "today" : "this day", n), othersDay![0] === date, () => othersDay![1]((d) => (d === date ? null : date)));
                   if (v.plan) {
                     const keyOf = (n: ReactNode) => (!!n && typeof n === "object" && "key" in n ? String((n as { key: unknown }).key) : "");
