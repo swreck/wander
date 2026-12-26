@@ -280,17 +280,19 @@ describe("Batch 252: the rows of the page, newest first", () => {
 });
 
 describe("Batch 252: the strip of days under the title", () => {
-  it("the day numbers oldest first, a month word where a month starts, each marked with or without photos", () => {
+  // (Ken, Dec 26 2026: "to quickly tell me if a date gap exists in case I forget to save anything". The gap he looks for is
+  // his own: a day that carries only what someone else shared is still a day he added nothing to, so it stays pale)
+  it("the day numbers oldest first, a month word where a month starts, dark only where this person has a photo of their own", () => {
     const cells = stripCells(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"], [p("x", "2026-12-31"), p("y", "2027-01-02", { mine: false, shared: true })]);
     expect(cells).toEqual([
       { date: "2026-12-30", day: "30", month: "Dec", has: false },
       { date: "2026-12-31", day: "31", month: null, has: true },
       { date: "2027-01-01", day: "1", month: "Jan", has: false },
-      { date: "2027-01-02", day: "2", month: null, has: true },
+      { date: "2027-01-02", day: "2", month: null, has: false },
     ]);
   });
   it("starts on this person's own first day: someone who joined late sees the others' earlier days on the page, not on the strip", () => {
-    const cells = stripCells(["2026-12-20", "2026-12-21"], [p("x", "2026-12-18", { mine: false, shared: true }), p("y", "2026-12-21", { mine: false, shared: true })]);
+    const cells = stripCells(["2026-12-20", "2026-12-21"], [p("x", "2026-12-18", { mine: false, shared: true }), p("y", "2026-12-21")]);
     expect(cells.map((c) => `${c.month ?? ""}${c.day}${c.has ? "+" : "-"}`)).toEqual(["Dec20-", "21+"]);
   });
   it("none for someone following from home or before the trip (no days so far)", () => {

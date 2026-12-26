@@ -153,9 +153,11 @@ export function pageDays<T extends PagePhoto>(photos: T[], soFar: string[]): { d
 /** Batch 252: the strip of day numbers under the title, oldest at the left: "Dec 14 15 16 … 31 Jan 1 2". The days of the
  *  trip so far for this person, so each pale day has its row with "Add" below (someone who joined late finds the others'
  *  earlier photos on the page, not on the strip). A month word on its first cell and where a month starts; `has`: a
- *  photo this person may see is on that day. None with no days so far. */
+ *  photo of this person's own is on that day. Ken (Dec 26 2026): "to quickly tell me if a date gap exists in case I
+ *  forget to save anything". A day that carries only what someone else shared is still a day he added nothing to, so it
+ *  stays pale, and its section says "None of yours on this day." None with no days so far. */
 export function stripCells(soFar: string[], photos: PagePhoto[]): { date: string; day: string; month: string | null; has: boolean }[] {
-  const withPhotos = new Set(photos.map((p) => p.dayDate));
+  const withPhotos = new Set(photos.filter((p) => p.mine).map((p) => p.dayDate));
   return soFar.map((d, i) => {
     const dt = new Date(`${d}T12:00:00Z`);
     const month = !i || d.slice(8) === "01" ? dt.toLocaleDateString("en-US", { timeZone: "UTC", month: "short" }) : null;

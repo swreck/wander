@@ -333,7 +333,7 @@ export default function PhotosPage() {
       <main className="max-w-xl mx-auto px-4">
         <h1 className="text-[28px] font-light text-[#3a3128] leading-tight mt-1">{title}</h1>
         {/* (Batch 252: the strip of the trip's days so far, one quiet line of day numbers as the iPhone's Calendar shows
-            its week: dark where a day has photos, pale where it has none, each a tap to that day. While Select is open the
+            its week: dark where a day has a photo of this person's own, pale where it has none, each a tap to that day. While Select is open the
             choose line takes its place in a box of the same height, so the photos never move under the finger) */}
         {cells.length > 0 ? (
           <div data-photos-strip-box className="h-[44px]">
@@ -346,7 +346,7 @@ export default function PhotosPage() {
                   <span key={c.date} className="contents">
                     {c.month && <span aria-hidden className={`self-center shrink-0 text-[11px] text-[#6b5d4a] mr-0.5 ${i ? "ml-2" : ""}`}>{c.month}</span>}
                     <button type="button" data-strip-day={c.date} data-has={c.has ? "1" : "0"} onClick={() => goToDay(c.date)}
-                      aria-label={`${dayHeading(c.date)}${c.has ? "" : ", no photos"}`}
+                      aria-label={`${dayHeading(c.date)}${c.has ? "" : ", none of yours"}`}
                       className={`shrink-0 h-[44px] min-w-[26px] px-[2px] text-[13px] tabular-nums ${c.has ? "font-medium text-[#3a3128]" : "text-[#9c8e7a]"}`}>{c.day}</button>
                   </span>
                 ))}

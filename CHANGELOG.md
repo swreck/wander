@@ -17,7 +17,7 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   on it with one line, for that opening only: "Kept in Wander, just for you. To put it in your iPhone's Photos, tap
   [glyph] at the top, then Save Image."
 - The days with no photos, a traveler's only: a strip of the trip's days so far under the title (dark where a day has
-  photos, pale #9c8e7a where it has none, each a tap to that day; opens at its right end); a row for each day of the
+  a photo of the person's own, pale #9c8e7a where it has none of theirs, each a tap to that day; opens at its right end); a row for each day of the
   trip so far with none, in its place ("Sat, Dec 26 · Hué", "No photos", "Add"); "None of yours on this day." with
   "Add" under a day that has only others' photos. "Add" opens the picker and keeps the photos on that day by the day
   page's own path, moved out of DayPhotos into components/useAddPhotos so both use one version. With no photos at all:

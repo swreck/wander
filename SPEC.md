@@ -2437,9 +2437,10 @@ photo library. I want to look with joy at what someone else posted about their t
     trip's clock, never past the trip's last day; none before the trip begins (lib/photosPage daysSoFar, PhotoBits
     useDaysSoFar).
   - *The strip*: one quiet line under the title of those days' numbers, oldest at the left, a small month word where a
-    month starts ("Dec 14 15 16 … 31 Jan 1 2"). A day with a photo this person may see in the page's dark ink
-    (#3a3128), medium; a day with none in a pale ink (#9c8e7a, 3.0:1 on the page). 13 pt numerals, each a 44 pt-high
-    button that scrolls the page to that day (its photos or its row); a screen reader hears "Wed, Dec 16, no photos".
+    month starts ("Dec 14 15 16 … 31 Jan 1 2"). A day with a photo of this person's own in the page's dark ink
+    (#3a3128), medium; a day with none of theirs in a pale ink (#9c8e7a, 3.0:1 on the page), also when someone else
+    shared photos that day, since the gap a person looks for is their own. 13 pt numerals, each a 44 pt-high
+    button that scrolls the page to that day (its photos or its row); a screen reader hears "Wed, Dec 16, none of yours".
     No box, border, heading or count. Wider than the phone, it scrolls sideways and opens at its right end, the newest
     days (lib/photosPage stripCells). Someone who joined late sees the others' earlier days on the page, not on the strip.
   - *A row for each day of the trip so far with no photo*, in its place among the days (newest first): one line, the
