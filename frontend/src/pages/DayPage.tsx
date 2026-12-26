@@ -225,47 +225,7 @@ function momentNote(lines: string[]): string | null {
   return t.length <= 170 ? t : `${t.slice(0, 165).replace(/\s+\S*$/, "")}…`;
 }
 
-/** A stop's photo under its name: the place itself, a tap for more of it (the day as moments, Oct 15) */
-function MomentPhoto({ hit, title, onOpen }: { hit: PlaceHit; title: string; onOpen: () => void }) {
-  // (no signal for a photo not already on the phone: its space stays, quietly — never a broken-picture mark
-  // (tourist63), and never a fold that moves the day (tourist64: 0.127 when the boxes folded away))
-  // (a photo Wander no longer has draws nothing — Ken, Nov 16 2026: "Anytime a photo is not available, shouldn't you
-  // remove it?" — and this phone's copy of the place is corrected, so the next open draws no box at all; when the place
-  // still has other photos, the first of them shows. "Photo needs signal" stays: it's temporary and says why)
-  const [failed, setFailed] = useState<null | "gone" | "signal">(null);
-  // (a place looked at only when this photo opened — Nov 16 2026 — is asked for again once it shows, so its photographer is
-  // credited at once and its count is right)
-  const [fresh, setFresh] = useState<PlaceHit | null>(null);
-  const [instead, setInstead] = useState(false);
-  // (a photo whose first try dropped on the way is drawn once more — only "needs signal" when that fails too)
-  const [again, setAgain] = useState(0);
-  if (failed === "gone") return null;
-  if (failed) return <div className="mt-2 rounded-lg bg-[#efe8dc] aspect-[16/9] flex items-center justify-center text-xs text-[#6b5d4a]">Photo needs signal</div>;
-  const now = fresh ?? hit;
-  const credit = now.photos[0]?.credit;
-  const src = placePhotoUrl(instead && fresh ? fresh : hit, 0, true);
-  const lost = async () => {
-    const why = await whyNoPhoto(src);
-    if (why === "again") { if (again) setFailed("signal"); else setAgain(1); return; }
-    if (why !== "gone" || instead) { setFailed(why); return; }
-    // (asked before the box goes: a place whose photos changed shows its new first one in the same box, never a box
-    // that folds and comes back)
-    const h = await freshPlaceHit(hit.id);
-    if (h?.photos.length && h.photos[0]?.id && h.photos[0].id !== hit.photos[0]?.id) { setFresh(h); setInstead(true); } else setFailed("gone");
-  };
-  return (
-    <button type="button" onClick={onOpen} aria-label={`Photos of ${hit.name || title}`} className="relative block w-full mt-2 rounded-lg overflow-hidden bg-[#efe8dc] aspect-[16/9]">
-      <img key={again} src={src} alt="" loading="lazy" onError={() => { void lost(); }}
-        onLoad={() => { if (!hit.photos[0]?.id && !fresh) freshPlaceHit(hit.id).then((h) => { if (h) setFresh(h); }); }}
-        className="absolute inset-0 w-full h-full object-cover" />
-      <span className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" aria-hidden />
-      {/* (the photographer, on the photo, as Google asks — tourist63: the list's photos had no credit; in full, wrapping —
-          a long name cut off "· Google", Nov 16 2026 — and shadowed, to read on a bright photo) */}
-      {credit && <span className="absolute left-2 bottom-1.5 max-w-[72%] break-words leading-tight text-[10px] text-white/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">Photo: {credit} · Google</span>}
-      {now.photos.length > 1 && <span className="absolute right-2 bottom-1.5 text-[11px] font-medium text-white bg-black/45 rounded-full px-2 py-0.5">1 / {now.photos.length}</span>}
-    </button>
-  );
-}
+// (MomentPhoto, a stop's photo under its name, lives in components/MomentPhoto.tsx since Batch 254)
 
 /** A place's words that name the same stay ("The Ritz-Carlton, Nikko" in "Ritz-Carlton, Nikko"; "Shirakabeso") */
 function sameStay(place: string, stay: string): boolean {
@@ -1068,6 +1028,8 @@ import { getCityPastel, cityAccent, cityInTrip } from "../lib/cityColors";
 import { CityTitle, warmCityPhoto, photoWanted, useCityBandPhoto } from "../components/CityArrival";
 import { keptPlacePhotos, lookUpPlacePhotos, mapsQueryOf, placePhotoUrl, whyNoPhoto, freshPlaceHit, type PlaceHit } from "../lib/placePhotos";
 import PlaceGallery from "../components/PlaceGallery";
+import MomentPhoto from "../components/MomentPhoto";
+import { AddPlaceForm, PlaceOnLine, placeNameWords, type ChoicePlace } from "../components/AddPlace";
 import { DayPlacePhotos, useDayPhotos } from "../components/DayPlacePhotos";
 import PlayTheDay, { type Moment, type PlayCover } from "../components/PlayTheDay";
 import DayForecast from "../components/DayForecast";
@@ -1213,7 +1175,9 @@ const SAID_STOP = new Set("with from into your yours their then this that there 
 
 interface DayChoice { id: string; date: string; time: string | null; text: string; addedBy: string; fromGuideIdea?: boolean; _pending?: boolean; _pickFor?: string;
   /** the server's word on whether this person may take it off the day: who added it, or the trip's first member (Batch 241 J2) */
-  canTakeOff?: boolean }
+  canTakeOff?: boolean;
+  /** a real place the person chose for it, with what the line draws (Batch 254: components/AddPlace PlaceOnLine) */
+  place?: ChoicePlace | null }
 
 const ymd = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
 
@@ -1331,8 +1295,6 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // "Earlier today" (what got you to tonight's place) opened
   const [showEarlier, setShowEarlier] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [draftTime, setDraftTime] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
@@ -1705,6 +1667,43 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // Opened from a line on Home: bring that line into view and mark it briefly
   useEffect(() => {
     if (state !== "ready") return;
+    // (Home's "+ Add a place or a plan", Batch 254: the day opens with its form open and in view; again as the day above
+    // fills in, never once they've scrolled)
+    if (location.hash === "#add") {
+      if (scrolledFor.current === `${date}:add` || fromHome) return;
+      scrolledFor.current = `${date}:add`;
+      setAdding(true);
+      let touched = false;
+      const mark = () => { touched = true; };
+      window.addEventListener("touchstart", mark, { once: true, passive: true });
+      window.addEventListener("wheel", mark, { once: true, passive: true });
+      const land = () => { if (!touched) document.querySelector<HTMLElement>("[data-add-form]")?.scrollIntoView({ block: "center" }); };
+      setTimeout(land, 700);
+      setTimeout(land, 1600);
+      return;
+    }
+    // (a plan added in Wander, from its row on Home: that line in view; another person's sits folded under the others' row,
+    // which opens first. Batch 254)
+    if (location.hash.startsWith("#added-")) {
+      const key = location.hash.slice(1);
+      if (scrolledFor.current === `${date}:${key}`) return;
+      scrolledFor.current = `${date}:${key}`;
+      if (START_SIMPLE && othersDay && !document.getElementById(key)) othersDay[1](date);
+      let touched = false;
+      const mark = () => { touched = true; };
+      window.addEventListener("touchstart", mark, { once: true, passive: true });
+      window.addEventListener("wheel", mark, { once: true, passive: true });
+      const land = () => {
+        const el = document.getElementById(key);
+        if (!el || touched) return;
+        el.style.scrollMarginTop = `${dayPin() + 8}px`;
+        el.scrollIntoView({ block: "start" });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(land));
+      setTimeout(land, 700);
+      setTimeout(land, 1600);
+      return;
+    }
     // (Batch 232, behind the start-simple switch: "What the others do today (n) ›" on Home opens the day with that row open,
     // at its top)
     if (START_SIMPLE && location.hash === "#others") {
@@ -1781,26 +1780,17 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     setTimeout(place, 1600);
   }, [state, location.hash, date, otherSources]);
 
-  async function addChoice() {
-    const text = draft.trim();
-    if (!text || !tripId || saving) return;
-    setSaving(true);
-    const body = { date, text, time: draftTime || null };
-    try {
-      const created = await api.post<DayChoice & { _queued?: boolean }>(`/day-choices/${tripId}`, body);
-      if ((created as { _queued?: boolean })._queued) {
-        setChoices((c) => [...c, { id: `pending-${Date.now()}`, date, time: body.time, text, addedBy: me || "You", _pending: true }]);
-        setNotice("Saved on this phone — I'll add it for everyone when you have signal.");
-      } else {
-        setChoices((c) => [...c, created]);
-        setNotice(null);
-      }
-      setDraft(""); setDraftTime(""); setAdding(false);
-    } catch {
-      setNotice("That didn't save. Try again?");
-    } finally {
-      setSaving(false);
+  /** The day's form added a plan (components/AddPlace, Batch 254): the server's line, or the phone's copy with no signal */
+  function choiceAdded(r: { choice: DayChoice; queued: boolean; already: boolean; body: { text: string; time: string | null } }) {
+    if (r.queued) {
+      setChoices((c) => [...c, { id: `pending-${Date.now()}`, date, time: r.body.time, text: r.body.text, addedBy: me || "You", _pending: true }]);
+      setNotice("Saved on this phone — I'll add it for everyone when you have signal.");
+    } else {
+      setChoices((c) => [...c.filter((x) => x.id !== r.choice.id), r.choice]);
+      // (the same place at the same time is one line: said, so a second tap never reads as lost)
+      setNotice(r.already ? `That's already on this day${r.choice.time ? ` at ${clock(r.choice.time)}` : ""}.` : null);
     }
+    setAdding(false);
   }
 
   /** "We're going here": one of her choices, marked as the group's pick (a plan added in Wander) */
@@ -2029,16 +2019,28 @@ export default function DayPage({ now = false }: { now?: boolean }) {
   // no time stays under "Added in Wander". Always marked as added, never as hers.
   const timedOwn = ownPlans.filter((c) => !!c.time).sort((a, b) => a.time!.localeCompare(b.time!));
   const untimedOwn = ownPlans.filter((c) => !c.time);
+  // (the plan's own lines with a clock time, for the form's warning "The plan has … at 2:30 PM."; a plan added in Wander
+  // is not "the plan", and the same place at the same time is said by the server on the add; Batch 254)
+  const formLines = [
+    ...planBlocks.filter((b) => !!b.time).map((b) => ({ time: b.time, title: b.title })),
+    ...dayItems.filter((i) => !!i.time && i.kind !== "deadline" && !planBlocks.includes(i)).map((i) => ({ time: i.time, title: i.title })),
+  ];
   const addedPlan = (c: DayChoice, look: "card" | "row") => {
-    // (Batch 232r, Q8: the place its words name, for the way there the plan's rows have; none when they name none)
-    const placeQ = addedPlanPlace(c.text);
+    // (Batch 232r, Q8: the place its words name, for the way there the plan's rows have; none when they name none. A real
+    // place chosen for it, Batch 254, is that place itself: PlaceOnLine, never a search for its words)
+    const placeQ = c.place ? null : addedPlanPlace(c.text);
     const body = (
       <div className="flex-1 min-w-0">
         <p className="text-[15px] leading-snug text-[#3a3128] [overflow-wrap:anywhere]">{c.text}</p>
+        {/* (the place itself, when the words are other words: "At Cà Phê Muối"; Batch 254) */}
+        {c.place && placeNameWords(c.place, c.text) && <p className="text-sm text-[#514636] mt-0.5 [overflow-wrap:anywhere]" data-place-name>{placeNameWords(c.place, c.text)}</p>}
         <p className="text-xs text-[#6b5d4a] mt-1">
           {/* (Home's row says it in these same words: lib/addedBy; Batch 241 round three) */}
           {addedByWords(c, me, owner || "Larisa")}
         </p>
+        {/* (a real place: its photo, that day's hours, its address with Copy and Grab, About this place, the way there;
+            Batch 254) */}
+        {c.place && <PlaceOnLine place={c.place} text={c.text} past={date < today} />}
         {confirmRemove === c.id ? (
           <div className="flex items-center gap-2 mt-1">
             <span className="text-sm text-[#6b5d4a]">Take this off the day?</span>
@@ -3641,34 +3643,14 @@ export default function DayPage({ now = false }: { now?: boolean }) {
                   </ul>
                 </>
               )}
-              {adding ? (
-                <div className="mt-3 bg-white rounded-xl border border-[#e0d8cc] p-3 scroll-mb-40"
-                  ref={(el) => { if (el && !el.dataset.shown) { el.dataset.shown = "1"; requestAnimationFrame(() => el.scrollIntoView({ block: "nearest", behavior: "smooth" })); } }}>
-                  <label className="block text-sm text-[#3a3128] mb-1" htmlFor="day-plan">What's the plan?</label>
-                  <input
-                    id="day-plan" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus
-                    onKeyDown={(e) => { if (e.key === "Enter") addChoice(); }}
-                    // (no names — a fixed "Ken and Andy" named Andy on days he's still at home; round 12)
-                    placeholder="A walk by the river after dinner"
-                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#e0d8cc] text-[16px] text-[#3a3128] placeholder-[#c8bba8] focus:outline-none focus:ring-1 focus:ring-[#a89880]"
-                  />
-                  <div className="flex items-center gap-2 mt-2">
-                    <label className="text-sm text-[#6b5d4a]" htmlFor="day-plan-time">Time</label>
-                    <input id="day-plan-time" type="time" value={draftTime} onChange={(e) => setDraftTime(e.target.value)}
-                      className="min-h-[44px] px-2 rounded-lg border border-[#e0d8cc] text-[16px] text-[#3a3128]" />
-                    <span className="text-xs text-[#6b5d4a]">optional</span>
-                  </div>
-                  <p className="text-xs text-[#6b5d4a] mt-2">Everyone on the trip sees it on this day.{v.plan ? "" : ` ${v.Guide} stays as it is.`}</p>
-                  <div className="flex gap-2 mt-2">
-                    <button onClick={addChoice} disabled={!draft.trim() || saving} className="min-h-[44px] px-4 rounded-lg bg-[#514636] text-white text-sm disabled:opacity-40">
-                      {saving ? "Adding…" : "Add to this day"}
-                    </button>
-                    <button onClick={() => { setAdding(false); setDraft(""); setDraftTime(""); }} className="min-h-[44px] px-4 text-sm text-[#514636]">Cancel</button>
-                  </div>
-                </div>
+              {adding && tripId ? (
+                // (a real place or the person's own words: components/AddPlace, Batch 254)
+                <AddPlaceForm tripId={tripId} date={date} lines={formLines}
+                  note={`Everyone on the trip sees it on this day.${v.plan ? "" : ` ${v.Guide} stays as it is.`}`}
+                  onAdded={choiceAdded} onCancel={() => setAdding(false)} />
               ) : fromHome ? null : (
-                <button onClick={() => setAdding(true)} className="mt-3 mr-6 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
-                  + Add a plan for this day
+                <button onClick={() => setAdding(true)} data-add-plan className="mt-3 mr-6 min-h-[44px] text-sm text-[#514636] underline underline-offset-2">
+                  + Add a place or a plan
                 </button>
               )}
               {/* A note about this day, from the day itself (Ken, Oct 13: "there also should be a button on each day page that

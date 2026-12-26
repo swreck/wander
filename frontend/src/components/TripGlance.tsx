@@ -1503,7 +1503,10 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
       {soonLists.map((d) => todayQuiet.length > 0 && d === soonFirst ? null : <DeadlineList key={d.title} list={d.list} title={d.title} />)}
     </> : null;
     // (a line of today's opens the day page at it; a train, at the day's trains)
-    const openToday = (l: { key: string }) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains` : lineHref(today, l.key, ids));
+    // (a plan added in Wander opens the day at that very line, another person's opened from under the others' row; Batch
+    // 254: Larisa's tap on Ken's café at 2:40 PM landed at the top of a day that held it folded away)
+    const openToday = (l: { key: string }) => navigate(l.key.startsWith("train-") ? `/day/${today}#trains`
+      : choices.some((c) => c.id === l.key) ? `/day/${today}#added-${l.key}` : lineHref(today, l.key, ids));
     return (
       <BorderPapersToday tripId={tripId} data={data} me={me} tz={data.trip.timeZone || "Asia/Tokyo"} date={today}>{(border) => (
       <FirstCard
@@ -1537,6 +1540,9 @@ export default function TripGlance({ tripId, simple = false }: { tripId: string;
         deadlinesToday={deadlinesToday}
         deadlinesSoon={deadlinesSoon}
         fresh={placedFresh}
+        // (one quiet way to add to today, a place or a plan: today opens with its form open; Batch 254. Not for someone
+        // following from home: the day is not theirs to add to)
+        addPlan={followingNow() ? null : () => navigate(`/day/${today}#add`)}
       />
       )}</BorderPapersToday>
     );

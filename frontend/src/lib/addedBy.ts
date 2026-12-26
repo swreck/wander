@@ -19,8 +19,13 @@ export function choiceIsFor(c: { addedBy: string; text: string }, me: string | n
   return named || /\b(everyone|everybody|all of us)\b/.test(words);
 }
 
-export function addedByWords(c: { addedBy: string; fromGuideIdea?: boolean; _pending?: boolean }, me: string | null | undefined, owner: string): string {
+/** (Batch 254, the backlog after Batch 241, item 2: a plan someone else added, read on Home under the reader's own lines,
+ *  could read as one they were expected at. It is the reader's own when they added it or its words name them; any other
+ *  says they are welcome and not expected: "Added by Ken · come along if you like".) */
+export function addedByWords(c: { addedBy: string; fromGuideIdea?: boolean; _pending?: boolean; text?: string }, me: string | null | undefined, owner: string): string {
   if (c._pending) return "Saved on this phone — waiting for signal";
   if (c.fromGuideIdea) return `Put on this day by ${c.addedBy} · one of ${owner}'s ideas`;
-  return `Added by ${me && c.addedBy === me ? "you" : c.addedBy}`;
+  if (me && c.addedBy === me) return "Added by you";
+  return typeof c.text === "string" && !choiceIsFor({ addedBy: c.addedBy, text: c.text }, me)
+    ? `Added by ${c.addedBy} · come along if you like` : `Added by ${c.addedBy}`;
 }

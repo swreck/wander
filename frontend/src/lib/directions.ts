@@ -9,6 +9,9 @@ export function directionsHref(href: string | null | undefined, way?: "walk" | "
   try {
     const u = new URL(href);
     let dest: string | null = null;
+    // (a place a traveler chose for a plan, by Google's own id: the route goes to that very place, never a search for
+    // its name; Batch 254)
+    const placeId = /(^|\.)google\.[a-z.]+$/.test(u.hostname) ? u.searchParams.get("query_place_id") : null;
     if (/(^|\.)maps\.apple\.com$/.test(u.hostname)) {
       dest = u.searchParams.get("daddr") || u.searchParams.get("q") || u.searchParams.get("address") || u.searchParams.get("ll");
     } else if (/(^|\.)google\.[a-z.]+$/.test(u.hostname) && /\/maps/.test(u.pathname)) {
@@ -19,7 +22,7 @@ export function directionsHref(href: string | null | undefined, way?: "walk" | "
     // (walking, train and subway, or a driving route a taxi driver can read — in Google Maps, from where the phone is;
     // Ken, Oct 15: Apple Maps took them to the wrong place for dinner from the right address)
     const how = way ? `&travelmode=${{ walk: "walking", train: "transit", taxi: "driving" }[way]}` : "";
-    return dest ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${how}` : null;
+    return dest ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${placeId ? `&destination_place_id=${encodeURIComponent(placeId)}` : ""}${how}` : null;
   } catch { /* not a link */ }
   return null;
 }
