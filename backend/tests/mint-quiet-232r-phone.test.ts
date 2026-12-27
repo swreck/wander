@@ -3,7 +3,8 @@
  * WanderMint slid up over a day's page while he checked a time; and on the new Home the mint covered the papers card
  * and the day's first lines. Ken (Dec 19 2026): a WanderMint is "a quick Easter egg you can enjoy and ignore. actually
  * taking a permanent screen real estate is insane."
- * Fixed means: none rises on a day page, in a screen's first 60 seconds, while Scout is open, or while the person is
+ * Fixed means: none rises on a day page, in a screen's first 60 seconds (Batch 255: six seconds; the minute reached no
+ * one, production's record Dec 21 to 28), while Scout is open, or while the person is
  * scrolling or typing. Its choices are three separate buttons, in Ken's words. Untouched, it leaves by
  * itself when its time to read is up (8 seconds or more by its length, as since Batch 165, never over 30), and waits for
  * another open: not lost, not done for the day.
@@ -24,11 +25,11 @@ const T = Date.parse("2026-12-21T00:00:00Z"); // 7:00 AM in Hanoi
 const quiet = (o: Record<string, unknown> = {}) => ({ path: "/", screenSince: T, lastScroll: 0, lastKey: 0, typing: false, ...o });
 
 describe("when a WanderMint may rise", () => {
-  it("on Home, not in the screen's first 60 seconds; at 60 seconds, yes", () => {
-    expect(E.QUIET_SCREEN_MS).toBe(60_000);
-    expect(E.mintMayRise(quiet(), T + 5_000)).toBe(false);
-    expect(E.mintMayRise(quiet(), T + 59_999)).toBe(false);
-    expect(E.mintMayRise(quiet(), T + 60_000)).toBe(true);
+  it("on Home, not in the screen's first 6 seconds; at 6 seconds, yes (Batch 255)", () => {
+    expect(E.QUIET_SCREEN_MS).toBe(6_000);
+    expect(E.mintMayRise(quiet(), T + 1_000)).toBe(false);
+    expect(E.mintMayRise(quiet(), T + 5_999)).toBe(false);
+    expect(E.mintMayRise(quiet(), T + 6_000)).toBe(true);
   });
   it("never on a day page, however long the person has been on it", () => {
     expect(E.mintMayRise(quiet({ path: "/day/2026-12-21" }), T + 10 * 60_000)).toBe(false);
@@ -42,7 +43,7 @@ describe("when a WanderMint may rise", () => {
     expect(E.mintMayRise(quiet({ lastKey: T + 5 * 60_000 - 1_999 }), T + 5 * 60_000)).toBe(false);
     expect(E.mintMayRise(quiet({ lastScroll: T + 5 * 60_000 - 2_000, lastKey: T + 5 * 60_000 - 2_000 }), T + 5 * 60_000)).toBe(true);
   });
-  it("the card asks it before it rises: its screen's minute starts again on a new screen, when Wander comes back to the front, and while Scout or another card covers it", () => {
+  it("the card asks it before it rises: its screen's six seconds start again on a new screen, when Wander comes back to the front, and while Scout or another card covers it", () => {
     expect(card).toMatch(/return !risen\.current && !mintMayRise\(/);
     expect(card).toMatch(/useEffect\(\(\) => \{ quiet\.current\.since = Date\.now\(\); \}, \[location\.pathname\]\);/);
     expect(card).toMatch(/if \(covered\(\)\) \{ coveredAt\.current = Date\.now\(\); quiet\.current\.since = Date\.now\(\); return true; \}/);

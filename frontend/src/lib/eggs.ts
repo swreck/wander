@@ -114,10 +114,11 @@ export function fadeAfterMs(text: string, keptLine: boolean): number {
 // When one may rise (Batch 232r, Q10). A fresh reader met a mint sliding up over a day's page while he checked a time,
 // and on the new Home it covered the papers card and the day's first lines. Ken (Dec 19 2026): a WanderMint is "a quick
 // Easter egg you can enjoy and ignore. actually taking a permanent screen real estate is insane." So: never on a day
-// page; never in a screen's first minute (counted again from a new screen, from Wander coming back to the front, and
-// from Scout's panel or another card going away: components/EggCard); never while the person scrolls or types.
+// page; never in a screen's first six seconds (counted again from a new screen, from Wander coming back to the front,
+// and from Scout's panel or another card going away: components/EggCard); never while the person scrolls or types.
 // (Batch 232r PART TWO, the lead's ruling: on Home only, both Homes, never on Notes, Budget or any other screen)
-export const QUIET_SCREEN_MS = 60_000;
+// (Batch 255: six seconds; the minute reached no one, production's record Dec 21 to 28)
+export const QUIET_SCREEN_MS = 6_000;
 /** A scroll or a key this recent means the person is still at it */
 export const STILL_MS = 2_000;
 export type RiseState = { path: string; screenSince: number; lastScroll: number; lastKey: number; typing: boolean;
