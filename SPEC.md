@@ -5964,11 +5964,13 @@ first time each day. It might even have a small button that says "want these to 
 Japan's surprises sat on one screen, gave up on a slow load or an early touch, found people by a name that had changed,
 and recorded nothing: nobody saw one.
 
-- **The card.** On the first open of a person's day (their phone's date), once the person has had a screen to
-  themselves for a minute, a card slides up just above the bottom bar (Batch 232r: never on a day page, never in a
-  screen's first 60 seconds, counted again from a new screen, from Wander coming back to the front and from Scout or
+- **The card.** On the first open of a person's day (their phone's date), once the person has had Home to
+  themselves for six seconds, a card slides up just above the bottom bar (Batch 232r: never on a day page, never in a
+  screen's first six seconds (Batch 255; it was a minute, and from Dec 21 to 28 people rarely stayed a minute), counted again from a new screen, from Wander coming back to the front and from Scout or
   another card going away; never while the person scrolls or types, nor while a box on the screen holds words not yet
-  saved or sent; it had risen over a day's page and over Home's card as people read them). Home stays visible. Left, a photo of the city; right, one or two sentences, 25 words at most, no
+  saved or sent; it had risen over a day's page and over Home's card as people read them). Scout's nightly ask holds
+  it back only from 5 PM on the phone's clock, when that ask can stand in Scout's card (Batch 255: before 5 PM the mint
+  gave way all day to an ask that could not show, so Larisa saw none on Dec 21, 22, 25, 26 and 28). Home stays visible. Left, a photo of the city; right, one or two sentences, 25 words at most, no
   heading. Along its foot, three separate buttons with space between, each 44 points tall, in Ken's words: "Later",
   "More?" and "Want these to stop?" (Batch 232r: they had been three small underlined words run together). In the
   lower right corner, smaller still, "WanderMint®" (Ken: "a smaller finer text of WanderMint with a registered trademark
@@ -6069,6 +6071,7 @@ for another open. A tap outside it that opens another screen is that screen chan
 closes it 0.35 s later, as "closed". Then the lead's ruling: it rises on Home only (both Homes), never on Notes,
 Budget or any other screen (lib/eggs mintMayRise). The help: "One may come up on Home each day, once you have been
 there a minute and are not scrolling or typing. Left alone, it leaves by itself and may come once more that day."
+Batch 255 (Dec 28 2026): "…once you have been there a few seconds and are not scrolling or typing."
 
 ## 27. Following a Trip from Home (Batch 220, Dec 18 2026)
 
@@ -6523,7 +6526,8 @@ whose place the plan holds gives directions there. The older Home and a follower
   "Where is everyone right now?", and Wander cannot see people). From 6 PM to 11 PM the row's first question is "Who
   pays next?", asked of Scout as the others are. "What the others do today" stands after Tonight and above Tomorrow, with
   today's things; a Tomorrow with nothing of the person's reads "<city> · Nothing on the plan for you tomorrow.". Scout's
-  nightly ask stands in Scout's card only from 5 PM on the phone's clock; its second sentence: "If Scout takes a while to
+  nightly ask stands in Scout's card only from 5 PM on the phone's clock (and only from then does it hold back the day's
+  WanderMint, Batch 255); its second sentence: "If Scout takes a while to
   answer a question of yours, your phone will tell you when the answer is ready." A begun line with no end leads the
   card for two hours from its start, one with an end until its end; then the next line, or "Nothing more on the plan for
   you today." (the day page keeps its own rule). On the new Home's map, "start" and "end" on today's dark label are light.

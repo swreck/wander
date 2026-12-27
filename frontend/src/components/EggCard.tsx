@@ -240,7 +240,8 @@ export default function EggCard() {
     document.addEventListener("keydown", keyed, true);
     return () => { document.removeEventListener("scroll", scrolled, { capture: true }); document.removeEventListener("keydown", keyed, true); };
   }, [card]);
-  // (and a screen's minute starts again when Wander comes back to the front)
+  // (and a screen's six seconds start again when Wander comes back to the front; Batch 255: six seconds; the minute
+  // reached no one, production's record Dec 21 to 28)
   useEffect(() => {
     const back = () => { if (document.visibilityState === "visible") quiet.current.since = Date.now(); };
     document.addEventListener("visibilitychange", back);

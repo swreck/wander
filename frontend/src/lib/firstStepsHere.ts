@@ -11,6 +11,8 @@ import { nudgeMayShow, nudgeShownOn, tourOwedHere, stoppedHere, stageOf } from "
 import { visitAsk, visitAskPassedTo } from "./visitAsks";
 import { usedNow } from "./used";
 import { tipNow } from "../components/ScoutTip";
+import { START_SIMPLE } from "./startSimple";
+import { nightlyAskHourCome } from "./homeFirst";
 
 const lastTrip = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 
@@ -30,8 +32,12 @@ export function nudgeTodayHere(tripId: string | null = lastTrip()): string | nul
   return o && o.today >= o.own.first && o.today < o.own.last ? o.today : null;
 }
 
-/** Scout's nightly ask may show on this visit, as Home will decide it */
-export function nudgeDueHere(id: string | null | undefined, tripId: string | null = lastTrip()): boolean {
+/** Scout's nightly ask may show on this visit, as Home will decide it. On the new Home the ask stands in Scout's card
+ *  only from 5 PM on the phone's clock (components/EveningNudgeOffer, the same function). Batch 255: read without the
+ *  hour, an ask that would not come before 5 PM held the day's WanderMint, Face ID's card and the tour's later offers
+ *  back on every visit; production's record showed Larisa no mint on five of Dec 21 to 28. `hour`: the phone's hour */
+export function nudgeDueHere(id: string | null | undefined, tripId: string | null = lastTrip(), hour: number = new Date().getHours()): boolean {
+  if (START_SIMPLE && !nightlyAskHourCome(hour)) return false;
   const today = nudgeTodayHere(tripId);
   if (!today) return false;
   const held = visitAsk();
