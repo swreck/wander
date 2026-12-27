@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-28 — Batch 255: the day's WanderMint reaches people
+
+- What people saw: from Dec 21 to 28 Larisa opened Wander on five days and was shown no WanderMint; the one shown since
+  Dec 21 came after two minutes. Two things held it back. A mint rose only after a full minute on Home, and people stay a few seconds. And before 5 PM, on a phone that
+  could still be asked about notifications, the mint gave way all day to Scout's nightly ask, which on the new Home
+  stands in Scout's card only from 5 PM (Batch 240), so neither came.
+- Now: the mint comes up after six still seconds on Home (lib/eggs QUIET_SCREEN_MS 6_000). Every other guard stands:
+  Home only, never on a day page, never while scrolling or typing (2 s still after either), never with words waiting
+  in a box, counted again from a new screen and from Wander coming back to the front.
+- Scout's nightly ask holds the mint back only from 5 PM (lib/firstStepsHere nudgeDueHere asks homeFirst's
+  nightlyAskHourCome, the same function Scout's card uses). After 5 PM the ask comes first and the mint follows its
+  answer, as before. Face ID's card and the other first steps keep their order.
+- Help (lib/helpSections): "One may come up on Home each day, once you have been there a few seconds and are not
+  scrolling or typing."
+- Tests: mint-reaches-255-phone (7, new: six seconds, scrolling, the day page, typing, the nightly ask by hour, the one
+  function); mint-quiet-232r-phone and mint-help-232r2-phone moved to six seconds. 6 of the 7 new tests failed on the
+  old code. Walk at 402 and 393 on the walk copy, W1 to W11b.
+- SPEC.md: updated (WanderMint's card; §26's help sentence; Scout's nightly ask on the new Home).
+
 ## 2026-12-26 — Batch 254: a real place on today
 
 - The moment (trip-data plan, Ken's Dec 19 "Yes. Go"): lunch in Hué, someone read about the salt coffee there and says
