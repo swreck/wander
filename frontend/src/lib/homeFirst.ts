@@ -522,10 +522,17 @@ export function cutName(name: string, room: number, measure: (s: string) => numb
 /**
  * A line the plan names for a part of the day, past that part (Batch 236 round four, the lead: at 2:00 PM "Morning: Hang
  * Gai…" stood untimed at the top of Larisa's card): "Morning:" after 12:00 PM, "Afternoon:" after 5:00 PM on its own day.
+ * Batch 256 (a production look as Ken: Dec 29 at 3:30 PM the first row was "Morning ride: Cam Kim to Aroi"; Dec 30 at
+ * 4:30 PM, "Lunch: a hands-on cooking class…"; Dec 31 at 5:00 PM, "Lunch: a Khmer meal…" over "Afternoon ride: …"):
+ * "Lunch:" after 3:00 PM too, and one word may stand before the colon ("Morning ride:", "Afternoon ride:"); two words
+ * never ("Morning market walk in town: …"). The limit: it goes by the title alone, never the line's time. The plan holds
+ * no timed line that starts "Lunch:" (Dec 28 2026); one that did would leave Home at 3:00 PM whatever its time.
  * Home's rows only; the day's page keeps every line. `nowMin`: minutes into the day on the trip's clock.
  */
 export function partOfDayOver(title: string, nowMin: number): boolean {
-  return (/^\s*morning\s*:/i.test(title) && nowMin >= 12 * 60) || (/^\s*afternoon\s*:/i.test(title) && nowMin >= 17 * 60);
+  return (/^\s*morning(\s+[a-z]+)?\s*:/i.test(title) && nowMin >= 12 * 60)
+    || (/^\s*lunch\s*:/i.test(title) && nowMin >= 15 * 60)
+    || (/^\s*afternoon(\s+[a-z]+)?\s*:/i.test(title) && nowMin >= 17 * 60);
 }
 /**
  * The person's own flights and trains still ahead today stand first on the day's card, in the order they leave, and are
