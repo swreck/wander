@@ -6491,8 +6491,10 @@ whose place the plan holds gives directions there. The older Home and a follower
   "on the plane, JL034 to Tokyo Haneda" (planeTonightWords), no times; the landing stands once, on the flight's row (its airport
   not said again when the flight's own words name it), and tomorrow leaves it out. The person's own flights and trains still ahead today are the card's first rows (travelFirst); when one
   stands above an earlier or untimed line, the heading reads "For you today" (the rows are not in order).
-  A line the plan starts "Morning:" leaves Home's rows after noon, "Afternoon:" after 5:00 PM (partOfDayOver; the day's
-  page keeps every line). The card's order for everyone (Batch 240; Batch 242 for a moved time): own today, Tonight,
+  A line the plan starts "Morning:" or "Morning ride:" leaves Home's rows after noon, "Lunch:" after 3:00 PM,
+  "Afternoon:" or "Afternoon ride:" after 5:00 PM (partOfDayOver, Batch 256: one word may stand before the colon; it
+  reads the title alone, and no timed line in the plan starts "Lunch:"). The day's page keeps every line, the lines that
+  are over folded under "Earlier today". Test: tests/b256-phone.test.ts. The card's order for everyone (Batch 240; Batch 242 for a moved time): own today, Tonight,
   "The others today", Tomorrow, then their deadlines of the next few days (an others' line under way stays under
   "Nothing on the plan for you today."). The band
   carries no forecast note; a rain amount reads "rain 0.22 in, 65% chance". Scout's card: "Ask Scout anything about the

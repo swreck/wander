@@ -2,6 +2,21 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-29 — Batch 256: Home on the tour's last three days
+
+- What a person would have met (a read-only production look as Ken at 14 moments, Dec 29 to Jan 2): every time,
+  place, flight and train right, and two faults on Home. In the afternoon and evening of Dec 29, 30 and 31, Home's
+  "Your day, in order" started with the morning ride or lunch, long over. And the 8:00 AM ride on Dec 30 said to bring
+  the passport only on the day page, under the opened line.
+- Now: a line the plan starts "Morning ride:" leaves Home's rows at noon, "Lunch:" at 3:00 PM, "Afternoon ride:" at
+  5:00 PM, as "Morning:" and "Afternoon:" already did (lib/homeFirst partOfDayOver: one word may stand before the
+  colon). It reads the title alone; no timed line in the plan starts "Lunch:". The day page keeps every line.
+- The plan (trip-data, pushed to production by plan-prod): Dec 30's 8:00 AM line ends "with your passport", and its
+  note under the line says the leaders collect them, each fact once.
+- Tests: b256-phone (6, new; 3 failed on the old code). Walk at 402 and 393 on the walk copy, old build and new, 96
+  of 96. Production look as Ken at seven moments, Dec 29 to 31, read-only: 34 of 34.
+- SPEC.md: updated (Home's day card, the part-of-day rule).
+
 ## 2026-12-28 — Batch 255: the day's WanderMint reaches people
 
 - What people saw: from Dec 21 to 28 Larisa opened Wander on five days and was shown no WanderMint; the one shown since
