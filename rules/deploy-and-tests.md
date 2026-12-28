@@ -93,7 +93,7 @@ between designs to him. It goes live on his one tap.
   define a good answer, ask them in authentic clean fresh way, snd evaluate. My first recommendation is a set of 25
   questions arranged as five each what, where, when, why, and how questions designed around actual real time traveling
   human use case requirements. Improve on this plan to have confidence in scout and frugal use of models and api."
-- Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 88 errors; never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
+- Type-check: `frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json` has 80 errors (counted Dec 29 2026); never add one. Backend: `cd backend && npx tsc --noEmit`. (`cd frontend && npx tsc --noEmit` checks nothing.)
 - Backend suite (backend/src or prisma changed): `cd backend && npx vitest run 2>&1 | tail -30`, ~2 min, on this
   Mac's Postgres 17 (tests/local-db.ts copies production every 12 h). Never two runs at once, never edit backend src during a run. The `pg`
   SELECT 1 warmup in tests/vitest-setup.ts stays. Vitest binds :3001, so local walks use :3004 / :5182.
