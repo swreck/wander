@@ -49,8 +49,10 @@ export function dragged(start: P[], h: number, dx: number, dy: number, straight:
   return start.map((p, i) => (i === a || i === b ? { x: p.x + mx, y: p.y + my } : p));
 }
 
-/** How near the box's outline a finger must land to take hold of it, on screen: a side, and a corner from outside it */
-export const SIDE_REACH = 26, CORNER_REACH = 40;
+/** How near the box's outline a finger must land to take hold of it, on screen: a side, and a corner from inside or
+ *  outside it. Batch 257 (Ken, Dec 29 2026: "A detail: corners don't work on the paper photo"): 26 and 40 until then, which a
+ *  made-up fingertip 22 pt in always met and a real one, landing deeper inside the box, did not. */
+export const SIDE_REACH = 34, CORNER_REACH = 60;
 
 /**
  * Which handle a finger at `p` takes hold of, the corners `cs` and `p` both on screen; null for none (Batch 232p). Ken (Sun
@@ -59,7 +61,8 @@ export const SIDE_REACH = 26, CORNER_REACH = 40;
  * fingertip landing 30 or 50 pt from a corner along its edge took the side, and only that side moved. The lead's rule: a
  * touch nearer a corner than the side's middle moves the corner (its two sides at once); a touch along a side moves that
  * side. Near means within SIDE_REACH of the side, or CORNER_REACH of the corner (a finger just outside the box); a touch
- * deeper inside the box, or farther outside it, takes nothing.
+ * deeper inside the box, or farther outside it, takes nothing. A corner's reach is never more than 0.45 of the box's
+ * shorter side, so the middle of a small box still takes nothing.
  */
 export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = CORNER_REACH): number | null {
   const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -70,7 +73,8 @@ export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = 
   }
   let corner = 0;
   for (let i = 1; i < 4; i++) if (dist(p, cs[i]) < dist(p, cs[corner])) corner = i;
-  if (sideD > sideReach) return dist(p, cs[corner]) <= cornerReach ? corner : null;
+  const shorter = Math.min(...SIDES.map(([i, j]) => dist(cs[i], cs[j])));
+  if (sideD > sideReach) return dist(p, cs[corner]) <= Math.min(cornerReach, shorter * 0.45) ? corner : null;
   const [a, b] = SIDES[side], end = dist(p, cs[a]) <= dist(p, cs[b]) ? a : b;
   return dist(p, cs[end]) < dist(p, handleAt(cs, side + 4)) ? end : side + 4;
 }

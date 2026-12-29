@@ -7,6 +7,10 @@
  * Vite from frontend/src with the app's own styles, opened on a made-up photo of a paper on a table, and touched through
  * Chrome's touch events (touchStart, touchMove, touchEnd, a fingertip 22 pt across), as an iPhone sends them.
  * Each part: all four corners and all four sides, the photo upright and turned, and the box at its smallest.
+ * Batch 257 (Ken, Tue Dec 29 2026: "A detail: corners don't work on the paper photo"; his real finger still failed where
+ * these made-up ones passed): every ring 28 pt or more from the screen's sides; a finger 34 pt in on a corner's diagonal
+ * moves the corner, and 30 pt inside a side's middle that side; the photo's area refuses the phone's own gestures; each
+ * finger sends one "crop" phone report (the page is given a made-up sign-in so the report is sent, and it is caught here).
  * B232Q_SRC points at an older frontend/src, to see it fail (before Batch 232p, a finger 30 or 50 pt from a corner along
  * its edge moved one side only).
  */
@@ -25,6 +29,7 @@ type Pt = { x: number; y: number };
 type Box = Pt[];
 let server: any, browser: any, page: any, cdp: any;
 const pageErrors: string[] = [];
+const reports: Record<string, unknown>[] = [];
 const CACHE = fs.mkdtempSync(path.join(os.tmpdir(), "wander-crop-touch-"));
 
 beforeAll(async () => {
@@ -59,6 +64,9 @@ c.toBlob((b) => { createRoot(document.getElementById("root")).render(React.creat
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   page = await context.newPage();
+  // (Batch 257: a made-up sign-in, so the editor sends its "crop" reports; each is caught here and never leaves this Mac)
+  await context.addInitScript(() => { try { localStorage.setItem("wander_token", "made-up"); } catch { /* no storage */ } });
+  await page.route("**/api/phone-reports", (route: any) => { try { reports.push(JSON.parse(route.request().postData() || "{}")); } catch { /* not ours */ } return route.fulfill({ status: 204, body: "" }); });
   page.on("pageerror", (e: Error) => pageErrors.push(e.message.slice(0, 200)));
   await page.goto(`${base}/crop-harness.html`, { waitUntil: "load" });
   await page.locator('[data-paper-edit] [data-corner="0"]').waitFor({ timeout: 60_000 });
@@ -146,9 +154,58 @@ describe("the photo editor at 402 pt, under a real finger", () => {
     expect(await page.locator("[data-paper-edit] [data-side]").count()).toBe(4);
   });
 
+  it("Batch 257: each finger tells Wander what it did, in one \"crop\" report", async () => {
+    // (the first two fingers of this opening: one on the top-left corner, one in the photo's middle)
+    const before = await corners(), c = before[0];
+    await touchDrag(c.x + 4, c.y + 4, 20, 20);
+    const ph = await page.evaluate(() => { const r = document.querySelector('[data-paper-edit] canvas[aria-label="The photo"]')!.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await touchDrag(ph.x, ph.y, 10, 10);
+    await page.waitForTimeout(300);
+    expect(reports).toHaveLength(2);
+    expect(reports[0]).toMatchObject({ what: "crop", kind: "paper", took: "corner", end: "up", straight: true, n: 1, w: W });
+    expect(reports[0].moved as number).toBeGreaterThan(20);
+    expect(reports[0].off as number).toBeLessThanOrEqual(8);
+    expect(reports[1]).toMatchObject({ what: "crop", kind: "paper", took: "none", end: "nothing", n: 2 });
+    await restore(before);
+  }, 60_000);
+
   it("upright: each corner follows a finger near it, each side a finger on it, the middle moves nothing", async () => {
     expect(await walkShape("upright")).toEqual([]);
   }, 120_000);
+
+  it("Batch 257: every corner's ring is 28 pt or more from the screen's left and right", async () => {
+    const cs = await corners();
+    expect(Math.round(Math.min(...cs.map((p) => Math.min(p.x, W - p.x))))).toBeGreaterThanOrEqual(28);
+  });
+
+  it("Batch 257: a finger 34 pt in on a corner's diagonal moves the corner; 30 pt inside a side's middle moves that side", async () => {
+    const missed: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const inX = i === 0 || i === 3 ? 1 : -1, inY = i < 2 ? 1 : -1;
+      const before = await corners(), c = before[i];
+      await touchDrag(c.x + 34 * inX, c.y + 34 * inY, 30 * inX, 36 * inY);
+      const after = await corners();
+      if (!same(after[i], { x: c.x + 30 * inX, y: c.y + 36 * inY }, 3)) missed.push(`a finger 34 pt in on the diagonal from the ${NAMES[i]} corner: the corner went ${at(c)} → ${at(after[i])}`);
+      await restore(before);
+    }
+    for (let s = 0; s < 4; s++) {
+      const before = await corners(), m = await sideMiddle(s), [dx, dy] = [[0, 40], [-40, 0], [0, -40], [40, 0]][s];
+      const [ix, iy] = [[0, 30], [-30, 0], [0, -30], [30, 0]][s];
+      await touchDrag(m.x + ix, m.y + iy, dx, dy);
+      const after = await corners(), mine = SIDE_CORNERS[s], others = [0, 1, 2, 3].filter((k) => !mine.includes(k));
+      const ok = mine.every((k) => same(after[k], { x: before[k].x + dx, y: before[k].y + dy }, 3)) && others.every((k) => same(after[k], before[k]));
+      if (!ok) missed.push(`a finger 30 pt inside the ${SIDES[s]} side's middle: ${JSON.stringify(after.map(at))} from ${JSON.stringify(before.map(at))}`);
+      await restore(before);
+    }
+    expect(missed).toEqual([]);
+  }, 120_000);
+
+  it("Batch 257: the photo's area keeps a finger from the phone's own gestures", async () => {
+    await page.evaluate(() => { (window as any).__kept = null; window.addEventListener("touchstart", (e) => { (window as any).__kept = e.defaultPrevented; }, { once: true }); });
+    const cs = await corners();
+    await touchDrag(cs[0].x, cs[0].y, 0, 0);
+    expect(await page.evaluate(() => (window as any).__kept)).toBe(true);
+  });
 
   it("turned a quarter turn: the same", async () => {
     await page.getByRole("button", { name: "Turn the photo a quarter turn" }).click();

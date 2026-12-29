@@ -3779,8 +3779,13 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   photo's own edges, a circle at each corner and a white bar at the middle of each side, under the words "Drag a side
   or a corner to crop." A finger is taken by where it lands (Batch 232p; Ken, Dec 20 2026: "note the corners no longer
   work. Please make both work"; a fingertip 30 or 50 points from a corner along its edge took the side): nearer a corner
-  than the side's middle, within about 26 points of the box's edge or 40 of the corner, it takes the corner; along a
-  side, nearer its middle, the side; deeper inside the box, or farther out, nothing (lib/cropBox pickHandle). A side
+  than the side's middle, within about 34 points of the box's edge or 60 of the corner, it takes the corner; along a
+  side, nearer its middle, the side; deeper inside the box, or farther out, nothing (lib/cropBox pickHandle). Under a
+  real finger (Batch 257; Ken, Dec 29 2026: "A detail: corners don't work on the paper photo", after made-up fingers
+  had passed): the reach was 26 and 40 until then, and a corner's is never more than 0.45 of the box's shorter side;
+  the photo sits 28 points or more from the screen's left and right, clear of where an iPhone keeps a finger for its
+  own swipe back; the photo's area refuses the phone's own gestures; and each finger sends one "crop" phone report
+  (what it took, how it ended, its distances; numbers and short words only, at most 12 an opening). A side
   moves in and out only, as far as the finger moves; a corner brings its two sides; the box stays straight, stays on the photo and never gets smaller than 88
   points, so every handle can still be taken hold of. What the box leaves out is dimmed. A magnifier shows beside the
   finger during a drag. **Shot at an angle? Straighten it** frees the four circles ("Drag each circle to a corner of
