@@ -3776,24 +3776,29 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   change parallax and contrast"; his yes to corners + Crisper): a photo chosen in Notes first opens "Fit it before
   keeping", full screen. It opens as a **simple crop** (Batch 218; Ken, Dec 17 2026: "Can you add simple crops function
   to all photos to pull in from sides and corners instead of just each corner individually."): a straight box on the
-  photo's own edges, a circle at each corner and a white bar at the middle of each side, under the words "Drag a side
-  or a corner to crop." A finger is taken by where it lands (Batch 232p; Ken, Dec 20 2026: "note the corners no longer
-  work. Please make both work"; a fingertip 30 or 50 points from a corner along its edge took the side): nearer a corner
-  than the side's middle, within about 34 points of the box's edge or 60 of the corner, it takes the corner; along a
-  side, nearer its middle, the side; deeper inside the box, or farther out, nothing (lib/cropBox pickHandle). Under a
+  photo's own edges, a circle at each corner and a white bar at the middle of each side, under the words "Drag a side to crop. Drag a corner to fit a page shot at an angle." (a trip photo: "Drag a side or a
+  corner to crop."). A finger is taken by where it lands (Batch 232p; Ken, Dec 20 2026: "note the corners no longer
+  work. Please make both work"; a fingertip 30 or 50 points from a corner along its edge took the side): within 60 points of a corner, and never more than a third of the way along its side, it takes the corner (Batch 258;
+  until then, anywhere nearer the corner than the side's middle); elsewhere along a side, within about 34 points of it,
+  the side; deeper inside the box, or farther out, nothing (lib/cropBox pickHandle). Under a
   real finger (Batch 257; Ken, Dec 29 2026: "A detail: corners don't work on the paper photo", after made-up fingers
   had passed): the reach was 26 and 40 until then, and a corner's is never more than 0.45 of the box's shorter side;
   the photo sits 28 points or more from the screen's left and right, clear of where an iPhone keeps a finger for its
   own swipe back; the photo's area refuses the phone's own gestures; and each finger sends one "crop" phone report
-  (what it took, how it ended, its distances; numbers and short words only, at most 12 an opening). A side
-  moves in and out only, as far as the finger moves; a corner brings its two sides; the box stays straight, stays on the photo and never gets smaller than 88
-  points, so every handle can still be taken hold of. What the box leaves out is dimmed. A magnifier shows beside the
-  finger during a drag. **Shot at an angle? Straighten it** frees the four circles ("Drag each circle to a corner of
-  the paper."): each moves by itself, a side carries its two circles, and Save crops the page and straightens it (the
-  page keeps its true shape, worked out from where the corners fall; corners dragged crossed still give the upright
-  page). **Back to a simple crop** is the straight box around the four circles. Also: **Crisper** (white paper, darker
+  (what it took, how it ended, its distances; numbers and short words only, at most 12 an opening). **A paper's box has eight points, and
+  each does one thing** (Batch 258; Ken, Dec 29 2026: "My expectation is that there are eight active points in the crop
+  box. The active points in the middle of each side move the entire side. The active points in the corner move only
+  that corner in exactly the way you originally implemented it… The idea is the points in the middle of a side are quick
+  and allow the elimination of the content outside the box, but for something that is off-centre or askew, the corners
+  allow that to be fixed."): a side moves in and out only, square to itself, as far as the finger moves, stops at the
+  photo's edge and 88 points short of the side across from it; a corner moves by itself and the other three stay. A trip
+  photo's box stays straight: there a corner brings its two sides (§ Cropping one's own photo). What the box leaves out is dimmed. A magnifier shows beside the
+  finger during a drag. Save cuts a box that is still straight out of the photo; once a corner has moved,
+  Save crops the page and straightens it (the page keeps its true shape, worked out from where the corners fall; corners
+  dragged crossed still give the upright page). There is one box: "Shot at an angle? Straighten it" and "Back to a simple
+  crop" are gone (Batch 258). Also: **Crisper** (white paper, darker
   print, measured on the page itself), **Turn ↻** (a quarter turn; the box turns with the photo), **Keep the photo as
-  it is**, **Save**, **Cancel**. Save untouched trims nothing. A simple crop keeps the photo's own pixels. A PDF is
+  it is**, **Save**, **Cancel**. Save untouched trims nothing. A box still straight keeps the photo's own pixels. A PDF is
   kept as it is. This is Wander's one photo editor: border papers, a paper kept in Notes and a kept paper's Edit all
   open it. Photos on a day, in a note and on a receipt have no editor yet. A kept photo's viewer has **Edit** (the keeper's): the same, with **Save**, and
   **Back to the original** once edited — the photo as first kept is always kept (trip_papers.original). After an edit

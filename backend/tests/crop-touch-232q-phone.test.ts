@@ -11,6 +11,10 @@
  * these made-up ones passed): every ring 28 pt or more from the screen's sides; a finger 34 pt in on a corner's diagonal
  * moves the corner, and 30 pt inside a side's middle that side; the photo's area refuses the phone's own gestures; each
  * finger sends one "crop" phone report (the page is given a made-up sign-in so the report is sent, and it is caught here).
+ * Batch 258 (Ken, Tue Dec 29 2026, about 4:45 PM Vietnam: "The active points in the middle of each side move the entire
+ * side. The active points in the corner move only that corner in exactly the way you originally implemented it."): on a
+ * paper a corner moves by itself and the other three stay; a side's middle moves that side alone. A trip photo
+ * (?kind=photo) keeps its straight box, where a corner brings its two sides.
  * B232Q_SRC points at an older frontend/src, to see it fail (before Batch 232p, a finger 30 or 50 pt from a corner along
  * its edge moved one side only).
  */
@@ -27,7 +31,7 @@ const W = 402, H = 874;
 
 type Pt = { x: number; y: number };
 type Box = Pt[];
-let server: any, browser: any, page: any, cdp: any;
+let server: any, browser: any, page: any, cdp: any, base = "";
 const pageErrors: string[] = [];
 const reports: Record<string, unknown>[] = [];
 const CACHE = fs.mkdtempSync(path.join(os.tmpdir(), "wander-crop-touch-"));
@@ -41,7 +45,7 @@ beforeAll(async () => {
     name: "crop-harness",
     configureServer(s: any) {
       s.middlewares.use(async (req: any, res: any, next: any) => {
-        if (req.url !== "/crop-harness.html") return next();
+        if (!String(req.url).startsWith("/crop-harness.html")) return next();
         const html = await s.transformIndexHtml(req.url, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><div id="root"></div>
 <script type="module">
 import "/src/index.css";
@@ -51,7 +55,7 @@ import PaperEdit from "/src/components/PaperEdit.tsx";
 const c = document.createElement("canvas"); c.width = 1200; c.height = 1800;
 const g = c.getContext("2d"); g.fillStyle = "#7a6a55"; g.fillRect(0, 0, 1200, 1800);
 g.fillStyle = "#fff"; g.fillRect(200, 300, 800, 1200); g.fillStyle = "#222"; g.font = "bold 60px sans-serif"; g.fillText("MADE-UP PAPER", 260, 420);
-c.toBlob((b) => { createRoot(document.getElementById("root")).render(React.createElement(PaperEdit, { src: URL.createObjectURL(b), mode: "new", onKeep: () => {}, onAsIs: () => {}, onCancel: () => {} })); }, "image/png");
+c.toBlob((b) => { createRoot(document.getElementById("root")).render(React.createElement(PaperEdit, { src: URL.createObjectURL(b), mode: "new", kind: new URLSearchParams(location.search).get("kind") === "photo" ? "photo" : "paper", onKeep: (e) => { const im = new Image(); im.onload = () => { const k = document.createElement("canvas"); k.width = im.naturalWidth; k.height = im.naturalHeight; const q = k.getContext("2d"); q.drawImage(im, 0, 0); const px = (x, y) => Array.from(q.getImageData(x, y, 1, 1).data).slice(0, 3); window.__saved = { w: k.width, h: k.height, px: [px(10, 10), px(k.width - 11, 10), px(k.width - 11, k.height - 11), px(10, k.height - 11), px(Math.round(k.width / 2), Math.round(k.height / 2))] }; }; im.src = "data:image/jpeg;base64," + e.data; }, onAsIs: () => {}, onCancel: () => {} })); }, "image/png");
 </script></body></html>`);
         res.setHeader("Content-Type", "text/html"); res.end(html);
       });
@@ -59,7 +63,7 @@ c.toBlob((b) => { createRoot(document.getElementById("root")).render(React.creat
   };
   server = await createServer({ configFile: false, root: ROOT, cacheDir: CACHE, logLevel: "silent", plugins: [react(), tailwind(), harness], server: { host: "127.0.0.1", port: 5196, strictPort: false, hmr: false } });
   await server.listen();
-  const base = server.resolvedUrls.local[0].replace(/\/$/, "");
+  base = server.resolvedUrls.local[0].replace(/\/$/, "");
   const { chromium } = await import(`${MODULES}/playwright/index.mjs`);
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -102,20 +106,21 @@ async function touchDrag(x: number, y: number, dx: number, dy: number) {
 const near = (a: number, b: number, t = 3) => Math.abs(a - b) <= t;
 const same = (a: Pt, b: Pt, t = 1) => near(a.x, b.x, t) && near(a.y, b.y, t);
 const at = (p: Pt) => `(${Math.round(p.x)}, ${Math.round(p.y)})`;
-/** Put the box back where it was, each side by its middle */
+/** Put the box back where it was, each corner by its own ring (Batch 258: a paper's corner moves by itself) */
 async function restore(was: Box) {
-  for (let s = 0; s < 4; s++) {
-    const now = await corners(), [i0] = SIDE_CORNERS[s];
-    const dx = s % 2 ? was[i0].x - now[i0].x : 0, dy = s % 2 ? 0 : was[i0].y - now[i0].y;
-    if (Math.abs(dx) + Math.abs(dy) > 1) { const m = await sideMiddle(s); await touchDrag(m.x, m.y, dx, dy); }
+  for (let i = 0; i < 4; i++) {
+    const now = await corners(), dx = was[i].x - now[i].x, dy = was[i].y - now[i].y;
+    if (Math.abs(dx) + Math.abs(dy) > 1) await touchDrag(now[i].x, now[i].y, dx, dy);
   }
 }
+/** The corners other than `i` that moved, by name ("" for none) */
+const othersMoved = (before: Box, after: Box, i: number) => [0, 1, 2, 3].filter((k) => k !== i && !same(after[k], before[k])).map((k) => NAMES[k]).join(", ");
 
 /** Every touch on one shape of photo: what did not do what a finger meant */
 async function walkShape(shape: string): Promise<string[]> {
   const missed: string[] = [];
   // a fingertip near a corner but off its ring: 30 and 50 pt along each of its two edges, 22 pt in on the diagonal, and
-  // 4 pt off its centre. Each drags the corner in by (30, 36): the corner, both its sides, must follow.
+  // 4 pt off its centre. Each drags the corner in by (30, 36): the corner must follow, and the other three stay (Batch 258).
   for (let i = 0; i < 4; i++) {
     const inX = i === 0 || i === 3 ? 1 : -1, inY = i < 2 ? 1 : -1;
     for (const [ax, ay, what] of [[30, 0, "30 pt along the top or bottom edge"], [50, 0, "50 pt along the top or bottom edge"], [0, 30, "30 pt along the left or right edge"], [0, 50, "50 pt along the left or right edge"], [16, 16, "22 pt in on the diagonal"], [4, 4, "4 pt off its centre"]] as const) {
@@ -123,6 +128,7 @@ async function walkShape(shape: string): Promise<string[]> {
       await touchDrag(c.x + ax * inX, c.y + ay * inY, 30 * inX, 36 * inY);
       const after = await corners();
       if (!same(after[i], { x: c.x + 30 * inX, y: c.y + 36 * inY }, 3)) missed.push(`${shape}: a finger ${what} from the ${NAMES[i]} corner: the corner went ${at(c)} → ${at(after[i])}`);
+      if (othersMoved(before, after, i)) missed.push(`${shape}: a finger ${what} from the ${NAMES[i]} corner also moved the ${othersMoved(before, after, i)}`);
       await restore(before);
     }
   }
@@ -162,7 +168,7 @@ describe("the photo editor at 402 pt, under a real finger", () => {
     await touchDrag(ph.x, ph.y, 10, 10);
     await page.waitForTimeout(300);
     expect(reports).toHaveLength(2);
-    expect(reports[0]).toMatchObject({ what: "crop", kind: "paper", took: "corner", end: "up", straight: true, n: 1, w: W });
+    expect(reports[0]).toMatchObject({ what: "crop", kind: "paper", took: "corner", end: "up", straight: false, n: 1, w: W });
     expect(reports[0].moved as number).toBeGreaterThan(20);
     expect(reports[0].off as number).toBeLessThanOrEqual(8);
     expect(reports[1]).toMatchObject({ what: "crop", kind: "paper", took: "none", end: "nothing", n: 2 });
@@ -186,6 +192,7 @@ describe("the photo editor at 402 pt, under a real finger", () => {
       await touchDrag(c.x + 34 * inX, c.y + 34 * inY, 30 * inX, 36 * inY);
       const after = await corners();
       if (!same(after[i], { x: c.x + 30 * inX, y: c.y + 36 * inY }, 3)) missed.push(`a finger 34 pt in on the diagonal from the ${NAMES[i]} corner: the corner went ${at(c)} → ${at(after[i])}`);
+      if (othersMoved(before, after, i)) missed.push(`a finger 34 pt in on the diagonal from the ${NAMES[i]} corner also moved the ${othersMoved(before, after, i)}`);
       await restore(before);
     }
     for (let s = 0; s < 4; s++) {
@@ -228,6 +235,7 @@ describe("the photo editor at 402 pt, under a real finger", () => {
       await touchDrag(c.x, c.y, 12 * outX, 12 * outY);
       const a = await corners();
       if (!same(a[i], { x: c.x + 12 * outX, y: c.y + 12 * outY }, 2)) missed.push(`the ${NAMES[i]} corner: ${at(c)} → ${at(a[i])}`);
+      if (othersMoved(b, a, i)) missed.push(`the ${NAMES[i]} corner also moved the ${othersMoved(b, a, i)}`);
       await restore(b);
     }
     for (let s = 0; s < 4; s++) {
@@ -240,8 +248,52 @@ describe("the photo editor at 402 pt, under a real finger", () => {
     expect(missed).toEqual([]);
   }, 120_000);
 
+  it("Batch 258: a paper has one crop box and no second way to crop: the words say what a side and a corner do", async () => {
+    expect(await page.locator("[data-paper-edit] [data-fit-tilt]").count()).toBe(0);
+    expect(await page.locator("[data-paper-edit] [data-fit-hint]").innerText()).toBe("Drag a side to crop. Drag a corner to fit a page shot at an angle.");
+  });
+
   it("the photo opened, and no error on the page from the first touch to the last", async () => {
     expect(await page.locator("[data-paper-edit] [role=status]").count()).toBe(0);
     expect(pageErrors).toEqual([]);
   });
+
+  it("Batch 258: four corners dragged one at a time onto the paper, askew, then Save: the kept picture is the paper and no table", async () => {
+    // (the made-up paper is the photo's middle: a sixth in from each edge. The far corners first, so none crosses another)
+    const ph = await page.evaluate(() => { const r = document.querySelector('[data-paper-edit] canvas[aria-label="The photo"]')!.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const L = ph.x + ph.w / 6 + 6, Rr = ph.x + (ph.w * 5) / 6 - 6, T = ph.y + ph.h / 6 + 6, Bm = ph.y + (ph.h * 5) / 6 - 6;
+    const want: Box = [{ x: L + 30, y: T + 20 }, { x: Rr, y: T }, { x: Rr - 12, y: Bm }, { x: L, y: Bm - 16 }];
+    for (const i of [2, 1, 3, 0]) { const now = await corners(); await touchDrag(now[i].x, now[i].y, want[i].x - now[i].x, want[i].y - now[i].y); }
+    const got = await corners();
+    expect(got.map((g, i) => same(g, want[i], 3))).toEqual([true, true, true, true]);
+    await page.locator("[data-paper-edit]").getByRole("button", { name: "Save", exact: true }).click();
+    await page.waitForFunction(() => (window as any).__saved, null, { timeout: 30_000 });
+    const saved = await page.evaluate(() => (window as any).__saved);
+    expect(saved.w).toBeGreaterThan(300);
+    expect(saved.h).toBeGreaterThan(300);
+    // (the table is brown, its red 37 above its blue; the paper is white. Every corner and the middle of what was kept is paper)
+    for (const [r, g, b] of saved.px) { expect(Math.abs(r - b)).toBeLessThan(15); expect(g).toBeGreaterThan(200); }
+    expect(pageErrors).toEqual([]);
+  }, 120_000);
+
+  it("Batch 258: a trip photo keeps its straight box: a corner brings its two sides, a side moves alone", async () => {
+    await page.goto(`${base}/crop-harness.html?kind=photo`, { waitUntil: "load" });
+    await page.locator('[data-paper-edit][data-photo-crop] [data-corner="0"]').waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(600);
+    expect(await page.locator("[data-paper-edit] [data-fit-hint]").innerText()).toBe("Drag a side or a corner to crop.");
+    const b = await corners();
+    await touchDrag(b[0].x + 4, b[0].y + 4, 30, 36);
+    const a = await corners();
+    expect(same(a[0], { x: b[0].x + 30, y: b[0].y + 36 }, 3)).toBe(true);
+    expect(same(a[1], { x: b[1].x, y: b[1].y + 36 }, 3)).toBe(true);
+    expect(same(a[3], { x: b[3].x + 30, y: b[3].y }, 3)).toBe(true);
+    expect(same(a[2], b[2])).toBe(true);
+    const m = await sideMiddle(1);
+    await touchDrag(m.x, m.y, -40, 9);
+    const c = await corners();
+    expect(same(c[1], { x: a[1].x - 40, y: a[1].y }, 3)).toBe(true);
+    expect(same(c[2], { x: a[2].x - 40, y: a[2].y }, 3)).toBe(true);
+    expect(same(c[0], a[0]) && same(c[3], a[3])).toBe(true);
+    expect(pageErrors).toEqual([]);
+  }, 120_000);
 });

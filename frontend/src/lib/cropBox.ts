@@ -3,6 +3,11 @@
  * pull in from sides and corners instead of just each corner individually."
  * Four corners in order (top-left, top-right, bottom-right, bottom-left) and eight handles: 0 to 3 the corners, 4 to 7
  * the sides (top, right, bottom, left). Everything here is in the photo's own pixels; no screen, no React.
+ * A paper's box (Batch 258). Ken (Dec 29 2026): "My expectation is that there are eight active points in the crop box.
+ * The active points in the middle of each side move the entire side. The active points in the corner move only that
+ * corner in exactly the way you originally implemented it… The idea is the points in the middle of a side are quick and
+ * allow the elimination of the content outside the box, but for something that is off-centre or askew, the corners allow
+ * that to be fixed." So a paper is always "not straight" below; a trip photo keeps the straight box.
  */
 export type P = { x: number; y: number };
 
@@ -14,6 +19,12 @@ export function handleAt(cs: P[], h: number): P {
   if (h < 4) return cs[h];
   const [a, b] = SIDES[h - 4];
   return { x: (cs[a].x + cs[b].x) / 2, y: (cs[a].y + cs[b].y) / 2 };
+}
+
+/** Are the four corners a straight box, to half a pixel? Such a box is cut from the photo; any other shape is un-tilted */
+export function isBox(cs: P[]): boolean {
+  const near = (a: number, b: number) => Math.abs(a - b) <= 0.5;
+  return near(cs[0].y, cs[1].y) && near(cs[2].y, cs[3].y) && near(cs[0].x, cs[3].x) && near(cs[1].x, cs[2].x);
 }
 
 /** The straight box that holds all four corners */
@@ -29,7 +40,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.
  * The corners after handle `h` has moved by (dx, dy) from where `start` had them, inside a photo `w` by `ht`.
  * straight: the box stays a straight box. A corner carries its two sides; a side moves in and out only. No side comes
  *   closer than `min` to the one across from it, and none leaves the photo.
- * not straight (a page shot at an angle): a corner moves by itself; a side carries its two corners, the page's shape kept.
+ * not straight (a paper): a corner moves by itself. A side carries its two corners square to itself, in and out only, so
+ *   a finger that wanders along it bends nothing; it stops at the photo's edge and `min` short of the side across.
  */
 export function dragged(start: P[], h: number, dx: number, dy: number, straight: boolean, w: number, ht: number, min: number): P[] {
   if (straight) {
@@ -44,9 +56,23 @@ export function dragged(start: P[], h: number, dx: number, dy: number, straight:
   }
   if (h < 4) return start.map((p, i) => (i === h ? { x: clamp(p.x + dx, 0, w), y: clamp(p.y + dy, 0, ht) } : p));
   const [a, b] = SIDES[h - 4];
-  const mx = clamp(dx, -Math.min(start[a].x, start[b].x), w - Math.max(start[a].x, start[b].x));
-  const my = clamp(dy, -Math.min(start[a].y, start[b].y), ht - Math.max(start[a].y, start[b].y));
-  return start.map((p, i) => (i === a || i === b ? { x: p.x + mx, y: p.y + my } : p));
+  const vx = start[b].x - start[a].x, vy = start[b].y - start[a].y, len = Math.hypot(vx, vy);
+  if (!len) return start;
+  // (across the side: for the top of a straight box this is straight down)
+  const nx = -vy / len || 0, ny = vx / len || 0;
+  let lo = -Infinity, hi = Infinity;
+  const within = (from: number, step: number, max: number) => {
+    if (Math.abs(step) < 1e-9) return;
+    const m0 = -from / step, m1 = (max - from) / step;
+    lo = Math.max(lo, Math.min(m0, m1)); hi = Math.min(hi, Math.max(m0, m1));
+  };
+  for (const i of [a, b]) { within(start[i].x, nx, w); within(start[i].y, ny, ht); }
+  // (how far across the two other corners are: the side stops `min` short of the nearer one)
+  const across = [0, 1, 2, 3].filter((i) => i !== a && i !== b).map((i) => (start[i].x - start[a].x) * nx + (start[i].y - start[a].y) * ny);
+  if (across.every((d) => d > 0)) hi = Math.min(hi, Math.max(0, Math.min(...across) - min));
+  else if (across.every((d) => d < 0)) lo = Math.max(lo, Math.min(0, Math.max(...across) + min));
+  const m = Math.max(Math.min(lo, 0), Math.min(Math.max(hi, 0), dx * nx + dy * ny));
+  return start.map((p, i) => (i === a || i === b ? { x: p.x + m * nx, y: p.y + m * ny } : p));
 }
 
 /** How near the box's outline a finger must land to take hold of it, on screen: a side, and a corner from inside or
@@ -58,11 +84,13 @@ export const SIDE_REACH = 34, CORNER_REACH = 60;
  * Which handle a finger at `p` takes hold of, the corners `cs` and `p` both on screen; null for none (Batch 232p). Ken (Sun
  * Dec 20 2026, about 11:05 PM Vietnam): "the paper cropping lines are good. Thank you. But note the corners no longer work.
  * Please make both work." Each corner was a circle 28 pt across and each side a strip starting 28 pt from the corner, so a
- * fingertip landing 30 or 50 pt from a corner along its edge took the side, and only that side moved. The lead's rule: a
- * touch nearer a corner than the side's middle moves the corner (its two sides at once); a touch along a side moves that
- * side. Near means within SIDE_REACH of the side, or CORNER_REACH of the corner (a finger just outside the box); a touch
- * deeper inside the box, or farther outside it, takes nothing. A corner's reach is never more than 0.45 of the box's
- * shorter side, so the middle of a small box still takes nothing.
+ * fingertip landing 30 or 50 pt from a corner along its edge took the side, and only that side moved. The lead's rule
+ * then: a touch nearer a corner than the side's middle moves the corner. Batch 258 (a paper's corner now moves by itself,
+ * so a corner taken by mistake bends the box): along a side, the corner is taken within CORNER_REACH of it and never
+ * more than a third of that side; the rest of the side is the side's. Near means within SIDE_REACH of the side, or
+ * CORNER_REACH of the corner (a finger just outside the box); a touch deeper inside the box, or farther outside it, takes
+ * nothing. Off the sides a corner's reach is never more than 0.45 of the box's shorter side, so the middle of a small
+ * box still takes nothing.
  */
 export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = CORNER_REACH): number | null {
   const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -76,7 +104,7 @@ export function pickHandle(cs: P[], p: P, sideReach = SIDE_REACH, cornerReach = 
   const shorter = Math.min(...SIDES.map(([i, j]) => dist(cs[i], cs[j])));
   if (sideD > sideReach) return dist(p, cs[corner]) <= Math.min(cornerReach, shorter * 0.45) ? corner : null;
   const [a, b] = SIDES[side], end = dist(p, cs[a]) <= dist(p, cs[b]) ? a : b;
-  return dist(p, cs[end]) < dist(p, handleAt(cs, side + 4)) ? end : side + 4;
+  return dist(p, cs[end]) <= Math.min(cornerReach, dist(cs[a], cs[b]) / 3) ? end : side + 4;
 }
 
 /**

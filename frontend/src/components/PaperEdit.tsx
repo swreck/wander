@@ -11,11 +11,17 @@
  * each corner individually." So it opens as a straight box: a corner carries its two sides, a side moves in and out, and
  * what is kept is the photo's own pixels, cut and never bent. "Shot at an angle? Straighten it" frees the four corners,
  * as before, with the sides still there to carry two corners at once. The box's arithmetic: lib/cropBox.ts.
+ * Ken (Dec 29 2026), on a paper: "My expectation is that there are eight active points in the crop box. The active points
+ * in the middle of each side move the entire side. The active points in the corner move only that corner in exactly the
+ * way you originally implemented it. Right now, when I move the active point in the side, it moves the side
+ * appropriately. When I move the corner, it moves the entire side also." So a paper has ONE box and no second way to
+ * crop (Batch 258): a side's middle moves that side in and out, a corner moves by itself, and what is kept is cut from
+ * the photo when the box is still straight and un-tilted when it is not. A trip photo keeps the straight box.
  */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
-import { boxOf, dragged, handleAt, onSide, pickHandle, toFrac, fromFrac, isWhole, sameFrac, type P, type Frac } from "../lib/cropBox";
+import { boxOf, dragged, handleAt, isBox, onSide, pickHandle, toFrac, fromFrac, isWhole, sameFrac, type P, type Frac } from "../lib/cropBox";
 import { phoneReport } from "../lib/phoneReport";
 
 /** A paper's: the picture and its small copy. A trip photo's crop (Batch 219) adds its size and the box on the first picture */
@@ -200,8 +206,8 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   const [work, setWork] = useState<Work | null>(null);
   const [failed, setFailed] = useState(false);
   const [corners, setCorners] = useState<P[] | null>(null);   // in the work image's pixels: top-left, top-right, bottom-right, bottom-left
-  // (a straight box until the person says the page was shot at an angle; then each corner moves by itself)
-  const [straight, setStraight] = useState(true);
+  // (a trip photo's box stays straight: a corner brings its two sides. A paper's corner moves by itself, Batch 258)
+  const straight = photo;
   const [crisp, setCrisp] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   // (a trip photo's crop that didn't reach Wander says so above the buttons, and the box stays for another try)
@@ -257,13 +263,6 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     setCorners(ordered(corners.map((p) => ({ x: old.height - p.y, y: p.x }))));
     setWork(workOf(c));
   };
-  // A page shot at an angle frees the corners; back to a simple crop takes the straight box around them
-  const tilt = () => {
-    if (!corners) return;
-    if (!straight) setCorners(boxOf(corners));
-    setStraight(!straight);
-  };
-
   // How it sits on the screen, and the screen copy — with Crisper as it will be kept, measured on the page alone
   useEffect(() => {
     if (!work || !area.current || !shown.current) return;
@@ -378,7 +377,8 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     setBusy("Getting it ready…");
     await new Promise((ok) => setTimeout(ok, 30));   // (a frame for the words, before the phone is busy for a moment)
     try {
-      let page = straight ? cut(work.canvas, corners) : warp(work.data, corners);
+      // (a box still straight is cut from the photo, its own pixels; one with a corner moved is un-tilted)
+      let page = isBox(corners) ? cut(work.canvas, corners) : warp(work.data, corners);
       if (crisp) page = applyMaps(page, crisperMaps(page));
       await onKeep({ data: toJpeg(page, OUT, 0.85).split(",")[1], thumb: toJpeg(page, 240, 0.7) });
     } catch {
@@ -411,14 +411,7 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
         <p className="text-[15px] font-medium truncate">{title}</p>
         <span className="min-w-[64px]" />
       </div>
-      <p className="px-4 text-center text-[13px] text-white/75" data-fit-hint>{straight ? "Drag a side or a corner to crop." : "Drag each circle to a corner of the paper."}</p>
-      {/* (a trip photo: the simple box only, Batch 219) */}
-      {!failed && !photo && (
-        <button onClick={tilt} disabled={!work || !!busy} data-fit-tilt
-          className="self-center min-h-[44px] px-4 text-[14px] text-white underline underline-offset-4 decoration-white/50 disabled:opacity-50">
-          {straight ? "Shot at an angle? Straighten it" : "Back to a simple crop"}
-        </button>
-      )}
+      <p className="px-4 text-center text-[13px] text-white/75" data-fit-hint>{photo ? "Drag a side or a corner to crop." : "Drag a side to crop. Drag a corner to fit a page shot at an angle."}</p>
       {/* (a finger takes hold of the box here, by where it lands: lib/cropBox pickHandle. Batch 232p: each handle was its own
           small target, and a fingertip 30 pt from a corner along its edge took the side, so the corner never moved) */}
       <div ref={area} className="relative flex-1 overflow-hidden select-none" style={{ touchAction: "none" }}
