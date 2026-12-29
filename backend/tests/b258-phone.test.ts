@@ -69,11 +69,32 @@ describe("a page already askew: a side moves square to itself", () => {
     expect(Math.hypot(a.x, a.y)).toBeCloseTo(102.49, 1);
     expect(cs.slice(2)).toEqual(page.slice(2));
   });
-  it("it stops when either corner reaches the photo's edge, its slant kept", () => {
+  it("a corner that reaches the photo's edge stays on it, and the side goes on until its other corner is there too", () => {
     const cs = paper(page, TOP, 0, -5000);
+    expect(cs[0].y).toBeCloseTo(0, 6);
     expect(cs[1].y).toBeCloseTo(0, 6);
-    expect(cs[0].y).toBeCloseTo(60, 6);
     expect(cs[1].x - cs[0].x).toBeCloseTo(600, 6);
+    expect(cs[0].x).toBeGreaterThan(165);
+  });
+  // (found by the look at production, Dec 29: one corner moved, and the side beside it, its other corner still on the
+  // photo's own corner, would not move at all: square to the slanted side was a hair off the photo for that corner)
+  it("a side whose other corner sits on the photo's own corner still moves in", () => {
+    const one: P[] = [{ x: 140, y: 90 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+    const top = paper(one, TOP, 0, 100);
+    expect(top[0].y).toBeGreaterThan(185);
+    expect(top[1].y).toBeGreaterThan(95);
+    expect(top[1].x).toBe(W);
+    expect(top.slice(2)).toEqual(one.slice(2));
+    const left = paper(one, LEFT, 100, 0);
+    expect(left[0].x).toBeGreaterThan(235);
+    expect(left[3].x).toBeGreaterThan(95);
+    expect(left[3].y).toBe(H);
+  });
+  it("and no corner ever leaves the photo", () => {
+    const one: P[] = [{ x: 140, y: 90 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }];
+    for (const h of [TOP, RIGHT, BOTTOM, LEFT]) for (const [dx, dy] of [[5000, 0], [-5000, 0], [0, 5000], [0, -5000], [700, -900]]) {
+      for (const p of paper(one, h, dx, dy)) { expect(p.x).toBeGreaterThanOrEqual(0); expect(p.x).toBeLessThanOrEqual(W); expect(p.y).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThanOrEqual(H); }
+    }
   });
 });
 

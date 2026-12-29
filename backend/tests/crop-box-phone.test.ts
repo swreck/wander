@@ -89,10 +89,10 @@ describe("a page shot at an angle: the corners are free", () => {
     expect(cs[0].y).toBeGreaterThan(390);
     expect(cs.slice(2)).toEqual(page.slice(2));
   });
-  it("a side stops when either of its corners reaches the photo's edge, and keeps its slant", () => {
+  it("a side pushed off the photo stops with both its corners on the photo's edge", () => {
     const page: P[] = [{ x: 200, y: 300 }, { x: 800, y: 240 }, { x: 860, y: 1700 }, { x: 140, y: 1760 }];
     const cs = free(page, TOP, 0, -5000);
-    expect(cs[0].y).toBeCloseTo(60, 6);
+    expect(cs[0].y).toBeCloseTo(0, 6);
     expect(cs[1].y).toBeCloseTo(0, 6);
   });
 });

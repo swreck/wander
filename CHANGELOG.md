@@ -12,15 +12,20 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   doesn't answer the finger" and twice widened its reach. The phone's own "crop" reports from that morning showed every
   finger taking what it aimed at: the corner answered, and did the wrong thing.
 - A paper's editor (PaperEdit, wherever a paper opens it) has one box. A side's middle moves that side in and out,
-  square to itself, whatever the finger does sideways; it stops at the photo's edge and 88 points short of the side
-  across. A corner moves by itself; the other three stay. The link "Shot at an angle? Straighten it" and its way back
+  square to itself, whatever the finger does sideways; it stops 88 points short of the side across. An end of it that
+  meets the photo's edge stays on that edge while the side goes on, until its other end is there too. A corner moves
+  by itself; the other three stay. The link "Shot at an angle? Straighten it" and its way back
   are gone, and the words under the title are "Drag a side to crop. Drag a corner to fit a page shot at an angle."
 - Save cuts a box that is still straight from the photo's own pixels, as before; once a corner has moved it un-tilts
   the page, as "Straighten it" did.
 - A corner is taken within 60 points of it and never more than a third along a side (it was anywhere nearer the corner
   than the side's middle): a corner taken by mistake would now bend the box, so most of a side is the side's.
 - A trip photo's crop is unchanged: a straight box, where a corner brings its two sides.
-- Tests: b258-phone (21, new; 10 failed on the old code); crop-touch-232q-phone now asks that the other three corners
+- Deployed twice. The look at production after the first deploy found that once one corner had moved, the two sides
+  beside it would not move at all: each has its other end on the photo's own corner, and the side stopped as soon as
+  either end met the photo's edge. The second deploy is the rule above. The unit tests had only tried sides on a box
+  drawn inside the photo; three new cases and one in the browser start from the box as it opens, on the photo's edges.
+- Tests: b258-phone (23, new; 10 failed on the old code); crop-touch-232q-phone now asks that the other three corners
   stay (6 of its cases failed on the old code), drags four corners onto the made-up paper and saves, and opens a trip
   photo's box; crop-box-phone's two slanted-side cases follow the new rule. Not yet proven: his own iPhone.
 - SPEC: §9.6.1 "Fitting the photo".

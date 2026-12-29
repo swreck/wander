@@ -3790,8 +3790,9 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   box. The active points in the middle of each side move the entire side. The active points in the corner move only
   that corner in exactly the way you originally implemented it… The idea is the points in the middle of a side are quick
   and allow the elimination of the content outside the box, but for something that is off-centre or askew, the corners
-  allow that to be fixed."): a side moves in and out only, square to itself, as far as the finger moves, stops at the
-  photo's edge and 88 points short of the side across from it; a corner moves by itself and the other three stay. A trip
+  allow that to be fixed."): a side moves in and out only, square to itself, as far as the finger moves, and stops 88
+  points short of the side across from it; an end of it that meets the photo's edge stays on that edge while the side
+  goes on, until its other end is there too; a corner moves by itself and the other three stay. A trip
   photo's box stays straight: there a corner brings its two sides (§ Cropping one's own photo). What the box leaves out is dimmed. A magnifier shows beside the
   finger during a drag. Save cuts a box that is still straight out of the photo; once a corner has moved,
   Save crops the page and straightens it (the page keeps its true shape, worked out from where the corners fall; corners
