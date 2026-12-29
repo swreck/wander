@@ -207,6 +207,25 @@ describe("the photo editor at 402 pt, under a real finger", () => {
     expect(missed).toEqual([]);
   }, 120_000);
 
+  it("Batch 258: after one corner has moved, the two sides beside it still move", async () => {
+    // (the box on the photo's edges: each of those sides has its other corner on the photo's own corner)
+    const before = await corners();
+    await touchDrag(before[0].x + 4, before[0].y + 4, 30, 36);
+    const one = await corners();
+    const top = await sideMiddle(0); await touchDrag(top.x, top.y + 3, 0, 30);
+    const two = await corners();
+    expect(two[0].y - one[0].y).toBeGreaterThan(24);
+    expect(two[1].y - one[1].y).toBeGreaterThan(24);
+    expect(same(two[2], one[2]) && same(two[3], one[3])).toBe(true);
+    const left = await sideMiddle(3); await touchDrag(left.x + 3, left.y, 30, 0);
+    const three = await corners();
+    expect(three[0].x - two[0].x).toBeGreaterThan(24);
+    expect(three[3].x - two[3].x).toBeGreaterThan(24);
+    expect(same(three[1], two[1]) && same(three[2], two[2])).toBe(true);
+    await restore(before);
+    expect((await corners()).map((p, k) => same(p, before[k], 2))).toEqual([true, true, true, true]);
+  }, 60_000);
+
   it("Batch 257: the photo's area keeps a finger from the phone's own gestures", async () => {
     await page.evaluate(() => { (window as any).__kept = null; window.addEventListener("touchstart", (e) => { (window as any).__kept = e.defaultPrevented; }, { once: true }); });
     const cs = await corners();

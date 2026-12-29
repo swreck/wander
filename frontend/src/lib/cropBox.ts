@@ -41,7 +41,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(Math.
  * straight: the box stays a straight box. A corner carries its two sides; a side moves in and out only. No side comes
  *   closer than `min` to the one across from it, and none leaves the photo.
  * not straight (a paper): a corner moves by itself. A side carries its two corners square to itself, in and out only, so
- *   a finger that wanders along it bends nothing; it stops at the photo's edge and `min` short of the side across.
+ *   a finger that wanders along it bends nothing; it stops `min` short of the side across, and a corner that meets the
+ *   photo's edge stays on it while the side goes on until its other corner is there too.
  */
 export function dragged(start: P[], h: number, dx: number, dy: number, straight: boolean, w: number, ht: number, min: number): P[] {
   if (straight) {
@@ -60,19 +61,26 @@ export function dragged(start: P[], h: number, dx: number, dy: number, straight:
   if (!len) return start;
   // (across the side: for the top of a straight box this is straight down)
   const nx = -vy / len || 0, ny = vx / len || 0;
-  let lo = -Infinity, hi = Infinity;
-  const within = (from: number, step: number, max: number) => {
-    if (Math.abs(step) < 1e-9) return;
-    const m0 = -from / step, m1 = (max - from) / step;
-    lo = Math.max(lo, Math.min(m0, m1)); hi = Math.min(hi, Math.max(m0, m1));
+  // (how far each corner can go before it meets the photo's edge. The side goes on until BOTH have met it: a corner
+  // already on the edge stays on it and slides along it. Until Dec 29 the side stopped with the first, so after one
+  // corner had moved, the side beside it, its other corner on the photo's own corner, could not move at all.)
+  const reach = (i: number) => {
+    let l = -Infinity, u = Infinity;
+    for (const [from, step, max] of [[start[i].x, nx, w], [start[i].y, ny, ht]]) {
+      if (Math.abs(step) < 1e-9) continue;
+      const m0 = -from / step, m1 = (max - from) / step;
+      l = Math.max(l, Math.min(m0, m1)); u = Math.min(u, Math.max(m0, m1));
+    }
+    return [l, u];
   };
-  for (const i of [a, b]) { within(start[i].x, nx, w); within(start[i].y, ny, ht); }
+  const ra = reach(a), rb = reach(b);
+  let lo = Math.min(ra[0], rb[0]), hi = Math.max(ra[1], rb[1]);
   // (how far across the two other corners are: the side stops `min` short of the nearer one)
   const across = [0, 1, 2, 3].filter((i) => i !== a && i !== b).map((i) => (start[i].x - start[a].x) * nx + (start[i].y - start[a].y) * ny);
   if (across.every((d) => d > 0)) hi = Math.min(hi, Math.max(0, Math.min(...across) - min));
   else if (across.every((d) => d < 0)) lo = Math.max(lo, Math.min(0, Math.max(...across) + min));
   const m = Math.max(Math.min(lo, 0), Math.min(Math.max(hi, 0), dx * nx + dy * ny));
-  return start.map((p, i) => (i === a || i === b ? { x: p.x + m * nx, y: p.y + m * ny } : p));
+  return start.map((p, i) => (i === a || i === b ? { x: clamp(p.x + m * nx, 0, w), y: clamp(p.y + m * ny, 0, ht) } : p));
 }
 
 /** How near the box's outline a finger must land to take hold of it, on screen: a side, and a corner from inside or
