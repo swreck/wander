@@ -28,6 +28,7 @@ import { phoneReport } from "../lib/phoneReport";
 import { loadSamples, mergeSamples, type Sample, type SampleItem } from "../lib/samples";
 import { SampleRow } from "../components/SampleTag";
 import DayPhotos from "../components/DayPhotos";
+import SummaryWayIn from "../components/summary/WayIn";
 import { START_SIMPLE } from "../lib/startSimple";
 import { usedNow } from "../lib/used";
 import { introShows, dayOfNote, openDays, newestByDay, foldRow, dayRowWords, phoneDay, useNotesFold } from "../lib/notesFold";
@@ -688,11 +689,10 @@ export default function NotesPage() {
             )}
 
             {/* What the notes are for, first (Ken, Dec 3 2026: "I don't want a lot of new words on the notes page, but the
-                promise of the notes page should be more obvious at the top… it needs to be supported and true"). True of
-                "Export mine" below: a text file of every word. It names no photos: the export carries none yet. */}
-            {START_SIMPLE
-              ? (intro ? <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p> : null)
-              : <p data-notes-promise className="mb-3 text-[15px] leading-snug text-[#3a3128]">After the trip, export your notes, and an AI can write the story of your trip from them.</p>}
+                promise of the notes page should be more obvious at the top… it needs to be supported and true"). Batch 259
+                keeps it: the summary itself, one row above the notes, in place of the promise that one could be written
+                elsewhere after the trip. */}
+            <SummaryWayIn tripId={tripId} where="notes" />
 
             {/* ── Write ── */}
             <section className="bg-white rounded-xl border border-[#e0d8cc] p-3">

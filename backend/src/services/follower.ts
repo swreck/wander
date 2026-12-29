@@ -39,7 +39,7 @@ export const MAY_CHANGE = [/^\/auth\//, /^\/chat(\/|$)/, /^\/trips\/[^/]+\/activ
  *  trip (their notes, to-dos, packing, phrase cards, WanderMints, messages to Ken, the trip's history). The trip's
  *  photos are read (Batch 221; Ken, Dec 18 2026: "yes to andy and Julie"): the photos route answers them only what the
  *  people they follow shared (services/tripPhotos photoAudience), and adding or changing one stays refused here. */
-export const NEVER_READ = /^\/(papers|traveler-documents|vault|expenses|reservations|tell-ken|approvals|trip-notes|eggs|samples|sheets-sync|phrases|change-logs|activity-feed|decisions|wander-ideas|action-marks|personal-items|maybes|day-choices|reflections|experience-notes|observations|learnings|interests|capture|import|restore|dedup)(\/|$)/;
+export const NEVER_READ = /^\/(papers|traveler-documents|vault|expenses|reservations|tell-ken|approvals|trip-notes|trip-summaries|eggs|samples|sheets-sync|phrases|change-logs|activity-feed|decisions|wander-ideas|action-marks|personal-items|maybes|day-choices|reflections|experience-notes|observations|learnings|interests|capture|import|restore|dedup)(\/|$)/;
 
 /** Is this request one a follower may not make? `path` is the path under /api, without the query. */
 export function followerRefuses(method: string, path: string): boolean {

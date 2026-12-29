@@ -136,6 +136,7 @@ model Trip {
   people            TripPerson[]
   expenseLog        TripExpenseLog[]
   photos            TripPhoto[]
+  summaries         TripSummary[]
   alerts            TripAlert[]
   sampleEntries     SampleEntry[]
 
@@ -232,6 +233,51 @@ model TripNote {
   @@index([tripId, travelerId])
   @@index([tripId, visibility])
   @@map("trip_notes")
+}
+
+// ── Trip summaries (Batch 259, Dec 29 2026) ───────────────────
+// Ken (Dec 26 2026): "Confirm a future request for summary connects saved photos to saved notes (with smart ability to
+// exclude notes that are purely logistical like room numbers)". A summary is written from one person's own notes, in
+// their own words, with their own photos beside them (services/tripSummaries). Private to its writer. Every writing is
+// a new version; none is ever deleted or overwritten. The notes themselves are never changed by it.
+model TripSummary {
+  id         String   @id @default(cuid())
+  tripId     String   @map("trip_id")
+  travelerId String   @map("traveler_id")
+  kind       String                         // facts | themes | own
+  ownWords   String?  @map("own_words")     // what they asked for, kind own
+  spanKind   String   @map("span_kind")     // trip | city | day | days
+  spanCity   String?  @map("span_city")
+  spanFrom   String   @map("span_from")     // YYYY-MM-DD
+  spanTo     String   @map("span_to")
+  everything Boolean  @default(false)       // logistics and Scout's answers written in too
+  openedAt   DateTime @default(now()) @map("opened_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  versions   TripSummaryVersion[]
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  traveler   Traveler @relation(fields: [travelerId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, travelerId])
+  @@map("trip_summaries")
+}
+
+model TripSummaryVersion {
+  id        String   @id @default(cuid())
+  summaryId String   @map("summary_id")
+  number    Int
+  status    String                          // writing | done | stopped | couldnt | ceiling (the last two: never shown as a version)
+  how       String                          // first | asked | edited | new-notes | everything
+  ask       String?                         // their words when how = asked
+  sections  Json                            // services/tripSummaries/types.ts Section[]
+  leftOut   Json     @map("left_out")       // [{ noteId, why: "logistics" | "scout" }]
+  noteIds   Json     @map("note_ids")       // every note read, with a stamp of its words then
+  photoIds  Json     @map("photo_ids")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  summary   TripSummary @relation(fields: [summaryId], references: [id], onDelete: Cascade)
+
+  @@unique([summaryId, number])
+  @@map("trip_summary_versions")
 }
 
 // ── Other sources (Sep 30 2026) ───────────────────────────────
@@ -778,6 +824,7 @@ model Traveler {
   tellKen             TellKen[]
   photoReactions      TripPhotoReaction[]
   photoWords          TripPhotoWords[]
+  tripSummaries       TripSummary[]
 
   @@map("travelers")
 }

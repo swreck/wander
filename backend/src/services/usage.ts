@@ -16,6 +16,9 @@
  * Other callers (Scout, the city photo, geocoding, "About this place") are counted, not limited. One "About this
  * place" piece is one ai.about (its tokens across the writing and its check) and its web searches as ai.about.search
  * (Dec 3 2026: until then only its Google listing was counted, so no record held what a piece cost).
+ *  - ai.summary 240 a day (Batch 259, trip summaries): one per model call, a write or its check; a whole trip of 17 days
+ *    written as "Just the facts" is about 34 calls, so a day holds several whole writings and their changes. Past it,
+ *    a day shows its notes as written and Scout says "Scout has written a lot today. Try again tomorrow."
  */
 import prisma from "./db.js";
 
@@ -25,6 +28,7 @@ export const CEILINGS: Record<string, number> = {
   "google.search": 150,
   "ai.photo_check": 150,
   "ai.place_check": 150,
+  "ai.summary": 240,
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
