@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useBackToClose from "../hooks/useBackToClose";
 import { boxOf, dragged, handleAt, onSide, pickHandle, toFrac, fromFrac, isWhole, sameFrac, type P, type Frac } from "../lib/cropBox";
+import { phoneReport } from "../lib/phoneReport";
 
 /** A paper's: the picture and its small copy. A trip photo's crop (Batch 219) adds its size and the box on the first picture */
 export type Edited = { data: string; thumb: string; width?: number; height?: number; box?: Frac };
@@ -209,6 +210,15 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
   const [touch, setTouch] = useState<P | null>(null);
   // (where the finger took hold, and the corners as they were then: a handle keeps its distance from the fingertip)
   const grab = useRef<{ x: number; y: number; start: P[] }>({ x: 0, y: 0, start: [] });
+  // (what each finger did, told to Wander's log: lib/phoneReport "crop", Batch 257. At most 12 an opening)
+  const finger = useRef<{ took: "corner" | "side"; t0: number; edge: number; off: number; depth: number; far: number } | null>(null);
+  const told = useRef(0);
+  const tell = (took: "corner" | "side" | "none", end: "up" | "cancel" | "nothing", at: { edge: number; off: number; depth: number }, moved: number, ms: number) => {
+    if (told.current >= 12) return;
+    told.current += 1;
+    phoneReport("crop", { kind: photo ? "photo" : "paper", took, end, edge: Math.round(at.edge), off: Math.round(at.off), depth: Math.round(at.depth),
+      moved: Math.round(moved), ms: Math.max(0, Math.round(ms)), straight, n: told.current, w: Math.round(window.innerWidth) });
+  };
   const area = useRef<HTMLDivElement>(null);
   const shown = useRef<HTMLCanvasElement>(null);
   const loupe = useRef<HTMLCanvasElement>(null);
@@ -260,9 +270,11 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     let was = "";
     const place = () => {
       if (!area.current || !shown.current) return;   // (the screen is closing)
-      const r = area.current.getBoundingClientRect(), pad = 14;
+      // (28 pt clear of the screen's left and right, Batch 257: at 14 every corner's ring sat where an iPhone keeps a
+      // finger for its own swipe back)
+      const r = area.current.getBoundingClientRect(), pad = 14, padSide = 28;
       was = `${r.width}x${r.height}`;
-      const k = Math.min((r.width - pad * 2) / work.canvas.width, (r.height - pad * 2) / work.canvas.height);
+      const k = Math.min((r.width - padSide * 2) / work.canvas.width, (r.height - pad * 2) / work.canvas.height);
       const w = Math.round(work.canvas.width * k), h = Math.round(work.canvas.height * k);
       setFit({ k, ox: Math.round((r.width - w) / 2), oy: Math.round((r.height - h) / 2), w, h });
       const c = shown.current!, dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -286,6 +298,16 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     return () => { window.removeEventListener("resize", place); seen?.disconnect(); };
     // (corners: only once a drag ends, so the preview isn't redrawn at every finger move)
   }, [work, crisp, dragging === null ? corners : null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A finger on the photo's area is the editor's alone (Batch 257): the phone's own gestures, its swipe back from the
+  // screen's edge above all, never take it. Only a listener that is not passive can refuse them, so it is set by hand.
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    const mine = (e: TouchEvent) => { if (e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchstart", mine, { passive: false });
+    return () => el.removeEventListener("touchstart", mine);
+  }, []);
 
   // The magnifier while a handle is dragged: the photo around that corner, or that side's middle, 2.5× its size on screen
   useEffect(() => {
@@ -316,8 +338,11 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
     const dx = (clientX - grab.current.x) / fit.k, dy = (clientY - grab.current.y) / fit.k;
     setCorners(dragged(grab.current.start, i, dx, dy, straight, work.canvas.width, work.canvas.height, LEAST / fit.k));
     setTouch({ x: clientX - r.left, y: clientY - r.top });
+    if (finger.current) finger.current.far = Math.max(finger.current.far, Math.hypot(clientX - grab.current.x, clientY - grab.current.y));
   };
-  const letGo = () => {
+  const letGo = (end: "up" | "cancel") => {
+    const f = finger.current;
+    if (f) { finger.current = null; tell(f.took, end, f, f.far, Date.now() - f.t0); }
     // (corners dragged past each other are put back in order, so "Top side" is still the top one)
     if (!straight) setCorners((cs) => cs && ordered(cs));
     setDragging(null); setTouch(null);
@@ -401,15 +426,18 @@ export default function PaperEdit({ src, mode, onKeep, onAsIs, onCancel, onOrigi
           if (!corners || !fit || busy || failed) return;
           const r = area.current!.getBoundingClientRect();
           const p = { x: e.clientX - r.left, y: e.clientY - r.top };
-          const h = pickHandle(corners.map(toScreen), p);
-          if (h === null) return;
+          const sc = corners.map(toScreen), h = pickHandle(sc, p);
+          const from = (q: P) => Math.hypot(p.x - q.x, p.y - q.y);
+          const where = { edge: Math.min(e.clientX, window.innerWidth - e.clientX), off: Math.min(...sc.map(from)), depth: Math.min(...[4, 5, 6, 7].map((s) => from(onSide(sc, s, p)))) };
+          if (h === null) { tell("none", "nothing", where, 0, 0); return; }
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+          finger.current = { took: h < 4 ? "corner" : "side", t0: Date.now(), far: 0, ...where };
           grab.current = { x: e.clientX, y: e.clientY, start: corners };
           setDragging(h); setTouch(p);
         }}
         onPointerMove={(e) => { if (dragging !== null) move(dragging, e.clientX, e.clientY); }}
-        onPointerUp={() => { if (dragging !== null) letGo(); }}
-        onPointerCancel={() => { if (dragging !== null) letGo(); }}>
+        onPointerUp={() => { if (dragging !== null) letGo("up"); }}
+        onPointerCancel={() => { if (dragging !== null) letGo("cancel"); }}>
         {failed ? <p role="status" className="absolute inset-0 flex items-center justify-center px-8 text-center text-[16px] text-white/85">This photo couldn't be opened here.{mode === "new" ? " Choose it again, or take a new one." : ""}</p> : (
           <>
             <canvas ref={shown} aria-label="The photo" className="absolute" style={fit ? { left: fit.ox, top: fit.oy, width: fit.w, height: fit.h } : { visibility: "hidden" }} />

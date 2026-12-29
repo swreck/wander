@@ -54,6 +54,13 @@ const FIELDS: Record<string, Record<string, (v: unknown) => boolean>> = {
   // (a paper's send that broke partway — Ken, Oct 13 10:01 JST: "Why? I have signal"; it worked the second time)
   paper: { result: oneOf("kept-after-retry", "failed-after-retries"), tries: NUM, kb: NUM, secs: NUM,
     online: (v) => typeof v === "boolean", hidden: (v) => typeof v === "boolean" },
+  // (the photo editor's box under a real finger — Ken, Dec 29 2026: "A detail: corners don't work on the paper photo",
+  // after made-up fingers had passed since Dec 20. What each finger took, how it ended (cancel: the phone took the
+  // finger away), how far it started from the screen's nearest side (edge), from the nearest corner (off) and from the
+  // nearest side of the box (depth), how far it went, for how long, the box straight or freed, its number in this
+  // opening, the screen's width)
+  crop: { kind: oneOf("paper", "photo"), took: oneOf("corner", "side", "none"), end: oneOf("up", "cancel", "nothing"),
+    edge: NUM, off: NUM, depth: NUM, moved: NUM, ms: MS, straight: BOOL, n: NUM, w: NUM },
   // (Home's map that Google wouldn't load — Andy, Oct 15 ~8:30 AM JST: "an error instead of his home page map"; Google's
   // refusals never reach this server otherwise)
   map: { result: oneOf("load-failed", "auth-failure"), online: (v) => typeof v === "boolean" },

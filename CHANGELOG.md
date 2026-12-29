@@ -2,6 +2,22 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-29 — Batch 257: the crop's corners under a real finger
+
+- Ken (Tue Dec 29 2026, about 7:50 AM Vietnam): "A detail: corners don't work on the paper photo". It is the second
+  time (Dec 20, Batch 232p); the fix then passed made-up touches in Chrome and failed under his finger. Nothing in
+  the product said what a real finger did, so this batch closes the likely reasons and makes the phone say.
+- The photo editor (PaperEdit, every place it opens): the photo sits 28 points or more from the screen's left and
+  right (it was 14, where an iPhone keeps a finger for its own swipe back); the photo's area refuses the phone's own
+  gestures; a finger takes a side within 34 points of it and a corner within 60 (26 and 40 before), a corner's reach
+  never more than 0.45 of the box's shorter side, so a small box's middle still takes nothing.
+- A "crop" phone report for each finger, at most 12 an opening: corner, side or none; up, cancel (the phone took the
+  finger away) or nothing; its distance from the screen's side, the nearest corner and the box's nearest side; how far
+  and how long. Numbers and short words only.
+- Tests: b257-phone (23, new; 15 failed on the old code) and 4 new cases in crop-touch-232q-phone (all 4 failed on
+  the old code), with made-up fingers in Chrome at 402 points. Not yet proven: his own iPhone.
+- SPEC: §9.6.1, "Fitting the photo".
+
 ## 2026-12-29 — Batch 256: Home on the tour's last three days
 
 - What a person would have met (a read-only production look as Ken at 14 moments, Dec 29 to Jan 2): every time,
