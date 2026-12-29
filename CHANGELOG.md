@@ -2,6 +2,38 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-30 — Batch 259: trip summaries that join a person's photos to their own notes
+
+- Ken (Oct 1 2026) called notes and summaries "a major topic for me". Ken (Oct 8 2026): "I like notes function. It will
+  become source info for an ai assisted summary later. I'm sure I want it integrated with the activities from Larisa's
+  spreadsheet." Ken (Dec 26 2026): "Confirm a future request for summary connects saved photos to saved notes (with
+  smart ability to exclude notes that are purely logistical like room numbers)". Ken (Dec 29 2026): "Trip summaries:
+  the ones that join photos to notes are not built. >> do IT! If a task has been agreed as needed it should be done.
+  That is a very old guideline. Plan it. Optimize the UI plan based on best practices. Then do IT. Then test UI with a
+  fresh agent with clear goals. Then revise. Nothing should need me or cause a delay."
+- New: a summary of a person's trip, the whole trip, one city or certain days, written from their own notes in their
+  own words, with their own photos beside the words about their day and hour. Three kinds: "Just the facts" (each day
+  in order), "Themes", and "Describe it yourself" (a letter to the kids, say). Their words dark, Scout's joining words
+  gray. Notes that are only logistics, and kept answers from Scout, are left out and shown as left out, with "Write it
+  again with these in". Every section is checked by rules and by a second reading before it is shown; nothing is
+  added to what they wrote, and no photo image is sent to the model.
+- Where: a row at the top of Notes and one after the last photo on Photos open it; `/summaries` holds the choices and
+  the person's summaries; `/summaries/:id` is the reading screen, with the wait said in words, changes asked of Scout
+  in a box at the end, "Edit" on each day, "How it read before", "Send the words" through the phone's share sheet,
+  and plain words when there is no signal. Scout, on a trip built from a plan: trip_summary writes, changes or reads
+  one and answers with the button to it, never the summary in the chat.
+- How it was judged: a paid exam on a made-up trip (six rules checked by script, all pass, cents on Ken's Console
+  bill); runs on Ken's own notes, read-only on production, read whole by the lead; a fresh reader walked a local copy
+  as Ken with 17 goals and passed 9; one revise round fixed the other eight (the wait where the box was, words with no
+  signal, larger photos on their own day's words, quieter links under each day, whose the theme headings are, the way
+  in opening the right summary, days to tap, plain words for earlier writings) with six more on the writing (a day
+  before the trip, no leftover theme, one event told once, the kind's name, a one-day title, a letter signed). The
+  lead looked at the new pictures at 402 pt.
+- Tests: trip-summaries.test.ts (unit and route) and summary-259-phone.test.ts (the phone at four sizes) are written
+  and have NOT run yet: vitest waits for Ken's word, and so do the schema push (two new tables, additive) and the
+  deploy. Both type-checks clean (the frontend at its old 80). Not yet proven: his own iPhone.
+- SPEC: §9.10 "A summary of your trip" (new), §9 intro, §7.9, §21.
+
 ## 2026-12-29 — Batch 258: a paper's crop box has eight points, and a corner moves by itself
 
 - Ken (Tue Dec 29 2026, about 4:45 PM Vietnam), after Batch 257: "No, it does not work, but perhaps I'm being unclear.
