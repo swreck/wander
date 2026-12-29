@@ -134,7 +134,7 @@ async function phone(who: P, tripId: string, w = 402, h = 874) {
   return { context, page };
 }
 const shot = (page: any, name: string, full = false) => page.screenshot({ path: path.join(PICS, `${name}.png`), fullPage: full });
-const done = async (page: any, ms = 45_000) => { await page.waitForFunction(() => !document.querySelector("[data-summary-wait]") && !!document.querySelector("[data-summary-reading] h1"), null, { timeout: ms }); await page.waitForTimeout(900); };
+const done = async (page: any, ms = 45_000) => { await page.waitForFunction(() => !document.querySelector("[data-summary-wait]") && !document.querySelector("[data-summary-ask-wait]") && !!document.querySelector("[data-summary-reading] h1"), null, { timeout: ms }); await page.waitForTimeout(900); };
 const text = (page: any, sel: string) => page.locator(sel).first().innerText();
 const idOf = (page: any) => new URL(page.url()).pathname.split("/").pop() as string;
 
@@ -165,7 +165,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.waitForURL(/\/summaries\/[a-z0-9]+$/, { timeout: 20_000 });
     main = idOf(pg);
     await pg.locator("[data-summary-wait]").waitFor({ timeout: 5000 });
-    expect(await text(pg, "[data-summary-wait]")).toMatch(/^Writing your 5 days\. \d (is|are) done\. You can leave and come back\.$/);
+    // (fix M: never "0 are done")
+    expect(await text(pg, "[data-summary-wait]")).toMatch(/^(Writing your 5 days\.|[1-4] of 5 days written\.) You can leave and come back\.$/);
     // (the headings and photos are there from the first second)
     expect(await pg.locator("[data-summary-section]").count()).toBe(5);
     await shot(pg, "b-wait-402");
@@ -233,29 +234,39 @@ describe("at 402 pt, Ken's iPhone", () => {
     await shot(pg, "f-edited-402");
   }, 30_000);
 
-  it("Ask Scout to change it: the wait in words while the earlier writing stays readable, then a new version; earlier ones open", async () => {
+  it("Ask Scout to change it: the box gives way to the wait at once, in its place; the new writing opens at its top; earlier ones open", async () => {
     process.env.SUMMARY_STUB_MS = "1200";
     await pg.locator("[data-summary-ask]").fill("shorter");
+    // (fix M: the request held back 1.5 s, so the wait is seen before it returns)
+    await pg.route("**/api/trip-summaries/*/change", async (r: any) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+    const box = await pg.locator("[data-summary-ask]").boundingBox();
     await pg.locator("[data-summary-ask-send]").tap();
-    await pg.locator("[data-summary-wait]").waitFor({ timeout: 5000 });
-    expect(await text(pg, "[data-summary-wait]")).toBe("Scout is reading your 8 notes. This takes a minute or two. You can leave and come back.");
+    await pg.locator("[data-summary-ask-wait]").waitFor({ timeout: 500 });
+    expect(await text(pg, "[data-summary-ask-wait]")).toBe("Scout is rewriting it... This takes a minute or two. You can leave and come back.");
+    const wait = await pg.locator("[data-summary-ask-wait]").boundingBox();
+    expect(Math.abs(wait.y - box.y)).toBeLessThan(4);
+    expect(await pg.locator("[data-summary-ask]").count()).toBe(0);
     expect(await pg.locator("[data-summary-section]").count()).toBe(5);
     await shot(pg, "g-change-wait-402");
+    await pg.unroute("**/api/trip-summaries/*/change");
     await done(pg);
+    expect(await pg.evaluate(() => window.scrollY)).toBe(0);
     process.env.SUMMARY_STUB_MS = "0";
     await pg.locator("[data-summary-versions-toggle]").tap();
+    expect(await text(pg, "[data-summary-versions-toggle]")).toBe("How it read before ›");
     const lines = await pg.locator("[data-summary-versions] button").allInnerTexts();
     expect(lines.length).toBe(3);
-    expect(lines[0]).toMatch(/· you asked: shorter \(showing\)$/);
+    expect(lines[0]).toMatch(/· you asked: shorter · open now$/);
     expect(lines[1]).toMatch(/· you edited Dec 16$/);
     expect(lines[2]).toMatch(/· the first$/);
     await pg.locator("[data-summary-versions]").scrollIntoViewIfNeeded();
     await shot(pg, "h-versions-402");
     await pg.locator("[data-summary-versions] button").last().tap();
     await pg.locator("[data-summary-earlier-line]").waitFor({ timeout: 10_000 });
-    expect(await text(pg, "[data-summary-earlier-line]")).toMatch(/^You are reading an earlier version, from \w{3} \d{1,2}:\d{2} [AP]M\. Back to the newest ›$/);
+    expect(await text(pg, "[data-summary-earlier-line]")).toMatch(/^This is how it read \w{3} \d{1,2}:\d{2} [AP]M\. Back to how it reads now ›$/);
+    expect(await pg.locator("body").innerText()).not.toMatch(/\bversions?\b/i);
     await shot(pg, "i-earlier-402");
-    await pg.getByRole("button", { name: "Back to the newest ›" }).tap();
+    await pg.getByRole("button", { name: "Back to how it reads now ›" }).tap();
     await pg.waitForFunction(() => !document.querySelector("[data-summary-earlier-line]"), null, { timeout: 10_000 });
   }, 60_000);
 
@@ -323,8 +334,11 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator('[data-summary-sheet="days"] [data-choice="day:2026-12-21"]').tap();
     await pg.waitForFunction((m: string) => !location.pathname.endsWith(m) && /\/summaries\/[a-z0-9]+$/.test(location.pathname), main, { timeout: 15_000 });
     await done(pg);
-    expect(await text(pg, "h1")).toBe("Mon, Dec 21");
+    // (fix K: one day's title is the kind; the day's own heading is right under it)
+    expect(await text(pg, "h1")).toBe("Just the facts");
     expect(await pg.locator("[data-summary-section]").count()).toBe(1);
+    expect(await text(pg, "[data-summary-section] h2")).toBe("Mon, Dec 21 · Hanoi to Hué");
+    expect(await text(pg, "[data-summary-days-button]")).toBe("Mon, Dec 21 ⌄");
     await shot(pg, "k3-one-day-402");
   }, 60_000);
 
@@ -354,13 +368,22 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator("[data-summary-wait]").waitFor({ timeout: 5000 });
     await pg.route("**/api/trip-summaries/**", (r: any) => r.abort("internetdisconnected"));
     await pg.locator("[data-summary-offline]").waitFor({ timeout: 8000 });
-    expect(await text(pg, "[data-summary-offline]")).toBe("Wander can't reach the internet. What is written so far is kept.");
+    expect(await text(pg, "[data-summary-offline]")).toBe("Wander can't reach the internet. The writing carries on, and shows here when you're back.");
     await shot(pg, "l-offline-402");
     await pg.unroute("**/api/trip-summaries/**");
     process.env.SUMMARY_STUB_MS = "0";
     await pg.waitForFunction(() => !document.querySelector("[data-summary-offline]"), null, { timeout: 15_000 });
     await done(pg);
     expect(await text(pg, "h1")).toBe("Ha Long Bay");
+    // (fix N: a day picked from the sheet with no signal says so where the person is looking, and nothing is lost)
+    await pg.route("**/api/trip-summaries/trip/**", (r: any) => (r.request().method() === "POST" ? r.abort("internetdisconnected") : r.continue()));
+    await pg.locator("[data-summary-days-button]").tap();
+    await pg.locator('[data-summary-sheet="days"] [data-choice="day:2026-12-16"]').tap();
+    await pg.locator('[data-summary-said="days"]').waitFor({ timeout: 8000 });
+    expect(await text(pg, '[data-summary-said="days"]')).toBe("Wander can't reach the internet. Nothing is lost: try again when you have a signal.");
+    expect(await text(pg, "h1")).toBe("Ha Long Bay");
+    await shot(pg, "l2-offline-sheet-402");
+    await pg.unroute("**/api/trip-summaries/trip/**");
   }, 60_000);
 
   it("the day's ceiling: said in a friend's words, never an error", async () => {
@@ -394,14 +417,19 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.goto(`${base}/notes`);
     const row = pg.locator('[data-summary-way-in="notes"]');
     await row.waitFor({ timeout: 60_000 });
-    await pg.waitForFunction(() => document.querySelector('[data-summary-way-in="notes"]')?.textContent?.includes("Your trip summary"), null, { timeout: 15_000 });
+    // (fix R: with more than one summary the row opens the list, and its words speak of the one covering the most days)
+    await pg.waitForFunction(() => document.querySelector('[data-summary-way-in="notes"]')?.textContent?.includes("Your trip summaries"), null, { timeout: 15_000 });
     const r = await row.boundingBox();
     expect(r.y + r.height).toBeLessThanOrEqual(874);
-    expect(await row.innerText()).toMatch(/^Your trip summary ›\n(Written \w{3} \d{1,2}:\d{2} [AP]M\.|.* since it was written\.)$/);
+    expect(await row.innerText()).toMatch(/^Your trip summaries ›\nThe (whole trip|trip so far)(, written \w{3} \d{1,2}:\d{2} [AP]M\.|: .* since it was written\.)$/);
     expect(await pg.getByText("After the trip, export your notes").count()).toBe(0);
     await shot(pg, "q-notes-way-in-402");
     await row.tap();
-    await pg.waitForURL(/\/summaries\/[a-z0-9]+$/, { timeout: 10_000 });
+    await pg.waitForURL(/\/summaries$/, { timeout: 10_000 });
+    // (the list: their summaries first, then the choices under "Write another")
+    const order = await pg.evaluate(() => { const a = document.querySelector("[data-summary-others]"), b = document.querySelector("[data-summary-write-another]"), c = document.querySelector("[data-summary-choices]"); return !!a && !!b && !!c && !!(a.compareDocumentPosition(b) & 4) && !!(b.compareDocumentPosition(c) & 4); });
+    expect(order).toBe(true);
+    await shot(pg, "q2-list-402");
     await pg.goto(`${base}/photos`);
     const p = pg.locator('[data-summary-way-in="photos"]');
     await p.waitFor({ timeout: 60_000 });

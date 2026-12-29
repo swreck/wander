@@ -118,13 +118,60 @@ describe("where the photos go (the exam's photo lines)", () => {
     expect(placeDay([{ from: null, to: null }], day("2026-12-21"))).toEqual({ before: [], after: [[]], end: ["p12", "p13"] });
     expect(placeDay([], day("2026-12-19"))).toEqual({ before: [], after: [], end: ["p10", "p11"] });
   });
-  it("themes: each photo once, to the section citing the note nearest it; days no section cites close the summary", () => {
-    const notes = new Map([["n2", { day: "2026-12-16", at: "2026-12-16T21:40" }], ["n3", { day: "2026-12-17", at: "2026-12-17T13:05" }], ["n6", { day: "2026-12-18", at: "2026-12-18T21:10" }]]);
+  it("themes: each photo once, after the last paragraph of its own day in the first section that has one; days no paragraph cites close the summary", () => {
+    const dayOf = new Map([["n2", "2026-12-16"], ["n3", "2026-12-17"], ["n6", "2026-12-18"]]);
     const all = [...day("2026-12-16"), ...day("2026-12-17"), ...day("2026-12-19")];
-    const r = placeSpan([{ noteIds: ["n2"] }, { noteIds: ["n3", "n6"] }], all, notes);
-    expect(r.per).toEqual([["p1", "p2", "p3"], ["p4", "p5", "p6"]]);
+    const r = placeSpan([{ paras: [{ noteIds: ["n2"] }] }, { paras: [{ noteIds: ["n3"] }, { noteIds: ["n6"] }] }], all, dayOf);
+    expect(r.after).toEqual([[["p1", "p2", "p3"]], [["p4", "p5", "p6"], []]]);
     expect(r.more).toEqual(["p10", "p11"]);
-    expect([...r.per.flat(), ...r.more].sort()).toEqual(all.map((p) => p.id).sort());
+    expect([...r.after.flat(2), ...r.more].sort()).toEqual(all.map((p) => p.id).sort());
+  });
+  it("themes, fix O: a day's photos are never under another day's words (the Dec 17 temple photos sat under a Dec 21 paragraph)", () => {
+    // (the first theme opens with Dec 21 and then Dec 16; the second has a paragraph of Dec 17 with Dec 18, then Dec 17 alone)
+    const dayOf = new Map([["n2", "2026-12-16"], ["n3", "2026-12-17"], ["n6", "2026-12-18"], ["n9", "2026-12-21"]]);
+    const all = [...day("2026-12-16"), ...day("2026-12-17"), ...day("2026-12-18"), ...day("2026-12-19")];
+    const sections = [{ paras: [{ noteIds: ["n9"] }, { noteIds: ["n2"] }] }, { paras: [{ noteIds: ["n3", "n6"] }, { noteIds: ["n3"] }] }];
+    const r = placeSpan(sections, all, dayOf);
+    expect(r.after[0][0]).toEqual([]);
+    expect(r.after[0][1]).toEqual(["p1", "p2", "p3"]);
+    expect(r.after[1][1]).toEqual(["p4", "p5", "p6"]);
+    // (no paragraph is wholly Dec 18: its photos go after the one that cites a Dec 18 note)
+    expect(r.after[1][0]).toEqual(["p7", "p8", "p9"]);
+    expect(r.more).toEqual(["p10", "p11"]);
+    // (every photo sits after a paragraph that cites a note of its own day)
+    sections.forEach((s, i) => s.paras.forEach((p, k) => r.after[i][k].forEach((id) => {
+      const ph = all.find((x) => x.id === id)!;
+      expect(p.noteIds.map((n) => dayOf.get(n))).toContain(ph.dayDate);
+    })));
+  });
+});
+
+describe("fixes G, K and L: a day before the trip, a one-day summary's title, a letter's signature", () => {
+  it("G: a day before the person's first day on the trip is marked, and only that day", async () => {
+    const { planDaysFor } = await import("../src/services/tripSummaries/day.js");
+    const days = await planDaysFor(ex.tripId, `${TAG}-Ken`, ["2026-12-11", "2026-12-15", "2026-12-16", "2026-12-17"]);
+    expect(days.get("2026-12-11")?.before).toBe(true);
+    expect(days.get("2026-12-15")?.before).toBe(true);
+    expect(days.get("2026-12-16")?.before).toBeUndefined();
+    expect(days.get("2026-12-17")?.before).toBeUndefined();
+  });
+  it("K: one day's title is the kind (its own heading is under it); more days keep their days", async () => {
+    const { pageTitleOf, ownTitle, kindWordsOf } = await import("../src/services/tripSummaries/view.js");
+    const day = { spanKind: "day" as const, spanCity: null, spanFrom: "2026-12-18", spanTo: "2026-12-18" };
+    expect(pageTitleOf({ ...day, kind: "facts", ownWords: null }, false)).toBe("Just the facts");
+    expect(pageTitleOf({ ...day, kind: "themes", ownWords: null }, false)).toBe("Themes");
+    expect(pageTitleOf({ ...day, kind: "own", ownWords: "A short letter to my kids about the bay." }, false)).toBe("A letter");
+    expect(pageTitleOf({ ...day, kind: "own", ownWords: "short and funny, for my brother who stayed home" }, false)).toBe("Short and funny, for my brother…");
+    expect(pageTitleOf({ spanKind: "days", spanCity: null, spanFrom: "2026-12-18", spanTo: "2026-12-20", kind: "own", ownWords: "a letter" }, false)).toBe("Dec 18 to 20");
+    expect(ownTitle("a postcard from the bay")).toBe("A postcard");
+    expect(kindWordsOf("own", "A letter to my kids")).toBe("a letter");
+    expect(kindWordsOf("facts", null)).toBe("just the facts");
+  });
+  it("L: a letter is signed with the person's first name", async () => {
+    const { firstName } = await import("../src/services/tripSummaries/write.js");
+    expect(firstName("Ken")).toBe("Ken");
+    expect(firstName("  Mai Linh Tran ")).toBe("Mai");
+    expect(firstName("")).toBe("");
   });
 });
 

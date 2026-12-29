@@ -4,7 +4,7 @@
  * Themes and a description need a note in the days chosen: without one their rows say so and can't be chosen.
  */
 import { useMemo, useState } from "react";
-import { W, type Choices, type Choice, type Kind } from "../../lib/tripSummaries";
+import { W, dayChip, dayLong, type Choices, type Choice, type Kind } from "../../lib/tripSummaries";
 
 const INK = "#3a3128", QUIET = "#6b5d4a";
 
@@ -34,31 +34,65 @@ export function Row({ on, off, onPick, label, right, under, open, testid }: { on
 
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
+/** "Certain days" as the trip's days to tap (fix S, Dec 30 2026: two date fields under "From" and "To"). The days are
+ *  those with a note or a photo. One tap is that day; a second tap on another day makes it from the one to the other;
+ *  a tap after that starts again from the day tapped. */
+export function DayPicker({ days, from, to, onPick }: { days: { date: string }[]; from: string | null; to: string | null; onPick: (from: string, to: string) => void }) {
+  const tap = (d: string) => {
+    if (!from || from !== to || d === from) { onPick(d, d); return; }
+    onPick(d < from ? d : from, d < from ? from : d);
+  };
+  const months = new Set(days.map((x) => x.date.slice(0, 7))).size > 1;
+  const said = !from || !to ? "Tap a day. Tap a second day for more than one."
+    : from === to ? `${dayLong(from)}. Tap a second day for more than one.`
+    : `${dayLong(from)} to ${dayLong(to)}`;
+  return (
+    <div data-summary-dates>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={W.certainDays}>
+        {days.map((x, i) => {
+          const on = !!from && !!to && x.date >= from && x.date <= to;
+          const end = x.date === from || x.date === to;
+          const month = months && (i === 0 || x.date.slice(0, 7) !== days[i - 1].date.slice(0, 7));
+          return (
+            <span key={x.date} className="contents">
+              {month && <span className="basis-full text-[13px] mt-1" style={{ color: QUIET }}>{new Date(`${x.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}</span>}
+              <button type="button" data-day={x.date} aria-pressed={on} onClick={() => tap(x.date)}
+                className={`min-w-[64px] h-[44px] px-2.5 rounded-full border text-[15px] tabular-nums ${end ? "bg-[#514636] border-[#514636] text-white" : on ? "bg-[#ebe3d6] border-[#d6ccbd]" : "bg-white border-[#e0d8cc]"}`}
+                style={end ? undefined : { color: INK }}>{dayChip(x.date)}</button>
+            </span>
+          );
+        })}
+      </div>
+      <p data-summary-dates-said className="mt-2 text-[14px] leading-snug" style={{ color: QUIET }} aria-live="polite">{said}</p>
+    </div>
+  );
+}
+
 export default function ChoicesForm({ choices, busy, onWrite, error }: { choices: Choices; busy: boolean; onWrite: (c: Choice) => void; error: string | null }) {
   const [days, setDays] = useState<"trip" | "city" | "days">("trip");
   const [city, setCity] = useState<string | null>(null);
-  const first = choices.days[0]?.date || "", last = choices.days[choices.days.length - 1]?.date || "";
-  const [from, setFrom] = useState(first);
-  const [to, setTo] = useState(last);
+  const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
   const [kind, setKind] = useState<Kind>("facts");
   const [own, setOwn] = useState("");
   // (the notes in the days chosen: themes and a description need one)
   const chosenDays = useMemo(() => {
     if (days === "trip") return choices.days;
     if (days === "city") return choices.days.filter((d) => city && d.city === city);
-    const a = from <= to ? from : to, b = from <= to ? to : from;
-    return choices.days.filter((d) => d.date >= a && d.date <= b);
+    if (!from || !to) return [];
+    return choices.days.filter((d) => d.date >= from && d.date <= to);
   }, [days, city, from, to, choices.days]);
   const notesIn = chosenDays.reduce((n, d) => n + d.notes, 0);
   const anyIn = chosenDays.some((d) => d.notes || d.photos);
-  const noNotes = notesIn === 0;
+  const picked = days === "trip" || (days === "city" ? !!city : !!from && !!to);
+  const noNotes = picked && notesIn === 0;
   const kindNow: Kind = noNotes ? "facts" : kind;
-  const ready = anyIn && (days !== "city" || !!city) && (kindNow !== "own" || !!own.trim());
+  const ready = picked && anyIn && (kindNow !== "own" || !!own.trim());
   const write = () => {
     if (!ready || busy) return;
     const c: Choice = days === "trip" ? { spanKind: "trip", kind: kindNow }
       : days === "city" ? { spanKind: "city", spanCity: city, kind: kindNow }
-      : { spanKind: from === to ? "day" : "days", spanFrom: from <= to ? from : to, spanTo: from <= to ? to : from, kind: kindNow };
+      : { spanKind: from === to ? "day" : "days", spanFrom: from, spanTo: to, kind: kindNow };
     if (kindNow === "own") c.ownWords = own.trim();
     onWrite(c);
   };
@@ -80,15 +114,8 @@ export default function ChoicesForm({ choices, busy, onWrite, error }: { choices
         )}
         <Row testid="days" on={days === "days"} open={days === "days"} onPick={() => setDays("days")} label={W.certainDays} />
         {days === "days" && (
-          <div className="pl-8 pb-2 flex gap-3" data-summary-dates>
-            <label className="flex-1 min-w-0 text-[13px]" style={{ color: QUIET }}>From
-              <input type="date" value={from} min={first} max={last} onChange={(e) => e.target.value && setFrom(e.target.value)}
-                className="mt-1 block w-full min-h-[44px] rounded-lg bg-white border border-[#e0d8cc] px-2 text-[16px]" style={{ color: INK }} />
-            </label>
-            <label className="flex-1 min-w-0 text-[13px]" style={{ color: QUIET }}>To
-              <input type="date" value={to} min={first} max={last} onChange={(e) => e.target.value && setTo(e.target.value)}
-                className="mt-1 block w-full min-h-[44px] rounded-lg bg-white border border-[#e0d8cc] px-2 text-[16px]" style={{ color: INK }} />
-            </label>
+          <div className="pl-8 pb-2">
+            <DayPicker days={choices.days} from={from} to={to} onPick={(a, b) => { setFrom(a); setTo(b); }} />
           </div>
         )}
       </div>
@@ -96,7 +123,7 @@ export default function ChoicesForm({ choices, busy, onWrite, error }: { choices
       <h2 className="text-[15px] font-medium mt-5 mb-1" style={{ color: INK }}>{W.whatKind}</h2>
       <div role="radiogroup" aria-label={W.whatKind}>
         <Row testid="facts" on={kindNow === "facts"} onPick={() => setKind("facts")} label={W.facts} under={W.factsUnder} />
-        <Row testid="themes" on={kindNow === "themes"} off={noNotes} onPick={() => setKind("themes")} label={W.themes} under={noNotes ? W.noNotesHere : null} />
+        <Row testid="themes" on={kindNow === "themes"} off={noNotes} onPick={() => setKind("themes")} label={W.themes} under={noNotes ? W.noNotesHere : kindNow === "themes" ? W.themesUnder : null} />
         <Row testid="own" on={kindNow === "own"} off={noNotes} open={noNotes ? undefined : kindNow === "own"} onPick={() => setKind("own")} label={W.own} under={noNotes ? W.noNotesHere : null} />
         {kindNow === "own" && (
           <div className="pl-8 pb-1">
@@ -106,7 +133,7 @@ export default function ChoicesForm({ choices, busy, onWrite, error }: { choices
         )}
       </div>
 
-      {!anyIn && <p className="mt-3 text-[14px]" style={{ color: QUIET }}>A summary is written from your notes and photos. You have none in these days.</p>}
+      {picked && !anyIn && <p className="mt-3 text-[14px]" style={{ color: QUIET }}>A summary is written from your notes and photos. You have none in these days.</p>}
       {error && <p role="alert" className="mt-3 text-[14px] text-[#8a3a1a]">{error}</p>}
       <button type="button" data-summary-write onClick={write} disabled={!ready || busy}
         className="mt-5 w-full min-h-[50px] rounded-xl bg-[#514636] text-white text-[16px] font-medium disabled:opacity-40">{W.writeIt}</button>

@@ -17,10 +17,10 @@ export type SpanKind = "trip" | "city" | "day" | "days";
 export type Choice = { spanKind: SpanKind; spanCity?: string | null; spanFrom?: string | null; spanTo?: string | null; kind: Kind; ownWords?: string | null; everything?: boolean };
 
 export type SummaryView = {
-  summary: { id: string; tripId: string; kind: Kind; ownWords: string | null; spanKind: SpanKind; spanCity: string | null; spanFrom: string; spanTo: string; everything: boolean; title: string; dates: string; kindWords: string };
+  summary: { id: string; tripId: string; kind: Kind; ownWords: string | null; spanKind: SpanKind; spanCity: string | null; spanFrom: string; spanTo: string; everything: boolean; title: string; span: string; dates: string; kindWords: string };
   version: { number: number; status: "writing" | "done" | "stopped"; how: string; ask: string | null; at: string; latest: boolean; sections: Section[]; leftOut: LeftOut[]; noteCount: number; photoCount: number; daysTotal: number; daysDone: number } | null;
   writing: { number: number; status: "writing" | "stopped"; how: string; ask: string | null; at: string; notes: number } | null;
-  notice: { why: "couldnt" | "ceiling" | "down"; how: string; first: boolean } | null;
+  notice: { why: "couldnt" | "ceiling" | "down"; how: string; first: boolean; number: number } | null;
   versions: { number: number; at: string; how: string }[];
   photos: TripPhoto[];
   notes: SummaryNote[];
@@ -43,12 +43,16 @@ export const W = {
   none: "A summary is written from your notes and photos. You have none on this trip yet.",
   writeNote: "Write a note ›",
   whichDays: "Which days",
-  whatKind: "What kind",
+  whatKind: "How it should read",
   oneCity: "One city",
   certainDays: "Certain days",
   facts: "Just the facts",
   factsUnder: "Each day in order, in your own words.",
-  themes: "Themes, and what you noticed about people",
+  themes: "Themes",
+  themesUnder: "What you kept coming back to, and the people you wrote about.",
+  headingsScout: "The headings are Scout's. The words under them are yours.",
+  yours: "Your summaries",
+  writeAnother: "Write another",
   own: "Describe it yourself",
   ownPlaceholder: "A short letter to my kids about the bay.",
   noNotesHere: "No notes in these days.",
@@ -59,7 +63,10 @@ export const W = {
   edited: "You edited this.",
   askBox: "Ask Scout to change it",
   askPlaceholder: "Shorter. More about the food. As a letter to my kids.",
-  earlier: "Earlier versions ›",
+  earlier: "How it read before ›",
+  openNow: "open now",
+  backToNow: "Back to how it reads now ›",
+  rewriting: "Scout is rewriting it. This takes a minute or two. You can leave and come back.",
   send: "Send the words",
   sendUnder: "This sends the words. To send photos, use Photos.",
   others: "Your other summaries",
@@ -69,6 +76,9 @@ export const W = {
   // (3.7: never "error", "failed", "generate", "version")
   notSent: "That didn't go through. Try again.",
   offline: "Wander can't reach the internet. What is written so far is kept.",
+  // (fix N, Dec 30 2026: with no signal a day picked from the sheet did nothing and said nothing)
+  offlineTry: "Wander can't reach the internet. Nothing is lost: try again when you have a signal.",
+  offlineWriting: "Wander can't reach the internet. The writing carries on, and shows here when you're back.",
   stopped: "This stopped partway. Write the rest ›",
   couldnt: "Scout couldn't write that from your notes alone. Your summary is as it was.",
   couldntFirst: "Scout couldn't write that from your notes alone. Try other words, or choose Just the facts.",
@@ -95,12 +105,28 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** B: the wait, said in words, never a still screen */
 export function waitWords(v: SummaryView): string | null {
   if (v.version && v.version.status === "writing") {
+    // (fix M, Dec 30 2026: "Writing your 2 days. 0 are done.")
     const total = v.version.daysTotal, done = v.version.daysDone;
-    return `Writing your ${plural(total, "day")}. ${done === 1 ? "1 is" : `${done} are`} done. You can leave and come back.`;
+    return `${done ? `${done} of ${plural(total, "day")} written.` : `Writing your ${plural(total, "day")}.`} You can leave and come back.`;
   }
-  if (v.writing && v.writing.status === "writing") return `Scout is reading your ${plural(v.writing.notes, "note")}. ${ONE_CALL_WAIT} You can leave and come back.`;
+  if (v.writing && v.writing.status === "writing") return v.writing.how === "asked" ? W.rewriting : `Scout is reading your ${plural(v.writing.notes, "note")}. ${ONE_CALL_WAIT} You can leave and come back.`;
   return null;
 }
+/** An asked change under way: its wait shows where the box was (fix M) */
+export const rewriting = (v: SummaryView | null) => !!v?.writing && v.writing.status === "writing" && v.writing.how === "asked";
+/** No signal, or no answer from Wander's server (the phone's gateway answered for it) */
+export const unreachable = (e: any) => !e?.status || [502, 503, 504].includes(e.status) || (typeof navigator !== "undefined" && navigator.onLine === false);
+/** The highest number of anything written or tried for this summary, so the end of a change asked now can be told */
+export const lastNumber = (v: SummaryView) => Math.max(0, ...v.versions.map((x) => x.number), v.writing?.number || 0, v.notice?.number || 0);
+/** The summary covering the most days (the whole trip first), for the words on the Notes row */
+export function mostDays(rows: SummaryRow[]): SummaryRow | null {
+  const span = (r: SummaryRow) => (r.spanKind === "trip" ? Infinity : (Date.parse(`${r.spanTo}T12:00:00Z`) - Date.parse(`${r.spanFrom}T12:00:00Z`)) / 86_400_000 + 1);
+  return rows.reduce<SummaryRow | null>((best, r) => (!best || span(r) > span(best) ? r : best), null);
+}
+/** "Wed 16" for a day to tap */
+export const dayChip = (d: string) => { const x = new Date(`${d}T12:00:00Z`); return `${x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${x.getUTCDate()}`; };
+/** "Wed, Dec 16" */
+export const dayLong = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 /** "Dec 11 to 29 · from 38 of your notes and 56 photos" */
 export function fromLine(v: SummaryView): string {
   const n = v.version?.noteCount || 0, p = v.version?.photoCount || 0;
@@ -122,15 +148,17 @@ export const leftOutWords = (n: number) => `${plural(n, "note")} left out ›`;
 export const dayNotesWords = (n: number) => (n === 1 ? "Your note from this day ›" : `Your ${n} notes from this day ›`);
 export const themeNotesWords = (n: number) => (n === 1 ? "The note this comes from ›" : `The ${n} notes this comes from ›`);
 
-/** A photos block on screen: one alone wide, two side by side, three or more in rows of three, five and "+N" past six */
-export function photoLayout(n: number): { shown: number; more: number; kind: "one" | "two" | "grid" } {
-  if (n <= 1) return { shown: n, more: 0, kind: "one" };
-  if (n === 2) return { shown: 2, more: 0, kind: "two" };
-  if (n > 6) return { shown: 5, more: n - 5, kind: "grid" };
-  return { shown: n, more: 0, kind: "grid" };
+/** A photos block on screen (fix O, Dec 30 2026: a strip of three small squares beside Polarsteps' full-width pictures).
+ *  One: the full width. Two: side by side, square. Three or more: the first at full width, 3 by 2, then the next two
+ *  (three photos) or three in one row, the last of them carrying "+N" when more remain. */
+export function photoLayout(n: number): { kind: "one" | "two" | "lead"; row: number; more: number } {
+  if (n <= 1) return { kind: "one", row: 0, more: 0 };
+  if (n === 2) return { kind: "two", row: 0, more: 0 };
+  const row = n === 3 ? 2 : 3;
+  return { kind: "lead", row, more: Math.max(0, n - 1 - row) };
 }
-/** One photo alone: its own shape, never taller than 4 by 3 (width over height at least 3/4) */
-export const aloneRatio = (w: number | null, h: number | null) => Math.max(3 / 4, w && h ? w / h : 4 / 3);
+/** One photo alone: its own shape, never taller than 4 by 5 (width over height at least 4/5) */
+export const aloneRatio = (w: number | null, h: number | null) => Math.max(4 / 5, w && h ? w / h : 4 / 3);
 
 /** The words a section holds, its paragraphs apart by a blank line (Edit opens these) */
 export const sectionText = (s: Section) => s.blocks.filter((b): b is Extract<Block, { type: "words" }> => b.type === "words").map((b) => b.runs.map((r) => r.t).join("").trim()).join("\n\n");

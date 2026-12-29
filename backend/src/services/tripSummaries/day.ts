@@ -14,10 +14,22 @@
 import prisma from "../db.js";
 import { withDaySwaps } from "../guide/daySwaps.js";
 import { isFor, type PlanLine } from "../planUnderWay.js";
-import { personCities } from "../cityFor.js";
+import { personCities, tripPlaces } from "../cityFor.js";
+import { rowFor } from "../abroad.js";
 import { dayZone } from "../dayCountry.js";
 
-export type PlanDay = { date: string; city: string | null; cameFrom?: string | null; zone: string; lines: PlanLine[] };
+/** `before`: the day is before the person's first day on the trip (fix G, Dec 30 2026: a note about ordering airline
+ *  meals, written days before he flew, opened his summary) */
+export type PlanDay = { date: string; city: string | null; cameFrom?: string | null; before?: true; zone: string; lines: PlanLine[] };
+
+/** The person's first day on the trip: their own row's first day abroad when the trip has one, else the trip's first day */
+export async function personFirstDay(tripId: string, person: string): Promise<string | null> {
+  const t = await tripPlaces(tripId).catch(() => null);
+  const row = t && person ? rowFor(person, t.people) : null;
+  if (row?.from && YMD.test(row.from)) return row.from;
+  const trip = await prisma.trip.findUnique({ where: { id: tripId }, select: { startDate: true } }).catch(() => null);
+  return trip?.startDate ? trip.startDate.toISOString().slice(0, 10) : null;
+}
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const DROPPED = ["stop", "weather", "block", "deadline"];
@@ -28,10 +40,11 @@ export async function planDaysFor(tripId: string, person: string, dates: string[
   const out = new Map<string, PlanDay>();
   if (!want.length) return out;
   const withBefore = [...new Set([...want, ...want.map(dayBefore)])].sort();
-  const [rows, days, cities] = await Promise.all([
+  const [rows, days, cities, firstDay] = await Promise.all([
     prisma.guideItem.findMany({ where: { tripId, date: { in: want.map((d) => new Date(`${d}T00:00:00Z`)) } }, orderBy: [{ date: "asc" }, { sortOrder: "asc" }, { time: "asc" }] }),
     prisma.day.findMany({ where: { tripId, date: { in: withBefore.map((d) => new Date(`${d}T00:00:00Z`)) } }, select: { date: true, city: { select: { name: true } } } }),
     personCities(tripId, person, withBefore).catch(() => new Map<string, string>()),
+    personFirstDay(tripId, person),
   ]);
   const swapped = await withDaySwaps(tripId, rows as any[]);
   const lines: PlanLine[] = swapped.map((i: any) => ({
@@ -45,7 +58,7 @@ export async function planDaysFor(tripId: string, person: string, dates: string[
     const mine = lines.filter((l) => (l.date || "").slice(0, 10) === d)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.time || "99").localeCompare(b.time || "99"));
     const city = cityOn(d), before = cityOn(dayBefore(d));
-    out.set(d, { date: d, city, cameFrom: city && before && before !== city ? before : null, zone: await dayZone(tripId, d), lines: mine });
+    out.set(d, { date: d, city, cameFrom: city && before && before !== city ? before : null, ...(firstDay && d < firstDay ? { before: true as const } : {}), zone: await dayZone(tripId, d), lines: mine });
   }
   return out;
 }

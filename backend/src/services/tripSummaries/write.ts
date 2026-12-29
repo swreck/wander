@@ -205,7 +205,15 @@ ${everything ? RULE_4_ALL : RULE_4}
 7. Plain text. No headings, no lists, no markdown. Put no quotation marks of your own around their words. Keep every quotation mark they wrote: those mark
    someone else's speech.`;
 
-const KIND_RULE: Record<"themes" | "own", (ownWords: string) => string> = {
+// (Fable's words, Dec 30 2026, fix G: given with a day before the person's first day on the trip)
+const BEFORE_TRIP = `This day is before the trip began. Keep only what they wrote about looking forward to it. Arrangements (meals
+ordered, bookings, numbers, what an airline allows) are left out.`;
+/** "Ken" from "Ken Rosen": a letter is signed with it (fix L, Dec 30 2026: a letter ended "Love," with no name) */
+export const firstName = (person: string) => String(person || "").trim().split(/\s+/)[0] || "";
+const formRule = (verb: "describe" | "ask for", first: string) => `When what they ${verb} is a form, such as a letter or a postcard, it may open and close as that form
+does, in a few plain words ("Hi kids," and "Love,").${first ? ` A letter is signed with their first name, ${first}.` : ""}`;
+
+const KIND_RULE: Record<"themes" | "own", (ownWords: string, first: string) => string> = {
   // (Fable's words, Dec 30 2026, fix F: the first themes were a travel guide's categories)
   themes: () => `Two to five themes that run through these notes: what this person kept coming back to, and the people they
 wrote about. Take the themes from the notes themselves. A travel guide's category (food, sights, getting around) is a
@@ -213,12 +221,12 @@ theme only when the notes keep returning to it for a reason of their own. When t
 said, did, or was like to be with), at least one theme is about them. Each theme is headed in a few plain words (a
 label, never a title written for effect) and built from their sentences. A sentence goes under the one theme it is
 most about, so a note may be split between themes. A sentence that belongs to no theme is left out, never forced into
-one. About a person, write only what a note says about them: no judgement of character of your own.`,
-  own: (w) => `They described what they want in their own words: «${w}». Write that, inside every rule above. Where
+one. About a person, write only what a note says about them: no judgement of character of your own.
+No theme gathers what is left over (sights, other moments, small adventures): what belongs to no theme is left out.`,
+  own: (w, first) => `They described what they want in their own words: «${w}». Write that, inside every rule above. Where
 their description asks for something the notes can't supply (a name they never gave, a fact they never noted),
 leave it out and never invent it.
-When what they describe is a form, such as a letter or a postcard, it may open and close as that form does, in a
-few plain words ("Hi kids," and "Love,"), with no name and no fact the notes don't hold.`,
+${formRule("describe", first)} No other name, and no fact the notes don't hold.`,
 };
 // (rule 5 for themes: the exam's first themes came back as every day, then the themes again)
 const RULE_5_SECTIONS = `5. Answer in sections. A section about one day gives that day as YYYY-MM-DD; otherwise leave day empty. With each
@@ -243,6 +251,7 @@ ${everything ? RULE_4_ALL : RULE_4}
 ${themes ? RULE_5_THEMES : RULE_5_SECTIONS}
 6. Plain text. No headings inside the words, no lists, no markdown. Put no quotation marks of your own around their words. Keep every quotation mark they wrote: those mark
    someone else's speech.
+7. When two notes tell of the same event, tell it once: the fuller note's words, and from the other only what the first lacks.
 
 ${extra}`;
 const CHECK_SYSTEM = `Here are a traveler's notes and a piece written from them. List every statement in the piece that the cited notes do not say: an added fact, place, time, name, feeling or cause, or a planned thing written as done. Joining words and dropped words are fine.`;
@@ -252,9 +261,10 @@ const planLines = (p: PlanDay | undefined) => (p && p.lines.length ? p.lines.map
 const paraOf = (p: any): Para => (typeof p === "string" ? { text: p.trim(), noteIds: [], from: null, to: null } : { text: String(p?.text || "").trim(), noteIds: Array.isArray(p?.note_ids) ? p.note_ids.map(String) : [], from: /^\d{1,2}:\d{2}$/.test(String(p?.from || "")) ? String(p.from).padStart(5, "0") : null, to: /^\d{1,2}:\d{2}$/.test(String(p?.to || "")) ? String(p.to).padStart(5, "0") : null });
 
 /** The model's check of a piece against the notes it cites: the statements they do not say */
-async function checkPass(label: string, cited: Note[], piece: string, used: Used, asked: string | null = null): Promise<{ ok: true; found: string[] } | { ok: false; why: "ceiling" | "down" }> {
+async function checkPass(label: string, cited: Note[], piece: string, used: Used, asked: string | null = null, first = ""): Promise<{ ok: true; found: string[] } | { ok: false; why: "ceiling" | "down" }> {
+  // (the traveler's first name is given: the walk copy's letter was refused once for signing "Ken", Dec 30 2026)
   const a = await callTool({ label: `${label} check`, system: CHECK_SYSTEM, maxTokens: 3000, timeout: CHECK_TIMEOUT, tool: CHECK_TOOL, stub: () => ({ unsupported: [] }),
-    messages: [{ role: "user", content: `${asked ? `The traveler asked for it in their own words: «${asked}». When that is a form such as a letter or a postcard, its own opening and closing in a few plain words ("Hi kids," and "Love,") are part of the form, not statements.\n\n` : ""}The notes:\n\n${cited.map(noteLine).join("\n\n")}\n\nThe piece:\n\n${piece}` }] }, used);
+    messages: [{ role: "user", content: `${asked ? `The traveler asked for it in their own words: «${asked}». When that is a form such as a letter or a postcard, its own opening and closing in a few plain words ("Hi kids," and "Love,") and the traveler's first name${first ? ` (${first})` : ""} signed under it are part of the form, not statements.\n\n` : ""}The notes:\n\n${cited.map(noteLine).join("\n\n")}\n\nThe piece:\n\n${piece}` }] }, used);
   if (!a.ok) return a;
   const list = Array.isArray(a.input?.unsupported) ? a.input.unsupported : [];
   return { ok: true, found: list.map((u: any) => `«${String(u?.words || "").trim()}» (${String(u?.why || "").trim()})`).filter((s: string) => s.length > 6) };
@@ -316,8 +326,10 @@ function asWritten(m: Material, date: string, notes: Note[], why: Section["why"]
 const allowedFor = (m: Material, days: string[], extra: string[] = []) => [
   ...days.flatMap((d) => (m.plan.get(d)?.lines || []).flatMap((l) => [l.title, l.place || ""])),
   // (a travel day's heading names the city of the day before: the writer reads it, so it may write it)
-  ...days.flatMap((d) => [m.plan.get(d)?.city || "", m.plan.get(d)?.cameFrom || ""]), ...m.people, m.person, ...extra,
+  ...days.flatMap((d) => [m.plan.get(d)?.city || "", m.plan.get(d)?.cameFrom || ""]), ...m.people, m.person, firstName(m.person), ...extra,
 ];
+/** The line a day before the trip carries, for the writer (with "Include everything" nothing is left out) */
+const beforeLine = (p: PlanDay | undefined, everything: boolean) => (p?.before && !everything ? `\n${BEFORE_TRIP}` : "");
 
 /** One day written: the write pass, the check, one rewrite, then the writing or its notes as written */
 export async function writeDay(m: Material, date: string, everything: boolean, used: Used): Promise<{ section: Section; leftOut: LeftOut[] }> {
@@ -327,7 +339,7 @@ export async function writeDay(m: Material, date: string, everything: boolean, u
   const p = m.plan.get(date);
   const byId = new Map(notes.map((n) => [n.id, n.words]));
   const system = daySystem(m.person, everything);
-  const user = `${sk.heading}\n\nThe day's plan:\n${planLines(p)}\n\nThe notes:\n\n${notes.map(noteLine).join("\n\n")}`;
+  const user = `${sk.heading}${beforeLine(p, everything)}\n\nThe day's plan:\n${planLines(p)}\n\nThe notes:\n\n${notes.map(noteLine).join("\n\n")}`;
   const messages: any[] = [{ role: "user", content: user }];
   const label = `day ${date}`;
   let lastLeft: string[] = [];
@@ -399,12 +411,13 @@ export async function writeSpan(m: Material, o: { kind: Kind; ownWords: string |
   const extra = o.ask
     ? `Here is the earlier writing, and what they asked: «${o.ask}». Make that change inside every rule
 above. Keep the same sections in the same order unless what they asked calls for another form.${shorter ? `
-Shorter means fewer of their words: keep the sentences that matter most and leave the others out.` : ""}`
-    : o.kind === "facts" ? "Each day in order, in its own section, its day given." : KIND_RULE[o.kind](o.ownWords || "");
+Shorter means fewer of their words: keep the sentences that matter most and leave the others out.` : ""}
+${formRule("ask for", firstName(m.person))}`
+    : o.kind === "facts" ? "Each day in order, in its own section, its day given." : KIND_RULE[o.kind](o.ownWords || "", firstName(m.person));
   const themesOnly = o.kind === "themes" && !o.ask;
   const system = spanSystem(m.person, o.everything, extra, themesOnly);
   const earlierLength = o.earlier ? earlierOf(o.earlier).flatMap((s) => s.paras.map((p) => p.text)).join(" ").length : 0;
-  const material = daysWith.map((d) => `${headingOf(d, m.plan.get(d))} (${d})\nThe day's plan:\n${planLines(m.plan.get(d))}\nThe notes:\n${notes.filter((n) => n.day === d).map(noteLine).join("\n\n")}`).join("\n\n---\n\n");
+  const material = daysWith.map((d) => `${headingOf(d, m.plan.get(d))} (${d})${beforeLine(m.plan.get(d), o.everything)}\nThe day's plan:\n${planLines(m.plan.get(d))}\nThe notes:\n${notes.filter((n) => n.day === d).map(noteLine).join("\n\n")}`).join("\n\n---\n\n");
   const earlier = o.earlier ? earlierOf(o.earlier) : [];
   const earlierText = earlier.length ? `\n\n---\n\nThe earlier writing:\n\n${earlier.map((s) => `## ${s.day ? `${s.day} ` : ""}${s.heading}\n${s.paras.map((p) => `${p.text} [notes: ${p.noteIds.join(", ")}]`).join("\n\n")}`).join("\n\n")}` : "";
   const messages: any[] = [{ role: "user", content: `${material}${earlierText}` }];
@@ -441,7 +454,7 @@ Shorter means fewer of their words: keep the sentences that matter most and leav
     if (!problems.length) {
       const piece = raw.map((s: any) => `${s.heading ? `${s.heading}\n` : ""}${s.paras.map((p: Para) => p.text).join("\n\n")}`).join("\n\n");
       const citedIds = new Set<string>(raw.flatMap((s: any) => s.paras.flatMap((p: Para) => p.noteIds)));
-      const c = await checkPass(label, citedIds.size ? notes.filter((n) => citedIds.has(n.id)) : notes, piece, used, o.kind === "own" && !o.ask ? o.ownWords : null);
+      const c = await checkPass(label, citedIds.size ? notes.filter((n) => citedIds.has(n.id)) : notes, piece, used, o.ask || (o.kind === "own" ? o.ownWords : null), firstName(m.person));
       if (!c.ok) return { ok: false, why: c.why };
       if (c.found.length) problems.push(`These statements are not in the notes: ${c.found.join("; ")}.`);
     }
@@ -463,7 +476,7 @@ Shorter means fewer of their words: keep the sentences that matter most and leav
 function spanSections(m: Material, raw: { day: string | null; heading: string; paras: Para[] }[], runsBy: WordsBlock["runs"][][], notes: Map<string, Note>, o: { kind: Kind; earlier?: Section[] }): Section[] {
   const out: Section[] = [];
   const dayPhotos = new Set<string>();
-  const themes: { at: number; noteIds: string[] }[] = [];
+  const themes: { at: number; paras: Para[]; runs: WordsBlock["runs"][] }[] = [];
   let t = 0;
   raw.forEach((s, i) => {
     const ids = [...new Set(s.paras.flatMap((p) => (p.noteIds.length ? p.noteIds : [])))].filter((id) => notes.has(id));
@@ -473,9 +486,8 @@ function spanSections(m: Material, raw: { day: string | null; heading: string; p
       const pl = m.plan.get(s.day);
       out.push({ key: s.day, day: s.day, heading: headingOf(s.day, pl), from: null, planned: plannedWords(pl?.lines || []), state: "done", blocks: dayBlocks(s.paras, runsBy[i], photos), noteIds: ids });
     } else {
-      out.push({ key: `t${++t}`, day: null, heading: s.heading, from: fromWords(ids.map((id) => notes.get(id)!.day)), planned: null, state: "done",
-        blocks: s.paras.map((p, k): Block => ({ type: "words", runs: runsBy[i][k], noteIds: p.noteIds, from: null, to: null })), noteIds: ids });
-      themes.push({ at: out.length - 1, noteIds: ids });
+      out.push({ key: `t${++t}`, day: null, heading: s.heading, from: fromWords(ids.map((id) => notes.get(id)!.day)), planned: null, state: "done", blocks: [], noteIds: ids });
+      themes.push({ at: out.length - 1, paras: s.paras, runs: runsBy[i] });
     }
   });
   // (a facts change: the days that had only photos stay, in their place by date)
@@ -483,12 +495,17 @@ function spanSections(m: Material, raw: { day: string | null; heading: string; p
     for (const s of o.earlier) if (s.day && s.state === "noNotes" && !out.some((x) => x.day === s.day)) { out.push(s); s.blocks.forEach((b) => b.type === "photos" && b.ids.forEach((id) => dayPhotos.add(id))); }
     out.sort((a, b) => (a.day && b.day ? a.day.localeCompare(b.day) : 0));
   }
+  // (a theme's photos: each after the last paragraph, in the first theme, whose notes are of the photo's own day; fix O,
+  // Dec 30 2026: the Dec 17 temple photos sat under a Dec 21 paragraph)
   const rest = m.photos.filter((x) => !dayPhotos.has(x.id));
-  if (rest.length) {
-    const placed = placeSpan(themes.map((x) => ({ noteIds: x.noteIds })), rest, new Map([...notes.values()].map((n) => [n.id, { day: n.day, at: n.late ? "" : n.at }])));
-    themes.forEach((x, i) => { if (placed.per[i].length) out[x.at].blocks.push({ type: "photos", ids: byClock(m, placed.per[i]) }); });
-    if (placed.more.length) out.push({ key: "more", day: null, heading: "More photos from these days", from: null, planned: null, state: "done", blocks: [{ type: "photos", ids: placed.more }], noteIds: [] });
-  }
+  const placed = placeSpan(themes.map((x) => ({ paras: x.paras.map((p) => ({ noteIds: p.noteIds })) })), rest, new Map([...notes.values()].map((n) => [n.id, n.day])));
+  themes.forEach((x, i) => {
+    out[x.at].blocks = x.paras.flatMap((p, k): Block[] => [
+      { type: "words", runs: x.runs[k], noteIds: p.noteIds, from: null, to: null },
+      ...photosBlock(placed.after[i][k]),
+    ]);
+  });
+  if (placed.more.length) out.push({ key: "more", day: null, heading: "More photos from these days", from: null, planned: null, state: "done", blocks: [{ type: "photos", ids: placed.more }], noteIds: [] });
   return out.filter(shows);
 }
 
@@ -647,8 +664,12 @@ export async function editSection(s: SummaryRow, base: Base, key: string, text: 
   // (the same number of paragraphs: each keeps its part of the day, so the photos stay beside it; otherwise after the words)
   const same = paras.length === oldWords.length;
   const ps: Para[] = paras.map((t, i) => ({ text: t, noteIds: same ? oldWords[i].noteIds : old.noteIds, from: same ? oldWords[i].from : null, to: same ? oldWords[i].to : null }));
+  // (a theme with the same number of paragraphs keeps each photo after the paragraph it was after: its own day's)
+  let k = 0;
+  const inPlace = (): Block[] => old.blocks.map((b): Block => (b.type === "words" ? { type: "words", runs: [{ t: ps[k].text, his: true }], noteIds: ps[k].noteIds, from: ps[k].from, to: ps[k++].to, edited: true } : b));
   const blocks = old.day && same
     ? dayBlocks(ps, ps.map((p) => [{ t: p.text, his: true }]), photos, true)
+    : same ? inPlace()
     : [...ps.map((p): Block => ({ type: "words", runs: [{ t: p.text, his: true }], noteIds: p.noteIds, from: p.from, to: p.to, edited: true })), ...photosBlock(byClock(m, photoIds))];
   const sections = base.sections.map((x, i) => (i === at ? { ...x, state: "done" as const, why: undefined, blocks } : x));
   // (it read nothing new: what has changed since is counted from the version it was edited from)

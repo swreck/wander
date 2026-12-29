@@ -8,9 +8,8 @@
  * window attract nothing (a day where none has one: every photo at the day's end). Photos with no clock time go at the
  * day's end. Each place keeps the photos in the order of their clocks.
  *
- * In themes or a free form: the photos of the days its notes come from, each photo once in the whole summary, given to
- * the section that cites the note nearest it in time; the photos of days no section cites close the summary under
- * "More photos from these days".
+ * In themes or a free form: each photo once in the whole summary, after a paragraph of its own day (placeSpan); the
+ * photos of days no paragraph cites close the summary under "More photos from these days".
  */
 
 export type PlacePhoto = { id: string; dayDate: string; takenAt: string | null };
@@ -51,25 +50,29 @@ export function placeDay(paras: Window[], photos: PlacePhoto[]): DayPlacement {
 }
 
 /**
- * Themes: `sections` each with the notes it cites; `notes` each note's day and the time it was written on that day's
- * clock ("2026-12-16T21:40"). A photo goes to the section citing a note of its own day nearest its clock (a photo with
- * no clock counts as midday); a photo of a day no section cites goes to `more`.
+ * A writing that is not by days (themes, a description, a change): `sections` each with its paragraphs and the notes
+ * each cites; `dayOf` each note's day. A photo goes after the last paragraph, in the first section, whose cited notes
+ * are all of the photo's own day; when no paragraph is wholly of that day, the same with a paragraph that cites a note
+ * of it. A photo whose day no paragraph cites goes to `more`. Never under words of another day only (fix O, Dec 30
+ * 2026: in themes the Dec 17 temple photos sat under a Dec 21 paragraph). Each place keeps its photos by day and clock.
  */
-export function placeSpan(sections: { noteIds: string[] }[], photos: PlacePhoto[], notes: Map<string, { day: string; at: string }>): { per: string[][]; more: string[] } {
-  const per = sections.map(() => [] as string[]);
+export function placeSpan(sections: { paras: { noteIds: string[] }[] }[], photos: PlacePhoto[], dayOf: Map<string, string>): { after: string[][][]; more: string[] } {
+  const after = sections.map((s) => s.paras.map(() => [] as string[]));
   const more: string[] = [];
+  const target = (day: string, wholly: boolean): [number, number] | null => {
+    for (let i = 0; i < sections.length; i++) {
+      let last = -1;
+      sections[i].paras.forEach((p, k) => {
+        const days = p.noteIds.map((id) => dayOf.get(id)).filter((d): d is string => !!d);
+        if (days.length && (wholly ? days.every((d) => d === day) : days.includes(day))) last = k;
+      });
+      if (last >= 0) return [i, last];
+    }
+    return null;
+  };
   for (const ph of [...photos].sort((a, b) => a.dayDate.localeCompare(b.dayDate) || byClock(a, b))) {
-    const t = minutesOf(ph.takenAt) ?? 12 * 60;
-    let best = -1, gap = Infinity;
-    sections.forEach((s, i) => {
-      for (const id of s.noteIds) {
-        const n = notes.get(id);
-        if (!n || n.day !== ph.dayDate) continue;
-        const g = Math.abs((minutesOf(n.at) ?? 12 * 60) - t);
-        if (g < gap) { gap = g; best = i; }
-      }
-    });
-    if (best >= 0) per[best].push(ph.id); else more.push(ph.id);
+    const at = target(ph.dayDate, true) || target(ph.dayDate, false);
+    if (at) after[at[0]][at[1]].push(ph.id); else more.push(ph.id);
   }
-  return { per, more };
+  return { after, more };
 }

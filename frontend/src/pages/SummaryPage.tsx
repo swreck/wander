@@ -4,7 +4,8 @@
  * with their own photos beside them, day by day or in themes. Years ago an AI turned Ken's travel notes into "themes"
  * and lost what he said: here his words are dark and Scout's joining words gray, every day opens onto the notes it was
  * written from, and nothing is ever written over.
- *   /summaries      A. the choices, one already chosen in each group, and one button
+ *   /summaries      A. their summaries first when they have any, then the choices for another, one already chosen in
+ *                      each group, and one button
  *   /summaries/:id  B. the wait, said in words; C. reading it, changing it, sending it
  * Design: Apple Journal's reading column, Polarsteps' day-by-day trip, the weather page's one screen with detail in
  * place. Every hook sits above every early return.
@@ -18,13 +19,16 @@ import ChoicesForm from "../components/summary/Choices";
 import SectionView, { INK, QUIET } from "../components/summary/SectionView";
 import { DaysSheet, KindSheet, type DaysPick } from "../components/summary/Sheets";
 import {
-  W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, shareText, hasScoutWords,
+  W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, shareText, hasScoutWords, rewriting, unreachable, lastNumber,
   listSummaries, createSummary, readSummary, askChange, writeIn, writeEverything, writeRest, editSection, removeSummary,
   type SummaryView, type Choices, type SummaryRow, type Choice, type Kind,
 } from "../lib/tripSummaries";
 
 const lastTrip = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
-const offlineError = (e: any) => !e?.status;
+/** A line said where the person is looking: under the top's buttons, under the two choices, at the box, at Send, or at
+ *  their other summaries (fix N, Dec 30 2026: a day picked from the sheet with no signal did nothing and said nothing) */
+type Where = "top" | "days" | "ask" | "send" | "others";
+const failWords = (e: any) => (unreachable(e) ? W.offlineTry : W.notSent);
 
 /** After a sheet's Back step has come off, so a move to another screen is never taken back with it */
 function afterSheet(fn: () => void) {
@@ -32,6 +36,25 @@ function afterSheet(fn: () => void) {
   const go = () => { if (done) return; done = true; window.removeEventListener("popstate", go); fn(); };
   window.addEventListener("popstate", go);
   setTimeout(go, 500);
+}
+
+/** The app's moving dots (Scout's chat), standing for a sentence's full stop */
+function Dots() {
+  return (
+    <>
+      <span className="sr-only">.</span>
+      <span className="inline-flex gap-0.5 ml-0.5" aria-hidden>
+        <span className="animate-bounce" style={{ animationDelay: "0ms" }}>.</span>
+        <span className="animate-bounce" style={{ animationDelay: "150ms" }}>.</span>
+        <span className="animate-bounce" style={{ animationDelay: "300ms" }}>.</span>
+      </span>
+    </>
+  );
+}
+/** "Scout is rewriting it" with the moving dots, then the rest of the words as written */
+function Rewriting() {
+  const [head, ...rest] = W.rewriting.split(". ");
+  return <>{head}<Dots /> {rest.join(". ")}</>;
 }
 
 export default function SummaryPage() {
@@ -51,7 +74,10 @@ export default function SummaryPage() {
   const [leftOpen, setLeftOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [ask, setAsk] = useState("");
-  const [said, setSaid] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ at: Where; t: string } | null>(null);
+  // (a change asked from the box on this visit: from the tap until the new writing shows, the box gives way to the wait)
+  const [askedHere, setAskedHere] = useState(false);
+  const askedAfter = useRef(0);
   const [viewing, setViewing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
@@ -71,7 +97,8 @@ export default function SummaryPage() {
     listSummaries(tripId).then((r) => { if (live) { setList(r); setListState("ready"); } }).catch(() => { if (live) setListState((s) => (s === "ready" ? s : "unreachable")); });
     return () => { live = false; };
   }, [tripId, kick, id]);
-  // (a summary: read now, and again every 1.5 s while it is being written; a lost signal is said, and asked again)
+  // (a summary: read now, and again every 1.5 s while it is being written; with no answer it is asked again every 3 s,
+  // and a lost signal is said under the wait)
   useEffect(() => {
     if (!id) return;
     let live = true;
@@ -85,14 +112,30 @@ export default function SummaryPage() {
       } catch (e: any) {
         if (!live) return;
         if (e?.status === 404) { setViewState("gone"); return; }
-        if (offlineError(e)) { setOffline(true); setViewState((s) => (s === "loading" ? "unreachable" : s)); t = setTimeout(go, 3000); }
+        // (any other failure is Wander not answering, to the person: said, and asked again. The reader's walk, Dec 30
+        // 2026: a gateway's 500 stopped the asking, and "2 are done" stayed with no word)
+        if (unreachable(e) || e?.status >= 500) { setOffline(true); setViewState((s) => (s === "loading" ? "unreachable" : s)); }
+        t = setTimeout(go, 3000);
       }
     };
     go();
     return () => { live = false; if (t) clearTimeout(t); };
   }, [id, version, kick]);
-  useEffect(() => { if (!said || said !== W.copied) return; const t = setTimeout(() => setSaid(null), 3000); return () => clearTimeout(t); }, [said]);
-  useEffect(() => { setLeftOpen(false); setVersionsOpen(false); setError(null); setSaid(null); setVersion(null); }, [id]);
+  useEffect(() => { if (said?.t !== W.copied) return; const t = setTimeout(() => setSaid(null), 3000); return () => clearTimeout(t); }, [said]);
+  useEffect(() => { setLeftOpen(false); setVersionsOpen(false); setError(null); setSaid(null); setVersion(null); setAskedHere(false); }, [id]);
+  // (the change asked from the box has come: the new writing, read from its top; or the reason it could not be, at the box)
+  useEffect(() => {
+    if (!askedHere || !view || rewriting(view)) return;
+    const shownNow = view.version;
+    if (shownNow && shownNow.latest && shownNow.number > askedAfter.current) {
+      setAskedHere(false);
+      window.scrollTo({ top: 0 });
+    } else if (view.notice && view.notice.number > askedAfter.current) {
+      setAskedHere(false);
+      const n = view.notice;
+      setSaid({ at: "ask", t: n.why === "ceiling" ? W.ceiling : n.why === "down" ? W.down : W.couldnt });
+    }
+  }, [askedHere, view]);
 
   const photoOrder = useMemo(() => {
     const ids = (view?.version?.sections || []).flatMap((s) => s.blocks.flatMap((b) => (b.type === "photos" ? b.ids : [])));
@@ -106,19 +149,36 @@ export default function SummaryPage() {
 
   const write = async (c: Choice, replace: boolean) => {
     if (!tripId || busy) return;
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setSaid(null);
     try {
       const r = await createSummary(tripId, c);
       setBusy(false);
       navigate(`/summaries/${r.id}`, { replace });
     } catch (e: any) {
       setBusy(false);
-      setError(e?.status === 400 && e?.body?.error ? e.body.error : W.notSent);
+      const t = e?.status === 400 && e?.body?.error ? e.body.error : failWords(e);
+      setError(t);
+      setSaid({ at: "days", t });
     }
   };
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (fn: () => Promise<unknown>, at: Where) => {
     setSaid(null);
-    try { await fn(); setVersion(null); setKick((k) => k + 1); return true; } catch { setSaid(W.notSent); return false; }
+    try { await fn(); setVersion(null); setKick((k) => k + 1); return true; } catch (e: any) { setSaid({ at, t: failWords(e) }); return false; }
+  };
+  const sendAsk = async () => {
+    const v = view;
+    const a = ask.trim();
+    if (!v || !a || waitWords(v) || askedHere) return;
+    const shown = v.version;
+    askedAfter.current = lastNumber(v);
+    setAskedHere(true); setSaid(null);
+    try {
+      await askChange(v.summary.id, a, shown && !shown.latest ? shown.number : null);
+      setAsk(""); setVersion(null); setKick((k) => k + 1);
+    } catch (e: any) {
+      setAskedHere(false);
+      setSaid({ at: "ask", t: failWords(e) });
+    }
   };
   const send = async () => {
     if (!view) return;
@@ -126,12 +186,15 @@ export default function SummaryPage() {
     try {
       if (navigator.share) { await navigator.share({ title: t.title, text: t.text }); return; }
     } catch (e: any) { if (e?.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(`${t.title}\n\n${t.text}`); setSaid(W.copied); } catch { setSaid(W.notSent); }
+    try { await navigator.clipboard.writeText(`${t.title}\n\n${t.text}`); setSaid({ at: "send", t: W.copied }); } catch { setSaid({ at: "send", t: W.notSent }); }
   };
+  const saidAt = (at: Where, cls = "mt-2") => (said && said.at === at && said.t !== W.copied
+    ? <p role="alert" data-summary-said={at} className={`${cls} text-[14px] leading-snug text-[#8a3a1a]`}>{said.t}</p> : null);
 
-  // ── A. The first open: the choices ──
+  // ── A. The first open: their summaries first when they have any, then the choices ──
   if (!id) {
     const c = list?.choices;
+    const mine = list?.summaries || [];
     return (
       <div className="min-h-[100dvh] bg-[#faf8f5] pb-28">
         <div className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
@@ -151,18 +214,20 @@ export default function SummaryPage() {
           )}
           {c && c.trip && (
             <>
-              <p className="text-[16px] leading-snug mt-2" style={{ color: QUIET }}>{W.intro}</p>
-              <ChoicesForm choices={c} busy={busy} error={error} onWrite={(x) => write(x, true)} />
-              {list!.summaries.length > 0 && (
-                <div className="mt-10" data-summary-others>
-                  <h2 className="text-[15px] font-medium mb-1" style={{ color: INK }}>Your summaries</h2>
-                  {list!.summaries.map((s) => (
-                    <button key={s.id} type="button" onClick={() => navigate(`/summaries/${s.id}`)} className="w-full min-h-[48px] text-left text-[15px] border-t border-[#e8e1d6] py-2" style={{ color: INK }}>
-                      {s.title} · {s.kindWords}{s.writtenAt ? <span style={{ color: QUIET }}> · written {whenWords(s.writtenAt)}</span> : null} ›
+              {mine.length > 0 && (
+                <div className="mt-4" data-summary-others>
+                  <h2 className="text-[15px] font-medium mb-1" style={{ color: INK }}>{W.yours}</h2>
+                  {mine.map((s) => (
+                    <button key={s.id} type="button" onClick={() => navigate(`/summaries/${s.id}`)} className="w-full min-h-[52px] text-left text-[16px] border-t border-[#e8e1d6] py-2.5" style={{ color: INK }}>
+                      {s.title} · {s.kindWords} ›
+                      {s.writtenAt ? <span className="block text-[13px] mt-0.5" style={{ color: QUIET }}>Written {whenWords(s.writtenAt)}</span> : null}
                     </button>
                   ))}
                 </div>
               )}
+              {mine.length > 0 && <h2 data-summary-write-another className="text-[20px] font-light leading-snug mt-10" style={{ color: INK }}>{W.writeAnother}</h2>}
+              <p className="text-[16px] leading-snug mt-2" style={{ color: QUIET }}>{W.intro}</p>
+              <ChoicesForm choices={c} busy={busy} error={error} onWrite={(x) => write(x, mine.length === 0)} />
             </>
           )}
         </main>
@@ -183,6 +248,10 @@ export default function SummaryPage() {
   const added = v && latest && !v.changed.changed ? addedLine(v.changed) : null;
   const spanNow: DaysPick | null = v ? { spanKind: v.summary.spanKind, spanCity: v.summary.spanCity, spanFrom: v.summary.spanFrom, spanTo: v.summary.spanTo } : null;
   const notesInSpan = v?.counts.notes ?? 0;
+  // (the box gives way to the wait from the tap until the new writing shows; at the top only when it was asked elsewhere)
+  const boxWaits = askedHere || rewriting(v);
+  const topWait = wait && !askedHere ? wait : null;
+  const themed = !!shown?.sections.some((s) => !s.day && s.key !== "more" && s.heading);
   const pickDays = (p: DaysPick) => { setSheet(null); if (!v) return; afterSheet(() => write({ ...p, kind: notesInSpanFor(p) ? v.summary.kind : "facts", ownWords: v.summary.ownWords }, false)); };
   const notesInSpanFor = (p: DaysPick) => {
     const days = list?.choices.days || [];
@@ -213,29 +282,30 @@ export default function SummaryPage() {
           <>
             {!latest && shown && (
               <p data-summary-earlier-line className="mt-1 mb-2 text-[14px] rounded-lg bg-white border border-[#e0d8cc] px-3 py-2" style={{ color: INK }}>
-                You are reading an earlier version, from {whenWords(shown.at)}.{" "}
-                <button type="button" onClick={() => setVersion(null)} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>Back to the newest ›</button>
+                This is how it read {whenWords(shown.at)}.{" "}
+                <button type="button" onClick={() => setVersion(null)} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>{W.backToNow}</button>
               </p>
             )}
             <h1 className="text-[28px] font-light leading-tight mt-1" style={{ color: INK }}>{v.summary.title}</h1>
             <p className="text-[14px] mt-1" style={{ color: QUIET }}>{shown ? fromLine(v) : v.summary.dates}</p>
 
             {/* (B: never a still screen without words) */}
-            {wait && <p data-summary-wait role="status" aria-live="polite" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{wait}</p>}
-            {offline && <p data-summary-offline role="status" className="mt-2 text-[14px] text-[#8a3a1a]">{W.offline}</p>}
+            {topWait && <p data-summary-wait role="status" aria-live="polite" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{topWait}</p>}
+            {topWait && offline && <p data-summary-offline role="status" className="mt-1 text-[14px] leading-snug text-[#8a3a1a]">{W.offlineWriting}</p>}
             {stoppedNow && !wait && (
-              <button type="button" data-summary-rest onClick={() => act(() => writeRest(v.summary.id))} className="mt-3 min-h-[44px] text-left text-[15px] underline underline-offset-2" style={{ color: "#514636" }}>{W.stopped}</button>
+              <button type="button" data-summary-rest onClick={() => act(() => writeRest(v.summary.id), "top")} className="mt-3 min-h-[44px] text-left text-[15px] underline underline-offset-2" style={{ color: "#514636" }}>{W.stopped}</button>
             )}
-            {notice && !wait && <p data-summary-notice role="status" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{notice}</p>}
+            {notice && !wait && !askedHere && <p data-summary-notice role="status" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{notice}</p>}
             {ceilingDay && !notice && <p data-summary-notice role="status" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{W.ceiling}</p>}
             {latest && v.changed.changed && !wait && (
               <p data-summary-changed className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>Your notes or photos have changed since this was written.{" "}
-                <button type="button" onClick={() => act(() => writeIn(v.summary.id))} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>Write it again ›</button></p>
+                <button type="button" onClick={() => act(() => writeIn(v.summary.id), "top")} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>Write it again ›</button></p>
             )}
             {added && !wait && (
               <p data-summary-added className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{added}{" "}
-                <button type="button" onClick={() => act(() => writeIn(v.summary.id))} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>Write them in ›</button></p>
+                <button type="button" onClick={() => act(() => writeIn(v.summary.id), "top")} className="underline underline-offset-2 font-medium" style={{ color: "#514636" }}>Write them in ›</button></p>
             )}
+            {saidAt("top")}
 
             {leftOut.length > 0 && (
               <div className="mt-3">
@@ -260,7 +330,7 @@ export default function SummaryPage() {
                       );
                     })}
                     {latest && (
-                      <button type="button" data-summary-write-in-all disabled={!!wait} onClick={() => act(() => writeEverything(v.summary.id)).then((ok) => ok && setLeftOpen(false))}
+                      <button type="button" data-summary-write-in-all disabled={!!wait || askedHere} onClick={() => act(() => writeEverything(v.summary.id), "top").then((ok) => ok && setLeftOpen(false))}
                         className="mt-1 w-full min-h-[44px] rounded-xl border border-[#c8bba8] text-[15px] font-medium disabled:opacity-40" style={{ color: INK }}>{W.writeAgainIn}</button>
                     )}
                   </div>
@@ -270,18 +340,21 @@ export default function SummaryPage() {
 
             {/* (two quiet buttons: the days, and the kind; each opens the same choices as the first screen) */}
             <div className="flex gap-2 mt-4">
-              <button type="button" data-summary-days-button disabled={!list} onClick={() => setSheet("days")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{v.summary.title} ⌄</button>
+              <button type="button" data-summary-days-button disabled={!list} onClick={() => setSheet("days")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{v.summary.span} ⌄</button>
               <button type="button" data-summary-kind-button disabled={!list} onClick={() => setSheet("kind")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{kindButton(v.summary.kind)} ⌄</button>
             </div>
-            {hasScoutWords(v) && <p data-summary-legend className="text-[13px] mt-4" style={{ color: QUIET }}>{W.legend}</p>}
+            {saidAt("days")}
+            {/* (whose words are whose: a theme's heading is Scout's, though it is printed dark; fix Q) */}
+            {themed && <p data-summary-headings className="text-[13px] mt-4" style={{ color: QUIET }}>{W.headingsScout}</p>}
+            {hasScoutWords(v) && <p data-summary-legend className={`text-[13px] ${themed ? "mt-1" : "mt-4"}`} style={{ color: QUIET }}>{W.legend}</p>}
 
             <div className="mt-2" data-summary-sections>
               {(shown?.sections || []).map((s) => (
-                <SectionView key={`${shown!.number}:${s.key}`} s={s} notes={noteMap} photos={photoMap} canEdit={!wait}
+                <SectionView key={`${shown!.number}:${s.key}`} s={s} notes={noteMap} photos={photoMap} canEdit={!wait && !askedHere}
                   onOpenPhoto={(pid) => setViewing(pid)}
                   onSave={async (text) => {
                     try { await editSection(v.summary.id, shown!.number, s.key, text); setVersion(null); setKick((k) => k + 1); return null; }
-                    catch (e: any) { return e?.status === 400 && e?.body?.error ? e.body.error : W.notSent; }
+                    catch (e: any) { return e?.status === 400 && e?.body?.error ? e.body.error : failWords(e); }
                   }} />
               ))}
             </div>
@@ -289,15 +362,22 @@ export default function SummaryPage() {
             {(shown || v.notice || v.writing) && (
               <div className="mt-8 border-t border-[#e8e1d6] pt-6">
                 <label htmlFor="summary-ask" className="block text-[15px] font-medium" style={{ color: INK }}>{W.askBox}</label>
-                <form className="mt-2 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); const a = ask.trim(); if (!a || wait) return; act(() => askChange(v.summary.id, a, shown && !latest ? shown.number : null)).then((ok) => ok && setAsk("")); }}>
-                  <textarea id="summary-ask" data-summary-ask value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={W.askPlaceholder} rows={2} maxLength={500}
-                    className="min-w-0 flex-1 rounded-xl bg-white border border-[#e0d8cc] px-3 py-2 text-[16px] leading-snug placeholder:text-[#9c8e7a]" style={{ color: INK }} />
-                  <button type="submit" aria-label="Send to Scout" disabled={!ask.trim() || !!wait} data-summary-ask-send
-                    className="shrink-0 w-[44px] h-[44px] rounded-full bg-[#514636] text-white flex items-center justify-center disabled:opacity-35">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
-                  </button>
-                </form>
-                {said && said !== W.copied && <p role="alert" className="mt-2 text-[14px] text-[#8a3a1a]">{said}</p>}
+                {boxWaits ? (
+                  <div data-summary-ask-wait role="status" aria-live="polite" className="mt-2 min-h-[64px] rounded-xl bg-white border border-[#e0d8cc] px-3 py-3">
+                    <p className="text-[15px] leading-snug" style={{ color: INK }}><Rewriting /></p>
+                    {offline && <p data-summary-offline role="status" className="mt-2 text-[14px] leading-snug text-[#8a3a1a]">{W.offlineWriting}</p>}
+                  </div>
+                ) : (
+                  <form className="mt-2 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void sendAsk(); }}>
+                    <textarea id="summary-ask" data-summary-ask value={ask} onChange={(e) => setAsk(e.target.value)} placeholder={W.askPlaceholder} rows={2} maxLength={500}
+                      className="min-w-0 flex-1 rounded-xl bg-white border border-[#e0d8cc] px-3 py-2 text-[16px] leading-snug placeholder:text-[#9c8e7a]" style={{ color: INK }} />
+                    <button type="submit" aria-label="Send to Scout" disabled={!ask.trim() || !!wait} data-summary-ask-send
+                      className="shrink-0 w-[44px] h-[44px] rounded-full bg-[#514636] text-white flex items-center justify-center transition-transform active:scale-90 active:bg-[#2e271f] disabled:opacity-35">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
+                    </button>
+                  </form>
+                )}
+                {saidAt("ask")}
               </div>
             )}
 
@@ -309,7 +389,7 @@ export default function SummaryPage() {
                     {[...v.versions].reverse().map((x) => (
                       <button key={x.number} type="button" onClick={() => { setVersion(x.number === v.versions[v.versions.length - 1].number ? null : x.number); setVersionsOpen(false); top.current?.scrollIntoView(); window.scrollTo(0, 0); }}
                         className="w-full min-h-[44px] text-left text-[15px] border-t border-[#e8e1d6] first:border-t-0" style={{ color: shown?.number === x.number ? QUIET : INK }}>
-                        {whenWords(x.at)} · {x.how}{shown?.number === x.number ? " (showing)" : ""}
+                        {whenWords(x.at)} · {x.how}{shown?.number === x.number ? ` · ${W.openNow}` : ""}
                       </button>
                     ))}
                   </div>
@@ -322,7 +402,8 @@ export default function SummaryPage() {
                 <button type="button" data-summary-send onClick={send} className="w-full min-h-[50px] rounded-xl bg-[#514636] text-white text-[16px] font-medium flex items-center justify-center gap-2">
                   <SendGlyph size={20} /> {W.send}
                 </button>
-                <p className="text-[13px] mt-2 text-center" style={{ color: QUIET }}>{said === W.copied ? W.copied : W.sendUnder}</p>
+                <p className="text-[13px] mt-2 text-center" style={{ color: QUIET }}>{said?.at === "send" && said.t === W.copied ? W.copied : W.sendUnder}</p>
+                {saidAt("send")}
               </div>
             )}
 
@@ -336,7 +417,7 @@ export default function SummaryPage() {
                         <p className="text-[15px]" style={{ color: INK }}>{W.removeAsk}</p>
                         <div className="flex gap-2 mt-2">
                           <button type="button" onClick={() => setRemoving(null)} className="flex-1 min-h-[44px] rounded-xl border border-[#c8bba8] text-[15px]" style={{ color: INK }}>{W.dontRemove}</button>
-                          <button type="button" data-summary-remove-yes onClick={() => act(() => removeSummary(o.id)).then(() => setRemoving(null))} className="flex-1 min-h-[44px] rounded-xl bg-[#8a3a1a] text-white text-[15px] font-medium">{W.remove}</button>
+                          <button type="button" data-summary-remove-yes onClick={() => act(() => removeSummary(o.id), "others").then(() => setRemoving(null))} className="flex-1 min-h-[44px] rounded-xl bg-[#8a3a1a] text-white text-[15px] font-medium">{W.remove}</button>
                         </div>
                       </div>
                     ) : (
@@ -349,6 +430,7 @@ export default function SummaryPage() {
                     )}
                   </div>
                 ))}
+                {saidAt("others")}
               </div>
             )}
           </>

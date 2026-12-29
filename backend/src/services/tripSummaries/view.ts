@@ -23,6 +23,29 @@ export function titleOf(s: Span, tripOver: boolean): string {
   return datesWords(s.spanFrom, s.spanTo);
 }
 
+/** Their own description as a title: "A letter" or "A postcard" when it names one, else its first words */
+export function ownTitle(words: string | null): string {
+  const w = String(words || "").trim();
+  if (/\bletter\b/i.test(w)) return "A letter";
+  if (/\bpostcard\b/i.test(w)) return "A postcard";
+  const parts = w.split(/\s+/).filter(Boolean);
+  if (!parts.length) return "Your description";
+  const first = parts.slice(0, 6).join(" ").replace(/[\s.,;:!?…-]+$/, "");
+  return `${first.charAt(0).toUpperCase()}${first.slice(1)}${parts.length > 6 ? "…" : ""}`;
+}
+/** The kind in a row's words: "just the facts", "themes", "a letter" */
+export function kindWordsOf(kind: string, ownWords: string | null): string {
+  if (kind !== "own") return KIND_WORDS[kind] || kind;
+  const t = ownTitle(ownWords);
+  return /^(A|An|The) /.test(t) ? `${t.charAt(0).toLowerCase()}${t.slice(1)}` : t;
+}
+/** The title over a summary: its days in words, and for one day the kind, since the day's own heading is right under it
+ *  (fix K, Dec 30 2026: "Fri, Dec 18" and then "Fri, Dec 18 · Hanoi to Ha Long Bay") */
+export function pageTitleOf(s: Span & { kind: string; ownWords: string | null }, tripOver: boolean): string {
+  if (!(s.spanKind === "day" || (s.spanKind === "days" && s.spanFrom === s.spanTo))) return titleOf(s, tripOver);
+  return s.kind === "facts" ? "Just the facts" : s.kind === "themes" ? "Themes" : ownTitle(s.ownWords);
+}
+
 async function tripOverOf(tripId: string, m: Material): Promise<boolean> {
   const t = await prisma.trip.findUnique({ where: { id: tripId }, select: { endDate: true } });
   if (!t?.endDate) return false;
@@ -109,17 +132,17 @@ export async function summaryView(s: SummaryRow, want: number | null) {
   const noteRows = m.notes.filter((n) => cited.has(n.id) || leftOut.some((l) => l.noteId === n.id));
   return {
     summary: { id: s.id, tripId: s.tripId, kind: s.kind, ownWords: s.ownWords, spanKind: s.spanKind, spanCity: s.spanCity, spanFrom: s.spanFrom, spanTo: s.spanTo, everything: s.everything,
-      title: titleOf(spanOf(s), over), dates: spanDates(s, m), kindWords: KIND_WORDS[s.kind] || s.kind },
+      title: pageTitleOf({ ...spanOf(s), kind: s.kind, ownWords: s.ownWords }, over), span: titleOf(spanOf(s), over), dates: spanDates(s, m), kindWords: kindWordsOf(s.kind, s.ownWords) },
     version: shown ? { number: shown.number, status: statusOf(shown), how: shown.how, ask: shown.ask, at: shown.createdAt.toISOString(), latest: shown === newest,
       sections, leftOut, noteCount: used.length, photoCount: photoIds.size,
       daysTotal: sections.filter((x) => x.day).length, daysDone: sections.filter((x) => x.day && x.state !== "writing").length } : null,
     writing: pending ? { number: pending.number, status: statusOf(pending), how: pending.how, ask: pending.ask, at: pending.createdAt.toISOString(), notes: countable(m).length } : null,
-    notice: failed ? { why: failed.status, how: failed.how, first: !newest } : null,
+    notice: failed ? { why: failed.status, how: failed.how, first: !newest, number: failed.number } : null,
     versions: good.map(versionLine),
     photos: m.photos.filter((p) => photoIds.has(p.id)),
     notes: noteRows.map((n) => ({ id: n.id, day: n.day, words: n.words, written: n.written, source: n.source })),
     changed: shown ? changedSince(shown, m) : { added: { notes: 0, photos: 0 }, changed: false },
-    others: others.map((o) => ({ id: o.id, title: titleOf(spanOf(o as SummaryRow), over), kindWords: KIND_WORDS[o.kind] || o.kind, at: (o.versions[0]?.createdAt || o.createdAt).toISOString() })),
+    others: others.map((o) => ({ id: o.id, title: titleOf(spanOf(o as SummaryRow), over), kindWords: kindWordsOf(o.kind, o.ownWords), at: (o.versions[0]?.createdAt || o.createdAt).toISOString() })),
     counts: { notes: countable(m).length, photos: m.photos.length },
   };
 }
@@ -134,7 +157,7 @@ export async function summariesOf(tripId: string, me: string) {
     const good = (s.versions as VersionRow[]).filter((v) => readable(s as SummaryRow, v));
     const shown = good[good.length - 1];
     const m = inSpan(all, spanOf(s as SummaryRow));
-    return { id: s.id, title: titleOf(spanOf(s as SummaryRow), over), kind: s.kind, kindWords: KIND_WORDS[s.kind] || s.kind, dates: spanDates(s, m),
+    return { id: s.id, title: titleOf(spanOf(s as SummaryRow), over), kind: s.kind, kindWords: kindWordsOf(s.kind, s.ownWords), dates: spanDates(s, m),
       spanKind: s.spanKind, spanCity: s.spanCity, spanFrom: s.spanFrom, spanTo: s.spanTo, ownWords: s.ownWords, everything: s.everything,
       writtenAt: shown ? shown.createdAt.toISOString() : null, status: shown ? statusOf(shown) : (s.versions.length ? statusOf(s.versions[s.versions.length - 1] as VersionRow) : null),
       changed: shown ? changedSince(shown, m) : null, openedAt: s.openedAt.toISOString() };

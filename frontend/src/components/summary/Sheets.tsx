@@ -6,9 +6,9 @@
 import { useState, type ReactNode } from "react";
 import useBackToClose from "../../hooks/useBackToClose";
 import { W, type Choices, type Kind, type SpanKind } from "../../lib/tripSummaries";
-import { Row } from "./Choices";
+import { Row, DayPicker } from "./Choices";
 
-const INK = "#3a3128", QUIET = "#6b5d4a";
+const INK = "#3a3128";
 
 function Sheet({ title, onClose, children, name }: { title: string; onClose: () => void; children: ReactNode; name: string }) {
   useBackToClose(true, onClose);
@@ -31,10 +31,9 @@ function Sheet({ title, onClose, children, name }: { title: string; onClose: () 
 export type DaysPick = { spanKind: SpanKind; spanCity?: string | null; spanFrom?: string | null; spanTo?: string | null };
 
 export function DaysSheet({ choices, now, onPick, onClose }: { choices: Choices; now: DaysPick; onPick: (p: DaysPick) => void; onClose: () => void }) {
-  const first = choices.days[0]?.date || "", last = choices.days[choices.days.length - 1]?.date || "";
   const [certain, setCertain] = useState(now.spanKind === "days");
-  const [from, setFrom] = useState(now.spanKind === "days" && now.spanFrom ? now.spanFrom : first);
-  const [to, setTo] = useState(now.spanKind === "days" && now.spanTo ? now.spanTo : last);
+  const [from, setFrom] = useState<string | null>(now.spanKind === "days" && now.spanFrom ? now.spanFrom : null);
+  const [to, setTo] = useState<string | null>(now.spanKind === "days" && now.spanTo ? now.spanTo : null);
   const is = (p: DaysPick) => p.spanKind === now.spanKind && (p.spanCity ?? null) === (now.spanCity ?? null) && (p.spanKind !== "day" || p.spanFrom === now.spanFrom);
   return (
     <Sheet title={W.whichDays} onClose={onClose} name="days">
@@ -49,16 +48,9 @@ export function DaysSheet({ choices, now, onPick, onClose }: { choices: Choices;
         <Row testid="days" on={certain} open={certain} onPick={() => setCertain(true)} label={W.certainDays} />
         {certain && (
           <div className="pl-8 pb-2">
-            <div className="flex gap-3">
-              <label className="flex-1 min-w-0 text-[13px]" style={{ color: QUIET }}>From
-                <input type="date" value={from} min={first} max={last} onChange={(e) => e.target.value && setFrom(e.target.value)} className="mt-1 block w-full min-h-[44px] rounded-lg bg-white border border-[#e0d8cc] px-2 text-[16px]" style={{ color: INK }} />
-              </label>
-              <label className="flex-1 min-w-0 text-[13px]" style={{ color: QUIET }}>To
-                <input type="date" value={to} min={first} max={last} onChange={(e) => e.target.value && setTo(e.target.value)} className="mt-1 block w-full min-h-[44px] rounded-lg bg-white border border-[#e0d8cc] px-2 text-[16px]" style={{ color: INK }} />
-              </label>
-            </div>
-            <button type="button" data-summary-sheet-write onClick={() => { const a = from <= to ? from : to, b = from <= to ? to : from; onPick(a === b ? { spanKind: "day", spanFrom: a, spanTo: a } : { spanKind: "days", spanFrom: a, spanTo: b }); }}
-              className="mt-3 w-full min-h-[48px] rounded-xl bg-[#514636] text-white text-[16px] font-medium">{W.writeIt}</button>
+            <DayPicker days={choices.days} from={from} to={to} onPick={(a, b) => { setFrom(a); setTo(b); }} />
+            <button type="button" data-summary-sheet-write disabled={!from || !to} onClick={() => { if (!from || !to) return; onPick(from === to ? { spanKind: "day", spanFrom: from, spanTo: from } : { spanKind: "days", spanFrom: from, spanTo: to }); }}
+              className="mt-3 w-full min-h-[48px] rounded-xl bg-[#514636] text-white text-[16px] font-medium disabled:opacity-40">{W.writeIt}</button>
           </div>
         )}
       </div>
@@ -74,7 +66,7 @@ export function KindSheet({ now, notes, onPick, onClose }: { now: { kind: Kind; 
     <Sheet title={W.whatKind} onClose={onClose} name="kind">
       <div role="radiogroup" aria-label={W.whatKind}>
         <Row testid="facts" on={now.kind === "facts"} onPick={() => onPick("facts")} label={W.facts} under={W.factsUnder} />
-        <Row testid="themes" on={now.kind === "themes"} off={none} onPick={() => onPick("themes")} label={W.themes} under={none ? W.noNotesHere : null} />
+        <Row testid="themes" on={now.kind === "themes"} off={none} onPick={() => onPick("themes")} label={W.themes} under={none ? W.noNotesHere : now.kind === "themes" ? W.themesUnder : null} />
         <Row testid="own" on={ownOpen} off={none} open={none ? undefined : ownOpen} onPick={() => setOwnOpen(true)} label={W.own} under={none ? W.noNotesHere : null} />
         {ownOpen && !none && (
           <div className="pl-8 pb-2">
