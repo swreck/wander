@@ -79,18 +79,21 @@ describe("a page shot at an angle: the corners are free", () => {
     expect(free(whole, BR, 400, 400)[2]).toEqual({ x: W, y: H });
     expect(free(whole, TL, -400, -400)[0]).toEqual({ x: 0, y: 0 });
   });
+  // (Batch 258: a side moves square to itself, in and out only; until then it went wherever the finger went. Its own
+  // cases: b258-phone)
   it("a side carries its two corners, the slant between them kept", () => {
     const page: P[] = [{ x: 200, y: 300 }, { x: 800, y: 240 }, { x: 860, y: 1700 }, { x: 140, y: 1760 }];
     const cs = free(page, TOP, 30, 100);
-    expect(cs).toEqual([{ x: 230, y: 400 }, { x: 830, y: 340 }, page[2], page[3]]);
-    const right = free(page, RIGHT, -50, 20);
-    expect(right).toEqual([page[0], { x: 750, y: 260 }, { x: 810, y: 1720 }, page[3]]);
+    expect(cs[1].x - cs[0].x).toBeCloseTo(600, 6);
+    expect(cs[1].y - cs[0].y).toBeCloseTo(-60, 6);
+    expect(cs[0].y).toBeGreaterThan(390);
+    expect(cs.slice(2)).toEqual(page.slice(2));
   });
   it("a side stops when either of its corners reaches the photo's edge, and keeps its slant", () => {
     const page: P[] = [{ x: 200, y: 300 }, { x: 800, y: 240 }, { x: 860, y: 1700 }, { x: 140, y: 1760 }];
     const cs = free(page, TOP, 0, -5000);
-    expect(cs[0]).toEqual({ x: 200, y: 60 });
-    expect(cs[1]).toEqual({ x: 800, y: 0 });
+    expect(cs[0].y).toBeCloseTo(60, 6);
+    expect(cs[1].y).toBeCloseTo(0, 6);
   });
 });
 
