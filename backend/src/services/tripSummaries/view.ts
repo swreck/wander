@@ -5,7 +5,7 @@
  */
 import prisma from "../db.js";
 import { loadAll, inSpan, byDays, STALE_MS, type Material, type Span } from "./write.js";
-import { dayHeading } from "./day.js";
+import { dayHeading, headingOf } from "./day.js";
 import type { Section, LeftOut, NoteStamp } from "./types.js";
 
 export const KIND_WORDS: Record<string, string> = { facts: "just the facts", themes: "themes", own: "your own description" };
@@ -37,7 +37,7 @@ export async function choicesFor(tripId: string, me: string) {
   const all = await loadAll(tripId, me);
   const over = await tripOverOf(tripId, all);
   const count = (days: string[]) => ({ notes: countable(all).filter((n) => days.includes(n.day)).length, photos: all.photos.filter((p) => days.includes(p.dayDate)).length });
-  const days = all.days.map((d) => ({ date: d, city: all.plan.get(d)?.city || null, heading: dayHeading(d, all.plan.get(d)?.city || null), ...count([d]) }));
+  const days = all.days.map((d) => ({ date: d, city: all.plan.get(d)?.city || null, heading: headingOf(d, all.plan.get(d)), ...count([d]) }));
   const cities: { city: string; from: string; to: string; notes: number; photos: number }[] = [];
   for (const d of days) {
     if (!d.city) continue;

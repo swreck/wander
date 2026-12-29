@@ -304,7 +304,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     const s = await pg.evaluate(() => (window as any).__shared);
     expect(s.title).toBe("The whole trip");
     expect(s.text.startsWith("The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n")).toBe(true);
-    expect(s.text).toContain("Mon, Dec 21 · Hué");
+    expect(s.text).toContain("Mon, Dec 21 · Hanoi to Hué");
     expect(s.text).not.toContain("Planned:");
     expect(await pg.locator("[data-summary-send-top]").getAttribute("aria-label")).toBe("Send the words");
   }, 30_000);

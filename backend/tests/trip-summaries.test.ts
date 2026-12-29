@@ -21,8 +21,8 @@ const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
 const { markHis, checkParas, hisShare, digitsIn } = await import("../src/services/tripSummaries/check.js");
 const { placeDay, placeSpan } = await import("../src/services/tripSummaries/place.js");
-const { planDayFor, plannedWords } = await import("../src/services/tripSummaries/day.js");
-const { settled } = await import("../src/services/tripSummaries/write.js");
+const { planDayFor, plannedWords, dayHeading } = await import("../src/services/tripSummaries/day.js");
+const { settled, loadAll, opensAboutYesterday, shows } = await import("../src/services/tripSummaries/write.js");
 const prisma = new PrismaClient() as any;
 
 const TAG = `ts259-${Date.now()}`;
@@ -137,8 +137,89 @@ describe("the day as it was lived: planDayFor", () => {
   });
   it("a plain trip: no lines, the city from the notes, the trip's clock", async () => {
     const d = await planDayFor(plainTrip, `${TAG}-Ken`, "2026-10-14", "Kyoto");
-    expect(d).toEqual({ date: "2026-10-14", city: "Kyoto", zone: "Asia/Tokyo", lines: [] });
+    expect(d).toEqual({ date: "2026-10-14", city: "Kyoto", cameFrom: null, zone: "Asia/Tokyo", lines: [] });
   });
+});
+
+describe("a travel day is headed with the city of the day before (fix E)", () => {
+  it("a day whose city differs from the day before reads \"from to\"; the same city, or the first day, reads the city alone", async () => {
+    const d18 = await planDayFor(ex.tripId, `${TAG}-Ken`, "2026-12-18");
+    expect(d18.city).toBe("Ha Long Bay");
+    expect(d18.cameFrom).toBe("Hanoi");
+    expect(dayHeading("2026-12-18", d18.city, d18.cameFrom)).toBe("Fri, Dec 18 · Hanoi to Ha Long Bay");
+    const d19 = await planDayFor(ex.tripId, `${TAG}-Ken`, "2026-12-19");
+    expect(d19.cameFrom).toBeNull();
+    expect(dayHeading("2026-12-19", d19.city, d19.cameFrom)).toBe("Sat, Dec 19 · Ha Long Bay");
+    const d16 = await planDayFor(ex.tripId, `${TAG}-Ken`, "2026-12-16");
+    expect(d16.cameFrom).toBeNull();
+    expect(dayHeading("2026-12-16", null, "Hanoi")).toBe("Wed, Dec 16");
+  });
+});
+
+describe("a note that opens by saying it is about yesterday (fix D)", () => {
+  it("the opening words move it; \"yesterday\" later in a note does not", () => {
+    expect(opensAboutYesterday("This is from yesterday, Sunday. We drove out early.")).toBe(true);
+    expect(opensAboutYesterday("  Notes from yesterday: the market.")).toBe(true);
+    expect(opensAboutYesterday("All from yesterday.")).toBe(true);
+    expect(opensAboutYesterday("About yesterday: the boat.")).toBe(true);
+    expect(opensAboutYesterday("We went back to the market we saw yesterday.")).toBe(false);
+    expect(opensAboutYesterday("Yesterday was long.")).toBe(false);
+  });
+  it("on the day it was typed it moves to the day before, written \"the next day\"; one put on another day stays; the first day of the notes still works", async () => {
+    const mk = (label: string, text: string, dayDate: string | null, at: string) => prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", clientId: `${TAG}-${label}`, original: text, text, dayDate, createdAt: new Date(`${at}+07:00`) } });
+    const typed = await mk("late1", "This is from yesterday, a slow morning on deck.", "2026-12-20", "2026-12-20T07:26:00");
+    const noDay = await mk("late2", "From yesterday: the first bowl of pho.", null, "2026-12-16T07:10:00");
+    const placed = await mk("late3", "From yesterday: a note he put on Dec 17 himself.", "2026-12-17", "2026-12-21T09:00:00");
+    const later = await mk("late4", "Rain all morning, like yesterday.", "2026-12-21", "2026-12-21T09:30:00");
+    try {
+      const m = await loadAll(ex.tripId, ken.id);
+      const n = (id: string) => m.notes.find((x: any) => x.id === id)!;
+      expect(n(typed.id).day).toBe("2026-12-19");
+      expect(n(typed.id).late).toBe(true);
+      expect(n(typed.id).written).toBe("the next day, 7:26 AM");
+      // (the trip's first day: a note typed then about the day before lands before the trip, on its own day)
+      expect(n(noDay.id).day).toBe("2026-12-15");
+      expect(m.days[0]).toBe("2026-12-15");
+      expect(n(placed.id).day).toBe("2026-12-17");
+      expect(n(placed.id).late).toBeUndefined();
+      expect(n(later.id).day).toBe("2026-12-21");
+      expect(n(later.id).late).toBeUndefined();
+    } finally {
+      await prisma.tripNote.deleteMany({ where: { id: { in: [typed.id, noDay.id, placed.id, later.id] } } });
+    }
+  });
+});
+
+describe("an answer that holds the tool twice, the first malformed (the walk copy's letter, Dec 30)", () => {
+  it("the call whose main list is a list is read; only it and non-empty words are echoed back; a list sent as text is read", async () => {
+    const { pickCall } = await import("../src/services/tripSummaries/write.js");
+    const tool = { name: "write_summary", input_schema: { required: ["sections", "left_out"] } };
+    const bad = { type: "tool_use", id: "t1", name: "write_summary", input: { sections: "\n<parameter name=\"day\">2026-12-18", heading: "", paragraphs: [{ text: "Hi kids," }] } };
+    const good = { type: "tool_use", id: "t2", name: "write_summary", input: { sections: [{ day: "2026-12-18", heading: "", paragraphs: [{ text: "Hi kids,", note_ids: [] }] }], left_out: [] } };
+    const p = pickCall([{ type: "text", text: "" }, bad, good], tool)!;
+    expect(p.toolId).toBe("t2");
+    expect(p.content).toEqual([good]);
+    const asText = { type: "tool_use", id: "t3", name: "write_summary", input: { sections: JSON.stringify(good.input.sections), left_out: [] } };
+    expect(pickCall([asText], tool)!.input.sections[0].day).toBe("2026-12-18");
+    expect(pickCall([{ type: "text", text: "no tool" }], tool)).toBeNull();
+  });
+});
+
+describe("a day with nothing to show is not a section (fix C)", () => {
+  it("a day of only left-out notes and no photo has no heading; its notes stay under left out; the count of days follows", async () => {
+    const lone = await prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", clientId: `${TAG}-lone`, original: "Laundry back by 5.", text: "Laundry back by 5.", dayDate: "2026-12-20", createdAt: new Date("2026-12-20T20:00:00+07:00") } });
+    try {
+      const s = await written({ spanKind: "days", spanFrom: "2026-12-19", spanTo: "2026-12-21", kind: "facts" });
+      expect(s.version.sections.map((x: any) => x.day)).toEqual(["2026-12-19", "2026-12-21"]);
+      expect(s.version.daysTotal).toBe(2);
+      expect(s.version.leftOut.map((l: any) => l.noteId)).toContain(lone.id);
+      expect(s.notes.map((x: any) => x.id)).toContain(lone.id);
+      expect(shows({ key: "x", day: "2026-12-20", heading: "", from: null, planned: null, state: "done", blocks: [], noteIds: [] })).toBe(false);
+      expect(shows({ key: "x", day: "2026-12-20", heading: "", from: null, planned: null, state: "writing", blocks: [], noteIds: [] })).toBe(true);
+    } finally {
+      await prisma.tripNote.delete({ where: { id: lone.id } });
+    }
+  }, 60_000);
 });
 
 describe("Just the facts, the whole trip (the canned writer)", () => {
@@ -146,7 +227,7 @@ describe("Just the facts, the whole trip (the canned writer)", () => {
   beforeAll(async () => { s = await written({ spanKind: "trip", kind: "facts" }); }, 60_000);
   it("five days in order; Dec 20 is not there", () => {
     expect(s.version.sections.map((x: any) => x.day)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-21"]);
-    expect(s.version.sections.map((x: any) => x.heading)).toEqual(["Wed, Dec 16 · Hanoi", "Thu, Dec 17 · Hanoi", "Fri, Dec 18 · Ha Long Bay", "Sat, Dec 19 · Ha Long Bay", "Mon, Dec 21 · Hué"]);
+    expect(s.version.sections.map((x: any) => x.heading)).toEqual(["Wed, Dec 16 · Hanoi", "Thu, Dec 17 · Hanoi", "Fri, Dec 18 · Hanoi to Ha Long Bay", "Sat, Dec 19 · Ha Long Bay", "Mon, Dec 21 · Hanoi to Hué"]);
     expect(s.summary.title).toBe("The whole trip");
     expect(s.summary.dates).toBe("Dec 16 to 21");
   });

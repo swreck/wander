@@ -7,6 +7,9 @@
  * weather, her tab's blocks or deadlines (a to-do's date is not something planned for the day), and only those for this
  * person (isFor). GuideItem.date is a UTC midnight; notes and photos carry YYYY-MM-DD: converted once, here.
  * City: personCities when the trip has that rule, else the Day row's city, else the day's notes' city, else none.
+ * cameFrom: the same for the day before, when it is known and differs (a travel day; fix E, Dec 30 2026: a Dec 20 of
+ * notes about the city left that morning was headed with only the city slept in). Which city a day belongs to does
+ * not change.
  */
 import prisma from "../db.js";
 import { withDaySwaps } from "../guide/daySwaps.js";
@@ -14,7 +17,7 @@ import { isFor, type PlanLine } from "../planUnderWay.js";
 import { personCities } from "../cityFor.js";
 import { dayZone } from "../dayCountry.js";
 
-export type PlanDay = { date: string; city: string | null; zone: string; lines: PlanLine[] };
+export type PlanDay = { date: string; city: string | null; cameFrom?: string | null; zone: string; lines: PlanLine[] };
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const DROPPED = ["stop", "weather", "block", "deadline"];
@@ -24,10 +27,11 @@ export async function planDaysFor(tripId: string, person: string, dates: string[
   const want = [...new Set(dates.filter((d) => YMD.test(d)))].sort();
   const out = new Map<string, PlanDay>();
   if (!want.length) return out;
+  const withBefore = [...new Set([...want, ...want.map(dayBefore)])].sort();
   const [rows, days, cities] = await Promise.all([
     prisma.guideItem.findMany({ where: { tripId, date: { in: want.map((d) => new Date(`${d}T00:00:00Z`)) } }, orderBy: [{ date: "asc" }, { sortOrder: "asc" }, { time: "asc" }] }),
-    prisma.day.findMany({ where: { tripId, date: { in: want.map((d) => new Date(`${d}T00:00:00Z`)) } }, select: { date: true, city: { select: { name: true } } } }),
-    personCities(tripId, person, want).catch(() => new Map<string, string>()),
+    prisma.day.findMany({ where: { tripId, date: { in: withBefore.map((d) => new Date(`${d}T00:00:00Z`)) } }, select: { date: true, city: { select: { name: true } } } }),
+    personCities(tripId, person, withBefore).catch(() => new Map<string, string>()),
   ]);
   const swapped = await withDaySwaps(tripId, rows as any[]);
   const lines: PlanLine[] = swapped.map((i: any) => ({
@@ -36,10 +40,12 @@ export async function planDaysFor(tripId: string, person: string, dates: string[
     sortOrder: typeof i.sortOrder === "number" ? i.sortOrder : undefined,
   })).filter((l) => !DROPPED.includes(l.kind) && isFor(l, person));
   const dayCity = new Map(days.map((d) => [d.date.toISOString().slice(0, 10), d.city?.name || null]));
+  const cityOn = (d: string) => cities.get(d) || dayCity.get(d) || noteCity[d] || null;
   for (const d of want) {
     const mine = lines.filter((l) => (l.date || "").slice(0, 10) === d)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || (a.time || "99").localeCompare(b.time || "99"));
-    out.set(d, { date: d, city: cities.get(d) || dayCity.get(d) || noteCity[d] || null, zone: await dayZone(tripId, d), lines: mine });
+    const city = cityOn(d), before = cityOn(dayBefore(d));
+    out.set(d, { date: d, city, cameFrom: city && before && before !== city ? before : null, zone: await dayZone(tripId, d), lines: mine });
   }
   return out;
 }
@@ -66,11 +72,21 @@ export function plannedWords(lines: PlanLine[]): string | null {
   return parts.length ? [...new Set(parts)].join(" · ") : null;
 }
 
-/** "Wed, Dec 16 · Hanoi", or the date alone */
-export function dayHeading(date: string, city: string | null): string {
-  const d = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-  return city ? `${d} · ${city}` : d;
+/** "2026-12-19" from "2026-12-20" */
+export function dayBefore(date: string): string {
+  const t = new Date(`${date}T12:00:00Z`);
+  t.setUTCDate(t.getUTCDate() - 1);
+  return t.toISOString().slice(0, 10);
 }
+
+/** "Wed, Dec 16 · Hanoi", "Sun, Dec 20 · Ho Chi Minh City to Hanoi" on a travel day, or the date alone */
+export function dayHeading(date: string, city: string | null, cameFrom: string | null = null): string {
+  const d = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return city ? `${d} · ${cameFrom && cameFrom !== city ? `${cameFrom} to ` : ""}${city}` : d;
+}
+
+/** A day's heading from its plan */
+export const headingOf = (date: string, p: PlanDay | undefined) => dayHeading(date, p?.city || null, p?.cameFrom || null);
 
 /** A moment on a zone's clock: "2026-12-16T21:40" */
 export function wallClock(at: Date, zone: string): string {

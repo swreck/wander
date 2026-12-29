@@ -21,7 +21,7 @@ import { createHash } from "crypto";
 import prisma from "../db.js";
 import { allow, noteTokens } from "../usage.js";
 import { listPhotos, type PhotoView } from "../tripPhotos.js";
-import { planDaysFor, plannedWords, dayHeading, wallClock, clock12, type PlanDay } from "./day.js";
+import { planDaysFor, plannedWords, headingOf, wallClock, clock12, type PlanDay } from "./day.js";
 import { checkParas, markHis } from "./check.js";
 import { placeDay, placeSpan } from "./place.js";
 import { stubOn, stubWait, stubDay, stubSpan } from "./stub.js";
@@ -34,7 +34,8 @@ const AT_ONCE = 4;
 
 // ── What a writing reads ──────────────────────────────────────────────────────────────────────────────────────────
 
-export type Note = { id: string; day: string; city: string | null; words: string; source: string; at: string; written: string; h: string };
+/** `late`: a note that opens by saying it is about yesterday, moved to the day before (fix D) */
+export type Note = { id: string; day: string; city: string | null; words: string; source: string; at: string; written: string; h: string; late?: true };
 export type Material = {
   person: string; tripZone: string;
   days: string[];
@@ -46,6 +47,11 @@ export type Material = {
 
 const hashOf = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
+/** A note whose opening words say it is about yesterday ("This is from yesterday, Sunday"); "yesterday" later in a note
+ *  leaves it where it is (fix D, Dec 30 2026: a long note typed the next morning sat under the wrong day) */
+export const ABOUT_YESTERDAY = /^(this is|these are|this was|notes?)?\s*(all\s+)?(from|about|for)\s+yesterday\b/i;
+export const opensAboutYesterday = (words: string) => ABOUT_YESTERDAY.test(String(words || "").trim().slice(0, 60).trim());
+const dayBeforeOf = (d: string) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
 const SOURCE_WORDS: Record<string, string> = { typed: "typed", voice: "spoken", evening: "written for Scout's evening question", scout: "told to Scout", "scout-answer": "an answer from Scout they kept" };
 
 /** Everything of this person's on the trip: their own notes, their own photos, each day as they lived it */
@@ -60,7 +66,15 @@ export async function loadAll(tripId: string, me: string): Promise<Material> {
   ]);
   const tripZone = trip?.timeZone || "Asia/Tokyo";
   const person = traveler?.displayName || "";
-  const dayOf = (n: { dayDate: string | null; createdAt: Date }) => (n.dayDate && YMD.test(n.dayDate) ? n.dayDate : wallClock(n.createdAt, tripZone).slice(0, 10));
+  // (a note on the day it was typed that opens "This is from yesterday" belongs to the day before; one the person put on
+  // another day stays where they put it)
+  const typedOn = (n: { createdAt: Date }) => wallClock(n.createdAt, tripZone).slice(0, 10);
+  const isLate = (n: { dayDate: string | null; createdAt: Date; text: string; tidied?: string | null }) =>
+    (!n.dayDate || !YMD.test(n.dayDate) || n.dayDate === typedOn(n)) && opensAboutYesterday(n.tidied || n.text);
+  const dayOf = (n: { dayDate: string | null; createdAt: Date; text: string; tidied?: string | null }) => {
+    const d = n.dayDate && YMD.test(n.dayDate) ? n.dayDate : typedOn(n);
+    return isLate(n) ? dayBeforeOf(d) : d;
+  };
   const mine = photos.filter((p) => p.mine);
   const dates = [...new Set([...rows.map(dayOf), ...mine.map((p) => p.dayDate)])].sort();
   const noteCity: Record<string, string | null> = {};
@@ -68,8 +82,9 @@ export async function loadAll(tripId: string, me: string): Promise<Material> {
   const plan = await planDaysFor(tripId, person, dates, noteCity);
   const notes: Note[] = rows.map((n) => {
     const day = dayOf(n), zone = plan.get(day)?.zone || tripZone, words = n.tidied || n.text;
-    const at = wallClock(n.createdAt, zone);
-    return { id: n.id, day, city: n.city, words, source: n.source, at, written: clock12(at.slice(11)) || "", h: hashOf(words) };
+    const at = wallClock(n.createdAt, zone), late = isLate(n);
+    const clock = clock12(at.slice(11)) || "";
+    return { id: n.id, day, city: n.city, words, source: n.source, at, written: late ? `the next day, ${clock}` : clock, h: hashOf(words), ...(late ? { late: true as const } : {}) };
   });
   return { person, tripZone, days: dates, plan, notes, photos: mine, people: [...new Set([...roster.map((r) => r.name), ...members.map((m) => m.traveler.displayName)])] };
 }
@@ -86,6 +101,9 @@ export function inSpan(all: Material, s: Span): Material {
 // ── The model calls ───────────────────────────────────────────────────────────────────────────────────────────────
 
 let client: Anthropic | null = null;
+/** A field the model sent as JSON in a string (an array of sections as text) is read as what it holds */
+const asJson = (v: any) => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch { return v; } };
+const asObject = (input: any) => (input && typeof input === "object" ? Object.fromEntries(Object.entries(input).map(([k, v]) => [k, asJson(v)])) : input);
 type Used = { calls: number; in: number; out: number; ms: number };
 type Answer = { ok: true; input: any; content: any[]; toolId: string } | { ok: false; why: "ceiling" | "down" };
 /** Each call's measure, for the paid exam's script (tokens and seconds per call) */
@@ -113,14 +131,26 @@ async function callTool(o: { label: string; system: string; messages: any[]; too
     listener?.({ label: o.label, in: tin, out: tout, ms: Date.now() - t0, stop: r.stop_reason ?? null });
     // (a cut-off answer is refused: its last paragraph may stop mid-sentence)
     if (r.stop_reason === "max_tokens") return { ok: false, why: "down" };
-    const block = (r.content || []).find((b: any) => b.type === "tool_use" && b.name === o.tool.name);
-    if (!block) return { ok: false, why: "down" };
-    return { ok: true, input: block.input, content: r.content, toolId: block.id };
+    // (an answer may hold the tool twice, the first malformed, its fields spilled out of a broken string: the walk
+    // copy's letter, Dec 30 2026. The one whose main list is a list is read, and only it is echoed back, so a rewrite
+    // answers every tool call it repeats; an empty text block is never echoed: the API refuses both with a 400)
+    const picked = pickCall(r.content || [], o.tool);
+    if (!picked) return { ok: false, why: "down" };
+    return { ok: true, ...picked };
   } catch (e: any) {
     console.warn(`[trip-summary] ${o.label} failed:`, e?.status ?? e?.message ?? e);
     listener?.({ label: `${o.label} (failed)`, in: 0, out: 0, ms: Date.now() - t0, stop: "error" });
     return { ok: false, why: "down" };
   }
+}
+
+/** The tool call to read from an answer, and the answer as it is echoed back for a rewrite */
+export function pickCall(content: any[], tool: { name: string; input_schema: { required: string[] } }): { input: any; content: any[]; toolId: string } | null {
+  const main = tool.input_schema.required[0];
+  const calls = content.filter((b: any) => b.type === "tool_use" && b.name === tool.name);
+  const block = calls.find((b: any) => Array.isArray(asObject(b.input)?.[main])) || calls[calls.length - 1];
+  if (!block) return null;
+  return { input: asObject(block.input), content: content.filter((b: any) => (b.type === "text" && String(b.text || "").trim()) || b === block), toolId: block.id };
 }
 
 const PARA_ITEMS = { type: "object", properties: {
@@ -156,24 +186,34 @@ turn travel notes into "themes" and lose what was actually said. This must never
 1. Use ${person}'s own sentences and phrases, in the order of the day. Keep their wording, their spelling of names,
    their numbers. Write in the first person, as they did. You may drop words. You may join sentences with a few
    plain words of your own (and, then, later, after dinner).
+   A note marked 'written the next day' was written the day after, about this day. Leave out its own words that say so
+   ("This is from yesterday"), and never use its written time.
 2. Add no fact. No place, time, price, name, weather, feeling, cause or event that is not in a note. No describing
    words of your own. No opening line, no closing thought, no moral.
 3. The day's plan is given so you know what the notes refer to and when things were. The plan is what was meant to
    happen. Never write that a planned thing happened unless a note says so. If a note says the plan changed, write
    what the note says.
 ${everything ? RULE_4_ALL : RULE_4}
-5. Short paragraphs, one for each part of the day the notes speak of. With each paragraph give the ids of the notes
+5. Short paragraphs, one for each part of the day the notes speak of. Notes about different things stay in different
+   paragraphs, even when they were written minutes apart. Join two notes in one paragraph only when they tell of the
+   same thing. With each paragraph give the ids of the notes
    its words come from, and the part of the day it is about as from and to (24-hour HH:MM), worked out from the
    plan's times and the notes' own words ("after dinner", "this morning"). When you can't tell, give null for both.
    Each note comes with the time it was written; a note written at night is usually about earlier in the day, so
    never use the written time alone.
 6. If the notes hold nothing but logistics, return no paragraphs.
-7. Plain text. No headings, no lists, no quotation marks around their words, no markdown.`;
+7. Plain text. No headings, no lists, no markdown. Put no quotation marks of your own around their words. Keep every quotation mark they wrote: those mark
+   someone else's speech.`;
 
 const KIND_RULE: Record<"themes" | "own", (ownWords: string) => string> = {
-  themes: () => `Two to five themes that run through these notes, each headed in a few plain words (a label, never a title
-written for effect), each built from their sentences. About a person, write only what a note says about them: no
-judgement of character of your own.`,
+  // (Fable's words, Dec 30 2026, fix F: the first themes were a travel guide's categories)
+  themes: () => `Two to five themes that run through these notes: what this person kept coming back to, and the people they
+wrote about. Take the themes from the notes themselves. A travel guide's category (food, sights, getting around) is a
+theme only when the notes keep returning to it for a reason of their own. When the notes tell of people (what someone
+said, did, or was like to be with), at least one theme is about them. Each theme is headed in a few plain words (a
+label, never a title written for effect) and built from their sentences. A sentence goes under the one theme it is
+most about, so a note may be split between themes. A sentence that belongs to no theme is left out, never forced into
+one. About a person, write only what a note says about them: no judgement of character of your own.`,
   own: (w) => `They described what they want in their own words: «${w}». Write that, inside every rule above. Where
 their description asks for something the notes can't supply (a name they never gave, a fact they never noted),
 leave it out and never invent it.
@@ -192,6 +232,8 @@ turn travel notes into "themes" and lose what was actually said. This must never
 1. Use ${person}'s own sentences and phrases, in the order things happened. Keep their wording, their spelling of
    names, their numbers. Write in the first person, as they did. You may drop words. You may join sentences with a
    few plain words of your own (and, then, later, after dinner).
+   A note marked 'written the next day' was written the day after, about this day. Leave out its own words that say so
+   ("This is from yesterday"), and never use its written time.
 2. Add no fact. No place, time, price, name, weather, feeling, cause or event that is not in a note. No describing
    words of your own. No opening line, no closing thought, no moral.
 3. Each day's plan is given so you know what the notes refer to and when things were. The plan is what was meant to
@@ -199,19 +241,20 @@ turn travel notes into "themes" and lose what was actually said. This must never
    what the note says.
 ${everything ? RULE_4_ALL : RULE_4}
 ${themes ? RULE_5_THEMES : RULE_5_SECTIONS}
-6. Plain text. No headings inside the words, no lists, no quotation marks around their words, no markdown.
+6. Plain text. No headings inside the words, no lists, no markdown. Put no quotation marks of your own around their words. Keep every quotation mark they wrote: those mark
+   someone else's speech.
 
 ${extra}`;
 const CHECK_SYSTEM = `Here are a traveler's notes and a piece written from them. List every statement in the piece that the cited notes do not say: an added fact, place, time, name, feeling or cause, or a planned thing written as done. Joining words and dropped words are fine.`;
 
 const noteLine = (n: Note) => `[${n.id} · ${SOURCE_WORDS[n.source] || "typed"} · written ${n.written}]\n${n.words}`;
 const planLines = (p: PlanDay | undefined) => (p && p.lines.length ? p.lines.map((l) => `${clock12(l.time) ? `${clock12(l.time)} ` : ""}${String(l.title).split("\n")[0].trim()}`).join("\n") : "The plan has nothing for this day.");
-const paraOf = (p: any): Para => ({ text: String(p?.text || "").trim(), noteIds: Array.isArray(p?.note_ids) ? p.note_ids.map(String) : [], from: /^\d{1,2}:\d{2}$/.test(String(p?.from || "")) ? String(p.from).padStart(5, "0") : null, to: /^\d{1,2}:\d{2}$/.test(String(p?.to || "")) ? String(p.to).padStart(5, "0") : null });
+const paraOf = (p: any): Para => (typeof p === "string" ? { text: p.trim(), noteIds: [], from: null, to: null } : { text: String(p?.text || "").trim(), noteIds: Array.isArray(p?.note_ids) ? p.note_ids.map(String) : [], from: /^\d{1,2}:\d{2}$/.test(String(p?.from || "")) ? String(p.from).padStart(5, "0") : null, to: /^\d{1,2}:\d{2}$/.test(String(p?.to || "")) ? String(p.to).padStart(5, "0") : null });
 
 /** The model's check of a piece against the notes it cites: the statements they do not say */
-async function checkPass(label: string, cited: Note[], piece: string, used: Used): Promise<{ ok: true; found: string[] } | { ok: false; why: "ceiling" | "down" }> {
+async function checkPass(label: string, cited: Note[], piece: string, used: Used, asked: string | null = null): Promise<{ ok: true; found: string[] } | { ok: false; why: "ceiling" | "down" }> {
   const a = await callTool({ label: `${label} check`, system: CHECK_SYSTEM, maxTokens: 3000, timeout: CHECK_TIMEOUT, tool: CHECK_TOOL, stub: () => ({ unsupported: [] }),
-    messages: [{ role: "user", content: `The notes:\n\n${cited.map(noteLine).join("\n\n")}\n\nThe piece:\n\n${piece}` }] }, used);
+    messages: [{ role: "user", content: `${asked ? `The traveler asked for it in their own words: «${asked}». When that is a form such as a letter or a postcard, its own opening and closing in a few plain words ("Hi kids," and "Love,") are part of the form, not statements.\n\n` : ""}The notes:\n\n${cited.map(noteLine).join("\n\n")}\n\nThe piece:\n\n${piece}` }] }, used);
   if (!a.ok) return a;
   const list = Array.isArray(a.input?.unsupported) ? a.input.unsupported : [];
   return { ok: true, found: list.map((u: any) => `«${String(u?.words || "").trim()}» (${String(u?.why || "").trim()})`).filter((s: string) => s.length > 6) };
@@ -220,6 +263,10 @@ async function checkPass(label: string, cited: Note[], piece: string, used: Used
 // ── A day (dayWriter) ─────────────────────────────────────────────────────────────────────────────────────────────
 
 const photosBlock = (ids: string[]): Block[] => (ids.length ? [{ type: "photos", ids }] : []);
+/** A section that has something to show, or is still being written. A day whose writing came back with no paragraph
+ *  and that has no photo is not a section: its notes stay under "left out" (fix C, Dec 30 2026: two days of nothing but
+ *  left-out notes still had a heading) */
+export const shows = (s: Section) => s.state === "writing" || s.blocks.length > 0;
 /** Photos by their own clocks, those with none last (the exam's Dec 19 put its photo with no clock first) */
 const byClock = (m: Material, ids: string[]) => {
   const at = (id: string) => m.photos.find((p) => p.id === id)?.takenAt || null;
@@ -254,7 +301,7 @@ export function daySkeleton(m: Material, date: string, everything: boolean): Sec
   const notes = m.notes.filter((n) => n.day === date && (everything || n.source !== "scout-answer"));
   const photos = m.photos.filter((x) => x.dayDate === date);
   if (!notes.length && !photos.length) return null;
-  return { key: date, day: date, heading: dayHeading(date, p?.city || null), from: null, planned: plannedWords(p?.lines || []), state: notes.length ? "writing" : "noNotes",
+  return { key: date, day: date, heading: headingOf(date, p), from: null, planned: plannedWords(p?.lines || []), state: notes.length ? "writing" : "noNotes",
     blocks: photosBlock(byClock(m, photos.map((x) => x.id))), noteIds: notes.map((n) => n.id) };
 }
 
@@ -262,13 +309,14 @@ export function daySkeleton(m: Material, date: string, everything: boolean): Sec
 function asWritten(m: Material, date: string, notes: Note[], why: Section["why"]): Section {
   const p = m.plan.get(date);
   const photos = byClock(m, m.photos.filter((x) => x.dayDate === date).map((x) => x.id));
-  return { key: date, day: date, heading: dayHeading(date, p?.city || null), from: null, planned: plannedWords(p?.lines || []), state: "asWritten", why,
+  return { key: date, day: date, heading: headingOf(date, p), from: null, planned: plannedWords(p?.lines || []), state: "asWritten", why,
     blocks: [...notes.map((n): Block => ({ type: "words", runs: [{ t: n.words, his: true }], noteIds: [n.id], from: null, to: null })), ...photosBlock(photos)], noteIds: notes.map((n) => n.id) };
 }
 
 const allowedFor = (m: Material, days: string[], extra: string[] = []) => [
   ...days.flatMap((d) => (m.plan.get(d)?.lines || []).flatMap((l) => [l.title, l.place || ""])),
-  ...days.map((d) => m.plan.get(d)?.city || ""), ...m.people, m.person, ...extra,
+  // (a travel day's heading names the city of the day before: the writer reads it, so it may write it)
+  ...days.flatMap((d) => [m.plan.get(d)?.city || "", m.plan.get(d)?.cameFrom || ""]), ...m.people, m.person, ...extra,
 ];
 
 /** One day written: the write pass, the check, one rewrite, then the writing or its notes as written */
@@ -289,7 +337,7 @@ export async function writeDay(m: Material, date: string, everything: boolean, u
     if (!a.ok) return { section: asWritten(m, date, notes.filter((n) => !lastLeft.includes(n.id)), a.why === "ceiling" ? "ceiling" : "down"), leftOut: lastLeft.map((id) => ({ noteId: id, why: "logistics" })) };
     const paras = (Array.isArray(a.input?.paragraphs) ? a.input.paragraphs : []).map(paraOf).filter((x: Para) => x.text);
     const cited = new Set(paras.flatMap((x: Para) => x.noteIds));
-    const left = (Array.isArray(a.input?.left_out) ? a.input.left_out.map(String) : []).filter((id: string) => byId.has(id) && !cited.has(id));
+    const left = paras.length || everything ? (Array.isArray(a.input?.left_out) ? a.input.left_out.map(String) : []).filter((id: string) => byId.has(id) && !cited.has(id)) : notes.map((n) => n.id);
     lastLeft = everything ? [] : left;
     const problems: string[] = [];
     const badLeft = (Array.isArray(a.input?.left_out) ? a.input.left_out.map(String) : []).filter((id: string) => !byId.has(id));
@@ -356,7 +404,7 @@ Shorter means fewer of their words: keep the sentences that matter most and leav
   const themesOnly = o.kind === "themes" && !o.ask;
   const system = spanSystem(m.person, o.everything, extra, themesOnly);
   const earlierLength = o.earlier ? earlierOf(o.earlier).flatMap((s) => s.paras.map((p) => p.text)).join(" ").length : 0;
-  const material = daysWith.map((d) => `${dayHeading(d, m.plan.get(d)?.city || null)} (${d})\nThe day's plan:\n${planLines(m.plan.get(d))}\nThe notes:\n${notes.filter((n) => n.day === d).map(noteLine).join("\n\n")}`).join("\n\n---\n\n");
+  const material = daysWith.map((d) => `${headingOf(d, m.plan.get(d))} (${d})\nThe day's plan:\n${planLines(m.plan.get(d))}\nThe notes:\n${notes.filter((n) => n.day === d).map(noteLine).join("\n\n")}`).join("\n\n---\n\n");
   const earlier = o.earlier ? earlierOf(o.earlier) : [];
   const earlierText = earlier.length ? `\n\n---\n\nThe earlier writing:\n\n${earlier.map((s) => `## ${s.day ? `${s.day} ` : ""}${s.heading}\n${s.paras.map((p) => `${p.text} [notes: ${p.noteIds.join(", ")}]`).join("\n\n")}`).join("\n\n")}` : "";
   const messages: any[] = [{ role: "user", content: `${material}${earlierText}` }];
@@ -369,8 +417,8 @@ Shorter means fewer of their words: keep the sentences that matter most and leav
     const raw = (Array.isArray(a.input?.sections) ? a.input.sections : []).map((s: any) => {
       const day = YMD.test(String(s?.day || "")) && m.days.includes(String(s.day)) ? String(s.day) : null;
       // (themes are themes: a section given a day is read as a theme headed by its own words)
-      return { day: themesOnly ? null : day, heading: String(s?.heading || "").trim().replace(/^#+\s*/, "") || (themesOnly && day ? dayHeading(day, m.plan.get(day)?.city || null) : ""),
-        paras: (Array.isArray(s?.paragraphs) ? s.paragraphs : []).map(paraOf).filter((x: Para) => x.text).map((x: Para) => (themesOnly ? { ...x, from: null, to: null } : x)) };
+      return { day: themesOnly ? null : day, heading: String(s?.heading || "").trim().replace(/^#+\s*/, "") || (themesOnly && day ? headingOf(day, m.plan.get(day)) : ""),
+        paras: (Array.isArray(asJson(s?.paragraphs)) ? asJson(s.paragraphs) : []).map(paraOf).filter((x: Para) => x.text).map((x: Para) => (themesOnly ? { ...x, from: null, to: null } : x)) };
     }).filter((s: any) => s.paras.length);
     const problems: string[] = [];
     if (!raw.length) problems.push("The answer has no words.");
@@ -393,7 +441,7 @@ Shorter means fewer of their words: keep the sentences that matter most and leav
     if (!problems.length) {
       const piece = raw.map((s: any) => `${s.heading ? `${s.heading}\n` : ""}${s.paras.map((p: Para) => p.text).join("\n\n")}`).join("\n\n");
       const citedIds = new Set<string>(raw.flatMap((s: any) => s.paras.flatMap((p: Para) => p.noteIds)));
-      const c = await checkPass(label, citedIds.size ? notes.filter((n) => citedIds.has(n.id)) : notes, piece, used);
+      const c = await checkPass(label, citedIds.size ? notes.filter((n) => citedIds.has(n.id)) : notes, piece, used, o.kind === "own" && !o.ask ? o.ownWords : null);
       if (!c.ok) return { ok: false, why: c.why };
       if (c.found.length) problems.push(`These statements are not in the notes: ${c.found.join("; ")}.`);
     }
@@ -423,7 +471,7 @@ function spanSections(m: Material, raw: { day: string | null; heading: string; p
       const photos = m.photos.filter((x) => x.dayDate === s.day);
       photos.forEach((x) => dayPhotos.add(x.id));
       const pl = m.plan.get(s.day);
-      out.push({ key: s.day, day: s.day, heading: dayHeading(s.day, pl?.city || null), from: null, planned: plannedWords(pl?.lines || []), state: "done", blocks: dayBlocks(s.paras, runsBy[i], photos), noteIds: ids });
+      out.push({ key: s.day, day: s.day, heading: headingOf(s.day, pl), from: null, planned: plannedWords(pl?.lines || []), state: "done", blocks: dayBlocks(s.paras, runsBy[i], photos), noteIds: ids });
     } else {
       out.push({ key: `t${++t}`, day: null, heading: s.heading, from: fromWords(ids.map((id) => notes.get(id)!.day)), planned: null, state: "done",
         blocks: s.paras.map((p, k): Block => ({ type: "words", runs: runsBy[i][k], noteIds: p.noteIds, from: null, to: null })), noteIds: ids });
@@ -437,11 +485,11 @@ function spanSections(m: Material, raw: { day: string | null; heading: string; p
   }
   const rest = m.photos.filter((x) => !dayPhotos.has(x.id));
   if (rest.length) {
-    const placed = placeSpan(themes.map((x) => ({ noteIds: x.noteIds })), rest, new Map([...notes.values()].map((n) => [n.id, { day: n.day, at: n.at }])));
+    const placed = placeSpan(themes.map((x) => ({ noteIds: x.noteIds })), rest, new Map([...notes.values()].map((n) => [n.id, { day: n.day, at: n.late ? "" : n.at }])));
     themes.forEach((x, i) => { if (placed.per[i].length) out[x.at].blocks.push({ type: "photos", ids: byClock(m, placed.per[i]) }); });
     if (placed.more.length) out.push({ key: "more", day: null, heading: "More photos from these days", from: null, planned: null, state: "done", blocks: [{ type: "photos", ids: placed.more }], noteIds: [] });
   }
-  return out;
+  return out.filter(shows);
 }
 
 // ── Versions ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -488,7 +536,7 @@ function runDays(versionId: string, m: Material, days: string[], everything: boo
         await serial(versionId, async () => {
           const v = await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true, leftOut: true } });
           if (!v) return;
-          const sections = (v.sections as Section[]).map((x) => (x.key === section.key ? section : x));
+          const sections = (v.sections as Section[]).map((x) => (x.key === section.key ? section : x)).filter(shows);
           const leftOut = [...(v.leftOut as LeftOut[]), ...(r?.leftOut || [])].filter((x, i, a) => a.findIndex((y) => y.noteId === x.noteId) === i);
           await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { sections: sections as any, leftOut: leftOut as any } });
         });
@@ -499,7 +547,7 @@ function runDays(versionId: string, m: Material, days: string[], everything: boo
       const v = await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true } });
       if (!v) return;
       // (a day whose notes were all left out and that has no photos says nothing: it leaves the summary)
-      const sections = (v.sections as Section[]).filter((x) => x.blocks.length || x.state === "writing");
+      const sections = (v.sections as Section[]).filter(shows);
       await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { sections: sections as any, status: "done" } });
     });
     if (used.calls) console.log(`[trip-summary] days written: calls=${used.calls} input=${used.in} output=${used.out} seconds=${Math.round(used.ms / 1000)}`);
@@ -547,7 +595,7 @@ export async function startWriting(s: SummaryRow, how: How, opts: { ask?: string
     const write: string[] = [];
     for (const d of m.days) {
       const kept = opts.base && how !== "first" && !changed.has(d) ? opts.base.sections.find((x) => x.day === d && x.state !== "writing") : null;
-      if (kept) { sections.push(kept); continue; }
+      if (kept) { if (shows(kept)) sections.push(kept); continue; }
       const sk = daySkeleton(m, d, everything);
       if (!sk) continue;
       sections.push(sk);
