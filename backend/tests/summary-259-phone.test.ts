@@ -314,15 +314,16 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator("[data-summary-send]").scrollIntoViewIfNeeded();
     expect(await pg.locator("[data-summary-send] [data-send-glyph]").count()).toBe(1);
     // (Batch 260: it sends the words at the length being read, and says so)
-    expect(await pg.getByText("This sends the words at the length you are reading. To send photos, use Photos.").count()).toBe(1);
+    expect(await pg.getByText("The words, or a PDF with your photos, at the length you're reading.").count()).toBe(1);
     await shot(pg, "s-send-402");
     await pg.locator("[data-summary-send]").tap();
+    await pg.locator("[data-send-words]").tap();
     const s = await pg.evaluate(() => (window as any).__shared);
     expect(s.title).toBe("The whole trip");
     expect(s.text.startsWith("The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n")).toBe(true);
     expect(s.text).toContain("Mon, Dec 21 · Hanoi to Hué");
     expect(s.text).not.toContain("Planned:");
-    expect(await pg.locator("[data-summary-send-top]").getAttribute("aria-label")).toBe("Send the words");
+    expect(await pg.locator("[data-summary-send-top]").getAttribute("aria-label")).toBe("Send this summary");
   }, 30_000);
 
   it("one day in two taps from any summary; the phone's Back closes a sheet and stays on the summary", async () => {
