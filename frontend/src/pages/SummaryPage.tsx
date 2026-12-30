@@ -26,10 +26,10 @@ import SectionView, { INK, QUIET } from "../components/summary/SectionView";
 import { DaysSheet, KindSheet, SendSheet, type DaysPick, type PdfState } from "../components/summary/Sheets";
 import {
   W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, hasScoutWords, rewriting, unreachable, lastNumber,
-  listSummaries, createSummary, readSummary, askChange, writeIn, writeEverything, writeRest, editSection, removeSummary,
+  listSummaries, createSummary, readSummary, askChange, writeIn, writeEverything, writeRest, editSection, removeSummary, datesWithYear,
   type SummaryView, type Choices, type SummaryRow, type Choice, type Kind,
 } from "../lib/tripSummaries";
-import { shareText, settleAt, atLength, wordsShowing, lengthLine, lengthName, pdfPhotoCount, STOPS, EVERY_WORD, type Shown } from "../lib/summaryLength";
+import { shareText, settleAt, atLength, wordsShowing, lengthLine, lengthName, pdfPhotoCount, leftOutShowing, STOPS, EVERY_WORD, type Shown } from "../lib/summaryLength";
 import { useAuth, viewerOf } from "../contexts/AuthContext";
 import { savedGuideData, guideData } from "../lib/guideData";
 import { ownTrip } from "../lib/cityFor";
@@ -327,7 +327,7 @@ export default function SummaryPage() {
       const [{ makeSummaryPdf }, name] = await Promise.all([import("../lib/summaryPdf"), pdfName(v)]);
       if (pdfRun.current !== run) return;
       const made = await makeSummaryPdf({
-        view: v, v: readAt, opened: barOn ? opened : new Set(), name, dates: v.summary.dates,
+        view: v, v: readAt, opened: barOn ? opened : new Set(), name, dates: datesWithYear(v),
         themed: v.version.sections.some((s) => !s.day && s.key !== "more" && !!s.heading),
         person: (user?.displayName || "").trim().split(/\s+/)[0] || "",
         signal: run.signal, onProgress: (done, total) => { if (pdfRun.current === run) setPdf({ at: "making", done, total }); },
@@ -579,6 +579,9 @@ export default function SummaryPage() {
   const leftOut = shown?.leftOut || [];
   const leftNotes = (why: "logistics" | "scout") => leftOut.filter((l) => l.why === why).map((l) => noteMap.get(l.noteId)).filter((n): n is NonNullable<typeof n> => !!n);
   const stoppedNow = (shown?.status === "stopped") || (v?.writing?.status === "stopped");
+  // (Batch 261's fix round: while Scout writes, the send sheet's rows wait; a first writing holds some days only, so its
+  // words wait too, and a rewriting's words already written may go)
+  const sendWait: "pdf" | "both" | null = wait ? (shown?.status === "writing" ? "both" : "pdf") : null;
   const ceilingDay = !!shown?.sections.some((s) => s.why === "ceiling");
   const notice = v?.notice ? (v.notice.why === "ceiling" ? W.ceiling : v.notice.why === "down" ? (v.notice.first ? W.downFirst : W.down) : (v.notice.first ? W.couldntFirst : W.couldnt)) : null;
   const added = v && latest && !v.changed.changed ? addedLine(v.changed) : null;
@@ -785,7 +788,8 @@ export default function SummaryPage() {
       {sheet === "days" && list && spanNow && <DaysSheet choices={list.choices} now={spanNow} onPick={pickDays} onClose={() => setSheet(null)} />}
       {sheet === "kind" && v && <KindSheet now={{ kind: v.summary.kind, ownWords: v.summary.ownWords }} notes={notesInSpan} onPick={pickKind} onClose={() => setSheet(null)} />}
       {sendOpen && v && shown && (
-        <SendSheet onClose={closeSend} onWords={sendWords} wordsSaid={wordsSaid} pdfOn={barOn && !stoppedNow} lengthName={lengthName(readAt, v.summary.kind)}
+        <SendSheet onClose={closeSend} onWords={sendWords} wordsSaid={wordsSaid} pdfOn={(barOn || !!sendWait) && !stoppedNow} wait={sendWait}
+          left={barOn ? leftOutShowing(v, readAt) : 0} lengthName={lengthName(readAt, v.summary.kind)}
           photos={pdfPhotoCount(v, readAt, barOn ? opened : new Set())} pdf={pdf} onMake={makePdf} onCancel={stopPdf} onGo={goPdf} shareFile={shareFile} />
       )}
       {viewing && photoOrder.length > 0 && (

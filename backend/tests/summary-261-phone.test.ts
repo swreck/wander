@@ -108,6 +108,36 @@ const pdfWords = (r: Read, skipHeadings: string[]) => {
   return text;
 };
 const squash = (t: string) => t.normalize("NFC").replace(/\s+/g, "");
+/** A page's lines, top to bottom: the words on one baseline at one size joined, and each picture (its top), the foot left
+ *  out */
+type Thing = { top: number; bottom: number; text: string | null; size: number };
+const things = (p: Read["pages"][number]): Thing[] => {
+  const lines: Thing[] = [];
+  for (const i of p.items.filter((x) => x.y > 40)) {
+    const l = lines.find((x) => x.text !== null && Math.abs(x.bottom - i.y) < 0.5 && near(x.size, i.size));
+    if (l) l.text += i.str; else lines.push({ top: i.y + i.size * 0.75, bottom: i.y, text: i.str, size: i.size });
+  }
+  return [...lines, ...p.images.map((im) => ({ top: im.y + im.h, bottom: im.y, text: null, size: 0 }))].sort((a, b) => b.top - a.top);
+};
+const isCont = (t: Thing | undefined) => !!t && t.text !== null && near(t.size, 8.5) && /, continued$/.test(t.text.trim());
+/** Fix 1: every page opens with the title (22 pt), a heading (13 pt) or a "…, continued" line; and no page but the last
+ *  ends with more than a third of its height empty while the next opens with that day's photos. The faults, in words */
+function pageFaults(r: Read): string[] {
+  const out: string[] = [];
+  const all = r.pages.map(things);
+  all.forEach((t, k) => {
+    const first = t[0];
+    if (!first) return;
+    const ok = first.text !== null && (near(first.size, 22) || near(first.size, 13) || isCont(first));
+    if (!ok) out.push(`page ${k + 1} opens with ${first.text === null ? "a photo" : `"${first.text.slice(0, 40)}" at ${first.size} pt`}`);
+    const next = all[k + 1];
+    if (next && isCont(next[0]) && next[1] && next[1].text === null) {
+      const empty = Math.min(...t.map((x) => x.bottom)) - 46;
+      if (empty > 612 / 3) out.push(`page ${k + 1} ends ${Math.round(empty)} pt empty before page ${k + 2} opens with that day's photos`);
+    }
+  });
+  return out;
+}
 
 beforeAll(async () => {
   fs.mkdirSync(PICS, { recursive: true });
@@ -276,8 +306,17 @@ const truth = (page: any, id: string, v: number) => page.evaluate(async (a: { id
   // (the photos on the screen: those drawn, and those behind a "+N")
   const shown = [...document.querySelectorAll("[data-summary-photo]")].filter((e) => (e as HTMLElement).checkVisibility()).length
     + [...document.querySelectorAll("[data-summary-photo] span")].reduce((n, e) => n + (Number((e.textContent || "").replace("+", "")) || 0), 0);
-  return { send: L.shareText(view, a.v).text, photoOnly: secs.filter((s: any) => !s.words && s.heading).map((s: any) => s.heading), count: L.pdfPhotoCount(view, a.v), same, shown };
+  // (fix 3: any of Scout's words in it; fix 7: the notes the summary left out that this length holds)
+  const scout = secs.some((s: any) => s.items.some((i: any) => i.kind === "words" && i.runs.some((r: any) => !r.his && r.t.trim())));
+  const left = a.v >= L.EVERY_WORD ? view.version.sections.reduce((n: number, s: any) => n + L.farList(s, view.notes, view.version.leftOut).filter((x: any) => x.left && x.note.words.trim()).length, 0) : 0;
+  return { send: L.shareText(view, a.v).text, photoOnly: secs.filter((s: any) => !s.words && s.heading).map((s: any) => s.heading), count: L.pdfPhotoCount(view, a.v), same, shown, scout, left };
 }, { id, v });
+/** Fix 3: the line on whose words are whose, as the PDF's page one should carry it, or none */
+const whoseWords = (label: string, scout: boolean) => {
+  const who = ken.name.split(/\s+/)[0];
+  if (label === "themes") return scout ? `${who}'s words are dark. The headings and the lighter words are Scout's.` : `The headings are Scout's. The words under them are ${who}'s.`;
+  return scout ? `${who}'s words are dark. The lighter words are Scout's.` : null;
+};
 
 describe("the send sheet, at 402 pt", () => {
   it("the send button opens \"Send this summary\": the words, and a PDF at the length he is reading with its count of photos", async () => {
@@ -324,7 +363,7 @@ describe("the send sheet, at 402 pt", () => {
       await page.waitForTimeout(300);
       const files = await page.evaluate(() => (window as any).__files);
       expect(files).toHaveLength(1);
-      expect(files[0].name).toBe(`${tripName}, Dec 16 to 21.pdf`);
+      expect(files[0].name).toBe(`${tripName}, Dec 16 to 21, 2026.pdf`);
       expect(files[0].type).toBe("application/pdf");
     } finally { await context.close(); }
   }, 120_000);
@@ -349,21 +388,92 @@ describe("the send sheet, at 402 pt", () => {
           expect(r.jpegs, `${label} at ${v}: photos`).toBe(t.count);
           expect(t.shown, `${label} at ${v}: photos on the screen`).toBe(t.count);
           expect(r.pngs, `${label} at ${v}: no run drawn as a picture`).toBe(0);
-          expect(name).toBe(`${tripName}, Dec 16 to 21.pdf`);
-          expect(r.title).toBe(`${tripName}, Dec 16 to 21`);
+          // (fix 6: the year, in the file's name, its title and the who-and-when line, now 12 pt)
+          expect(name).toBe(`${tripName}, Dec 16 to 21, 2026.pdf`);
+          expect(r.title).toBe(`${tripName}, Dec 16 to 21, 2026`);
           expect(r.author).toBe(ken.name);
           // (the name and whose notes at the top of page one)
-          const top = r.pages[0].items.filter((i) => near(i.size, 22) || near(i.size, 10)).map((i) => i.str).join("");
-          expect(squash(top)).toBe(squash(`${tripName}${ken.name}'s notes and photos · Dec 16 to 21`));
+          const top = r.pages[0].items.filter((i) => near(i.size, 22) || near(i.size, 12)).map((i) => i.str).join("");
+          expect(squash(top)).toBe(squash(`${tripName}${ken.name}'s notes and photos · Dec 16 to 21, 2026`));
+          // (fix 3: whose words are whose, on page one under the who-and-when line, only when Scout's words are in it)
+          const whose = whoseWords(label, t.scout);
+          const p1 = things(r.pages[0]);
+          // (the made-up traveler's long name runs the who-and-when line onto two lines: the last of them)
+          const at = p1.findLastIndex((x) => x.text !== null && near(x.size, 12));
+          const lines = r.pages.flatMap((p) => things(p)).filter((x) => x.text !== null && /words are|headings are/.test(x.text)).map((x) => x.text);
+          if (whose) {
+            // (its 8.5 pt lines straight under the who-and-when line, joined: the long made-up name runs it onto two)
+            const under: string[] = [];
+            // (until the sentence is whole: a section's own 8.5 pt "From Dec 16…" line can follow it)
+            for (let k = at + 1; k < p1.length && p1[k].text !== null && near(p1[k].size, 8.5) && under.join(" ").length < whose.length; k++) under.push(p1[k].text as string);
+            expect(under.join(" "), `${label} at ${v}: whose words, under the who-and-when line`).toBe(whose);
+            const all = squash(r.pages.flatMap((p) => things(p)).map((x) => x.text || "").join(""));
+            expect(all.split(squash(whose)).length - 1, `${label} at ${v}: said once`).toBe(1);
+          } else expect(lines, `${label} at ${v}: no line on whose words`).toEqual([]);
+          // (fix 1: every page opens with a title, a heading or "…, continued")
+          expect(pageFaults(r), `${label} at ${v}`).toEqual([]);
           await page.goBack();
           await page.waitForFunction(() => !document.querySelector('[data-summary-sheet="send"]'), null, { timeout: 5000 });
         }
       }
     } finally { await context.close(); }
   }, 600_000);
+
+  it("fix 7: at \"Every word you wrote\" the sheet says how many notes the summary left out go with it; the PDF gives each its time alone", async () => {
+    const { context, page } = await phone();
+    try {
+      await open(page, facts);
+      await setLen(page, 300);
+      await page.waitForTimeout(400);
+      const t = await truth(page, facts, 300);
+      expect(t.left).toBeGreaterThan(0);
+      await openSheet(page);
+      expect(await page.locator("[data-send-left]").innerText()).toBe(`At this length it includes ${t.left} ${t.left === 1 ? "note" : "notes"} the summary left out.`);
+      await shot(page, "sheet-every-word-402");
+      await makePdf(page);
+      const { bytes } = await savePdf(page);
+      fs.writeFileSync(path.join(PICS, "facts-300-left.pdf"), bytes);
+      const r = await readPdf(bytes);
+      const text = r.pages.flatMap((p) => things(p)).filter((x) => x.text !== null).map((x) => x.text as string);
+      expect(text.filter((x) => x.includes("left out of the summary"))).toEqual([]);
+      // (each note's time alone, as many as the notes)
+      const times = text.filter((x) => /^\d{1,2}:\d{2} [AP]M$/.test(x.trim()));
+      expect(times.length).toBeGreaterThanOrEqual(t.left);
+      // (the screen keeps its mark)
+      expect(await page.evaluate(() => document.body.innerText.includes("left out of the summary"))).toBe(true);
+      await page.goBack();
+      await setLen(page, 200);
+      await page.waitForTimeout(400);
+      await openSheet(page);
+      expect(await page.locator("[data-send-left]").count()).toBe(0);
+    } finally { await context.close(); }
+  }, 180_000);
 });
 
 describe("the wrong turns", () => {
+  it("fix 4: a finger dragging on the dimmed page leaves the summary behind where it was, at 402 and 375", async () => {
+    for (const w of [402, 375]) {
+      const { context, page } = await phone({ w });
+      try {
+        await open(page, facts);
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await page.waitForTimeout(200);
+        await openSheet(page);
+        const before = await page.evaluate(() => window.scrollY);
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("Input.synthesizeScrollGesture", { x: Math.round(w / 2), y: 150, yDistance: -500, gestureSourceType: "touch", speed: 1200 });
+        await page.waitForTimeout(400);
+        expect(await page.evaluate(() => window.scrollY), `at ${w}`).toBe(before);
+        // (closed, the page scrolls again)
+        await page.goBack();
+        await page.waitForFunction(() => !document.querySelector('[data-summary-sheet="send"]'), null, { timeout: 5000 });
+        await cdp.send("Input.synthesizeScrollGesture", { x: Math.round(w / 2), y: 400, yDistance: -300, gestureSourceType: "touch", speed: 1200 });
+        await page.waitForTimeout(400);
+        expect(await page.evaluate(() => window.scrollY), `at ${w}, closed`).toBeGreaterThan(before);
+      } finally { await context.close(); }
+    }
+  }, 120_000);
+
   it("the bar moved, a day opened, or an edit saved after the PDF is made: the ready PDF is dropped, never sent stale", async () => {
     const { context, page } = await phone();
     try {
@@ -458,18 +568,50 @@ describe("the wrong turns", () => {
     } finally { await context.close(); }
   }, 120_000);
 
-  it("a summary still being written has no PDF row", async () => {
+  it("fix 5: while Scout writes it the first time, both rows stay, quiet, \"When Scout has finished writing.\", and nothing half-written goes out", async () => {
     const { context, page } = await phone();
     try {
-      process.env.SUMMARY_STUB_MS = "1500";
+      // (each call to the canned writer 5 s here, so the sheet is read and tapped while days are still being written)
+      process.env.SUMMARY_STUB_MS = "5000";
       const r = await fetch(`${apiBase}/api/trip-summaries/trip/${ex.tripId}`, { method: "POST", headers: { Authorization: `Bearer ${ken.tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ spanKind: "days", spanFrom: "2026-12-16", spanTo: "2026-12-21", kind: "facts" }) });
       const { id } = await r.json() as { id: string };
       await page.goto(`${base}/summaries/${id}`);
       await page.locator("[data-summary-wait]").waitFor({ timeout: 30_000 });
       await page.locator("[data-summary-send-top]").waitFor({ timeout: 30_000 });
       await openSheet(page);
-      expect(await page.locator("[data-send-words]").count()).toBe(1);
-      expect(await page.locator("[data-send-pdf]").count()).toBe(0);
+      for (const sel of ["[data-send-words]", "[data-send-pdf]"]) {
+        expect(await page.locator(sel).getAttribute("aria-disabled"), sel).toBe("true");
+        expect((await page.locator(sel).innerText()).split("\n")[1], sel).toBe("When Scout has finished writing.");
+      }
+      // (force: Playwright waits for an aria-disabled button to come back before it taps; a finger does not wait)
+      await page.locator("[data-send-words]").tap({ force: true });
+      await page.locator("[data-send-pdf]").tap({ force: true });
+      await page.waitForTimeout(400);
+      const still = await (await fetch(`${apiBase}/api/trip-summaries/${id}`, { headers: { Authorization: `Bearer ${ken.tok}` } })).json() as any;
+      expect(still.version?.status, "still writing").toBe("writing");
+      expect(await page.evaluate(() => (window as any).__copied)).toBe(null);
+      expect(await page.locator("[data-send-pdf-making]").count()).toBe(0);
+      await shot(page, "sheet-writing-402");
+    } finally { process.env.SUMMARY_STUB_MS = "0"; await context.close(); }
+  }, 120_000);
+
+  it("fix 5: while Scout rewrites it, the words already written still go out, and the PDF row waits, quiet, with its line", async () => {
+    const { context, page } = await phone({ tripId: bareTrip });
+    try {
+      await open(page, bareSum);
+      process.env.SUMMARY_STUB_MS = "6000";
+      const r = await fetch(`${apiBase}/api/trip-summaries/${bareSum}/change`, { method: "POST", headers: { Authorization: `Bearer ${ken.tok}`, "Content-Type": "application/json" }, body: JSON.stringify({ ask: "Shorter, please." }) });
+      expect(r.status).toBe(201);
+      await page.reload();
+      await page.locator("[data-summary-section]").first().waitFor({ timeout: 30_000 });
+      await page.waitForFunction(() => document.body.innerText.includes("Scout is rewriting it"), null, { timeout: 10_000 });
+      await openSheet(page);
+      expect(await page.locator("[data-send-pdf]").getAttribute("aria-disabled")).toBe("true");
+      expect(await page.locator("[data-send-pdf]").innerText()).toBe("A PDF\nWhen Scout has finished writing.");
+      expect(await page.locator("[data-send-words]").getAttribute("aria-disabled")).toBe(null);
+      await page.locator("[data-send-words]").tap();
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => (window as any).__copied)).toContain("We walked along the river before breakfast");
     } finally { process.env.SUMMARY_STUB_MS = "0"; await context.close(); }
   }, 120_000);
 });
@@ -518,7 +660,7 @@ describe("the page itself", () => {
       fs.writeFileSync(path.join(PICS, "long-200.pdf"), bytes);
       const r = await readPdf(bytes);
       console.log(`[b261] sixty photos: ${(bytes.length / 1e6).toFixed(2)} MB, ${secs.toFixed(1)} s, ${r.pages.length} pages, longest frame gap ${Math.round(gap)} ms`);
-      expect(name).toBe(`${longName}, Dec 10 to 25.pdf`);
+      expect(name).toBe(`${longName}, Dec 10 to 25, 2026.pdf`);
       expect(bytes.length).toBeLessThan(15e6);
       expect(secs).toBeLessThan(20);
       expect(gap).toBeLessThan(1000);
@@ -536,7 +678,30 @@ describe("the page itself", () => {
         const foot = p.items.filter((i) => i.y < 40);
         expect(foot.some((i) => near(i.size, 8) && i.str === String(k + 1))).toBe(true);
       }
+      // (fix 1: a day's photos stay with the day)
+      expect(pageFaults(r)).toEqual([]);
       expect(errors).toEqual([]);
+    } finally { await context.close(); }
+  }, 300_000);
+
+  it("fix 1: the sixteen days at every look: each page opens with a title, a heading or \"…, continued\"; no page ends a third empty before that day's photos", async () => {
+    const { context, page } = await phone({ tripId: longTrip });
+    try {
+      await open(page, longSum);
+      for (const v of [0, 100, 300]) {
+        await setLen(page, v);
+        await page.waitForTimeout(400);
+        await openSheet(page);
+        await makePdf(page);
+        const { bytes } = await savePdf(page);
+        fs.writeFileSync(path.join(PICS, `long-${v}.pdf`), bytes);
+        const r = await readPdf(bytes);
+        expect(pageFaults(r), `at ${v}`).toEqual([]);
+        // ("continued" carries the day's own heading)
+        for (const t of r.pages.flatMap((p) => things(p)).filter(isCont)) expect(t.text, `at ${v}`).toMatch(/^\w{3}, Dec \d+ · .+, continued$/);
+        await page.goBack();
+        await page.waitForFunction(() => !document.querySelector('[data-summary-sheet="send"]'), null, { timeout: 5000 });
+      }
     } finally { await context.close(); }
   }, 300_000);
 });

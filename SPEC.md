@@ -4205,7 +4205,9 @@ phone asks again every 1.5 seconds; a plain ask never calls the model.
 - Every word you wrote: each day shows, in place of the summary's words, the notes it came from word for word, each
   under its written time, in the order they were written, by the clock. The day's notes left out as only details are
   among them, their time line reading "4:10 PM · left out of the summary". Then all its photos. No Edit. A theme shows
-  the notes it comes from, by the clock. Answers from Scout the person kept are not shown there, since they are
+  the notes it comes from, by the clock. His word after Scout's joining word ("Later, ") is small only when it is a
+  plain opener (the, we, my, then, lunch, everyone and the like); "I" and a name keep their capital ("Later, Bea found",
+  "Later, I wrote"), on the screen, in Send and in the PDF (Batch 261's fix round). Answers from Scout the person kept are not shown there, since they are
   Scout's words: they stay under "3 notes left out ›". The words cross-fade from the whole summary.
 
 **Changing it.**
@@ -4223,7 +4225,9 @@ phone asks again every 1.5 seconds; a plain ask never calls the model.
 
 **Sending** (Batch 261: the words, or a PDF with the photos). The share drawing at the top and "Send this summary" at
 the end of the reading (under it "The words, or a PDF with your photos, at the length you're reading.") open the same
-sheet from the bottom, "Send this summary", with Close at its top right. Two rows, each a whole tap target:
+sheet from the bottom, "Send this summary", with Close at its top right. At Every word you wrote, when the notes it
+holds include notes the summary left out, a line under the title: "At this length it includes 3 notes the summary left
+out." ("1 note" for one), so a door code or a pickup time going out is known. Two rows, each a whole tap target:
 - "The words" · "As text, at the length you're reading." It opens the phone's own share sheet with the title, the dates
   and each section's heading and the words showing at the length being read, a day opened whole sent whole. A day with
   no words at that length is left out, heading and all. At Every word you wrote it sends each heading with the notes
@@ -4237,17 +4241,24 @@ sheet from the bottom, "Send this summary", with Close at its top right. Two row
   sending, the sheet closes. A ready PDF is kept while the sheet is closed and opened again; when the bar moves, a day
   opens or folds, or an edit is saved, it is dropped and the row is as at first, so a stale one is never sent. The
   phone's Back or Close stops one being made. With no connection: "Making the PDF needs a connection. Try again when you
-  have a signal." Any other failure: "Wander couldn't make the PDF. Your summary is as it was. Try again." A summary
-  still being written, or stopped partway, has no PDF row.
-The sheet sits above the app's tab bar (Batch 261: at the tab bar's own layer, the tab bar covered its foot).
+  have a signal." Any other failure: "Wander couldn't make the PDF. Your summary is as it was. Try again."
+- While Scout writes or rewrites, the PDF row stays, quiet and not tappable: "When Scout has finished writing." During a
+  first writing "The words" waits the same way, since only some days are written; during a rewriting it sends the
+  words already written. A summary stopped partway has no PDF row.
+The sheet sits above the app's tab bar (Batch 261: at the tab bar's own layer, the tab bar covered its foot). While it
+is up the page behind holds still: a finger dragging on the dimmed page does not scroll the summary (the app's other
+sheets hold it the same way). So do the sheets for which days and what kind.
 
 **The PDF** (Batch 261). Made on the phone with pdf-lib, fetched with Inter (Regular and SemiBold, SIL Open Font
 Licence, in the app's fonts folder with its licence) only when a PDF is asked for; neither is on the first load.
 - A page 5.5 by 8.5 in (396 by 612 pt): it fills an iPhone's width at about real size and prints two to a Letter sheet.
   White, margins 36 pt at the sides, 40 at the top, 46 at the foot, one column of 324 pt.
 - The top of page one: the name, 22 pt SemiBold: for the whole trip or certain days the trip's name as Wander shows it
-  to that person (their own countries, as Home's title), for a city the city. Under it, 10 pt lighter, "Ken's notes and
-  photos · Dec 16 to 21", and a hairline.
+  to that person (their own countries, as Home's title), for a city the city. Under it, 12 pt lighter, "Ken's notes and
+  photos · Dec 16 to 21, 2026" (across a new year "Dec 28, 2026 to Jan 3, 2027"). Under that, 8.5 pt lighter, only
+  when Scout's words are in it: "Ken's words are dark. The lighter words are Scout's." On Themes: "Ken's words are
+  dark. The headings and the lighter words are Scout's.", or "The headings are Scout's. The words under them are
+  Ken's." Then a hairline.
 - A day: a hairline above it (not the first), its heading 13 pt SemiBold as the screen words it, the screen's quiet
   line under a theme's heading ("From Dec 16, 17 and 18") and, from the whole summary, "Planned:", both 8.5 pt
   lighter. The words 10.5 pt on 15.5, his in the page's ink and Scout's joining words in the screen's lighter tone.
@@ -4257,21 +4268,23 @@ Licence, in the app's fonts folder with its licence) only when a PDF is asked fo
 - Photos follow the screen at that length: at a line a day the day's one photo a 64 pt square at the right of its
   sentence; from Short the length's photos in one row under the words; from the whole summary the screen's layout, the
   first at most 300 pt tall, with the photos the screen gathers under "+N" following in rows of three. Corners rounded
-  6 pt, 3 pt between photos. A photo, or a row, is never split across pages; a photo alone at the full width that nearly
-  fits is cut a little shorter (to 150 pt at least) to finish the page. Each is drawn from the stored picture cut to its
+  6 pt, 3 pt between photos. A photo, or a row, is never split across pages. A block of photos (a photo alone, a row,
+  the first photo of several, each row under it) that does not fit is cut shorter to finish its page, down to 60% of
+  its height, a photo alone at the full width never under 110 pt. Each is drawn from the stored picture cut to its
   box's shape and shrunk so its long side is at most 1200 px (the small copy for a box under 160 pt), JPEG at 0.8.
-- Every word you wrote: as the screen, by the clock, each note under its written time, "4:10 PM · left out of the
-  summary" where one was, then the day's photos.
+- Every word you wrote: as the screen, by the clock, each note under its written time alone ("4:10 PM"; the screen's
+  "left out of the summary" means nothing to the person it is sent to), then the day's photos.
 - A heading is never the last thing on a page, and a paragraph breaks only with two lines or more on each side.
-- The foot of every page, 8 pt lighter: the name at the left, the page number at the right. After the last day, 8.5 pt
-  lighter, only when Scout's words are in it: "Ken's words are dark. The lighter words are Scout's." On Themes: "Ken's
-  words are dark. The headings and the lighter words are Scout's.", or "The headings are Scout's. The words under them
-  are Ken's."
+- A page never opens with photos or words that have no heading above them: when part of a day must start a new page,
+  the day's heading comes again at its top, 8.5 pt lighter, "Wed, Dec 23 · Saigon to Siem Reap, continued" (a part with
+  no heading, as a letter, takes the name: "{the name}, continued"). So a day's photos never sit under the next day.
+- The foot of every page, 8 pt lighter: the name at the left, the page number at the right.
 - What Inter can't write (emoji, kanji, Khmer) is drawn by the phone in its own font on a small canvas at 4x and set
   into the line as a picture at the text's size and baseline: nothing dropped, no empty box. Vietnamese is Inter's.
-- The file: "{the name}, Dec 16 to 21.pdf" (no slash, colon or quotation mark), its title and author set inside it.
-- Measured on a made-up sixteen-day trip with sixty phone-sized photos at the whole summary: 5.3 MB, 1.5 s in this
-  Mac's test browser, 18 pages, the page drawing all the while (photos one at a time, each canvas let go).
+- The file: "{the name}, Dec 16 to 21, 2026.pdf" (no slash, colon or quotation mark), its title and author set inside
+  it.
+- Measured on a made-up sixteen-day trip with sixty phone-sized photos at the whole summary: 4.9 MB, 2.0 s in this
+  Mac's test browser, 17 pages, the page drawing all the while (photos one at a time, each canvas let go).
 
 **When it goes wrong** (never "error", "failed", "generate" or "version" on screen):
 - No signal for a choice, a change, an edit or the wait's own asking: "Wander can't reach the internet. Nothing is

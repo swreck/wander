@@ -5,8 +5,9 @@
  * beside them) are fetched only then.
  *
  * The words come from summaryLength's pdfSections, cut from the same sentences as the screen and Send, so the three never
- * differ. The page: 396 by 612 pt (5.5 by 8.5 in), one column of 324 pt, the name and whose notes at the top of page one,
- * a day under a hairline, his words in the page's ink and Scout's in the screen's lighter tone, the photos in the screen's
+ * differ. The page: 396 by 612 pt (5.5 by 8.5 in), one column of 324 pt, the name, whose notes and when, and whose words
+ * are whose at the top of page one, a day under a hairline (a day that runs on to a new page has its heading again there,
+ * small, "…, continued"), his words in the page's ink and Scout's in the screen's lighter tone, the photos in the screen's
  * shape at that length. What Inter cannot write (emoji, kanji, Khmer) is drawn by the phone itself on a small canvas at 4x
  * and set into the line as a picture, so nothing is dropped and no empty box shows.
  */
@@ -43,9 +44,9 @@ export type PdfInput = {
   opened?: ReadonlySet<string>;
   /** the big name at the top: the trip's name as this person sees it, or the city */
   name: string;
-  /** "Ken": "Ken's notes and photos", the footnote about whose words are whose, the file's author */
+  /** "Ken": "Ken's notes and photos", the line on whose words are whose, the file's author */
   person: string;
-  /** "Dec 16 to 21" */
+  /** "Dec 16 to 21, 2026" (tripSummaries datesWithYear) */
   dates: string;
   /** themes: the headings are Scout's (the screen's own line, with the name) */
   themed?: boolean;
@@ -59,9 +60,9 @@ export type PdfInput = {
 };
 export type PdfMade = { file: File; bytes: Uint8Array; pages: number; photos: number; skipped: number; pictures: number };
 
-/** "{the name}, Dec 16 to 21.pdf": no slash, colon or quotation mark */
+/** "{the name}, Dec 16 to 21, 2026.pdf": no slash, colon or quotation mark */
 export const pdfFileName = (name: string, dates: string) => `${`${name}, ${dates}`.replace(/[\\/:"“”*?<>|]+/g, " ").replace(/\s+/g, " ").trim()}.pdf`;
-/** The last line, only when Scout's words are in it: the screen's sentence with the person's name */
+/** On page one under whose and when, only when Scout's words are in it: the screen's sentence with the person's name */
 export function whoseLine(person: string, scoutWords: boolean, themed: boolean): string | null {
   if (themed) return scoutWords ? `${person}'s words are dark. The headings and the lighter words are Scout's.` : `The headings are Scout's. The words under them are ${person}'s.`;
   return scoutWords ? `${person}'s words are dark. The lighter words are Scout's.` : null;
@@ -207,9 +208,12 @@ class Writer {
 
 // ── The pieces of a page, laid out top to bottom ──
 type Tile = { photo: TripPhoto | null; x: number; w: number; h: number; dy?: number };
-type Unit =
+/** Every unit of a day carries `cont`, the words its "…, continued" line takes when it must open a new page (the day's
+ *  heading, or the name for a part with none); `head` marks the day's heading, which opens a page as it is */
+type Flow = { cont?: string; head?: boolean };
+type Unit = Flow & (
   | { kind: "lines"; lines: Line[]; lh: number; gap: number; rule?: boolean; keep?: boolean; x?: number }
-  | { kind: "box"; h: number; gap: number; rule?: boolean; keep?: boolean; draw: (page: PDFPage, top: number) => Promise<void> | void; tiles?: Tile[]; /** a photo alone at the full width may be cut shorter, to this, to finish a page */ least?: number };
+  | { kind: "box"; h: number; gap: number; rule?: boolean; keep?: boolean; draw: (page: PDFPage, top: number) => Promise<void> | void; tiles?: Tile[]; /** a block of photos may be cut shorter, to this, to finish a page */ min?: number });
 
 type Placed = { page: PDFPage; x: number; top: number; w: number; h: number; photo: TripPhoto | null };
 
@@ -277,14 +281,23 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
   const units: Unit[] = [];
   const titleLines = w.lines([{ t: o.name, style: st(bold, 22, INK) }], CW);
   units.push({ kind: "lines", lines: titleLines, lh: 27, gap: 0 });
-  units.push({ kind: "lines", lines: w.lines([{ t: `${o.person}'s notes and photos · ${o.dates}`, style: st(reg, 10, QUIET) }], CW), lh: 14, gap: 2 });
-  let scoutWords = false;
+  // (whose and when, at 12 pt with the year, fix 6; then, only when Scout's words are in it, whose words are whose, here
+  // on page one where it is read before the words it explains, fix 3)
+  units.push({ kind: "lines", lines: w.lines([{ t: `${o.person}'s notes and photos · ${o.dates}`, style: st(reg, 12, QUIET) }], CW), lh: 16, gap: 2 });
+  const scoutWords = sections.some((s) => s.items.some((i) => i.kind === "words" && i.runs.some((r) => !r.his && r.t.trim())));
+  const whose = whoseLine(o.person, scoutWords, !!o.themed);
+  if (whose) units.push({ kind: "lines", lines: w.lines([{ t: whose, style: NOTE }], CW), lh: SMALL_LH, gap: 4 });
+  const topUnits = units.length;
   let first = true;
-  const tileUnit = (tiles: Tile[], g: { gap: number; rule: boolean }): Unit => {
+  /** A block of photos: it may be cut to 60% of its height to finish a page, a photo alone at the full width never under
+   *  110 pt (fix 1 a) */
+  const tileUnit = (tiles: Tile[], g: { gap: number; rule: boolean }, f: Flow): Unit => {
     const h = Math.max(...tiles.map((t) => t.h));
-    return { kind: "box", h, ...g, tiles, draw: () => { /* photos are drawn after the words, one at a time */ }, ...(tiles.length === 1 && tiles[0].w >= CW - 0.5 && h > 150 ? { least: 150 } : {}) };
+    const min = Math.max(h * 0.6, tiles.length === 1 && tiles[0].w >= CW - 0.5 ? 110 : 0);
+    return { kind: "box", h, ...g, ...f, tiles, draw: () => { /* photos are drawn after the words, one at a time */ }, ...(min < h ? { min } : {}) };
   };
   for (const s of sections) {
+    const flow: Flow = { cont: s.heading || o.name };
     // (the heading, a quiet line where the screen has one, and "Planned:", kept with what follows them)
     const head: Line[] = s.heading ? w.lines([{ t: s.heading, style: HEAD }], CW) : [];
     const quiet: Line[] = [...(s.from ? w.lines([{ t: s.from, style: NOTE }], CW) : []), ...(s.planned ? w.lines([{ t: `Planned: ${s.planned}`, style: NOTE }], CW) : [])];
@@ -298,7 +311,7 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
     const gapFor = (after: Record<typeof prev, number>) => { if (lead) { const l = lead; lead = null; return l; } return { gap: after[prev], rule: false }; };
     if (head.length || quiet.length) {
       const headH = head.length * 17 + (quiet.length ? 3 + quiet.length * SMALL_LH : 0);
-      units.push({ kind: "box", h: headH, ...gapFor({ head: 0, words: 0, note: 0, photos: 0 }), keep: true, draw: async (page, top) => {
+      units.push({ kind: "box", h: headH, ...gapFor({ head: 0, words: 0, note: 0, photos: 0 }), ...flow, head: head.length > 0, keep: true, draw: async (page, top) => {
         let y = top;
         for (const l of head) { await w.draw(page, l, ML, y, 17); y -= 17; }
         if (quiet.length) y -= 3;
@@ -306,7 +319,6 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
       } });
     }
     const words = s.items.filter((i) => i.kind === "words") as { kind: "words"; runs: PdfRun[] }[];
-    if (words.some((x) => x.runs.some((r) => !r.his && r.t.trim()))) scoutWords = true;
     if (s.look === "thumb") {
       // (a line a day: the words beside the day's one photo, a 64 pt square at the right, its top level with the first
       // line's letters; a day with no words, the photo alone at the left)
@@ -314,7 +326,7 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
       const narrow = pic && words.length ? CW - 64 - 12 : CW;
       const paras = words.map((x) => w.lines(runsOf(x.runs), narrow));
       const textH = paras.reduce((n, p, k) => n + p.length * BODY_LH + (k ? 7 : 0), 0);
-      units.push({ kind: "box", h: Math.max(textH, pic ? 64 + 3 : 0), ...gapFor({ head: 5, words: 7, note: 7, photos: 7 }),
+      units.push({ kind: "box", h: Math.max(textH, pic ? 64 + 3 : 0), ...gapFor({ head: 5, words: 7, note: 7, photos: 7 }), ...flow,
         tiles: pic ? [{ photo: pic, x: words.length ? CW - 64 : 0, w: 64, h: 64, dy: 3 }] : [], draw: async (page, top) => {
           let y = top;
           for (const [k, p] of paras.entries()) { if (k) y -= 7; for (const l of p) { await w.draw(page, l, ML, y, BODY_LH); y -= BODY_LH; } }
@@ -323,24 +335,22 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
     }
     for (const item of s.items) {
       if (item.kind === "words") {
-        units.push({ kind: "lines", lines: w.lines(runsOf(item.runs), CW), lh: BODY_LH, ...gapFor({ head: 5, words: 7, note: 7, photos: 9 }) });
+        units.push({ kind: "lines", lines: w.lines(runsOf(item.runs), CW), lh: BODY_LH, ...gapFor({ head: 5, words: 7, note: 7, photos: 9 }), ...flow });
         prev = "words";
       } else if (item.kind === "note") {
         // (the far end: each note under its written time, the time kept with its first lines)
-        units.push({ kind: "lines", lines: w.lines([{ t: item.when, style: NOTE }], CW), lh: 12, ...gapFor({ head: 6, words: 10, note: 10, photos: 10 }), keep: true });
-        units.push({ kind: "lines", lines: w.lines([{ t: item.words, style: BODY_HIS }], CW), lh: BODY_LH, gap: 1 });
+        units.push({ kind: "lines", lines: w.lines([{ t: item.when, style: NOTE }], CW), lh: 12, ...gapFor({ head: 6, words: 10, note: 10, photos: 10 }), ...flow, keep: true });
+        units.push({ kind: "lines", lines: w.lines([{ t: item.words, style: BODY_HIS }], CW), lh: BODY_LH, gap: 1, ...flow });
         prev = "note";
       } else {
         const list = photosOf(item.ids);
         if (!list.length) continue;
         const rows = s.look === "strip" ? [stripRow(list)] : mosaicRows(list);
-        rows.forEach((r, k) => units.push(tileUnit(r, k ? { gap: GAP, rule: false } : gapFor({ head: 7, words: 9, note: 10, photos: 9 }))));
+        rows.forEach((r, k) => units.push(tileUnit(r, k ? { gap: GAP, rule: false } : gapFor({ head: 7, words: 9, note: 10, photos: 9 }), flow)));
         prev = "photos";
       }
     }
   }
-  const footnote = whoseLine(o.person, scoutWords, !!o.themed);
-  if (footnote) units.push({ kind: "lines", lines: w.lines([{ t: footnote, style: st(reg, SMALL, QUIET) }], CW), lh: SMALL_LH, gap: 22 });
 
   // ── pages ──
   const pages: PDFPage[] = [];
@@ -349,11 +359,18 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
   pages.push(page);
   let y = TOP;
   let atTop = true;
-  const newPage = () => { page = doc.addPage([PAGE_W, PAGE_H]); pages.push(page); y = TOP; atTop = true; };
+  /** A new page. When what opens it is a day's part and not its heading, the day's heading comes again above it, small:
+   *  "Wed, Dec 23 · Saigon to Siem Reap, continued" (fix 1 b, c); a day's photos never sit bare under another day */
+  const newPage = async (u?: Unit) => {
+    page = doc.addPage([PAGE_W, PAGE_H]); pages.push(page); y = TOP; atTop = true;
+    if (!u || u.cont === undefined || u.head) return;
+    for (const l of w.lines([{ t: `${u.cont}, continued`, style: NOTE }], CW)) { await w.draw(page, l, ML, y, SMALL_LH); y -= SMALL_LH; }
+    y -= 7;
+  };
   const rule = (yy: number) => page.drawLine({ start: { x: ML, y: yy }, end: { x: PAGE_W - ML, y: yy }, thickness: 0.5, color: hex(RULE) });
   /** The least of a unit that must sit with the one before it: two lines of a paragraph that may break, all of one that
-   *  may not, or the whole box */
-  const least = (u: Unit) => (u.kind === "lines" ? (u.lines.length >= 4 ? 2 : u.lines.length) * u.lh : u.h);
+   *  may not, a block of photos cut as short as it may be, or the whole box */
+  const least = (u: Unit) => (u.kind === "lines" ? (u.lines.length >= 4 ? 2 : u.lines.length) * u.lh : u.min ?? u.h);
   const heightOf = (u: Unit) => (u.kind === "lines" ? u.lines.length * u.lh : u.h);
   // (the hairline under the name, on page one)
   let titleDone = false;
@@ -364,7 +381,7 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
     // (kept with what follows: a heading never the last thing on a page)
     if (u.keep && i + 1 < units.length) {
       const nx = units[i + 1];
-      if (!atTop && y - gap - heightOf(u) - nx.gap - least(nx) < MB) newPage();
+      if (!atTop && y - gap - heightOf(u) - nx.gap - least(nx) < MB) await newPage(u);
     }
     const g = atTop ? 0 : u.gap;
     if (u.kind === "lines") {
@@ -378,20 +395,20 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
           if (!atTop) { if (u.rule) rule(y - g / 2); y -= g; }
           for (const l of lines.slice(0, k)) { await w.draw(page, l, ML + (u.x || 0), y, u.lh); y -= u.lh; }
           lines = lines.slice(k);
-          newPage();
+          await newPage(u);
           continue;
         }
         if (atTop) break; // (longer than a page and nowhere to break: it runs on)
-        newPage();
+        await newPage(u);
       }
       if (!atTop) { if (u.rule) rule(y - g / 2); y -= g; }
       for (const l of lines) { await w.draw(page, l, ML + (u.x || 0), y, u.lh); y -= u.lh; }
     } else {
       if (!atTop && y - g - u.h < MB) {
-        // (a photo alone at the full width that nearly fits is cut a little shorter, as the screen's cover does, so a
-        // page does not end in a third of white; otherwise it starts the next page)
+        // (a block of photos that nearly fits is cut shorter, as the screen's cover does, down to 60% of its height, so
+        // it finishes its own day's page; otherwise it starts the next page under "…, continued", fix 1 a)
         const room = y - g - MB;
-        if (u.least && room >= u.least) { u.h = room; for (const t of u.tiles || []) t.h = room; } else newPage();
+        if (u.min !== undefined && room >= u.min) { u.h = room; for (const t of u.tiles || []) t.h = room; } else await newPage(u);
       }
       if (!atTop) { if (u.rule) rule(y - g / 2); y -= g; }
       await u.draw(page, y);
@@ -399,7 +416,7 @@ export async function makeSummaryPdf(o: PdfInput): Promise<PdfMade> {
       y -= u.h;
     }
     atTop = false;
-    if (!titleDone && i === 1) { titleDone = true; y -= 12; rule(y); }
+    if (!titleDone && i === topUnits - 1) { titleDone = true; y -= 12; rule(y); }
   }
 
   // ── the photos, one at a time, each canvas let go ──

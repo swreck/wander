@@ -303,8 +303,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.getByRole("button", { name: "Write them in ›" }).tap();
     await pg.waitForTimeout(400);
     await done(pg);
-    // (the canned writer joins a day's later paragraph with "Later," and a small letter)
-    await pg.waitForFunction(() => document.body.innerText.includes("egg coffee on a tiny balcony over the lake."), null, { timeout: 20_000 });
+    // (the canned writer joins a day's later paragraph with "Later," and a small letter; his "Egg" keeps its capital)
+    await pg.waitForFunction(() => document.body.innerText.includes("Later, Egg coffee on a tiny balcony over the lake."), null, { timeout: 20_000 });
     expect(await pg.locator("[data-summary-added]").count()).toBe(0);
     expect(await prisma.tripSummaryVersion.count({ where: { summaryId: main } })).toBe(versions + 1);
     await prisma.tripNote.update({ where: { id: n.id }, data: { dayDate: "2026-12-17" } });

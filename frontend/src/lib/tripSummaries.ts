@@ -93,6 +93,9 @@ export const W = {
   pdfOffline: "Making the PDF needs a connection. Try again when you have a signal.",
   pdfFailed: "Wander couldn't make the PDF. Your summary is as it was. Try again.",
   close: "Close",
+  // (Batch 261's fix round: a row that waits while Scout writes or rewrites; the notes left out that go with the far end)
+  sendWait: "When Scout has finished writing.",
+  sendLeft: (n: number) => `At this length it includes ${n} ${n === 1 ? "note" : "notes"} the summary left out.`,
   others: "Your other summaries",
   remove: "Remove",
   removeAsk: "Remove this summary? Your notes and photos stay.",
@@ -142,6 +145,19 @@ export const rewriting = (v: SummaryView | null) => !!v?.writing && v.writing.st
 export const unreachable = (e: any) => !e?.status || [502, 503, 504].includes(e.status) || (typeof navigator !== "undefined" && navigator.onLine === false);
 /** The highest number of anything written or tried for this summary, so the end of a change asked now can be told */
 export const lastNumber = (v: SummaryView) => Math.max(0, ...v.versions.map((x) => x.number), v.writing?.number || 0, v.notice?.number || 0);
+/** The summary's days with the year, for a PDF kept and opened next year (Batch 261's fix round, fix 6): "Dec 16 to 21,
+ *  2026"; across a new year, "Dec 28, 2026 to Jan 3, 2027". The days are its notes' and photos' first and last for a
+ *  whole trip or a city (as the server's own dates line), else the days asked for */
+export function datesWithYear(v: Pick<SummaryView, "summary" | "notes" | "photos">): string {
+  const s = v.summary;
+  const days = s.spanKind === "trip" || s.spanKind === "city" ? [...v.notes.map((n) => n.day), ...v.photos.map((p) => p.dayDate)].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort() : [];
+  const from = days[0] || s.spanFrom, to = days[days.length - 1] || s.spanTo;
+  if (!/^\d{4}/.test(from || "") || !/^\d{4}/.test(to || "")) return s.dates;
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${s.dates}, ${to.slice(0, 4)}`;
+  const md = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return `${md(from)}, ${from.slice(0, 4)} to ${md(to)}, ${to.slice(0, 4)}`;
+}
+
 /** The summary covering the most days (the whole trip first), for the words on the Notes row */
 export function mostDays(rows: SummaryRow[]): SummaryRow | null {
   const span = (r: SummaryRow) => (r.spanKind === "trip" ? Infinity : (Date.parse(`${r.spanTo}T12:00:00Z`) - Date.parse(`${r.spanFrom}T12:00:00Z`)) / 86_400_000 + 1);

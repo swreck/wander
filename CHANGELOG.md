@@ -2,6 +2,25 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-30 — Batch 261's fix round: what a fresh reader found in the PDF and the send sheet
+
+- A day's photos stay with their day. A block of photos that does not fit is cut shorter to finish its page (down to
+  60% of its height, a full-width photo never under 110 pt). When part of a day must still start a new page, the day's
+  heading comes again at the top, small: "Wed, Dec 23 · Saigon to Siem Reap, continued". Before, a day's last photos
+  could open the next page bare, under the next day's heading, and read as that day's.
+- His word after Scout's joining word keeps its capital unless it is a plain opener: "Later, Bea found", "Later, I
+  wrote", and still "Later, we walked". Before, every such word was small ("Later, bea found", "Later, i wrote"). One
+  shared function, on the screen, in Send, in Scout's read and in the PDF.
+- The PDF's line on whose words are whose moved from its last page to page one, under the who-and-when line, and is
+  printed only when Scout's words are in it.
+- The PDF carries the year: "Dec 16 to 21, 2026" on page one (now 12 pt) and in the file's name.
+- At Every word you wrote the PDF gives a note's time alone ("4:10 PM"), without "left out of the summary"; the screen
+  and Send are as they were. The sheet says, at that length, "At this length it includes 3 notes the summary left out."
+- While Scout writes or rewrites, the PDF row stays, quiet, "When Scout has finished writing."; during a first writing
+  "The words" waits too, since only some days are written. Before, the row vanished with no word.
+- The page behind the send sheet (and the sheets for which days and what kind) no longer scrolls under a finger on the
+  dimmed page.
+
 ## 2026-12-30 — Batch 261: a summary as a PDF with its photos; Export mine by day
 
 - Ken's requirement (Oct 1 2026): a summary is something he keeps and sends. Until now Send gave the words only and the
