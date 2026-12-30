@@ -120,7 +120,7 @@ describe("the phone's Send and its line under the control", () => {
     expect(front.shareText(view, 200).text).toBe("The whole trip\nDec 16 to 18\n\nWed, Dec 16 · Hanoi\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian. He tipped us over.");
   });
   it("a section opened whole is sent whole at a short length", () => {
-    expect(front.shareText(view, 0, new Set(["2026-12-16"])).text).toContain("Wed, Dec 16 · Hanoi\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian.\n");
+    expect(front.shareText(view, 0, new Set(["2026-12-16"])).text).toBe("The whole trip\nDec 16 to 18\n\nWed, Dec 16 · Hanoi\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian.");
   });
   it("at 300: the notes word for word under each heading, the day's details too; Scout's kept answer is not his words", () => {
     const t = front.shareText(view, 300).text;

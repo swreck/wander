@@ -327,6 +327,8 @@ export default function SummaryPage() {
   const pinchDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "touch" || !barOn) return;
     const p = pinch.current;
+    // (the first finger of a new touch starts afresh: a finger whose lift was never heard is forgotten)
+    if (e.isPrimary) { p.pts.clear(); p.on = false; p.off = false; }
     p.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if ((e.target as Element).closest?.("[data-summary-photo]")) p.off = true;
     if (p.pts.size === 2 && !p.off) {
@@ -351,6 +353,16 @@ export default function SummaryPage() {
     if (p.on && p.pts.size < 2) { p.on = false; settleLength(); }
     if (!p.pts.size) p.off = false;
   };
+  // (a finger lifted where the words under it have just changed, as at "Every word you wrote", is heard by the page
+  // itself, so the pinch still settles and the next one works)
+  const pinchUpNow = useRef(pinchUp);
+  pinchUpNow.current = pinchUp;
+  useEffect(() => {
+    const up = (e: PointerEvent) => { if (e.pointerType === "touch") pinchUpNow.current(e as unknown as React.PointerEvent); };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  }, []);
   const saveSection = useCallback(async (key: string, text: string) => {
     const v = view;
     if (!v?.version) return W.notSent;
@@ -398,7 +410,8 @@ export default function SummaryPage() {
     try {
       if (navigator.share) { await navigator.share({ title: t.title, text: t.text }); return; }
     } catch (e: any) { if (e?.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(`${t.title}\n\n${t.text}`); setSaid({ at: "send", t: W.copied }); } catch { setSaid({ at: "send", t: W.notSent }); }
+    // (the words already begin with the title: copied once, never twice)
+    try { await navigator.clipboard.writeText(t.text); setSaid({ at: "send", t: W.copied }); } catch { setSaid({ at: "send", t: W.notSent }); }
   };
   const saidAt = (at: Where, cls = "mt-2") => (said && said.at === at && said.t !== W.copied
     ? <p role="alert" data-summary-said={at} className={`${cls} text-[14px] leading-snug text-[#8a3a1a]`}>{said.t}</p> : null);

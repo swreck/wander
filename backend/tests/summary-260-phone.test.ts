@@ -249,7 +249,8 @@ describe("at 402 pt, Ken's iPhone", () => {
       await page.locator("[data-summary-send]").click();
       await page.waitForTimeout(300);
       const sent: string = await page.evaluate(() => (window as any).__copied || "");
-      expect(sent.startsWith(`The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n${LAKE}\n\n`)).toBe(true);
+      const head = `The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n${LAKE}\n\n`;
+      expect(sent.slice(0, head.length)).toBe(head);
       for (const day of sent.split("\n\n").slice(1)) expect(day.split("\n").length, day).toBeLessThanOrEqual(2);
       expect(sent).not.toContain("Room 412");
       expect(await page.locator("[data-summary-send] + p").innerText()).toBe("Copied.");
@@ -390,19 +391,50 @@ describe("at 402 pt, Ken's iPhone", () => {
       await page.waitForTimeout(300);
       const cdp = await context.newCDPSession(page);
       const touch = (type: string, pts: number[][]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
-      const at = await page.evaluate(() => { const e = [...document.querySelectorAll("[data-sent]")].find((x) => x.checkVisibility() && x.getBoundingClientRect().top > 300)!; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + 40), y: Math.round(r.top + 10) }; });
-      await touch("touchStart", [[at.x, at.y - 30], [at.x + 30, at.y + 30]]);
-      for (let k = 1; k <= 8; k++) { await touch("touchMove", [[at.x, at.y - 30 - k * 6], [at.x + 30, at.y + 30 + k * 6]]); await page.waitForTimeout(30); }
-      await touch("touchEnd", []);
-      await page.waitForTimeout(200);
-      const apart = await lenNow(page);
-      await touch("touchStart", [[at.x, at.y - 70], [at.x + 30, at.y + 70]]);
-      for (let k = 1; k <= 8; k++) { await touch("touchMove", [[at.x, at.y - 70 + k * 7], [at.x + 30, at.y + 70 - k * 7]]); await page.waitForTimeout(30); }
-      await touch("touchEnd", []);
-      await page.waitForTimeout(200);
-      const together = await lenNow(page);
+      // (where two fingers can start: on a sentence (or, at the far end, a note's words) in the reading column, both points clear of a photo, found again
+      // after each change of length, since the page's words and photos move)
+      const spot = (dy: number) => page.evaluate((dy) => {
+        const ok = (x: number, y: number) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest("[data-summary-sections]") && !e.closest("[data-summary-photo]"); };
+        for (const e of document.querySelectorAll("[data-sent], [data-summary-far] p")) {
+          if (!e.checkVisibility()) continue;
+          const r = e.getBoundingClientRect(), x = Math.round(r.left + 40), y = Math.round(r.top + 10);
+          if (y - dy < 200 || y + dy > window.innerHeight - 120) continue;
+          if (ok(x, y - dy) && ok(x + 30, y + dy)) return { x, y };
+        }
+        return null;
+      }, dy);
+      const pinchBy = async (at: { x: number; y: number }, from: number, step: number) => {
+        await touch("touchStart", [[at.x, at.y - from], [at.x + 30, at.y + from]]);
+        for (let k = 1; k <= 8; k++) { await touch("touchMove", [[at.x, at.y - from - k * step], [at.x + 30, at.y + from + k * step]]); await page.waitForTimeout(30); }
+        await touch("touchEnd", []);
+        await page.waitForTimeout(250);
+        return lenNow(page);
+      };
+      const at = (await spot(30))!;
+      expect(at).not.toBeNull();
+      // (apart, short of the far end; then together, from a point found again)
+      const apart = await pinchBy(at, 30, 4);
       expect(apart).toBeGreaterThan(100);
+      expect(apart).toBeLessThan(300);
+      const at2 = (await spot(70))!;
+      expect(at2).not.toBeNull();
+      const together = await pinchBy(at2, 70, -7);
       expect(together).toBeLessThan(apart);
+      // (apart all the way to "Every word you wrote": the words under the fingers change as they move, and the lift of
+      // a finger over words that have gone was never heard, so every pinch after it did nothing. Then together reads
+      // shorter, and so does a pinch together begun at 300)
+      await setLen(page, 100);
+      await page.waitForTimeout(400);
+      const at4 = (await spot(30))!;
+      expect(await pinchBy(at4, 30, 6)).toBe(300);
+      const at5 = (await spot(70))!;
+      expect(at5).not.toBeNull();
+      expect(await pinchBy(at5, 70, -7)).toBeLessThan(300);
+      await setLen(page, 300);
+      await page.waitForTimeout(400);
+      const at3 = (await spot(70))!;
+      expect(at3).not.toBeNull();
+      expect(await pinchBy(at3, 70, -7)).toBeLessThan(300);
       expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
       const y0 = await page.evaluate(() => window.scrollY);
       await touch("touchStart", [[at.x, 600]]);
