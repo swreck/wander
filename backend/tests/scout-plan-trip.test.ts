@@ -391,6 +391,8 @@ describe("S7 the plan trip's prompt", () => {
   so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
   sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
   Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
+  Asked for a PDF of a summary, or how to send one with its photos: say to open the summary, tap the send button at
+  its top and choose "A PDF with your photos". You can't make the file yourself.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,

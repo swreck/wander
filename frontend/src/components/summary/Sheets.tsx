@@ -8,19 +8,21 @@ import useBackToClose from "../../hooks/useBackToClose";
 import { W, type Choices, type Kind, type SpanKind } from "../../lib/tripSummaries";
 import { Row, DayPicker } from "./Choices";
 
-const INK = "#3a3128";
+const INK = "#3a3128", QUIET = "#6b5d4a";
 
-function Sheet({ title, onClose, children, name }: { title: string; onClose: () => void; children: ReactNode; name: string }) {
+function Sheet({ title, onClose, children, name, closeWord = W.cancel }: { title: string; onClose: () => void; children: ReactNode; name: string; /** the word at its top right (Batch 261: the send sheet says "Close", its own "Cancel" stopping a PDF) */ closeWord?: string }) {
   useBackToClose(true, onClose);
   return (
-    <div className="fixed inset-0 z-50" data-summary-sheet={name}>
+    // (above the app's tab bar, as the app's other sheets are: at the tab bar's own layer it was drawn over the sheet's
+    // foot, its last button under the bar; Batch 261's walk on the real app found it)
+    <div className="fixed inset-0 z-[70]" data-summary-sheet={name}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30" />
       <div role="dialog" aria-label={title} className="absolute inset-x-0 bottom-0 max-h-[82vh] overflow-y-auto overscroll-contain rounded-t-2xl bg-[#faf8f5] px-4 pt-2"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }}>
         <div aria-hidden className="mx-auto mb-2 h-[5px] w-[38px] rounded-full bg-[#d6ccbd]" />
         <div className="flex items-center justify-between min-h-[44px]">
           <h2 className="text-[17px] font-medium" style={{ color: INK }}>{title}</h2>
-          <button type="button" onClick={onClose} className="min-h-[44px] px-2 -mr-2 text-[15px]" style={{ color: "#514636" }}>{W.cancel}</button>
+          <button type="button" onClick={onClose} className="min-h-[44px] px-2 -mr-2 text-[15px]" style={{ color: "#514636" }}>{closeWord}</button>
         </div>
         {children}
       </div>
@@ -77,6 +79,80 @@ export function KindSheet({ now, notes, onPick, onClose }: { now: { kind: Kind; 
           </div>
         )}
       </div>
+    </Sheet>
+  );
+}
+
+/** What the PDF row is doing: nothing yet, making (photos done of all), ready, or a plain sentence of why not */
+export type PdfState = { at: "idle" } | { at: "making"; done: number; total: number } | { at: "ready"; file: File; pages: number } | { at: "said"; t: string };
+
+function Glyph({ kind }: { kind: "words" | "pdf" }) {
+  return (
+    <span aria-hidden className="shrink-0 w-[36px] h-[36px] rounded-[10px] bg-white border border-[#e0d8cc] flex items-center justify-center">
+      {kind === "words"
+        ? <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#6b5d4a" strokeWidth="1.6" strokeLinecap="round"><path d="M4 6h12M4 10h12M4 14h8" /></svg>
+        : <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#6b5d4a" strokeWidth="1.5" strokeLinejoin="round"><path d="M5 2.75h7l3.25 3.25v11.25H5z" /><path d="M7.25 14.5l2.25-3 1.75 2 1-1.25 1.5 2.25z" fill="#6b5d4a" stroke="none" /><circle cx="8.6" cy="8.6" r="1.1" fill="#6b5d4a" stroke="none" /></svg>}
+    </span>
+  );
+}
+
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+/**
+ * Batch 261 (plan batch-261-notes.md, section 3 D): what the send button opens. Two rows, each a whole tap target: the
+ * words as text, as Send always sent them, and a PDF with the person's photos at the length on screen, made here on the
+ * phone. The PDF row works in place: "Making the PDF… photo 5 of 12" with a thin bar and Cancel, then "The PDF is ready"
+ * and one button that opens the iPhone's share sheet (it opens only straight from a tap, so this is a second tap). A
+ * summary still being written has no PDF row. The phone's Back closes it, and a PDF being made stops.
+ */
+export function SendSheet({ onClose, onWords, wordsSaid, pdfOn, lengthName, photos, pdf, onMake, onCancel, onGo, shareFile }: {
+  onClose: () => void; onWords: () => void; /** in place of the line under "The words": "Copied." (no share sheet here) or why not */ wordsSaid: string | null;
+  /** a finished writing: the PDF row shows */ pdfOn: boolean; /** the bar's own name for the length ("Short") */ lengthName: string;
+  /** the photos a PDF at this length holds */ photos: number; pdf: PdfState; onMake: () => void; onCancel: () => void; onGo: () => void;
+  /** this phone's share sheet takes a file; else the button saves it */ shareFile: boolean;
+}) {
+  const making = pdf.at === "making";
+  return (
+    <Sheet title={W.sendTitle} onClose={onClose} name="send" closeWord={W.close}>
+      <div className="border-t border-[#e8e1d6]">
+        <button type="button" data-send-words onClick={onWords} className="w-full min-h-[64px] py-3 flex items-center gap-3 text-left">
+          <Glyph kind="words" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-medium leading-snug" style={{ color: INK }}>{W.sendWords}</span>
+            <span className="block text-[14px] leading-snug mt-0.5" style={{ color: wordsSaid && wordsSaid !== W.copied ? "#8a3a1a" : QUIET }}>{wordsSaid || W.sendWordsUnder}</span>
+          </span>
+        </button>
+      </div>
+      {pdfOn && (
+        <div className="border-t border-[#e8e1d6] pb-1">
+          <button type="button" data-send-pdf onClick={() => { if (pdf.at === "idle" || pdf.at === "said") onMake(); }} aria-disabled={making || pdf.at === "ready" || undefined}
+            className="w-full min-h-[64px] py-3 flex items-center gap-3 text-left">
+            <Glyph kind="pdf" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-medium leading-snug" style={{ color: INK }}>{photos ? W.pdfRow : W.pdfRowNone}</span>
+              <span className="block text-[14px] leading-snug mt-0.5" style={{ color: QUIET }}>{`At the length you're reading: ${lengthName}.${photos ? ` ${plural(photos, "photo")}.` : ""}`}</span>
+            </span>
+          </button>
+          {pdf.at === "making" && (
+            <div data-send-pdf-making className="pl-[48px] pb-2" role="status" aria-live="polite">
+              <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                <span data-send-pdf-count className="text-[15px] leading-snug tabular-nums" style={{ color: INK }}>{pdf.total && pdf.done ? `Making the PDF… photo ${pdf.done} of ${pdf.total}` : "Making the PDF…"}</span>
+                <button type="button" data-send-pdf-cancel onClick={onCancel} className="shrink-0 min-h-[44px] px-2 -mr-2 text-[15px]" style={{ color: "#514636" }}>{W.cancel}</button>
+              </div>
+              <div role="progressbar" aria-label="Making the PDF" aria-valuemin={0} aria-valuemax={pdf.total || 1} aria-valuenow={pdf.done} className="h-[3px] rounded-full bg-[#e8e1d6] overflow-hidden">
+                <div className="h-full bg-[#514636] transition-[width] duration-200" style={{ width: `${pdf.total ? Math.max(4, (100 * pdf.done) / pdf.total) : 4}%` }} />
+              </div>
+            </div>
+          )}
+          {pdf.at === "ready" && (
+            <div data-send-pdf-ready className="pl-[48px] pb-2">
+              <p className="text-[15px] leading-snug" style={{ color: INK }}>{`The PDF is ready · ${plural(pdf.pages, "page")}`}</p>
+              <button type="button" data-send-pdf-go onClick={onGo} className="mt-2 w-full min-h-[48px] rounded-xl bg-[#514636] text-white text-[16px] font-medium">{shareFile ? W.pdfGo : W.pdfSave}</button>
+            </div>
+          )}
+          {pdf.at === "said" && <p data-send-pdf-said role="alert" className="pl-[48px] pb-2 text-[14px] leading-snug text-[#8a3a1a]">{pdf.t}</p>}
+        </div>
+      )}
     </Sheet>
   );
 }

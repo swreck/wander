@@ -372,6 +372,100 @@ export function shareText(view: LengthView, v: number, opened: ReadonlySet<strin
   return { title: view.summary.title, text: parts.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 }
 
+/**
+ * Batch 261: what a section shows at a length, in page order, for the PDF (plan batch-261-notes.md, section 3 E). The words
+ * are cut from the same sentences, by the same atLength and leadCuts, as the screen and Send, so a paragraph's runs joined
+ * are exactly the paragraph sectionWordsAt gives (backend/tests/summary-pdf-blocks.test.ts holds them equal at every
+ * length). The photos take the screen's own look at that length (SectionView): under 50 the day's one photo beside its
+ * sentence ("thumb"), to 199 the length's photos in one row under the words ("strip"), from 200 or a day opened whole each
+ * photos block where it stands ("mosaic"), and at the far end the notes by the clock and then all its photos ("far").
+ */
+export type PdfRun = { t: string; his: boolean };
+export type PdfItem = { kind: "words"; runs: PdfRun[] } | { kind: "photos"; ids: string[] } | { kind: "note"; when: string; words: string };
+export type PdfLook = "thumb" | "strip" | "mosaic" | "far";
+export type PdfSection = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; look: PdfLook; items: PdfItem[]; words: boolean; photos: number };
+type PdfSource = FarSection & { from?: string | null; planned?: string | null };
+const monthDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** The far end's mark after a left-out note's time (the screen's W.leftMark) */
+export const LEFT_MARK = "left out of the summary";
+
+/** A paragraph's shown sentences as runs: his colour kept, the lead cut and its capital as leadCuts says, the whole trimmed
+ *  as textAt trims it */
+function paragraphRuns(b: LenWords, list: Sentence[], on: boolean[], cuts: number[]): PdfRun[] {
+  const text = blockText(b);
+  // (who owns each character)
+  const his: boolean[] = [];
+  for (const r of b.runs) for (let k = 0; k < r.t.length; k++) his.push(r.his !== false);
+  const out: PdfRun[] = [];
+  const push = (t: string, h: boolean) => { if (!t) return; const last = out[out.length - 1]; if (last && last.his === h) last.t += t; else out.push({ t, his: h }); };
+  for (const x of list) {
+    if (!on[x.i]) continue;
+    const c = cuts[x.i] || 0;
+    const raw = text.slice(x.start + c, x.end);
+    const lifted = c ? liftHead(raw) : raw;
+    if (lifted.length !== raw.length) { push(lifted, his[x.start + c] ?? true); continue; }
+    let k = 0;
+    while (k < lifted.length) {
+      const h = his[x.start + c + k] ?? true;
+      let e = k + 1;
+      while (e < lifted.length && (his[x.start + c + e] ?? true) === h) e++;
+      push(lifted.slice(k, e), h);
+      k = e;
+    }
+  }
+  // (trimmed as one string: leading space off the first runs, trailing off the last)
+  while (out.length && !out[0].t.replace(/^\s+/, "")) out.shift();
+  if (out.length) out[0].t = out[0].t.replace(/^\s+/, "");
+  while (out.length && !out[out.length - 1].t.replace(/\s+$/, "")) out.pop();
+  if (out.length) out[out.length - 1].t = out[out.length - 1].t.replace(/\s+$/, "");
+  return out;
+}
+
+/** Every section at a length, as the PDF draws it: a section with neither words nor photos at that length is left out */
+export function pdfSections(view: LengthView, v: number, opened: ReadonlySet<string> = new Set()): PdfSection[] {
+  const out: PdfSection[] = [];
+  for (const sec of (view.version?.sections || []) as PdfSource[]) {
+    const whole = opened.has(sec.key) || v >= 200;
+    const far = v >= EVERY_WORD;
+    const look: PdfLook = far ? "far" : whole ? "mosaic" : v < 50 ? "thumb" : "strip";
+    const s = withSents(sec);
+    const items: PdfItem[] = [];
+    if (far) {
+      for (const { note, left } of farList(s, view.notes, view.version?.leftOut || [])) {
+        const words = note.words.trim();
+        if (!words) continue;
+        items.push({ kind: "note", when: (s.day ? note.written : `${monthDay(note.day)}, ${note.written}`) + (left ? ` · ${LEFT_MARK}` : ""), words });
+      }
+      const all = s.blocks.flatMap((b) => (b.type === "photos" ? b.ids : []));
+      if (all.length) items.push({ kind: "photos", ids: all });
+    } else {
+      const now = atLength(s, whole ? 200 : v);
+      const list = sentencesOf(s);
+      const cuts = leadCuts(s, now);
+      const strip: string[] = [];
+      s.blocks.forEach((b, bi) => {
+        const x = now[bi];
+        if (b.type === "words") {
+          const runs = paragraphRuns(b, list.filter((y) => y.b === bi), x && "s" in x ? x.s : [], cuts[bi] || []);
+          if (runs.length) items.push({ kind: "words", runs });
+        } else if (x && "ids" in x && x.ids.length) {
+          if (look === "mosaic") items.push({ kind: "photos", ids: x.ids });
+          else strip.push(...x.ids);
+        }
+      });
+      if (strip.length) items.push({ kind: "photos", ids: look === "thumb" ? strip.slice(0, 1) : strip });
+    }
+    const words = items.some((i) => i.kind !== "photos");
+    const photos = items.reduce((n, i) => n + (i.kind === "photos" ? i.ids.length : 0), 0);
+    if (!words && !photos) continue;
+    out.push({ key: sec.key, day: sec.day, heading: sec.heading, from: sec.from ?? null, planned: whole && sec.planned ? sec.planned : null, look, items, words, photos });
+  }
+  return out;
+}
+
+/** The photos a PDF at this length holds (the send sheet's count) */
+export const pdfPhotoCount = (view: LengthView, v: number, opened: ReadonlySet<string> = new Set()) => pdfSections(view, v, opened).reduce((n, s) => n + s.photos, 0);
+
 /** The words showing, for the reading time */
 export const wordsShowing = (view: LengthView, v: number, opened: ReadonlySet<string>) =>
   (view.version?.sections || []).reduce((n, s) => n + wordCount(sectionWordsAt(s, view, v, opened)), 0);

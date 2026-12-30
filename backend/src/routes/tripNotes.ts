@@ -15,6 +15,8 @@ import { tripMemberParam } from "../middleware/role.js";
 import { tidyDictation } from "../services/tripNotes/tidy.js";
 import { isPlanTrip } from "../services/planTrip.js";
 import { noteFor, noteMatches, wordCount } from "../services/tripNotes/view.js";
+import { loadAll } from "../services/tripSummaries/write.js";
+import { headingOf, plannedWords } from "../services/tripSummaries/day.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -150,22 +152,34 @@ router.get("/trip/:tripId/export", async (req: AuthRequest, res) => {
   // or without Scout's notes")
   const withScout = req.query.scout !== "0";
   const notes = await prisma.tripNote.findMany({ where: { tripId, travelerId: me, ...(withScout ? {} : { NOT: { source: "scout-answer" } }) }, orderBy: { createdAt: "asc" } });
-  const dayWords = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-  const lines: string[] = [`Trip notes — ${req.user!.displayName} — ${trip?.name || "the trip"}`, `${notes.length} note${notes.length === 1 ? "" : "s"}, every word as saved`, ""];
-  let lastDay = "";
+  // (Batch 261, G: in trip order, one section a day, headed as a summary heads the day, "Planned:" under it, then the notes
+  // by the clock. The day a note belongs to and its written time are the summary's own (a note that opens "This is from
+  // yesterday" is the day before's); Ken, Oct 13 2026, the journal export's parts 1 and 4)
+  const all = await loadAll(tripId, me);
+  const asSummary = new Map(all.notes.map((n) => [n.id, n]));
+  const dayOf = (n: { id: string; dayDate: string | null; createdAt: Date }) => asSummary.get(n.id)?.day || n.dayDate || n.createdAt.toISOString().slice(0, 10);
   // (a trip built from a plan calls the trip as a whole "The whole trip", S2d; a note stored with a place keeps its words)
   const plan = await isPlanTrip(tripId);
-  for (const n of notes) {
-    const day = n.dayDate || "";
-    // (the place first, as Notes shows it: "Kyoto · Wed, Oct 28", "Japan overall")
-    const head = `${n.city || (plan ? "The whole trip" : "Japan overall")}${day ? ` · ${dayWords(day)}` : ""}`;
-    if (head !== lastDay) { lines.push(`## ${head}`, ""); lastDay = head; }
-    const when = n.createdAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: zone });
-    lines.push(`${when}${n.visibility === "trip" ? " · shared with the trip" : ""}${n.source === "voice" ? " · spoken" : n.source === "evening" ? " · Scout's evening question" : n.source === "scout" ? " · told to Scout" : n.source === "scout-answer" ? " · kept from Scout" : ""}`);
-    lines.push(n.text);
-    if (n.text !== n.original) lines.push("", "As first saved:", n.original);
-    if (n.tidied) lines.push("", "Tidied copy:", n.tidied);
+  const lines: string[] = [`${req.user!.displayName}'s notes · ${trip?.name || "the trip"}`, `${notes.length} note${notes.length === 1 ? "" : "s"}, every word as saved, day by day`, ""];
+  for (const day of [...new Set(notes.map(dayOf))].sort()) {
+    const p = all.plan.get(day);
+    lines.push(headingOf(day, p));
+    const planned = p ? plannedWords(p.lines) : null;
+    if (planned) lines.push(`Planned: ${planned}`);
     lines.push("");
+    const mine = notes.filter((n) => dayOf(n) === day)
+      .sort((a, b) => (asSummary.get(a.id)?.at || "").localeCompare(asSummary.get(b.id)?.at || "") || a.createdAt.getTime() - b.createdAt.getTime());
+    for (const n of mine) {
+      // (its time on the day's clock; its place when it is not already the day's heading; how it came)
+      const when = asSummary.get(n.id)?.written || n.createdAt.toLocaleString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone });
+      const place = n.city ? (n.city === p?.city || n.city === p?.cameFrom ? null : n.city) : n.dayDate ? null : (plan ? "The whole trip" : "Japan overall");
+      const how = n.source === "voice" ? "spoken" : n.source === "evening" ? "Scout's evening question" : n.source === "scout" ? "told to Scout" : n.source === "scout-answer" ? "kept from Scout" : null;
+      lines.push([when, place, n.visibility === "trip" ? "shared with the trip" : null, how].filter(Boolean).join(" · "));
+      lines.push(n.text);
+      if (n.text !== n.original) lines.push("", "As first saved:", n.original);
+      if (n.tidied) lines.push("", "Tidied copy:", n.tidied);
+      lines.push("");
+    }
   }
   res.type("text/plain; charset=utf-8").send(lines.join("\n"));
 });

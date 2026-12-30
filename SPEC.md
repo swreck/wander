@@ -3735,14 +3735,22 @@ whole note with the cursor at its end. On an iPhone a note longer than its box (
 cursor in sight; now the cursor goes to the end once, as the box opens, and the box scrolls so it shows. A later tap
 in the words leaves the cursor where the person tapped (Batch 227, Dec 19 2026). Either keeps the words as first saved one tap away, and Edit can move it to
 another day or place (Day and Place in its editor; Scout, asked, does the same). **Send a
-copy** goes to anyone (family at home). **Export mine** is a text file, led by place; with notes kept from Scout it asks
-**Just my words** or **With Scout's notes too** (Ken: notes are source material for a journal, "so exporting should allow
-with or without Scout's notes"). **What the notes are for** comes first on the screen, above the writing box (Ken,
-Dec 3 2026: "I don't want a lot of new words on the notes page, but the promise of the notes page should be more
-obvious at the top… it needs to be supported and true"): "After the trip, export your notes, and an AI can write the
-story of your trip from them." Two lines on an iPhone, and Save note stays on the first screen. The line promises
-only what Export mine gives today, a text file of words. A person's own photos are not in the export yet, so the
-line does not name them; it gains "with or without your photos" on the day the export carries them.
+copy** goes to anyone (family at home). **Export mine** is a text file of every word as saved, in trip order, one
+section a day (Batch 261; Ken, Oct 13 2026, the journal export's parts 1 and 4): each day headed as a summary heads it
+("Wed, Dec 16 · Hanoi", a travel day "Sun, Dec 20 · Ho Chi Minh City to Hanoi"), with "Planned:" and the plan's lines
+for that person under it when the plan has any, then the day's notes by the clock. Each note's line gives its written
+time on the day's clock, its place when the heading doesn't already say it ("8:40 AM · Backroads"; a note with no day
+and no place is about "The whole trip", or "Japan overall" on her Guide's trip), "shared with the trip" when it is,
+and how it came ("spoken", "told to Scout", "Scout's evening question", "kept from Scout"). The words as first saved
+and a tidied copy follow where they differ. A note that opens "This is from yesterday" is the day before's, its time
+"the next day, 7:26 AM", as in a summary. The file opens "Ken's notes · {the trip}" and "12 notes, every word as saved,
+day by day". With notes kept from Scout it asks **Just my words** or **With Scout's notes too** (Ken: notes are source
+material for a journal, "so exporting should allow with or without Scout's notes"). Not built, and kept in the backlog:
+a checklist of papers to put in, and others' shared notes (no one else has written a note, and papers have gone unused,
+Ken, Dec 19). **What the notes are for** (Ken, Dec 3 2026: "I don't want a lot of new words on the notes page, but the
+promise of the notes page should be more obvious at the top… it needs to be supported and true") was a line above the
+writing box, "After the trip, export your notes, and an AI can write the story of your trip from them." Since Batch 259
+the summary's row stands in its place (9.10), which is that promise kept; the line itself is gone.
 
 ### 9.4 Tidy my dictation
 
@@ -4113,8 +4121,8 @@ done. The other kinds: "Scout is reading your 38 notes. This takes a minute or t
 phone asks again every 1.5 seconds; a plain ask never calls the model.
 
 **Reading** (`/summaries/:id`):
-- A top bar that stays: "‹ Back", and the share drawing on the right ("Send the words"). Under them, once the writing
-  is done, the length bar (below).
+- A top bar that stays: "‹ Back", and the share drawing on the right ("Send this summary", Batch 261: the words, or a
+  PDF with the photos). Under them, once the writing is done, the length bar (below).
 - The title: the days in words ("The trip so far", "Hoi An", "Dec 26 to 29"); for one day, its kind ("A letter", or
   the first words of their own description), the day's heading staying under it. One quiet line under it: the dates,
   and how many of their notes and photos it came from.
@@ -4213,11 +4221,57 @@ phone asks again every 1.5 seconds; a plain ask never calls the model.
 - Every writing is kept, none is written over. "Remove" on "Your other summaries" asks "Remove this summary? Your notes
   and photos stay."
 
-**Sending.** "Send the words" (and under it "This sends the words at the length you are reading. To send photos, use
-Photos.") opens the phone's own share sheet with the title, the dates and each section's heading and the words showing
-at the length being read, a day opened whole sent whole. A day with no words at that length is left out, heading and
-all. At Every word you wrote it sends each heading with the notes word for word, by the clock. No "Planned:" lines and
-no lighter marking. Where there is no share sheet the words are copied, the title once, and it says "Copied."
+**Sending** (Batch 261: the words, or a PDF with the photos). The share drawing at the top and "Send this summary" at
+the end of the reading (under it "The words, or a PDF with your photos, at the length you're reading.") open the same
+sheet from the bottom, "Send this summary", with Close at its top right. Two rows, each a whole tap target:
+- "The words" · "As text, at the length you're reading." It opens the phone's own share sheet with the title, the dates
+  and each section's heading and the words showing at the length being read, a day opened whole sent whole. A day with
+  no words at that length is left out, heading and all. At Every word you wrote it sends each heading with the notes
+  word for word, by the clock. No "Planned:" lines and no lighter marking. Where there is no share sheet the words are
+  copied, the title once, and the row's line says "Copied."
+- "A PDF with your photos" · "At the length you're reading: Short. 12 photos." (the bar's own name for the length, and
+  the photos the PDF will hold; with none, "A PDF" · "At the length you're reading: Short."). A tap makes it on the
+  phone, in place: "Making the PDF… photo 5 of 12" with a thin bar and Cancel, then "The PDF is ready · 6 pages" and one
+  button, "Send or save it", which opens the iPhone's share sheet with the file (a second tap: an iPhone opens its share
+  sheet only straight from a tap). Where a browser can't share a file the button reads "Save it" and saves it. After
+  sending, the sheet closes. A ready PDF is kept while the sheet is closed and opened again; when the bar moves, a day
+  opens or folds, or an edit is saved, it is dropped and the row is as at first, so a stale one is never sent. The
+  phone's Back or Close stops one being made. With no connection: "Making the PDF needs a connection. Try again when you
+  have a signal." Any other failure: "Wander couldn't make the PDF. Your summary is as it was. Try again." A summary
+  still being written, or stopped partway, has no PDF row.
+The sheet sits above the app's tab bar (Batch 261: at the tab bar's own layer, the tab bar covered its foot).
+
+**The PDF** (Batch 261). Made on the phone with pdf-lib, fetched with Inter (Regular and SemiBold, SIL Open Font
+Licence, in the app's fonts folder with its licence) only when a PDF is asked for; neither is on the first load.
+- A page 5.5 by 8.5 in (396 by 612 pt): it fills an iPhone's width at about real size and prints two to a Letter sheet.
+  White, margins 36 pt at the sides, 40 at the top, 46 at the foot, one column of 324 pt.
+- The top of page one: the name, 22 pt SemiBold: for the whole trip or certain days the trip's name as Wander shows it
+  to that person (their own countries, as Home's title), for a city the city. Under it, 10 pt lighter, "Ken's notes and
+  photos · Dec 16 to 21", and a hairline.
+- A day: a hairline above it (not the first), its heading 13 pt SemiBold as the screen words it, the screen's quiet
+  line under a theme's heading ("From Dec 16, 17 and 18") and, from the whole summary, "Planned:", both 8.5 pt
+  lighter. The words 10.5 pt on 15.5, his in the page's ink and Scout's joining words in the screen's lighter tone.
+  The words are the screen's and Send's at that length, cut from the same sentences by the same code, so the three never
+  differ. A day of photos alone keeps its heading and its photos. "No notes from this day." and the other quiet lines of
+  the screen are not printed.
+- Photos follow the screen at that length: at a line a day the day's one photo a 64 pt square at the right of its
+  sentence; from Short the length's photos in one row under the words; from the whole summary the screen's layout, the
+  first at most 300 pt tall, with the photos the screen gathers under "+N" following in rows of three. Corners rounded
+  6 pt, 3 pt between photos. A photo, or a row, is never split across pages; a photo alone at the full width that nearly
+  fits is cut a little shorter (to 150 pt at least) to finish the page. Each is drawn from the stored picture cut to its
+  box's shape and shrunk so its long side is at most 1200 px (the small copy for a box under 160 pt), JPEG at 0.8.
+- Every word you wrote: as the screen, by the clock, each note under its written time, "4:10 PM · left out of the
+  summary" where one was, then the day's photos.
+- A heading is never the last thing on a page, and a paragraph breaks only with two lines or more on each side.
+- The foot of every page, 8 pt lighter: the name at the left, the page number at the right. After the last day, 8.5 pt
+  lighter, only when Scout's words are in it: "Ken's words are dark. The lighter words are Scout's." On Themes: "Ken's
+  words are dark. The headings and the lighter words are Scout's.", or "The headings are Scout's. The words under them
+  are Ken's."
+- What Inter can't write (emoji, kanji, Khmer) is drawn by the phone in its own font on a small canvas at 4x and set
+  into the line as a picture at the text's size and baseline: nothing dropped, no empty box. Vietnamese is Inter's.
+- The file: "{the name}, Dec 16 to 21.pdf" (no slash, colon or quotation mark), its title and author set inside it.
+- Measured on a made-up sixteen-day trip with sixty phone-sized photos at the whole summary: 5.3 MB, 1.5 s in this
+  Mac's test browser, 18 pages, the page drawing all the while (photos one at a time, each canvas let go).
 
 **When it goes wrong** (never "error", "failed", "generate" or "version" on screen):
 - No signal for a choice, a change, an edit or the wait's own asking: "Wander can't reach the internet. Nothing is
@@ -4263,7 +4317,9 @@ summary itself. Writing and changing answer in one or two sentences with the but
 summary; the summary is never written in the chat. Asked for one they already have, Scout says so, says what they
 have added since it was written ("you've added one note since") and names the line at its top that writes it in
 ("Write them in", or "Write it again" when a note or photo it used has changed); one still being written is said to
-be so. Editing words by hand and removing a summary are on the screen only.
+be so. Editing words by hand and removing a summary are on the screen only. Asked for a PDF of a summary, or how to
+send one with its photos (Batch 261), Scout says where: open the summary, the send button at its top, "A PDF with your
+photos". Scout does not make the file. Help's Notes section (a trip built from a plan) says the same in one paragraph.
 
 Built: model claude-opus-5 for the writing, the check and the order of sentences, one forced tool per call,
 `allow("ai.summary")` (240 a day) before each; `SUMMARY_STUB=1` answers from a canned fixture for tests and walks. Data: trip_summaries,

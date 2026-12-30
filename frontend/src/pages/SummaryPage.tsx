@@ -23,13 +23,18 @@ import { PhotoViewer } from "../components/DayPhotos";
 import SendGlyph from "../components/SendGlyph";
 import ChoicesForm from "../components/summary/Choices";
 import SectionView, { INK, QUIET } from "../components/summary/SectionView";
-import { DaysSheet, KindSheet, type DaysPick } from "../components/summary/Sheets";
+import { DaysSheet, KindSheet, SendSheet, type DaysPick, type PdfState } from "../components/summary/Sheets";
 import {
   W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, hasScoutWords, rewriting, unreachable, lastNumber,
   listSummaries, createSummary, readSummary, askChange, writeIn, writeEverything, writeRest, editSection, removeSummary,
   type SummaryView, type Choices, type SummaryRow, type Choice, type Kind,
 } from "../lib/tripSummaries";
-import { shareText, settleAt, atLength, wordsShowing, lengthLine, STOPS, EVERY_WORD, type Shown } from "../lib/summaryLength";
+import { shareText, settleAt, atLength, wordsShowing, lengthLine, lengthName, pdfPhotoCount, STOPS, EVERY_WORD, type Shown } from "../lib/summaryLength";
+import { useAuth, viewerOf } from "../contexts/AuthContext";
+import { savedGuideData, guideData } from "../lib/guideData";
+import { ownTrip } from "../lib/cityFor";
+import { namesInWords } from "../lib/papers";
+import { sheetTakes, toShareSheet } from "../lib/tripPhotos";
 
 const lastTrip = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 // (Batch 260: the length last read, per summary, and whether the line about the control has been seen; each in
@@ -172,6 +177,12 @@ export default function SummaryPage() {
   const held = useRef<{ attr: "data-sent" | "data-summary-heading"; val: string } | null>(null);
   const gesture = useRef(false);
   const pinch = useRef({ pts: new Map<number, { x: number; y: number }>(), d0: 0, v0: 200, on: false, at: 0 });
+  // (Batch 261: the send sheet, and the PDF made at the length being read; one being made can be stopped)
+  const { user } = useAuth();
+  const [sendOpen, setSendOpen] = useState(false);
+  const [wordsSaid, setWordsSaid] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<PdfState>({ at: "idle" });
+  const pdfRun = useRef<AbortController | null>(null);
 
   useEffect(() => { const x = storedLength(id); lenRef.current = x; setLen(x); openedRef.current = new Set(); setOpened(openedRef.current); }, [id]);
   useEffect(() => {
@@ -286,6 +297,67 @@ export default function SummaryPage() {
   const barOn = !!id && viewState === "ready" && !!view?.version && !waitWords(view);
   const readAt = barOn ? len : 200;
   const sectionsNow = view?.version?.sections || [];
+  // ── Batch 261: sending, the words or a PDF ──
+  // (a PDF is for one length, one set of days opened and one writing: when any of them changes, a ready PDF is dropped
+  // and one being made stops, so a stale one is never sent)
+  const pdfFor = `${id}|${view?.version?.number ?? ""}|${readAt}|${[...opened].sort().join(",")}`;
+  useEffect(() => { pdfRun.current?.abort(); pdfRun.current = null; setPdf({ at: "idle" }); }, [pdfFor]);
+  useEffect(() => () => pdfRun.current?.abort(), []);
+  const shareFile = useMemo(() => sheetTakes([new File([], "summary.pdf", { type: "application/pdf" })]), []);
+  const stopPdf = () => { pdfRun.current?.abort(); pdfRun.current = null; setPdf((p) => (p.at === "making" ? { at: "idle" } : p)); };
+  const openSend = () => { setWordsSaid(null); setPdf((p) => (p.at === "said" ? { at: "idle" } : p)); setSendOpen(true); };
+  // (the phone's Back or Close: a PDF being made stops; a ready one is kept for this length)
+  const closeSend = () => { setSendOpen(false); stopPdf(); };
+  /** The name at the PDF's top and on its file: the trip's name as Wander shows it to this person (their own countries,
+   *  CLAUDE.md §1, Dec 8) for the whole trip or certain days, the city for a city; else the summary's own title */
+  const pdfName = async (v: SummaryView): Promise<string> => {
+    if (v.summary.spanKind === "city" && v.summary.spanCity) return v.summary.spanCity;
+    const data = savedGuideData(v.summary.tripId) || await Promise.race([guideData(v.summary.tripId).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+    const own = ownTrip(data, viewerOf(user))?.countries;
+    return own ? namesInWords(own) : data?.trip?.name || v.summary.title;
+  };
+  const makePdf = async () => {
+    const v = view;
+    if (!v?.version) return;
+    pdfRun.current?.abort();
+    const run = new AbortController();
+    pdfRun.current = run;
+    setPdf({ at: "making", done: 0, total: 0 });
+    try {
+      const [{ makeSummaryPdf }, name] = await Promise.all([import("../lib/summaryPdf"), pdfName(v)]);
+      if (pdfRun.current !== run) return;
+      const made = await makeSummaryPdf({
+        view: v, v: readAt, opened: barOn ? opened : new Set(), name, dates: v.summary.dates,
+        themed: v.version.sections.some((s) => !s.day && s.key !== "more" && !!s.heading),
+        person: (user?.displayName || "").trim().split(/\s+/)[0] || "",
+        signal: run.signal, onProgress: (done, total) => { if (pdfRun.current === run) setPdf({ at: "making", done, total }); },
+      });
+      if (pdfRun.current !== run) return;
+      pdfRun.current = null;
+      setPdf({ at: "ready", file: made.file, pages: made.pages });
+    } catch (e: any) {
+      if (pdfRun.current !== run) return;
+      pdfRun.current = null;
+      if (e?.why === "cancelled") { setPdf({ at: "idle" }); return; }
+      const off = e?.why === "offline" || (typeof navigator !== "undefined" && navigator.onLine === false);
+      setPdf({ at: "said", t: off ? W.pdfOffline : W.pdfFailed });
+    }
+  };
+  /** "Send or save it": the iPhone's share sheet with the file (straight from this tap); where it can't take a file, saved */
+  const goPdf = async () => {
+    if (pdf.at !== "ready") return;
+    const f = pdf.file;
+    if (shareFile && sheetTakes([f])) {
+      const r = await toShareSheet([f]);
+      if (r === "shared") setSendOpen(false);
+      if (r !== "failed") return;
+    }
+    const url = URL.createObjectURL(f);
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  };
   /**
    * What is held as the length changes (the fix round, Dec 30: the eye is in the middle, not at the top). Of the day
    * headings and the sentences showing between the bar's lower edge and the tab bar's top, the one nearest 40% of that
@@ -442,15 +514,15 @@ export default function SummaryPage() {
       setSaid({ at: "ask", t: failWords(e) });
     }
   };
-  const send = async () => {
+  /** "The words": what Send always did. What is showing, at the length he is reading, parts opened whole sent whole */
+  const sendWords = async () => {
     if (!view) return;
-    // (Batch 260: what is showing, at the length he is reading, parts opened whole sent whole)
     const t = shareText(view, readAt, opened);
     try {
-      if (navigator.share) { await navigator.share({ title: t.title, text: t.text }); return; }
+      if (navigator.share) { await navigator.share({ title: t.title, text: t.text }); setSendOpen(false); return; }
     } catch (e: any) { if (e?.name === "AbortError") return; }
     // (the words already begin with the title: copied once, never twice)
-    try { await navigator.clipboard.writeText(t.text); setSaid({ at: "send", t: W.copied }); } catch { setSaid({ at: "send", t: W.notSent }); }
+    try { await navigator.clipboard.writeText(t.text); setWordsSaid(W.copied); } catch { setWordsSaid(W.notSent); }
   };
   const saidAt = (at: Where, cls = "mt-2") => (said && said.at === at && said.t !== W.copied
     ? <p role="alert" data-summary-said={at} className={`${cls} text-[14px] leading-snug text-[#8a3a1a]`}>{said.t}</p> : null);
@@ -530,7 +602,7 @@ export default function SummaryPage() {
       <div ref={bar} data-summary-bar className="sticky top-0 z-30 bg-[#faf8f5] px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="max-w-xl mx-auto flex items-center justify-between min-h-[48px]">
           <button type="button" onClick={back} className="min-h-[44px] px-2 text-[15px] text-[#514636]">‹ Back</button>
-          {shown && <button type="button" onClick={send} aria-label={W.send} data-summary-send-top className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#514636]"><SendGlyph size={22} /></button>}
+          {shown && <button type="button" onClick={openSend} aria-label={W.sendThis} data-summary-send-top className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#514636]"><SendGlyph size={22} /></button>}
         </div>
         {barOn && v && <LengthBar value={len} line={lengthLine(len, v.summary.kind, wordsShowing(v, len, opened))} onMove={changeLength} onSettle={settleLength} onGrab={grab} />}
       </div>
@@ -671,10 +743,11 @@ export default function SummaryPage() {
 
             {shown && (
               <div className="mt-8">
-                <button type="button" data-summary-send onClick={send} className="w-full min-h-[50px] rounded-xl bg-[#514636] text-white text-[16px] font-medium flex items-center justify-center gap-2">
-                  <SendGlyph size={20} /> {W.send}
+                {/* (Batch 261: the same sheet as the send button at the top, so the same word does the same thing) */}
+                <button type="button" data-summary-send onClick={openSend} className="w-full min-h-[50px] rounded-xl bg-[#514636] text-white text-[16px] font-medium flex items-center justify-center gap-2">
+                  <SendGlyph size={20} /> {W.sendThis}
                 </button>
-                <p className="text-[13px] mt-2 text-center" style={{ color: QUIET }}>{said?.at === "send" && said.t === W.copied ? W.copied : W.sendUnder}</p>
+                <p className="text-[13px] mt-2 text-center" style={{ color: QUIET }}>{W.sendThisUnder}</p>
                 {saidAt("send")}
               </div>
             )}
@@ -711,6 +784,10 @@ export default function SummaryPage() {
 
       {sheet === "days" && list && spanNow && <DaysSheet choices={list.choices} now={spanNow} onPick={pickDays} onClose={() => setSheet(null)} />}
       {sheet === "kind" && v && <KindSheet now={{ kind: v.summary.kind, ownWords: v.summary.ownWords }} notes={notesInSpan} onPick={pickKind} onClose={() => setSheet(null)} />}
+      {sendOpen && v && shown && (
+        <SendSheet onClose={closeSend} onWords={sendWords} wordsSaid={wordsSaid} pdfOn={barOn && !stoppedNow} lengthName={lengthName(readAt, v.summary.kind)}
+          photos={pdfPhotoCount(v, readAt, barOn ? opened : new Set())} pdf={pdf} onMake={makePdf} onCancel={stopPdf} onGo={goPdf} shareFile={shareFile} />
+      )}
       {viewing && photoOrder.length > 0 && (
         <PhotoViewer photos={photoOrder} start={Math.max(0, photoOrder.findIndex((p) => p.id === viewing))} onClose={closeViewer} />
       )}

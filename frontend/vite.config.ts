@@ -16,6 +16,8 @@ export default defineConfig({
       manifest: false, // We provide our own manifest.json in public/
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff,woff2}'],
+        // (Batch 261: the PDF maker is fetched only when someone asks for a PDF, never on a first load)
+        globIgnores: ['**/summary-pdf-*.js', '**/summaryPdf-*.js'],
       },
       devOptions: {
         enabled: true,
@@ -29,8 +31,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        // (pdf.js stays out of vendor: fetched only when a PDF is kept for the border, lib/borderCopy.ts)
-        manualChunks: (id) => (id.includes('/node_modules/') && !id.includes('/node_modules/pdfjs-dist/') ? 'vendor' : undefined),
+        // (pdf.js stays out of vendor: fetched only when a PDF is kept for the border, lib/borderCopy.ts. Batch 261: pdf-lib
+        // and its fontkit, in a part of their own fetched only when a summary's PDF is asked for. Only the libraries: a
+        // module of the app's own named here drags the app code it shares into that part, and the main part then loads it
+        // at once)
+        manualChunks: (id) => {
+          if (/\/node_modules\/(pdf-lib|@pdf-lib|pako)\//.test(id)) return 'summary-pdf';
+          return id.includes('/node_modules/') && !id.includes('/node_modules/pdfjs-dist/') ? 'vendor' : undefined;
+        },
       },
     },
   },
