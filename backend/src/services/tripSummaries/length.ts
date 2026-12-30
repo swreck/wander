@@ -15,7 +15,8 @@
 /** A sentence on a words block: [its start offset in the block's joined text, its rank]. Rank 1 is kept longest; rank 0
  *  is always shown (a letter's greeting and signature). */
 export type Sent = [number, number];
-export type LenWords = { type: "words"; runs: { t: string }[]; sents?: Sent[] };
+/** A words block: its runs (his: false marks Scout's joining words; a run with no mark is never treated as Scout's) */
+export type LenWords = { type: "words"; runs: { t: string; his?: boolean }[]; sents?: Sent[] };
 export type LenPhotos = { type: "photos"; ids: string[] };
 export type LenBlock = LenWords | LenPhotos;
 export type LenSection = { blocks: LenBlock[]; ordered?: "scout" | "plain" };
@@ -268,14 +269,70 @@ export function textAt(sec: LenSection, v: number): string {
   const s = withSents(sec);
   const shown = atLength(s, v);
   const list = sentencesOf(s);
+  const cuts = leadCuts(s, shown);
   const paras: string[] = [];
   s.blocks.forEach((b, bi) => {
     if (b.type !== "words") return;
     const on = (shown[bi] as { s: boolean[] }).s;
-    const t = list.filter((x) => x.b === bi && on[x.i]).map((x) => x.text).join("").trim();
+    const t = list.filter((x) => x.b === bi && on[x.i]).map((x) => { const c = cuts[bi]?.[x.i] || 0; return c ? liftHead(x.text.slice(c)) : x.text; }).join("").trim();
     if (t) paras.push(t);
   });
   return paras.join("\n\n");
+}
+
+/** A line's first letter as a capital (after any opening quotation mark or bracket): "bea found" reads "Bea found" */
+export const liftHead = (t: string) => t.replace(/^([\s"'“‘«(\[]*)(\p{Ll})/u, (_m, a: string, c: string) => a + c.toLocaleUpperCase());
+
+/**
+ * Scout's joining word at the head of a line with nothing before it. When a sentence that shows begins with a run of
+ * Scout's words (his: false) and the sentence before it in its section (in page order) does not show, that run and the
+ * spaces after it are not shown ("Later, " at a line a day); the screen, Send and Scout's read then give the first
+ * letter of what follows as a capital (liftHead). The section's first sentence, a sentence of Scout's words alone, and
+ * runs with no mark are never cut. Returns, block by block, how many characters each sentence drops at its head.
+ */
+export function leadCuts(sec: LenSection, shown: Shown): number[][] {
+  const s = withSents(sec);
+  const list = sentencesOf(s);
+  const out: number[][] = s.blocks.map(() => []);
+  const on = (x: Sentence) => { const z = shown[x.b]; return !!z && "s" in z && !!z.s[x.i]; };
+  list.forEach((x, j) => {
+    out[x.b][x.i] = 0;
+    if (!j || !on(x) || on(list[j - 1])) return;
+    // (who owns each character of the sentence, from its head)
+    const runs = (s.blocks[x.b] as LenWords).runs;
+    let pos = 0, end = x.start;
+    for (const r of runs) {
+      const a = pos, z = pos + r.t.length;
+      pos = z;
+      if (z <= end) continue;
+      if (a > end || r.his !== false) break;
+      end = Math.min(z, x.end);
+      if (end >= x.end) break;
+    }
+    if (end === x.start || end >= x.end) return;
+    const text = blockText(s.blocks[x.b] as LenWords);
+    if (!text.slice(end, x.end).trim()) return;
+    while (end < x.end && /\s/.test(text[end])) end++;
+    out[x.b][x.i] = end - x.start;
+  });
+  return out;
+}
+
+/** A note as the far end reads it: its day, and the time it was written ("2026-12-16T16:10", on the day's clock) */
+export type FarNoteLike = { id: string; day: string; at?: string };
+/**
+ * Every word you wrote (250 and up): the notes a section was written from, and for a day its notes left out as only
+ * details (an answer from Scout the person kept is Scout's words, and stays under "notes left out"), all in the order
+ * they were written, by the clock; each marked whether it was left out of the summary. Notes with no time keep the
+ * order given: the cited, then the left out.
+ */
+export function farList<N extends FarNoteLike>(s: { day: string | null; noteIds: string[] }, notes: N[], leftOut: { noteId: string; why: string }[]): { note: N; left: boolean }[] {
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  const cited = s.noteIds.map((id) => byId.get(id)).filter((n): n is N => !!n).map((note) => ({ note, left: false }));
+  const left = s.day
+    ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => byId.get(l.noteId)).filter((n): n is N => !!n && n.day === s.day).map((note) => ({ note, left: true }))
+    : [];
+  return [...cited, ...left].map((x, k) => ({ x, k })).sort((a, b) => (a.x.note.at || "").localeCompare(b.x.note.at || "") || a.k - b.k).map((y) => y.x);
 }
 
 /** Where the control settles when let go: within 12 of a stop, on the stop; from 201 to 299, on 200 or 300, whichever is

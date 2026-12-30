@@ -167,6 +167,12 @@ describe("Scout's read at a length: exactly what the screen and Send show", () =
     expect(d16).toContain("Room 412. Door code 7731#.");
     expect(d16).toContain("The bun cha was 60,000 dong");
     expect(JSON.stringify(notes.result.sections)).not.toContain("1,969 islands");
+    // (the fix round: each note carries the time it was written, and the far end reads them by the clock, the left-out
+    // details among them; Room 412 was written before the evening's note)
+    expect(view.notes.length).toBeGreaterThan(0);
+    expect(view.notes.every((n: any) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(n.at))).toBe(true);
+    const d16Notes = (view.notes as any[]).filter((n) => n.day === "2026-12-16" && n.source !== "scout-answer").sort((a, b) => a.at.localeCompare(b.at)).map((n) => n.words.trim());
+    expect(d16).toBe(d16Notes.filter((w) => d16.includes(w)).join("\n\n"));
     // (no length, or one it does not know: whole)
     const plain: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "read" }, as);
     expect(plain.result.length).toBe("whole");

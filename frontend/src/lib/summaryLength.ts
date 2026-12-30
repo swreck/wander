@@ -11,7 +11,8 @@
 /** A sentence on a words block: [its start offset in the block's joined text, its rank]. Rank 1 is kept longest; rank 0
  *  is always shown (a letter's greeting and signature). */
 export type Sent = [number, number];
-export type LenWords = { type: "words"; runs: { t: string }[]; sents?: Sent[] };
+/** A words block: its runs (his: false marks Scout's joining words; a run with no mark is never treated as Scout's) */
+export type LenWords = { type: "words"; runs: { t: string; his?: boolean }[]; sents?: Sent[] };
 export type LenPhotos = { type: "photos"; ids: string[] };
 export type LenBlock = LenWords | LenPhotos;
 export type LenSection = { blocks: LenBlock[]; ordered?: "scout" | "plain" };
@@ -264,14 +265,70 @@ export function textAt(sec: LenSection, v: number): string {
   const s = withSents(sec);
   const shown = atLength(s, v);
   const list = sentencesOf(s);
+  const cuts = leadCuts(s, shown);
   const paras: string[] = [];
   s.blocks.forEach((b, bi) => {
     if (b.type !== "words") return;
     const on = (shown[bi] as { s: boolean[] }).s;
-    const t = list.filter((x) => x.b === bi && on[x.i]).map((x) => x.text).join("").trim();
+    const t = list.filter((x) => x.b === bi && on[x.i]).map((x) => { const c = cuts[bi]?.[x.i] || 0; return c ? liftHead(x.text.slice(c)) : x.text; }).join("").trim();
     if (t) paras.push(t);
   });
   return paras.join("\n\n");
+}
+
+/** A line's first letter as a capital (after any opening quotation mark or bracket): "bea found" reads "Bea found" */
+export const liftHead = (t: string) => t.replace(/^([\s"'“‘«(\[]*)(\p{Ll})/u, (_m, a: string, c: string) => a + c.toLocaleUpperCase());
+
+/**
+ * Scout's joining word at the head of a line with nothing before it. When a sentence that shows begins with a run of
+ * Scout's words (his: false) and the sentence before it in its section (in page order) does not show, that run and the
+ * spaces after it are not shown ("Later, " at a line a day); the screen, Send and Scout's read then give the first
+ * letter of what follows as a capital (liftHead). The section's first sentence, a sentence of Scout's words alone, and
+ * runs with no mark are never cut. Returns, block by block, how many characters each sentence drops at its head.
+ */
+export function leadCuts(sec: LenSection, shown: Shown): number[][] {
+  const s = withSents(sec);
+  const list = sentencesOf(s);
+  const out: number[][] = s.blocks.map(() => []);
+  const on = (x: Sentence) => { const z = shown[x.b]; return !!z && "s" in z && !!z.s[x.i]; };
+  list.forEach((x, j) => {
+    out[x.b][x.i] = 0;
+    if (!j || !on(x) || on(list[j - 1])) return;
+    // (who owns each character of the sentence, from its head)
+    const runs = (s.blocks[x.b] as LenWords).runs;
+    let pos = 0, end = x.start;
+    for (const r of runs) {
+      const a = pos, z = pos + r.t.length;
+      pos = z;
+      if (z <= end) continue;
+      if (a > end || r.his !== false) break;
+      end = Math.min(z, x.end);
+      if (end >= x.end) break;
+    }
+    if (end === x.start || end >= x.end) return;
+    const text = blockText(s.blocks[x.b] as LenWords);
+    if (!text.slice(end, x.end).trim()) return;
+    while (end < x.end && /\s/.test(text[end])) end++;
+    out[x.b][x.i] = end - x.start;
+  });
+  return out;
+}
+
+/** A note as the far end reads it: its day, and the time it was written ("2026-12-16T16:10", on the day's clock) */
+export type FarNoteLike = { id: string; day: string; at?: string };
+/**
+ * Every word you wrote (250 and up): the notes a section was written from, and for a day its notes left out as only
+ * details (an answer from Scout the person kept is Scout's words, and stays under "notes left out"), all in the order
+ * they were written, by the clock; each marked whether it was left out of the summary. Notes with no time keep the
+ * order given: the cited, then the left out.
+ */
+export function farList<N extends FarNoteLike>(s: { day: string | null; noteIds: string[] }, notes: N[], leftOut: { noteId: string; why: string }[]): { note: N; left: boolean }[] {
+  const byId = new Map(notes.map((n) => [n.id, n]));
+  const cited = s.noteIds.map((id) => byId.get(id)).filter((n): n is N => !!n).map((note) => ({ note, left: false }));
+  const left = s.day
+    ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => byId.get(l.noteId)).filter((n): n is N => !!n && n.day === s.day).map((note) => ({ note, left: true }))
+    : [];
+  return [...cited, ...left].map((x, k) => ({ x, k })).sort((a, b) => (a.x.note.at || "").localeCompare(b.x.note.at || "") || a.k - b.k).map((y) => y.x);
 }
 
 /** Where the control settles when let go: within 12 of a stop, on the stop; from 201 to 299, on 200 or 300, whichever is
@@ -285,7 +342,7 @@ export function settleAt(v: number): number {
 
 // ── the phone's own (below this line; not in the backend copy) ──
 
-type FarNote = { id: string; day: string; words: string; written: string; source: string };
+type FarNote = { id: string; day: string; words: string; written: string; source: string; at?: string };
 type FarSection = LenSection & { key: string; day: string | null; heading: string; noteIds: string[] };
 /** What Send, the reading time and the far end read of a summary */
 export type LengthView = {
@@ -294,32 +351,22 @@ export type LengthView = {
   notes: FarNote[];
 };
 
-/** Every word you wrote (250 and up): the notes a section was written from, word for word, and for a day its notes that
- *  were left out as only details (an answer from Scout he kept is not his words, and stays under "notes left out") */
-export function farNotes(s: FarSection, view: LengthView): { cited: FarNote[]; left: FarNote[] } {
-  const byId = new Map(view.notes.map((n) => [n.id, n]));
-  const cited = s.noteIds.map((id) => byId.get(id)).filter((n): n is FarNote => !!n);
-  const left = s.day
-    ? (view.version?.leftOut || []).filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => byId.get(l.noteId)).filter((n): n is FarNote => !!n && n.day === s.day)
-    : [];
-  return { cited, left };
-}
-
-/** A section's words at a length: the far end's notes, a section opened whole, or its sentences at v */
+/** A section's words at a length: the far end's notes by the clock (farList), a section opened whole, or its sentences */
 export function sectionWordsAt(s: FarSection, view: LengthView, v: number, opened: ReadonlySet<string>): string {
-  if (v >= EVERY_WORD) { const f = farNotes(s, view); return [...f.cited, ...f.left].map((n) => n.words.trim()).filter(Boolean).join("\n\n"); }
+  if (v >= EVERY_WORD) return farList(s, view.notes, view.version?.leftOut || []).map((x) => x.note.words.trim()).filter(Boolean).join("\n\n");
   return textAt(s, opened.has(s.key) ? 200 : v);
 }
 
 /** Sending: the title, the dates, then each section's heading and the words at the length being read (no "Planned:"
- *  lines, no gray marking). At 250 and up, the notes word for word under each heading. */
+ *  lines, no gray marking). At 250 and up, the notes word for word under each heading, by the clock. A section with no
+ *  words at that length is left out, heading and all (a day of photos only, "No notes from this day."). */
 export function shareText(view: LengthView, v: number, opened: ReadonlySet<string> = new Set()): { title: string; text: string } {
   const parts = [view.summary.title, view.summary.dates, ""];
   for (const s of view.version?.sections || []) {
     const words = sectionWordsAt(s, view, v, opened);
-    if (!words && s.key === "more") continue;
+    if (!words) continue;
     if (s.heading) parts.push(s.heading);
-    if (words) parts.push(words);
+    parts.push(words);
     parts.push("");
   }
   return { title: view.summary.title, text: parts.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
@@ -329,11 +376,13 @@ export function shareText(view: LengthView, v: number, opened: ReadonlySet<strin
 export const wordsShowing = (view: LengthView, v: number, opened: ReadonlySet<string>) =>
   (view.version?.sections || []).reduce((n, s) => n + wordCount(sectionWordsAt(s, view, v, opened)), 0);
 
-/** The line under the control: a name by the nearest stop, and the reading time of what is showing (220 words a minute) */
+/** The line under the control: a name, and the reading time of what is showing (220 words a minute). The name changes at
+ *  the values where the page changes its look: 50 (the small square becomes the row of photos), 200 (the row becomes
+ *  the whole summary's photos) and 250 (the notes as written), so it never says whole while the page shows the row */
 export function lengthName(v: number, kind: string): string {
   if (v < 50) return kind === "facts" ? "A line a day" : "The shortest";
-  if (v < 150) return "Short";
-  if (v < EVERY_WORD) return "Whole";
+  if (v < 200) return "Short";
+  if (v < EVERY_WORD) return "The whole summary";
   return "Every word you wrote";
 }
 export function readingTime(words: number): string {

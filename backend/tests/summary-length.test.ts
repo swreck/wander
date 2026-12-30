@@ -81,6 +81,18 @@ for (const [name, L] of [["the server's copy", back], ["the phone's copy", front
     it("where the control settles when let go", () => {
       for (const [v, want] of T.settle) expect(L.settleAt(v), `from ${v}`).toBe(want);
     });
+    it("Scout's joining word at the head of a line whose sentence before is hidden: not shown, and the next letter a capital; kept where the sentence before shows, alone, first, or unmarked", () => {
+      for (const c of T.lead) {
+        expect(L.leadCuts(c.section, L.atLength(c.section, c.v)), c.name).toEqual(c.cuts);
+        expect(L.textAt(c.section, c.v), c.name).toBe(c.text);
+      }
+      expect(L.liftHead("bea found")).toBe("Bea found");
+      expect(L.liftHead("“we're late")).toBe("“We're late");
+      expect(L.liftHead("3 boats")).toBe("3 boats");
+    });
+    it("the far end: a day's notes and its notes left out as only details, by the clock, each marked", () => {
+      for (const c of T.far) expect(L.farList(c.section, c.notes, c.leftOut).map((x: any) => [x.note.id, x.left]), c.name).toEqual(c.list);
+    });
     it("a section stored with offsets that do not fit its words is read in plain order, never broken", () => {
       const sec = { blocks: [{ type: "words", runs: [{ t: "Short one. Another sentence that is long enough here." }], sents: [[0, 1], [400, 2]] }] };
       expect(L.withSents(sec as any).ordered).toBe("plain");
@@ -101,15 +113,16 @@ describe("the phone's Send and its line under the control", () => {
         { key: "2026-12-18", day: "2026-12-18", heading: "Fri, Dec 18 · Ha Long Bay", noteIds: ["n6"], blocks: [
           { type: "words", runs: [{ t: "Kayaked into a cave with Dorian. He tipped us over." }], sents: [[0, 1], [33, 2]] },
         ] },
+        { key: "2026-12-19", day: "2026-12-19", heading: "Sat, Dec 19 · Ha Long Bay", noteIds: [], blocks: [{ type: "photos", ids: ["p5"] }] },
         { key: "more", day: null, heading: "More photos from these days", noteIds: [], blocks: [{ type: "photos", ids: ["p9"] }] },
       ],
       leftOut: [{ noteId: "n1", why: "logistics" }, { noteId: "n5", why: "scout" }],
     },
     notes: [
-      { id: "n1", day: "2026-12-16", words: "Room 412. Door code 7731#.", written: "4:10 PM", source: "typed" },
-      { id: "n2", day: "2026-12-16", words: "First night. We walked around the lake after dinner. Bea counted eleven people.", written: "9:40 PM", source: "evening" },
-      { id: "n5", day: "2026-12-18", words: "Ha Long Bay's limestone formed over millions of years.", written: "8:00 AM", source: "scout-answer" },
-      { id: "n6", day: "2026-12-18", words: "Kayaked into a cave with Dorian. He tipped us over and lost his sunglasses.", written: "9:10 PM", source: "typed" },
+      { id: "n1", day: "2026-12-16", words: "Room 412. Door code 7731#.", written: "4:10 PM", source: "typed", at: "2026-12-16T16:10" },
+      { id: "n2", day: "2026-12-16", words: "First night. We walked around the lake after dinner. Bea counted eleven people.", written: "9:40 PM", source: "evening", at: "2026-12-16T21:40" },
+      { id: "n5", day: "2026-12-18", words: "Ha Long Bay's limestone formed over millions of years.", written: "8:00 AM", source: "scout-answer", at: "2026-12-18T08:00" },
+      { id: "n6", day: "2026-12-18", words: "Kayaked into a cave with Dorian. He tipped us over and lost his sunglasses.", written: "9:10 PM", source: "typed", at: "2026-12-18T21:10" },
     ],
   };
   it("at 0: one sentence a day under its heading", () => {
@@ -122,13 +135,17 @@ describe("the phone's Send and its line under the control", () => {
   it("a section opened whole is sent whole at a short length", () => {
     expect(front.shareText(view, 0, new Set(["2026-12-16"])).text).toBe("The whole trip\nDec 16 to 18\n\nWed, Dec 16 · Hanoi\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian.");
   });
-  it("at 300: the notes word for word under each heading, the day's details too; Scout's kept answer is not his words", () => {
+  it("at 300: the notes word for word under each heading, the day's details among them by the clock; Scout's kept answer is not his words", () => {
     const t = front.shareText(view, 300).text;
-    expect(t).toBe("The whole trip\nDec 16 to 18\n\nWed, Dec 16 · Hanoi\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nRoom 412. Door code 7731#.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian. He tipped us over and lost his sunglasses.");
+    expect(t).toBe("The whole trip\nDec 16 to 18\n\nWed, Dec 16 · Hanoi\nRoom 412. Door code 7731#.\n\nFirst night. We walked around the lake after dinner. Bea counted eleven people.\n\nFri, Dec 18 · Ha Long Bay\nKayaked into a cave with Dorian. He tipped us over and lost his sunglasses.");
     expect(t).not.toContain("limestone");
   });
-  it("the line under the control: its name by the nearest stop, and the minutes to read what shows", () => {
-    expect([0, 49, 50, 149, 150, 249, 250, 300].map((v) => front.lengthName(v, "facts"))).toEqual(["A line a day", "A line a day", "Short", "Short", "Whole", "Whole", "Every word you wrote", "Every word you wrote"]);
+  it("a day with no words at that length is left out, heading and all", () => {
+    for (const v of [0, 100, 200, 300]) expect(front.shareText(view, v).text, `at ${v}`).not.toContain("Dec 19");
+    expect(front.shareText(view, 200).text).not.toContain("More photos");
+  });
+  it("the line under the control: its name changes where the page changes its look (50, 200, 250), and the minutes to read what shows", () => {
+    expect([0, 49, 50, 149, 150, 199, 200, 249, 250, 300].map((v) => front.lengthName(v, "facts"))).toEqual(["A line a day", "A line a day", "Short", "Short", "Short", "Short", "The whole summary", "The whole summary", "Every word you wrote", "Every word you wrote"]);
     expect(front.lengthName(0, "themes")).toBe("The shortest");
     expect(front.lengthName(0, "own")).toBe("The shortest");
     expect([0, 1, 220, 221, 440, 441, 1540].map(front.readingTime)).toEqual(["under a minute to read", "under a minute to read", "under a minute to read", "about 2 minutes to read", "about 2 minutes to read", "about 3 minutes to read", "about 7 minutes to read"]);

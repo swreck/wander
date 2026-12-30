@@ -9,12 +9,13 @@
  * rebuilt and the words he was reading stay where they are. One that appears fades in with a warm tint that fades after
  * it, so the eye sees what just arrived; one that leaves is gone at once. Under Whole the heading is a button that opens
  * that one part whole in place. At the far end (250 and up) the notes it was written from stand in its place, word for
- * word, with the day's notes that were left out under one quiet line. Every hook sits above every early return.
+ * word, by the clock, a day's notes left out of the writing among them and marked at their time. Every hook sits above
+ * every early return.
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TripPhoto } from "../../lib/tripPhotos";
 import { W, photoLayout, aloneRatio, sectionText, dayNotesWords, themeNotesWords, type Section, type SummaryNote, type LeftOut, type Run } from "../../lib/tripSummaries";
-import { atLength, sentencesOf, withSents, EVERY_WORD } from "../../lib/summaryLength";
+import { atLength, sentencesOf, withSents, leadCuts, liftHead, farList, EVERY_WORD } from "../../lib/summaryLength";
 
 export const INK = "#3a3128", QUIET = "#6b5d4a";
 /** Scout's joining words: a warm gray, 4.9 to 1 on the page's ground (measured in summary-259-phone.test.ts) */
@@ -100,8 +101,10 @@ function piecesOf(runs: Run[], starts: number[]): Run[][] {
 }
 
 /** One sentence. Hidden, it stays in the page; shown again, it fades in on its tint. The last one showing in its
- *  paragraph drops its trailing space and line breaks, so a shorter paragraph ends where its words end. */
-const Sentence = memo(function Sentence({ id, show, pieces, motion, last }: { id: string; show: boolean; pieces: Run[]; motion: boolean; last: boolean }) {
+ *  paragraph drops its trailing space and line breaks, so a shorter paragraph ends where its words end. With the
+ *  sentence before it hidden, Scout's joining words at its head (`lead` characters, summaryLength leadCuts) are not
+ *  shown and its first letter is a capital, as Send and Scout's read give it. */
+const Sentence = memo(function Sentence({ id, show, pieces, motion, last, lead }: { id: string; show: boolean; pieces: Run[]; motion: boolean; last: boolean; lead: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const was = useRef(show);
   useLayoutEffect(() => {
@@ -109,11 +112,17 @@ const Sentence = memo(function Sentence({ id, show, pieces, motion, last }: { id
     was.current = show;
   }, [show, motion]);
   const ps = useMemo(() => {
-    if (!last) return pieces;
+    if (!last && !lead) return pieces;
     const out = pieces.map((p) => ({ ...p }));
-    for (let k = out.length - 1; k >= 0; k--) { out[k].t = out[k].t.replace(/\s+$/, ""); if (out[k].t) break; }
+    if (lead) {
+      let left = lead;
+      for (const p of out) { if (!left) break; const k = Math.min(left, p.t.length); p.t = p.t.slice(k); left -= k; }
+      const head = out.find((p) => p.t);
+      if (head) head.t = liftHead(head.t);
+    }
+    if (last) for (let k = out.length - 1; k >= 0; k--) { out[k].t = out[k].t.replace(/\s+$/, ""); if (out[k].t) break; }
     return out;
-  }, [pieces, last]);
+  }, [pieces, last, lead]);
   return (
     <span ref={ref} data-sent={id} className="wander-sent" style={show ? undefined : { display: "none" }}>
       {ps.map((r, k) => (r.t ? <span key={k} data-his={r.his ? "1" : "0"} style={{ color: r.his ? INK : SCOUT_GRAY }}>{r.t}</span> : null))}
@@ -122,8 +131,8 @@ const Sentence = memo(function Sentence({ id, show, pieces, motion, last }: { id
 });
 
 /** A note word for word under its written time: the far end, and the notes it was written from in place */
-function NoteAt({ n, day, big }: { n: SummaryNote; day: boolean; big?: boolean }) {
-  const when = day ? n.written : `${new Date(`${n.day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${n.written}`;
+function NoteAt({ n, day, big, left }: { n: SummaryNote; day: boolean; big?: boolean; /** left out of the summary (the far end) */ left?: boolean }) {
+  const when = (day ? n.written : `${new Date(`${n.day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${n.written}`) + (left ? ` · ${W.leftMark}` : "");
   return (
     <div data-summary-note={n.id}>
       <p className={big ? "text-[13px]" : "text-[12px]"} style={{ color: QUIET }}>{when}</p>
@@ -156,6 +165,7 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
     return s.blocks.map((b, bi) => (b.type === "words" ? piecesOf(b.runs, list.filter((x) => x.b === bi).map((x) => x.start)) : null));
   }, [s]);
   const now = useMemo(() => atLength(s, at), [s, at]);
+  const leads = useMemo(() => leadCuts(s, now), [s, now]);
   // (at the far end: a 200 ms cross-fade of its words, these being other words)
   const body = useRef<HTMLDivElement>(null);
   const wasFar = useRef(far);
@@ -164,8 +174,20 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
     wasFar.current = far;
   }, [far, motion]);
   const own = s.noteIds.map((id) => notes.get(id)).filter((n): n is SummaryNote => !!n);
-  // (a day's notes left out as only details: the far end shows them; Scout's kept answers are not his words)
-  const left = useMemo(() => (s.day ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => notes.get(l.noteId)).filter((n): n is SummaryNote => !!n && n.day === s.day) : []), [s, leftOut, notes]);
+  // (the far end: the notes it was written from and a day's notes left out as only details, by the clock, a left-out
+  // one marked at its time; Scout's kept answers are not his words. The same order as Send and Scout's read: farList)
+  const farNow = useMemo(() => (far ? farList(s, [...notes.values()], leftOut) : []), [far, s, notes, leftOut]);
+  // (Edit opens its box with its top 12 pt under the bar, Save and Cancel under it: the words above it go, so without
+  // this the box opened above the screen, the reader's walk, Dec 30)
+  const editBox = useRef<HTMLDivElement>(null);
+  const isEditing = editing !== null;
+  useLayoutEffect(() => {
+    if (!isEditing || !editBox.current) return;
+    const barEl = document.querySelector("[data-summary-bar]");
+    const edge = barEl ? barEl.getBoundingClientRect().bottom : 0;
+    const d = editBox.current.getBoundingClientRect().top - (edge + 12);
+    if (Math.abs(d) >= 1) window.scrollTo({ top: window.scrollY + d, behavior: "instant" as ScrollBehavior });
+  }, [isEditing]);
   const allPhotos = s.blocks.flatMap((b) => (b.type === "photos" ? b.ids : []));
   const edited = s.blocks.some((b) => b.type === "words" && b.edited);
   const hasWords = s.blocks.some((b) => b.type === "words");
@@ -211,7 +233,7 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
     const lastOn = on.lastIndexOf(true);
     return (
       <p key={bi} data-summary-words className={`text-[17px] leading-[1.6] ${look === "thumb" ? "" : "mt-3"} whitespace-pre-wrap [overflow-wrap:anywhere]`} style={lastOn < 0 ? { display: "none" } : undefined}>
-        {(cut[bi] || []).map((ps, i) => <Sentence key={i} id={`${s.key}|${bi}|${i}`} show={!!on[i]} pieces={ps} motion={motion} last={i === lastOn} />)}
+        {(cut[bi] || []).map((ps, i) => <Sentence key={i} id={`${s.key}|${bi}|${i}`} show={!!on[i]} pieces={ps} motion={motion} last={i === lastOn} lead={leads[bi]?.[i] || 0} />)}
       </p>
     );
   };
@@ -246,7 +268,7 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
       {(look !== "thumb" || editing !== null) && lines}
 
       {editing !== null ? (
-        <div className="mt-3" data-summary-editing>
+        <div ref={editBox} className="mt-3" data-summary-editing>
           <textarea value={editing} onChange={(e) => setEditing(e.target.value)} rows={Math.min(16, Math.max(6, editing.split("\n").length + 2))} aria-label={`The words for ${s.heading || "this part"}`}
             className="w-full rounded-xl bg-white border border-[#e0d8cc] px-3 py-2 text-[17px] leading-[1.6]" style={{ color: INK }} />
           <div className="flex gap-2 mt-2">
@@ -258,13 +280,7 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
       ) : far ? (
         // (the far end: every word he wrote, in place of the written words)
         <div ref={body} data-summary-far className="mt-3 space-y-4">
-          {own.map((n) => <NoteAt key={n.id} n={n} day={!!s.day} big />)}
-          {left.length > 0 && (
-            <div data-summary-far-left className="space-y-4 pt-1">
-              <p className="text-[13px]" style={{ color: QUIET }}>{W.leftOfSummary}</p>
-              {left.map((n) => <NoteAt key={n.id} n={n} day={!!s.day} big />)}
-            </div>
-          )}
+          {farNow.map(({ note, left }) => <NoteAt key={note.id} n={note} day={!!s.day} big left={left} />)}
           <Photos ids={allPhotos} byId={photos} onOpen={onOpenPhoto} />
         </div>
       ) : (

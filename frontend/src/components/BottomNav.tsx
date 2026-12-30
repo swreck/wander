@@ -360,6 +360,10 @@ export default function BottomNav({ pendingChanges }: Props) {
             ? location.pathname === "/"
             : tab.path === "__today__"
             ? location.pathname === todayAt
+            // (a summary of the trip is written from the notes, and its way in is on Notes: Notes stays lit there, so
+            // Scout's ink is never read as the chosen tab, Batch 260's reader)
+            : tab.path === "/notes" && (location.pathname === "/summaries" || location.pathname.startsWith("/summaries/"))
+            ? true
             // (the tab's own screen or one under it — "/ideas-for-wander" isn't Maybes' "/ideas"; verify62)
             : location.pathname === tab.path || location.pathname.startsWith(`${tab.path}/`);
 

@@ -179,7 +179,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     expect(await text(pg, "h1")).toBe("The whole trip");
     expect(await pg.locator("[data-summary-reading] h1 + p").innerText()).toBe("Dec 16 to 21 · from 6 of your notes and 13 photos");
     expect(await pg.locator("[data-summary-section]").evaluateAll((els: Element[]) => els.map((e) => e.getAttribute("data-summary-section")))).toEqual(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-21"]);
-    expect(await text(pg, "[data-summary-legend]")).toBe("Dark words are yours. Gray words are Scout's, joining them.");
+    // (Batch 260's fix round: "gray" read as brownish, and "joining them" took a second reading)
+    expect(await text(pg, "[data-summary-legend]")).toBe("Your words are dark. The lighter ones are Scout's.");
     const c = await pg.evaluate(() => {
       const lum = (rgb: string) => { const [r, g, b] = (rgb.match(/\d+/g) || []).map(Number).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
       const gray = getComputedStyle(document.querySelector('[data-his="0"]')!).color, ink = getComputedStyle(document.querySelector('[data-his="1"]')!).color;

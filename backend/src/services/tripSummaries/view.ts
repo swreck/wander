@@ -6,7 +6,7 @@
 import prisma from "../db.js";
 import { loadAll, inSpan, byDays, STALE_MS, orderLater, type Material, type Span } from "./write.js";
 import { dayHeading, headingOf } from "./day.js";
-import { withSents, textAt, EVERY_WORD } from "./length.js";
+import { withSents, textAt, farList, EVERY_WORD } from "./length.js";
 import type { Section, LeftOut, NoteStamp } from "./types.js";
 
 export const KIND_WORDS: Record<string, string> = { facts: "just the facts", themes: "themes", own: "your own description" };
@@ -146,7 +146,7 @@ export async function summaryView(s: SummaryRow, want: number | null) {
     notice: failed ? { why: failed.status, how: failed.how, first: !newest, number: failed.number } : null,
     versions: good.map(versionLine),
     photos: m.photos.filter((p) => photoIds.has(p.id)),
-    notes: noteRows.map((n) => ({ id: n.id, day: n.day, words: n.words, written: n.written, source: n.source })),
+    notes: noteRows.map((n) => ({ id: n.id, day: n.day, words: n.words, written: n.written, source: n.source, at: n.at })),
     changed: shown ? changedSince(shown, m) : { added: { notes: 0, photos: 0 }, changed: false },
     others: others.map((o) => ({ id: o.id, title: titleOf(spanOf(o as SummaryRow), over), kindWords: kindWordsOf(o.kind, o.ownWords), at: (o.versions[0]?.createdAt || o.createdAt).toISOString() })),
     counts: { notes: countable(m).length, photos: m.photos.length },
@@ -158,16 +158,14 @@ export const LENGTHS: Record<string, number> = { line: 0, short: 100, whole: 200
 /**
  * A summary's words at a length, section by section, through the same function as the screen and Send: under 250 the
  * sentences that show; at 250 and up the notes each section was written from, word for word, and for a day its notes
- * left out as only details (frontend/src/lib/summaryLength.ts farNotes, sectionWordsAt).
+ * left out as only details, by the clock (the shared farList; the phone's sectionWordsAt). A section with no words at
+ * that length is left out, as Send leaves it out.
  */
 export function wordsAtLength(view: Pick<Awaited<ReturnType<typeof summaryView>>, "version" | "notes">, v: number): { heading: string; words: string }[] {
-  const notes = new Map(view.notes.map((n) => [n.id, n]));
   const leftOut = view.version?.leftOut || [];
   return (view.version?.sections || []).map((s) => {
     if (v < EVERY_WORD) return { heading: s.heading, words: textAt(s, v) };
-    const cited = s.noteIds.map((id) => notes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
-    const left = s.day ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => notes.get(l.noteId)).filter((n): n is NonNullable<typeof n> => !!n && n.day === s.day) : [];
-    return { heading: s.heading, words: [...cited, ...left].map((n) => n.words.trim()).filter(Boolean).join("\n\n") };
+    return { heading: s.heading, words: farList(s, view.notes, leftOut).map((x) => x.note.words.trim()).filter(Boolean).join("\n\n") };
   }).filter((x) => x.words);
 }
 

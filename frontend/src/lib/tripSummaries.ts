@@ -13,7 +13,7 @@ export type Run = { t: string; his: boolean };
 export type Block = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true; sents?: [number, number][] } | { type: "photos"; ids: string[] };
 export type Section = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; state: "writing" | "done" | "asWritten" | "noNotes"; blocks: Block[]; noteIds: string[]; why?: "ceiling" | "down" | "check"; ordered?: "scout" | "plain" };
 export type LeftOut = { noteId: string; why: "logistics" | "scout" };
-export type SummaryNote = { id: string; day: string; words: string; written: string; source: string };
+export type SummaryNote = { id: string; day: string; words: string; written: string; source: string; /** when it was written, on the day's clock (the far end goes by it) */ at?: string };
 export type Kind = "facts" | "themes" | "own";
 export type SpanKind = "trip" | "city" | "day" | "days";
 export type Choice = { spanKind: SpanKind; spanCity?: string | null; spanFrom?: string | null; spanTo?: string | null; kind: Kind; ownWords?: string | null; everything?: boolean };
@@ -54,19 +54,20 @@ export const W = {
   themesUnder: "What you kept coming back to, and the people you wrote about.",
   headingsScout: "The headings are Scout's. The words under them are yours.",
   // (Batch 260, 3.6: one line where both apply, a theme's headings and Scout's gray joining words)
-  headingsAndGray: "The headings and the gray words are Scout's. The dark words are yours.",
+  // (the fix round, Dec 30: "gray" read as brownish, and "joining them" took a second reading)
+  headingsAndGray: "Your words are dark. The headings and the lighter words are Scout's.",
   // (Batch 260, 3.1: the control at the top and the line said once under the dates)
   lengthLabel: "How long it reads",
   lengthHint: "Slide the bar at the top to read this shorter or longer. A pinch on the page does the same.",
-  // (Batch 260, 3.4: at the far end, a day's notes that were left out of the writing)
-  leftOfSummary: "Left out of the summary",
+  // (Batch 260, 3.4 and the fix round: at the far end, after the time of a note that was left out of the writing)
+  leftMark: "left out of the summary",
   yours: "Your summaries",
   writeAnother: "Write another",
   own: "Describe it yourself",
   ownPlaceholder: "A short letter to my kids about the bay.",
   noNotesHere: "No notes in these days.",
   writeIt: "Write it",
-  legend: "Dark words are yours. Gray words are Scout's, joining them.",
+  legend: "Your words are dark. The lighter ones are Scout's.",
   noNotesDay: "No notes from this day.",
   asWritten: "Here are your notes from this day, as you wrote them.",
   edited: "You edited this.",

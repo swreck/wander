@@ -57,7 +57,7 @@ function LongGlyph() {
  * iPhone's own range moves only from its thumb). A finger that lands on the thumb keeps its hold on it; one that lands
  * on the track takes the thumb there. Let go, it settles (summaryLength settleAt). The arrow keys go stop to stop.
  */
-function LengthBar({ value, line, onMove, onSettle }: { value: number; line: string; onMove: (v: number, settle?: boolean) => void; onSettle: () => void }) {
+function LengthBar({ value, line, onMove, onSettle, onGrab }: { value: number; line: string; onMove: (v: number, settle?: boolean) => void; onSettle: () => void; onGrab: () => void }) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; grab: number } | null>(null);
   const box = () => track.current!.getBoundingClientRect();
@@ -74,6 +74,7 @@ function LengthBar({ value, line, onMove, onSettle }: { value: number; line: str
             const r = box(), tx = r.left + 14 + (r.width - 28) * f;
             const grab = Math.abs(e.clientX - tx) <= 22 ? e.clientX - tx : 0;
             drag.current = { id: e.pointerId, grab };
+            onGrab();
             try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
             onMove(at(e.clientX, grab));
           }}
@@ -167,7 +168,10 @@ export default function SummaryPage() {
   const sectionsEl = useRef<HTMLDivElement>(null);
   /** The place he was reading, before a change of length is drawn: an element by its mark, and its top on the screen */
   const hold = useRef<{ attr: "data-sent" | "data-summary-heading"; val: string; top: number } | null>(null);
-  const pinch = useRef({ pts: new Map<number, { x: number; y: number }>(), d0: 0, v0: 200, on: false, off: false });
+  /** The thing held through one drag or pinch (kept while it shows), and whether one is under way */
+  const held = useRef<{ attr: "data-sent" | "data-summary-heading"; val: string } | null>(null);
+  const gesture = useRef(false);
+  const pinch = useRef({ pts: new Map<number, { x: number; y: number }>(), d0: 0, v0: 200, on: false, at: 0 });
 
   useEffect(() => { const x = storedLength(id); lenRef.current = x; setLen(x); openedRef.current = new Set(); setOpened(openedRef.current); }, [id]);
   useEffect(() => {
@@ -186,14 +190,24 @@ export default function SummaryPage() {
     if (!el) return;
     const d = el.getBoundingClientRect().top - h.top;
     if (Math.abs(d) >= 0.5) window.scrollTo({ top: window.scrollY + d, behavior: "instant" as ScrollBehavior });
+    document.querySelectorAll("[data-summary-held]").forEach((x) => { if (x !== el) x.removeAttribute("data-summary-held"); });
+    el.setAttribute("data-summary-held", "");
   });
+  // (the hold is ours alone: the browser's own scroll anchoring (Chrome's; Safari on the iPhone has none) is off on this
+  // page, so the two never fight)
+  useEffect(() => {
+    const root = document.documentElement;
+    const was = root.style.overflowAnchor;
+    root.style.overflowAnchor = "none";
+    return () => { root.style.overflowAnchor = was; };
+  }, []);
   // (two fingers on the page: the phone neither scrolls nor zooms while they read it shorter or longer; one finger
   // scrolls as always. Safari's own zoom is its gesture events)
   const hasView = !!view;
   useEffect(() => {
     const el = sectionsEl.current;
     if (!el) return;
-    const move = (e: TouchEvent) => { if (e.touches.length >= 2 && !pinch.current.off) e.preventDefault(); };
+    const move = (e: TouchEvent) => { if (e.touches.length >= 2) e.preventDefault(); };
     const gesture = (e: Event) => e.preventDefault();
     el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("gesturestart", gesture);
@@ -272,12 +286,20 @@ export default function SummaryPage() {
   const barOn = !!id && viewState === "ready" && !!view?.version && !waitWords(view);
   const readAt = barOn ? len : 200;
   const sectionsNow = view?.version?.sections || [];
-  /** The first sentence or heading at or below the bar's bottom edge that will still show at `next`, else the nearest
-   *  heading above it (plan 3.2): its mark and its top, to put back after the change is drawn */
+  /**
+   * What is held as the length changes (the fix round, Dec 30: the eye is in the middle, not at the top). Of the day
+   * headings and the sentences showing between the bar's lower edge and the tab bar's top, the one nearest 40% of that
+   * height that still shows at `next`; through one drag or pinch the same one, as long as it shows. If nothing there
+   * survives, the heading of the day at that 40% line, brought to just under the bar if it is above the screen. Its
+   * mark and the top it should have after the change is drawn.
+   */
   const anchorFor = (next: number) => {
     const root = sectionsEl.current;
     if (!root) return null;
     const edge = bar.current?.getBoundingClientRect().bottom ?? 0;
+    const nav = document.querySelector("nav.wander-bar");
+    const foot = nav ? nav.getBoundingClientRect().top : window.innerHeight;
+    const line = edge + 0.4 * Math.max(0, foot - edge);
     const byKey = new Map(sectionsNow.map((s) => [s.key, s]));
     const cache = new Map<string, Shown>();
     const stays = (el: Element) => {
@@ -291,17 +313,32 @@ export default function SummaryPage() {
       const x = cache.get(key)![Number(b)];
       return !!x && "s" in x && !!x.s[Number(i)];
     };
-    const mark = (el: Element, t: number) => (el.hasAttribute("data-sent")
-      ? { attr: "data-sent" as const, val: el.getAttribute("data-sent")!, top: t }
-      : { attr: "data-summary-heading" as const, val: el.getAttribute("data-summary-heading")!, top: t });
-    let above: Element | null = null;
+    const mark = (el: Element) => (el.hasAttribute("data-sent")
+      ? { attr: "data-sent" as const, val: el.getAttribute("data-sent")! }
+      : { attr: "data-summary-heading" as const, val: el.getAttribute("data-summary-heading")! });
+    const shows = (el: Element | null): el is Element => { if (!el) return false; const r = el.getBoundingClientRect(); return !!(r.width || r.height); };
+    const keep = (el: Element, top = el.getBoundingClientRect().top) => { held.current = mark(el); return { ...held.current, top }; };
+    // (through one drag or pinch: the same one, while it shows)
+    const was = gesture.current ? held.current : null;
+    if (was) {
+      const el = root.querySelector(`[${was.attr}="${CSS.escape(was.val)}"]`);
+      if (shows(el) && stays(el)) return keep(el);
+    }
+    let best: Element | null = null, bestD = Infinity;
     for (const el of root.querySelectorAll("[data-sent], [data-summary-heading]")) {
       const r = el.getBoundingClientRect();
       if (!r.width && !r.height) continue;
-      if (r.top < edge - 0.5) { if (el.hasAttribute("data-summary-heading")) above = el; continue; }
-      if (stays(el)) return mark(el, r.top);
+      if (r.bottom <= edge || r.top >= foot || !stays(el)) continue;
+      const d = line < r.top ? r.top - line : line > r.bottom ? line - r.bottom : 0;
+      if (d < bestD) { best = el; bestD = d; }
     }
-    return above ? mark(above, above.getBoundingClientRect().top) : null;
+    if (best) return keep(best);
+    // (nothing on the screen survives: the heading of the day at the line)
+    const day = [...root.querySelectorAll("[data-summary-section]")].find((x) => { const r = x.getBoundingClientRect(); return r.top <= line && r.bottom >= line; });
+    const h = day?.querySelector("[data-summary-heading]");
+    if (!h) return null;
+    const t = h.getBoundingClientRect().top;
+    return keep(h, t < edge ? edge + 8 : t);
   };
   /** A new length: the place he was reading held, every part opened whole folded back, the line about it said no more */
   const changeLength = (raw: number, settle = false) => {
@@ -316,26 +353,29 @@ export default function SummaryPage() {
     if (id) keepLength(id, next);
     if (next !== was && !hintSeen) { setHintSeen(true); markHintSeen(); }
   };
-  const settleLength = () => changeLength(lenRef.current, true);
+  const settleLength = () => { changeLength(lenRef.current, true); gesture.current = false; held.current = null; };
+  const grab = () => { gesture.current = true; held.current = null; };
   const toggleOpen = useCallback((key: string) => {
     const n = new Set(openedRef.current);
     if (n.has(key)) n.delete(key); else n.add(key);
     openedRef.current = n;
     setOpened(n);
   }, []);
-  // (a pinch on the reading column: apart for longer, together for shorter; one that begins on a photo is left alone)
+  // (a pinch anywhere on the reading column, photos included: apart for longer, together for shorter. 170 for each
+  // doubling of the fingers' distance, so a spread to one and a half times is about one stop (the reader found 150 too
+  // touchy). A tap right after a pinch opens nothing)
   const pinchDown = (e: React.PointerEvent) => {
     if (e.pointerType !== "touch" || !barOn) return;
     const p = pinch.current;
     // (the first finger of a new touch starts afresh: a finger whose lift was never heard is forgotten)
-    if (e.isPrimary) { p.pts.clear(); p.on = false; p.off = false; }
+    if (e.isPrimary) { p.pts.clear(); p.on = false; }
     p.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if ((e.target as Element).closest?.("[data-summary-photo]")) p.off = true;
-    if (p.pts.size === 2 && !p.off) {
+    if (p.pts.size === 2) {
       const [a, b] = [...p.pts.values()];
       p.d0 = Math.hypot(a.x - b.x, a.y - b.y);
       p.v0 = lenRef.current;
       p.on = p.d0 > 0;
+      if (p.on) grab();
     }
   };
   const pinchMove = (e: React.PointerEvent) => {
@@ -345,13 +385,12 @@ export default function SummaryPage() {
     if (!p.on || p.pts.size !== 2) return;
     const [a, b] = [...p.pts.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d > 0) changeLength(p.v0 + 150 * Math.log2(d / p.d0));
+    if (d > 0) changeLength(p.v0 + 170 * Math.log2(d / p.d0));
   };
   const pinchUp = (e: React.PointerEvent) => {
     const p = pinch.current;
     if (!p.pts.delete(e.pointerId)) return;
-    if (p.on && p.pts.size < 2) { p.on = false; settleLength(); }
-    if (!p.pts.size) p.off = false;
+    if (p.on && p.pts.size < 2) { p.on = false; p.at = Date.now(); settleLength(); }
   };
   // (a finger lifted where the words under it have just changed, as at "Every word you wrote", is heard by the page
   // itself, so the pinch still settles and the next one works)
@@ -488,12 +527,12 @@ export default function SummaryPage() {
   return (
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-28" ref={top}>
       {/* (the top bar stays, as Photos has it; Batch 260: with the control in it, on a finished writing) */}
-      <div ref={bar} data-summary-bar className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+      <div ref={bar} data-summary-bar className="sticky top-0 z-30 bg-[#faf8f5] px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="max-w-xl mx-auto flex items-center justify-between min-h-[48px]">
           <button type="button" onClick={back} className="min-h-[44px] px-2 text-[15px] text-[#514636]">‹ Back</button>
           {shown && <button type="button" onClick={send} aria-label={W.send} data-summary-send-top className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#514636]"><SendGlyph size={22} /></button>}
         </div>
-        {barOn && v && <LengthBar value={len} line={lengthLine(len, v.summary.kind, wordsShowing(v, len, opened))} onMove={changeLength} onSettle={settleLength} />}
+        {barOn && v && <LengthBar value={len} line={lengthLine(len, v.summary.kind, wordsShowing(v, len, opened))} onMove={changeLength} onSettle={settleLength} onGrab={grab} />}
       </div>
       <main className="max-w-xl mx-auto px-4" data-summary-reading>
         {viewState === "loading" && <p className="text-[15px] mt-3" style={{ color: QUIET }} aria-live="polite">Opening your summary…</p>}
@@ -550,7 +589,8 @@ export default function SummaryPage() {
             {/* (the reading column: a pinch here reads it shorter or longer; one finger scrolls as always, and the page
                 never zooms) */}
             <div ref={sectionsEl} className="mt-2" data-summary-sections style={{ touchAction: "pan-y", overflowAnchor: "none" }}
-              onPointerDown={pinchDown} onPointerMove={pinchMove} onPointerUp={pinchUp} onPointerCancel={pinchUp}>
+              onPointerDown={pinchDown} onPointerMove={pinchMove} onPointerUp={pinchUp} onPointerCancel={pinchUp}
+              onClickCapture={(e) => { if (pinch.current.pts.size || Date.now() - pinch.current.at < 500) { e.stopPropagation(); e.preventDefault(); } }}>
               {(shown?.sections || []).map((s) => (
                 <SectionView key={`${shown!.number}:${s.key}`} s={s} notes={noteMap} photos={photoMap} leftOut={leftOut} canEdit={!wait && !askedHere}
                   onOpenPhoto={openPhoto} onSave={saveSection} v={readAt} opened={barOn && opened.has(s.key)} onToggle={toggleOpen} motion={motion} />

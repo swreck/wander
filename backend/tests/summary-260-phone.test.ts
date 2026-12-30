@@ -176,7 +176,7 @@ const look = (page: any) => page.evaluate(() => [...document.querySelectorAll("[
 })));
 
 describe("at 402 pt, Ken's iPhone", () => {
-  it("the bar on a finished summary, at Whole; the line said once; a layout that does not jump; his first sentence on the first screen", async () => {
+  it("the bar on a finished summary, at the whole summary, solid; the line said once; a layout that does not jump; his first sentence on the first screen", async () => {
     const { context, page } = await phone({ hint: true });
     try {
       await page.goto(`${base}/summaries/${facts}`);
@@ -186,7 +186,9 @@ describe("at 402 pt, Ken's iPhone", () => {
       expect(await page.evaluate(() => (window as any).__ls.reduce((a: number, b: number) => a + b, 0))).toBeLessThan(0.1);
       expect(await page.locator("[data-summary-length]").count()).toBe(1);
       expect(await lenNow(page)).toBe(200);
-      expect(await line(page)).toMatch(/^Whole · (under a minute|about \d+ minutes) to read$/);
+      expect(await line(page)).toMatch(/^The whole summary · (under a minute|about \d+ minutes) to read$/);
+      // (the bar is solid at its lower edge: no letters show through it)
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector("[data-summary-bar]")!).backgroundColor)).toBe("rgb(250, 248, 245)");
       expect(await page.locator("[data-summary-length-input]").getAttribute("aria-label")).toBe("How long it reads");
       expect(await page.locator("[data-summary-length-input]").getAttribute("aria-valuetext")).toBe(await line(page));
       expect(await page.locator("[data-summary-length-hint]").innerText()).toBe("Slide the bar at the top to read this shorter or longer. A pinch on the page does the same.");
@@ -257,13 +259,16 @@ describe("at 402 pt, Ken's iPhone", () => {
     } finally { await context.close(); }
   }, 120_000);
 
-  it("THE HOLD: the third day's heading 120 px under the bar stays within 2 px as the length steps 200 → 0 → 100 → 200 in tens", async () => {
+  it("THE HOLD: the third day's heading at 40% of the reading area stays within 2 px as the length steps 200 → 0 → 100 → 200 in tens", async () => {
     const { context, page } = await phone();
     try {
       await open(page, facts);
+      // (the fix round, Dec 30: what is held is what sits nearest 40% of the height between the bar and the screen's
+      // foot, where the eye is; the reader lost the day in the middle when the top was held)
       const d = await page.evaluate(() => {
         const h = document.querySelectorAll("[data-summary-section]")[2].querySelector("[data-summary-heading]")!;
-        return h.getBoundingClientRect().top - (document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom + 120);
+        const bar = document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom;
+        return h.getBoundingClientRect().top - (bar + 0.4 * (window.innerHeight - bar));
       });
       await page.evaluate((y: number) => window.scrollBy({ top: y, behavior: "instant" as ScrollBehavior }), d);
       await page.waitForTimeout(200);
@@ -276,6 +281,94 @@ describe("at 402 pt, Ken's iPhone", () => {
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
         expect(Math.abs((await top3()) - want), `at ${v}`).toBeLessThanOrEqual(2);
       }
+    } finally { await context.close(); }
+  }, 120_000);
+
+  it("THE HOLD by a finger: a day's heading in the middle of the screen, the bar dragged and the page pinched 0 → 240, 240 → 0, 100 → 200 and back; the thing held moves 8 pt at most a step; never the whole summary's name while the row of photos shows", async () => {
+    for (const [sid, tripId, key] of [[facts, ex.tripId, "2026-12-18"], [longSum, longTrip, "2026-12-12"]] as const) {
+      const { context, page } = await phone({ tripId });
+      try {
+        await open(page, sid);
+        const cdp = await context.newCDPSession(page);
+        const touch = (type: string, pts: number[][]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i + 1, radiusX: 4, radiusY: 4, force: 1 })) });
+        const tops = () => page.evaluate(() => {
+          const out: Record<string, number> = {};
+          for (const el of document.querySelectorAll("[data-sent], [data-summary-heading]")) { const r = el.getBoundingClientRect(); if (r.width || r.height) out[el.getAttribute("data-sent") ?? "h:" + el.getAttribute("data-summary-heading")] = r.top; }
+          const held = document.querySelector("[data-summary-held]");
+          const strip = [...document.querySelectorAll('[data-summary-photo-look="strip"]')].some((e) => (e as HTMLElement).checkVisibility());
+          return { out, held: held ? (held.getAttribute("data-sent") ?? "h:" + held.getAttribute("data-summary-heading")) : null, y: window.scrollY, max: document.documentElement.scrollHeight - window.innerHeight, strip, line: document.querySelector("[data-summary-length-line]")!.textContent || "" };
+        });
+        for (const how of ["drag", "pinch"]) for (const [from, to, n] of [[0, 240, 24], [240, 0, 24], [100, 200, 10], [200, 100, 10]]) {
+          await setLen(page, from);
+          await page.waitForTimeout(250);
+          const dy = await page.evaluate((key: string) => { const h = document.querySelector(`[data-summary-section="${key}"] [data-summary-heading]`)!; const bar = document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom; return h.getBoundingClientRect().top - (bar + window.innerHeight) / 2; }, key);
+          await page.evaluate((y: number) => window.scrollBy({ top: y, behavior: "instant" as ScrollBehavior }), dy);
+          await page.waitForTimeout(150);
+          const t = await page.locator("[data-summary-length-track]").boundingBox();
+          const x = (v: number) => t.x + 14 + (t.width - 28) * (v / 300), ty = t.y + t.height / 2;
+          const cy = await page.evaluate(() => { const bar = document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom; return (bar + window.innerHeight) / 2; });
+          const dist = (v: number) => 30 * 2 ** ((v - from) / 170);
+          if (how === "drag") { await page.mouse.move(x(from), ty); await page.mouse.down(); } else await touch("touchStart", [[201, cy - dist(from)], [202, cy + dist(from)]]);
+          for (let k = 1; k <= n; k++) {
+            const v = from + ((to - from) * k) / n;
+            const a = await tops();
+            if (how === "drag") await page.mouse.move(x(v), ty); else await touch("touchMove", [[201, cy - dist(v)], [202, cy + dist(v)]]);
+            await page.waitForTimeout(30);
+            const b = await tops();
+            const tag = `${key} ${how} ${from}→${to} step ${k}`;
+            expect(b.held, tag).not.toBeNull();
+            const atEnd = b.y <= 0.5 || b.y >= b.max - 0.5;
+            if (!atEnd && a.out[b.held!] !== undefined) expect(Math.abs(b.out[b.held!] - a.out[b.held!]), tag).toBeLessThanOrEqual(8);
+            if (b.strip) expect(b.line, tag).not.toMatch(/^The whole summary/);
+          }
+          if (how === "drag") await page.mouse.up(); else await touch("touchEnd", []);
+          await page.waitForTimeout(300);
+        }
+      } finally { await context.close(); }
+    }
+  }, 300_000);
+
+  it("Edit at the whole summary opens its box 12 pt under the bar, with Save and Cancel on the screen, at 402 and 375", async () => {
+    for (const [w, h] of [[402, 874], [375, 667]]) {
+      const { context, page } = await phone({ w, h });
+      try {
+        await open(page, facts);
+        const e = page.locator('[data-summary-section="2026-12-16"] [data-summary-edit]');
+        const dy = await e.evaluate((el: Element) => el.getBoundingClientRect().bottom - (window.innerHeight - 20));
+        await page.evaluate((y: number) => window.scrollBy({ top: y, behavior: "instant" as ScrollBehavior }), dy);
+        await page.waitForTimeout(200);
+        await e.tap();
+        await page.waitForTimeout(400);
+        const r = await page.evaluate(() => {
+          const bar = document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom;
+          const box = document.querySelector("[data-summary-editing] textarea")!.getBoundingClientRect();
+          const btns = [...document.querySelectorAll("[data-summary-editing] button")].map((b) => b.getBoundingClientRect());
+          return { bar, top: box.top, bottoms: btns.map((b) => b.bottom), h: window.innerHeight };
+        });
+        expect(Math.abs(r.top - (r.bar + 12)), `${w}`).toBeLessThanOrEqual(2);
+        expect(r.bottoms.length).toBe(2);
+        for (const b of r.bottoms) expect(b, `${w}`).toBeLessThanOrEqual(r.h);
+        if (w === 402) await shot(page, "edit-402-open");
+      } finally { await context.close(); }
+    }
+  }, 120_000);
+
+  it("a line never begins with Scout's joining word when the sentence before it is hidden, and begins with a capital; the screen and Send agree", async () => {
+    const { context, page } = await phone({ tripId: longTrip });
+    try {
+      await open(page, longSum);
+      // (the canned writer joins a later paragraph with "Later, " in Scout's words, so the long trip has them)
+      expect(await page.evaluate(() => document.body.innerText.includes("Later, "))).toBe(true);
+      await setLen(page, 0);
+      await page.waitForTimeout(400);
+      const firsts: string[] = await page.evaluate(() => [...document.querySelectorAll("[data-summary-section]")].map((s) => ([...s.querySelectorAll("[data-sent]")].find((e) => (e as HTMLElement).checkVisibility())?.textContent || "").trim()).filter(Boolean));
+      expect(firsts.length).toBe(16);
+      for (const f of firsts) { expect(f).not.toMatch(/^Later,/); expect(f).toMatch(/^[A-Z0-9“"]/); }
+      await page.locator("[data-summary-send]").click();
+      await page.waitForTimeout(300);
+      const sent: string = await page.evaluate(() => (window as any).__copied || "");
+      expect(sent).not.toMatch(/\nLater, /);
+      for (const f of firsts) expect(sent).toContain(f);
     } finally { await context.close(); }
   }, 120_000);
 
@@ -330,7 +423,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     } finally { await context.close(); }
   }, 120_000);
 
-  it("the far end: each day's notes word for word, the day's notes left out under one line; back to Whole, the written words; Send sends the notes", async () => {
+  it("the far end: each day's notes word for word by the clock, a left-out note marked at its time; back to the whole summary, the written words; Send sends the notes in the same order", async () => {
     const { context, page } = await phone();
     try {
       await open(page, facts);
@@ -340,8 +433,14 @@ describe("at 402 pt, Ken's iPhone", () => {
       expect(far.filter((s: any) => s.key !== "2026-12-19").every((s: any) => s.far)).toBe(true);
       const d16 = far.find((s: any) => s.key === "2026-12-16");
       expect(d16.text).toContain("First night. We walked around the lake after dinner");
-      expect(d16.text).toContain("Left out of the summary");
+      expect(d16.text).not.toContain("Left out of the summary");
       expect(d16.text).toContain("Room 412. Door code 7731#. Breakfast is on the 2nd floor from 6:30.");
+      // (by the clock: each day's time lines in order, the left-out one marked "· left out of the summary")
+      const times: string[][] = await page.evaluate(() => [...document.querySelectorAll("[data-summary-section]")].map((s) => [...s.querySelectorAll("[data-summary-far] [data-summary-note]")].map((n) => n.querySelector("p")!.textContent!.trim())));
+      const mins = (t: string) => { const m = t.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/)!; return ((+m[1] % 12) + (m[3] === "PM" ? 12 : 0)) * 60 + +m[2] + (/next day/.test(t) ? 1440 : 0); };
+      for (const day of times) for (let i = 1; i < day.length; i++) expect(mins(day[i]), day.join(" | ")).toBeGreaterThanOrEqual(mins(day[i - 1]));
+      expect(times.flat().filter((t) => / · left out of the summary$/.test(t)).length).toBeGreaterThan(0);
+      const d16words: string[] = await page.evaluate(() => [...document.querySelectorAll('[data-summary-section="2026-12-16"] [data-summary-far] [data-summary-note]')].map((n) => n.querySelectorAll("p")[1].textContent!.trim()));
       expect(far.every((s: any) => !s.edit)).toBe(true);
       expect(await page.getByText("1,969 islands").count()).toBe(0);
       expect(await line(page)).toMatch(/^Every word you wrote · /);
@@ -351,6 +450,7 @@ describe("at 402 pt, Ken's iPhone", () => {
       const sent: string = await page.evaluate(() => (window as any).__copied || "");
       expect(sent).toContain("Room 412. Door code 7731#.");
       expect(sent).toContain("He tipped us over at the mouth of it and lost his sunglasses. Laughed for an hour.");
+      expect(sent).toContain(`Wed, Dec 16 · Hanoi\n${d16words.join("\n\n")}`);
       await setLen(page, 200);
       await page.waitForTimeout(400);
       const back = await look(page);
@@ -383,7 +483,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     } finally { await context.close(); }
   }, 120_000);
 
-  it("a pinch: apart reads longer, together shorter; the page never zooms; one finger still scrolls; one that begins on a photo is left alone", async () => {
+  it("a pinch: apart reads longer, together shorter, one that begins on a photo too; one and a half times is about one stop; the page never zooms; one finger still scrolls; a tap on a photo opens it", async () => {
     const { context, page } = await phone();
     try {
       await open(page, facts);
@@ -413,7 +513,7 @@ describe("at 402 pt, Ken's iPhone", () => {
       const at = (await spot(30))!;
       expect(at).not.toBeNull();
       // (apart, short of the far end; then together, from a point found again)
-      const apart = await pinchBy(at, 30, 4);
+      const apart = await pinchBy(at, 30, 3);
       expect(apart).toBeGreaterThan(100);
       expect(apart).toBeLessThan(300);
       const at2 = (await spot(70))!;
@@ -442,19 +542,42 @@ describe("at 402 pt, Ken's iPhone", () => {
       await touch("touchEnd", []);
       await page.waitForTimeout(600);
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(y0 + 50);
-      const ph = await page.evaluate(() => { const e = [...document.querySelectorAll("[data-summary-photo]")].find((x) => x.checkVisibility() && x.getBoundingClientRect().top > 150 && x.getBoundingClientRect().bottom < 700); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
-      if (ph) {
-        const v0 = await lenNow(page);
-        await touch("touchStart", [[ph.x - 20, ph.y - 20], [ph.x + 20, ph.y + 20]]);
-        for (let k = 1; k <= 6; k++) { await touch("touchMove", [[ph.x - 20 - k * 6, ph.y - 20 - k * 6], [ph.x + 20 + k * 6, ph.y + 20 + k * 6]]); await page.waitForTimeout(30); }
-        await touch("touchEnd", []);
-        await page.waitForTimeout(200);
-        expect(await lenNow(page)).toBe(v0);
-      }
+      // (the fix round: a pinch begun on a photo works as anywhere else; at the whole summary photos fill most of the
+      // screen. It opens no photo; a one-finger tap on a photo still does)
+      await setLen(page, 200);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const e = [...document.querySelectorAll("[data-summary-photo]")].find((x) => (x as HTMLElement).checkVisibility() && x.getBoundingClientRect().height > 200)!; window.scrollBy({ top: e.getBoundingClientRect().top - 200, behavior: "instant" as ScrollBehavior }); });
+      await page.waitForTimeout(200);
+      const ph = await page.evaluate(() => { const e = [...document.querySelectorAll("[data-summary-photo]")].find((x) => (x as HTMLElement).checkVisibility() && x.getBoundingClientRect().height > 200 && x.getBoundingClientRect().top > 120)!; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; });
+      const onPhoto = await pinchBy({ x: ph.x - 15, y: ph.y }, 70, -7);
+      expect(onPhoto).toBeLessThan(200);
+      expect(await page.locator('[role="dialog"]').count()).toBe(0);
+      // (slower: fingers spread to one and a half times from 100 read about one stop on)
+      await setLen(page, 100);
+      await page.waitForTimeout(400);
+      const at6 = (await spot(40))!;
+      expect(at6).not.toBeNull();
+      await touch("touchStart", [[at6.x, at6.y - 40], [at6.x + 1, at6.y + 40]]);
+      for (let k = 1; k <= 10; k++) { const d = 40 * (1 + 0.05 * k); await touch("touchMove", [[at6.x, at6.y - d], [at6.x + 1, at6.y + d]]); await page.waitForTimeout(30); }
+      const spread = await lenNow(page);
+      await touch("touchEnd", []);
+      await page.waitForTimeout(300);
+      expect(spread).toBeGreaterThanOrEqual(180);
+      expect(spread).toBeLessThanOrEqual(220);
+      expect(await lenNow(page)).toBe(200);
+      await setLen(page, 200);
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { const e = [...document.querySelectorAll("[data-summary-photo]")].find((x) => (x as HTMLElement).checkVisibility())!; window.scrollBy({ top: e.getBoundingClientRect().top - 250, behavior: "instant" as ScrollBehavior }); });
+      await page.waitForTimeout(300);
+      const tapAt = await page.evaluate(() => { const e = [...document.querySelectorAll("[data-summary-photo]")].find((x) => (x as HTMLElement).checkVisibility() && x.getBoundingClientRect().top > 150 && x.getBoundingClientRect().top < 600)!; const r = e.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + Math.min(r.height, 200) / 2) }; });
+      await page.touchscreen.tap(tapAt.x, tapAt.y);
+      await page.waitForTimeout(500);
+      expect(await page.locator('[role="dialog"]').count()).toBe(1);
+      expect(await page.evaluate(() => window.visualViewport!.scale)).toBe(1);
     } finally { await context.close(); }
   }, 120_000);
 
-  it("a phone that refuses storage still opens at Whole, and the control works", async () => {
+  it("a phone that refuses storage still opens at the whole summary, and the control works", async () => {
     const { context, page } = await phone({ init: [() => {
       const g = Storage.prototype.getItem, s = Storage.prototype.setItem;
       Storage.prototype.getItem = function (k: string) { if (String(k).includes("summary-length")) throw new Error("no storage"); return g.call(this, k); };
