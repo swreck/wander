@@ -90,6 +90,9 @@ for (const [name, L] of [["the server's copy", back], ["the phone's copy", front
       expect(L.liftHead("“we're late")).toBe("“We're late");
       expect(L.liftHead("3 boats")).toBe("3 boats");
     });
+    it("Batch 261 fix 2: his word after Scout's joining word is small only when it is a plain opener; I and a name keep their capital", () => {
+      for (const c of T.joinCase) expect(L.textAt(c.section, c.v), c.name).toBe(c.text);
+    });
     it("the far end: a day's notes and its notes left out as only details, by the clock, each marked", () => {
       for (const c of T.far) expect(L.farList(c.section, c.notes, c.leftOut).map((x: any) => [x.note.id, x.left]), c.name).toEqual(c.list);
     });

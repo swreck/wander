@@ -2,6 +2,52 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-30 — Batch 261's fix round: what a fresh reader found in the PDF and the send sheet
+
+- A day's photos stay with their day. A block of photos that does not fit is cut shorter to finish its page (down to
+  60% of its height, a full-width photo never under 110 pt). When part of a day must still start a new page, the day's
+  heading comes again at the top, small: "Wed, Dec 23 · Saigon to Siem Reap, continued". Before, a day's last photos
+  could open the next page bare, under the next day's heading, and read as that day's.
+- His word after Scout's joining word keeps its capital unless it is a plain opener: "Later, Bea found", "Later, I
+  wrote", and still "Later, we walked". Before, every such word was small ("Later, bea found", "Later, i wrote"). One
+  shared function, on the screen, in Send, in Scout's read and in the PDF.
+- The PDF's line on whose words are whose moved from its last page to page one, under the who-and-when line, and is
+  printed only when Scout's words are in it.
+- The PDF carries the year: "Dec 16 to 21, 2026" on page one (now 12 pt) and in the file's name.
+- At Every word you wrote the PDF gives a note's time alone ("4:10 PM"), without "left out of the summary"; the screen
+  and Send are as they were. The sheet says, at that length, "At this length it includes 3 notes the summary left out."
+- While Scout writes or rewrites, the PDF row stays, quiet, "When Scout has finished writing."; during a first writing
+  "The words" waits too, since only some days are written. Before, the row vanished with no word.
+- The page behind the send sheet (and the sheets for which days and what kind) no longer scrolls under a finger on the
+  dimmed page.
+
+## 2026-12-30 — Batch 261: a summary as a PDF with its photos; Export mine by day
+
+- Ken's requirement (Oct 1 2026): a summary is something he keeps and sends. Until now Send gave the words only and the
+  photos stayed behind.
+- New: the send button at a summary's top, and "Send this summary" at the end of the reading, open one sheet from the
+  bottom: "The words" (as text, at the length being read, exactly as Send did) and "A PDF with your photos" (at the
+  length being read, with its count of photos). The PDF is made on the phone in a few seconds ("Making the PDF… photo 5
+  of 12", Cancel), then "Send or save it" opens the iPhone's share sheet with a file named for the trip ("Save it" where
+  a browser can't share a file). Moving the bar, opening a day or saving an edit drops a ready PDF; Back stops one being
+  made; no connection is said plainly. No PDF row while a summary is being written.
+- The PDF: 5.5 by 8.5 in, Inter, the trip's name as that person sees it and "Ken's notes and photos · Dec 16 to 21" at
+  the top, each day's heading, "Planned:" from the whole summary, his words dark and Scout's lighter, the photos in the
+  screen's shape at that length, page numbers at the foot, and the line about whose words are whose when Scout's are in
+  it. The same words as the screen and Send, cut by the same code. Emoji, kanji and Khmer are drawn by the phone into
+  the line. Sixty photos over sixteen days: 5.3 MB.
+- Built: frontend/src/lib/summaryPdf.ts (pdf-lib and @pdf-lib/fontkit, a part of the build fetched only when a PDF is
+  asked for, kept off the service worker's first-load list with the fonts), summaryLength.ts pdfSections and
+  pdfPhotoCount, components/summary/Sheets.tsx SendSheet, SummaryPage. The main part grows 8.8 KB (2.8 KB gzipped).
+- Fixed: the summary's sheets (which days, how it reads, and now send) sat at the tab bar's own layer, so on the app
+  the tab bar covered their foot. They sit above it now, as the app's other sheets do.
+- Changed: Export mine (Notes) is in trip order, one section a day headed as a summary heads it, "Planned:" under it,
+  the notes by the clock, each with its place when the heading doesn't say it. Just my words / With Scout's notes too
+  stay.
+- Scout, asked for a PDF or how to send a summary with its photos, says where; it does not make the file. Help's Notes
+  section on a trip built from a plan gains one paragraph on summaries and the PDF.
+- SPEC §9.3 (Export mine; the old promise line, gone since Batch 259) and §9.10 (Sending, The PDF, Scout).
+
 ## 2026-12-30 — Batch 260: a summary at any length
 
 - Ken (Dec 30 2026): "From the earliest days of hypermedia I've been taken by idea of adjustable length. V Bush (I

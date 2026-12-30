@@ -303,8 +303,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.getByRole("button", { name: "Write them in ›" }).tap();
     await pg.waitForTimeout(400);
     await done(pg);
-    // (the canned writer joins a day's later paragraph with "Later," and a small letter)
-    await pg.waitForFunction(() => document.body.innerText.includes("egg coffee on a tiny balcony over the lake."), null, { timeout: 20_000 });
+    // (the canned writer joins a day's later paragraph with "Later," and a small letter; his "Egg" keeps its capital)
+    await pg.waitForFunction(() => document.body.innerText.includes("Later, Egg coffee on a tiny balcony over the lake."), null, { timeout: 20_000 });
     expect(await pg.locator("[data-summary-added]").count()).toBe(0);
     expect(await prisma.tripSummaryVersion.count({ where: { summaryId: main } })).toBe(versions + 1);
     await prisma.tripNote.update({ where: { id: n.id }, data: { dayDate: "2026-12-17" } });
@@ -314,15 +314,16 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator("[data-summary-send]").scrollIntoViewIfNeeded();
     expect(await pg.locator("[data-summary-send] [data-send-glyph]").count()).toBe(1);
     // (Batch 260: it sends the words at the length being read, and says so)
-    expect(await pg.getByText("This sends the words at the length you are reading. To send photos, use Photos.").count()).toBe(1);
+    expect(await pg.getByText("The words, or a PDF with your photos, at the length you're reading.").count()).toBe(1);
     await shot(pg, "s-send-402");
     await pg.locator("[data-summary-send]").tap();
+    await pg.locator("[data-send-words]").tap();
     const s = await pg.evaluate(() => (window as any).__shared);
     expect(s.title).toBe("The whole trip");
     expect(s.text.startsWith("The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n")).toBe(true);
     expect(s.text).toContain("Mon, Dec 21 · Hanoi to Hué");
     expect(s.text).not.toContain("Planned:");
-    expect(await pg.locator("[data-summary-send-top]").getAttribute("aria-label")).toBe("Send the words");
+    expect(await pg.locator("[data-summary-send-top]").getAttribute("aria-label")).toBe("Send this summary");
   }, 30_000);
 
   it("one day in two taps from any summary; the phone's Back closes a sheet and stays on the summary", async () => {

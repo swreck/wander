@@ -176,8 +176,58 @@ function ranksGood(list: Sentence[]): boolean {
   return r.every((x, k) => x === (pair && k === 1 ? 1 : k + 1));
 }
 
-/** A section as the phone gets it: its stored order when it holds together, else plain order (never split on the phone) */
-export function withSents<T extends LenSection>(sec: T): T {
+/** Batch 261's fix round: the plain words a sentence of his may begin with in small letters after Scout's joining word */
+export const JOIN_OPENERS = ["the", "a", "an", "we", "our", "my", "they", "their", "he", "she", "his", "her", "it", "its", "there", "this", "that", "these", "those", "then", "after", "before", "in", "on", "at", "by", "for", "from", "with", "when", "as", "so", "but", "and", "lunch", "dinner", "breakfast", "everyone", "nobody", "someone"];
+
+/**
+ * His first word after Scout's joining word ("Later, ": a run of Scout's words of three words or fewer ending in a
+ * comma, at a sentence's head, then his words): small only when it is one of JOIN_OPENERS; "I" always a capital (after
+ * any head of three words or fewer, "Then i slept"); any
+ * other word written all in small letters ("bea", "edie") takes its capital back, as he wrote it at his sentence's head.
+ * A word with a capital inside ("iPhone") is left as it is, and so is anything not at a sentence's head. Only letters'
+ * case changes, never a length, so every stored offset still fits. The same section back when nothing changes.
+ */
+export function joinCase<T extends LenSection>(sec: T): T {
+  let changed = false;
+  const blocks = sec.blocks.map((b) => {
+    if (b.type !== "words" || !b.runs.some((r) => r.his === false)) return b;
+    const text = blockText(b);
+    let fixed = text;
+    const owner: (boolean | undefined)[] = [];
+    for (const r of b.runs) for (let k = 0; k < r.t.length; k++) owner.push(r.his);
+    const starts = fits(b.sents, text) ? b.sents.map((x) => x[0]) : splitSentences(text);
+    let mine = false;
+    for (const start of starts) {
+      let end = start;
+      while (end < text.length && owner[end] === false) end++;
+      if (end === start || end >= text.length || owner[end] === undefined) continue;
+      const head = text.slice(start, end).trim();
+      if (head.split(/\s+/).length > 3) continue;
+      while (end < text.length && /\s/.test(text[end])) end++;
+      const word = (text.slice(end).match(/^[\p{L}'’]+/u) || [""])[0];
+      if (!word) continue;
+      const low = word.toLowerCase();
+      let first = word[0];
+      if (/^i(['’]|$)/.test(low)) first = "I";
+      else if (!/,$/.test(head)) continue;
+      else if (JOIN_OPENERS.includes(low)) first = word[0].toLowerCase();
+      else if (word === low) first = word[0].toUpperCase();
+      if (first.length !== 1 || first === word[0]) continue;
+      fixed = fixed.slice(0, end) + first + fixed.slice(end + 1);
+      mine = true;
+    }
+    if (!mine) return b;
+    changed = true;
+    let at = 0;
+    return { ...b, runs: b.runs.map((r) => { const t = fixed.slice(at, at + r.t.length); at += r.t.length; return { ...r, t }; }) };
+  });
+  return changed ? { ...sec, blocks } : sec;
+}
+
+/** A section as the phone gets it: its stored order when it holds together, else plain order (never split on the phone);
+ *  his word after Scout's joining word in its own case (joinCase) */
+export function withSents<T extends LenSection>(given: T): T {
+  const sec = joinCase(given);
   const words = sec.blocks.filter((b): b is LenWords => b.type === "words");
   if (!words.length) return sec;
   const whole = words.every((b) => fits(b.sents, blockText(b)) || (!blockText(b).trim() && Array.isArray(b.sents)));
@@ -371,6 +421,106 @@ export function shareText(view: LengthView, v: number, opened: ReadonlySet<strin
   }
   return { title: view.summary.title, text: parts.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
 }
+
+/**
+ * Batch 261: what a section shows at a length, in page order, for the PDF (plan batch-261-notes.md, section 3 E). The words
+ * are cut from the same sentences, by the same atLength and leadCuts, as the screen and Send, so a paragraph's runs joined
+ * are exactly the paragraph sectionWordsAt gives (backend/tests/summary-pdf-blocks.test.ts holds them equal at every
+ * length). The photos take the screen's own look at that length (SectionView): under 50 the day's one photo beside its
+ * sentence ("thumb"), to 199 the length's photos in one row under the words ("strip"), from 200 or a day opened whole each
+ * photos block where it stands ("mosaic"), and at the far end the notes by the clock and then all its photos ("far").
+ */
+export type PdfRun = { t: string; his: boolean };
+export type PdfItem = { kind: "words"; runs: PdfRun[] } | { kind: "photos"; ids: string[] } | { kind: "note"; when: string; words: string };
+export type PdfLook = "thumb" | "strip" | "mosaic" | "far";
+export type PdfSection = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; look: PdfLook; items: PdfItem[]; words: boolean; photos: number };
+type PdfSource = FarSection & { from?: string | null; planned?: string | null };
+const monthDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/** The notes the summary left out that a length holds (only the far end holds them, each with words): the send sheet says
+ *  how many go out with it (Batch 261's fix round, fix 7), since a door code or a pickup time may be among them */
+export function leftOutShowing(view: LengthView, v: number): number {
+  if (v < EVERY_WORD) return 0;
+  return (view.version?.sections || []).reduce((n, s) => n + farList(withSents(s), view.notes, view.version?.leftOut || []).filter((x) => x.left && x.note.words.trim()).length, 0);
+}
+
+/** A paragraph's shown sentences as runs: his colour kept, the lead cut and its capital as leadCuts says, the whole trimmed
+ *  as textAt trims it */
+function paragraphRuns(b: LenWords, list: Sentence[], on: boolean[], cuts: number[]): PdfRun[] {
+  const text = blockText(b);
+  // (who owns each character)
+  const his: boolean[] = [];
+  for (const r of b.runs) for (let k = 0; k < r.t.length; k++) his.push(r.his !== false);
+  const out: PdfRun[] = [];
+  const push = (t: string, h: boolean) => { if (!t) return; const last = out[out.length - 1]; if (last && last.his === h) last.t += t; else out.push({ t, his: h }); };
+  for (const x of list) {
+    if (!on[x.i]) continue;
+    const c = cuts[x.i] || 0;
+    const raw = text.slice(x.start + c, x.end);
+    const lifted = c ? liftHead(raw) : raw;
+    if (lifted.length !== raw.length) { push(lifted, his[x.start + c] ?? true); continue; }
+    let k = 0;
+    while (k < lifted.length) {
+      const h = his[x.start + c + k] ?? true;
+      let e = k + 1;
+      while (e < lifted.length && (his[x.start + c + e] ?? true) === h) e++;
+      push(lifted.slice(k, e), h);
+      k = e;
+    }
+  }
+  // (trimmed as one string: leading space off the first runs, trailing off the last)
+  while (out.length && !out[0].t.replace(/^\s+/, "")) out.shift();
+  if (out.length) out[0].t = out[0].t.replace(/^\s+/, "");
+  while (out.length && !out[out.length - 1].t.replace(/\s+$/, "")) out.pop();
+  if (out.length) out[out.length - 1].t = out[out.length - 1].t.replace(/\s+$/, "");
+  return out;
+}
+
+/** Every section at a length, as the PDF draws it: a section with neither words nor photos at that length is left out */
+export function pdfSections(view: LengthView, v: number, opened: ReadonlySet<string> = new Set()): PdfSection[] {
+  const out: PdfSection[] = [];
+  for (const sec of (view.version?.sections || []) as PdfSource[]) {
+    const whole = opened.has(sec.key) || v >= 200;
+    const far = v >= EVERY_WORD;
+    const look: PdfLook = far ? "far" : whole ? "mosaic" : v < 50 ? "thumb" : "strip";
+    const s = withSents(sec);
+    const items: PdfItem[] = [];
+    if (far) {
+      for (const { note } of farList(s, view.notes, view.version?.leftOut || [])) {
+        const words = note.words.trim();
+        if (!words) continue;
+        // (the time alone: the screen marks a note the summary left out, but the person the PDF goes to has no use for
+        // that; the sheet says how many go out, leftOutShowing. Fix 7)
+        items.push({ kind: "note", when: s.day ? note.written : `${monthDay(note.day)}, ${note.written}`, words });
+      }
+      const all = s.blocks.flatMap((b) => (b.type === "photos" ? b.ids : []));
+      if (all.length) items.push({ kind: "photos", ids: all });
+    } else {
+      const now = atLength(s, whole ? 200 : v);
+      const list = sentencesOf(s);
+      const cuts = leadCuts(s, now);
+      const strip: string[] = [];
+      s.blocks.forEach((b, bi) => {
+        const x = now[bi];
+        if (b.type === "words") {
+          const runs = paragraphRuns(b, list.filter((y) => y.b === bi), x && "s" in x ? x.s : [], cuts[bi] || []);
+          if (runs.length) items.push({ kind: "words", runs });
+        } else if (x && "ids" in x && x.ids.length) {
+          if (look === "mosaic") items.push({ kind: "photos", ids: x.ids });
+          else strip.push(...x.ids);
+        }
+      });
+      if (strip.length) items.push({ kind: "photos", ids: look === "thumb" ? strip.slice(0, 1) : strip });
+    }
+    const words = items.some((i) => i.kind !== "photos");
+    const photos = items.reduce((n, i) => n + (i.kind === "photos" ? i.ids.length : 0), 0);
+    if (!words && !photos) continue;
+    out.push({ key: sec.key, day: sec.day, heading: sec.heading, from: sec.from ?? null, planned: whole && sec.planned ? sec.planned : null, look, items, words, photos });
+  }
+  return out;
+}
+
+/** The photos a PDF at this length holds (the send sheet's count) */
+export const pdfPhotoCount = (view: LengthView, v: number, opened: ReadonlySet<string> = new Set()) => pdfSections(view, v, opened).reduce((n, s) => n + s.photos, 0);
 
 /** The words showing, for the reading time */
 export const wordsShowing = (view: LengthView, v: number, opened: ReadonlySet<string>) =>

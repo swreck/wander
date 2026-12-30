@@ -28,7 +28,12 @@ if (process.env.WANDER_PAID_TESTS !== "1") {
 if (existsSync(BRANCH_URL_FILE)) {
   const branchUrl = readFileSync(BRANCH_URL_FILE, "utf-8").trim();
   if (branchUrl) {
-    process.env.DATABASE_URL = branchUrl;
+    // (Batch 261: on this Mac's test copy each test file, and each server a phone test starts, may hold 5 connections
+    // and waits up to 30 s for one. Prisma's own default is 21 a process on this Mac's 10 cores; ten files side by
+    // side with their phone servers went past Postgres's 100 and files failed with "too many clients", a different
+    // set each run. Neon's address is left as it is.)
+    const isLocal = /@localhost[:/]/.test(branchUrl) && !branchUrl.includes("?");
+    process.env.DATABASE_URL = isLocal ? `${branchUrl}?connection_limit=5&pool_timeout=30` : branchUrl;
 
     // Verify connectivity with retries — Neon endpoints can be slow to accept connections
     // from new processes, even after verification from the parent process.

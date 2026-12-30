@@ -246,16 +246,17 @@ describe("at 402 pt, Ken's iPhone", () => {
       }
       expect((await look(page)).find((s: any) => s.key === "2026-12-16").sents[0]).toBe(LAKE);
       expect(await line(page)).toMatch(/^A line a day · (under a minute|about \d+ minutes) to read$/);
-      expect(await page.getByText("This sends the words at the length you are reading. To send photos, use Photos.").count()).toBe(1);
+      expect(await page.getByText("The words, or a PDF with your photos, at the length you're reading.").count()).toBe(1);
       await shot(page, "facts-0-402");
       await page.locator("[data-summary-send]").click();
+      await page.locator("[data-send-words]").click();
       await page.waitForTimeout(300);
       const sent: string = await page.evaluate(() => (window as any).__copied || "");
       const head = `The whole trip\nDec 16 to 21\n\nWed, Dec 16 · Hanoi\n${LAKE}\n\n`;
       expect(sent.slice(0, head.length)).toBe(head);
       for (const day of sent.split("\n\n").slice(1)) expect(day.split("\n").length, day).toBeLessThanOrEqual(2);
       expect(sent).not.toContain("Room 412");
-      expect(await page.locator("[data-summary-send] + p").innerText()).toBe("Copied.");
+      expect(await page.locator("[data-send-words]").innerText()).toContain("Copied.");
     } finally { await context.close(); }
   }, 120_000);
 
@@ -365,6 +366,7 @@ describe("at 402 pt, Ken's iPhone", () => {
       expect(firsts.length).toBe(16);
       for (const f of firsts) { expect(f).not.toMatch(/^Later,/); expect(f).toMatch(/^[A-Z0-9“"]/); }
       await page.locator("[data-summary-send]").click();
+      await page.locator("[data-send-words]").click();
       await page.waitForTimeout(300);
       const sent: string = await page.evaluate(() => (window as any).__copied || "");
       expect(sent).not.toMatch(/\nLater, /);
@@ -446,6 +448,7 @@ describe("at 402 pt, Ken's iPhone", () => {
       expect(await line(page)).toMatch(/^Every word you wrote · /);
       await shot(page, "facts-300-402");
       await page.locator("[data-summary-send]").click();
+      await page.locator("[data-send-words]").click();
       await page.waitForTimeout(300);
       const sent: string = await page.evaluate(() => (window as any).__copied || "");
       expect(sent).toContain("Room 412. Door code 7731#.");

@@ -191,8 +191,11 @@ describe("private unless shared", () => {
     expect((await prisma.tripNote.findUnique({ where: { id: n.body.note.id } }))?.city).toBe("Backroads");
     const overall = await as(a).post(`/api/trip-notes/trip/${tripId}`, { clientId: cid(), text: "Before we go: pack the good walking shoes", city: "Japan overall" });
     const out = (await as(a).get(`/api/trip-notes/trip/${tripId}/export`)).text;
-    expect(out).toContain("## Backroads · Mon, Oct 19");
-    expect(out).toContain("## Japan overall\n");
+    // (Batch 261: the export is by day, headed as a summary heads a day; a note's place shows on its time line when the
+    // heading doesn't already say it)
+    expect(out).toContain("Mon, Oct 19 · Backroads\n");
+    expect(out).toMatch(/ · Japan overall\n/);
+    expect(out).toContain("Before we go: pack the good walking shoes");
     await as(a).del(`/api/trip-notes/${n.body.note.id}`);
     await as(a).del(`/api/trip-notes/${overall.body.note.id}`);
   });

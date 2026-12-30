@@ -113,7 +113,8 @@ describe("D4 the server says which trips are plans", () => {
       await prisma.tripNote.create({ data: { tripId, travelerId: me, authorName: `${TAG} Member`, clientId: `s2d-${words.length}-${tripId.slice(0, 6)}`, original: "A note", text: "A note", visibility: "private", source: "typed" } });
       const r = await get(`/api/trip-notes/trip/${tripId}/export`);
       expect(r.status).toBe(200);
-      expect(r.text).toContain(`## ${words}`);
+      // (Batch 261: by day; a note with no day and no place is about the trip as a whole, said on its time line)
+      expect(r.text).toContain(` · ${words}\nA note`);
     }
     await prisma.tripNote.deleteMany({ where: { tripId: { in: [planTrip, sheetTrip] } } });
   });

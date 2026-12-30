@@ -18,7 +18,9 @@ let usedLocal = false;
 
 export async function setup() {
   // Load .env so we have NEON_API_KEY and DATABASE_URL
-  config();
+  // (Batch 261: read from backend/ wherever the run was started. Started at the repo's root with `--root backend`,
+  // dotenv looked beside the root and found nothing, so the 12-hour refresh of the local copy failed "Invalid URL".)
+  config({ path: join(import.meta.dirname, "..", ".env") });
 
   // (this Mac's Postgres when it's running — tests/local-db.ts; a Neon branch otherwise)
   usedLocal = localAvailable();
