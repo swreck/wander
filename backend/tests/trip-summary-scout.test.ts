@@ -63,6 +63,8 @@ describe("write, change, read", () => {
     const s = await prisma.tripSummary.findUnique({ where: { id } });
     expect([s.travelerId, s.spanKind, s.kind]).toEqual([ken.id, "trip", "facts"]);
     await until(id);
+    // (a second ask inside two seconds is the same ask, a double tap: start.ts. Asked again after that, it is open to read)
+    await new Promise((ok) => setTimeout(ok, 2100));
     const again: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "write" }, as(ken));
     expect(again.result.alreadyWritten).toBe(true);
     expect(again.navigate.path).toBe(`/summaries/${id}`);
@@ -88,6 +90,19 @@ describe("write, change, read", () => {
     expect(r.result.sections.length).toBeGreaterThan(0);
     expect(r.result.sections.map((x: any) => x.words).join(" ")).toContain("Temple of Literature");
     expect(r.result.say).toContain("Never paste the whole summary");
+  });
+  it("asked again later in the trip, with a note written since: what was added is said, and the line that writes it in", async () => {
+    const n = await prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", clientId: `${ex.tripId}-later`, original: "A second coffee by the lake.", text: "A second coffee by the lake.", dayDate: "2026-12-17" } });
+    try {
+      await new Promise((ok) => setTimeout(ok, 2100));
+      const r: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "write" }, as(ken));
+      expect(r.result.alreadyWritten).toBe(true);
+      expect(r.result.addedSince).toEqual({ notes: 1, photos: 0 });
+      expect(r.result.say).toContain("they have added 1 note since it was written");
+      expect(r.result.say).toContain("\"Write them in\" at its top adds them.");
+      expect(r.result.say).toContain("Never write the summary here.");
+      expect(r.navigate.path).toBe(`/summaries/${id}`);
+    } finally { await prisma.tripNote.delete({ where: { id: n.id } }); }
   });
   it("days with nothing in them start nothing, in plain words; someone following from home is refused", async () => {
     const none: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "write", days: "day", from: "2026-12-20" }, as(ken));

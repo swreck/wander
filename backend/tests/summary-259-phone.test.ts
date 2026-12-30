@@ -238,11 +238,13 @@ describe("at 402 pt, Ken's iPhone", () => {
     process.env.SUMMARY_STUB_MS = "1200";
     await pg.locator("[data-summary-ask]").fill("shorter");
     // (fix M: the request held back 1.5 s, so the wait is seen before it returns)
-    await pg.route("**/api/trip-summaries/*/change", async (r: any) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue(); });
+    await pg.route("**/api/trip-summaries/*/change", async (r: any) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => { /* let go by unroute */ }); });
     const box = await pg.locator("[data-summary-ask]").boundingBox();
     await pg.locator("[data-summary-ask-send]").tap();
     await pg.locator("[data-summary-ask-wait]").waitFor({ timeout: 500 });
-    expect(await text(pg, "[data-summary-ask-wait]")).toBe("Scout is rewriting it... This takes a minute or two. You can leave and come back.");
+    // (the sentence's full stop is the app's three moving dots, each a piece of its own to the page's text)
+    expect((await text(pg, "[data-summary-ask-wait]")).replace(/[\s.]+/g, " ").trim()).toBe("Scout is rewriting it This takes a minute or two You can leave and come back");
+    expect(await pg.locator("[data-summary-ask-wait] [aria-hidden] span").count()).toBe(3);
     const wait = await pg.locator("[data-summary-ask-wait]").boundingBox();
     expect(Math.abs(wait.y - box.y)).toBeLessThan(4);
     expect(await pg.locator("[data-summary-ask]").count()).toBe(0);
@@ -300,7 +302,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.getByRole("button", { name: "Write them in ›" }).tap();
     await pg.waitForTimeout(400);
     await done(pg);
-    await pg.waitForFunction(() => document.body.innerText.includes("Egg coffee on a tiny balcony"), null, { timeout: 20_000 });
+    // (the canned writer joins a day's later paragraph with "Later," and a small letter)
+    await pg.waitForFunction(() => document.body.innerText.includes("egg coffee on a tiny balcony over the lake."), null, { timeout: 20_000 });
     expect(await pg.locator("[data-summary-added]").count()).toBe(0);
     expect(await prisma.tripSummaryVersion.count({ where: { summaryId: main } })).toBe(versions + 1);
     await prisma.tripNote.update({ where: { id: n.id }, data: { dayDate: "2026-12-17" } });
@@ -352,7 +355,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     expect(await text(pg, "[data-summary-rest]")).toBe("This stopped partway. Write the rest ›");
     await shot(pg, "m-stopped-402");
     await pg.locator("[data-summary-rest]").tap();
-    await pg.waitForTimeout(400);
+    await pg.waitForFunction(() => !document.querySelector("[data-summary-rest]"), null, { timeout: 15_000 });
     await done(pg);
     expect(await pg.locator("[data-summary-rest]").count()).toBe(0);
     expect(await pg.locator('[data-summary-section="2026-12-21"]').innerText()).toContain("Hué in the rain.");
@@ -427,6 +430,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     await row.tap();
     await pg.waitForURL(/\/summaries$/, { timeout: 10_000 });
     // (the list: their summaries first, then the choices under "Write another")
+    await pg.locator("[data-summary-choices]").waitFor({ timeout: 15_000 });
     const order = await pg.evaluate(() => { const a = document.querySelector("[data-summary-others]"), b = document.querySelector("[data-summary-write-another]"), c = document.querySelector("[data-summary-choices]"); return !!a && !!b && !!c && !!(a.compareDocumentPosition(b) & 4) && !!(b.compareDocumentPosition(c) & 4); });
     expect(order).toBe(true);
     await shot(pg, "q2-list-402");

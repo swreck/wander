@@ -121,7 +121,9 @@ export const lastNumber = (v: SummaryView) => Math.max(0, ...v.versions.map((x) 
 /** The summary covering the most days (the whole trip first), for the words on the Notes row */
 export function mostDays(rows: SummaryRow[]): SummaryRow | null {
   const span = (r: SummaryRow) => (r.spanKind === "trip" ? Infinity : (Date.parse(`${r.spanTo}T12:00:00Z`) - Date.parse(`${r.spanFrom}T12:00:00Z`)) / 86_400_000 + 1);
-  return rows.reduce<SummaryRow | null>((best, r) => (!best || span(r) > span(best) ? r : best), null);
+  // (one that can be read comes before one never written: the day's ceiling can leave a summary with no words)
+  const written = rows.filter((r) => r.writtenAt);
+  return (written.length ? written : rows).reduce<SummaryRow | null>((best, r) => (!best || span(r) > span(best) ? r : best), null);
 }
 /** "Wed 16" for a day to tap */
 export const dayChip = (d: string) => { const x = new Date(`${d}T12:00:00Z`); return `${x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${x.getUTCDate()}`; };

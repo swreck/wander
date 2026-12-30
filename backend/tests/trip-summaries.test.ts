@@ -64,7 +64,7 @@ describe("his words: three or more in a row found in a cited note", () => {
   const note = "We walked around the lake after dinner and the whole city seemed to be out on scooters.";
   it("his runs dark, the joining words Scout's", () => {
     const runs = markHis("After dinner, we walked around the lake and the whole city seemed to be out on scooters.", [note]);
-    expect(runs.filter((r) => r.his).map((r) => r.t.trim())).toEqual(["we walked around the lake", "and the whole city seemed to be out on scooters."]);
+    expect(runs.filter((r) => r.his).map((r) => r.t.trim())).toEqual(["we walked around the lake and the whole city seemed to be out on scooters."]);
     expect(runs.filter((r) => !r.his).map((r) => r.t.trim())).toEqual(["After dinner,"]);
     expect(runs.map((r) => r.t).join("")).toBe("After dinner, we walked around the lake and the whole city seemed to be out on scooters.");
   });
@@ -296,7 +296,8 @@ describe("Just the facts, the whole trip (the canned writer)", () => {
     expect(seen.length).toBe(13);
     expect(new Set(seen).size).toBe(13);
     for (const p of PHOTOS) expect(seen).toContain(`${p.day}:${p.label}`);
-    expect(photoOrder(s.version.sections[0])).toBe("W p1+p2 p3");
+    // (fix O: photos that follow one another with no words between are one block)
+    expect(photoOrder(s.version.sections[0])).toBe("W p1+p2+p3");
     expect(photoOrder(s.version.sections[1])).toBe("W p4+p5+p6");
   });
   it("the photos come with their links; the notes it was written from come word for word", () => {
@@ -318,25 +319,28 @@ describe("Just the facts, the whole trip (the canned writer)", () => {
     const n1 = await prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", clientId: `${TAG}-extra1`, original: "Coffee with egg on top.", text: "Coffee with egg on top.", dayDate: "2026-12-17" } });
     const n2 = await prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", clientId: `${TAG}-extra2`, original: "A second coffee.", text: "A second coffee.", dayDate: "2026-12-17" } });
     const p = await prisma.tripPhoto.create({ data: { tripId: ex.tripId, travelerId: ken.id, authorName: "Ken", dayDate: "2026-12-17", takenAt: "2026-12-17T08:00", image: Buffer.from([0xff, 0xd8, 0xff, 0xd9]), thumb: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) } });
-    const g = await request(app).get(`/api/trip-summaries/${s.summary.id}`).set(auth(ken.tok));
-    expect(g.body.changed).toEqual({ added: { notes: 2, photos: 1 }, changed: false });
-    await prisma.tripNote.update({ where: { id: ex.note.n8 }, data: { text: "Hué in the rain, changed." } });
-    const h = await request(app).get(`/api/trip-summaries/${s.summary.id}`).set(auth(ken.tok));
-    expect(h.body.changed.changed).toBe(true);
-    // (Write them in: a new version; only Dec 17 and Dec 21 written again, the rest copied; the first kept as it was)
-    const first = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: s.summary.id, number: 1 } });
-    await request(app).post(`/api/trip-summaries/${s.summary.id}/write-in`).set(auth(ken.tok)).send({});
-    const w = await finished(s.summary.id);
-    expect(w.version.number).toBe(2);
-    expect(w.version.how).toBe("new-notes");
-    expect(w.changed).toEqual({ added: { notes: 0, photos: 0 }, changed: false });
-    expect(words(w.version.sections.find((x: any) => x.day === "2026-12-17"))).toContain("Coffee with egg on top.");
-    expect(JSON.stringify(w.version.sections.find((x: any) => x.day === "2026-12-16"))).toBe(JSON.stringify(s.version.sections[0]));
-    const firstNow = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: s.summary.id, number: 1 } });
-    expect(JSON.stringify(firstNow.sections)).toBe(JSON.stringify(first.sections));
-    await prisma.tripNote.deleteMany({ where: { id: { in: [n1.id, n2.id] } } });
-    await prisma.tripPhoto.delete({ where: { id: p.id } });
-    await prisma.tripNote.update({ where: { id: ex.note.n8 }, data: { text: (await prisma.tripNote.findUnique({ where: { id: ex.note.n8 } })).original } });
+    try {
+      const g = await request(app).get(`/api/trip-summaries/${s.summary.id}`).set(auth(ken.tok));
+      expect(g.body.changed).toEqual({ added: { notes: 2, photos: 1 }, changed: false });
+      await prisma.tripNote.update({ where: { id: ex.note.n8 }, data: { text: "Hué in the rain, changed." } });
+      const h = await request(app).get(`/api/trip-summaries/${s.summary.id}`).set(auth(ken.tok));
+      expect(h.body.changed.changed).toBe(true);
+      // (Write them in: a new version; only Dec 17 and Dec 21 written again, the rest copied; the first kept as it was)
+      const first = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: s.summary.id, number: 1 } });
+      await request(app).post(`/api/trip-summaries/${s.summary.id}/write-in`).set(auth(ken.tok)).send({});
+      const w = await finished(s.summary.id);
+      expect(w.version.number).toBe(2);
+      expect(w.version.how).toBe("new-notes");
+      expect(w.changed).toEqual({ added: { notes: 0, photos: 0 }, changed: false });
+      expect(words(w.version.sections.find((x: any) => x.day === "2026-12-17"))).toContain("coffee with egg on top.");
+      expect(JSON.stringify(w.version.sections.find((x: any) => x.day === "2026-12-16"))).toBe(JSON.stringify(s.version.sections[0]));
+      const firstNow = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: s.summary.id, number: 1 } });
+      expect(JSON.stringify(firstNow.sections)).toBe(JSON.stringify(first.sections));
+    } finally {
+      await prisma.tripNote.deleteMany({ where: { id: { in: [n1.id, n2.id] } } });
+      await prisma.tripPhoto.delete({ where: { id: p.id } });
+      await prisma.tripNote.update({ where: { id: ex.note.n8 }, data: { text: (await prisma.tripNote.findUnique({ where: { id: ex.note.n8 } })).original } });
+    }
   }, 60_000);
 });
 
@@ -402,7 +406,7 @@ describe("themes, their own description, an asked change", () => {
     await request(app).post(`/api/trip-summaries/${s.summary.id}/change`).set(auth(ken.tok)).send({ ask: "STUB-INVENT a night boat" });
     const r = await finished(s.summary.id);
     expect(r.version.number).toBe(2);
-    expect(r.notice).toEqual({ why: "couldnt", how: "asked", first: false });
+    expect(r.notice).toEqual({ why: "couldnt", how: "asked", first: false, number: 3 });
     expect(JSON.stringify(r)).not.toContain("Zanzibar");
   }, 60_000);
 });

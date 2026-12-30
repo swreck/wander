@@ -4720,9 +4720,21 @@ async function runTool(
         const title = s?.title || "your trip";
         // (only a day-by-day summary shows each day as it is written; any other kind comes whole, in a minute or two)
         const byDay = (s?.kind || "facts") === "facts";
-        return { result: { started: r.created, alreadyWritten: !r.created, title, kind: s?.kindWords, say: r.created
+        // (asked again later in the trip: what they have added since it was written, and the line on its page that
+        // writes it in; one still being written is said to be so)
+        const a = s?.changed?.added;
+        const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+        const addedWords = a && (a.notes || a.photos) ? [a.notes ? count(a.notes, "note") : "", a.photos ? count(a.photos, "photo") : ""].filter(Boolean).join(" and ") : "";
+        const there = !s?.writtenAt && s?.status === "writing"
+          ? "One or two sentences: Scout is still writing this summary, and the button under this answer opens it."
+          : s?.changed?.changed
+            ? "One or two sentences: they already have this summary, their notes or photos have changed since it was written, and the button under this answer opens it, where \"Write it again\" at its top brings it up to date."
+            : addedWords
+              ? `One or two sentences: they already have this summary, they have added ${addedWords} since it was written, and the button under this answer opens it, where "Write them in" at its top adds them.`
+              : "One or two sentences: they already have this summary, and the button under this answer opens it.";
+        return { result: { started: r.created, alreadyWritten: !r.created, title, kind: s?.kindWords, ...(r.created || !a ? {} : { addedSince: a }), say: r.created
           ? `One or two sentences: Scout is writing their summary from their own notes, with their photos beside them, and the button under this answer opens it, ${byDay ? "where each day appears as it is written" : "where it appears whole in a minute or two"}. Never write the summary here.`
-          : "One or two sentences: they already have this summary, and the button under this answer opens it. Never write the summary here." },
+          : `${there} Never write the summary here.` },
           navigate: button(r.id, title), actionDescription: `Summary: ${title}` };
       }
       const rows = await prisma.tripSummary.findMany({ where: { tripId, travelerId: me }, orderBy: { openedAt: "desc" }, include: { versions: { orderBy: { number: "asc" } } } });

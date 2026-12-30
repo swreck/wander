@@ -4081,7 +4081,9 @@ beside them. Nobody else sees it, and a follower at home never reaches it.
 - Notes: one row above the notes, seen without scrolling at 402 pt. With no summary yet: "Write a summary of your trip ›"
   and under it "From your notes, in your own words, with your photos." With one: "Your trip summary ›" opens it. With
   more than one: "Your trip summaries ›" opens the list. The line under it says when it was written ("Written Tue 9:14
-  PM.") or what is new since ("2 notes since it was written."), speaking of the summary that covers the most days.
+  PM.") or what is new since ("2 notes since it was written."), speaking of the summary that covers the most days
+  among those that can be read. "Scout is writing it." is said only of one being written now; one that was never
+  written reads "Not written yet."
 - Photos: one quiet row after the last photo, "A summary of your trip, with these photos ›", opening the same way.
 - Scout, on a trip built from a plan: "summarize my trip so far", "write up Hué as a short letter to my kids", "make my
   summary shorter" (below).
@@ -4189,8 +4191,10 @@ Where there is no share sheet the words are copied and it says "Copied."
 **Scout** (a trip built from a plan; never to a follower): trip_summary, with `do` write (a new one, or the one already
 written with the same choices), change (their newest, as they asked) or read (the words of their newest finished one,
 to answer from). Writing and changing answer in one or two sentences with the button under the answer that opens the
-summary; the summary is never written in the chat. Editing words by hand and removing a summary are on the screen
-only.
+summary; the summary is never written in the chat. Asked for one they already have, Scout says so, says what they
+have added since it was written ("you've added one note since") and names the line at its top that writes it in
+("Write them in", or "Write it again" when a note or photo it used has changed); one still being written is said to
+be so. Editing words by hand and removing a summary are on the screen only.
 
 Built: model claude-opus-5 for the writing and the check, one forced tool per call, `allow("ai.summary")` (240 a day)
 before each; `SUMMARY_STUB=1` answers from a canned fixture for tests and walks. Data: trip_summaries,

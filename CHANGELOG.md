@@ -21,7 +21,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   the person's summaries; `/summaries/:id` is the reading screen, with the wait said in words, changes asked of Scout
   in a box at the end, "Edit" on each day, "How it read before", "Send the words" through the phone's share sheet,
   and plain words when there is no signal. Scout, on a trip built from a plan: trip_summary writes, changes or reads
-  one and answers with the button to it, never the summary in the chat.
+  one and answers with the button to it, never the summary in the chat. Asked for a summary the person already has,
+  Scout says what they have added since it was written and names the line on its page that writes it in. The Notes
+  row speaks of a summary that can be read before one never written, and says "Scout is writing it." only of one
+  being written now (SPEC §9.10).
 - How it was judged: a paid exam on a made-up trip (six rules checked by script, all pass, cents on Ken's Console
   bill); runs on Ken's own notes, read-only on production, read whole by the lead; a fresh reader walked a local copy
   as Ken with 17 goals and passed 9; one revise round fixed the other eight (the wait where the box was, words with no

@@ -19,7 +19,7 @@ function sinceWords(s: SummaryRow, named: boolean): string {
   if (s.changed?.changed) return `${lead}${named ? "your" : "Your"} notes or photos have changed since it was written.`;
   if (a && (a.notes || a.photos)) return `${lead}${[a.notes ? plural(a.notes, "note") : "", a.photos ? plural(a.photos, "photo") : ""].filter(Boolean).join(" and ")} since it was written.`;
   if (s.writtenAt) return named ? `${s.title}, written ${whenWords(s.writtenAt)}.` : `Written ${whenWords(s.writtenAt)}.`;
-  return `${lead}Scout is writing it.`;
+  return s.status === "writing" ? `${lead}Scout is writing it.` : `${lead}${named ? "not" : "Not"} written yet.`;
 }
 
 export default function SummaryWayIn({ tripId, where }: { tripId: string | null; where: "notes" | "photos" }) {
