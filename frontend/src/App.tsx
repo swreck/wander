@@ -22,6 +22,7 @@ import JoinPage from "./pages/JoinPage";
 import CityBoard from "./pages/CityBoard";
 import TripStoryPage from "./pages/TripStoryPage";
 import PhotosPage from "./pages/PhotosPage";
+import SummaryPage from "./pages/SummaryPage";
 import ChatBubble from "./components/ChatBubble";
 import NormalSize from "./components/NormalSize";
 import InterestOverlay from "./components/InterestOverlay";
@@ -370,6 +371,9 @@ function AppRoutes() {
       <Route path="/story" element={<ProtectedRoute travelers><TripStoryPage /></ProtectedRoute>} />
       {/* (Batch 221: someone following from home may open it too: it shows them what Ken and Larisa shared) */}
       <Route path="/photos" element={<ProtectedRoute><PhotosPage /></ProtectedRoute>} />
+      {/* (Batch 259: a summary of the trip from one's own notes, with one's own photos; the people on the trip only) */}
+      <Route path="/summaries" element={<ProtectedRoute travelers><SummaryPage /></ProtectedRoute>} />
+      <Route path="/summaries/:id" element={<ProtectedRoute travelers><SummaryPage /></ProtectedRoute>} />
       <Route path="/guide" element={<ProtectedRoute travelers><GuidePage /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

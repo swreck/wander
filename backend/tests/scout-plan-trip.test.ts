@@ -387,6 +387,9 @@ describe("S7 the plan trip's prompt", () => {
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
+- Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
+  so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
+  sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,

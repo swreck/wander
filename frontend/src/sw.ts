@@ -185,7 +185,9 @@ registerRoute(
 // (/api/samples: what only Ken sees is held in memory on the phone, never kept — S2c, Nov 17 2026)
 // (a paper's file, and the list of papers for the border: the phone keeps its own copy of those, per person, in lib/
 // borderCopy.ts; a saved list from before a paper was kept would make it drop that paper's copy. Dec 12 2026)
-const NEVER_CACHED = ['/api/sse', '/api/auth/', '/api/chat', '/api/trip-notes', '/api/trip-photos', '/api/alerts', '/api/samples', '/api/papers/file/'];
+// (/api/trip-summaries: a person's own words, as the notes are; and a summary being written is asked again every 1.5 s,
+// so a kept copy would show the wait as still going. Batch 259)
+const NEVER_CACHED = ['/api/sse', '/api/auth/', '/api/chat', '/api/trip-notes', '/api/trip-summaries', '/api/trip-photos', '/api/alerts', '/api/samples', '/api/papers/file/'];
 registerRoute(
   ({ url, request }) =>
     url.pathname.startsWith('/api/') && request.method === 'GET' &&

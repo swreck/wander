@@ -505,6 +505,9 @@ ${PLAN_NO_MAYBES}
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
+- Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
+  so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
+  sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
@@ -794,6 +797,24 @@ export const PLACES_NEAR_HOTEL = {
   }, required: ["kind"] },
 };
 
+/** A summary of their own trip from their own notes, with their own photos (Batch 259): a plan trip's only. Scout starts
+ *  or changes it and gives the button to it; the summary is never written in the chat. */
+export const TRIP_SUMMARY = {
+  name: "trip_summary",
+  description: "Write, change or read the asker's own trip summary, written from their own notes in their own words with their own photos beside them, on Wander's summary screen. Use it when they ask to summarize or write up their trip, a city or some days from their notes and photos ('summarize my trip so far', 'write up Hué as a short letter to my kids', 'make my summary shorter'). write starts one (or opens the one with the same choices) and change asks for a change to their newest; both answer with the button to it. read gives the words of their newest finished one. Never write the summary in the chat.",
+  input_schema: { type: "object" as const, properties: {
+    tripId: { type: "string" },
+    do: { type: "string", enum: ["write", "change", "read"], description: "write: a new summary; change: their newest summary changed as `ask` says; read: the words of their newest finished one." },
+    days: { type: "string", enum: ["trip", "city", "day", "days"], description: "Which days: trip (the whole trip so far, the default), city (with city), day (with from), days (with from and to)." },
+    city: { type: "string", description: "days = city: the city's name ('Hué')." },
+    from: { type: "string", description: "YYYY-MM-DD: the day (days = day) or the first day (days = days)." },
+    to: { type: "string", description: "YYYY-MM-DD: the last day (days = days)." },
+    kind: { type: "string", enum: ["facts", "themes", "own"], description: "facts: each day in order in their own words (the default); themes: themes and what they noticed about people; own: what they described, given as ownWords." },
+    ownWords: { type: "string", description: "kind = own: what they asked for, in their words ('a short letter to my kids')." },
+    ask: { type: "string", description: "do = change: the change they want, in their words ('shorter')." },
+  }, required: ["tripId", "do"] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL), and without Maybes' tools (MAYBES_TOOLS). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
@@ -809,6 +830,9 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   // (places near the hotel: after the one that measures from the phone, as the others follow theirs)
   const pn = out.findIndex((t) => t.name === "places_near_me");
   if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
+  // (a summary of their notes: after the tool that reads their notes; Batch 259)
+  const gn = out.findIndex((t) => t.name === "get_my_notes");
+  if (gn >= 0 && !out.some((t) => t.name === TRIP_SUMMARY.name)) out.splice(gn + 1, 0, TRIP_SUMMARY as unknown as T);
   return out.map((t) => {
     if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper" && t.name !== "add_same_day_plan" && t.name !== "lookup_place") return t;
     const copy: any = JSON.parse(JSON.stringify(t));

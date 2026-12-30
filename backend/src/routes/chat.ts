@@ -4699,6 +4699,63 @@ async function runTool(
       const when = reminderWords(r.at, r.zone);
       return { result: { reminder: when, todo: t.action, phones: await phonesFor(t.tripId, t.owner, !!t.sheetRowRef), say: REMINDER_SAY }, actionDescription: `Reminder: ${t.action} · ${when}` };
     }
+    // A summary of their own trip, from their own notes in their own words, with their own photos (Batch 259; a plan
+    // trip's tool, services/planTrip.ts TRIP_SUMMARY). Scout starts it or asks for a change and gives the button to the
+    // summary screen; the words are never written in the chat. Someone following from home never has it (FOLLOWER_TOOLS).
+    case "trip_summary": {
+      const me = user.travelerId;
+      const tripId = String(input.tripId || "");
+      if (!me) return { result: { error: "Summaries are kept per person: this sign-in has no person." } };
+      if (!(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: me } } }))) return { result: { error: "That trip isn't one of yours." } };
+      const { openOrWrite } = await import("../services/tripSummaries/start.js");
+      const { summariesOf, readable, statusOf } = await import("../services/tripSummaries/view.js");
+      const { startWriting } = await import("../services/tripSummaries/write.js");
+      const titled = async (id: string) => (await summariesOf(tripId, me)).find((x) => x.id === id);
+      const button = (id: string, title: string) => ({ path: `/summaries/${id}`, label: `Your summary: ${title}`, go: false });
+      if (input.do === "write") {
+        const days = ["trip", "city", "day", "days"].includes(input.days) ? input.days : "trip";
+        const r = await openOrWrite(tripId, me, { spanKind: days, spanCity: input.city, spanFrom: input.from, spanTo: input.to || input.from, kind: ["facts", "themes", "own"].includes(input.kind) ? input.kind : "facts", ownWords: input.ownWords });
+        if ("error" in r) return { result: { error: `${r.error} Nothing was started: say so in their words.` } };
+        const s = await titled(r.id);
+        const title = s?.title || "your trip";
+        // (only a day-by-day summary shows each day as it is written; any other kind comes whole, in a minute or two)
+        const byDay = (s?.kind || "facts") === "facts";
+        // (asked again later in the trip: what they have added since it was written, and the line on its page that
+        // writes it in; one still being written is said to be so)
+        const a = s?.changed?.added;
+        const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+        const addedWords = a && (a.notes || a.photos) ? [a.notes ? count(a.notes, "note") : "", a.photos ? count(a.photos, "photo") : ""].filter(Boolean).join(" and ") : "";
+        const there = !s?.writtenAt && s?.status === "writing"
+          ? "One or two sentences: Scout is still writing this summary, and the button under this answer opens it."
+          : s?.changed?.changed
+            ? "One or two sentences: they already have this summary, their notes or photos have changed since it was written, and the button under this answer opens it, where \"Write it again\" at its top brings it up to date."
+            : addedWords
+              ? `One or two sentences: they already have this summary, they have added ${addedWords} since it was written, and the button under this answer opens it, where "Write them in" at its top adds them.`
+              : "One or two sentences: they already have this summary, and the button under this answer opens it.";
+        return { result: { started: r.created, alreadyWritten: !r.created, title, kind: s?.kindWords, ...(r.created || !a ? {} : { addedSince: a }), say: r.created
+          ? `One or two sentences: Scout is writing their summary from their own notes, with their photos beside them, and the button under this answer opens it, ${byDay ? "where each day appears as it is written" : "where it appears whole in a minute or two"}. Never write the summary here.`
+          : `${there} Never write the summary here.` },
+          navigate: button(r.id, title), actionDescription: `Summary: ${title}` };
+      }
+      const rows = await prisma.tripSummary.findMany({ where: { tripId, travelerId: me }, orderBy: { openedAt: "desc" }, include: { versions: { orderBy: { number: "asc" } } } });
+      const newest = rows[0];
+      if (!newest) return { result: { error: "They have no summary on this trip yet. Offer to write one (do: write)." } };
+      const good = newest.versions.filter((v) => readable(newest, v));
+      const latest = good[good.length - 1];
+      const title = (await titled(newest.id))?.title || "your trip";
+      if (input.do === "change") {
+        const ask = String(input.ask || "").trim().slice(0, 500);
+        if (!ask) return { result: { error: "What change do they want? Ask in a few words." } };
+        if (newest.versions.some((v) => statusOf(v) === "writing")) return { result: { stillWriting: true, title, say: "One sentence: Scout is still writing it; the button opens it, and the change can be asked there once it is done." }, navigate: button(newest.id, title) };
+        if (!latest) return { result: { error: "Their summary has nothing written yet to change." } };
+        await startWriting(newest, "asked", { ask, base: { sections: latest.sections as any, leftOut: latest.leftOut as any, noteIds: latest.noteIds as any, photoIds: latest.photoIds as any } });
+        return { result: { changing: true, title, ask, say: "One or two sentences: Scout is changing it as they asked, the earlier one is kept, and the button under this answer opens it. Never write the summary here." },
+          navigate: button(newest.id, title), actionDescription: `Summary changed: ${ask}` };
+      }
+      if (!latest) return { result: { stillWriting: true, title, say: "One sentence: Scout is still writing it, and the button opens it." }, navigate: button(newest.id, title) };
+      const sections = (latest.sections as any[]).map((x) => ({ heading: x.heading, words: (x.blocks || []).filter((b: any) => b.type === "words").map((b: any) => b.runs.map((r: any) => r.t).join("")).join("\n\n") })).filter((x) => x.words);
+      return { result: { title, sections, say: "Answer what they asked from these words. Never paste the whole summary into the chat: the button under this answer opens it." }, navigate: button(newest.id, title) };
+    }
     case "set_todo_done": {
       const t = await prisma.planningAction.findFirst({ where: { id: input.todoId, tripId: input.tripId } });
       if (!t) return { result: { error: "That to-do isn't on this trip." } };

@@ -3482,6 +3482,7 @@ Scout's tools for Wander's own additions match the screens (§1.3 rule 11):
 - **Maybes**: add_maybe, im_in, take_back_maybe, remove_from_maybes, put_back_on_maybes; notes on ideas (add, take back). *[Removed Dec 17 2026: §8.]*
 - **Plans for a day**: add, list, remove.
 - **Notes**: keep_in_my_notes (what you told Scout, or Scout's own answer kept "from Scout"), get_my_notes.
+- **A summary of your trip** (a trip built from a plan): trip_summary, to write, change or read one (§9.10).
 - **Papers**: keep_paper (share: true to share it with everyone; on a plan trip, border: the country, for Home's papers for
   immigration, §9.6.1), remove_paper, share_paper (who sees it), paper_for_border (a plan trip: one already kept, on or
   off those papers).
@@ -3669,8 +3670,7 @@ cream?". No polls, votes or alerts.
 
 Ken (Oct 1) called notes and summaries "a major topic for me". Ken (Oct 8): "I like notes function. It will become source
 info for an ai assisted summary later. I'm sure I want it integrated with the activities from Larisa's spreadsheet."
-Trip notes are kept word for word, the original always kept. The design for later summaries is in memory
-(project_trip_notes_and_summaries).
+Trip notes are kept word for word, the original always kept. Summaries made from them: §9.10.
 
 ### 9.1 Writing a note
 
@@ -4067,6 +4067,141 @@ and you should convert)"; all four see it; "It didn't need to be exact!"
 - **Scout**: add_expense, change_expense, remove_expense, money_so_far (prompt rule 61); Scout's map of the app knows
   Budget. Data: trip_expenses, trip_expense_logs.
 - **A trip whose payers are families** has its own Budget, counted in dollars (§24). Everything above is the couples'.
+
+### 9.10 A summary of your trip (Batch 259, Dec 2026)
+
+Ken (Dec 26 2026): "Confirm a future request for summary connects saved photos to saved notes (with smart ability to
+exclude notes that are purely logistical like room numbers)". Ken (Dec 29 2026): "Trip summaries: the ones that join
+photos to notes are not built. >> do IT!"
+
+A summary is one person's own: written from their own notes on that trip, in their own words, with their own photos
+beside them. Nobody else sees it, and a follower at home never reaches it.
+
+**Ways in.** Nothing new on Home.
+- Notes: one row above the notes, seen without scrolling at 402 pt. With no summary yet: "Write a summary of your trip ›"
+  and under it "From your notes, in your own words, with your photos." With one: "Your trip summary ›" opens it. With
+  more than one: "Your trip summaries ›" opens the list. The line under it says when it was written ("Written Tue 9:14
+  PM.") or what is new since ("2 notes since it was written."), speaking of the summary that covers the most days
+  among those that can be read. "Scout is writing it." is said only of one being written now; one that was never
+  written reads "Not written yet."
+- Photos: one quiet row after the last photo, "A summary of your trip, with these photos ›", opening the same way.
+- Scout, on a trip built from a plan: "summarize my trip so far", "write up Hué as a short letter to my kids", "make my
+  summary shorter" (below).
+
+**The first screen** (`/summaries`): "A summary of your trip", "Written from your notes, in your own words, with your
+photos beside them." When the person has summaries, "Your summaries" comes first, each by its days, its kind and when
+it was written; the choices follow under "Write another". The choices sit on one screen with one already picked in
+each group, and one button, "Write it":
+- Which days: the whole trip so far; one city (the person's cities, each with its dates and counts of notes and
+  photos); certain days, the trip's days with a note or a photo shown as days to tap ("Wed 16", "Thu 17"). One tap is
+  that day; a second tap makes it from the first to the second, said in words under them.
+- How it should read: "Just the facts" (each day in order, in your own words); "Themes" (under it when chosen: "What
+  you kept coming back to, and the people you wrote about."); "Describe it yourself" (a box, "A short letter to my kids
+  about the bay."). Themes and their own description need a note in the days chosen; without one their rows say "No
+  notes in these days." and can't be picked.
+- With no notes and no photos on the trip: only "A summary is written from your notes and photos. You have none on
+  this trip yet." and "Write a note ›".
+- The same choices twice never write twice: a summary already written with them opens.
+
+**The wait.** The summary's screen opens at once and is never still without words. Just the facts: "Writing your 5
+days." then "2 of 5 days written.", each with "You can leave and come back.", and each day appears in place as it is
+done. The other kinds: "Scout is reading your 38 notes. This takes a minute or two. You can leave and come back." The
+phone asks again every 1.5 seconds; a plain ask never calls the model.
+
+**Reading** (`/summaries/:id`):
+- A top bar that stays: "‹ Back", and the share drawing on the right ("Send the words").
+- The title: the days in words ("The trip so far", "Hoi An", "Dec 26 to 29"); for one day, its kind ("A letter", or
+  the first words of their own description), the day's heading staying under it. One quiet line under it: the dates,
+  and how many of their notes and photos it came from.
+- Two quiet buttons, the days and the kind, each opening the first screen's choices in a sheet. Picking one opens that
+  summary if it is written, or writes it, so one day or one city is two taps from any summary.
+- One line: "Dark words are yours. Gray words are Scout's, joining them." The gray still reads (4.5 to 1 or more on the
+  ground). On Themes, under the choices: "The headings are Scout's. The words under them are yours."
+- A day: its heading ("Mon, Dec 28 · Hoi An"; a travel day "Sun, Dec 20 · Ho Chi Minh City to Hanoi"), "Planned:" and
+  the plan's lines for that person in a quiet line, the words, the photos. Under them, quiet in 13 px, "Your 3 notes
+  from this day ›" (each note in place word for word with its written time) and "Edit". A day with photos and no
+  notes: "No notes from this day." A day whose writing could not pass the checks: "Here are your notes from this day,
+  as you wrote them." and the notes. A day with nothing to show is not in the summary.
+- A theme: its heading, "From Dec 16, 18 and 21", the words, the photos, "The 4 notes this comes from ›".
+- Photos: one at the full width at its own shape, up to 4 by 5; two side by side, square; three or more, the first at
+  full width (3 by 2) and the next two or three in a row under it, the last carrying "+N" when more remain. A tap opens
+  them large, and a swipe goes through the summary's photos in order. On a day, a photo sits after the words about the
+  part of the day its clock time falls in; one with no time at the day's end. On Themes, a photo sits after the last
+  paragraph, in the first section, whose notes are all of the photo's own day; never under another day's words. A
+  photo whose day no words cite goes to "More photos from these days" at the end. Each photo once.
+- "3 notes left out ›" when some were: it opens in place, each note word for word under its day, in two groups, "Only
+  details, like a room number" and "Answers from Scout", and "Write it again with these in". The notes themselves are
+  never changed.
+- When notes or photos were added since: "You have added 2 notes and 3 photos since this was written. Write them in ›".
+  When some were changed or removed: "Your notes or photos have changed since this was written. Write it again ›".
+
+**Changing it.**
+- "Ask Scout to change it" at the end ("Shorter. More about the food. As a letter to my kids."). At the tap, the box
+  and its button give way, in the same place, to "Scout is rewriting it. This takes a minute or two. You can leave and
+  come back." with the moving dots, and the earlier writing stays readable above. When the new writing comes the page
+  goes to its top.
+- "Edit" opens a day's or a theme's words in a box in place, with Save ("Saving…") and Cancel. Saved words are all
+  theirs, marked "You edited this."
+- "How it read before ›", when there is more than one writing: a list in place, each by when it was written and how
+  ("the first", "you asked: shorter", "you edited Dec 28"), the one showing marked "open now". Opening one shows "This
+  is how it read Tue 9:02 PM. Back to how it reads now ›"; a change asked there starts from that one.
+- Every writing is kept, none is written over. "Remove" on "Your other summaries" asks "Remove this summary? Your notes
+  and photos stay."
+
+**Sending.** "Send the words" (and under it "This sends the words. To send photos, use Photos.") opens the phone's own
+share sheet with the title, the dates and each section's heading and words, no "Planned:" lines and no gray marking.
+Where there is no share sheet the words are copied and it says "Copied."
+
+**When it goes wrong** (never "error", "failed", "generate" or "version" on screen):
+- No signal for a choice, a change, an edit or the wait's own asking: "Wander can't reach the internet. Nothing is
+  lost: try again when you have a signal.", where the person is looking. A writing under way says under its count:
+  "Wander can't reach the internet. The writing carries on, and shows here when you're back." It keeps asking.
+- Another failure to send: "That didn't go through. Try again."
+- A writing stopped partway (a deploy): "This stopped partway. Write the rest ›".
+- Themes, their own description or a change that can't be written from their words alone: "Scout couldn't write that
+  from your notes alone. Your summary is as it was." (the first time: "Try other words, or choose Just the facts.").
+- The model not answering: "Scout couldn't write that just now. Your summary is as it was. Try again in a minute."
+- The day's limit (240 calls): "Scout has written a lot today. Try again tomorrow."
+
+**The rules the writing keeps.**
+- Only the person's own notes on that trip, as the Notes page shows them. Never anyone else's.
+- Their own sentences and phrases, in the order of the day, in the first person. Scout may drop words and join
+  sentences with a few plain words of its own. It adds no fact: no place, time, price, name, weather, feeling, cause
+  or event that isn't in a note, no describing words, no opening line or closing thought.
+- Their quotation marks are kept (they mark someone else's speech); Scout adds none.
+- The day's plan is given only so Scout knows what the notes refer to: a planned thing is never written as done unless
+  a note says so.
+- Notes about different things stay in different paragraphs. Two notes telling of the same event are told once: the
+  fuller note's words, and from the other only what the first lacks.
+- A note that opens "This is from yesterday" belongs to the day before; its time then reads "the next day, 7:26 AM".
+- A day before the person's own first day on the trip keeps only what they wrote about looking forward to it.
+- Left out, and shown as left out: notes that are only logistics (room numbers, door and wifi codes, pick-up times,
+  booking references, reminders, laundry, packing) and answers from Scout they kept. "Write it again with these in"
+  writes everything, logistics with their numbers.
+- Themes: two to five, taken from the notes themselves, at least one about the people when the notes tell of people,
+  no leftover theme; about a person only what a note says.
+- A letter is signed with their first name.
+- Every section is checked twice before it is shown: by rules (every number and every capitalized word of Scout's in a
+  cited note, the plan, the trip's people, the city or the calendar; on Just the facts at least 40% of the words
+  theirs; a word run of three or more found in a note is marked theirs) and by a second reading of the model listing
+  anything the notes don't say. Anything found gets one rewrite; found again, a day shows the notes as written, and
+  any other writing is not saved, the earlier one standing.
+- No photo image is ever sent to the model. Photos are placed by their day and clock time alone.
+
+**Scout** (a trip built from a plan; never to a follower): trip_summary, with `do` write (a new one, or the one already
+written with the same choices), change (their newest, as they asked) or read (the words of their newest finished one,
+to answer from). Writing and changing answer in one or two sentences with the button under the answer that opens the
+summary; the summary is never written in the chat. Asked for one they already have, Scout says so, says what they
+have added since it was written ("you've added one note since") and names the line at its top that writes it in
+("Write them in", or "Write it again" when a note or photo it used has changed); one still being written is said to
+be so. Editing words by hand and removing a summary are on the screen only.
+
+Built: model claude-opus-5 for the writing and the check, one forced tool per call, `allow("ai.summary")` (240 a day)
+before each; `SUMMARY_STUB=1` answers from a canned fixture for tests and walks. Data: trip_summaries,
+trip_summary_versions (additive). Code: backend services/tripSummaries/ (day, write, check, place, view, start),
+routes/tripSummaries.ts at `/api/trip-summaries` (on the follower's never-read list); frontend pages/SummaryPage.tsx,
+lib/tripSummaries.ts, components/summary/. Not yet: a PDF with the photos, other people's shared notes in a summary,
+sharing a summary with the trip inside Wander.
 
 ---
 
@@ -4952,7 +5087,7 @@ describe those. On Sep 27 Wander became a front end to her Guide. What happened 
 - **Kept, in a new form**: the phrase card (§10); the change log, as History (§17.3); travel documents and the vault
   (§17.4); invite links and trip members (§14); offline caching (§15); city photos (§16); the Now screen, as Next (§2.4);
   Scout, with the rules in §7; the trip story, as the days lived (§9.8).
-- **Waiting on Ken**: split days as a designed feature, a native app, trip summaries from notes, Scout streaming,
+- **Waiting on Ken**: split days as a designed feature, a native app, Scout streaming,
   "Team Fun" (CLAUDE.md §6 and memory). Never bring back the travelerProfiles nudges: they invent facts. More than one
   trip is built (§14.3, §22).
 

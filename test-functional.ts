@@ -169,6 +169,11 @@ async function main() {
         check("Plans added to a day ask for sign-in", (await get(`/api/day-choices/${trip.id}`)).status === 401);
         const added = await get(`/api/day-choices/${trip.id}`, token);
         check("Plans added to a day can be read, places and all", added.status === 200 && Array.isArray(added.json), `status ${added.status}`);
+        // (Batch 259, Dec 30 2026: trip summaries; the list reads the two new tables, so a missing schema push fails
+        // here. None is written: a summary is a paid writer's run and a person's own.)
+        check("Trip summaries ask for sign-in", (await get(`/api/trip-summaries/trip/${trip.id}`)).status === 401);
+        const sums = await get(`/api/trip-summaries/trip/${trip.id}`, token);
+        check("My trip summaries can be read, with the choices for a new one", sums.status === 200 && Array.isArray(sums.json?.summaries) && !!sums.json?.choices, `status ${sums.status}`);
       }
     }
   }

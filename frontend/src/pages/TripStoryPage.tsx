@@ -2,8 +2,8 @@
  * The trip's story, so far (Oct 15 2026). The March page counted "experiences", which the trip with Larisa's Guide
  * never had, so it called every day "A free day" and the trip "0 things done" — and Next links here at the trip's end.
  * Now it's the days lived, city by city: each day as her plan had it (Wander's summary, her stops with their photos),
- * the four's own words from Notes kept exactly, and a way to play the day again. No AI writing: the summaries Ken
- * wants from notes come after the trip (memory: trip notes and summaries).
+ * the four's own words from Notes kept exactly, and a way to play the day again. No AI writing here: the summaries Ken
+ * wants from his notes, with his photos beside them, are pages/SummaryPage.tsx (Batch 259).
  *
  * Whose notes: your own, all of them; someone else's only when they shared it with the trip and haven't said no to
  * trip stories; never Scout's own answers kept in Notes.

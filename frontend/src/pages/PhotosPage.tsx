@@ -29,6 +29,7 @@ import { ReactionPill } from "../components/PhotoTalk";
 import { useTripPhotos, useCityOfDay, useSeenFromHome, useTripClock, useDaysSoFar, answerEvening, lastTripId } from "../components/PhotoBits";
 import CollageMaker from "../components/CollageMaker";
 import SendGlyph from "../components/SendGlyph";
+import SummaryWayIn from "../components/summary/WayIn";
 import { useAddPhotos, addingWords } from "../components/useAddPhotos";
 import { collageOffer, dayCollageShown, dayCandidates, dayPicks, takenOrder, DAY_LINK } from "../lib/collage";
 
@@ -422,6 +423,8 @@ export default function PhotosPage() {
             </section>
           );
         })}
+        {/* (Batch 259: one quiet row after the last photo; nothing above it moves. Not for someone following from home) */}
+        {!fromHome && hasMine && !selecting && <SummaryWayIn tripId={tripId} where="photos" />}
       </main>
 
       {/* The select bar: one fixed element, above Wander's bottom bar (its 56 pt row and 1 pt edge, over the safe area).
