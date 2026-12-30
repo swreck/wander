@@ -332,7 +332,7 @@ describe("Just the facts, the whole trip (the canned writer)", () => {
       expect(w.version.number).toBe(2);
       expect(w.version.how).toBe("new-notes");
       expect(w.changed).toEqual({ added: { notes: 0, photos: 0 }, changed: false });
-      expect(words(w.version.sections.find((x: any) => x.day === "2026-12-17"))).toContain("coffee with egg on top.");
+      expect(words(w.version.sections.find((x: any) => x.day === "2026-12-17"))).toContain("Later, Coffee with egg on top.");
       expect(JSON.stringify(w.version.sections.find((x: any) => x.day === "2026-12-16"))).toBe(JSON.stringify(s.version.sections[0]));
       const firstNow = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: s.summary.id, number: 1 } });
       expect(JSON.stringify(firstNow.sections)).toBe(JSON.stringify(first.sections));
