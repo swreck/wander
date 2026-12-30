@@ -2,6 +2,34 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-30 — Batch 260: a summary at any length
+
+- Ken (Dec 30 2026): "From the earliest days of hypermedia I've been taken by idea of adjustable length. V Bush (I
+  think) described a joystick you could push or pull to make content make sense at longer or shorter lengths. Travel
+  logs seem a great target fit this concept. Please consider, plan, and execute on this concept with an impressive and
+  delightful UI." The idea is Ted Nelson's StretchText (1967).
+- New: one bar at the top of a summary, under "‹ Back", reads it from "A line a day" through "Short" and "Whole" to
+  "Every word you wrote", with how long it takes to read beside the name. A pinch on the words does the same. Shorter
+  only chooses the person's own sentences, in their order on the page; nothing is rewritten. Scout orders each
+  section's sentences once by what to keep and writes no words. A sentence that needs another never shows without it,
+  and the point with the one sentence it needs show together at a line a day. A quotation is never cut. When Scout
+  can't order, a plain order stands in and the writing is never held up. The sentence being read stays where it was as
+  the length changes. Photos follow the length: a 72 pt square beside each day's line at the shortest, one row under
+  the words at Short, every photo from Whole. Below Whole a day's heading opens that day whole in place. At the far
+  end each day shows its notes word for word, its notes left out as only details, and its photos.
+- Moved and reworded on the reading screen: "N notes left out ›" sits at the end, above "Ask Scout to change it". On
+  Themes the two lines about whose words are whose are one. The box's example loses "Shorter.". The line under Send
+  says it sends the words at the length being read. Send and Scout's read (trip_summary, do read, with a length) give
+  the length on screen. No new table: the order lives inside the writing's sections.
+- Two faults found on the way and fixed: on a phone with no share sheet, Send copied the title twice (since Batch
+  259). A pinch to the far end left a lifted finger counted, and every pinch after it did nothing.
+- How it was judged: tests written first, with one table of cases shared by the server and the phone. A paid exam of
+  the order on a made-up trip passed 16 of 16 rules on its last two runs (cents). Ken's own notes were ordered
+  read-only, 15 of 15 days by Scout. The walk on the local copy passed 65 checks, with pictures at 402 and 375 pt
+  looked at. The Scout panel check passed 14 of 14, and the whole suite is green (5334 passed). Not yet proven: his
+  own iPhone's drag and pinch.
+- SPEC: §9.10 "Reading it shorter or longer" (new), and its reading, sending, Scout and built lines.
+
 ## 2026-12-30 — Batch 259: trip summaries that join a person's photos to their own notes
 
 - Ken (Oct 1 2026) called notes and summaries "a major topic for me". Ken (Oct 8 2026): "I like notes function. It will
