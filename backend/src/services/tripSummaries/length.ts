@@ -42,9 +42,13 @@ const startsSentence = (c: string) => /[\p{Lu}\p{N}]/u.test(c) || OPENERS.includ
  * it) followed by white space and then a capital, a digit or an opening quote; or at a line break. Never after Mr. Mrs.
  * Ms. Dr. St. Mt. vs. No. a.m. p.m. e.g. i.e. or a single capital initial, and never inside a number (3.5, 60,000). A
  * text with no end mark is one sentence; a fragment ("First night.") is a sentence. Blank text has none.
+ * Never inside a double quotation: a quotation is kept whole and the usual rule applies after its closing mark. A
+ * quotation mark that does not close within 400 characters, or before the paragraph ends, is a stray and is ignored, as
+ * is a straight mark just after a digit (5" is inches). Apostrophes and single quotes are never tracked.
  */
 export function splitSentences(text: string): number[] {
   if (!text.trim()) return [];
+  const quotes = quoteSpans(text);
   const starts = [0];
   const add = (k: number) => { if (k < text.length && k > starts[starts.length - 1]) starts.push(k); };
   for (let i = 0; i < text.length; i++) {
@@ -60,6 +64,7 @@ export function splitSentences(text: string): number[] {
     if (c === ".") while (j < text.length && text[j] === ".") j++;
     const dots = j - i;
     while (j < text.length && CLOSERS.includes(text[j])) j++;
+    if (quotes.some(([o, q]) => o < i && j <= q)) continue;
     if (j >= text.length || !isSpace(text[j])) continue;
     let k = j;
     while (k < text.length && isSpace(text[k])) k++;
@@ -75,6 +80,26 @@ export function splitSentences(text: string): number[] {
     i = k - 1;
   }
   return starts;
+}
+
+/** Each double quotation's opening and closing mark: " to the next ", “ to the next ”, inside 400 characters and one paragraph */
+function quoteSpans(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c !== "\"" && c !== "“") continue;
+    if (c === "\"" && i > 0 && /\p{N}/u.test(text[i - 1])) continue;
+    const close = c === "“" ? "”" : "\"";
+    let q = -1;
+    for (let k = i + 1; k < text.length && k <= i + 400; k++) {
+      if (text[k] === "\n") break;
+      if (text[k] === close) { q = k; break; }
+    }
+    if (q < 0) continue;
+    out.push([i, q]);
+    i = q;
+  }
+  return out;
 }
 
 /** Words in a piece of text (a run of letters or digits counts as one) */
@@ -146,10 +171,12 @@ export const plainOrder = <T extends LenSection>(sec: T): T => {
   return withRanks(sec, plainRanks(list), "plain");
 };
 
-/** Ranks that hold together: rank 0 or 1 to N, each of 1 to N once */
+/** Ranks that hold together: rank 0 or 1 to N, each of 1 to N once; or the first pair (see applyOrder) sharing rank 1,
+ *  then 3 to N, each once */
 function ranksGood(list: Sentence[]): boolean {
   const r = list.map((x) => x.rank).filter((x) => x > 0).sort((a, b) => a - b);
-  return r.every((x, k) => x === k + 1);
+  const pair = r.length >= 2 && r[1] === 1;
+  return r.every((x, k) => x === (pair && k === 1 ? 1 : k + 1));
 }
 
 /** A section as the phone gets it: its stored order when it holds together, else plain order (never split on the phone) */
@@ -164,8 +191,11 @@ export function withSents<T extends LenSection>(sec: T): T {
 /**
  * The model's order made safe. `order` must hold every sentence (1 to n) exactly once, except those in `always`;
  * otherwise null (the section takes plain order). Then each need: when `on` comes after `s`, `on` moves to just before
- * `s`; repeated until nothing moves (at most 20 passes), so no sentence ever shows without the one it needs. Returns each
- * sentence's rank (0 for always), in page order.
+ * `s`; repeated until nothing moves (at most 20 passes), so no sentence ever shows without the one it needs. The first
+ * pair: when the sentence ordered first needs exactly one other, and that one needs nothing, the two share rank 1 (the
+ * next is 3), so a line a day shows the point with what it needs, in page order, and the pair counts as two sentences of
+ * every length; two needs, or a need with its own, stay as moved. Returns each sentence's rank (0 for always), in page
+ * order.
  */
 export function applyOrder(n: number, ans: { order?: unknown; always?: unknown; needs?: unknown }): number[] | null {
   const ok = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 1 && (x as number) <= n;
@@ -189,6 +219,9 @@ export function applyOrder(n: number, ans: { order?: unknown; always?: unknown; 
   }
   const ranks = Array.from({ length: n }, () => 0);
   list.forEach((x, k) => { ranks[x - 1] = k + 1; });
+  const top = order[0] as number | undefined;
+  const ons = [...new Set(needs.filter((x) => x.s === top).map((x) => x.on))];
+  if (ons.length === 1 && !needs.some((x) => x.s === ons[0]) && list[0] === ons[0] && list[1] === top) ranks[top! - 1] = 1;
   return ranks;
 }
 

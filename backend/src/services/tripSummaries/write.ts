@@ -540,13 +540,15 @@ For each section:
    that day?" Something that happened, was seen, was said or was felt. Never a sentence about getting somewhere, a
    time or a price, unless the section has nothing else. It must read alone: no "he", "she", "it", "they", "that"
    or "then" pointing at another sentence, and it is a whole thought, never a two-word fragment when a fuller
-   sentence is there.
+   sentence is there. When the day's best moment is a story told over several sentences, choose the sentence where
+   the thing happens, never the one that only sets it up. Never a quotation unless the same sentence says who spoke.
 2. Next: what a friend would most want to hear. People and what they said or did. What surprised ${person}. Food
    when they wrote about it with feeling.
 3. Last: travel between places, times, prices, small details.
 4. When a sentence only makes sense beside another one, or would be unfair to what was said without it (an answer,
    a "but", the second half of a quotation, "he" for a person named in another sentence), list it in needs:
-   s is the sentence, on is the sentence it needs.
+   s is the sentence, on is the sentence it needs. A sentence that begins with And, But, So or Then, a fragment with
+   no verb, and a quotation whose speaker is named in another sentence each need the sentence they follow from.
 5. In a letter, the greeting and the signature go in always, and not in order.
 Give every other sentence exactly once in order.`;
 

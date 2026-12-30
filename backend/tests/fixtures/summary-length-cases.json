@@ -12,7 +12,13 @@
     { "name": "a.m. at a sentence's end followed by a capital stays one sentence (the rule: never after a.m. or p.m.)", "text": "We left at 7 a.m. The bus was late. Back by 6 p.m. and asleep.", "sentences": ["We left at 7 a.m. The bus was late. ", "Back by 6 p.m. and asleep."] },
     { "name": "a question and an exclamation", "text": "Was it worth it? Yes! Every minute.", "sentences": ["Was it worth it? ", "Yes! ", "Every minute."] },
     { "name": "a small letter after the full stop", "text": "We ate at 7. then slept.", "sentences": ["We ate at 7. then slept."] },
-    { "name": "blank words have no sentence", "text": "   ", "sentences": [] }
+    { "name": "blank words have no sentence", "text": "   ", "sentences": [] },
+    { "name": "a two-sentence quotation stays one sentence", "text": "The porter told us, \"Every guest does this. We should move the shelf.\" We laughed.", "sentences": ["The porter told us, \"Every guest does this. We should move the shelf.\" ", "We laughed."] },
+    { "name": "curly quotation marks, the same", "text": "She said “Slow down. The road is wet.” So we did.", "sentences": ["She said “Slow down. The road is wet.” ", "So we did."] },
+    { "name": "a quotation then \"he said.\" stays with its end", "text": "\"We are lost. Turn left here!\" he said. Nobody listened.", "sentences": ["\"We are lost. Turn left here!\" he said. ", "Nobody listened."] },
+    { "name": "a quotation that never closes splits as before", "text": "He started, \"Well. We tried. It rained.", "sentences": ["He started, \"Well. ", "We tried. ", "It rained."] },
+    { "name": "a quotation not closed before the paragraph ends splits as before", "text": "She said \"Wait. Stop.\nThen she left.\"", "sentences": ["She said \"Wait. ", "Stop.\n", "Then she left.\""] },
+    { "name": "an inch mark after a number opens no quotation", "text": "The screen was 55\" wide. It did not fit. He said \"Never again.\" We sent it back.", "sentences": ["The screen was 55\" wide. ", "It did not fit. ", "He said \"Never again.\" ", "We sent it back."] }
   ],
   "plain": [
     { "name": "the first sentence of six words or more, then the first of every other paragraph, then the rest in page order",
@@ -27,8 +33,13 @@
     { "name": "one twice: plain", "n": 4, "answer": { "order": [2, 2, 1, 3] }, "ranks": null },
     { "name": "a number out of range: plain", "n": 3, "answer": { "order": [1, 2, 5] }, "ranks": null },
     { "name": "not a list: plain", "n": 2, "answer": { "order": "1,2" }, "ranks": null },
-    { "name": "a need moves the sentence it needs to just before it", "n": 4, "answer": { "order": [2, 1, 3, 4], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [1, 2, 3, 4] },
-    { "name": "needs in a chain", "n": 5, "answer": { "order": [3, 2, 1, 5, 4], "needs": [{ "s": 2, "on": 1 }, { "s": 3, "on": 2 }] }, "ranks": [1, 2, 3, 5, 4] },
+    { "name": "a need of a sentence not first moves the sentence it needs to just before it", "n": 4, "answer": { "order": [3, 2, 1, 4], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [2, 3, 1, 4] },
+    { "name": "the first pair: the first sentence's one need shares rank 1, the next is 3", "n": 4, "answer": { "order": [2, 1, 3, 4], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [1, 1, 3, 4] },
+    { "name": "the first pair when the need comes after it on the page", "n": 3, "answer": { "order": [1, 2, 3], "needs": [{ "s": 1, "on": 3 }] }, "ranks": [1, 3, 1] },
+    { "name": "the first pair in a section of two sentences", "n": 2, "answer": { "order": [2, 1], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [1, 1] },
+    { "name": "the first pair when its need is listed twice", "n": 3, "answer": { "order": [2, 1, 3], "needs": [{ "s": 2, "on": 1 }, { "s": 2, "on": 1 }] }, "ranks": [1, 1, 3] },
+    { "name": "the first with two needs: no pair, the needed move ahead", "n": 4, "answer": { "order": [3, 1, 2, 4], "needs": [{ "s": 3, "on": 1 }, { "s": 3, "on": 2 }] }, "ranks": [1, 2, 3, 4] },
+    { "name": "needs in a chain: no pair", "n": 5, "answer": { "order": [3, 2, 1, 5, 4], "needs": [{ "s": 2, "on": 1 }, { "s": 3, "on": 2 }] }, "ranks": [1, 2, 3, 5, 4] },
     { "name": "needs in a loop end", "n": 2, "answer": { "order": [1, 2], "needs": [{ "s": 1, "on": 2 }, { "s": 2, "on": 1 }] }, "ranks": [1, 2] },
     { "name": "a need already met moves nothing", "n": 3, "answer": { "order": [1, 2, 3], "needs": [{ "s": 3, "on": 1 }] }, "ranks": [1, 2, 3] },
     { "name": "always: rank 0, out of the order", "n": 4, "answer": { "order": [2, 3], "always": [1, 4] }, "ranks": [0, 1, 2, 0] },
@@ -70,7 +81,14 @@
       { "type": "words", "runs": [{ "t": "Hi kids,\nWe went to the bay. The boat was slow. Love,\nDad" }], "sents": [[0, 0], [9, 2], [29, 1], [48, 0], [54, 0]] }
     ] },
     "unordered": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon. Dinner." }] } ] },
-    "badRanks": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon." }], "sents": [[0, 1], [6, 1]] } ] }
+    "badRanks": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon." }], "sents": [[0, 2], [6, 2]] } ] },
+    "badTie": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon. Dinner." }], "sents": [[0, 1], [6, 1], [51, 2]] } ] },
+    "pair": { "blocks": [
+      { "type": "words", "runs": [{ "t": "Dorian took us out in kayaks. He tipped us over in the cove. Lunch was noodles. The bus was late." }], "sents": [[0, 1], [30, 1], [61, 3], [80, 4]] },
+      { "type": "photos", "ids": ["k1", "k2"] }
+    ] },
+    "pairAfter": { "blocks": [ { "type": "words", "runs": [{ "t": "He tipped us over at the mouth of it. Lunch was noodles. We kayaked to the cave with Dorian." }], "sents": [[0, 1], [38, 3], [57, 1]] } ] },
+    "pairTwo": { "blocks": [ { "type": "words", "runs": [{ "t": "We met Dorian at the pier. He sang the whole way out." }], "sents": [[0, 1], [27, 1]] } ] }
   },
   "length": [
     { "section": "d7", "v": 0, "shown": [{ "s": [false, true, false] }, { "ids": ["p1"] }, { "s": [false, false] }, { "ids": [] }, { "s": [false, false] }, { "ids": [] }], "text": "A two." },
@@ -91,7 +109,14 @@
     { "section": "letter", "v": 50, "shown": [{ "s": [true, true, true, true, true] }], "text": "Hi kids,\nWe went to the bay. The boat was slow. Love,\nDad" },
     { "section": "unordered", "v": 0, "shown": [{ "s": [false, true, false] }], "text": "We stayed in and played cards all afternoon." },
     { "section": "unordered", "v": 100, "shown": [{ "s": [true, true, false] }], "text": "Rain. We stayed in and played cards all afternoon." },
-    { "section": "badRanks", "v": 0, "shown": [{ "s": [false, true] }], "text": "We stayed in and played cards all afternoon." }
+    { "section": "badRanks", "v": 0, "shown": [{ "s": [false, true] }], "text": "We stayed in and played cards all afternoon." },
+    { "section": "badTie", "v": 0, "shown": [{ "s": [false, true, false] }], "text": "We stayed in and played cards all afternoon." },
+    { "section": "pair", "v": 0, "shown": [{ "s": [true, true, false, false] }, { "ids": ["k1"] }], "text": "Dorian took us out in kayaks. He tipped us over in the cove." },
+    { "section": "pair", "v": 100, "shown": [{ "s": [true, true, false, false] }, { "ids": ["k1", "k2"] }], "text": "Dorian took us out in kayaks. He tipped us over in the cove." },
+    { "section": "pair", "v": 150, "shown": [{ "s": [true, true, true, false] }, { "ids": ["k1", "k2"] }], "text": "Dorian took us out in kayaks. He tipped us over in the cove. Lunch was noodles." },
+    { "section": "pair", "v": 200, "shown": [{ "s": [true, true, true, true] }, { "ids": ["k1", "k2"] }], "text": "Dorian took us out in kayaks. He tipped us over in the cove. Lunch was noodles. The bus was late." },
+    { "section": "pairAfter", "v": 0, "shown": [{ "s": [true, false, true] }], "text": "He tipped us over at the mouth of it. We kayaked to the cave with Dorian." },
+    { "section": "pairTwo", "v": 0, "shown": [{ "s": [true, true] }], "text": "We met Dorian at the pier. He sang the whole way out." }
   ],
   "settle": [[0, 0], [11, 0], [12, 0], [13, 13], [88, 100], [95, 100], [150, 150], [187, 187], [188, 200], [201, 200], [249, 200], [250, 300], [288, 300], [299, 300], [300, 300], [-5, 0], [340, 300]]
 }

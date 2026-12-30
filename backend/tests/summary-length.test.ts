@@ -37,6 +37,17 @@ for (const [name, L] of [["the server's copy", back], ["the phone's copy", front
         expect(s.map((o: number, i: number) => c.text.slice(o, s[i + 1] ?? c.text.length)), c.name).toEqual(c.sentences);
       }
     });
+    it("splitSentences: a quotation mark that closes only after 400 characters is a stray (the guard)", () => {
+      const walk = "We walked on. ".repeat(40);
+      const text = `A " stray mark. ${walk}" The end.`;
+      const s = L.splitSentences(text);
+      expect(s.length).toBe(42);
+      expect(text.slice(s[0], s[1])).toBe("A \" stray mark. ");
+      expect(text.slice(s[41])).toBe("\" The end.");
+      // (and one that closes inside 400 holds)
+      const near = `He said "${"We walked on. ".repeat(20).trim()}" The end.`;
+      expect(L.splitSentences(near).length).toBe(2);
+    });
     it("plainOrder: the first sentence of six words, the first of every other paragraph, then page order", () => {
       for (const c of T.plain) {
         const p = L.plainOrder(c.section);
@@ -44,7 +55,7 @@ for (const [name, L] of [["the server's copy", back], ["the phone's copy", front
         expect(p.blocks.map((b: any) => (b.type === "words" ? b.sents.map((x: number[]) => x[1]) : null)), c.name).toEqual(c.ranks);
       }
     });
-    it("applyOrder: a bad order falls back; a need moves the one it needs before it; a loop of needs ends; always is rank 0", () => {
+    it("applyOrder: a bad order falls back; a need moves the one it needs before it; the first sentence and its one need share rank 1; a loop of needs ends; always is rank 0", () => {
       for (const c of T.apply) expect(L.applyOrder(c.n, c.answer), c.name).toEqual(c.ranks);
     });
     it("how many sentences show: N of 0, 1, 2, 3, 7, 12 and 20 at each value", () => {
