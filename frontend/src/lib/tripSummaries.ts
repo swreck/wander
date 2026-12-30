@@ -8,10 +8,12 @@ import { api } from "./api";
 import type { TripPhoto } from "./tripPhotos";
 
 export type Run = { t: string; his: boolean };
-export type Block = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true } | { type: "photos"; ids: string[] };
-export type Section = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; state: "writing" | "done" | "asWritten" | "noNotes"; blocks: Block[]; noteIds: string[]; why?: "ceiling" | "down" | "check" };
+/** `sents` (Batch 260): one [start offset, rank] per sentence, filled by the server for every words block, so the page
+ *  reads at any length by choosing his sentences (lib/summaryLength.ts); the phone never splits text itself */
+export type Block = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true; sents?: [number, number][] } | { type: "photos"; ids: string[] };
+export type Section = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; state: "writing" | "done" | "asWritten" | "noNotes"; blocks: Block[]; noteIds: string[]; why?: "ceiling" | "down" | "check"; ordered?: "scout" | "plain" };
 export type LeftOut = { noteId: string; why: "logistics" | "scout" };
-export type SummaryNote = { id: string; day: string; words: string; written: string; source: string };
+export type SummaryNote = { id: string; day: string; words: string; written: string; source: string; /** when it was written, on the day's clock (the far end goes by it) */ at?: string };
 export type Kind = "facts" | "themes" | "own";
 export type SpanKind = "trip" | "city" | "day" | "days";
 export type Choice = { spanKind: SpanKind; spanCity?: string | null; spanFrom?: string | null; spanTo?: string | null; kind: Kind; ownWords?: string | null; everything?: boolean };
@@ -51,24 +53,33 @@ export const W = {
   themes: "Themes",
   themesUnder: "What you kept coming back to, and the people you wrote about.",
   headingsScout: "The headings are Scout's. The words under them are yours.",
+  // (Batch 260, 3.6: one line where both apply, a theme's headings and Scout's gray joining words)
+  // (the fix round, Dec 30: "gray" read as brownish, and "joining them" took a second reading)
+  headingsAndGray: "Your words are dark. The headings and the lighter words are Scout's.",
+  // (Batch 260, 3.1: the control at the top and the line said once under the dates)
+  lengthLabel: "How long it reads",
+  lengthHint: "Slide the bar at the top to read this shorter or longer. A pinch on the page does the same.",
+  // (Batch 260, 3.4 and the fix round: at the far end, after the time of a note that was left out of the writing)
+  leftMark: "left out of the summary",
   yours: "Your summaries",
   writeAnother: "Write another",
   own: "Describe it yourself",
   ownPlaceholder: "A short letter to my kids about the bay.",
   noNotesHere: "No notes in these days.",
   writeIt: "Write it",
-  legend: "Dark words are yours. Gray words are Scout's, joining them.",
+  legend: "Your words are dark. The lighter ones are Scout's.",
   noNotesDay: "No notes from this day.",
   asWritten: "Here are your notes from this day, as you wrote them.",
   edited: "You edited this.",
   askBox: "Ask Scout to change it",
-  askPlaceholder: "Shorter. More about the food. As a letter to my kids.",
+  // (Batch 260, 3.6: "Shorter." is the control's job now)
+  askPlaceholder: "More about the food. As a letter to my kids.",
   earlier: "How it read before ›",
   openNow: "open now",
   backToNow: "Back to how it reads now ›",
   rewriting: "Scout is rewriting it. This takes a minute or two. You can leave and come back.",
   send: "Send the words",
-  sendUnder: "This sends the words. To send photos, use Photos.",
+  sendUnder: "This sends the words at the length you are reading. To send photos, use Photos.",
   others: "Your other summaries",
   remove: "Remove",
   removeAsk: "Remove this summary? Your notes and photos stay.",
@@ -164,18 +175,7 @@ export const aloneRatio = (w: number | null, h: number | null) => Math.max(4 / 5
 
 /** The words a section holds, its paragraphs apart by a blank line (Edit opens these) */
 export const sectionText = (s: Section) => s.blocks.filter((b): b is Extract<Block, { type: "words" }> => b.type === "words").map((b) => b.runs.map((r) => r.t).join("").trim()).join("\n\n");
-/** Sending: the title, the dates, then each section's heading and words (no "Planned:" lines, no gray marking) */
-export function shareText(v: SummaryView): { title: string; text: string } {
-  const parts = [v.summary.title, v.summary.dates, ""];
-  for (const s of v.version?.sections || []) {
-    const words = sectionText(s);
-    if (!words && s.key === "more") continue;
-    if (s.heading) parts.push(s.heading);
-    if (words) parts.push(words);
-    parts.push("");
-  }
-  return { title: v.summary.title, text: parts.join("\n").replace(/\n{3,}/g, "\n\n").trim() };
-}
+// (Sending moved to lib/summaryLength.ts shareText in Batch 260: it sends what is showing, at the length being read)
 /** Anything of Scout's on screen, so the one line about whose words are whose is worth saying */
 export const hasScoutWords = (v: SummaryView) => (v.version?.sections || []).some((s) => s.blocks.some((b) => b.type === "words" && b.runs.some((r) => !r.his && r.t.trim())));
 

@@ -6,7 +6,9 @@
 
 /** A stretch of words: `his` when found in the cited notes, three or more words in a row; the rest are Scout's */
 export type Run = { t: string; his: boolean };
-export type WordsBlock = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true };
+/** `sents` (Batch 260, length.ts): one [start offset, rank] per sentence in page order, so the summary reads at any
+ *  length by choosing his sentences, never rewriting them. Rank 1 is kept longest; 0 is always shown. */
+export type WordsBlock = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true; sents?: [number, number][] };
 export type PhotosBlock = { type: "photos"; ids: string[] };
 export type Block = WordsBlock | PhotosBlock;
 export type SectionState = "writing" | "done" | "asWritten" | "noNotes";
@@ -21,6 +23,8 @@ export type Section = {
   noteIds: string[];
   /** a day that fell back to its notes as written: why (the day's ceiling, the model down, or the check) */
   why?: "ceiling" | "down" | "check";
+  /** how its sentences were put in order (Batch 260): by Scout, or plain order when Scout was not asked or could not */
+  ordered?: "scout" | "plain";
 };
 export type Kind = "facts" | "themes" | "own";
 export type SpanKind = "trip" | "city" | "day" | "days";

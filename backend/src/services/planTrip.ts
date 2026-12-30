@@ -508,6 +508,7 @@ ${PLAN_NO_MAYBES}
 - Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
   so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
   sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
+  Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
@@ -801,7 +802,7 @@ export const PLACES_NEAR_HOTEL = {
  *  or changes it and gives the button to it; the summary is never written in the chat. */
 export const TRIP_SUMMARY = {
   name: "trip_summary",
-  description: "Write, change or read the asker's own trip summary, written from their own notes in their own words with their own photos beside them, on Wander's summary screen. Use it when they ask to summarize or write up their trip, a city or some days from their notes and photos ('summarize my trip so far', 'write up Hué as a short letter to my kids', 'make my summary shorter'). write starts one (or opens the one with the same choices) and change asks for a change to their newest; both answer with the button to it. read gives the words of their newest finished one. Never write the summary in the chat.",
+  description: "Write, change or read the asker's own trip summary, written from their own notes in their own words with their own photos beside them, on Wander's summary screen. Use it when they ask to summarize or write up their trip, a city or some days from their notes and photos ('summarize my trip so far', 'write up Hué as a short letter to my kids', 'make my summary shorter'). write starts one (or opens the one with the same choices) and change asks for a change to their newest; both answer with the button to it. read gives the words of their newest finished one, at the length asked: a line a day, short, whole, or every note as they wrote it. Never write the summary in the chat.",
   input_schema: { type: "object" as const, properties: {
     tripId: { type: "string" },
     do: { type: "string", enum: ["write", "change", "read"], description: "write: a new summary; change: their newest summary changed as `ask` says; read: the words of their newest finished one." },
@@ -812,6 +813,7 @@ export const TRIP_SUMMARY = {
     kind: { type: "string", enum: ["facts", "themes", "own"], description: "facts: each day in order in their own words (the default); themes: themes and what they noticed about people; own: what they described, given as ownWords." },
     ownWords: { type: "string", description: "kind = own: what they asked for, in their words ('a short letter to my kids')." },
     ask: { type: "string", description: "do = change: the change they want, in their words ('shorter')." },
+    length: { type: "string", enum: ["line", "short", "whole", "notes"], description: "do = read: line (one of their sentences a day), short, whole (the default), or notes (every note word for word, as they wrote it). Their own sentences are chosen, never reworded." },
   }, required: ["tripId", "do"] },
 };
 
