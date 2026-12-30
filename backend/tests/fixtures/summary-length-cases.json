@@ -1,0 +1,97 @@
+{
+  "about": "Batch 260 (plan trip-data/december-plan/batch-260-notes.md, sections 2.1 to 2.3): the cases both copies of the length code are held to, backend/src/services/tripSummaries/length.ts and frontend/src/lib/summaryLength.ts. Every expected value here was worked out by hand from the plan's rules, never from the code. Made-up words only.",
+  "split": [
+    { "name": "a fragment is a sentence", "text": "First night. We walked around the lake.", "sentences": ["First night. ", "We walked around the lake."] },
+    { "name": "abbreviations and a single initial", "text": "Cities, e.g. Hanoi and Hué. Then Mt. Fansipan with J. Nguyen vs. Bao. Bus No. 5 was late.", "sentences": ["Cities, e.g. Hanoi and Hué. ", "Then Mt. Fansipan with J. Nguyen vs. Bao. ", "Bus No. 5 was late."] },
+    { "name": "titles", "text": "We met Dr. Linh at the hotel. Mrs. Tran sat with Mr. Bui and Ms. Ha at St. Anne's.", "sentences": ["We met Dr. Linh at the hotel. ", "Mrs. Tran sat with Mr. Bui and Ms. Ha at St. Anne's."] },
+    { "name": "numbers", "text": "The bun cha was 60,000 dong. It was 3.5 km away.", "sentences": ["The bun cha was 60,000 dong. ", "It was 3.5 km away."] },
+    { "name": "a quotation mark or bracket closing after the full stop", "text": "The guide said, \"Stay close.\" We did. She asked \"Why?\" (Nobody knew.) Then lunch. He said “Go.” Then we went.", "sentences": ["The guide said, \"Stay close.\" ", "We did. ", "She asked \"Why?\" (Nobody knew.) ", "Then lunch. ", "He said “Go.” ", "Then we went."] },
+    { "name": "line breaks", "text": "Morning swim\nLunch by the river. Nap.\n\nDinner", "sentences": ["Morning swim\n", "Lunch by the river. ", "Nap.\n\n", "Dinner"] },
+    { "name": "no end mark", "text": "kayaked all afternoon with the kids", "sentences": ["kayaked all afternoon with the kids"] },
+    { "name": "an ellipsis", "text": "We waited… The boat never came. Then... nothing happened... Later we ate.", "sentences": ["We waited… ", "The boat never came. ", "Then... nothing happened... ", "Later we ate."] },
+    { "name": "a.m. at a sentence's end followed by a capital stays one sentence (the rule: never after a.m. or p.m.)", "text": "We left at 7 a.m. The bus was late. Back by 6 p.m. and asleep.", "sentences": ["We left at 7 a.m. The bus was late. ", "Back by 6 p.m. and asleep."] },
+    { "name": "a question and an exclamation", "text": "Was it worth it? Yes! Every minute.", "sentences": ["Was it worth it? ", "Yes! ", "Every minute."] },
+    { "name": "a small letter after the full stop", "text": "We ate at 7. then slept.", "sentences": ["We ate at 7. then slept."] },
+    { "name": "blank words have no sentence", "text": "   ", "sentences": [] }
+  ],
+  "plain": [
+    { "name": "the first sentence of six words or more, then the first of every other paragraph, then the rest in page order",
+      "section": { "blocks": [ { "type": "words", "runs": [{ "t": "First night. We walked around the lake after dinner and the whole city seemed to be out. Bea counted eleven people on tiny blue stools." }] }, { "type": "photos", "ids": ["p1", "p2"] }, { "type": "words", "runs": [{ "t": "The boat crew " }, { "t": "sang. Then we slept." }] } ] },
+      "ranks": [[3, 1, 4], null, [2, 5]] },
+    { "name": "no sentence of six words: the first leads", "section": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. Cold. Tired." }] } ] }, "ranks": [[1, 2, 3]] },
+    { "name": "the lead opens its paragraph", "section": { "blocks": [ { "type": "words", "runs": [{ "t": "We kayaked into a cave with Dorian today. He tipped us." }] }, { "type": "words", "runs": [{ "t": "Laughed for an hour about it." }] } ] }, "ranks": [[1, 3], [2]] }
+  ],
+  "apply": [
+    { "name": "a good order", "n": 4, "answer": { "order": [2, 1, 4, 3] }, "ranks": [2, 1, 4, 3] },
+    { "name": "one missing: plain", "n": 4, "answer": { "order": [2, 1, 4] }, "ranks": null },
+    { "name": "one twice: plain", "n": 4, "answer": { "order": [2, 2, 1, 3] }, "ranks": null },
+    { "name": "a number out of range: plain", "n": 3, "answer": { "order": [1, 2, 5] }, "ranks": null },
+    { "name": "not a list: plain", "n": 2, "answer": { "order": "1,2" }, "ranks": null },
+    { "name": "a need moves the sentence it needs to just before it", "n": 4, "answer": { "order": [2, 1, 3, 4], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [1, 2, 3, 4] },
+    { "name": "needs in a chain", "n": 5, "answer": { "order": [3, 2, 1, 5, 4], "needs": [{ "s": 2, "on": 1 }, { "s": 3, "on": 2 }] }, "ranks": [1, 2, 3, 5, 4] },
+    { "name": "needs in a loop end", "n": 2, "answer": { "order": [1, 2], "needs": [{ "s": 1, "on": 2 }, { "s": 2, "on": 1 }] }, "ranks": [1, 2] },
+    { "name": "a need already met moves nothing", "n": 3, "answer": { "order": [1, 2, 3], "needs": [{ "s": 3, "on": 1 }] }, "ranks": [1, 2, 3] },
+    { "name": "always: rank 0, out of the order", "n": 4, "answer": { "order": [2, 3], "always": [1, 4] }, "ranks": [0, 1, 2, 0] },
+    { "name": "always and in the order too: plain", "n": 3, "answer": { "order": [1, 2, 3], "always": [1] }, "ranks": null },
+    { "name": "a need on an always sentence is no need", "n": 3, "answer": { "order": [2, 3], "always": [1], "needs": [{ "s": 2, "on": 1 }] }, "ranks": [0, 1, 2] }
+  ],
+  "k": [
+    { "n": 0, "v": 0, "k": 0 }, { "n": 0, "v": 200, "k": 0 },
+    { "n": 1, "v": 0, "k": 1 }, { "n": 1, "v": 50, "k": 1 }, { "n": 1, "v": 100, "k": 1 }, { "n": 1, "v": 150, "k": 1 }, { "n": 1, "v": 200, "k": 1 }, { "n": 1, "v": 250, "k": 1 }, { "n": 1, "v": 300, "k": 1 },
+    { "n": 2, "v": 0, "k": 1 }, { "n": 2, "v": 50, "k": 2 }, { "n": 2, "v": 100, "k": 2 }, { "n": 2, "v": 150, "k": 2 }, { "n": 2, "v": 200, "k": 2 }, { "n": 2, "v": 250, "k": 2 }, { "n": 2, "v": 300, "k": 2 },
+    { "n": 3, "v": 0, "k": 1 }, { "n": 3, "v": 50, "k": 2 }, { "n": 3, "v": 100, "k": 2 }, { "n": 3, "v": 150, "k": 3 }, { "n": 3, "v": 200, "k": 3 }, { "n": 3, "v": 250, "k": 3 }, { "n": 3, "v": 300, "k": 3 },
+    { "n": 7, "v": 0, "k": 1 }, { "n": 7, "v": 50, "k": 2 }, { "n": 7, "v": 100, "k": 3 }, { "n": 7, "v": 150, "k": 5 }, { "n": 7, "v": 200, "k": 7 }, { "n": 7, "v": 250, "k": 7 }, { "n": 7, "v": 300, "k": 7 },
+    { "n": 12, "v": 0, "k": 1 }, { "n": 12, "v": 50, "k": 3 }, { "n": 12, "v": 100, "k": 4 }, { "n": 12, "v": 150, "k": 8 }, { "n": 12, "v": 200, "k": 12 }, { "n": 12, "v": 250, "k": 12 }, { "n": 12, "v": 300, "k": 12 },
+    { "n": 20, "v": 100, "k": 5 }, { "n": 20, "v": 150, "k": 13 }
+  ],
+  "sections": {
+    "d7": { "blocks": [
+      { "type": "words", "runs": [{ "t": "A one. A " }, { "t": "two. A three." }], "sents": [[0, 4], [7, 1], [14, 6]] },
+      { "type": "photos", "ids": ["p1", "p2"] },
+      { "type": "words", "runs": [{ "t": "B one. B two." }], "sents": [[0, 2], [7, 5]] },
+      { "type": "photos", "ids": ["p3"] },
+      { "type": "words", "runs": [{ "t": "C one. C two." }], "sents": [[0, 3], [7, 7]] },
+      { "type": "photos", "ids": ["p4", "p5", "p6", "p7"] }
+    ] },
+    "before": { "blocks": [
+      { "type": "photos", "ids": ["e0"] },
+      { "type": "words", "runs": [{ "t": "X one. X two." }], "sents": [[0, 2], [7, 3]] },
+      { "type": "words", "runs": [{ "t": "Y one." }], "sents": [[0, 1]] },
+      { "type": "words", "runs": [{ "t": "Z one." }], "sents": [[0, 4]] },
+      { "type": "photos", "ids": ["z1", "z2"] }
+    ] },
+    "onlyHidden": { "blocks": [
+      { "type": "words", "runs": [{ "t": "P one." }], "sents": [[0, 1]] },
+      { "type": "words", "runs": [{ "t": "Q one." }], "sents": [[0, 2]] },
+      { "type": "photos", "ids": ["q1", "q2"] }
+    ] },
+    "photosOnly": { "blocks": [ { "type": "photos", "ids": ["a", "b", "c", "d", "e"] } ] },
+    "letter": { "blocks": [
+      { "type": "words", "runs": [{ "t": "Hi kids,\nWe went to the bay. The boat was slow. Love,\nDad" }], "sents": [[0, 0], [9, 2], [29, 1], [48, 0], [54, 0]] }
+    ] },
+    "unordered": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon. Dinner." }] } ] },
+    "badRanks": { "blocks": [ { "type": "words", "runs": [{ "t": "Rain. We stayed in and played cards all afternoon." }], "sents": [[0, 1], [6, 1]] } ] }
+  },
+  "length": [
+    { "section": "d7", "v": 0, "shown": [{ "s": [false, true, false] }, { "ids": ["p1"] }, { "s": [false, false] }, { "ids": [] }, { "s": [false, false] }, { "ids": [] }], "text": "A two." },
+    { "section": "d7", "v": 50, "shown": [{ "s": [false, true, false] }, { "ids": ["p1"] }, { "s": [true, false] }, { "ids": [] }, { "s": [false, false] }, { "ids": [] }], "text": "A two.\n\nB one." },
+    { "section": "d7", "v": 100, "shown": [{ "s": [false, true, false] }, { "ids": ["p1", "p2"] }, { "s": [true, false] }, { "ids": ["p3"] }, { "s": [true, false] }, { "ids": [] }], "text": "A two.\n\nB one.\n\nC one." },
+    { "section": "d7", "v": 150, "shown": [{ "s": [true, true, false] }, { "ids": ["p1", "p2"] }, { "s": [true, true] }, { "ids": ["p3"] }, { "s": [true, false] }, { "ids": [] }], "text": "A one. A two.\n\nB one. B two.\n\nC one." },
+    { "section": "d7", "v": 200, "shown": [{ "s": [true, true, true] }, { "ids": ["p1", "p2"] }, { "s": [true, true] }, { "ids": ["p3"] }, { "s": [true, true] }, { "ids": ["p4", "p5", "p6", "p7"] }], "text": "A one. A two. A three.\n\nB one. B two.\n\nC one. C two." },
+    { "section": "d7", "v": 250, "shown": [{ "s": [true, true, true] }, { "ids": ["p1", "p2"] }, { "s": [true, true] }, { "ids": ["p3"] }, { "s": [true, true] }, { "ids": ["p4", "p5", "p6", "p7"] }], "text": "A one. A two. A three.\n\nB one. B two.\n\nC one. C two." },
+    { "section": "d7", "v": 300, "shown": [{ "s": [true, true, true] }, { "ids": ["p1", "p2"] }, { "s": [true, true] }, { "ids": ["p3"] }, { "s": [true, true] }, { "ids": ["p4", "p5", "p6", "p7"] }], "text": "A one. A two. A three.\n\nB one. B two.\n\nC one. C two." },
+    { "section": "before", "v": 0, "shown": [{ "ids": ["e0"] }, { "s": [false, false] }, { "s": [true] }, { "s": [false] }, { "ids": [] }], "text": "Y one." },
+    { "section": "before", "v": 100, "shown": [{ "ids": ["e0"] }, { "s": [true, false] }, { "s": [true] }, { "s": [false] }, { "ids": ["z1", "z2"] }], "text": "X one.\n\nY one." },
+    { "section": "onlyHidden", "v": 0, "shown": [{ "s": [true] }, { "s": [false] }, { "ids": ["q1"] }], "text": "P one." },
+    { "section": "photosOnly", "v": 0, "shown": [{ "ids": ["a"] }], "text": "" },
+    { "section": "photosOnly", "v": 100, "shown": [{ "ids": ["a", "b", "c"] }], "text": "" },
+    { "section": "photosOnly", "v": 199, "shown": [{ "ids": ["a", "b", "c"] }], "text": "" },
+    { "section": "photosOnly", "v": 200, "shown": [{ "ids": ["a", "b", "c", "d", "e"] }], "text": "" },
+    { "section": "letter", "v": 0, "shown": [{ "s": [true, false, true, true, true] }], "text": "Hi kids,\nThe boat was slow. Love,\nDad" },
+    { "section": "letter", "v": 50, "shown": [{ "s": [true, true, true, true, true] }], "text": "Hi kids,\nWe went to the bay. The boat was slow. Love,\nDad" },
+    { "section": "unordered", "v": 0, "shown": [{ "s": [false, true, false] }], "text": "We stayed in and played cards all afternoon." },
+    { "section": "unordered", "v": 100, "shown": [{ "s": [true, true, false] }], "text": "Rain. We stayed in and played cards all afternoon." },
+    { "section": "badRanks", "v": 0, "shown": [{ "s": [false, true] }], "text": "We stayed in and played cards all afternoon." }
+  ],
+  "settle": [[0, 0], [11, 0], [12, 0], [13, 13], [88, 100], [95, 100], [150, 150], [187, 187], [188, 200], [201, 200], [249, 200], [250, 300], [288, 300], [299, 300], [300, 300], [-5, 0], [340, 300]]
+}

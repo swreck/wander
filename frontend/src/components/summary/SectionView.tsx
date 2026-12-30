@@ -3,14 +3,28 @@
  * words (his in the page's ink, Scout's joining words in a gray that still reads), the photos where their clocks put
  * them, and the notes it was written from, word for word, in place. "Edit" opens the words in a box in place.
  * Nothing here looks like a form or a table: a reading column, as Apple Journal and a Polarsteps trip read.
+ *
+ * Batch 260 (plan batch-260-notes.md, sections 3.2 and 3.4): read at any length. Every sentence is its own span, cut
+ * from the runs at the server's offsets; at a shorter length a sentence is only hidden (display: none), so nothing is
+ * rebuilt and the words he was reading stay where they are. One that appears fades in with a warm tint that fades after
+ * it, so the eye sees what just arrived; one that leaves is gone at once. Under Whole the heading is a button that opens
+ * that one part whole in place. At the far end (250 and up) the notes it was written from stand in its place, word for
+ * word, with the day's notes that were left out under one quiet line. Every hook sits above every early return.
  */
-import { useEffect, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { TripPhoto } from "../../lib/tripPhotos";
-import { W, photoLayout, aloneRatio, sectionText, dayNotesWords, themeNotesWords, type Section, type SummaryNote } from "../../lib/tripSummaries";
+import { W, photoLayout, aloneRatio, sectionText, dayNotesWords, themeNotesWords, type Section, type SummaryNote, type LeftOut, type Run } from "../../lib/tripSummaries";
+import { atLength, sentencesOf, withSents, EVERY_WORD } from "../../lib/summaryLength";
 
 export const INK = "#3a3128", QUIET = "#6b5d4a";
 /** Scout's joining words: a warm gray, 4.9 to 1 on the page's ground (measured in summary-259-phone.test.ts) */
 export const SCOUT_GRAY = "#776b61";
+/** A sentence that just arrived: it fades in over 280 ms on a warm tint that fades over 900 ms */
+const ARRIVE: Keyframe[] = [
+  { opacity: 0, backgroundColor: "rgba(243, 231, 201, 1)", offset: 0 },
+  { opacity: 1, offset: 280 / 900 },
+  { opacity: 1, backgroundColor: "rgba(243, 231, 201, 0)", offset: 1 },
+];
 
 function Photos({ ids, byId, onOpen }: { ids: string[]; byId: Map<string, TripPhoto>; onOpen: (id: string) => void }) {
   const list = ids.map((id) => byId.get(id)).filter((p): p is TripPhoto => !!p);
@@ -37,9 +51,63 @@ function Photos({ ids, byId, onOpen }: { ids: string[]; byId: Map<string, TripPh
   );
 }
 
-export default function SectionView({ s, notes, photos, onOpenPhoto, onSave, canEdit }: {
-  s: Section; notes: Map<string, SummaryNote>; photos: Map<string, TripPhoto>; onOpenPhoto: (id: string) => void;
-  onSave: (text: string) => Promise<string | null>; canEdit: boolean;
+/** The runs cut at the sentences' offsets: each sentence's pieces, his colour kept (a run may be split across two) */
+function piecesOf(runs: Run[], starts: number[]): Run[][] {
+  const out: Run[][] = starts.map(() => []);
+  let pos = 0;
+  for (const r of runs) {
+    let a = 0;
+    while (a < r.t.length) {
+      const at = pos + a;
+      let si = 0;
+      while (si + 1 < starts.length && starts[si + 1] <= at) si++;
+      const b = Math.min(r.t.length, si + 1 < starts.length ? starts[si + 1] - pos : r.t.length);
+      out[si]?.push({ t: r.t.slice(a, b), his: r.his });
+      a = b;
+    }
+    pos += r.t.length;
+  }
+  return out;
+}
+
+/** One sentence. Hidden, it stays in the page; shown again, it fades in on its tint. The last one showing in its
+ *  paragraph drops its trailing space and line breaks, so a shorter paragraph ends where its words end. */
+const Sentence = memo(function Sentence({ id, show, pieces, motion, last }: { id: string; show: boolean; pieces: Run[]; motion: boolean; last: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const was = useRef(show);
+  useLayoutEffect(() => {
+    if (show && !was.current && motion) ref.current?.animate?.(ARRIVE, { duration: 900, easing: "ease-out" });
+    was.current = show;
+  }, [show, motion]);
+  const ps = useMemo(() => {
+    if (!last) return pieces;
+    const out = pieces.map((p) => ({ ...p }));
+    for (let k = out.length - 1; k >= 0; k--) { out[k].t = out[k].t.replace(/\s+$/, ""); if (out[k].t) break; }
+    return out;
+  }, [pieces, last]);
+  return (
+    <span ref={ref} data-sent={id} className="wander-sent" style={show ? undefined : { display: "none" }}>
+      {ps.map((r, k) => (r.t ? <span key={k} data-his={r.his ? "1" : "0"} style={{ color: r.his ? INK : SCOUT_GRAY }}>{r.t}</span> : null))}
+    </span>
+  );
+});
+
+/** A note word for word under its written time: the far end, and the notes it was written from in place */
+function NoteAt({ n, day, big }: { n: SummaryNote; day: boolean; big?: boolean }) {
+  const when = day ? n.written : `${new Date(`${n.day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${n.written}`;
+  return (
+    <div data-summary-note={n.id}>
+      <p className={big ? "text-[13px]" : "text-[12px]"} style={{ color: QUIET }}>{when}</p>
+      <p className={`${big ? "text-[17px] leading-[1.6]" : "text-[15px] leading-[1.5]"} whitespace-pre-wrap [overflow-wrap:anywhere]`} style={{ color: INK }}>{n.words}</p>
+    </div>
+  );
+}
+
+export default function SectionView({ s: given, notes, photos, leftOut, onOpenPhoto, onSave, canEdit, v, opened, onToggle, motion }: {
+  s: Section; notes: Map<string, SummaryNote>; photos: Map<string, TripPhoto>; leftOut: LeftOut[]; onOpenPhoto: (id: string) => void;
+  onSave: (key: string, text: string) => Promise<string | null>; canEdit: boolean;
+  /** the control's value, 0 to 300 */ v: number; /** this part opened whole by a tap on its heading */ opened: boolean;
+  onToggle: (key: string) => void; /** fades and tints (off when the phone asks for reduced motion) */ motion: boolean;
 }) {
   const [planOpen, setPlanOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -47,34 +115,67 @@ export default function SectionView({ s, notes, photos, onOpenPhoto, onSave, can
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
   // (the words fade in as a day finishes; a day already written shows at once)
-  const [shown, setShown] = useState(s.state !== "writing");
-  useEffect(() => { if (s.state === "writing") { setShown(false); return; } const t = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(t); }, [s.state]);
+  const [shown, setShown] = useState(given.state !== "writing");
+  useEffect(() => { if (given.state === "writing") { setShown(false); return; } const t = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(t); }, [given.state]);
+  const s = useMemo(() => withSents(given), [given]);
+  const far = v >= EVERY_WORD && editing === null;
+  const whole = opened || v >= 200;
+  const at = whole ? 200 : v;
+  // (his sentences, cut once; what shows at this length, worked out by the same function as Send and Scout's read)
+  const cut = useMemo(() => {
+    const list = sentencesOf(s);
+    return s.blocks.map((b, bi) => (b.type === "words" ? piecesOf(b.runs, list.filter((x) => x.b === bi).map((x) => x.start)) : null));
+  }, [s]);
+  const now = useMemo(() => atLength(s, at), [s, at]);
+  // (at the far end: a 200 ms cross-fade of its words, these being other words)
+  const body = useRef<HTMLDivElement>(null);
+  const wasFar = useRef(far);
+  useLayoutEffect(() => {
+    if (wasFar.current !== far && motion) body.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    wasFar.current = far;
+  }, [far, motion]);
   const own = s.noteIds.map((id) => notes.get(id)).filter((n): n is SummaryNote => !!n);
+  // (a day's notes left out as only details: the far end shows them; Scout's kept answers are not his words)
+  const left = useMemo(() => (s.day ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => notes.get(l.noteId)).filter((n): n is SummaryNote => !!n && n.day === s.day) : []), [s, leftOut, notes]);
+  const allPhotos = s.blocks.flatMap((b) => (b.type === "photos" ? b.ids : []));
   const edited = s.blocks.some((b) => b.type === "words" && b.edited);
   const hasWords = s.blocks.some((b) => b.type === "words");
   const save = async () => {
     if (editing === null || saving) return;
     setSaving(true); setSaid(null);
-    const bad = await onSave(editing);
+    const bad = await onSave(s.key, editing);
     setSaving(false);
     if (bad) setSaid(bad); else setEditing(null);
   };
+  const foldable = !far && v < 200 && s.state !== "writing";
 
   return (
-    <section data-summary-section={s.key} data-state={s.state} className="pt-7 pb-2 border-t border-[#e8e1d6] first:border-t-0 first:pt-3 scroll-mt-[64px]">
-      {s.heading && <h2 className="text-[20px] leading-snug font-normal" style={{ color: INK }}>{s.heading}</h2>}
+    <section data-summary-section={s.key} data-state={s.state} data-opened={opened ? "1" : undefined} className="pt-7 pb-2 border-t border-[#e8e1d6] first:border-t-0 first:pt-3 scroll-mt-[120px]">
+      {s.heading
+        ? (foldable
+          ? (
+            <h2 data-summary-heading={s.key} className="text-[20px] leading-snug font-normal">
+              <button type="button" data-summary-open={s.key} aria-expanded={opened} onClick={() => onToggle(s.key)}
+                className="w-full min-h-[44px] -my-[8.25px] flex items-center justify-between gap-3 text-left" style={{ color: INK }}>
+                <span className="min-w-0">{s.heading}</span>
+                <span aria-hidden className="shrink-0 w-6 text-center text-[17px] leading-none" style={{ color: QUIET }}>{opened ? "⌃" : "⌄"}</span>
+              </button>
+            </h2>
+          )
+          : <h2 data-summary-heading={s.key} className="text-[20px] leading-snug font-normal" style={{ color: INK }}>{s.heading}</h2>)
+        : <div data-summary-heading={s.key} aria-hidden />}
       {s.from && <p className="text-[13px] mt-0.5" style={{ color: QUIET }}>{s.from}</p>}
-      {s.planned && (
+      {s.planned && whole && (
         <p data-summary-planned className={`text-[14px] leading-snug mt-1 ${planOpen ? "" : "line-clamp-2"}`} style={{ color: QUIET }}
           onClick={() => setPlanOpen((o) => !o)}>
           Planned: {s.planned}
         </p>
       )}
-      {s.planned && s.planned.length > 90 && !planOpen && (
+      {s.planned && whole && s.planned.length > 90 && !planOpen && (
         <button type="button" onClick={() => setPlanOpen(true)} className="min-h-[32px] text-[13px] underline underline-offset-2" style={{ color: QUIET }}>more</button>
       )}
       {s.state === "noNotes" && <p className="text-[15px] mt-3" style={{ color: QUIET }}>{W.noNotesDay}</p>}
-      {s.state === "asWritten" && <p className="text-[15px] mt-3" style={{ color: QUIET }}>{W.asWritten}</p>}
+      {s.state === "asWritten" && !far && <p className="text-[15px] mt-3" style={{ color: QUIET }}>{W.asWritten}</p>}
       {s.state === "writing" && (
         <div aria-hidden className="mt-4 space-y-2.5 animate-pulse">
           <div className="h-[12px] rounded bg-[#ece5da] w-full" /><div className="h-[12px] rounded bg-[#ece5da] w-[86%]" /><div className="h-[12px] rounded bg-[#ece5da] w-[64%]" />
@@ -91,21 +192,40 @@ export default function SectionView({ s, notes, photos, onOpenPhoto, onSave, can
           </div>
           {said && <p role="alert" data-summary-edit-said className="text-[14px] leading-snug text-[#8a3a1a] mt-2">{said}</p>}
         </div>
+      ) : far ? (
+        // (the far end: every word he wrote, in place of the written words)
+        <div ref={body} data-summary-far className="mt-3 space-y-4">
+          {own.map((n) => <NoteAt key={n.id} n={n} day={!!s.day} big />)}
+          {left.length > 0 && (
+            <div data-summary-far-left className="space-y-4 pt-1">
+              <p className="text-[13px]" style={{ color: QUIET }}>{W.leftOfSummary}</p>
+              {left.map((n) => <NoteAt key={n.id} n={n} day={!!s.day} big />)}
+            </div>
+          )}
+          <Photos ids={allPhotos} byId={photos} onOpen={onOpenPhoto} />
+        </div>
       ) : (
-        <div className="transition-opacity duration-700" style={{ opacity: shown ? 1 : 0 }}>
-          {s.blocks.map((b, i) => (b.type === "words"
-            ? (
-              <p key={i} data-summary-words className="text-[17px] leading-[1.6] mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                {b.runs.map((r, k) => <span key={k} data-his={r.his ? "1" : "0"} style={{ color: r.his ? INK : SCOUT_GRAY }}>{r.t}</span>)}
-              </p>
-            )
-            : <Photos key={i} ids={b.ids} byId={photos} onOpen={onOpenPhoto} />))}
-          {edited && <p className="text-[13px] mt-1" style={{ color: QUIET }}>{W.edited}</p>}
+        <div ref={body} className="transition-opacity duration-700" style={{ opacity: shown ? 1 : 0 }}>
+          {s.blocks.map((b, bi) => {
+            const x = now[bi];
+            if (b.type === "words") {
+              const on = x && "s" in x ? x.s : [];
+              const lastOn = on.lastIndexOf(true);
+              return (
+                <p key={bi} data-summary-words className="text-[17px] leading-[1.6] mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]" style={lastOn < 0 ? { display: "none" } : undefined}>
+                  {(cut[bi] || []).map((ps, i) => <Sentence key={i} id={`${s.key}|${bi}|${i}`} show={!!on[i]} pieces={ps} motion={motion} last={i === lastOn} />)}
+                </p>
+              );
+            }
+            return <Photos key={bi} ids={x && "ids" in x ? x.ids : []} byId={photos} onOpen={onOpenPhoto} />;
+          })}
+          {edited && whole && <p className="text-[13px] mt-1" style={{ color: QUIET }}>{W.edited}</p>}
         </div>
       )}
 
-      {/* (how he checks and corrects a day, kept quiet: 13 px in Scout's gray, no underline, one line; fix P) */}
-      {editing === null && s.state !== "writing" && (own.length > 0 || (canEdit && hasWords)) && (
+      {/* (how he checks and corrects a day, kept quiet: 13 px in Scout's gray, no underline, one line; fix P. Under
+          Whole they wait, so a line a day is a heading, a sentence and a photo) */}
+      {editing === null && !far && whole && s.state !== "writing" && (own.length > 0 || (canEdit && hasWords)) && (
         <div className="flex items-center justify-between gap-3 mt-0.5 text-[13px] whitespace-nowrap" style={{ color: SCOUT_GRAY }}>
           {own.length > 0
             ? <button type="button" data-summary-notes-toggle onClick={() => setNotesOpen((o) => !o)} aria-expanded={notesOpen}
@@ -118,14 +238,9 @@ export default function SectionView({ s, notes, photos, onOpenPhoto, onSave, can
           )}
         </div>
       )}
-      {notesOpen && editing === null && (
+      {notesOpen && editing === null && !far && whole && (
         <div data-summary-notes className="mt-1 mb-2 pl-3 border-l-2 border-[#e0d8cc] space-y-3">
-          {own.map((n) => (
-            <div key={n.id}>
-              <p className="text-[12px]" style={{ color: QUIET }}>{s.day ? n.written : `${new Date(`${n.day}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}, ${n.written}`}</p>
-              <p className="text-[15px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]" style={{ color: INK }}>{n.words}</p>
-            </div>
-          ))}
+          {own.map((n) => <NoteAt key={n.id} n={n} day={!!s.day} />)}
         </div>
       )}
     </section>

@@ -24,7 +24,8 @@ import { listPhotos, type PhotoView } from "../tripPhotos.js";
 import { planDaysFor, plannedWords, headingOf, wallClock, clock12, type PlanDay } from "./day.js";
 import { checkParas, markHis } from "./check.js";
 import { placeDay, placeSpan } from "./place.js";
-import { stubOn, stubWait, stubDay, stubSpan } from "./stub.js";
+import { stubOn, stubWait, stubDay, stubSpan, stubOrder } from "./stub.js";
+import { sentencesOf, plainOrder, withRanks, applyOrder, blockText } from "./length.js";
 import type { Section, Block, WordsBlock, Kind, SpanKind, LeftOut, NoteStamp, Para, VersionStatus, How } from "./types.js";
 
 const MODEL = "claude-opus-5";
@@ -370,7 +371,9 @@ export async function writeDay(m: Material, date: string, everything: boolean, u
     if (!problems.length) {
       const photos = m.photos.filter((x) => x.dayDate === date);
       const ids = paras.length ? [...new Set(paras.flatMap((x: Para) => (x.noteIds.length ? x.noteIds : notes.filter((n) => !left.includes(n.id)).map((n) => n.id))))] : [];
-      return { section: { ...sk, state: "done", blocks: dayBlocks(paras, det.runs, photos), noteIds: ids as string[] }, leftOut: lastLeft.map((id: string) => ({ noteId: id, why: "logistics" as const })) };
+      // (Batch 260: his sentences in order of what to keep, after the check and before the day is saved as done)
+      const [section] = await orderSentences([{ ...sk, state: "done", blocks: dayBlocks(paras, det.runs, photos), noteIds: ids as string[] }], m.person, "facts", used);
+      return { section, leftOut: lastLeft.map((id: string) => ({ noteId: id, why: "logistics" as const })) };
     }
     problemListener?.(attempt ? `${label} rewrite` : label, problems);
     console.log(`[trip-summary] ${label}: ${attempt ? "fell back to the notes as written" : "one rewrite"} (${problems.length} problem${problems.length === 1 ? "" : "s"})`);
@@ -461,7 +464,9 @@ ${formRule("ask for", firstName(m.person))}`
     if (!problems.length) {
       const cited = new Set<string>(raw.flatMap((s: any) => s.paras.flatMap((p: Para) => p.noteIds)));
       const left: string[] = o.everything ? [] : (Array.isArray(a.input?.left_out) ? a.input.left_out.map(String) : []).filter((id: string) => byId.has(id) && !cited.has(id));
-      return { ok: true, sections: spanSections(m, raw, runsBy, byId, o), leftOut: left.map((id) => ({ noteId: id, why: "logistics" as const })) };
+      // (Batch 260: one call orders the sentences of every section, after the check and before saving)
+      const sections = await orderSentences(spanSections(m, raw, runsBy, byId, o), m.person, o.ask ? "change" : o.kind, used);
+      return { ok: true, sections, leftOut: left.map((id) => ({ noteId: id, why: "logistics" as const })) };
     }
     problemListener?.(attempt ? `${label} rewrite` : label, problems);
     console.log(`[trip-summary] ${label}: ${attempt ? "not saved" : "one rewrite"} (${problems.length} problem${problems.length === 1 ? "" : "s"})`);
@@ -507,6 +512,112 @@ function spanSections(m: Material, raw: { day: string | null; heading: string; p
   });
   if (placed.more.length) out.push({ key: "more", day: null, heading: "More photos from these days", from: null, planned: null, state: "done", blocks: [{ type: "photos", ids: placed.more }], noteIds: [] });
   return out.filter(shows);
+}
+
+// ── His sentences in order of what to keep (Batch 260, plan batch-260-notes.md section 2.2) ──────────────────────────
+// One small call per writing: Scout orders the numbers of his sentences and writes no words. The page always prints them
+// in their own order; a shorter length shows fewer of them (length.ts). A call refused by the ceiling, slow or down
+// leaves plain order, and never delays or fails a writing beyond its timeout.
+
+const ORDER_TIMEOUT = 20_000, EDIT_ORDER_TIMEOUT = 8_000;
+const ORDER_TOOL = { name: "order_sentences", description: "Each section's sentences, by number, in order of what to keep.", input_schema: { type: "object", properties: {
+  sections: { type: "array", items: { type: "object", properties: {
+    key: { type: "string", description: "The section's key, exactly as given." },
+    order: { type: "array", items: { type: "integer" }, description: "Every sentence's number once, the one to keep longest first; none that is in always." },
+    always: { type: "array", items: { type: "integer" }, description: "In a letter only: the greeting and the signature." },
+    needs: { type: "array", items: { type: "object", properties: { s: { type: "integer", description: "The sentence." }, on: { type: "integer", description: "The sentence it needs." } }, required: ["s", "on"] } },
+  }, required: ["key", "order"] } },
+}, required: ["sections"] } };
+
+// (Fable's words, kept as written; {person} filled in)
+export const orderSystem = (person: string) => `You are putting the sentences of ${person}'s trip summary in order of what to keep, so it can be read at any
+length. At the shortest, the reader sees only the first sentence in your order for each section. Then the first
+two, and so on. The sentences are always printed in their original order on the page. You write no words. You only
+order the numbers.
+
+For each section:
+1. First: the one sentence that holds this day for ${person}. What they would say if a friend asked "what happened
+   that day?" Something that happened, was seen, was said or was felt. Never a sentence about getting somewhere, a
+   time or a price, unless the section has nothing else. It must read alone: no "he", "she", "it", "they", "that"
+   or "then" pointing at another sentence, and it is a whole thought, never a two-word fragment when a fuller
+   sentence is there.
+2. Next: what a friend would most want to hear. People and what they said or did. What surprised ${person}. Food
+   when they wrote about it with feeling.
+3. Last: travel between places, times, prices, small details.
+4. When a sentence only makes sense beside another one, or would be unfair to what was said without it (an answer,
+   a "but", the second half of a quotation, "he" for a person named in another sentence), list it in needs:
+   s is the sentence, on is the sentence it needs.
+5. In a letter, the greeting and the signature go in always, and not in order.
+Give every other sentence exactly once in order.`;
+
+/** A section Scout has not ordered that has two sentences or more */
+export const needsOrder = (s: Section) => s.ordered !== "scout" && sentencesOf(s).length >= 2;
+/** The words a section holds, to tell that a version's section is still the one that was ordered */
+const wordsOf = (s: Section) => s.blocks.filter((b): b is WordsBlock => b.type === "words").map(blockText).join("\n\n");
+
+/** For the paid exam only: each section's answer as the model gave it, before it is made safe (made-up notes) */
+let orderListener: ((key: string, answer: unknown, sentences: string[]) => void) | null = null;
+export const onOrderAnswer = (fn: ((key: string, answer: unknown, sentences: string[]) => void) | null) => { orderListener = fn; };
+
+/**
+ * Sections with their sentences ranked: one call over every section of two sentences or more (a section of one makes
+ * no call). Input: each section's key and heading, then its sentences numbered from 1 in page order, a blank line
+ * between paragraphs. The answer is made safe by applyOrder; a section it misses, or a call that fails, gets plain order.
+ */
+export async function orderSentences(sections: Section[], person: string, kind: string, used: Used, timeout = ORDER_TIMEOUT): Promise<Section[]> {
+  const fresh = sections.map((s) => (s.blocks.some((b) => b.type === "words") ? plainOrder(s) : s));
+  const ask = fresh.filter((s) => sentencesOf(s).length >= 2);
+  if (!ask.length) return fresh;
+  const lists = new Map(ask.map((s) => [s.key, sentencesOf(s)]));
+  const user = ask.map((s) => {
+    const list = lists.get(s.key)!;
+    return `Section ${s.key}${s.heading ? `: ${s.heading}` : ""}\n${list.map((x, k) => `${k && x.i === 0 ? "\n" : ""}${k + 1}. ${x.text.replace(/\s+/g, " ").trim()}`).join("\n")}`;
+  }).join("\n\n---\n\n");
+  const a = await callTool({ label: `order ${kind}`, system: orderSystem(person), messages: [{ role: "user", content: user }], tool: ORDER_TOOL, maxTokens: 2000, timeout,
+    stub: () => stubOrder(ask.map((s) => ({ key: s.key, sentences: lists.get(s.key)!.map((x) => x.text) }))) }, used);
+  if (!a.ok) return fresh;
+  const answers: any[] = Array.isArray(a.input?.sections) ? a.input.sections : [];
+  return fresh.map((s) => {
+    const list = lists.get(s.key);
+    if (!list) return s;
+    const ans = answers.find((x) => String(x?.key ?? "") === s.key) ?? null;
+    orderListener?.(s.key, ans, list.map((x) => x.text));
+    const ranks = ans ? applyOrder(list.length, { order: asJson(ans.order), always: asJson(ans.always), needs: asJson(ans.needs) }) : null;
+    return ranks ? withRanks(s, ranks, "scout") : s;
+  });
+}
+
+/** Versions whose order was asked for in this process: one try a version (plan 2.2) */
+const orderTried = new Set<string>();
+const ordering = new Map<string, Promise<void>>();
+/** For tests: the background ordering of a version, finished */
+export const orderSettled = (versionId: string) => ordering.get(versionId) || Promise.resolve();
+
+/** A done version opened with a section Scout has not ordered: the read answers at once in plain order, and this asks
+ *  once in the background and saves Scout's order into that version's sections (only where the words are unchanged) */
+export function orderLater(versionId: string, sections: Section[], person: string, kind: string): void {
+  if (orderTried.has(versionId) || running.has(versionId)) return;
+  const want = sections.filter(needsOrder);
+  if (!want.length) return;
+  orderTried.add(versionId);
+  const job = (async () => {
+    const used: Used = { calls: 0, in: 0, out: 0, ms: 0 };
+    const done = (await orderSentences(want, person, kind, used)).filter((x) => x.ordered === "scout");
+    if (!done.length) return;
+    await serial(versionId, async () => {
+      const v = await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true, status: true } });
+      if (!v || v.status !== "done") return;
+      let changed = false;
+      const now = (v.sections as Section[]).map((x) => {
+        const o = done.find((y) => y.key === x.key);
+        if (!o || wordsOf(o) !== wordsOf(x)) return x;
+        changed = true;
+        return { ...x, ordered: "scout" as const, blocks: x.blocks.map((b, i) => (b.type === "words" && o.blocks[i]?.type === "words" ? { ...b, sents: (o.blocks[i] as WordsBlock).sents } : b)) };
+      });
+      if (changed) await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { sections: now as any } });
+    });
+  })().catch((e) => { console.warn("[trip-summary] order:", e?.message || e); }).finally(() => ordering.delete(versionId));
+  ordering.set(versionId, job);
 }
 
 // ── Versions ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -672,6 +783,8 @@ export async function editSection(s: SummaryRow, base: Base, key: string, text: 
     : same ? inPlace()
     : [...ps.map((p): Block => ({ type: "words", runs: [{ t: p.text, his: true }], noteIds: p.noteIds, from: p.from, to: p.to, edited: true })), ...photosBlock(byClock(m, photoIds))];
   const sections = base.sections.map((x, i) => (i === at ? { ...x, state: "done" as const, why: undefined, blocks } : x));
+  // (Batch 260: the edited section's sentences ordered again, the others keep theirs; a short wait here, then plain order)
+  [sections[at]] = await orderSentences([sections[at]], m.person, s.kind, { calls: 0, in: 0, out: 0, ms: 0 }, EDIT_ORDER_TIMEOUT);
   // (it read nothing new: what has changed since is counted from the version it was edited from)
   const v = await newVersion(s, { how: "edited", ask: key, sections, leftOut: base.leftOut, m, status: "done", stamps: { noteIds: base.noteIds, photoIds: base.photoIds } });
   return v.id;

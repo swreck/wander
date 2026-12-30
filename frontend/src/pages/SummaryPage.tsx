@@ -9,8 +9,14 @@
  *   /summaries/:id  B. the wait, said in words; C. reading it, changing it, sending it
  * Design: Apple Journal's reading column, Polarsteps' day-by-day trip, the weather page's one screen with detail in
  * place. Every hook sits above every early return.
+ *
+ * Batch 260 (plan trip-data/december-plan/batch-260-notes.md, section 3): a summary at any length. Ken (Dec 30 2026):
+ * "From the earliest days of hypermedia I've been taken by idea of adjustable length… Travel logs seem a great target
+ * fit this concept." Ted Nelson's StretchText: one control in the bar at the top (and a pinch on the page) reads it from
+ * a line a day to every word he wrote. Shorter only chooses his own sentences, the place he was reading stays under his
+ * thumb, and Send sends the length he is reading.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { PhotoViewer } from "../components/DayPhotos";
@@ -19,15 +25,84 @@ import ChoicesForm from "../components/summary/Choices";
 import SectionView, { INK, QUIET } from "../components/summary/SectionView";
 import { DaysSheet, KindSheet, type DaysPick } from "../components/summary/Sheets";
 import {
-  W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, shareText, hasScoutWords, rewriting, unreachable, lastNumber,
+  W, waitWords, fromLine, addedLine, whenWords, kindButton, leftOutWords, hasScoutWords, rewriting, unreachable, lastNumber,
   listSummaries, createSummary, readSummary, askChange, writeIn, writeEverything, writeRest, editSection, removeSummary,
   type SummaryView, type Choices, type SummaryRow, type Choice, type Kind,
 } from "../lib/tripSummaries";
+import { shareText, settleAt, atLength, wordsShowing, lengthLine, STOPS, EVERY_WORD, type Shown } from "../lib/summaryLength";
 
 const lastTrip = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
+// (Batch 260: the length last read, per summary, and whether the line about the control has been seen; each in
+// try/catch, so a phone that refuses storage still opens at Whole)
+const lengthKey = (id: string) => `wander:summary-length:${id}`;
+const storedLength = (id?: string) => {
+  if (!id) return 200;
+  try { const raw = localStorage.getItem(lengthKey(id)); const x = Number(raw); return raw !== null && raw !== "" && Number.isFinite(x) ? Math.max(0, Math.min(300, Math.round(x))) : 200; } catch { return 200; }
+};
+const keepLength = (id: string, v: number) => { try { localStorage.setItem(lengthKey(id), String(v)); } catch { /* the page works without it */ } };
+const hintWasSeen = () => { try { return localStorage.getItem("wander:summary-length-seen") === "1"; } catch { return false; } };
+const markHintSeen = () => { try { localStorage.setItem("wander:summary-length-seen", "1"); } catch { /* the page works without it */ } };
+const reducedMotion = () => { try { return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+
+/** Shorter: two short lines. Longer: five. As the small and the tall "A" at the ends of iPhone's text-size slider. */
+function ShortGlyph() {
+  return <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="shrink-0" fill="none" stroke="#6b5d4a" strokeWidth="1.7" strokeLinecap="round"><path d="M6 9h10M6 13h7" /></svg>;
+}
+function LongGlyph() {
+  return <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="shrink-0" fill="none" stroke="#6b5d4a" strokeWidth="1.7" strokeLinecap="round"><path d="M3 4h16M3 7.5h16M3 11h16M3 14.5h16M3 18h10" /></svg>;
+}
+
+/**
+ * The control: a native range for the keyboard and VoiceOver, moved by touch from anywhere along its 44 pt height (the
+ * iPhone's own range moves only from its thumb). A finger that lands on the thumb keeps its hold on it; one that lands
+ * on the track takes the thumb there. Let go, it settles (summaryLength settleAt). The arrow keys go stop to stop.
+ */
+function LengthBar({ value, line, onMove, onSettle }: { value: number; line: string; onMove: (v: number, settle?: boolean) => void; onSettle: () => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ id: number; grab: number } | null>(null);
+  const box = () => track.current!.getBoundingClientRect();
+  const at = (x: number, grab: number) => { const r = box(); return Math.max(0, Math.min(1, (x - grab - r.left - 14) / Math.max(1, r.width - 28))) * 300; };
+  const end = (e: React.PointerEvent) => { const d = drag.current; if (d && d.id === e.pointerId) { drag.current = null; onSettle(); } };
+  const f = value / 300;
+  return (
+    <div className="max-w-xl mx-auto px-3 pb-1.5" data-summary-length>
+      <div className="flex items-center gap-2">
+        <ShortGlyph />
+        <div ref={track} data-summary-length-track className="relative flex-1 h-[44px] touch-none select-none"
+          onPointerDown={(e) => {
+            if (e.button > 0 || !track.current) return;
+            const r = box(), tx = r.left + 14 + (r.width - 28) * f;
+            const grab = Math.abs(e.clientX - tx) <= 22 ? e.clientX - tx : 0;
+            drag.current = { id: e.pointerId, grab };
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
+            onMove(at(e.clientX, grab));
+          }}
+          onPointerMove={(e) => { const d = drag.current; if (d && d.id === e.pointerId) onMove(at(e.clientX, d.grab)); }}
+          onPointerUp={end} onPointerCancel={end}>
+          {STOPS.map((s) => (
+            <span key={s} aria-hidden className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-[2px] h-[10px] rounded-full bg-[#d6ccbd]"
+              style={{ left: `calc(14px + (100% - 28px) * ${s / 300})` }} />
+          ))}
+          <input type="range" min={0} max={300} step={1} value={value} aria-label={W.lengthLabel} aria-valuetext={line} data-summary-length-input
+            className="wander-length absolute inset-0" style={{ ["--fill" as string]: `calc(14px + (100% - 28px) * ${f})` } as React.CSSProperties}
+            onChange={(e) => onMove(Number(e.target.value))}
+            onKeyDown={(e) => {
+              const up = e.key === "ArrowRight" || e.key === "ArrowUp", down = e.key === "ArrowLeft" || e.key === "ArrowDown";
+              if (e.key === "Home" || e.key === "End") { e.preventDefault(); onMove(e.key === "Home" ? 0 : 300, true); return; }
+              if (!up && !down) return;
+              e.preventDefault();
+              onMove(up ? (STOPS.find((s) => s > value) ?? 300) : ([...STOPS].reverse().find((s) => s < value) ?? 0), true);
+            }} />
+        </div>
+        <LongGlyph />
+      </div>
+      <p data-summary-length-line aria-live="polite" className="text-[13px] leading-tight text-center -mt-1" style={{ color: QUIET }}>{line}</p>
+    </div>
+  );
+}
 /** A line said where the person is looking: under the top's buttons, under the two choices, at the box, at Send, or at
  *  their other summaries (fix N, Dec 30 2026: a day picked from the sheet with no signal did nothing and said nothing) */
-type Where = "top" | "days" | "ask" | "send" | "others";
+type Where = "top" | "days" | "ask" | "send" | "others" | "left";
 const failWords = (e: any) => (unreachable(e) ? W.offlineTry : W.notSent);
 
 /** After a sheet's Back step has come off, so a move to another screen is never taken back with it */
@@ -81,6 +156,50 @@ export default function SummaryPage() {
   const [viewing, setViewing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
+  // (Batch 260: how long it reads, 0 to 300; the parts opened whole by a tap on their heading; the line said once)
+  const [len, setLen] = useState(() => storedLength(id));
+  const lenRef = useRef(len);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const openedRef = useRef(opened);
+  const [hintSeen, setHintSeen] = useState(hintWasSeen);
+  const [motion, setMotion] = useState(() => !reducedMotion());
+  const bar = useRef<HTMLDivElement>(null);
+  const sectionsEl = useRef<HTMLDivElement>(null);
+  /** The place he was reading, before a change of length is drawn: an element by its mark, and its top on the screen */
+  const hold = useRef<{ attr: "data-sent" | "data-summary-heading"; val: string; top: number } | null>(null);
+  const pinch = useRef({ pts: new Map<number, { x: number; y: number }>(), d0: 0, v0: 200, on: false, off: false });
+
+  useEffect(() => { const x = storedLength(id); lenRef.current = x; setLen(x); openedRef.current = new Set(); setOpened(openedRef.current); }, [id]);
+  useEffect(() => {
+    const m = (() => { try { return window.matchMedia?.("(prefers-reduced-motion: reduce)") || null; } catch { return null; } })();
+    if (!m) return;
+    const f = () => setMotion(!m.matches);
+    m.addEventListener?.("change", f);
+    return () => m.removeEventListener?.("change", f);
+  }, []);
+  // (after a change of length is drawn, in the same frame: the place he was reading goes back to where it was)
+  useLayoutEffect(() => {
+    const h = hold.current;
+    if (!h) return;
+    hold.current = null;
+    const el = document.querySelector(`[${h.attr}="${CSS.escape(h.val)}"]`);
+    if (!el) return;
+    const d = el.getBoundingClientRect().top - h.top;
+    if (Math.abs(d) >= 0.5) window.scrollTo({ top: window.scrollY + d, behavior: "instant" as ScrollBehavior });
+  });
+  // (two fingers on the page: the phone neither scrolls nor zooms while they read it shorter or longer; one finger
+  // scrolls as always. Safari's own zoom is its gesture events)
+  const hasView = !!view;
+  useEffect(() => {
+    const el = sectionsEl.current;
+    if (!el) return;
+    const move = (e: TouchEvent) => { if (e.touches.length >= 2 && !pinch.current.off) e.preventDefault(); };
+    const gesture = (e: Event) => e.preventDefault();
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("gesturestart", gesture);
+    el.addEventListener("gesturechange", gesture);
+    return () => { el.removeEventListener("touchmove", move); el.removeEventListener("gesturestart", gesture); el.removeEventListener("gesturechange", gesture); };
+  }, [hasView, id]);
 
   // (the trip: the summary's own, else the one this phone last opened, else the one Wander says is current)
   useEffect(() => { if (view?.summary.tripId && view.summary.tripId !== tripId) setTripId(view.summary.tripId); }, [view?.summary.tripId, tripId]);
@@ -145,7 +264,99 @@ export default function SummaryPage() {
   const photoMap = useMemo(() => new Map((view?.photos || []).map((p) => [p.id, p])), [view]);
   const noteMap = useMemo(() => new Map((view?.notes || []).map((n) => [n.id, n])), [view]);
   const closeViewer = useCallback(() => setViewing(null), []);
+  const openPhoto = useCallback((pid: string) => setViewing(pid), []);
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/notes"));
+
+  // ── Batch 260: the length ──
+  // (the control shows only on a finished writing; while one writes the page reads Whole, as it always has)
+  const barOn = !!id && viewState === "ready" && !!view?.version && !waitWords(view);
+  const readAt = barOn ? len : 200;
+  const sectionsNow = view?.version?.sections || [];
+  /** The first sentence or heading at or below the bar's bottom edge that will still show at `next`, else the nearest
+   *  heading above it (plan 3.2): its mark and its top, to put back after the change is drawn */
+  const anchorFor = (next: number) => {
+    const root = sectionsEl.current;
+    if (!root) return null;
+    const edge = bar.current?.getBoundingClientRect().bottom ?? 0;
+    const byKey = new Map(sectionsNow.map((s) => [s.key, s]));
+    const cache = new Map<string, Shown>();
+    const stays = (el: Element) => {
+      const id = el.getAttribute("data-sent");
+      if (id === null) return true;
+      if (next >= EVERY_WORD) return false;
+      const [key, b, i] = id.split("|");
+      const s = byKey.get(key);
+      if (!s) return false;
+      if (!cache.has(key)) cache.set(key, atLength(s, next));
+      const x = cache.get(key)![Number(b)];
+      return !!x && "s" in x && !!x.s[Number(i)];
+    };
+    const mark = (el: Element, t: number) => (el.hasAttribute("data-sent")
+      ? { attr: "data-sent" as const, val: el.getAttribute("data-sent")!, top: t }
+      : { attr: "data-summary-heading" as const, val: el.getAttribute("data-summary-heading")!, top: t });
+    let above: Element | null = null;
+    for (const el of root.querySelectorAll("[data-sent], [data-summary-heading]")) {
+      const r = el.getBoundingClientRect();
+      if (!r.width && !r.height) continue;
+      if (r.top < edge - 0.5) { if (el.hasAttribute("data-summary-heading")) above = el; continue; }
+      if (stays(el)) return mark(el, r.top);
+    }
+    return above ? mark(above, above.getBoundingClientRect().top) : null;
+  };
+  /** A new length: the place he was reading held, every part opened whole folded back, the line about it said no more */
+  const changeLength = (raw: number, settle = false) => {
+    if (!Number.isFinite(raw)) return;
+    const next = settle ? settleAt(raw) : Math.max(0, Math.min(300, Math.round(raw)));
+    const was = lenRef.current;
+    if (next === was && !openedRef.current.size) return;
+    hold.current = barOn ? anchorFor(next) : null;
+    lenRef.current = next;
+    setLen(next);
+    if (openedRef.current.size) { openedRef.current = new Set(); setOpened(openedRef.current); }
+    if (id) keepLength(id, next);
+    if (next !== was && !hintSeen) { setHintSeen(true); markHintSeen(); }
+  };
+  const settleLength = () => changeLength(lenRef.current, true);
+  const toggleOpen = useCallback((key: string) => {
+    const n = new Set(openedRef.current);
+    if (n.has(key)) n.delete(key); else n.add(key);
+    openedRef.current = n;
+    setOpened(n);
+  }, []);
+  // (a pinch on the reading column: apart for longer, together for shorter; one that begins on a photo is left alone)
+  const pinchDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "touch" || !barOn) return;
+    const p = pinch.current;
+    p.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if ((e.target as Element).closest?.("[data-summary-photo]")) p.off = true;
+    if (p.pts.size === 2 && !p.off) {
+      const [a, b] = [...p.pts.values()];
+      p.d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      p.v0 = lenRef.current;
+      p.on = p.d0 > 0;
+    }
+  };
+  const pinchMove = (e: React.PointerEvent) => {
+    const p = pinch.current;
+    if (!p.pts.has(e.pointerId)) return;
+    p.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!p.on || p.pts.size !== 2) return;
+    const [a, b] = [...p.pts.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > 0) changeLength(p.v0 + 150 * Math.log2(d / p.d0));
+  };
+  const pinchUp = (e: React.PointerEvent) => {
+    const p = pinch.current;
+    if (!p.pts.delete(e.pointerId)) return;
+    if (p.on && p.pts.size < 2) { p.on = false; settleLength(); }
+    if (!p.pts.size) p.off = false;
+  };
+  const saveSection = useCallback(async (key: string, text: string) => {
+    const v = view;
+    if (!v?.version) return W.notSent;
+    try { await editSection(v.summary.id, v.version.number, key, text); setVersion(null); setKick((k) => k + 1); return null; }
+    catch (e: any) { return e?.status === 400 && e?.body?.error ? e.body.error : failWords(e); }
+  }, [view]);
 
   const write = async (c: Choice, replace: boolean) => {
     if (!tripId || busy) return;
@@ -182,7 +393,8 @@ export default function SummaryPage() {
   };
   const send = async () => {
     if (!view) return;
-    const t = shareText(view);
+    // (Batch 260: what is showing, at the length he is reading, parts opened whole sent whole)
+    const t = shareText(view, readAt, opened);
     try {
       if (navigator.share) { await navigator.share({ title: t.title, text: t.text }); return; }
     } catch (e: any) { if (e?.name === "AbortError") return; }
@@ -262,12 +474,13 @@ export default function SummaryPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-28" ref={top}>
-      {/* (the top bar stays, as Photos has it) */}
-      <div className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+      {/* (the top bar stays, as Photos has it; Batch 260: with the control in it, on a finished writing) */}
+      <div ref={bar} data-summary-bar className="sticky top-0 z-30 bg-[#faf8f5]/95 backdrop-blur-sm px-2" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="max-w-xl mx-auto flex items-center justify-between min-h-[48px]">
           <button type="button" onClick={back} className="min-h-[44px] px-2 text-[15px] text-[#514636]">‹ Back</button>
           {shown && <button type="button" onClick={send} aria-label={W.send} data-summary-send-top className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#514636]"><SendGlyph size={22} /></button>}
         </div>
+        {barOn && v && <LengthBar value={len} line={lengthLine(len, v.summary.kind, wordsShowing(v, len, opened))} onMove={changeLength} onSettle={settleLength} />}
       </div>
       <main className="max-w-xl mx-auto px-4" data-summary-reading>
         {viewState === "loading" && <p className="text-[15px] mt-3" style={{ color: QUIET }} aria-live="polite">Opening your summary…</p>}
@@ -288,6 +501,8 @@ export default function SummaryPage() {
             )}
             <h1 className="text-[28px] font-light leading-tight mt-1" style={{ color: INK }}>{v.summary.title}</h1>
             <p className="text-[14px] mt-1" style={{ color: QUIET }}>{shown ? fromLine(v) : v.summary.dates}</p>
+            {/* (said once, on the first summary opened with the control; gone for good the first time the length changes) */}
+            {barOn && !hintSeen && <p data-summary-length-hint className="text-[14px] leading-snug mt-2" style={{ color: INK }}>{W.lengthHint}</p>}
 
             {/* (B: never a still screen without words) */}
             {topWait && <p data-summary-wait role="status" aria-live="polite" className="mt-3 text-[15px] leading-snug" style={{ color: INK }}>{topWait}</p>}
@@ -307,8 +522,32 @@ export default function SummaryPage() {
             )}
             {saidAt("top")}
 
+            {/* (two quiet buttons: the days, and the kind; each opens the same choices as the first screen) */}
+            <div className="flex gap-2 mt-4">
+              <button type="button" data-summary-days-button disabled={!list} onClick={() => setSheet("days")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{v.summary.span} ⌄</button>
+              <button type="button" data-summary-kind-button disabled={!list} onClick={() => setSheet("kind")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{kindButton(v.summary.kind)} ⌄</button>
+            </div>
+            {saidAt("days")}
+            {/* (whose words are whose: a theme's heading is Scout's, though it is printed dark; fix Q. Where both apply,
+                one line: Batch 260, 3.6) */}
+            {themed && hasScoutWords(v) && <p data-summary-headings data-summary-legend className="text-[13px] mt-4" style={{ color: QUIET }}>{W.headingsAndGray}</p>}
+            {themed && !hasScoutWords(v) && <p data-summary-headings className="text-[13px] mt-4" style={{ color: QUIET }}>{W.headingsScout}</p>}
+            {!themed && hasScoutWords(v) && <p data-summary-legend className="text-[13px] mt-4" style={{ color: QUIET }}>{W.legend}</p>}
+
+            {/* (the reading column: a pinch here reads it shorter or longer; one finger scrolls as always, and the page
+                never zooms) */}
+            <div ref={sectionsEl} className="mt-2" data-summary-sections style={{ touchAction: "pan-y", overflowAnchor: "none" }}
+              onPointerDown={pinchDown} onPointerMove={pinchMove} onPointerUp={pinchUp} onPointerCancel={pinchUp}>
+              {(shown?.sections || []).map((s) => (
+                <SectionView key={`${shown!.number}:${s.key}`} s={s} notes={noteMap} photos={photoMap} leftOut={leftOut} canEdit={!wait && !askedHere}
+                  onOpenPhoto={openPhoto} onSave={saveSection} v={readAt} opened={barOn && opened.has(s.key)} onToggle={toggleOpen} motion={motion} />
+              ))}
+            </div>
+
+            {/* (Batch 260, 3.6: the notes left out, at the end of the reading, so his first sentence is high on the first
+                screen) */}
             {leftOut.length > 0 && (
-              <div className="mt-3">
+              <div className="mt-8" data-summary-left-block>
                 <button type="button" data-summary-left-toggle onClick={() => setLeftOpen((o) => !o)} aria-expanded={leftOpen} className="min-h-[40px] text-[15px] underline underline-offset-2 decoration-[#c8bba8]" style={{ color: QUIET }}>
                   {leftOutWords(leftOut.length)}
                 </button>
@@ -330,34 +569,14 @@ export default function SummaryPage() {
                       );
                     })}
                     {latest && (
-                      <button type="button" data-summary-write-in-all disabled={!!wait || askedHere} onClick={() => act(() => writeEverything(v.summary.id), "top").then((ok) => ok && setLeftOpen(false))}
+                      <button type="button" data-summary-write-in-all disabled={!!wait || askedHere} onClick={() => act(() => writeEverything(v.summary.id), "left").then((ok) => { if (ok) { setLeftOpen(false); window.scrollTo({ top: 0 }); } })}
                         className="mt-1 w-full min-h-[44px] rounded-xl border border-[#c8bba8] text-[15px] font-medium disabled:opacity-40" style={{ color: INK }}>{W.writeAgainIn}</button>
                     )}
                   </div>
                 )}
+                {saidAt("left")}
               </div>
             )}
-
-            {/* (two quiet buttons: the days, and the kind; each opens the same choices as the first screen) */}
-            <div className="flex gap-2 mt-4">
-              <button type="button" data-summary-days-button disabled={!list} onClick={() => setSheet("days")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{v.summary.span} ⌄</button>
-              <button type="button" data-summary-kind-button disabled={!list} onClick={() => setSheet("kind")} className="min-w-0 flex-1 min-h-[40px] px-3 rounded-full border border-[#d6ccbd] bg-white/60 text-[14px] truncate disabled:opacity-50" style={{ color: INK }}>{kindButton(v.summary.kind)} ⌄</button>
-            </div>
-            {saidAt("days")}
-            {/* (whose words are whose: a theme's heading is Scout's, though it is printed dark; fix Q) */}
-            {themed && <p data-summary-headings className="text-[13px] mt-4" style={{ color: QUIET }}>{W.headingsScout}</p>}
-            {hasScoutWords(v) && <p data-summary-legend className={`text-[13px] ${themed ? "mt-1" : "mt-4"}`} style={{ color: QUIET }}>{W.legend}</p>}
-
-            <div className="mt-2" data-summary-sections>
-              {(shown?.sections || []).map((s) => (
-                <SectionView key={`${shown!.number}:${s.key}`} s={s} notes={noteMap} photos={photoMap} canEdit={!wait && !askedHere}
-                  onOpenPhoto={(pid) => setViewing(pid)}
-                  onSave={async (text) => {
-                    try { await editSection(v.summary.id, shown!.number, s.key, text); setVersion(null); setKick((k) => k + 1); return null; }
-                    catch (e: any) { return e?.status === 400 && e?.body?.error ? e.body.error : failWords(e); }
-                  }} />
-              ))}
-            </div>
 
             {(shown || v.notice || v.writing) && (
               <div className="mt-8 border-t border-[#e8e1d6] pt-6">

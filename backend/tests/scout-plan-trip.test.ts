@@ -390,6 +390,7 @@ describe("S7 the plan trip's prompt", () => {
 - Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
   so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
   sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
+  Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,

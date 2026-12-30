@@ -4753,8 +4753,12 @@ async function runTool(
           navigate: button(newest.id, title), actionDescription: `Summary changed: ${ask}` };
       }
       if (!latest) return { result: { stillWriting: true, title, say: "One sentence: Scout is still writing it, and the button opens it." }, navigate: button(newest.id, title) };
-      const sections = (latest.sections as any[]).map((x) => ({ heading: x.heading, words: (x.blocks || []).filter((b: any) => b.type === "words").map((b: any) => b.runs.map((r: any) => r.t).join("")).join("\n\n") })).filter((x) => x.words);
-      return { result: { title, sections, say: "Answer what they asked from these words. Never paste the whole summary into the chat: the button under this answer opens it." }, navigate: button(newest.id, title) };
+      // (Batch 260: read at a length, through the same function as the screen and Send: a line a day, short, whole, or
+      // every note word for word. Scout never shortens or rewords a summary itself)
+      const { summaryView, wordsAtLength, LENGTHS } = await import("../services/tripSummaries/view.js");
+      const length = Object.hasOwn(LENGTHS, String(input.length)) ? String(input.length) : "whole";
+      const sections = wordsAtLength(await summaryView(newest, latest.number), LENGTHS[length]);
+      return { result: { title, length, sections, say: "Answer what they asked from these words. Never paste the whole summary into the chat: the button under this answer opens it." }, navigate: button(newest.id, title) };
     }
     case "set_todo_done": {
       const t = await prisma.planningAction.findFirst({ where: { id: input.todoId, tripId: input.tripId } });

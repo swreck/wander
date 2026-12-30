@@ -312,7 +312,8 @@ describe("at 402 pt, Ken's iPhone", () => {
   it("Send the words: the iPhone's share drawing; the title, the dates, each heading and its words, no plan lines", async () => {
     await pg.locator("[data-summary-send]").scrollIntoViewIfNeeded();
     expect(await pg.locator("[data-summary-send] [data-send-glyph]").count()).toBe(1);
-    expect(await pg.getByText("This sends the words. To send photos, use Photos.").count()).toBe(1);
+    // (Batch 260: it sends the words at the length being read, and says so)
+    expect(await pg.getByText("This sends the words at the length you are reading. To send photos, use Photos.").count()).toBe(1);
     await shot(pg, "s-send-402");
     await pg.locator("[data-summary-send]").tap();
     const s = await pg.evaluate(() => (window as any).__shared);

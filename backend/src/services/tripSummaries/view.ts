@@ -4,8 +4,9 @@
  * changed since. Reading never calls a model: the phone asks again every 1.5 s while a writing runs.
  */
 import prisma from "../db.js";
-import { loadAll, inSpan, byDays, STALE_MS, type Material, type Span } from "./write.js";
+import { loadAll, inSpan, byDays, STALE_MS, orderLater, type Material, type Span } from "./write.js";
 import { dayHeading, headingOf } from "./day.js";
+import { withSents, textAt, EVERY_WORD } from "./length.js";
 import type { Section, LeftOut, NoteStamp } from "./types.js";
 
 export const KIND_WORDS: Record<string, string> = { facts: "just the facts", themes: "themes", own: "your own description" };
@@ -123,7 +124,12 @@ export async function summaryView(s: SummaryRow, want: number | null) {
   const last = versions[versions.length - 1] || null;
   const pending = last && !readable(s, last) && (!shown || last.number > shown.number) && ["writing", "stopped"].includes(statusOf(last)) ? last : null;
   const failed = last && !pending && (!newest || last.number > newest.number) && ["couldnt", "ceiling", "down"].includes(last.status) ? last : null;
-  const sections = (shown?.sections as Section[]) || [];
+  const stored = (shown?.sections as Section[]) || [];
+  // (Batch 260: every words block goes out with its sentences, so the phone never splits text itself: the stored order,
+  // or plain order for one never ordered. A done version with a section Scout has not ordered is ordered once in the
+  // background, and reads in Scout's order from the next look)
+  const sections = stored.map((x) => withSents(x));
+  if (shown && statusOf(shown) === "done") orderLater(shown.id, stored, all.person, s.kind);
   const leftOut = (shown?.leftOut as LeftOut[]) || [];
   const cited = new Set(sections.flatMap((x) => x.noteIds));
   const used = [...cited].filter((id) => !leftOut.some((l) => l.noteId === id));
@@ -145,6 +151,24 @@ export async function summaryView(s: SummaryRow, want: number | null) {
     others: others.map((o) => ({ id: o.id, title: titleOf(spanOf(o as SummaryRow), over), kindWords: kindWordsOf(o.kind, o.ownWords), at: (o.versions[0]?.createdAt || o.createdAt).toISOString() })),
     counts: { notes: countable(m).length, photos: m.photos.length },
   };
+}
+
+/** Scout's read at a length (Batch 260, chat parity): "line", "short", "whole" or "notes" as the control's four stops */
+export const LENGTHS: Record<string, number> = { line: 0, short: 100, whole: 200, notes: 300 };
+/**
+ * A summary's words at a length, section by section, through the same function as the screen and Send: under 250 the
+ * sentences that show; at 250 and up the notes each section was written from, word for word, and for a day its notes
+ * left out as only details (frontend/src/lib/summaryLength.ts farNotes, sectionWordsAt).
+ */
+export function wordsAtLength(view: Pick<Awaited<ReturnType<typeof summaryView>>, "version" | "notes">, v: number): { heading: string; words: string }[] {
+  const notes = new Map(view.notes.map((n) => [n.id, n]));
+  const leftOut = view.version?.leftOut || [];
+  return (view.version?.sections || []).map((s) => {
+    if (v < EVERY_WORD) return { heading: s.heading, words: textAt(s, v) };
+    const cited = s.noteIds.map((id) => notes.get(id)).filter((n): n is NonNullable<typeof n> => !!n);
+    const left = s.day ? leftOut.filter((l) => l.why === "logistics" && !s.noteIds.includes(l.noteId)).map((l) => notes.get(l.noteId)).filter((n): n is NonNullable<typeof n> => !!n && n.day === s.day) : [];
+    return { heading: s.heading, words: [...cited, ...left].map((n) => n.words.trim()).filter(Boolean).join("\n\n") };
+  }).filter((x) => x.words);
 }
 
 /** The person's summaries on a trip, newest opened first, each with what has changed since it was written */

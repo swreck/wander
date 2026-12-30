@@ -40,6 +40,12 @@ export function stubDay(notes: StubNote[], everything: boolean): { paragraphs: {
   return { paragraphs, left_out };
 }
 
+/** Batch 260: the sentences of each section in order of what to keep, longest first (ties in page order), so a test can
+ *  tell Scout's order from plain order */
+export function stubOrder(sections: { key: string; sentences: string[] }[]): { sections: { key: string; order: number[] }[] } {
+  return { sections: sections.map((s) => ({ key: s.key, order: s.sentences.map((t, i) => ({ n: i + 1, len: t.trim().length })).sort((a, b) => b.len - a.len || a.n - b.n).map((x) => x.n) })) };
+}
+
 /** The whole span: themes in two plain sections, their own description as one, an asked change as the earlier writing
  *  cut to each paragraph's first sentence */
 export function stubSpan(o: { kind: "facts" | "themes" | "own"; days: { date: string; notes: StubNote[] }[]; everything: boolean; ask?: string | null; earlier?: { day: string | null; heading: string; paras: Para[] }[] }) {

@@ -38,6 +38,11 @@ if (existsSync(BRANCH_URL_FILE)) {
         const client = new Client({ connectionString: branchUrl, ssl: /sslmode=require/.test(branchUrl) ? { rejectUnauthorized: false } : false });
         await client.connect();
         await client.query("SELECT 1");
+        // (Batch 260: every summary writing now asks the day's allowance of model calls (usage.ts, ai.summary, 240 a
+        // day) once more, for the order of its sentences. The canned writer is counted too, and the test copy keeps a
+        // day's count from run to run, so a second run in one day could reach the ceiling and fail for that alone. Each
+        // file starts with today's count of it cleared, on the test copy only; a test of the ceiling sets CEILINGS itself)
+        await client.query("DELETE FROM service_usage WHERE kind = 'ai.summary'").catch(() => undefined);
         await client.end();
         break;
       } catch {
