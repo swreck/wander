@@ -51,6 +51,35 @@ function Photos({ ids, byId, onOpen }: { ids: string[]; byId: Map<string, TripPh
   );
 }
 
+/** Under 50, a line a day: the day's one photo as a 72 pt square beside its sentence, as a row in Mail or Journal */
+function Thumb({ p, onOpen }: { p: TripPhoto; onOpen: (id: string) => void }) {
+  return (
+    <div data-summary-photos="1" data-summary-photo-look="thumb" className="shrink-0 mt-[5px]">
+      <button type="button" data-summary-photo={p.id} data-summary-thumb onClick={() => onOpen(p.id)} aria-label="Photo 1 of 1"
+        className="relative block w-[72px] h-[72px] overflow-hidden rounded-[10px] bg-[#e9e2d7]">
+        <img src={p.thumbUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+      </button>
+    </div>
+  );
+}
+
+/** From 50 to 199: the length's photos in one row under the words (one photo: the full width, 140 pt tall) */
+function Strip({ list, onOpen }: { list: TripPhoto[]; onOpen: (id: string) => void }) {
+  if (!list.length) return null;
+  const one = list.length === 1;
+  return (
+    <div data-summary-photos={String(list.length)} data-summary-photo-look="strip" className={`mt-3 grid gap-[4px] rounded-xl overflow-hidden ${one ? "h-[140px]" : "h-[104px]"}`}
+      style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
+      {list.map((p, i) => (
+        <button key={p.id} type="button" data-summary-photo={p.id} onClick={() => onOpen(p.id)} aria-label={`Photo ${i + 1} of ${list.length}`}
+          className="relative block w-full h-full overflow-hidden bg-[#e9e2d7]">
+          <img src={one ? p.url : p.thumbUrl} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The runs cut at the sentences' offsets: each sentence's pieces, his colour kept (a run may be split across two) */
 function piecesOf(runs: Run[], starts: number[]): Run[][] {
   const out: Run[][] = starts.map(() => []);
@@ -148,9 +177,49 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
     if (bad) setSaid(bad); else setEditing(null);
   };
   const foldable = !far && v < 200 && s.state !== "writing";
+  // (the photos follow the length: under 50 a small square beside the sentence, to 199 one row under the words, from
+  // 200, or a day opened by its heading, the mosaic; a change of look is a 200 ms fade, the heights set at once so the
+  // hold keeps its place)
+  const look = far ? "far" : whole ? "mosaic" : v < 50 ? "thumb" : "strip";
+  const sec = useRef<HTMLElement>(null);
+  const wasLook = useRef(look);
+  useLayoutEffect(() => {
+    if (wasLook.current !== look && motion && wasLook.current !== "far" && look !== "far")
+      sec.current?.querySelectorAll("[data-summary-photos]").forEach((el) => el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-out" }));
+    wasLook.current = look;
+  }, [look, motion]);
+  const lengthPhotos = look === "thumb" || look === "strip"
+    ? s.blocks.flatMap((b, bi) => { const x = now[bi]; return b.type === "photos" && x && "ids" in x ? x.ids : []; }).map((id) => photos.get(id)).filter((p): p is TripPhoto => !!p)
+    : [];
+  // (the space around the rule between days: 14 pt under 100, 24 to 199, as before from 200)
+  const pad = v < 100 ? "pt-[14px] pb-[14px]" : v < 200 ? "pt-6 pb-6" : "pt-7 pb-2";
+  const lines = (
+    <>
+      {s.state === "noNotes" && <p className={`text-[15px] ${look === "thumb" ? "" : "mt-3"}`} style={{ color: QUIET }}>{W.noNotesDay}</p>}
+      {s.state === "asWritten" && !far && <p className={`text-[15px] ${look === "thumb" ? "" : "mt-3"}`} style={{ color: QUIET }}>{W.asWritten}</p>}
+      {s.state === "writing" && (
+        <div aria-hidden className={`${look === "thumb" ? "" : "mt-4"} space-y-2.5 animate-pulse`}>
+          <div className="h-[12px] rounded bg-[#ece5da] w-full" /><div className="h-[12px] rounded bg-[#ece5da] w-[86%]" /><div className="h-[12px] rounded bg-[#ece5da] w-[64%]" />
+        </div>
+      )}
+    </>
+  );
+  const words = (b: Section["blocks"][number], bi: number) => {
+    if (b.type !== "words") return null;
+    const x = now[bi];
+    const on = x && "s" in x ? x.s : [];
+    const lastOn = on.lastIndexOf(true);
+    return (
+      <p key={bi} data-summary-words className={`text-[17px] leading-[1.6] ${look === "thumb" ? "" : "mt-3"} whitespace-pre-wrap [overflow-wrap:anywhere]`} style={lastOn < 0 ? { display: "none" } : undefined}>
+        {(cut[bi] || []).map((ps, i) => <Sentence key={i} id={`${s.key}|${bi}|${i}`} show={!!on[i]} pieces={ps} motion={motion} last={i === lastOn} />)}
+      </p>
+    );
+  };
+  const anyWords = s.blocks.some((b, bi) => { const x = now[bi]; return b.type === "words" && !!x && "s" in x && x.s.some(Boolean); });
+  const anyLine = s.state === "noNotes" || s.state === "writing" || (s.state === "asWritten" && !far);
 
   return (
-    <section data-summary-section={s.key} data-state={s.state} data-opened={opened ? "1" : undefined} className="pt-7 pb-2 border-t border-[#e8e1d6] first:border-t-0 first:pt-3 scroll-mt-[120px]">
+    <section ref={sec} data-summary-section={s.key} data-state={s.state} data-opened={opened ? "1" : undefined} className={`${pad} border-t border-[#e8e1d6] first:border-t-0 first:pt-3 scroll-mt-[120px]`}>
       {s.heading
         ? (foldable
           ? (
@@ -174,13 +243,7 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
       {s.planned && whole && s.planned.length > 90 && !planOpen && (
         <button type="button" onClick={() => setPlanOpen(true)} className="min-h-[32px] text-[13px] underline underline-offset-2" style={{ color: QUIET }}>more</button>
       )}
-      {s.state === "noNotes" && <p className="text-[15px] mt-3" style={{ color: QUIET }}>{W.noNotesDay}</p>}
-      {s.state === "asWritten" && !far && <p className="text-[15px] mt-3" style={{ color: QUIET }}>{W.asWritten}</p>}
-      {s.state === "writing" && (
-        <div aria-hidden className="mt-4 space-y-2.5 animate-pulse">
-          <div className="h-[12px] rounded bg-[#ece5da] w-full" /><div className="h-[12px] rounded bg-[#ece5da] w-[86%]" /><div className="h-[12px] rounded bg-[#ece5da] w-[64%]" />
-        </div>
-      )}
+      {(look !== "thumb" || editing !== null) && lines}
 
       {editing !== null ? (
         <div className="mt-3" data-summary-editing>
@@ -205,21 +268,22 @@ export default function SectionView({ s: given, notes, photos, leftOut, onOpenPh
           <Photos ids={allPhotos} byId={photos} onOpen={onOpenPhoto} />
         </div>
       ) : (
-        <div ref={body} className="transition-opacity duration-700" style={{ opacity: shown ? 1 : 0 }}>
-          {s.blocks.map((b, bi) => {
-            const x = now[bi];
-            if (b.type === "words") {
-              const on = x && "s" in x ? x.s : [];
-              const lastOn = on.lastIndexOf(true);
-              return (
-                <p key={bi} data-summary-words className="text-[17px] leading-[1.6] mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]" style={lastOn < 0 ? { display: "none" } : undefined}>
-                  {(cut[bi] || []).map((ps, i) => <Sentence key={i} id={`${s.key}|${bi}|${i}`} show={!!on[i]} pieces={ps} motion={motion} last={i === lastOn} />)}
-                </p>
-              );
-            }
-            return <Photos key={bi} ids={x && "ids" in x ? x.ids : []} byId={photos} onOpen={onOpenPhoto} />;
-          })}
-          {edited && whole && <p className="text-[13px] mt-1" style={{ color: QUIET }}>{W.edited}</p>}
+        // (one tree at every length below the far end, so a sentence keeps its place and its fade as the photos change:
+        // a line a day sets the words and the day's one photo side by side, the photo small at the right; with no
+        // photo the words take the full width)
+        <div ref={body} className={`${look === "thumb" ? "mt-3 flex items-start gap-3" : ""} transition-opacity duration-700`} style={{ opacity: shown ? 1 : 0 }}>
+          <div data-summary-line-words={look === "thumb" ? "" : undefined} className={look === "thumb" ? "flex-1 min-w-0 flex flex-col gap-3" : undefined}
+            style={look === "thumb" && !anyWords && !anyLine && lengthPhotos.length ? { display: "none" } : undefined}>
+            {look === "thumb" ? lines : null}
+            {s.blocks.map((b, bi) => {
+              if (b.type === "words") return words(b, bi);
+              const x = now[bi];
+              return look === "mosaic" ? <Photos key={bi} ids={x && "ids" in x ? x.ids : []} byId={photos} onOpen={onOpenPhoto} /> : null;
+            })}
+            {look === "strip" ? <Strip list={lengthPhotos} onOpen={onOpenPhoto} /> : null}
+            {edited && whole && <p className="text-[13px] mt-1" style={{ color: QUIET }}>{W.edited}</p>}
+          </div>
+          {look === "thumb" && lengthPhotos[0] ? <Thumb p={lengthPhotos[0]} onOpen={onOpenPhoto} /> : null}
         </div>
       )}
 

@@ -268,12 +268,35 @@ describe("at 402 pt, Ken's iPhone", () => {
       await page.waitForTimeout(200);
       const top3 = () => page.evaluate(() => document.querySelectorAll("[data-summary-section]")[2].querySelector("[data-summary-heading]")!.getBoundingClientRect().top);
       const want = await top3();
-      const steps = [...Array.from({ length: 20 }, (_, i) => 190 - i * 10), ...Array.from({ length: 10 }, (_, i) => 10 + i * 10), ...Array.from({ length: 10 }, (_, i) => 110 + i * 10)];
+      // (and across the two places the photos change size: 40 → 60 and 190 → 210, both ways)
+      const steps = [...Array.from({ length: 20 }, (_, i) => 190 - i * 10), ...Array.from({ length: 10 }, (_, i) => 10 + i * 10), ...Array.from({ length: 10 }, (_, i) => 110 + i * 10), 210, 190, 210, 190, 60, 40, 60, 40, 60, 190, 210];
       for (const v of steps) {
         await setLen(page, v);
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))));
         expect(Math.abs((await top3()) - want), `at ${v}`).toBeLessThanOrEqual(2);
       }
+    } finally { await context.close(); }
+  }, 120_000);
+
+  it("a line a day shows the whole trip quickly: each photo a 72 pt square beside its sentence, four days or more on a screen of the sixteen-day summary", async () => {
+    const { context, page } = await phone({ tripId: longTrip });
+    try {
+      await open(page, longSum);
+      await setLen(page, 0);
+      await page.waitForTimeout(400);
+      const thumbs = await page.evaluate(() => [...document.querySelectorAll("[data-summary-photo]")].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, thumb: e.hasAttribute("data-summary-thumb") }; }));
+      expect(thumbs.length).toBeGreaterThan(0);
+      for (const t of thumbs) { expect(t.thumb).toBe(true); expect(Math.abs(t.w - 72)).toBeLessThanOrEqual(0.5); expect(Math.abs(t.h - 72)).toBeLessThanOrEqual(0.5); }
+      // (one scroll past the title: the first day's heading just under the bar; then the headings whose top is on the screen)
+      const d = await page.evaluate(() => document.querySelector("[data-summary-section] [data-summary-heading]")!.getBoundingClientRect().top - document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom - 12);
+      await page.evaluate((y: number) => window.scrollBy({ top: y, behavior: "instant" as ScrollBehavior }), d);
+      await page.waitForTimeout(200);
+      const heads = await page.evaluate(() => {
+        const bar = document.querySelector("[data-summary-bar]")!.getBoundingClientRect().bottom;
+        return [...document.querySelectorAll("[data-summary-heading]")].filter((h) => { const t = h.getBoundingClientRect().top; return t >= bar - 1 && t < window.innerHeight; }).length;
+      });
+      expect(heads).toBeGreaterThanOrEqual(4);
+      await shot(page, "long-0-402");
     } finally { await context.close(); }
   }, 120_000);
 
@@ -465,6 +488,8 @@ describe("at 375 pt", () => {
         await setLen(page, v);
         await page.waitForTimeout(400);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `at ${v}`).toBeLessThanOrEqual(0);
+        // (beside a photo at a line a day, the sentence keeps 200 pt or more)
+        if (v === 0) for (const w of await page.evaluate(() => [...document.querySelectorAll("[data-summary-line-words]")].map((e) => e.getBoundingClientRect().width))) expect(w).toBeGreaterThanOrEqual(200);
         await shot(page, `facts-${v}-375`);
       }
     } finally { await context.close(); }
