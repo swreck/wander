@@ -116,6 +116,12 @@ describe("the code checks, each with a story that fails it", () => {
     expect(kinds([D16, P("x."), { type: "heading", text: "Day one" }])).toEqual(["3 shape"]);
     expect(kinds([D16, P("  ")])).toEqual(["2 shape"]);
   });
+  it("K, Scout's own knowledge: allowed beside a source that exists; a paragraph on K alone fails", () => {
+    expect(kinds([D16, P("The old walls are two centuries old. You walked them.", ["N1", "K"])])).toEqual([]);
+    expect(kinds([D16, P("The old walls are two centuries old.", ["K"])])).toEqual(["2 from"]);
+    expect(codeChecks([D16, P("x.", ["K"])], CTX)[0].why).toContain("K alone");
+    expect(kinds([D16, P("x.", ["N1", "K", "Q4"])])).toEqual(["2 from"]);
+  });
 });
 
 describe("stretches from days", () => {
@@ -184,7 +190,7 @@ describe("the cut: what the last check still names", () => {
     expect(r.cut).toBe(2);
   });
   it("each lying kind cuts; words across two sentences take both", () => {
-    for (const kind of ["no-source", "link", "plan-as-fact", "stronger", "photo-overread"]) {
+    for (const kind of ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "background"]) {
       const r = cut([D16, P("One. Two. Three.")], [{ block: 2, kind, words: "Two", why: "", by: "check" }], CTX);
       expect(r.blocks, kind).toEqual([D16, P("One. Three.")]);
     }
@@ -199,6 +205,11 @@ describe("the cut: what the last check still names", () => {
     expect(cleanText("You called it “the best soup” — and Kim's bowl.")).toBe("You called it the best soup, and Kim's bowl.");
     const r = cut([P("Before."), D16, P("Kept.", ["N1"]), P("No source.", ["Q1"]), D17], [], CTX);
     expect(r.blocks).toEqual([D16, P("Kept.")]);
+  });
+  it("K stays beside a real source; a paragraph on K alone goes", () => {
+    const r = cut([D16, P("The walls are old. You walked them.", ["N1", "K", "Q1"]), P("Built long ago.", ["K"])], [], CTX);
+    expect(r.blocks).toEqual([D16, P("The walls are old. You walked them.", ["N1", "K"])]);
+    expect(r.cut).toBe(1);
   });
 });
 
@@ -330,7 +341,20 @@ describe("the pipeline for one stretch", () => {
     const para = r.blocks.find((b) => b.type === "para") as any;
     expect(para.from.every((f: string) => /^(note|line|photo|tour|sheet):/.test(f))).toBe(true);
     expect((r.blocks.find((b) => b.type === "photos") as any).ids).toEqual(["ph0", "ph1"]);
-    expect(r.told).toMatchObject({ notes: 2, photosIn: 2, photosAll: 2, tour: true, sheet: true, cut: 0, calls: 2 });
+    expect(r.told).toMatchObject({ notes: 2, photosIn: 2, photosAll: 2, tour: true, sheet: true, cut: 0, calls: 2, background: false });
+  });
+  it("background from Scout's own knowledge: kept beside a note and stored as knowledge; what the CHECK calls background is cut", async () => {
+    const { caller } = recorder();
+    const r = await tellStory(sample(["STUB-KNOWS STUB-LORE at the old walls."]), { call: caller, log: () => undefined });
+    if (!r.ok) throw new Error("not told");
+    const known = r.blocks.find((b: any) => b.type === "para" && b.text.includes("nineteenth century")) as any;
+    expect(known.from).toContain("knowledge");
+    expect(known.from.some((f: string) => f.startsWith("note:"))).toBe(true);
+    expect(r.told.background).toBe(true);
+    expect(JSON.stringify(r.blocks)).not.toContain("999 doors");
+    expect(r.blocks.some((b: any) => b.type === "para" && b.text === "You walked to the gate.")).toBe(true);
+    expect(r.report.checks.map((c) => c.kinds)).toEqual(["background 1", "background 1", "background 1"]);
+    expect(r.told.cut).toBe(1);
   });
   it("one problem, then none: the REWRITE goes on the WRITE conversation, then a second CHECK", async () => {
     const { seen, caller } = recorder();
@@ -443,7 +467,7 @@ describe("Ken's story of the made-up trip", () => {
     expect(photos.every((p: any) => p.url.startsWith(`/api/trip-photos/image/${p.id}/full?t=`) && p.width === 1600 && p.height === 1200)).toBe(true);
     expect(Object.keys(s1.notes)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18"]);
     expect(s1.notes["2026-12-18"].map((n: any) => ex.label[n.id])).toEqual(["n6", "n7"]);   // (n5, Scout's kept answer, is not one of his notes)
-    expect(s1.told).toEqual({ notes: 6, photosIn: 11, photosAll: 11, tour: true, tourName: "Trailways", sheet: false });
+    expect(s1.told).toEqual({ notes: 6, photosIn: 11, photosAll: 11, tour: true, tourName: "Trailways", sheet: false, background: false });
     const json = JSON.stringify(b);
     expect(json).not.toMatch(/"from":\[/);
     expect(json).not.toMatch(/note:|line:|photo:|sheet:|tour:/);

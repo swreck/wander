@@ -18,7 +18,7 @@ import { writeJob, checkJob, rewriteAsk, CHECK_KINDS } from "./prompts.js";
 import { sharedPrefix, sourcesOf, type StretchInput } from "./sources.js";
 import { WRITE_TOKENS, CHECK_TOKENS, type Caller, type CallResult, type Measure } from "./call.js";
 import { stubStory, stubProblems } from "../stub.js";
-import type { StoryBlock, Told, CouldntWhy, ModelBlock, Problem } from "./types.js";
+import { KNOWLEDGE, KNOWLEDGE_AUDIT, type StoryBlock, type Told, type CouldntWhy, type ModelBlock, type Problem } from "./types.js";
 
 export const MAX_CALLS = 6;
 
@@ -148,7 +148,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; onStep?: 
   const audit = new Map<string, string>([
     ...x.notes.map((n) => [n.sid, `note:${n.id}`] as [string, string]), ...x.lines.map((l) => [l.sid, `line:${l.id}`] as [string, string]),
     ...x.tourDays.map((b) => [b.sid, `tour:${b.day}`] as [string, string]), ...x.sheetDays.map((s) => [s.sid, `sheet:${s.day}`] as [string, string]),
-    ...x.photos.map((p) => [p.sid, `photo:${p.id}`] as [string, string]),
+    ...x.photos.map((p) => [p.sid, `photo:${p.id}`] as [string, string]), [KNOWLEDGE, KNOWLEDGE_AUDIT],
   ]);
   const photoId = new Map(x.photos.map((p) => [p.sid, p.id]));
   const cityOf = new Map(x.days.map((d) => [d.date, d.city]));
@@ -157,6 +157,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; onStep?: 
     : { type: "photos", ids: b.ids.map((s) => photoId.get(s)!).filter(Boolean) }));
   const r = done();
   const told: Told = { notes: x.notes.length, photosIn: out.reduce((n, b) => n + (b.type === "photos" ? b.ids.length : 0), 0), photosAll: x.photosAll,
-    tour: x.tourDays.length > 0, sheet: x.sheetDays.length > 0, cut: c.cut, calls: r.calls, seconds: r.seconds };
+    tour: x.tourDays.length > 0, sheet: x.sheetDays.length > 0, cut: c.cut, calls: r.calls, seconds: r.seconds,
+    background: out.some((b) => b.type === "para" && b.from.includes(KNOWLEDGE_AUDIT)) };
   return { ok: true, blocks: out, told, report: r };
 }

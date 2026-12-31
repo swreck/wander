@@ -8,15 +8,16 @@
  *           no paragraph just before it, a photo under another day, photos with a known time out of time order
  *   day     a block before the first day marker; day markers out of order, twice, outside the stretch, or missing for a
  *           day that has a note or photo of the person's
- *   from    a paragraph that names no source id that exists, or names ids that do not exist
+ *   from    a paragraph that names no source id that exists, or names ids that do not exist. K (Scout's own knowledge,
+ *           plan amendment of Jan 1) may stand beside ids that exist; a paragraph resting on K alone fails
  *   shape   a block that is not a day, a paragraph or photos; an empty paragraph
  * Of these, quote, lifted and dash are style: a telling that still has them after its last rewrite keeps its words
  * (quotes are stripped and a dash becomes a comma by the cut). The rest the cut fixes by taking out what breaks them.
  */
-import type { ModelBlock, Problem } from "./types.js";
+import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
 export type CheckContext = {
-  ids: Set<string>;                                       // every source id of the stretch
+  ids: Set<string>;                                       // every source id of the stretch (never K: see KNOWLEDGE)
   photos: { sid: string; day: string; takenAt: string | null }[];   // in time order
   noteWords: { sid: string; words: string }[];
   days: string[];                                         // the stretch's days, in order
@@ -81,8 +82,8 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
       if (DASH.test(t)) add(n, "dash", "a dash: use none");
       for (const r of liftedRuns(t, grams)) add(n, "lifted", `${r.words.split(" ").length} words in a row stand in ${r.sid}: tell it in your own words`, r.words);
       const from = Array.isArray(b.from) ? (b.from as unknown[]).filter((x): x is string => typeof x === "string") : [];
-      const bad = from.filter((x) => !c.ids.has(x));
-      if (!from.some((x) => c.ids.has(x))) add(n, "from", "the paragraph names no source id that exists");
+      const bad = from.filter((x) => !c.ids.has(x) && x !== KNOWLEDGE);
+      if (!from.some((x) => c.ids.has(x))) add(n, "from", from.includes(KNOWLEDGE) ? `the paragraph rests on ${KNOWLEDGE} alone: background goes in a paragraph that also names the sources it tells from` : "the paragraph names no source id that exists");
       else if (bad.length) add(n, "from", `ids that do not exist: ${bad.join(", ")}`);
       return;
     }

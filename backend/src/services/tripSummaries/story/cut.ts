@@ -1,13 +1,14 @@
 /**
  * The cut (Batch 264, plan section 2.4 step 5): what the last CHECK still names, taken out by code with no further call,
  * so the reader never sees an unchecked or refused sentence.
- *  - Kinds no-source, plan-as-fact, photo-overread, stronger, link: the sentence holding the exact words goes. Words not
+ *  - Kinds no-source, plan-as-fact, photo-overread, stronger, link, background: the sentence holding the exact words goes. Words not
  *    found in that block: the paragraph goes. Words named on a block that is not a paragraph: the sentence that holds
  *    them anywhere goes, or else the paragraph nearest before that block.
  *  - Kinds cute, photo-described, tense and a lifted run stay as they are (style, never a lie). Quotation marks are
  *    stripped; an em dash becomes a comma.
  *  - What breaks a rule of the code checks goes: a photo that is not one of these days, used twice, under another day,
- *    out of time order, or past four in a block; a paragraph that names no source; anything before the first day, or
+ *    out of time order, or past four in a block; a paragraph that names no source, or only K (Scout's own knowledge);
+ *    anything before the first day, or
  *    under a day marker that is out of order or not one of these days.
  *  - A paragraph left empty goes; the photos that followed it join the photo block before (four at most), or stand
  *    alone. A day marker with nothing under it goes.
@@ -16,7 +17,7 @@
 import { LYING_KINDS } from "./prompts.js";
 import { QUOTES } from "./checks.js";
 import type { CheckContext } from "./checks.js";
-import type { ModelBlock, Problem } from "./types.js";
+import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
 /** A block as the model's ids still name it, after the cut */
 export type CutBlock = { type: "day"; date: string } | { type: "para"; text: string; from: string[] } | { type: "photos"; ids: string[] };
@@ -127,8 +128,9 @@ export function cut(model: ModelBlock[], lastCheck: Problem[], c: CheckContext):
       return;
     }
     if (b.type === "para") {
-      b.from = b.from.filter((x) => c.ids.has(x));
-      if (!b.from.length) dropPara(i, "it names no source");
+      // (K, Scout's own knowledge, stays beside a real source; a paragraph on K alone goes)
+      b.from = b.from.filter((x) => c.ids.has(x) || x === KNOWLEDGE);
+      if (!b.from.some((x) => c.ids.has(x))) dropPara(i, b.from.length ? `it rests on ${KNOWLEDGE} alone` : "it names no source");
       b.text = cleanText(b.text);
       if (b.text) out.push(b);
       return;

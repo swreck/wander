@@ -7,14 +7,23 @@
 /** Where a new day starts. `city`: the plan's city for that day, as the person lived it */
 export type DayBlock = { type: "day"; date: string; city: string | null };
 /** A paragraph and the sources it rests on. Stored with audit ids ("note:<id>", "line:<id>", "photo:<id>",
- *  "tour:YYYY-MM-DD", "sheet:YYYY-MM-DD"); `from` never leaves the server */
+ *  "tour:YYYY-MM-DD", "sheet:YYYY-MM-DD", and "knowledge" for Scout's own knowledge of a place); `from` never leaves
+ *  the server. Kept open to one more field: a later step (plan 2.14) ranks a day's sentences so the story reads at any
+ *  length, and a paragraph will carry them */
 export type ParaBlock = { type: "para"; text: string; from: string[] };
+
+/** The source id of Scout's own knowledge: well-established background about a famous place the sources put the person
+ *  at. A paragraph may name it beside real sources, never alone */
+export const KNOWLEDGE = "K";
+export const KNOWLEDGE_AUDIT = "knowledge";
 /** Photos, by their real ids in the database */
 export type PhotosBlock = { type: "photos"; ids: string[] };
 export type StoryBlock = DayBlock | ParaBlock | PhotosBlock;
 
 /** What a telling read and did. `photosIn`: photos in the telling; `photosAll`: the person's photos of those days */
-export type Told = { notes: number; photosIn: number; photosAll: number; tour: boolean; sheet: boolean; cut: number; calls: number; seconds: number };
+export type Told = { notes: number; photosIn: number; photosAll: number; tour: boolean; sheet: boolean; cut: number; calls: number; seconds: number;
+  /** some paragraph rests in part on Scout's own knowledge (K) */
+  background: boolean };
 
 export type StretchState = "writing" | "done" | "couldnt";
 /** Why a stretch could not be told: the day's ceiling, the model down, or no usable telling */

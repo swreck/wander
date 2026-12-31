@@ -15,9 +15,16 @@
  *   STUB-PHOTO     every telling shows the day's first photo twice: the cut leaves out the second
  *   STUB-QUOTE     every telling quotes a word: style, so it stays, with the quotation marks stripped
  *   STUB-BROKEN    no telling is usable: the stretch could not be told
+ *   STUB-KNOWS     every telling holds a paragraph of a note and Scout's own knowledge (K): it stays, and the telling
+ *                  says it holds background
+ *   STUB-LORE      every telling holds "The gate has 999 doors." on K and every CHECK calls it background: the cut takes
+ *                  that sentence out
+ *
+ * Kept for the length bar (plan amendment of Jan 1): stubOrder, the canned order of order.ts (longest sentence first, so
+ * it can be told from plain order).
  */
 import type { StretchInput } from "./story/sources.js";
-import type { ModelBlock } from "./story/types.js";
+import { KNOWLEDGE, type ModelBlock } from "./story/types.js";
 import { longDay } from "./story/words.js";
 
 export const stubOn = () => process.env.SUMMARY_STUB === "1";
@@ -28,7 +35,7 @@ const has = (x: StretchInput, word: string) => x.notes.some((n) => n.words.inclu
 export function stubStory(x: StretchInput, o: { rewrite: boolean }): { blocks: unknown } {
   if (has(x, "STUB-BROKEN")) return { blocks: "not a story" };
   const blocks: ModelBlock[] = [];
-  let quoted = false, river = false, boat = false;
+  let quoted = false, river = false, boat = false, knows = false, lore = false;
   for (const d of x.days) {
     if (!x.mustDays.includes(d.date)) continue;
     blocks.push({ type: "day", date: d.date });
@@ -47,6 +54,8 @@ export function stubStory(x: StretchInput, o: { rewrite: boolean }): { blocks: u
     if (has(x, "STUB-STUBBORN") && !river && notes.length) { river = true; blocks.push({ type: "para", text: "You walked along the river. The river was 999 meters wide.", from: [notes[0].sid] }); }
     if (has(x, "STUB-WHOLE") && !boat && notes.length) { boat = true; blocks.push({ type: "para", text: "The boat left at dawn.", from: [notes[0].sid] }); }
     if (has(x, "STUB-QUOTE") && !quoted && notes.length) { quoted = true; blocks.push({ type: "para", text: "You called it “the best soup” that night.", from: [notes[0].sid] }); }
+    if (has(x, "STUB-KNOWS") && !knows && notes.length) { knows = true; blocks.push({ type: "para", text: "The old walls were built in the nineteenth century. You walked along them.", from: [notes[0].sid, KNOWLEDGE] }); }
+    if (has(x, "STUB-LORE") && !lore && notes.length) { lore = true; blocks.push({ type: "para", text: "You walked to the gate. The gate has 999 doors.", from: [notes[0].sid, KNOWLEDGE] }); }
     for (let i = 0; i < photos.length; i += 4) {
       if (i) blocks.push({ type: "para", text: "There were more photos later that day.", from: [photos[i].sid] });
       blocks.push({ type: "photos", ids: photos.slice(i, i + 4).map((p) => p.sid) });
@@ -63,6 +72,12 @@ export function stubProblems(_x: StretchInput, blocks: ModelBlock[]): { problems
     if (t.includes("It rained all day")) problems.push({ block: i + 1, kind: "no-source", words: "It rained all day", why: "No note or photo says it rained." });
     if (t.includes("999 meters wide")) problems.push({ block: i + 1, kind: "no-source", words: "The river was 999 meters wide", why: "No source gives the river's width." });
     if (t.includes("The boat left at dawn")) problems.push({ block: i + 1, kind: "no-source", words: "a boat that never sailed", why: "No source has a boat." });
+    if (t.includes("999 doors")) problems.push({ block: i + 1, kind: "background", words: "The gate has 999 doors", why: "Not well established about the place." });
   });
   return { problems };
+}
+
+/** The canned order (order.ts): each section's sentences, the longest first */
+export function stubOrder(sections: { key: string; sentences: string[] }[]): { sections: { key: string; order: number[] }[] } {
+  return { sections: sections.map((s) => ({ key: s.key, order: s.sentences.map((t, i) => ({ n: i + 1, len: t.trim().length })).sort((a, b) => b.len - a.len || a.n - b.n).map((x) => x.n) })) };
 }

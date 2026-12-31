@@ -64,7 +64,7 @@ export async function storyView(story: StoryRow) {
     return {
       key: s.key, from: s.from, to: s.to, heading: joinNames(s.cities), dates: stretchDates(s.from, s.to), state: s.state, ...(s.why ? { why: s.why } : {}),
       changed: h.changedOf(s), blocks, notes,
-      told: s.told ? { notes: s.told.notes, photosIn: s.told.photosIn, photosAll: s.told.photosAll, tour: s.told.tour, tourName: s.told.tour ? sources.tour : null, sheet: s.told.sheet } : null,
+      told: s.told ? { notes: s.told.notes, photosIn: s.told.photosIn, photosAll: s.told.photosAll, tour: s.told.tour, tourName: s.told.tour ? sources.tour : null, sheet: s.told.sheet, background: s.told.background === true } : null,
     };
   });
   return { id: story.id, status: h.status, toldThrough: h.toldThrough, tripOver: h.tripOver, changed: h.changed, stretches, more: h.more, none: h.none, telling: h.telling };

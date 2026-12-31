@@ -95,9 +95,10 @@ its source. Report only problems, each with the block number, the exact words, a
 - "tense": a sentence that tells the days in the present tense.
 If there is nothing, answer with an empty list. Answer with the tool report_problems.`;
 
-/** The kinds the CHECK may report. The first five are lies when left in: the cut takes them out by code */
-export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense"] as const;
-export const LYING_KINDS = new Set<string>(["no-source", "plan-as-fact", "photo-overread", "stronger", "link"]);
+/** The kinds the CHECK may report. The first six are lies when left in: the cut takes them out by code. "background"
+ *  (the plan amendment of Jan 1: Scout's own knowledge of a place, source K) gets its CHECK words in plan 2.14 */
+export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "background", "cute", "photo-described", "tense"] as const;
+export const LYING_KINDS = new Set<string>(["no-source", "plan-as-fact", "photo-overread", "stronger", "link", "background"]);
 
 /** "Ken's", "Backroads'" */
 export const possessive = (name: string) => (/s$/i.test(name.trim()) ? `${name.trim()}'` : `${name.trim()}'s`);
