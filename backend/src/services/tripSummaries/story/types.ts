@@ -8,8 +8,7 @@
 export type DayBlock = { type: "day"; date: string; city: string | null };
 /** A paragraph and the sources it rests on. Stored with audit ids ("note:<id>", "line:<id>", "photo:<id>",
  *  "tour:YYYY-MM-DD", "sheet:YYYY-MM-DD", and "knowledge" for Scout's own knowledge of a place); `from` never leaves
- *  the server. Kept open to one more field: a later step (plan 2.14) ranks a day's sentences so the story reads at any
- *  length, and a paragraph will carry them */
+ *  the server. Plan 2.14 turns `text` into sentences, each with its level and sources */
 export type ParaBlock = { type: "para"; text: string; from: string[] };
 
 /** The source id of Scout's own knowledge: well-established background about a famous place the sources put the person

@@ -19,9 +19,6 @@
  *                  says it holds background
  *   STUB-LORE      every telling holds "The gate has 999 doors." on K and every CHECK calls it background: the cut takes
  *                  that sentence out
- *
- * Kept for the length bar (plan amendment of Jan 1): stubOrder, the canned order of order.ts (longest sentence first, so
- * it can be told from plain order).
  */
 import type { StretchInput } from "./story/sources.js";
 import { KNOWLEDGE, type ModelBlock } from "./story/types.js";
@@ -75,9 +72,4 @@ export function stubProblems(_x: StretchInput, blocks: ModelBlock[]): { problems
     if (t.includes("999 doors")) problems.push({ block: i + 1, kind: "background", words: "The gate has 999 doors", why: "Not well established about the place." });
   });
   return { problems };
-}
-
-/** The canned order (order.ts): each section's sentences, the longest first */
-export function stubOrder(sections: { key: string; sentences: string[] }[]): { sections: { key: string; order: number[] }[] } {
-  return { sections: sections.map((s) => ({ key: s.key, order: s.sentences.map((t, i) => ({ n: i + 1, len: t.trim().length })).sort((a, b) => b.len - a.len || a.n - b.n).map((x) => x.n) })) };
 }
