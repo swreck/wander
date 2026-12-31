@@ -4800,9 +4800,11 @@ again", never the screen for making a trip. requireAuth is unchanged.
   signal: 3 s after it opens, when the signal comes back, 2 s after the last paper kept or change or a plan arriving,
   and otherwise at most once in 30 minutes; one run at a time, one read at a time; it never shows an error or holds a
   screen. In order: (1) their notes, read as Notes reads them (§9.7); (2) every paper they may see (§9.6, "On the
-  phone"); (3) the days from today on, 14 at most: each read a day's page, Today and Now make (a day's moments, picks,
-  papers and weather; the trip's day summaries, panels, Apple guides, pictures, people, weather watch and phrase card),
-  made through the service worker so the screens find the saved copy (only when the worker is in charge); (4) a note of
+  phone"); (3) the days from today on, 14 at most: each read a day's page, Today and Now make (a day's moments, picks
+  and weather; the trip's day summaries, panels, Apple guides, pictures, people, weather watch and phrase card),
+  made through the service worker so the screens find the saved copy (only when the worker is in charge). Not a day's
+  papers list: the worker keeps an answer by its address, not by person, so a day's papers come from the person's own
+  copy (§9.6) and one person's list is never saved for the next; (4) a note of
   when it finished and what it holds (`wander:phone-kept:<person>/<trip>` in localStorage; event `wander:phone-kept`).
   It never touches the vault, never reads with a vault token and never keeps Scout's answers. Not kept on purpose: a
   written summary (being redesigned), other people's shared photos, the vault. Reads the worker never keeps stay

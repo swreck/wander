@@ -57,9 +57,12 @@ const online = () => typeof navigator === "undefined" || navigator.onLine !== fa
 const dateIn = (tz?: string | null) => { try { return new Date().toLocaleDateString("en-CA", { timeZone: tz || undefined }); } catch { return new Date().toISOString().slice(0, 10); } };
 
 /** The reads a day's page, Today and Now make for one date (Batch 263's W0 listed them), and the trip-wide ones only a
- *  day's page makes. Home's own reads are made by Home. Never a read the service worker refuses to keep. */
+ *  day's page makes. Home's own reads are made by Home. Never a read the service worker refuses to keep. Not a day's
+ *  papers list (`/papers/trip/<id>?date=`): the worker keeps an answer by its address, not by person, so a list saved for
+ *  one person could be shown to the next on a slow network; a day's papers come from the person's own copy instead
+ *  (lib/keptPapers papersOnPhone). */
 export const dayReads = (tripId: string, date: string) => [
-  `/guide/day-moments/${tripId}/${date}`, `/day-choices/${tripId}?date=${date}`, `/papers/trip/${tripId}?date=${date}`, `/weather/trip/${tripId}/day/${date}`,
+  `/guide/day-moments/${tripId}/${date}`, `/day-choices/${tripId}?date=${date}`, `/weather/trip/${tripId}/day/${date}`,
 ];
 export const tripReads = (tripId: string) => [
   `/guide/day-summaries/${tripId}`, `/guide/day-panels/${tripId}`, `/guide/apple-guides/${tripId}`, `/guide/pictures/${tripId}`,
