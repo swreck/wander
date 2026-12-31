@@ -95,7 +95,8 @@ Choose **Everyone's**, **Mine**, **From others** or **Scout** to see whose notes
   {
     id: "no-signal",
     title: "No Signal",
-    body: `Wander keeps a copy of the trip on your phone. With no signal, it shows that copy and says when it was saved. Scout needs a signal to answer.`,
+    // (Batch 263: what the phone keeps, with nothing to set up — lib/phoneKeeper.ts; the sheet is components/PhoneHolds)
+    body: `Nothing to set up. Whenever Wander is open with signal, it keeps on this phone the plan for every day from today on, your notes, every paper you kept or that is shared with you, papers for immigration and the phrase card. With no signal, Wander shows them and says when they were saved; tap that line, or Settings → With no signal, to see what this phone has. Scout's answers, passport and visa details, maps and most photos need signal.`,
   },
   {
     id: "travel-info",

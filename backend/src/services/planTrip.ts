@@ -300,6 +300,18 @@ export const MAYBES_WORDS: [string, string][] = [
  *  never made true by wording. Near the hotel, Scout now names only places Google's place search returned around the
  *  hotel's own point (places_near_hotel), with Google's how far and which way; no street for any of them, the hotel's
  *  included; 234h's sentence is the fallback. Answers ran about a tenth over the limits, so they read 80 and 100. */
+/** With no signal (Batch 263; Ken, Dec 31 2026: Scout had told him a paper might not load and to use a screenshot or
+ *  the iPhone's Notes). The phone keeps these with nothing to set up (frontend lib/phoneKeeper.ts); the button opens
+ *  "With no signal" (WITH_NO_SIGNAL). */
+export const PLAN_NO_SIGNAL_RULE = `- No signal. With nothing to set up, the phone keeps: the plan for every day from today on, the person's Trip
+  notes, every paper they kept or that is shared with them, papers for immigration, and the phrase card. Wander brings them up to date
+  whenever it is open with signal, so say: open Wander once before you go. It does not keep your answers, passport or
+  visa details from Profile, maps, or most photos; say so when asked, and never promise them. When someone wants
+  something with them where there is no signal (a booking code, an address, a door code): if it is on a paper they
+  can see, say that paper opens with no signal and where it is; otherwise offer to keep it as a Trip note now, in
+  their words, and say Notes shows it with no signal. Never send them to a screenshot or another app first. End with
+  the button 'With no signal ›'.`;
+
 export const PLAN_BLOCK = `THIS TRIP IS BUILT FROM A PLAN, NOT A SPREADSHEET. Read this first. Where it differs from a rule below, this wins.
 - The plan is the one Larisa and Ken are building for this trip. Wander holds it day by day, and each thing in it
   says where it came from ("Larisa's sheet", "Larisa's notes", "Backroads' itinerary"). To a person it is "the plan":
@@ -511,6 +523,7 @@ ${PLAN_NO_MAYBES}
   Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
   Asked for a PDF of a summary, or how to send one with its photos: say to open the summary, tap the send button at
   its top and choose "A PDF with your photos". You can't make the file yourself.
+${PLAN_NO_SIGNAL_RULE}
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
   A line of today's plan whose time has passed by RIGHT NOW's clock (a morning line asked about in the afternoon,
@@ -819,6 +832,14 @@ export const TRIP_SUMMARY = {
   }, required: ["tripId", "do"] },
 };
 
+/** "With no signal ›" under Scout's answer (Batch 263): a plan trip's only. It opens the sheet that says what this phone
+ *  keeps with no signal (frontend components/PhoneHolds.tsx); it changes nothing. */
+export const WITH_NO_SIGNAL = {
+  name: "with_no_signal",
+  description: "Put the button 'With no signal ›' under your answer. On their phone it opens a sheet saying what this phone keeps for them with no signal (the plan from today on, their notes, their papers, papers for immigration, the phrase card) and when Wander brought it up to date. Use it to end any answer about having things with them where there is no signal, or about setting that up. It only shows; it changes nothing.",
+  input_schema: { type: "object" as const, properties: {}, required: [] as string[] },
+};
+
 /** The tools Scout is sent on a plan trip: a copy with those descriptions changed, and without the April advisory list
  *  (its sources were never opened: ADVISORY_TOOL), and without Maybes' tools (MAYBES_TOOLS). The shared array is never touched. */
 export function planTools<T extends { name: string }>(offered: T[]): T[] {
@@ -837,6 +858,9 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   // (a summary of their notes: after the tool that reads their notes; Batch 259)
   const gn = out.findIndex((t) => t.name === "get_my_notes");
   if (gn >= 0 && !out.some((t) => t.name === TRIP_SUMMARY.name)) out.splice(gn + 1, 0, TRIP_SUMMARY as unknown as T);
+  // (the button to "With no signal": after the summary's tool; Batch 263)
+  const ts = out.findIndex((t) => t.name === TRIP_SUMMARY.name);
+  if (ts >= 0 && !out.some((t) => t.name === WITH_NO_SIGNAL.name)) out.splice(ts + 1, 0, WITH_NO_SIGNAL as unknown as T);
   return out.map((t) => {
     if (t.name !== "add_todo" && t.name !== "tell_everyone" && t.name !== "keep_paper" && t.name !== "add_same_day_plan" && t.name !== "lookup_place") return t;
     const copy: any = JSON.parse(JSON.stringify(t));

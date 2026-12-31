@@ -261,7 +261,18 @@ describe("D6 the help page", () => {
   const BUTTON_THEN = "**+ Add a plan for this day**";
   const BUTTON_NOW = "**+ Add a place or a plan**";
   const withButton = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(BUTTON_THEN, BUTTON_NOW) }));
-  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withButton(withCamera(lessMaybes(sections)))]));
+  // (Batch 263: what this phone keeps with no signal, with nothing to set up, and where to see it; the kept text's
+  // no-signal paragraph is read as today's)
+  const SIGNAL_THEN = "Wander keeps a copy of the trip on your phone. With no signal, it shows that copy and says when it was saved. Scout needs a signal to answer.";
+  const SIGNAL_NOW = "Nothing to set up. Whenever Wander is open with signal, it keeps on this phone the plan for every day from today on, your notes, every paper you kept or that is shared with you, papers for immigration and the phrase card. With no signal, Wander shows them and says when they were saved; tap that line, or Settings → With no signal, to see what this phone has. Scout's answers, passport and visa details, maps and most photos need signal.";
+  const withSignal = (sections: { id: string; title: string; body: string }[]) => sections.map((s) => ({ ...s, body: s.body.replace(SIGNAL_THEN, SIGNAL_NOW) }));
+  it("the kept text had the no-signal paragraph once each, and today's says what the phone keeps in its place", () => {
+    for (const who of ["Ken", "Larisa", "Andy"]) {
+      expect(JSON.stringify(RAW[who]).split(SIGNAL_THEN).length - 1, who).toBe(1);
+      expect(JSON.stringify(FIXTURE[who]).split(SIGNAL_NOW).length - 1, who).toBe(1);
+    }
+  });
+  const FIXTURE = Object.fromEntries(Object.entries(RAW).map(([who, sections]) => [who, withSignal(withButton(withCamera(lessMaybes(sections))))]));
   it("the kept text named the day page's button once each, and today's has its new words in its place", () => {
     for (const who of ["Ken", "Larisa", "Andy"]) {
       expect(JSON.stringify(RAW[who]).split(BUTTON_THEN).length - 1, who).toBe(1);

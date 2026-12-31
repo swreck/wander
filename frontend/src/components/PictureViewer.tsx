@@ -11,9 +11,12 @@ const MAX = 6;
 
 /** title: said at the top, beside Done; footer: under the picture (a paper's who-sees-it and save — Papers.tsx), told
  *  whether the picture is zoomed in; pdf: the file drawn by the phone itself, no zoom of ours; missing: words said in
- *  the picture's place (a paper no longer shared with them) */
-export default function PictureViewer({ src, alt, onClose, title, footer, pdf, missing }: { src: string; alt: string; onClose: () => void; title?: string; footer?: (zoomed: boolean) => ReactNode; pdf?: boolean; missing?: string }) {
+ *  the picture's place (a paper no longer shared with them); pages: a PDF's pages as pictures from the phone's copy, one
+ *  under another, a tap on one opens it to zoom (as a paper for immigration shows them; Batch 263), with `pagesOf`
+ *  the PDF's own count */
+export default function PictureViewer({ src, alt, onClose, title, footer, pdf, missing, pages, pagesOf }: { src: string; alt: string; onClose: () => void; title?: string; footer?: (zoomed: boolean) => ReactNode; pdf?: boolean; missing?: string; pages?: string[]; pagesOf?: number }) {
   useBackToClose(true, onClose);
+  const [zoomPage, setZoomPage] = useState<number | null>(null);
   const [t, setT] = useState<T>({ s: 1, x: 0, y: 0 });
   const [touched, setTouched] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -46,11 +49,25 @@ export default function PictureViewer({ src, alt, onClose, title, footer, pdf, m
       <div className="flex items-center justify-between gap-2 px-3 text-white" style={{ paddingTop: "max(env(safe-area-inset-top, 0px), 8px)" }}>
         <div className="min-w-0 pl-1">
           {title && <p className="text-[15px] font-medium truncate">{title}</p>}
-          {!pdf && !missing && <p className="text-[13px] text-white/70">{t.s > 1 ? "Drag to look around · double-tap to see it whole" : "Pinch or double-tap to zoom"}</p>}
+          {!pdf && !missing && !pages && <p className="text-[13px] text-white/70">{t.s > 1 ? "Drag to look around · double-tap to see it whole" : "Pinch or double-tap to zoom"}</p>}
         </div>
         <button onClick={onClose} className="shrink-0 min-h-[44px] min-w-[64px] text-[15px] font-medium text-white">Done</button>
       </div>
       {missing ? <p role="status" className="flex-1 flex items-center justify-center px-8 text-center text-[17px] text-white/85">{missing}</p> :
+      pages ? (
+        <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-3" data-paper-pages={pages.length}>
+          {(() => { const of = Math.max(pagesOf || 0, pages.length); return (<>
+            {pages.length > 1 && <p className="px-1 text-[13px] text-white/70">{of > pages.length ? `The first ${pages.length} of its ${of} pages. ` : `${pages.length} pages. `}Tap a page to zoom in.</p>}
+            {pages.map((u, i) => (
+              <button key={i} onClick={() => setZoomPage(i)} className="block w-full mt-3 text-left" aria-label={`Page ${i + 1} of ${of}, larger`}>
+                {pages.length > 1 && <span className="block px-1 pb-1 text-[13px] text-white/75">Page {i + 1} of {of}</span>}
+                <img src={u} alt={`Page ${i + 1} of ${alt}`} className="block w-full h-auto rounded bg-white" />
+              </button>
+            ))}
+            {zoomPage !== null && pages[zoomPage] && <PictureViewer src={pages[zoomPage]} alt={`Page ${zoomPage + 1} of ${alt}`} title={`Page ${zoomPage + 1} of ${of} · ${title || alt}`} onClose={() => setZoomPage(null)} />}
+          </>); })()}
+        </div>
+      ) :
       pdf ? <iframe src={src} title={alt} className="flex-1 w-full bg-white border-0" /> :
       <div ref={box} className="flex-1 overflow-hidden flex items-center justify-center select-none" style={{ touchAction: "none" }}
         onPointerDown={(e) => {

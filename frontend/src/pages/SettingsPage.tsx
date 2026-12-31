@@ -10,6 +10,7 @@ import { sourcesData, type OtherSource } from "../lib/sources";
 import { voiceFor, samePerson, planSourceNames } from "../lib/guideDisplay";
 import { planSourcesOf } from "../lib/planTrip";
 import { showMeAround } from "../components/ShowMeAround";
+import { openPhoneHolds } from "../lib/phoneKeeper";
 import TellKenSettings from "../components/TellKenSettings";
 import EggSettings from "../components/EggSettings";
 import { IdeasSettingsRow } from "../components/IdeasLink";
@@ -103,6 +104,18 @@ export default function SettingsPage() {
             <span>
               <span className="block text-sm font-medium text-[#3a3128]">Show me around</span>
               <span className="block text-xs text-[#6b5d4a] mt-0.5">A quick look at the buttons along the bottom of the screen</span>
+            </span>
+            <span className="text-[#6b5d4a]" aria-hidden>›</span>
+          </button>
+          {/* What this phone has with no signal, and when it was brought up to date (Batch 263; components/PhoneHolds) */}
+          <button
+            onClick={openPhoneHolds}
+            data-settings-holds
+            className="mt-2 w-full min-h-[52px] flex items-center justify-between px-4 rounded-xl bg-white border border-[#e0d8cc] text-left"
+          >
+            <span>
+              <span className="block text-sm font-medium text-[#3a3128]">With no signal</span>
+              <span className="block text-xs text-[#6b5d4a] mt-0.5">What this phone keeps for you, with nothing to set up</span>
             </span>
             <span className="text-[#6b5d4a]" aria-hidden>›</span>
           </button>

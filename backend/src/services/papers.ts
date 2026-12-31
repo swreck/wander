@@ -268,6 +268,7 @@ export async function paperLines(tripId: string, travelerId: string): Promise<st
   };
   // (and the words printed on it, so "what's the Wi-Fi password?" is answered from the sheet itself)
   const words = (t: string | null) => (t ? `\n    Printed on it: ${t.replace(/\s*\n\s*/g, " / ")}` : "");
-  // (a paper for the border: what it is, never its printed words, which carry a passport's details)
-  return papers.map((p) => `- [paper ${p.id}] ${p.dayDate ? `${day(p.dayDate)} (${p.dayDate})` : "no day"} · ${p.title} — ${p.summary}${who(p)}${p.border ? ` (for immigration in ${p.border}: Home shows it on the way there, and it opens with no signal)` : words(p.text)}`);
+  // (a paper for the border: what it is, never its printed words, which carry a passport's details. Every other paper is
+  // on their phone too, with nothing to set up: frontend lib/keptPapers.ts, Batch 263)
+  return papers.map((p) => `- [paper ${p.id}] ${p.dayDate ? `${day(p.dayDate)} (${p.dayDate})` : "no day"} · ${p.title} — ${p.summary}${who(p)}${p.border ? ` (for immigration in ${p.border}: Home shows it on the way there, and it opens with no signal)` : ` (in Notes and on its day; it opens with no signal)${words(p.text)}`}`);
 }
