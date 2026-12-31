@@ -182,7 +182,12 @@ function NotesSettingsSection() {
   async function set(key: "tidy" | "storyUse", value: boolean) {
     setBusy(key);
     setProblem(null);
-    try { setS(await api.patch<{ tidy: boolean; storyUse: boolean | null }>("/trip-notes/settings", { [key]: value })); }
+    try {
+      // (no signal: the choice waits on the phone and no settings come back; both switches used to read "off" then)
+      const r = await api.patch<{ tidy?: boolean; storyUse?: boolean | null }>("/trip-notes/settings", { [key]: value });
+      if (typeof r?.tidy === "boolean") setS({ tidy: r.tidy, storyUse: r.storyUse ?? null });
+      else { setS((old) => (old ? { ...old, [key]: value } : old)); setProblem("No signal. This choice is sent once there's signal."); }
+    }
     catch { setProblem(navigator.onLine === false ? "No signal — that choice waits until there's a bar or two." : "That didn't change. Try again?"); }
     finally { setBusy(null); }
   }

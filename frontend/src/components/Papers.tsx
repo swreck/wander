@@ -391,7 +391,7 @@ export function PapersList({ tripId }: { tripId: string }) {
   return (
     <section id="papers-list" className="mt-8 scroll-mt-20" aria-labelledby="papers-list-h">
       <h2 id="papers-list-h" className="text-xs uppercase tracking-wide text-[#6b5d4a]">Papers</h2>
-      <p className="text-[13px] text-[#6b5d4a] mt-1" data-papers-held={held ?? ""}>{sharedWith ? `You and ${sharedWith} see each other's.` : "Only you see yours."} Open one to zoom in, or to share yours with everyone.{heldWords(held, papers.length)}</p>
+      <p className="text-[13px] text-[#6b5d4a] mt-1" data-papers-held={held ?? ""}>{sharedWith ? (papers.some((p) => p.share === "pair") ? `You and ${sharedWith} see each other's. ` : "") : "Only you see yours. "}Open one to zoom in, or to share yours with everyone.{heldWords(held, papers.length)}</p>
       <ul className="space-y-2 mt-2">
         {(all ? papers : papers.slice(0, 5)).map((p) => <PaperRow key={p.id} tripId={tripId} p={p} partner={sharedWith} onOpen={(x) => setOpenId(x.id)} />)}
       </ul>

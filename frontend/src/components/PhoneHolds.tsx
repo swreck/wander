@@ -9,7 +9,7 @@ import { useNavigate } from "react-router-dom";
 import useBackToClose from "../hooks/useBackToClose";
 import { lockScroll } from "../lib/scrollLock";
 import { PHONE_HOLDS, PHONE_KEPT, phoneKept } from "../lib/phoneKeeper";
-import { savedKept, heldOf } from "../lib/keptPapers";
+import { papersOnPhone, heldOf } from "../lib/keptPapers";
 import { savedBorderCopies } from "../lib/borderCopy";
 import { savedCopy } from "../lib/tripNotes";
 import { savedGuideData } from "../lib/guideData";
@@ -29,19 +29,21 @@ export function whenWords(iso: string, now = new Date()): string {
   return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} at ${time}`;
 }
 
-type Holds = { at: string | null; plan: boolean; notes: number; papers: number; papersOf: number; border: number; phrases: boolean };
+type Holds = { at: string | null; plan: boolean; notes: number; papers: number; papersOf: number; border: number; borderId: string | null; phrases: boolean };
 async function readHolds(tripId: string): Promise<Holds> {
   const k = phoneKept(tripId);
-  const idx = await savedKept(tripId).catch(() => null);
-  const border = (await savedBorderCopies(tripId).catch(() => [])).length;
-  const papersOf = idx?.wanted ?? 0;
+  // (the same list Notes draws with no signal, the ones for immigration among them: the sheet said 4 where Notes then
+  // listed 5; Batch 263's fresh reader)
+  const list = (await papersOnPhone(tripId).catch(() => null))?.papers || [];
+  const forBorder = (await savedBorderCopies(tripId).catch(() => [])).filter((c) => list.some((p) => p.id === c.id));
+  const papersOf = list.length;
   // (counted from what the phone really holds, never from what was meant to be kept)
-  const papers = idx ? await heldOf(tripId, idx.rows.map((r) => r.paper)).catch(() => 0) : 0;
+  const papers = papersOf ? await heldOf(tripId, list).catch(() => 0) : 0;
   return {
     at: k?.at || null,
     plan: !!savedGuideData(tripId),
     notes: (savedCopy(tripId)?.notes || []).filter((n) => n.mine).length,
-    papers: Math.min(papers, papersOf), papersOf, border,
+    papers: Math.min(papers, papersOf), papersOf, border: new Set(forBorder.map((c) => c.id)).size, borderId: forBorder[0]?.id || null,
     phrases: !!k?.phrases,
   };
 }
@@ -85,6 +87,16 @@ function Sheet({ onClose }: { onClose: () => void }) {
     const find = () => { const el = document.getElementById("papers-list"); if (el) el.scrollIntoView({ block: "start" }); else if (tries++ < 30) setTimeout(find, 100); };
     setTimeout(find, 150);
   };
+  // (the paper for immigration, at its own row in that list when the list shows it: one tap from there opens it)
+  const toBorderPaper = () => {
+    let tries = 0;
+    const find = () => {
+      const list = document.getElementById("papers-list");
+      const row = h?.borderId ? document.getElementById(`paper-${h.borderId}`) : null;
+      if (row) row.scrollIntoView({ block: "center" }); else if (list) list.scrollIntoView({ block: "start" }); else if (tries++ < 30) setTimeout(find, 100);
+    };
+    setTimeout(find, 150);
+  };
   const first = !h ? "" : h.at
     ? (online ? `Nothing to set up. This phone keeps these, and brought them up to date ${whenWords(h.at)}.` : `This phone has these, saved ${whenWords(h.at)}.`)
     : (online ? "Wander is copying these to this phone now." : "This phone has these.");
@@ -104,7 +116,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
             {h.plan && <Row testid="plan" label="The plan: every day from today on" onTap={() => go(todayPath())} />}
             <Row testid="notes" label={h.notes ? `Your notes: ${h.notes}. Write new ones any time; they're sent when there's signal.` : "Your notes. Write one any time; it's sent when there's signal."} onTap={() => go("/notes")} />
             {h.papersOf > 0 && <Row testid="papers" label={h.papers >= h.papersOf ? `Your papers: ${h.papers}` : `Your papers: ${h.papers} of ${h.papersOf} so far`} onTap={() => go("/notes", toPapers)} />}
-            {h.border > 0 && <Row testid="border" label={`Papers for immigration: ${h.border}`} onTap={() => go("/profile")} />}
+            {h.border > 0 && <Row testid="border" label={h.border === 1 ? "One of them is for immigration" : `${h.border} of them are for immigration`} onTap={() => go("/notes", toBorderPaper)} />}
             {h.phrases && <Row testid="phrases" label="The phrase card" onTap={() => { onClose(); window.dispatchEvent(new Event("wander-close-chat")); setTimeout(() => window.dispatchEvent(new CustomEvent("wander-open-phrases", { detail: { tripId } })), 350); }} />}
           </div>
           <p data-holds-last className="text-[14px] leading-snug mt-3 pt-3 border-t border-[#e8e1d6]" style={{ color: QUIET }}>These need signal: Scout's answers, passport and visa details, maps, and most photos.</p>

@@ -4814,14 +4814,25 @@ again", never the screen for making a trip. requireAuth is unchanged.
   these, saved today at 6:10 PM."; never run yet: "Wander is copying these to this phone now."). Then one line each,
   shown only when true, each a tap to its screen: "The plan: every day from today on" (Today); "Your notes: 9. Write new
   ones any time; they're sent when there's signal." (none: "Your notes. Write one any time; it's sent when there's
-  signal.") (Notes); "Your papers: 4" or "Your papers: 2 of 4 so far" (Notes' papers); "Papers for immigration: 1"
-  (Profile); "The phrase card" (the card; it opens with no signal). Last, lighter: "These need signal: Scout's answers,
+  signal.") (Notes); "Your papers: 5" or "Your papers: 2 of 5 so far" (Notes' papers: the same count Notes lists, the
+  ones for immigration among them); "One of them is for immigration" (that paper's row in Notes' papers); "The phrase
+  card" (the card; it opens with no signal). Last, lighter: "These need signal: Scout's answers,
   passport and visa details, maps, and most photos." Close, Back or a tap outside closes it; it scrolls inside itself.
   Ways in: the lasting line below; Scout's no-signal lines ("See what this phone has ›"); Settings, "With no signal";
   Scout's own button "With no signal ›" (§ Scout, with_no_signal, a plan trip's tool).
 - **A lasting line**, "No signal. Showing what this phone saved … ›", shows whenever the phone is offline, wrapping inside
-  the screen, in the same place as before; since Batch 263 it is a button that opens "With no signal". "Weak signal" is
-  said only when truly offline.
+  the screen, in the same place as before; since Batch 263 it is a button that opens "With no signal", 44 points tall
+  to tap whether it wraps or not (the room is above the pill). "Weak signal" is said only when truly offline.
+- **A change made with no signal** (Batch 263's fresh reader, Dec 31 2026). A change to a note of yours (who sees it,
+  its words, its day, its city) made with no signal shows on the note at once, is sent when signal is back, and the note
+  says "No signal. This change is sent once there's signal." It never says "Shared with everyone on the trip" before
+  that is true. The two notes choices in Settings and Notes' question about trip stories behave the same ("No signal.
+  This choice is sent once there's signal."). The phone's saved notes hold only whole notes: an empty entry is never
+  written, and one an older build wrote is dropped when read, so Home, Notes and every day open (lib/tripNotes.ts
+  savedCopy, keepCopy). In Scout the arrow sends with no signal too: a typed question gets "No signal right now, so I
+  can't answer. The plan is still under Today." and "See what this phone has ›". With no signal, who sees a paper is a
+  sentence, never a choice that can't be made; Notes' papers say "You and … see each other's." only when a paper in the
+  list is seen that way.
 - **The plan not on the phone yet** (Batch 232p, Dec 20 2026; reader-13 found a person refused the plan at a first open
   shown the whole group's route, dates and calendar as their own, with no word). Until the person's own plan is on the
   phone, Home shows nothing of the whole group's as theirs: the map is drawn with no stops, no dates under the trip's

@@ -2818,7 +2818,10 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               <button
                 key="send"
                 type="submit"
-                disabled={(!input.trim() && !files.length) || !online || filesReading > 0}
+                // (no signal: the arrow still sends, and the answer says Scout can't answer and offers what this
+                // phone has. A typed question used to sit in the box with a grey arrow and no word why; Batch 263's
+                // fresh reader, Dec 31 2026)
+                disabled={(!input.trim() && !files.length) || filesReading > 0}
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors disabled:opacity-30"
                 style={{ backgroundColor: "#514636", color: "#faf8f5" }}
                 aria-label="Send message"

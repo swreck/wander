@@ -23,6 +23,16 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   you go, never a screenshot or another app first, a door code kept as a Trip note, and the button (PLAN_NO_SIGNAL_RULE,
   tool with_no_signal). Japan's Scout is unchanged. Scout's lines for papers say each opens with no signal. Scout's
   no-signal line reads "…so I can't answer." (it said "…can't answer yet."). The help's "No Signal" says what is kept.
+- After a fresh reader's walk (same day, before the deploy). A change to a note made with no signal (who sees it, its
+  words, its day) used to write an empty entry into the phone's saved notes, and Home, Notes and every day then showed
+  "something broke" until signal came back. Now the change shows on the note, waits, and says "No signal. This change is
+  sent once there's signal."; the saved notes hold only whole notes, and a phone already holding an empty entry opens
+  again (lib/tripNotes.ts). Settings' two notes choices and Notes' trip-stories question keep their answer the same way.
+  Scout's arrow sends with no signal, so a typed question gets the no-signal line and "See what this phone has ›"
+  (it sat in the box with a grey arrow). The sheet counts the papers Notes lists ("Your papers: 5") and says "One of
+  them is for immigration", which opens that paper's row in Notes (it said 4 beside Notes' 5, and opened Profile).
+  Notes' papers say "You and … see each other's." only when a paper there is seen that way. The line at the foot is 44
+  points tall to tap. SPEC §15.1.
 
 ## 2026-12-30 — Batch 261's fix round: what a fresh reader found in the PDF and the send sheet
 
