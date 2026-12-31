@@ -1,53 +1,36 @@
 /**
- * The cut (Batch 264, plan section 2.4 step 5): what the last CHECK still names, taken out by code with no further call,
- * so the reader never sees an unchecked or refused sentence.
- *  - Kinds no-source, plan-as-fact, photo-overread, stronger, link, background: the sentence holding the exact words goes. Words not
- *    found in that block: the paragraph goes. Words named on a block that is not a paragraph: the sentence that holds
- *    them anywhere goes, or else the paragraph nearest before that block.
- *  - Kinds cute, photo-described, tense and a lifted run stay as they are (style, never a lie). Quotation marks are
- *    stripped; an em dash becomes a comma.
- *  - What breaks a rule of the code checks goes: a photo that is not one of these days, used twice, under another day,
- *    out of time order, or past four in a block; a paragraph that names no source, or only K (Scout's own knowledge);
- *    anything before the first day, or
- *    under a day marker that is out of order or not one of these days.
- *  - A paragraph left empty goes; the photos that followed it join the photo block before (four at most), or stand
- *    alone. A day marker with nothing under it goes.
- * `cut` counts the sentences taken out (a paragraph counts as its sentences).
+ * The cuts by code (Batch 264, plan 2.14 c; batch-264-sample3.md 6 and 7.2; the sample tool's, b264-story3.mts), so the
+ * reader never sees an unchecked or refused sentence. No model call.
+ *
+ * The story's cut, after its last CHECK. Only problems the CHECK is sure of are acted on:
+ *  - Kinds no-source, plan-as-fact, photo-overread, stronger, link, background, photo-described: the sentence goes (the
+ *    one numbered, when it holds the words; else the one in that paragraph that holds them; else the one numbered; else
+ *    the paragraph). Named on a block that is not a paragraph: the sentence holding the words anywhere, and for
+ *    photo-described the last sentence before that photo block.
+ *  - "leans": the sentence's level is raised to the level of the one it leans on. cute, tense, mixed: left.
+ *  - What breaks a rule of the code checks goes: a sentence that names no source that exists and is not background;
+ *    a photo that is not one of these days, used twice, under another day, out of time order, or past four in a block;
+ *    anything before the first day or under a day marker out of order or not of these days. Quotation marks are
+ *    stripped and a dash becomes a comma; a level under 3 becomes 3 and over 5 becomes 5.
+ *  - A paragraph left with no sentence goes; the photos that followed it join the photo block before (four at most).
+ *  - A day left with no level 3 sentence: its sentences of the lowest level left become level 3. A day left with no
+ *    sentence at all loses its day block, and its photos stay under the day before (the first day keeps its block when
+ *    it still has photos). A day's `photo` not taken that day goes.
+ * The short telling's cut, after its last SHORT CHECK: a level 2 sentence still listed (or whose "from" names no story
+ * sentence, or K) goes; a level 1 sentence so listed is replaced by the first level 3 sentence of that day in the story;
+ * a day with no level 1 sentence gets that sentence as its line; the story's days, in its order, each with the story's
+ * photo. With no usable short telling at all, every day is that one line (the fallback).
  */
-import { LYING_KINDS } from "./prompts.js";
-import { QUOTES } from "./checks.js";
-import type { CheckContext } from "./checks.js";
+import { CUT_KINDS } from "./prompts.js";
+import { QUOTES, sentsOf, fromOf, isBg, storyRef, shortChecks, type CheckContext } from "./checks.js";
 import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
-/** A block as the model's ids still name it, after the cut */
-export type CutBlock = { type: "day"; date: string } | { type: "para"; text: string; from: string[] } | { type: "photos"; ids: string[] };
-export type CutResult = { blocks: CutBlock[]; cut: number; log: string[] };
+/** A sentence and a block as the model's ids still name them, after a cut */
+export type CutSent = { t: string; lv: number; from: string[] };
+export type CutBlock = { type: "day"; date: string; photo?: string } | { type: "para"; sents: CutSent[] } | { type: "photos"; ids: string[] };
+export type CutResult = { blocks: CutBlock[]; cut: number; raised: number; promoted: number; notSure: number; log: string[] };
 
-/** A paragraph's sentences, each with what follows it up to the next ("Then it rained. We left." → two) */
-export function sentencesOf(text: string): string[] {
-  return (text.match(/[^.!?]+(?:[.!?]+[”"’')\]]*|$)\s*/g) || []).filter((s) => s.trim());
-}
-const norm = (s: string) => s.toLowerCase().replace(/[“”"«»‘’']/g, "").replace(/[—–]/g, " ").replace(/\s+/g, " ").replace(/^[\s.,;:!?]+|[\s.,;:!?]+$/g, "").trim();
-
-/** The sentences of `text` that hold `words`: the shortest run of sentences whose words hold them; null when none does */
-export function sentencesHolding(text: string, words: string): [number, number] | null {
-  const want = norm(words);
-  if (!want) return null;
-  const s = sentencesOf(text);
-  for (let i = 0; i < s.length; i++) {
-    let joined = "";
-    for (let j = i; j < s.length; j++) {
-      joined += s[j];
-      if (norm(joined).includes(want)) {
-        // (the shortest: a later start inside the run that still holds them)
-        let a = i;
-        for (let k = i + 1; k <= j; k++) if (norm(s.slice(k, j + 1).join("")).includes(want)) a = k;
-        return [a, j];
-      }
-    }
-  }
-  return null;
-}
+const norm = (s: string) => s.toLowerCase().replace(/[“”"«»‘’']/g, "").replace(/[—–]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 
 /** Quotation marks stripped (an apostrophe inside a word kept), dashes made commas */
 export function cleanText(t: string): string {
@@ -58,103 +41,256 @@ export function cleanText(t: string): string {
   return x.replace(/,\s*,/g, ",").replace(/,\s*([.!?])/g, "$1").replace(/[ \t]{2,}/g, " ").trim();
 }
 
-export function cut(model: ModelBlock[], lastCheck: Problem[], c: CheckContext): CutResult {
+/** A model sentence as the cut works on it; null when it has no words */
+const sentOf = (s: { t?: unknown; lv?: unknown; from?: unknown }): CutSent | null =>
+  (typeof s.t === "string" && s.t.trim() ? { t: s.t, lv: Number(s.lv), from: fromOf(s) } : null);
+
+export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckContext): CutResult {
   const log: string[] = [];
-  let count = 0;
+  let count = 0, raised = 0, promoted = 0, notSure = 0;
   // 1. the shapes the cut works on; a block of no known kind goes (its place kept, so block numbers still match)
   const work: (CutBlock | null)[] = model.map((b) => {
     if (!b || typeof b !== "object") return null;
-    if (b.type === "day" && typeof b.date === "string") return { type: "day", date: b.date };
-    if (b.type === "para") return { type: "para", text: typeof b.text === "string" ? b.text : "", from: Array.isArray(b.from) ? (b.from as unknown[]).filter((x): x is string => typeof x === "string") : [] };
+    if (b.type === "day" && typeof b.date === "string") return { type: "day", date: b.date, ...(typeof b.photo === "string" && b.photo ? { photo: b.photo } : {}) };
+    if (b.type === "para") return { type: "para", sents: sentsOf(b).map((s) => sentOf(s) || { t: "", lv: 3, from: [] }) };
     if (b.type === "photos") return { type: "photos", ids: Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : [] };
     return null;
   });
-  const sentences = (t: string) => sentencesOf(t).length || (t.trim() ? 1 : 0);
-  const dropPara = (i: number, why: string) => {
-    const b = work[i];
-    if (b?.type !== "para" || !b.text.trim()) return;
-    count += sentences(b.text);
-    log.push(`block ${i + 1}: paragraph (${why})`);
-    b.text = "";
-  };
-  const cutIn = (i: number, words: string, kind: string): boolean => {
-    const b = work[i];
-    if (b?.type !== "para" || !b.text.trim()) return false;
-    const at = sentencesHolding(b.text, words);
-    if (!at) return false;
-    const s = sentencesOf(b.text);
-    count += at[1] - at[0] + 1;
-    log.push(`block ${i + 1}: ${at[1] - at[0] + 1} sentence${at[1] > at[0] ? "s" : ""} (${kind})`);
-    b.text = [...s.slice(0, at[0]), ...s.slice(at[1] + 1)].join("").trim();
-    return true;
+  const gone = new Set<string>();   // "block.sentence", both from 0
+  const paraGone = new Set<number>();
+  const para = (i: number) => { const b = work[i]; return b?.type === "para" ? b : null; };
+  const locate = (i: number, sentence: number, words: string): number => {
+    const ss = para(i)!.sents, w = norm(words);
+    let k = sentence - 1;
+    if (!(ss[k] && (!w || norm(ss[k].t).includes(w)))) k = w ? ss.findIndex((s) => norm(s.t).includes(w)) : -1;
+    if (k < 0 && ss[sentence - 1]) k = sentence - 1;
+    return k;
   };
 
-  // 2. the lies the last CHECK still names
+  // 2. what the last CHECK still names, sure
   for (const p of lastCheck) {
-    if (!LYING_KINDS.has(p.kind)) continue;
-    const i = p.block - 1, words = String(p.words || "");
-    if (work[i]?.type === "para") {
-      if (!cutIn(i, words, p.kind)) dropPara(i, `${p.kind}, its words not found`);
+    if (p.sure !== true) { notSure++; continue; }
+    const i = p.block - 1;
+    if (p.kind === "leans") {
+      const m = String(p.on || "").match(/^(\d+)\.(\d+)$/);
+      const target = m ? para(Number(m[1]) - 1)?.sents[Number(m[2]) - 1] : null;
+      const me = para(i)?.sents[(p.sentence || 0) - 1];
+      if (me && target && Number.isFinite(target.lv) && target.lv > me.lv) { me.lv = target.lv; raised++; log.push(`block ${p.block}.${p.sentence}: level raised to ${target.lv} (leans)`); }
       continue;
     }
+    if (!CUT_KINDS.has(p.kind)) continue;
+    const words = String(p.words || "");
+    if (para(i)) {
+      const k = locate(i, p.sentence || 0, words);
+      if (k < 0) { paraGone.add(i); log.push(`block ${p.block}: paragraph (${p.kind}, its words not found)`); }
+      else if (!gone.has(`${i}.${k}`)) { gone.add(`${i}.${k}`); log.push(`block ${p.block}.${k + 1}: sentence (${p.kind})`); }
+      continue;
+    }
+    // (named on a block that is not a paragraph: the sentence holding the words anywhere; photo-described, the last
+    // sentence before that photo block)
     let found = false;
-    if (words) work.forEach((b, k) => { if (!found && b?.type === "para") found = cutIn(k, words, p.kind); });
-    if (found) continue;
-    let k = i - 1;
-    for (; k >= 0 && work[k]?.type !== "para"; k--);
-    if (i >= 0 && k >= 0) dropPara(k, `${p.kind} on block ${p.block}, the paragraph before it`);
-    else log.push(`block ${p.block}: ${p.kind} named nowhere it can be found`);
+    const w = norm(words);
+    if (w) work.forEach((b, j) => {
+      if (found || b?.type !== "para") return;
+      const k = b.sents.findIndex((s) => norm(s.t).includes(w));
+      if (k >= 0) { found = true; gone.add(`${j}.${k}`); log.push(`block ${j + 1}.${k + 1}: sentence (${p.kind} named on block ${p.block})`); }
+    });
+    if (!found && p.kind === "photo-described" && work[i]?.type === "photos") {
+      let j = i - 1;
+      for (; j >= 0 && work[j]?.type !== "para"; j--);
+      const b = j >= 0 ? para(j) : null;
+      if (b && b.sents.length) { found = true; gone.add(`${j}.${b.sents.length - 1}`); log.push(`block ${j + 1}.${b.sents.length}: sentence (photo-described, before block ${p.block})`); }
+    }
+    if (!found) log.push(`block ${p.block}: ${p.kind} named nowhere it can be found`);
   }
 
-  // 3. quotes and dashes; the rules of the code checks
-  const photo = new Map(c.photos.map((p, i) => [p.sid, { ...p, i }]));
+  // 3. sentences out; the rules of the code checks for days and paragraphs
   const inStretch = new Set(c.days);
-  const seenDays: string[] = [], seenPhotos = new Set<string>();
-  let day = "", skipping = false, lastTimed = -1;
-  const out: CutBlock[] = [];
+  const seenDays: string[] = [];
+  let day = "", skipping = false;
+  const stage: (CutBlock & { _day: string })[] = [];
   work.forEach((b, i) => {
     if (!b) return;
     if (b.type === "day") {
       const ok = inStretch.has(b.date) && (!seenDays.length || b.date > seenDays[seenDays.length - 1]);
-      if (ok) { seenDays.push(b.date); day = b.date; skipping = false; out.push(b); return; }
-      // (the day marked again just after itself: the marker goes, what follows stays under it)
+      if (ok) { seenDays.push(b.date); day = b.date; skipping = false; stage.push({ ...b, _day: b.date }); return; }
       if (b.date === day) { log.push(`block ${i + 1}: a second marker of its day`); return; }
       skipping = true;
       log.push(`block ${i + 1}: a day marker out of order or not of these days, and what is under it`);
       return;
     }
-    if (skipping || !day) {
-      if (b.type === "para") dropPara(i, skipping ? "under a day marker that went" : "before the first day");
-      return;
-    }
     if (b.type === "para") {
-      // (K, Scout's own knowledge, stays beside a real source; a paragraph on K alone goes)
-      b.from = b.from.filter((x) => c.ids.has(x) || x === KNOWLEDGE);
-      if (!b.from.some((x) => c.ids.has(x))) dropPara(i, b.from.length ? `it rests on ${KNOWLEDGE} alone` : "it names no source");
-      b.text = cleanText(b.text);
-      if (b.text) out.push(b);
+      const before = b.sents.filter((s) => s.t.trim()).length;
+      if (skipping || !day || paraGone.has(i)) {
+        count += before;
+        if (skipping || !day) log.push(`block ${i + 1}: paragraph (${skipping ? "under a day marker that went" : "before the first day"})`);
+        return;
+      }
+      const keep: CutSent[] = [];
+      b.sents.forEach((s, k) => {
+        if (!s.t.trim()) return;
+        if (gone.has(`${i}.${k}`)) { count++; return; }
+        // (K, Scout's own knowledge, stays; ids that do not exist go; a sentence left resting on nothing goes)
+        const from = s.from.filter((x) => c.ids.has(x) || x === KNOWLEDGE);
+        if (!from.length) { count++; log.push(`block ${i + 1}.${k + 1}: sentence (it names no source)`); return; }
+        const t = cleanText(s.t);
+        if (!t) { count++; return; }
+        let lv = s.lv;
+        if (!Number.isInteger(lv) || lv < 3) { lv = 3; raised++; }
+        if (lv > 5) lv = 5;
+        keep.push({ t, lv, from });
+      });
+      if (keep.length) stage.push({ type: "para", sents: keep, _day: day });
       return;
     }
+    if (skipping || !day) return;
+    stage.push({ ...b, _day: day });
+  });
+
+  // 4. a day with no sentence left loses its block (the first day keeps it while it has photos); its photos stay under
+  // the day before
+  const sentsOfDay = new Map<string, CutSent[]>();
+  for (const b of stage) if (b.type === "para") (sentsOfDay.get(b._day) || sentsOfDay.set(b._day, []).get(b._day)!).push(...b.sents);
+  const dayGone = new Set<string>();
+  stage.forEach((b, i) => {
+    if (b.type !== "day" || (sentsOfDay.get(b.date) || []).length) return;
+    const first = !stage.slice(0, i).some((x) => x.type === "day");
+    if (first) return;
+    dayGone.add(b.date);
+    log.push(`${b.date}: no sentence left, so its day block goes`);
+  });
+
+  // 5. photos: what breaks a rule goes; photos whose paragraph went join the block before
+  const photo = new Map(c.photos.map((p, i) => [p.sid, { ...p, i }]));
+  const seenPhotos = new Set<string>();
+  let lastTimed = -1, under = "";
+  const out: CutBlock[] = [];
+  for (const b of stage) {
+    if (b.type === "day") {
+      if (dayGone.has(b.date)) continue;
+      under = b.date;
+      const { _day, ...d } = b as any;
+      out.push(d);
+      continue;
+    }
+    if (b.type === "para") { out.push({ type: "para", sents: b.sents }); continue; }
     const kept: string[] = [];
     for (const id of b.ids) {
       const p = photo.get(id);
-      if (!p || seenPhotos.has(id) || p.day !== day || kept.length >= 4) { log.push(`block ${i + 1}: photo ${id} left out`); continue; }
-      if (p.takenAt) {
-        if (p.i < lastTimed) { log.push(`block ${i + 1}: photo ${id} out of time order, left out`); continue; }
-        lastTimed = p.i;
+      const ok = !!p && !seenPhotos.has(id) && (p.day === under || (dayGone.has(p.day) && p.day === b._day)) && kept.length < 4;
+      if (!ok) { log.push(`photo ${id} left out`); continue; }
+      if (p!.takenAt) {
+        if (p!.i < lastTimed) { log.push(`photo ${id} out of time order, left out`); continue; }
+        lastTimed = p!.i;
       }
       seenPhotos.add(id);
       kept.push(id);
     }
-    if (!kept.length) return;
+    if (!kept.length) continue;
     const prev = out[out.length - 1];
-    // (photos whose paragraph went join the photo block before, four at most, or stand alone)
     if (prev?.type === "photos" && prev.ids.length + kept.length <= 4) prev.ids.push(...kept);
     else out.push({ type: "photos", ids: kept });
-  });
-  // 4. a day marker with nothing under it goes
+  }
+  // 6. a day with no level 3 sentence: its lowest level becomes 3; a day's photo not taken that day goes; a day marker
+  // with nothing under it goes
+  let cur: (CutBlock & { type: "day" }) | null = null;
+  const perDay = new Map<string, CutSent[]>();
+  for (const b of out) {
+    if (b.type === "day") { cur = b; perDay.set(b.date, []); continue; }
+    if (b.type === "para" && cur) perDay.get(cur.date)!.push(...b.sents);
+  }
+  for (const [d, ss] of perDay) {
+    if (!ss.length || ss.some((s) => s.lv === 3)) continue;
+    const low = Math.min(...ss.map((s) => s.lv));
+    for (const s of ss) if (s.lv === low) { s.lv = 3; promoted++; }
+    log.push(`${d}: no level 3 sentence left, so its level ${low} sentences became level 3`);
+  }
+  for (const b of out) if (b.type === "day" && b.photo && photo.get(b.photo)?.day !== b.date) { log.push(`${b.date}: its photo ${b.photo} was not taken that day, left out`); delete b.photo; }
   const blocks = out.filter((b, i) => b.type !== "day" || (out[i + 1] && out[i + 1].type !== "day"));
-  return { blocks, cut: count, log };
+  return { blocks, cut: count, raised, promoted, notSure, log };
+}
+
+/** Each day's line when the short telling has none: the day's first level 3 sentence that is not background (else its
+ *  first sentence that is not background), as level 1, resting on that story sentence */
+export function fallbackLines(story: CutBlock[]): Map<string, CutSent> {
+  const out = new Map<string, CutSent>();
+  const pick = new Map<string, { lv3: CutSent | null; any: CutSent | null }>();
+  let day = "";
+  story.forEach((b, i) => {
+    if (b.type === "day") { day = b.date; pick.set(day, { lv3: null, any: null }); return; }
+    if (b.type !== "para" || !day) return;
+    const p = pick.get(day)!;
+    b.sents.forEach((s, k) => {
+      if (isBg(s)) return;
+      const line = { t: s.t, lv: 1, from: [storyRef(i + 1, k + 1)] };
+      if (!p.lv3 && s.lv === 3) p.lv3 = line;
+      if (!p.any) p.any = line;
+    });
+  });
+  for (const [d, p] of pick) { const l = p.lv3 || p.any; if (l) out.set(d, l); }
+  return out;
+}
+
+export type ShortCut = { blocks: CutBlock[]; removed: number; replaced: number; added: number; fallback: boolean; log: string[] };
+
+/** The short telling's cut: `answer` the last short telling whose SHORT CHECK answered (null: none, so the fallback),
+ *  `listed` that check's problems */
+export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: CutBlock[]): ShortCut {
+  const lines = fallbackLines(story);
+  const days = story.filter((b): b is CutBlock & { type: "day" } => b.type === "day");
+  const build = (byDay: Map<string, CutSent[]>) => {
+    const blocks: CutBlock[] = [];
+    for (const d of days) {
+      blocks.push({ type: "day", date: d.date, ...(d.photo ? { photo: d.photo } : {}) });
+      const ss = byDay.get(d.date) || [];
+      if (ss.length) blocks.push({ type: "para", sents: ss });
+    }
+    return blocks;
+  };
+  if (!answer) {
+    const byDay = new Map<string, CutSent[]>();
+    for (const d of days) { const l = lines.get(d.date); if (l) byDay.set(d.date, [{ ...l }]); }
+    return { blocks: build(byDay), removed: 0, replaced: 0, added: byDay.size, fallback: true, log: ["no usable short telling: each day's line comes from the story"] };
+  }
+  const log: string[] = [];
+  const swap = new Set<string>(), drop = new Set<string>();
+  const mark = (block: number, sentence: number) => {
+    const s = sentsOf(answer[block - 1])[sentence - 1];
+    if (!s) return;
+    (s.lv === 1 ? swap : drop).add(`${block - 1}.${sentence - 1}`);
+  };
+  for (const p of listed) if (p.block && p.sentence) mark(p.block, p.sentence);
+  for (const p of shortChecks(answer, story)) if (p.kind === "from" && p.block && p.sentence) mark(p.block, p.sentence);
+  let removed = 0, replaced = 0, added = 0;
+  const want = new Set(days.map((d) => d.date));
+  const byDay = new Map<string, CutSent[]>();
+  let day = "";
+  answer.forEach((b, i) => {
+    if (b?.type === "day") { day = String(b.date ?? ""); return; }
+    if (b?.type !== "para" || !want.has(day)) return;
+    const list = byDay.get(day) || byDay.set(day, []).get(day)!;
+    sentsOf(b).forEach((s0, k) => {
+      const s = sentOf(s0);
+      const key = `${i}.${k}`;
+      if (swap.has(key)) {
+        const l = lines.get(day);
+        if (l && !list.some((x) => x.t === l.t)) { list.push({ ...l }); replaced++; log.push(`short ${i + 1}.${k + 1}: replaced by the story's sentence`); }
+        else removed++;
+        return;
+      }
+      if (drop.has(key) || !s) { removed++; if (s) log.push(`short ${i + 1}.${k + 1}: removed`); return; }
+      const t = cleanText(s.t);
+      if (!t) { removed++; return; }
+      list.push({ t, lv: s.lv === 1 ? 1 : 2, from: s.from.filter((x) => x !== KNOWLEDGE) });
+    });
+  });
+  for (const d of days) {
+    const list = byDay.get(d.date) || [];
+    const l = lines.get(d.date);
+    if (!list.some((s) => s.lv === 1) && l) { list.unshift({ ...l }); added++; log.push(`${d.date}: no level 1 sentence, so the story's line`); }
+    byDay.set(d.date, list);
+  }
+  return { blocks: build(byDay), removed, replaced, added, fallback: false, log };
 }
 
 /** Did any quotation mark survive (for the tests) */

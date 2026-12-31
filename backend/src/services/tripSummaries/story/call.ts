@@ -18,7 +18,8 @@ import { stubOn, stubWait } from "../stub.js";
 
 export const storyModel = () => process.env.STORY_MODEL || "claude-opus-5";
 export const TIMEOUT_MS = 300_000;
-export const WRITE_TOKENS = 12_000, CHECK_TOKENS = 4_000;
+/** The CHECK and the SHORT as the sample ran them (5,000 and 8,000); the WRITE under the non-streaming limit */
+export const WRITE_TOKENS = 12_000, CHECK_TOKENS = 5_000, SHORT_TOKENS = 8_000;
 
 export type Measure = { label: string; in: number; cacheWrite: number; cacheRead: number; out: number; ms: number; stop: string | null };
 export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems"; stub: () => any };

@@ -7,7 +7,9 @@
  *   POST   /trip/:tripId          tell every finished stretch not yet told → { id } (a second tap during a run returns it)
  *   GET    /:id                   the story as it reads (never calls a model: the phone asks again while it tells)
  *   POST   /:id/rest              a run that stopped partway, told the rest of the way
- *   POST   /:id/again             { key }  one stretch told again (its notes or photos changed, or it couldn't be told)
+ *   POST   /:id/again             { key }  one stretch told again (its notes or photos changed, or it couldn't be told);
+ *                                 in both voices once the story holds a lively telling
+ *   POST   /:id/voice             { voice: "lively" }  every done stretch with no lively telling, told lively, as a run
  * Rows of the old kinds (facts, themes, own) stay in the database, untouched; these routes answer them as gone.
  */
 import { Router } from "express";
@@ -15,7 +17,7 @@ import prisma from "../services/db.js";
 import { requireAuth, type AuthRequest } from "../middleware/auth.js";
 import { tripMemberParam } from "../middleware/role.js";
 import { FOLLOWER, FOLLOWER_REFUSAL } from "../services/follower.js";
-import { startStory, retellStretch, restStory, STORY_KIND } from "../services/tripSummaries/story/runs.js";
+import { startStory, retellStretch, restStory, startLively, STORY_KIND } from "../services/tripSummaries/story/runs.js";
 import { storyRowOf, storyView } from "../services/tripSummaries/story/view.js";
 
 const router = Router();
@@ -87,6 +89,15 @@ router.post("/:id/again", async (req: AuthRequest, res) => {
   const key = typeof req.body?.key === "string" ? req.body.key : "";
   if (!/^s:\d{4}-\d{2}-\d{2}$/.test(key)) { res.status(400).json({ error: "That didn't go through. Try again." }); return; }
   const r = await retellStretch(s, key);
+  res.status(r.started ? 201 : 200).json(r);
+});
+
+// (plan 2.14 d: "Tell it lively" tells every done stretch with no lively telling, as a run; plain is never optional)
+router.post("/:id/voice", async (req: AuthRequest, res) => {
+  const s = await story(req);
+  if (!s) { res.status(404).json({ error: GONE }); return; }
+  if (req.body?.voice !== "lively") { res.status(400).json({ error: "That didn't go through. Try again." }); return; }
+  const r = await startLively(s);
   res.status(r.started ? 201 : 200).json(r);
 });
 

@@ -1,23 +1,28 @@
 /**
- * Runs and versions of Scout's story (Batch 264, plan section 2.3). One story per person on a trip: a TripSummary of kind
- * "story". A run (one tap, or Scout's trip_summary) makes a NEW version: it copies forward every stretch already told,
- * adds the stretches it will tell as "writing", and settles each as it finishes: "done", or "couldnt" with the earlier
- * telling of those days kept when there was one. The version is "writing" until every stretch of the run settled, then
- * "done". A version is never overwritten by another run; a second tap during a run returns that run. updatedAt is
- * touched before and after every model call; a version left "writing" six minutes without a touch reads "stopped"
- * (one call may take five), and "Try again" (rest) tells the stretches it had not settled, in the same version.
- * Stretches the run tells are told one after another, each handed the one before it (THE STORY SO FAR).
+ * Runs and versions of Scout's story (Batch 264, plan sections 2.3 and 2.14 d). One story per person on a trip: a
+ * TripSummary of kind "story". A run (one tap, or Scout's trip_summary) makes a NEW version: it copies forward every
+ * stretch already told, marks what it will tell as "writing", and settles each as it finishes: "done", or "couldnt" with
+ * the earlier telling of those days kept when there was one. The version is "writing" until every part of the run
+ * settled, then "done". A version is never overwritten by another run; a tap during a run returns that run (the
+ * start is held until the run it began ends, never by a clock). updatedAt is touched before and after every model
+ * call; a version left "writing" six minutes without a touch reads "stopped" (one call may take five), and "Try again"
+ * (rest) tells what it had not settled, in the same version. Stretches are told one after another, each handed the one
+ * before it (THE STORY SO FAR).
+ *
+ * Two voices (plan 2.14 d). Plain is always told. Lively is told only when the person asks (POST /:id/voice): every done
+ * stretch with no lively telling is told lively, one after another, as a run, while the plain telling stays readable.
+ * Once a story holds a lively telling, a stretch told later is told in both, and "again" tells both again.
  */
 import prisma from "../../db.js";
 import { planDaysFor } from "../day.js";
 import { loadAll, firstName, hashOf, type Material } from "../material.js";
 import { storySourcesFor } from "../../guide/storySources.js";
 import { gatherStretch, storySoFar } from "./sources.js";
-import { tellStory, type TellResult } from "./tell.js";
+import { tellStory, type TellResult, type Voice } from "./tell.js";
 import { appCaller } from "./call.js";
 import { packStretches, finishedDays, type Planned } from "./stretches.js";
 import { datesFrom } from "./words.js";
-import type { Stretch } from "./types.js";
+import type { Stretch, Lively } from "./types.js";
 
 export const STORY_KIND = "story";
 export const STALE_MS = 6 * 60_000;
@@ -33,7 +38,11 @@ export type StoryRow = { id: string; tripId: string; travelerId: string; kind: s
 export const statusOf = (v: Pick<VersionRow, "status" | "updatedAt">) => (v.status === "writing" && Date.now() - v.updatedAt.getTime() > STALE_MS ? "stopped" : v.status);
 export const stretchesOf = (v: { sections: unknown } | null | undefined): Stretch[] => (Array.isArray(v?.sections) ? (v!.sections as Stretch[]).filter((s) => s && typeof s.key === "string") : []);
 /** A stretch with a telling to read */
-export const hasTelling = (s: Stretch) => s.blocks.some((b) => b.type === "para");
+export const hasTelling = (s: Pick<Stretch, "blocks">) => s.blocks.some((b) => b.type === "para");
+/** A stretch with a lively telling to read */
+export const hasLively = (s: Stretch) => !!s.lively && hasTelling(s.lively);
+/** The story holds a lively telling (told, or being told): a stretch told from now on is told in both voices */
+export const holdsLively = (sections: Stretch[]) => sections.some((s) => hasLively(s) || s.lively?.state === "writing");
 
 /** A day has something of the person's to tell from: a note of theirs (Scout's kept answers aside) or a photo */
 export const hasContent = (m: Pick<Material, "notes" | "photos">, d: string) => m.notes.some((n) => n.day === d && n.source !== "scout-answer") || m.photos.some((p) => p.dayDate === d);
@@ -73,16 +82,21 @@ const starting = new Map<string, Promise<Started>>();
 
 export type Started = { id: string; started: boolean; writing?: boolean; stopped?: boolean } | { error: string; status: number; none: "nothing" | "no-day" };
 
-const writingStretch = (p: { key: string; from: string; to: string; cities: string[] }, m: Material, now: string): Stretch =>
-  ({ key: p.key, from: p.from, to: p.to, cities: p.cities, state: "writing", blocks: [], told: null, mark: markOf(m, datesFrom(p.from, p.to)), at: now });
+const writingLively = (now: string, was?: Lively | null): Lively => ({ state: "writing", blocks: was?.blocks || [], short: was?.short ?? null, told: was?.told ?? null, at: now });
+const writingStretch = (p: { key: string; from: string; to: string; cities: string[] }, m: Material, now: string, lively: boolean): Stretch =>
+  ({ key: p.key, from: p.from, to: p.to, cities: p.cities, state: "writing", blocks: [], short: null, lively: lively ? writingLively(now) : null, told: null, mark: markOf(m, datesFrom(p.from, p.to)), at: now });
+/** A lively telling carried into a new version as it reads: told (a failed telling again keeps the earlier one), or none */
+const carriedLively = (l: Lively | null | undefined): Lively | null => (l && hasTelling(l) ? { ...l, state: "done", why: undefined } : null);
 /** A stretch carried into a new version: told, or kept from an earlier telling after a failed one */
-const carried = (s: Stretch): Stretch | null => (s.state === "done" && hasTelling(s) ? s : s.state === "couldnt" && hasTelling(s) ? { ...s, state: "done", why: undefined } : null);
+const carried = (s: Stretch): Stretch | null => (s.state === "done" && hasTelling(s) ? { ...s, lively: carriedLively(s.lively) }
+  : s.state === "couldnt" && hasTelling(s) ? { ...s, state: "done", why: undefined, lively: carriedLively(s.lively) } : null);
 
-/** Start a run: every finished stretch not yet told that has something of theirs. A second tap during a run returns it. */
+/** Start a run: every finished stretch not yet told that has something of theirs. A tap during a run returns it. */
 export function startStory(tripId: string, me: string): Promise<Started> {
   const key = `${me}:${tripId}`;
   const busy = starting.get(key);
   if (busy) return busy;
+  let run: Promise<void> | null = null;
   const job = (async (): Promise<Started> => {
     const st = await storyState(tripId, me);
     if (st.story && st.latest) {
@@ -97,21 +111,25 @@ export function startStory(tripId: string, me: string): Promise<Started> {
     }
     const now = new Date().toISOString();
     const story = st.story || await prisma.tripSummary.create({ data: { tripId, travelerId: me, kind: STORY_KIND, spanKind: "trip", spanFrom: st.next[0].from, spanTo: st.next[st.next.length - 1].to } });
+    const both = holdsLively(st.sections);
     const kept = st.sections.map(carried).filter((s): s is Stretch => !!s);
-    const fresh = st.next.map((p) => writingStretch(p, st.m, now));
+    const fresh = st.next.map((p) => writingStretch(p, st.m, now, both));
     const sections = [...kept, ...fresh].sort((a, b) => a.from.localeCompare(b.from));
     const v = await newVersion(story.id, { how: st.latest ? "new-days" : "first", ask: null, sections, m: st.m });
-    void runVersion(v.id, story, fresh.map((s) => s.key));
+    run = runVersion(v.id, story);
     return { id: story.id, started: true };
-  })().catch((e): Started => { console.warn("[trip-story] start:", e?.message || e); return { error: NOT_SENT, status: 500, none: "nothing" }; })
-    .finally(() => setTimeout(() => starting.delete(key), 2000));
+  })().catch((e): Started => { console.warn("[trip-story] start:", e?.message || e); return { error: NOT_SENT, status: 500, none: "nothing" }; });
   starting.set(key, job);
+  // (held while the run it began goes on, so a tap meanwhile returns this run; let go the moment it ends, so a tap after
+  // is judged afresh)
+  const release = () => { if (starting.get(key) === job) starting.delete(key); };
+  void job.then(() => (run ? run.finally(release) : release()));
   return job;
 }
 
 /** Tell one stretch again ("Tell these days again", "Try again" on one Scout couldn't tell): only when its notes or
  *  photos changed since it was told, or it could not be told. Its earlier telling shows while it is told again, and
- *  stays if the new telling fails. */
+ *  stays if the new telling fails. A story that holds a lively telling tells it in both voices again. */
 export async function retellStretch(story: StoryRow, key: string): Promise<{ id: string; started: boolean; writing?: boolean }> {
   const st = await storyState(story.tripId, story.travelerId);
   if (!st.latest) return { id: story.id, started: false };
@@ -120,21 +138,45 @@ export async function retellStretch(story: StoryRow, key: string): Promise<{ id:
   if (!s) return { id: story.id, started: false };
   const days = datesFrom(s.from, s.to);
   const changed = hasTelling(s) && markOf(st.m, days) !== s.mark;
-  if (!(s.state === "couldnt" || changed)) return { id: story.id, started: false };
+  const livelyFailed = s.lively?.state === "couldnt";
+  if (!(s.state === "couldnt" || changed || livelyFailed)) return { id: story.id, started: false };
   const now = new Date().toISOString();
-  const sections = st.sections.map((x) => (x.key === key ? { ...x, state: "writing" as const, at: now, why: undefined } : carried(x))).filter((x): x is Stretch => !!x);
+  const both = holdsLively(st.sections);
+  const sections = st.sections.map((x) => {
+    if (x.key !== key) return carried(x);
+    // (only its lively telling failed and nothing changed: only that is told again)
+    if (s.state !== "couldnt" && !changed) return { ...x, lively: writingLively(now, x.lively) };
+    return { ...x, state: "writing" as const, at: now, why: undefined, lively: both ? writingLively(now, x.lively) : null };
+  }).filter((x): x is Stretch => !!x);
   const v = await newVersion(story.id, { how: "again", ask: key, sections, m: st.m });
-  void runVersion(v.id, story, [key]);
+  void runVersion(v.id, story);
   return { id: story.id, started: true };
 }
 
-/** "Try again" on a run that stopped partway: the stretches it had not settled, in the same version */
+/** "Tell it lively" (POST /:id/voice): every done stretch with no lively telling, told lively, as a run */
+export async function startLively(story: StoryRow): Promise<{ id: string; started: boolean; writing?: boolean; stopped?: boolean }> {
+  const st = await storyState(story.tripId, story.travelerId);
+  if (!st.latest) return { id: story.id, started: false };
+  const status = statusOf(st.latest);
+  if (status === "writing") return { id: story.id, started: false, writing: true };
+  if (status === "stopped") { await restStory(story); return { id: story.id, started: true, stopped: true }; }
+  // (a stretch Scout couldn't tell again still reads its earlier telling: that one is told lively too)
+  const want = (s: Stretch) => s.state !== "writing" && hasTelling(s) && !hasLively(s);
+  if (!st.sections.some(want)) return { id: story.id, started: false };
+  const now = new Date().toISOString();
+  const sections = st.sections.map(carried).filter((x): x is Stretch => !!x).map((x) => (want(x) ? { ...x, lively: writingLively(now, x.lively) } : x));
+  const v = await newVersion(story.id, { how: "voice", ask: "lively", sections, m: st.m });
+  void runVersion(v.id, story);
+  return { id: story.id, started: true };
+}
+
+/** "Try again" on a run that stopped partway: what it had not settled, in the same version */
 export async function restStory(story: StoryRow): Promise<{ id: string; started: boolean; writing?: boolean }> {
   const v = await prisma.tripSummaryVersion.findFirst({ where: { summaryId: story.id }, orderBy: { number: "desc" } });
   if (!v || v.status !== "writing") return { id: story.id, started: false };
   if (running.has(v.id) || statusOf(v) === "writing") return { id: story.id, started: false, writing: true };
   await prisma.tripSummaryVersion.update({ where: { id: v.id }, data: { updatedAt: new Date() } });
-  void runVersion(v.id, story, stretchesOf(v).filter((s) => s.state === "writing").map((s) => s.key));
+  void runVersion(v.id, story);
   return { id: story.id, started: true };
 }
 
@@ -146,16 +188,26 @@ async function newVersion(summaryId: string, o: { how: string; ask: string | nul
     photoIds: o.m.photos.map((p) => ({ id: p.id, d: p.dayDate })) as any } });
 }
 
-/** The stretch as it settles */
+/** The stretch as its plain telling settles */
 export function settledStretch(s: Stretch, r: TellResult, mark: string, at: string): Stretch {
-  if (r.ok) return { ...s, state: "done", blocks: r.blocks, told: r.told, mark, at, why: undefined };
+  if (r.ok) return { ...s, state: "done", blocks: r.blocks, short: r.short, told: r.told, mark, at, why: undefined };
   // (told again and failed: the earlier telling it showed while it was told stays, as it was)
   if (hasTelling(s)) return { ...s, state: "couldnt", why: r.why, at };
-  return { ...s, state: "couldnt", why: r.why, blocks: [], told: null, at };
+  // (never told: no lively telling waits on it)
+  return { ...s, state: "couldnt", why: r.why, blocks: [], short: null, told: null, at, lively: null };
+}
+/** The stretch as its lively telling settles */
+export function settledLively(s: Stretch, r: TellResult, at: string): Stretch {
+  const was = s.lively;
+  if (r.ok) return { ...s, lively: { state: "done", blocks: r.blocks, short: r.short, told: r.told, at } };
+  return { ...s, lively: { state: "couldnt", blocks: was?.blocks || [], short: was?.short ?? null, told: was?.told ?? null, at, why: r.why } };
 }
 
-/** Tell the stretches `keys` of a version, one after another, then mark the version done */
-function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "travelerId">, keys: string[]): Promise<void> {
+const failed = (key: string, voice: Voice): TellResult => ({ ok: false, why: "down", report: { key, voice, calls: 0, seconds: 0, measures: [], checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
+  short: { calls: 0, checks: [], code: [], fallback: false, removed: 0, replaced: 0, added: 0, log: [] } } });
+
+/** Tell what a version marks "writing", stretch by stretch in day order (each plain, then lively), then mark it done */
+function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "travelerId">): Promise<void> {
   const busy = running.get(versionId);
   if (busy) return busy;
   const job = (async () => {
@@ -164,27 +216,36 @@ function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "
     const touch = () => prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { updatedAt: new Date() } }).catch(() => undefined);
     const noteCity: Record<string, string | null> = {};
     for (const n of m.notes) if (n.city && !noteCity[n.day]) noteCity[n.day] = n.city;
-    const order = [...keys].sort();
-    for (const key of order) {
-      const v = await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true } });
-      const all = stretchesOf(v);
-      const s = all.find((x) => x.key === key);
-      if (!s || s.state !== "writing") continue;
-      const days = datesFrom(s.from, s.to);
-      let r: TellResult;
-      try {
-        const plan = await planDaysFor(story.tripId, m.person, days, noteCity);
-        const before = all.filter((x) => x.to < s.from && x.state !== "writing" && hasTelling(x)).sort((a, b) => a.from.localeCompare(b.from));
-        const x = await gatherStretch({ tripId: story.tripId, key, from: s.from, to: s.to, days, personName: m.person, first: firstName(m.person), m, plan, sources, soFar: storySoFar(before) });
-        r = await tellStory(x, { call: appCaller, onStep: touch });
-      } catch (e: any) {
-        console.warn(`[trip-story] ${key}:`, e?.message || e);
-        r = { ok: false, why: "down", report: { key, calls: 0, seconds: 0, measures: [], checks: [], code: [], cut: 0, cutLog: [] } };
-      }
-      const now = await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true } });
-      const next = stretchesOf(now).map((x) => (x.key === key ? settledStretch(x, r, markOf(m, days), new Date().toISOString()) : x));
+    const read = async () => stretchesOf(await prisma.tripSummaryVersion.findUnique({ where: { id: versionId }, select: { sections: true } }));
+    const write = async (key: string, f: (s: Stretch) => Stretch) => {
+      const next = (await read()).map((x) => (x.key === key ? f(x) : x));
       await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { sections: next as any } });
-      if (r.ok) console.log(`[trip-story] ${key} told: calls=${r.report.calls} seconds=${r.report.seconds} cut=${r.report.cut}`);
+    };
+    const keys = (await read()).map((s) => s.key).sort();
+    for (const key of keys) {
+      for (const voice of ["plain", "lively"] as Voice[]) {
+        const all = await read();
+        const s = all.find((x) => x.key === key);
+        if (!s) break;
+        if (voice === "plain" ? s.state !== "writing" : s.lively?.state !== "writing") continue;
+        // (a lively telling waits on its plain one: none told, none to tell lively)
+        if (voice === "lively" && !hasTelling(s)) { await write(key, (x) => ({ ...x, lively: null })); continue; }
+        const days = datesFrom(s.from, s.to);
+        let r: TellResult;
+        try {
+          const plan = await planDaysFor(story.tripId, m.person, days, noteCity);
+          const before = all.filter((x) => x.to < s.from && x.state !== "writing" && hasTelling(x)).sort((a, b) => a.from.localeCompare(b.from))
+            .map((x) => (voice === "lively" && x.lively && hasTelling(x.lively) ? { ...x, blocks: x.lively.blocks } : x));
+          const x = await gatherStretch({ tripId: story.tripId, key, from: s.from, to: s.to, days, personName: m.person, first: firstName(m.person), m, plan, sources, soFar: storySoFar(before) });
+          r = await tellStory(x, { call: appCaller, voice, onStep: touch });
+        } catch (e: any) {
+          console.warn(`[trip-story] ${key} ${voice}:`, e?.message || e);
+          r = failed(key, voice);
+        }
+        const at = new Date().toISOString();
+        await write(key, (x) => (voice === "plain" ? settledStretch(x, r, markOf(m, days), at) : settledLively(x, r, at)));
+        if (r.ok) console.log(`[trip-story] ${key} ${voice} told: calls=${r.report.calls} seconds=${r.report.seconds} cut=${r.report.cut} short=${r.report.short.fallback ? "from the story" : r.report.short.calls}`);
+      }
     }
     await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { status: "done" } });
   })().catch((e) => { console.warn("[trip-story] run:", e?.message || e); }).finally(() => running.delete(versionId));

@@ -46,6 +46,7 @@ const routes = () => [
   ["get", `/api/trip-summaries/${sid}`, undefined],
   ["post", `/api/trip-summaries/${sid}/rest`, {}],
   ["post", `/api/trip-summaries/${sid}/again`, { key: "s:2026-12-16" }],
+  ["post", `/api/trip-summaries/${sid}/voice`, { voice: "lively" }],
 ] as const;
 const gone = () => [
   ["post", `/api/trip-summaries/${sid}/change`, { ask: "shorter" }],

@@ -1,17 +1,23 @@
 /**
- * Batch 264: Scout's story of your trip (plan trip-data/december-plan/batch-264-notes.md, section 2.12). Scout tells
- * stretches of finished days from the plan, the person's own notes and photos, the tour's days and the organizer's sheet;
- * what its last check still finds is cut by code before anyone reads it.
+ * Batch 264: Scout's story of your trip (plan trip-data/december-plan/batch-264-notes.md, sections 2.12 and 2.14). Scout
+ * tells stretches of finished days from the plan, the person's own notes and photos, the tour's days and the organizer's
+ * sheet, in sentences of levels 3 to 5, with a short telling (levels 1 and 2) made from the checked story; what its
+ * last check is still sure of is cut by code before anyone reads it.
  *
- * Here: each code check with a failing story; stretches from days (one city, four days, a long stay, a gap, a stretch
- * with nothing, today never told, the trip's clock at midnight); the photo cap and which copy goes; the cut (a sentence,
- * a paragraph, a photo); the sources in the sample's format; one model call's shape (the same tools, tool_choice "any",
- * one cache breakpoint on the last image, cache reads counted apart); the pipeline (clean, one problem then none, never
- * clean, broken, the ceiling); and on the made-up exam trip: a run, a second tap, what the phone is sent (never a
- * paragraph's sources), mark and "changed", telling a stretch again, a run that fails keeping the earlier telling,
- * "more days", a run that stopped, and no call for a person with nothing to tell from. The kept tests of the day as it
- * was lived (Batch 259 fixes D, E, G) are at the end. The writer answers from its canned fixture (SUMMARY_STUB=1):
- * nothing here is paid. Every note, photo, person, tour and place is made up.
+ * Here: each code check with a failing story (levels, a day with no level 3 sentence, a day's photo, background); the
+ * short telling's code checks; stretches from days; the photo cap and which copy goes; the cut (sure only, by sentence,
+ * a paragraph, "leans" raising a level, a day kept with a level 3 sentence, a day with nothing left, a day's photo from
+ * another day, photos); the short telling's cut and its fallback; the sources in the sample's format; one model call's
+ * shape; the pipeline (clean, one problem then none, never clean, ten calls at most, not sure, leans, background, the
+ * short telling that fails, that lies, a ceiling or a silent check during it, lively, broken, the ceiling); and on the
+ * made-up exam trip: a run, a second tap, what the phone is sent (never a sentence's sources), mark and "changed",
+ * telling a stretch again, a run that fails keeping the earlier telling, "Tell it lively" as a run, "more days" told in
+ * both voices, "again" in both, a run that stopped, and no call for a person with nothing to tell from. The kept tests
+ * of the day as it was lived (Batch 259 fixes D, E, G) are at the end. The writer answers from its canned fixture
+ * (SUMMARY_STUB=1): nothing here is paid. Every note, photo, person, tour and place is made up.
+ *
+ * Order and time: each test of the made-up trip reads what the one before it left (a real person taps, comes back the
+ * next day, taps again); nothing waits on a clock. A tap after a run has ended is judged afresh.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import request from "supertest";
@@ -23,13 +29,13 @@ process.env.SUMMARY_STUB = "1";
 process.env.SUMMARY_STUB_MS = "0";
 const { app } = await import("../src/index.js");
 const { signToken } = await import("../src/middleware/auth.js");
-const { codeChecks } = await import("../src/services/tripSummaries/story/checks.js");
-const { cut, sentencesHolding, cleanText } = await import("../src/services/tripSummaries/story/cut.js");
+const { codeChecks, shortChecks } = await import("../src/services/tripSummaries/story/checks.js");
+const { cutStory, cutShort, cleanText } = await import("../src/services/tripSummaries/story/cut.js");
 const { packStretches, isFinished, finishedDays } = await import("../src/services/tripSummaries/story/stretches.js");
 const { choosePhotos, copiesFor, piecesOf, sourceText, sharedPrefix, storySoFar, FULL_MAX_BYTES } = await import("../src/services/tripSummaries/story/sources.js");
 const { tellStory, contextOf } = await import("../src/services/tripSummaries/story/tell.js");
 const { makeCaller, requestOf, tokenNotes } = await import("../src/services/tripSummaries/story/call.js");
-const { SYSTEM, writeJob, checkJob, sourcesWords } = await import("../src/services/tripSummaries/story/prompts.js");
+const { SYSTEM, writeJob, checkJob, shortJob, sourcesWords, CUT_KINDS } = await import("../src/services/tripSummaries/story/prompts.js");
 const { settled, NOTHING_WORDS, NO_DAY_WORDS } = await import("../src/services/tripSummaries/story/runs.js");
 const { storySourcesFrom } = await import("../src/services/guide/storySources.js");
 const { planDaysFor, planDayFor, plannedWords, dayHeading } = await import("../src/services/tripSummaries/day.js");
@@ -70,57 +76,84 @@ const CTX = {
   days: ["2026-12-16", "2026-12-17"], mustDays: ["2026-12-16"],
 };
 const D16 = { type: "day", date: "2026-12-16" }, D17 = { type: "day", date: "2026-12-17" };
-const P = (text: string, from = ["N1"]) => ({ type: "para", text, from });
-const kinds = (blocks: any[]) => codeChecks(blocks, CTX).map((p) => `${p.block} ${p.kind}`);
+/** A sentence (level 3 from N1 unless said), and a paragraph of sentences */
+const S = (t: string, from = ["N1"], lv = 3) => ({ t, lv, from });
+const P = (...sents: any[]) => ({ type: "para", sents });
+const PH = (...ids: string[]) => ({ type: "photos", ids });
+const kinds = (blocks: any[]) => codeChecks(blocks, CTX).map((p) => `${p.block}${p.sentence ? `.${p.sentence}` : ""} ${p.kind}`);
 
 describe("the code checks, each with a story that fails it", () => {
   it("a clean story passes", () => {
-    expect(codeChecks([D16, P("Dinner was in the old part of town."), { type: "photos", ids: ["P01", "P02"] }, D17, P("A slow start.", ["N2"]), { type: "photos", ids: ["P03"] }], CTX)).toEqual([]);
+    expect(codeChecks([{ ...D16, photo: "P01" }, P(S("Dinner was in the old part of town."), S("You stayed out late.", ["N1"], 4)), PH("P01", "P02"), D17, P(S("A slow start.", ["N2"])), PH("P03")], CTX)).toEqual([]);
   });
   it("quotation marks around words; an apostrophe inside a word passes", () => {
-    expect(kinds([D16, P("You called it “the best soup”.")])).toEqual(["2 quote"]);
-    expect(kinds([D16, P("It was 'perfect' there.")])).toEqual(["2 quote"]);
-    expect(kinds([D16, P("Kim's bowl was hot.")])).toEqual([]);
+    expect(kinds([D16, P(S("You called it “the best soup”."))])).toEqual(["2.1 quote"]);
+    expect(kinds([D16, P(S("It was 'perfect' there."))])).toEqual(["2.1 quote"]);
+    expect(kinds([D16, P(S("Kim's bowl was hot."))])).toEqual([]);
   });
-  it("seven words in a row from a note are a lifted run, named with its words", () => {
-    const p = codeChecks([D16, P("After dinner we walked around the lake after dinner and the whole city.")], CTX);
-    expect(p.map((x) => x.kind)).toEqual(["lifted"]);
+  it("seven words in a row from a note are a lifted run, over a paragraph's sentences joined, named with its words", () => {
+    const p = codeChecks([D16, P(S("After dinner we walked around the lake."), S("After dinner and the whole city."))], CTX);
+    expect(p.map((x) => `${x.sentence} ${x.kind}`)).toEqual(["1 lifted"]);
     expect(p[0].words).toBe("we walked around the lake after dinner and the whole city");
-    expect(kinds([D16, P("We walked by the lake, and the city was out.")])).toEqual([]);
+    expect(kinds([D16, P(S("We walked by the lake, and the city was out."))])).toEqual([]);
   });
   it("an em dash or a spaced en dash", () => {
-    expect(kinds([D16, P("Dinner — then the lake.")])).toEqual(["2 dash"]);
-    expect(kinds([D16, P("Dinner – then the lake.")])).toEqual(["2 dash"]);
-    expect(kinds([D16, P("From 7-9 PM.")])).toEqual([]);
+    expect(kinds([D16, P(S("Dinner — then the lake."))])).toEqual(["2.1 dash"]);
+    expect(kinds([D16, P(S("Dinner – then the lake."))])).toEqual(["2.1 dash"]);
+    expect(kinds([D16, P(S("From 7-9 PM."))])).toEqual([]);
+  });
+  it("levels: 3, 4 or 5; every day needs a level 3 sentence", () => {
+    expect(kinds([D16, P(S("x.", ["N1"], 2), S("y.", ["N1"], 6), S("z."), { t: "w.", lv: "4", from: ["N1"] })])).toEqual(["2.1 level", "2.2 level", "2.4 level"]);
+    expect(kinds([D16, P(S("x.", ["N1"], 4), S("y.", ["N1"], 5))])).toEqual(["1 level"]);
   });
   it("photos: not one of these days, twice, five in a block, no paragraph before, under another day, out of time order", () => {
-    expect(kinds([D16, P("x."), { type: "photos", ids: ["P09"] }])).toEqual(["3 photos"]);
-    expect(kinds([D16, P("x."), { type: "photos", ids: ["P01"] }, P("y."), { type: "photos", ids: ["P01"] }])).toEqual(["5 photos"]);
-    expect(kinds([D16, P("x."), { type: "photos", ids: ["P01", "P02", "P01", "P02", "P01"] }]).filter((k) => k === "3 photos").length).toBeGreaterThanOrEqual(1);
-    expect(codeChecks([D16, P("x."), { type: "photos", ids: ["P01", "P02", "P01", "P02", "P01"] }], CTX).some((p) => p.why.includes("four at most"))).toBe(true);
-    expect(kinds([D16, { type: "photos", ids: ["P01"] }, P("x.")])).toEqual(["2 photos"]);
-    expect(kinds([D16, P("x."), { type: "photos", ids: ["P03"] }])).toEqual(["3 photos"]);
-    expect(kinds([D16, P("x."), { type: "photos", ids: ["P02"] }, P("y."), { type: "photos", ids: ["P01"] }])).toEqual(["5 photos"]);
+    expect(kinds([D16, P(S("x.")), PH("P09")])).toEqual(["3 photos"]);
+    expect(kinds([D16, P(S("x.")), PH("P01"), P(S("y.")), PH("P01")])).toEqual(["5 photos"]);
+    expect(codeChecks([D16, P(S("x.")), PH("P01", "P02", "P01", "P02", "P01")], CTX).some((p) => p.why.includes("four at most"))).toBe(true);
+    expect(kinds([D16, PH("P01"), P(S("x."))])).toEqual(["2 photos"]);
+    expect(kinds([D16, P(S("x.")), PH("P03")])).toEqual(["3 photos"]);
+    expect(kinds([D16, P(S("x.")), PH("P02"), P(S("y.")), PH("P01")])).toEqual(["5 photos"]);
+  });
+  it("a day's photo: taken that day and in one of that day's photo blocks, or none", () => {
+    expect(kinds([{ ...D16, photo: "P03" }, P(S("x.")), PH("P01")])).toEqual(["1 photos"]);
+    expect(kinds([{ ...D16, photo: "P02" }, P(S("x.")), PH("P01")])).toEqual(["1 photos"]);
+    expect(kinds([{ ...D16, photo: "P01" }, P(S("x.")), PH("P01")])).toEqual([]);
   });
   it("days: a block before the first, out of order, twice, not of these days, a day with a note and no marker", () => {
-    expect(kinds([P("x."), D16])).toEqual(["1 day"]);
-    expect(kinds([D17, P("x.", ["N2"]), D16, P("y.")])).toEqual(["3 day"]);
-    expect(kinds([D16, P("x."), D16, P("y.")])).toEqual(["3 day"]);
-    expect(kinds([D16, P("x."), { type: "day", date: "2026-12-30" }])).toEqual(["3 day"]);
-    expect(kinds([D17, P("x.", ["N2"])])).toEqual(["0 day"]);
+    expect(kinds([P(S("x.")), D16])).toEqual(["1 day", "2 level"]);
+    expect(kinds([D17, P(S("x.", ["N2"])), D16, P(S("y."))])).toEqual(["3 day"]);
+    expect(kinds([D16, P(S("x.")), D16, P(S("y."))])).toEqual(["3 day"]);
+    expect(kinds([D16, P(S("x.")), { type: "day", date: "2026-12-30" }])).toEqual(["3 day"]);
+    expect(kinds([D17, P(S("x.", ["N2"]))])).toEqual(["0 day"]);
   });
-  it("sources: none that exists, or some that do not; and a block of no known kind, an empty paragraph", () => {
-    expect(kinds([D16, P("x.", ["N7"])])).toEqual(["2 from"]);
-    expect(kinds([D16, P("x.", [])])).toEqual(["2 from"]);
-    expect(kinds([D16, P("x.", ["N1", "Q4"])])).toEqual(["2 from"]);
-    expect(kinds([D16, P("x."), { type: "heading", text: "Day one" }])).toEqual(["3 shape"]);
-    expect(kinds([D16, P("  ")])).toEqual(["2 shape"]);
+  it("sources: none that exists, or some that do not; and a block of no known kind, an empty paragraph or sentence", () => {
+    expect(kinds([D16, P(S("x.", ["N7"]))])).toEqual(["2.1 from"]);
+    expect(kinds([D16, P(S("x.", []))])).toEqual(["2.1 from"]);
+    expect(kinds([D16, P(S("x.", ["N1", "Q4"]))])).toEqual(["2.1 from"]);
+    expect(kinds([D16, P(S("x.")), { type: "heading", text: "Day one" }])).toEqual(["3 shape"]);
+    expect(kinds([D16, P(S("  "))])).toEqual(["2.1 shape"]);
+    expect(kinds([D16, P()])).toEqual(["2 shape", "1 level"]);
   });
-  it("K, Scout's own knowledge: allowed beside a source that exists; a paragraph on K alone fails", () => {
-    expect(kinds([D16, P("The old walls are two centuries old. You walked them.", ["N1", "K"])])).toEqual([]);
-    expect(kinds([D16, P("The old walls are two centuries old.", ["K"])])).toEqual(["2 from"]);
-    expect(codeChecks([D16, P("x.", ["K"])], CTX)[0].why).toContain("K alone");
-    expect(kinds([D16, P("x.", ["N1", "K", "Q4"])])).toEqual(["2 from"]);
+  it("K, Scout's own knowledge: a sentence of its own is background; a paragraph needs one sentence that is not", () => {
+    expect(kinds([D16, P(S("The old walls are two centuries old.", ["K"]), S("You walked them."))])).toEqual([]);
+    expect(kinds([D16, P(S("The old walls are two centuries old.", ["K"]))])).toEqual(["2 background"]);
+    expect(kinds([D16, P(S("x.", ["N1", "K"]))])).toEqual([]);
+    expect(kinds([D16, P(S("x.", ["N1", "K", "Q4"]))])).toEqual(["2.1 from"]);
+  });
+});
+
+describe("the short telling's code checks", () => {
+  const story = [{ ...D16, photo: "P01" }, P(S("A."), S("B.", ["K"])), PH("P01"), D17, P(S("C.", ["N2"]))];
+  const sk = (short: any[]) => shortChecks(short, story as any).map((p) => `${p.block}${p.sentence ? `.${p.sentence}` : ""} ${p.kind}`);
+  it("every day a level 1 line; level 2 reads on; each names the story sentences it rests on", () => {
+    expect(sk([D16, P(S("A line.", ["S2.1"], 1), S("More.", ["S2.1"], 2)), D17, P(S("C line.", ["S5.1"], 1))])).toEqual([]);
+  });
+  it("a level of the story's, a sentence that is not the story's, K, the days, a day with no line, quotes and dashes", () => {
+    expect(sk([D16, P(S("A.", ["S2.1"], 3)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 level", "0 level"]);
+    expect(sk([D16, P(S("A.", ["S9.1"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 from"]);
+    expect(sk([D16, P(S("A.", ["S2.1", "K"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 from"]);
+    expect(sk([D16, P(S("A.", ["S2.1"], 1))])).toEqual(["0 day"]);
+    expect(sk([D16, P(S("“A” — then.", ["S2.1"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 quote", "2.1 dash"]);
   });
 });
 
@@ -177,39 +210,76 @@ describe("photos to the model", () => {
   });
 });
 
-describe("the cut: what the last check still names", () => {
-  it("a lie goes by its sentence; the rest of the paragraph stays; a style kind stays", () => {
-    const r = cut([D16, P("You walked along the river. The river was 999 meters wide. Then dinner."), P("The lanterns glowed like little moons.")],
-      [{ block: 2, kind: "no-source", words: "The river was 999 meters wide", why: "", by: "check" }, { block: 3, kind: "cute", words: "like little moons", why: "", by: "check" }], CTX);
-    expect(r.blocks).toEqual([D16, P("You walked along the river. Then dinner."), P("The lanterns glowed like little moons.")]);
-    expect(r.cut).toBe(1);
+const prob = (block: number, sentence: number, kind: string, words: string, sure = true, extra: object = {}) => ({ block, sentence, kind, words, why: "", sure, by: "check" as const, ...extra });
+
+describe("the cut: what the last check is still sure of", () => {
+  it("a sure lie goes by its sentence; a problem not sure stays; a style kind stays", () => {
+    const r = cutStory([D16, P(S("You walked along the river."), S("The river was 999 meters wide."), S("Then dinner.")), P(S("The lanterns glowed like little moons."))] as any,
+      [prob(2, 2, "no-source", "The river was 999 meters wide"), prob(3, 1, "cute", "like little moons"), prob(2, 3, "no-source", "Then dinner", false)], CTX);
+    expect(r.blocks).toEqual([D16, P(S("You walked along the river."), S("Then dinner.")), P(S("The lanterns glowed like little moons."))]);
+    expect([r.cut, r.notSure]).toEqual([1, 1]);
   });
-  it("words not found in their block: the paragraph goes, counted by its sentences", () => {
-    const r = cut([D16, P("The boat left at dawn. It was cold."), P("You walked.")], [{ block: 2, kind: "plan-as-fact", words: "a boat that never sailed", why: "", by: "check" }], CTX);
-    expect(r.blocks).toEqual([D16, P("You walked.")]);
+  it("the words in another sentence of that paragraph: that one goes; words nowhere on a sentence that is not there: the paragraph goes", () => {
+    expect(cutStory([D16, P(S("The boat left at dawn."), S("It was cold."))] as any, [prob(2, 1, "no-source", "It was cold")], CTX).blocks).toEqual([D16, P(S("The boat left at dawn."))]);
+    const r = cutStory([D16, P(S("The boat left at dawn."), S("It was cold.")), P(S("You walked."))] as any, [prob(2, 9, "plan-as-fact", "a boat that never sailed")], CTX);
+    expect(r.blocks).toEqual([D16, P(S("You walked."))]);
     expect(r.cut).toBe(2);
   });
-  it("each lying kind cuts; words across two sentences take both", () => {
-    for (const kind of ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "background"]) {
-      const r = cut([D16, P("One. Two. Three.")], [{ block: 2, kind, words: "Two", why: "", by: "check" }], CTX);
-      expect(r.blocks, kind).toEqual([D16, P("One. Three.")]);
+  it("each kind the cut takes out, and the kinds it leaves", () => {
+    for (const kind of CUT_KINDS) {
+      const r = cutStory([D16, P(S("One."), S("Two."), S("Three."))] as any, [prob(2, 2, kind, "Two")], CTX);
+      expect(r.blocks, kind).toEqual([D16, P(S("One."), S("Three."))]);
     }
-    expect(sentencesHolding("One went. Two went.", "went. Two")).toEqual([0, 1]);
+    expect([...CUT_KINDS].sort()).toEqual(["background", "link", "no-source", "photo-described", "photo-overread", "plan-as-fact", "stronger"]);
+    for (const kind of ["cute", "tense", "mixed"]) expect(cutStory([D16, P(S("One."), S("Two."))] as any, [prob(2, 2, kind, "Two")], CTX).blocks, kind).toEqual([D16, P(S("One."), S("Two."))]);
+  });
+  it("leans: the sentence's level is raised to the level of the one it leans on", () => {
+    const r = cutStory([D16, P(S("You stopped at the market."), S("You had tea first.", ["N1"], 4), S("It was green."))] as any, [prob(2, 3, "leans", "It was green", true, { on: "2.2" })], CTX);
+    expect((r.blocks[1] as any).sents.map((s: any) => s.lv)).toEqual([3, 4, 4]);
+    expect(r.raised).toBe(1);
+  });
+  it("photo-described named on the photo block: the sentence just before it goes", () => {
+    const r = cutStory([D16, P(S("You reached the bridge."), S("The bridge was red.")), PH("P01")] as any, [prob(3, 1, "photo-described", "")], CTX);
+    expect(r.blocks).toEqual([D16, P(S("You reached the bridge.")), PH("P01")]);
+  });
+  it("a day left with no level 3 sentence: its lowest level left becomes 3", () => {
+    const r = cutStory([D16, P(S("x."), S("y.", ["N1"], 4), S("z.", ["N1"], 5))] as any, [prob(2, 1, "no-source", "x")], CTX);
+    expect(r.blocks).toEqual([D16, P(S("y."), S("z.", ["N1"], 5))]);
+    expect(r.promoted).toBe(1);
+  });
+  it("a day left with no sentence loses its day block, and its photos stay under the day before; a day's photo from another day goes", () => {
+    const r = cutStory([{ ...D16, photo: "P01" }, P(S("Dinner.")), PH("P01"), { ...D17, photo: "P03" }, P(S("Slow.", ["N2"])), PH("P03")] as any, [prob(5, 1, "no-source", "Slow")], CTX);
+    expect(r.blocks).toEqual([{ ...D16, photo: "P01" }, P(S("Dinner.")), PH("P01", "P03")]);
+    expect(cutStory([{ ...D16, photo: "P03" }, P(S("x."))] as any, [], CTX).blocks).toEqual([D16, P(S("x."))]);
   });
   it("a photo that breaks a rule goes; photos whose paragraph went join the block before", () => {
-    const r = cut([D16, P("Dinner."), { type: "photos", ids: ["P01"] }, P("It rained."), { type: "photos", ids: ["P02", "P01", "P03", "P09"] }],
-      [{ block: 4, kind: "no-source", words: "It rained", why: "", by: "check" }], CTX);
-    expect(r.blocks).toEqual([D16, P("Dinner."), { type: "photos", ids: ["P01", "P02"] }]);
+    const r = cutStory([D16, P(S("Dinner.")), PH("P01"), P(S("It rained.")), PH("P02", "P01", "P03", "P09")] as any, [prob(4, 1, "no-source", "It rained")], CTX);
+    expect(r.blocks).toEqual([D16, P(S("Dinner.")), PH("P01", "P02")]);
   });
-  it("quotes stripped, a dash a comma; a paragraph with no source, a block before the first day and a day with nothing under it go", () => {
+  it("quotes stripped, a dash a comma, levels kept in 3 to 5; a sentence with no source, a block before the first day and a day with nothing under it go", () => {
     expect(cleanText("You called it “the best soup” — and Kim's bowl.")).toBe("You called it the best soup, and Kim's bowl.");
-    const r = cut([P("Before."), D16, P("Kept.", ["N1"]), P("No source.", ["Q1"]), D17], [], CTX);
-    expect(r.blocks).toEqual([D16, P("Kept.")]);
+    const r = cutStory([P(S("Before.")), D16, P(S("Kept “here”."), S("Low.", ["N1"], 1), S("High.", ["N1"], 9)), P(S("No source.", ["Q1"])), D17] as any, [], CTX);
+    expect(r.blocks).toEqual([D16, P(S("Kept here."), S("Low."), S("High.", ["N1"], 5))]);
+    expect(r.cut).toBe(2);
   });
-  it("K stays beside a real source; a paragraph on K alone goes", () => {
-    const r = cut([D16, P("The walls are old. You walked them.", ["N1", "K", "Q1"]), P("Built long ago.", ["K"])], [], CTX);
-    expect(r.blocks).toEqual([D16, P("The walls are old. You walked them.", ["N1", "K"])]);
-    expect(r.cut).toBe(1);
+  it("K stays: a background sentence of its own, and K beside an id that does not exist", () => {
+    const r = cutStory([D16, P(S("The walls are old.", ["K", "Q1"]), S("You walked them."))] as any, [], CTX);
+    expect(r.blocks).toEqual([D16, P(S("The walls are old.", ["K"]), S("You walked them."))]);
+  });
+});
+
+describe("the short telling's cut, and its fallback", () => {
+  const story: any[] = [{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("Bg.", ["K"]), S("A.", ["N1"], 4), S("B.")), PH("P01"), D17, P(S("C.", ["N2"]))];
+  it("no usable short telling: each day's line is its first level 3 sentence that is not background", () => {
+    const r = cutShort(null, [], story);
+    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1)), D17, P(S("C.", ["S5.1"], 1))]);
+    expect(r.fallback).toBe(true);
+  });
+  it("a level 2 sentence still listed goes; a level 1 sentence still listed becomes the story's line; a day with no line gets it; the story's days and photos", () => {
+    const answer: any[] = [{ type: "day", date: "2026-12-16", photo: "P05" }, P(S("Line.", ["S2.3"], 1), S("More.", ["S2.2"], 2), S("Snow.", ["S2.3"], 2), S("Known.", ["K"], 2)), D17, P(S("Two.", ["S5.1"], 2)), { type: "day", date: "2026-12-30" }, P(S("Not a day of it.", ["S5.1"], 1))];
+    const r = cutShort(answer, [prob(2, 3, "no-source", "Snow"), prob(2, 1, "stronger", "Line")], story);
+    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("C.", ["S5.1"], 1), S("Two.", ["S5.1"], 2))]);
+    expect([r.replaced, r.removed, r.added, r.fallback]).toEqual([1, 2, 1, false]);
   });
 });
 
@@ -234,7 +304,7 @@ function sample(words: string[] = ["A long day at the family temple."], photos =
 describe("the sources, in the sample tool's format", () => {
   it("notes with their written time (Scout's kept answers out), the plan with city and hotel, the tour's day, the sheet's row, the photos", () => {
     const t = sourceText(sample()).split("\n");
-    expect(t[0]).toBe("The sources for Saturday, Dec 26 to Sunday, Dec 27 2026. Each piece has a short id; name the ids a paragraph rests on in its \"from\".");
+    expect(t[0]).toBe("The reader is Pat. The sources for Saturday, Dec 26 to Sunday, Dec 27 2026. Each piece has a short id; name the ids a sentence rests on in its \"from\".");
     expect(t).toContain("PAT'S NOTES (N): what happened, in their own words. Each says the day it is about and when they wrote it.");
     expect(t).toContain("N1 · written Sat Dec 26, 9:10 PM");
     expect(t).toContain("N2 · written Sun Dec 27, 7:02 AM · it opens by saying it is about the day before, Sat Dec 26");
@@ -249,23 +319,27 @@ describe("the sources, in the sample tool's format", () => {
     expect(t[t.length - 1]).toBe("PAT'S PHOTOS (P): 2 photos follow, in time order, each after a line with its id and the time it was taken.");
     expect(sample().photos.map((p) => p.label)).toEqual(["P01, taken Sat Dec 26, 9:10 AM", "P02, taken Sat Dec 26, time not known"]);
   });
-  it("{sources} names only what the stretch has, the names from the data", () => {
-    expect(sourcesWords({ person: "Pat", tour: "Trailways", owner: "Jo", notes: true, photos: true })).toBe("the plan, Trailways' description, Jo's sheet, Pat's notes, and what you can see in the photos");
-    expect(sourcesWords({ person: "Pat", notes: true, photos: false })).toBe("the plan and Pat's notes");
+  it("{sources} names only what the stretch has, the names from the data, and Scout's own knowledge last", () => {
+    expect(sourcesWords({ person: "Pat", tour: "Trailways", owner: "Jo", notes: true, photos: true })).toBe("the plan, Trailways' description, Jo's sheet, Pat's notes, what you can see in the photos, and, for background about a place only, what you know yourself");
+    expect(sourcesWords({ person: "Pat", notes: true, photos: false })).toBe("the plan, Pat's notes, and, for background about a place only, what you know yourself");
     expect(writeJob("Pat", "the plan and Pat's notes")).toContain("Every fact comes from the sources: the plan and Pat's notes.");
     expect(checkJob("Pat", "the plan")).toContain("The sources are above: the plan. You can see the photos.");
-    for (const t of [SYSTEM, writeJob("Pat", "x"), checkJob("Pat", "x")]) expect(t).not.toMatch(/\{person\}|\{sources\}/);
+    expect(checkJob("Pat", "the plan")).toContain("that says what Pat saw, did, heard or");
+    expect(writeJob("Pat", "x", "lively")).toContain("Tell it with more life");
+    expect(writeJob("Pat", "x")).not.toContain("Tell it with more life");
+    for (const t of [SYSTEM, writeJob("Pat", "x"), writeJob("Pat", "x", "lively"), checkJob("Pat", "x"), shortJob("Pat")]) expect(t).not.toMatch(/\{person\}|\{sources\}/);
   });
-  it("one cache breakpoint, on the last image; THE STORY SO FAR ahead of the sources", () => {
-    const x = { ...sample(), soFar: storySoFar([{ from: "2026-12-20", to: "2026-12-21", cities: ["Hanoi"], blocks: [{ type: "day", date: "2026-12-20", city: "Hanoi" }, { type: "para", text: "Earlier days.", from: [] }] },
-      { from: "2026-12-22", to: "2026-12-25", cities: ["Hanoi"], blocks: [{ type: "day", date: "2026-12-25", city: "Hanoi" }, { type: "para", text: "The night before.", from: [] }] }]) };
+  it("one cache breakpoint, on the last image; THE STORY SO FAR ahead of the sources, the stretch before at The story", () => {
+    const x = { ...sample(), soFar: storySoFar([{ from: "2026-12-20", to: "2026-12-21", cities: ["Hanoi"], blocks: [{ type: "day", date: "2026-12-20", city: "Hanoi" }, { type: "para", sents: [S("Earlier days.", [])] }] },
+      { from: "2026-12-22", to: "2026-12-25", cities: ["Hanoi"], blocks: [{ type: "day", date: "2026-12-25", city: "Hanoi" }, { type: "para", sents: [S("The night before.", []), S("Hidden at four.", [], 4), S("It was old.", ["knowledge"])] }] }] as any) };
     const p = sharedPrefix(x);
     expect(p.filter((b: any) => b.cache_control).length).toBe(1);
     expect(p[p.length - 1].type).toBe("image");
     expect(p[p.length - 1].cache_control).toEqual({ type: "ephemeral" });
     expect(p[0].text.startsWith("THE STORY SO FAR")).toBe(true);
     expect(p[0].text).toContain("Earlier: Sunday Dec 20 to Monday Dec 21 · Hanoi");
-    expect(p[0].text).toContain("Friday, Dec 25 · Hanoi\nThe night before.");
+    expect(p[0].text).toContain("Friday, Dec 25 · Hanoi\nThe night before. It was old.");
+    expect(p[0].text).not.toContain("Hidden at four");
     const none = sharedPrefix({ ...sample(), photos: [] });
     expect(none.length).toBe(1);
     expect(none[0].cache_control).toEqual({ type: "ephemeral" });
@@ -290,8 +364,9 @@ function recorder(answer?: (r: any) => any) {
     if (a) return a;
     return { ok: true, content: [{ type: "tool_use", id: `t${seen.length}`, name: r.stubTool, input: r.stub() }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } };
   };
-  return { seen, caller };
+  return { seen, caller, steps: () => seen.map((x) => x.label.split(" ").slice(1).join(" ")) };
 }
+const sentsOfAll = (blocks: any[]) => blocks.filter((b) => b.type === "para").flatMap((b) => b.sents);
 
 describe("one call: the same tools, tool_choice any, the model from the env; cache reads counted apart", () => {
   it("the request as sent, and the tokens noted", async () => {
@@ -310,6 +385,7 @@ describe("one call: the same tools, tool_choice any, the model from the env; cac
     } finally { process.env.SUMMARY_STUB = was; }
     expect(sent.tool_choice).toEqual({ type: "any" });
     expect(sent.tools.map((t: any) => t.name)).toEqual(["tell_story", "report_problems"]);
+    expect(sent.tools[1].input_schema.properties.problems.items.required).toEqual(["block", "sentence", "kind", "words", "why", "sure"]);
     expect(sent.system).toBe(SYSTEM);
     expect(sent.model).toBe(process.env.STORY_MODEL || "claude-opus-5");
     expect(sent.max_tokens).toBe(4000);
@@ -329,70 +405,123 @@ describe("one call: the same tools, tool_choice any, the model from the env; cac
 });
 
 describe("the pipeline for one stretch", () => {
-  it("a clean telling: WRITE and one CHECK, the same sources first in both, ids made real", async () => {
-    const { seen, caller } = recorder();
+  it("a clean telling: WRITE, one CHECK, the SHORT and its check, the same sources first in all four, ids made real", async () => {
+    const { seen, caller, steps } = recorder();
     const r = await tellStory(sample(), { call: caller, log: () => undefined });
-    expect(seen.map((x) => x.label)).toEqual(["s:2026-12-26 write", "s:2026-12-26 check 1"]);
-    expect(JSON.stringify(seen[0].messages[0].content.slice(0, -1))).toBe(JSON.stringify(seen[1].messages[0].content.slice(0, -1)));
+    expect(steps()).toEqual(["write", "check 1", "short 1", "short check 1"]);
+    const head = JSON.stringify(seen[0].messages[0].content.slice(0, -1));
+    for (const s of seen.slice(1)) expect(JSON.stringify(s.messages[0].content.slice(0, -1))).toBe(head);
     expect(seen[1].messages[0].content.at(-1).text).toContain("THE STORY TO CHECK");
-    expect(seen.map((x) => x.maxTokens)).toEqual([12000, 4000]);
+    expect(seen[1].messages[0].content.at(-1).text).toContain("[2.1] (level 3; from N1, N2, L26.1) You kept 2 notes on Saturday");
+    expect(seen[2].messages[0].content.at(-1).text).toContain("THE SHORT TELLING JOB");
+    expect(seen[2].messages[0].content.at(-1).text).toContain("[1] day 2026-12-26 (the day's photo: P01)\n[2.1] You kept 2 notes on Saturday");
+    expect(seen[3].messages[0].content.at(-1).text).toContain("THE SHORT TELLING\n");
+    expect(seen.map((x) => x.maxTokens)).toEqual([12000, 5000, 8000, 5000]);
     if (!r.ok) throw new Error("not told");
-    expect(r.blocks[0]).toEqual({ type: "day", date: "2026-12-26", city: "Hué" });
+    expect(r.blocks[0]).toEqual({ type: "day", date: "2026-12-26", city: "Hué", photo: "ph0" });
     const para = r.blocks.find((b) => b.type === "para") as any;
-    expect(para.from.every((f: string) => /^(note|line|photo|tour|sheet):/.test(f))).toBe(true);
+    expect(para.sents.map((s: any) => s.lv)).toEqual([3, 4]);
+    expect(para.sents.flatMap((s: any) => s.from).every((f: string) => /^(note|line|photo|tour|sheet):/.test(f))).toBe(true);
     expect((r.blocks.find((b) => b.type === "photos") as any).ids).toEqual(["ph0", "ph1"]);
-    expect(r.told).toMatchObject({ notes: 2, photosIn: 2, photosAll: 2, tour: true, sheet: true, cut: 0, calls: 2, background: false });
+    expect(r.short).toEqual([{ type: "day", date: "2026-12-26", city: "Hué", photo: "ph0" },
+      { type: "para", sents: [{ t: "Saturday, in a line.", lv: 1, from: ["S2.1"] }, { t: "The plan for Saturday had more after that.", lv: 2, from: ["S2.2"] }] }]);
+    expect(r.told).toMatchObject({ notes: 2, photosIn: 2, photosAll: 2, tour: true, sheet: true, cut: 0, calls: 4, shortCalls: 2, background: 0 });
+    expect(r.told.shortFallback).toBeUndefined();
   });
-  it("background from Scout's own knowledge: kept beside a note and stored as knowledge; what the CHECK calls background is cut", async () => {
+  it("background from Scout's own knowledge: kept as a sentence of its own, stored as knowledge; what the CHECK calls background is cut", async () => {
     const { caller } = recorder();
     const r = await tellStory(sample(["STUB-KNOWS STUB-LORE at the old walls."]), { call: caller, log: () => undefined });
     if (!r.ok) throw new Error("not told");
-    const known = r.blocks.find((b: any) => b.type === "para" && b.text.includes("nineteenth century")) as any;
-    expect(known.from).toContain("knowledge");
-    expect(known.from.some((f: string) => f.startsWith("note:"))).toBe(true);
-    expect(r.told.background).toBe(true);
+    const all = sentsOfAll(r.blocks);
+    const known = all.find((s: any) => s.t.includes("nineteenth century"));
+    expect(known).toMatchObject({ lv: 3, from: ["knowledge"], bg: true });
+    expect(all.find((s: any) => s.t === "You walked along them.").bg).toBeUndefined();
+    expect(r.told.background).toBe(1);
     expect(JSON.stringify(r.blocks)).not.toContain("999 doors");
-    expect(r.blocks.some((b: any) => b.type === "para" && b.text === "You walked to the gate.")).toBe(true);
+    expect(all.some((s: any) => s.t === "You walked to the gate.")).toBe(true);
     expect(r.report.checks.map((c) => c.kinds)).toEqual(["background 1", "background 1", "background 1"]);
     expect(r.told.cut).toBe(1);
+    // (the short telling has no background)
+    expect(JSON.stringify(r.short)).not.toContain("nineteenth");
   });
-  it("one problem, then none: the REWRITE goes on the WRITE conversation, then a second CHECK", async () => {
-    const { seen, caller } = recorder();
+  it("one problem, then none: the REWRITE goes on the WRITE conversation with each problem marked sure, then a second CHECK", async () => {
+    const { seen, caller, steps } = recorder();
     const r = await tellStory(sample(["STUB-PROBLEM: the temple."]), { call: caller, log: () => undefined });
-    expect(seen.map((x) => x.label.split(" ").slice(1).join(" "))).toEqual(["write", "check 1", "rewrite 1", "check 2"]);
+    expect(steps()).toEqual(["write", "check 1", "rewrite 1", "check 2", "short 1", "short check 1"]);
     const rw = seen[2].messages;
     expect(rw.map((m: any) => m.role)).toEqual(["user", "assistant", "user"]);
     expect(rw[1].content[0].type).toBe("tool_use");
     expect(rw[2].content[0]).toMatchObject({ type: "tool_result", tool_use_id: rw[1].content[0].id });
-    expect(rw[2].content[0].content).toContain("It rained all day");
+    expect(rw[2].content[0].content).toContain("Block 3, sentence 1, no-source, sure. The words: It rained all day.");
     expect(rw[2].content[0].content).toContain("Fix only these. Change nothing else. Answer with tell_story, the whole story.");
     expect(r.ok && JSON.stringify(r.blocks).includes("rained")).toBe(false);
     expect(r.ok && r.told.cut).toBe(0);
   });
-  it("never clean: two REWRITEs, six calls at most, and the cut takes the one sentence out", async () => {
-    const { seen, caller } = recorder();
-    const r = await tellStory(sample(["STUB-STUBBORN by the river."]), { call: caller, log: () => undefined });
-    expect(seen.map((x) => x.label.split(" ").slice(1).join(" "))).toEqual(["write", "check 1", "rewrite 1", "check 2", "rewrite 2", "check 3"]);
+  it("never clean, and a short telling that lies: two REWRITEs, two SHORTs, ten calls at most; the cuts take out what is still named", async () => {
+    const { seen, caller, steps } = recorder();
+    const r = await tellStory(sample(["STUB-STUBBORN STUB-SHORTLIE by the river."]), { call: caller, log: () => undefined });
+    expect(steps()).toEqual(["write", "check 1", "rewrite 1", "check 2", "rewrite 2", "check 3", "short 1", "short check 1", "short 2", "short check 2"]);
     expect(seen[4].messages.map((m: any) => m.role)).toEqual(["user", "assistant", "user", "assistant", "user"]);
+    expect(seen[8].messages.map((m: any) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(seen[8].messages[2].content[0].content).toContain("A check of your short telling found these problems.");
+    expect(seen[8].messages[2].content[0].content).toContain("Answer with tell_story, the whole short telling.");
     if (!r.ok) throw new Error("not told");
     expect(JSON.stringify(r.blocks)).not.toContain("999");
-    expect(r.blocks.some((b: any) => b.type === "para" && b.text === "You walked along the river.")).toBe(true);
+    expect(sentsOfAll(r.blocks).some((s: any) => s.t === "You walked along the river.")).toBe(true);
     expect(r.told.cut).toBe(1);
     expect(r.report.checks.map((c) => c.kinds)).toEqual(["no-source 1", "no-source 1", "no-source 1"]);
+    // (the short: the snow goes; the first day's line, still named, becomes the story's first level 3 sentence)
+    const short = sentsOfAll(r.short);
+    expect(JSON.stringify(short)).not.toContain("snowed");
+    expect(short[0]).toEqual({ t: "You kept 2 notes on Saturday, and the plan had Check in.", lv: 1, from: ["S2.1"] });
+    expect([r.told.calls, r.told.shortCalls]).toEqual([10, 4]);
   });
-  it("words the check names that are not in their paragraph: the paragraph is cut; a photo shown twice is shown once", async () => {
+  it("a problem the CHECK is not sure of stays; a sentence that leans on a longer length's is raised to it", async () => {
+    const { caller } = recorder();
+    const r = await tellStory(sample(["STUB-UNSURE STUB-LEANS at lunch."]), { call: caller, log: () => undefined });
+    if (!r.ok) throw new Error("not told");
+    const all = sentsOfAll(r.blocks);
+    expect(all.find((s: any) => s.t === "The soup was hot.")).toMatchObject({ lv: 4 });
+    expect(all.find((s: any) => s.t === "It was green.")).toMatchObject({ lv: 4 });
+    expect([r.told.cut, r.report.raised, r.report.notSure]).toEqual([0, 1, 1]);
+    expect(r.report.checks[0].notSure).toBe(1);
+  });
+  it("words the check names that are not in their paragraph, on a sentence that is not there: the paragraph is cut; a photo shown twice is shown once; quotes go", async () => {
     const { caller } = recorder();
     const r = await tellStory(sample(["STUB-WHOLE STUB-PHOTO STUB-QUOTE"]), { call: caller, log: () => undefined });
     if (!r.ok) throw new Error("not told");
     expect(JSON.stringify(r.blocks)).not.toContain("The boat left at dawn");
     expect(r.blocks.flatMap((b: any) => (b.type === "photos" ? b.ids : [])).filter((id: string) => id === "ph0").length).toBe(1);
-    expect(r.blocks.some((b: any) => b.type === "para" && b.text === "You called it the best soup that night.")).toBe(true);
+    expect(sentsOfAll(r.blocks).some((s: any) => s.t === "You called it the best soup that night.")).toBe(true);
+  });
+  it("a short telling with no usable answer, a silent SHORT CHECK, or the day's ceiling during it: the story stands, each day's line from it by code", async () => {
+    const a = recorder();
+    const r = await tellStory(sample(["STUB-SHORTFAIL"]), { call: a.caller, log: () => undefined });
+    expect(a.steps()).toEqual(["write", "check 1", "short 1"]);
+    if (!r.ok) throw new Error("not told");
+    expect(r.short).toEqual([{ type: "day", date: "2026-12-26", city: "Hué", photo: "ph0" }, { type: "para", sents: [{ t: "You kept 2 notes on Saturday, and the plan had Check in.", lv: 1, from: ["S2.1"] }] }]);
+    expect([r.told.shortFallback, r.told.shortCalls]).toEqual([true, 1]);
+    const silent = recorder((x) => (x.label.includes("short check") ? { ok: true, content: [], stop: "end_turn", measure: {} } : null));
+    const s = await tellStory(sample(), { call: silent.caller, log: () => undefined });
+    expect(silent.steps()).toEqual(["write", "check 1", "short 1", "short check 1"]);
+    expect(s.ok && s.told.shortFallback).toBe(true);
+    const ceiling = recorder((x) => (x.label.includes("short") ? { ok: false, why: "ceiling" } : null));
+    const c = await tellStory(sample(), { call: ceiling.caller, log: () => undefined });
+    expect(c.ok && c.told.shortFallback).toBe(true);
+  });
+  it("the lively telling: the same pipeline, the WRITE job with more life", async () => {
+    const { seen, caller, steps } = recorder();
+    const r = await tellStory(sample(), { call: caller, voice: "lively", log: () => undefined });
+    expect(steps()).toEqual(["lively write", "lively check 1", "lively short 1", "lively short check 1"]);
+    expect(seen[0].messages[0].content.at(-1).text).toContain("Tell it with more life");
+    expect(r.ok && (r.blocks[1] as any).sents[0].t).toBe("Saturday first: you kept 2 notes, and the plan had Check in.");
+    expect(r.ok && r.report.voice).toBe("lively");
   });
   it("no usable telling: one more try, then it could not be told; the day's ceiling stops at once", async () => {
     const a = recorder();
     const r = await tellStory(sample(["STUB-BROKEN"]), { call: a.caller, log: () => undefined });
     expect(r).toMatchObject({ ok: false, why: "check" });
-    expect(a.seen.map((x) => x.label.split(" ").slice(1).join(" "))).toEqual(["write", "write again"]);
+    expect(a.steps()).toEqual(["write", "write again"]);
     const cutOff = recorder((x) => (x.stubTool === "tell_story" ? { ok: true, content: [{ type: "tool_use", id: "t", name: "tell_story", input: x.stub() }], stop: "max_tokens", measure: {} } : null));
     expect(await tellStory(sample(), { call: cutOff.caller, log: () => undefined })).toMatchObject({ ok: false, why: "check" });
     expect(cutOff.seen.length).toBe(2);
@@ -405,7 +534,7 @@ describe("the pipeline for one stretch", () => {
     const q = recorder((x) => (x.stubTool === "report_problems" ? { ok: true, content: [], stop: "end_turn", measure: {} } : null));
     const r = await tellStory(sample(), { call: q.caller, log: () => undefined });
     expect(r).toMatchObject({ ok: false, why: "check" });
-    expect(q.seen.map((x) => x.label.split(" ").slice(1).join(" "))).toEqual(["write", "check 1", "check 1 again"]);
+    expect(q.steps()).toEqual(["write", "check 1", "check 1 again"]);
   });
   it("the stub, through the app's own caller: the same telling", async () => {
     const r = await tellStory(sample(), { call: makeCaller({ count: false }), log: () => undefined });
@@ -446,36 +575,42 @@ describe("Ken's story of the made-up trip", () => {
     expect([s.kind, s.travelerId]).toEqual(["story", who.Ken.id]);
     const v = await settle(id);
     expect(v.status).toBe("done");
-    expect(v.sections.map((x: any) => [x.key, x.state])).toEqual([["s:2026-12-16", "done"], ["s:2026-12-20", "done"]]);
-    // (the sources stay on the server, as audit ids)
+    expect(v.sections.map((x: any) => [x.key, x.state, x.lively])).toEqual([["s:2026-12-16", "done", null], ["s:2026-12-20", "done", null]]);
+    // (the sources stay on the server, as audit ids; the short telling names story sentences)
     const para = v.sections[0].blocks.find((b: any) => b.type === "para");
-    expect(para.from.every((f: string) => /^(note|line|photo|tour|sheet):/.test(f))).toBe(true);
+    expect(para.sents.flatMap((x: any) => x.from).every((f: string) => /^(note|line|photo|tour|sheet):/.test(f))).toBe(true);
+    expect(v.sections[0].short.find((b: any) => b.type === "para").sents[0].from[0]).toMatch(/^S\d+\.\d+$/);
   });
-  it("what the phone is sent: the stretches, their days and photos, the notes of each day, what was read; never a paragraph's sources", async () => {
+  it("what the phone is sent: the stretches, their days and photos, sentences with levels, the short telling, every photo, the notes of each day, what was read; never a sentence's sources", async () => {
     const g = await request(app).get(`/api/trip-summaries/${id}`).set(as("Ken"));
     expect(g.status).toBe(200);
     const b = g.body;
     expect([b.status, b.toldThrough, b.tripOver, b.changed, b.more, b.none, b.telling]).toEqual(["done", "2026-12-21", true, false, null, null, null]);
-    expect(b.stretches.map((s: any) => [s.key, s.heading, s.dates, s.state, s.changed])).toEqual([
-      ["s:2026-12-16", "Hanoi and Ha Long Bay", "Wednesday Dec 16 to Saturday Dec 19", "done", false],
-      ["s:2026-12-20", "Hanoi and Hué", "Sunday Dec 20 to Monday Dec 21", "done", false]]);
+    expect(b.stretches.map((s: any) => [s.key, s.heading, s.dates, s.state, s.changed, s.lively])).toEqual([
+      ["s:2026-12-16", "Hanoi and Ha Long Bay", "Wednesday Dec 16 to Saturday Dec 19", "done", false, null],
+      ["s:2026-12-20", "Hanoi and Hué", "Sunday Dec 20 to Monday Dec 21", "done", false, null]]);
     const s1 = b.stretches[0];
-    expect(s1.blocks[0]).toEqual({ type: "day", date: "2026-12-16", city: "Hanoi", heading: "Wednesday, Dec 16 · Hanoi" });
+    expect(s1.blocks[0]).toEqual({ type: "day", date: "2026-12-16", city: "Hanoi", heading: "Wednesday, Dec 16 · Hanoi", photo: ex.photo.p1 });
+    expect(s1.blocks[1].sents.map((x: any) => Object.keys(x).sort().join(","))).toEqual(["bg,lv,t", "bg,lv,t"]);
+    expect(s1.blocks[1].sents.map((x: any) => [x.lv, x.bg])).toEqual([[3, false], [4, false]]);
     expect(s1.blocks.filter((x: any) => x.type === "day").map((x: any) => x.date)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"]);
     const photos = s1.blocks.filter((x: any) => x.type === "photos").flatMap((x: any) => x.photos);
     expect(photos.map((p: any) => ex.label[p.id])).toEqual(["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]);
     expect(photos.every((p: any) => p.url.startsWith(`/api/trip-photos/image/${p.id}/full?t=`) && p.width === 1600 && p.height === 1200)).toBe(true);
+    expect(s1.photosAll.map((p: any) => [ex.label[p.id], p.date])).toEqual([["p1", "2026-12-16"], ["p2", "2026-12-16"], ["p3", "2026-12-16"], ["p4", "2026-12-17"], ["p5", "2026-12-17"], ["p6", "2026-12-17"], ["p7", "2026-12-18"], ["p8", "2026-12-18"], ["p9", "2026-12-18"], ["p10", "2026-12-19"], ["p11", "2026-12-19"]]);
+    expect(s1.short.filter((x: any) => x.type === "day").map((x: any) => x.date)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"]);
+    expect(s1.short.filter((x: any) => x.type === "para").map((x: any) => x.sents[0])).toEqual(["Wednesday", "Thursday", "Friday", "Saturday"].map((d) => ({ t: `${d}, in a line.`, lv: 1, bg: false })));
     expect(Object.keys(s1.notes)).toEqual(["2026-12-16", "2026-12-17", "2026-12-18"]);
     expect(s1.notes["2026-12-18"].map((n: any) => ex.label[n.id])).toEqual(["n6", "n7"]);   // (n5, Scout's kept answer, is not one of his notes)
     expect(s1.told).toEqual({ notes: 6, photosIn: 11, photosAll: 11, tour: true, tourName: "Trailways", sheet: false, background: false });
     const json = JSON.stringify(b);
     expect(json).not.toMatch(/"from":\[/);
-    expect(json).not.toMatch(/note:|line:|photo:|sheet:|tour:/);
+    expect(json).not.toMatch(/note:|line:|photo:|sheet:|tour:|"S\d+\.\d+"/);
     expect(json).not.toContain("Her section");
     const l = await request(app).get(`/api/trip-summaries/trip/${ex.tripId}`).set(as("Ken"));
     expect(l.body).toEqual({ story: { id, status: "done", toldThrough: "2026-12-21", changed: false, more: null, telling: null }, none: null, tripOver: true });
   });
-  it("tapped again with nothing new: nothing is told and no version is made", async () => {
+  it("tapped again after the run ended, with nothing new: nothing is told and no version is made", async () => {
     const r = await request(app).post(`/api/trip-summaries/trip/${ex.tripId}`).set(as("Ken"));
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ id, started: false });
@@ -510,12 +645,34 @@ describe("Ken's story of the made-up trip", () => {
       expect(v3.sections[0].state).toBe("couldnt");
       expect(v3.sections[0].why).toBe("check");
       expect(JSON.stringify(v3.sections[0].blocks)).toBe(JSON.stringify(before.blocks));
+      expect(JSON.stringify(v3.sections[0].short)).toBe(JSON.stringify(before.short));
       const s = (await view(id)).stretches[0];
       expect([s.state, s.why]).toEqual(["couldnt", "check"]);
       expect(s.blocks.length).toBeGreaterThan(0);
     } finally { await prisma.tripNote.delete({ where: { id: n.id } }); }
   });
-  it("another day over: more days are offered, told alone, and every earlier stretch is carried as it was", async () => {
+  it("Tell it lively: every stretch with a telling is told lively as a run, the plain telling untouched; asked again, nothing more", async () => {
+    const v3 = await latest(id);
+    expect((await request(app).post(`/api/trip-summaries/${id}/voice`).set(as("Ken")).send({ voice: "loud" })).status).toBe(400);
+    const r = await request(app).post(`/api/trip-summaries/${id}/voice`).set(as("Ken")).send({ voice: "lively" });
+    expect(r.status).toBe(201);
+    const v4 = await settle(id);
+    expect([v4.number, v4.how, v4.ask, v4.status]).toEqual([4, "voice", "lively", "done"]);
+    expect(v4.sections.map((x: any) => [x.key, x.state, x.lively.state])).toEqual([["s:2026-12-16", "done", "done"], ["s:2026-12-20", "done", "done"]]);
+    for (let i = 0; i < 2; i++) expect(JSON.stringify(v4.sections[i].blocks)).toBe(JSON.stringify(v3.sections[i].blocks));
+    const s = (await view(id)).stretches[0];
+    expect(s.lively.state).toBe("done");
+    expect(s.lively.blocks[1].sents[0].t).toBe("Wednesday first: you kept 2 notes, and the plan had Arrive in Hanoi.");
+    expect(s.blocks[1].sents[0].t).toBe("You kept 2 notes on Wednesday, and the plan had Arrive in Hanoi.");
+    expect(s.lively.short.filter((x: any) => x.type === "day").length).toBe(4);
+    expect(s.lively.told.background).toBe(false);
+    expect(JSON.stringify(s.lively)).not.toMatch(/"from":\[/);
+    const again = await request(app).post(`/api/trip-summaries/${id}/voice`).set(as("Ken")).send({ voice: "lively" });
+    expect([again.status, again.body.started]).toEqual([200, false]);
+    expect(await prisma.tripSummaryVersion.count({ where: { summaryId: id } })).toBe(4);
+  });
+  it("another day over: more days are offered, told alone in both voices, and every earlier stretch is carried as it was", async () => {
+    const v4 = await latest(id);
     const hue = await prisma.city.findFirst({ where: { tripId: ex.tripId, name: "Hué" } });
     await prisma.day.create({ data: { tripId: ex.tripId, cityId: hue.id, date: new Date("2026-12-22T00:00:00Z") } });
     await prisma.trip.update({ where: { id: ex.tripId }, data: { endDate: new Date("2026-12-22T00:00:00Z") } });
@@ -524,26 +681,38 @@ describe("Ken's story of the made-up trip", () => {
     expect(l.body.story.more).toEqual({ days: 1 });
     const r = await request(app).post(`/api/trip-summaries/trip/${ex.tripId}`).set(as("Ken"));
     expect(r.status).toBe(201);
-    const v4 = await settle(id);
-    expect(v4.how).toBe("new-days");
-    expect(v4.sections.map((x: any) => [x.key, x.state])).toEqual([["s:2026-12-16", "done"], ["s:2026-12-20", "done"], ["s:2026-12-22", "done"]]);
+    const v5 = await settle(id);
+    expect([v5.number, v5.how]).toEqual([5, "new-days"]);
+    expect(v5.sections.map((x: any) => [x.key, x.state, x.lively.state])).toEqual([["s:2026-12-16", "done", "done"], ["s:2026-12-20", "done", "done"], ["s:2026-12-22", "done", "done"]]);
+    for (let i = 0; i < 2; i++) expect(JSON.stringify(v5.sections[i])).toBe(JSON.stringify(v4.sections[i]));
     const b = await view(id);
     expect([b.more, b.toldThrough, b.stretches[2].heading, b.stretches[2].dates]).toEqual([null, "2026-12-22", "Hué", "Tuesday Dec 22"]);
   });
+  it("again, once the story holds a lively telling: the stretch is told again in both voices", async () => {
+    await prisma.tripNote.create({ data: { tripId: ex.tripId, travelerId: who.Ken.id, authorName: "Ken", clientId: `${TAG}-d22b`, original: "The river was brown after the rain.", text: "The river was brown after the rain.", dayDate: "2026-12-22" } });
+    const r = await request(app).post(`/api/trip-summaries/${id}/again`).set(as("Ken")).send({ key: "s:2026-12-22" });
+    expect(r.status).toBe(201);
+    const v6 = await settle(id);
+    expect([v6.number, v6.how]).toEqual([6, "again"]);
+    const s = v6.sections[2];
+    expect([s.state, s.lively.state, s.told.notes, s.lively.told.notes]).toEqual(["done", "done", 2, 2]);
+    expect(s.lively.blocks[1].sents[0].t).toMatch(/^Tuesday first: you kept 2 notes/);
+    expect(s.blocks[1].sents[0].t).toMatch(/^You kept 2 notes on Tuesday/);
+  });
   it("a run left writing six minutes reads stopped; Try again tells the rest in the same version", async () => {
-    const v4 = await latest(id);
-    const sections = v4.sections.map((x: any) => (x.key === "s:2026-12-22" ? { ...x, state: "writing", blocks: [], told: null } : x));
-    const v5 = await prisma.tripSummaryVersion.create({ data: { summaryId: id, number: 5, status: "writing", how: "new-days", sections, leftOut: [], noteIds: [], photoIds: [] } });
-    await prisma.$executeRaw`UPDATE trip_summary_versions SET updated_at = now() - interval '7 minutes' WHERE id = ${v5.id}`;
+    const v6 = await latest(id);
+    const sections = v6.sections.map((x: any) => (x.key === "s:2026-12-22" ? { ...x, state: "writing", blocks: [], short: null, told: null } : x));
+    const v7 = await prisma.tripSummaryVersion.create({ data: { summaryId: id, number: 7, status: "writing", how: "new-days", sections, leftOut: [], noteIds: [], photoIds: [] } });
+    await prisma.$executeRaw`UPDATE trip_summary_versions SET updated_at = now() - interval '7 minutes' WHERE id = ${v7.id}`;
     const b = await view(id);
     expect([b.status, b.telling, b.more]).toEqual(["stopped", { from: "2026-12-22", to: "2026-12-22" }, null]);
     const r = await request(app).post(`/api/trip-summaries/${id}/rest`).set(as("Ken"));
     expect(r.body.started).toBe(true);
-    await settled(v5.id);
-    const done = await prisma.tripSummaryVersion.findUnique({ where: { id: v5.id } });
+    await settled(v7.id);
+    const done = await prisma.tripSummaryVersion.findUnique({ where: { id: v7.id } });
     expect(done.status).toBe("done");
     expect(done.sections[2].state).toBe("done");
-    expect(await prisma.tripSummaryVersion.count({ where: { summaryId: id } })).toBe(5);
+    expect(await prisma.tripSummaryVersion.count({ where: { summaryId: id } })).toBe(7);
   });
   it("a row of the old kinds is no longer shown", async () => {
     const old = await prisma.tripSummary.create({ data: { tripId: ex.tripId, travelerId: who.Ken.id, kind: "facts", spanKind: "trip", spanFrom: "2026-12-16", spanTo: "2026-12-21" } });

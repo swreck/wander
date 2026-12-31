@@ -1,18 +1,23 @@
 /**
- * The code checks of a telling (Batch 264, plan section 2.6; the sample's, b264-story.mts `codeChecks`). No model.
- * Each failure is a problem for the REWRITE in the same form as the CHECK's (block number from 1, 0 for the whole):
- *   quote   quotation marks around words (an apostrophe inside a word is fine)
- *   lifted  a run of 7 or more words that also stands in one of the notes
- *   dash    an em dash, or a spaced en dash
- *   photos  a photo id that is not a photo of these days, one used twice, a block of more than four, a photo block with
- *           no paragraph just before it, a photo under another day, photos with a known time out of time order
- *   day     a block before the first day marker; day markers out of order, twice, outside the stretch, or missing for a
- *           day that has a note or photo of the person's
- *   from    a paragraph that names no source id that exists, or names ids that do not exist. K (Scout's own knowledge,
- *           plan amendment of Jan 1) may stand beside ids that exist; a paragraph resting on K alone fails
- *   shape   a block that is not a day, a paragraph or photos; an empty paragraph
- * Of these, quote, lifted and dash are style: a telling that still has them after its last rewrite keeps its words
- * (quotes are stripped and a dash becomes a comma by the cut). The rest the cut fixes by taking out what breaks them.
+ * The code checks of a telling (Batch 264, plan sections 2.6 and 2.14; the sample tool's, b264-story3.mts `codeChecks`
+ * and `shortChecks`). No model. Each failure is a problem for the REWRITE in the same form as the CHECK's (block and
+ * sentence numbered from 1; block 0 for the whole).
+ *
+ * The story (sentences of levels 3 to 5):
+ *   quote       quotation marks around words (an apostrophe inside a word is fine)
+ *   lifted      a run of 7 or more words that also stands in one of the notes, over a paragraph's sentences joined
+ *   dash        an em dash, or a spaced en dash
+ *   level       a level that is not 3, 4 or 5; a day with no level 3 sentence
+ *   from        a sentence that names no source id that exists and is not background (K), or names ids that do not exist
+ *   background  a paragraph whose every sentence is background: a paragraph needs one that is not
+ *   photos      a photo id that is not a photo of these days, one used twice, a block of more than four, a photo block
+ *               with no paragraph just before it, a photo under another day, photos with a known time out of time
+ *               order; a day's `photo` not taken that day, or not in one of that day's photo blocks
+ *   day         a block before the first day marker; day markers out of order, twice, outside the stretch, or missing
+ *               for a day that has a note or photo of the person's
+ *   shape       a block that is not a day, a paragraph or photos; a paragraph with no sentences; an empty sentence
+ * The short telling (levels 1 and 2, made from the checked story): every "from" names a story sentence that survived the
+ * cut, every day has a level 1 sentence, levels 1 or 2, the story's days in order, no quotation marks, no dash, no K.
  */
 import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
@@ -30,6 +35,13 @@ export const QUOTES = /["“”«»‘]|(^|[^\p{L}\p{N}])['’](?=\p{L})/gu;
 export const DASH = /—| – /;
 export const LIFT = 7;
 
+/** A model sentence's parts, read safely */
+export const sentsOf = (b: unknown): { t?: unknown; lv?: unknown; from?: unknown }[] =>
+  (b && typeof b === "object" && Array.isArray((b as any).sents) ? ((b as any).sents as unknown[]).map((s) => (s && typeof s === "object" ? s as any : {})) : []);
+export const fromOf = (s: { from?: unknown }): string[] => (Array.isArray(s.from) ? (s.from as unknown[]).filter((x): x is string => typeof x === "string") : []);
+/** Background: its `from` is Scout's own knowledge and nothing else */
+export const isBg = (s: { from?: unknown }) => { const f = fromOf(s); return f.length > 0 && f.every((x) => x === KNOWLEDGE); };
+
 /** Every 7-word run of the notes, with the note it stands in */
 export function gramsOf(notes: { sid: string; words: string }[]): Map<string, string> {
   const g = new Map<string, string>();
@@ -37,9 +49,10 @@ export function gramsOf(notes: { sid: string; words: string }[]): Map<string, st
   return g;
 }
 
-/** The lifted runs of one paragraph: [words, note id] */
-export function liftedRuns(text: string, grams: Map<string, string>): { words: string; sid: string }[] {
-  const w = toks(text);
+/** The lifted runs of a paragraph's sentences joined: [words, note id, the sentence (from 1) where the run starts] */
+export function liftedRuns(sentences: string[], grams: Map<string, string>): { words: string; sid: string; sentence: number }[] {
+  const w: string[] = [], at: number[] = [];
+  sentences.forEach((t, k) => { for (const x of toks(t)) { w.push(x); at.push(k + 1); } });
   const runs: [number, number, string][] = [];
   let run: [number, number, string] | null = null;
   for (let k = 0; k + LIFT <= w.length; k++) {
@@ -48,18 +61,20 @@ export function liftedRuns(text: string, grams: Map<string, string>): { words: s
     else if (hit) { if (run) runs.push(run); run = [k, k + LIFT, hit]; }
   }
   if (run) runs.push(run);
-  return runs.map(([a, z, sid]) => ({ words: w.slice(a, z).join(" "), sid }));
+  return runs.map(([a, z, sid]) => ({ words: w.slice(a, z).join(" "), sid, sentence: at[a] }));
 }
 
 export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const out: Problem[] = [];
-  const add = (block: number, kind: string, why: string, words?: string) => out.push({ block, kind, why, by: "code", ...(words ? { words } : {}) });
+  const add = (block: number, kind: string, why: string, o: { sentence?: number; words?: string } = {}) =>
+    out.push({ block, ...(o.sentence ? { sentence: o.sentence } : {}), kind, why, by: "code", ...(o.words ? { words: o.words } : {}) });
   const grams = gramsOf(c.noteWords);
   const photoIndex = new Map(c.photos.map((p, i) => [p.sid, i]));
   const photo = new Map(c.photos.map((p) => [p.sid, p]));
   const inStretch = new Set(c.days);
   const seen = new Set<string>();
   const dates: string[] = [];
+  const dayPhotos = new Map<string, Set<string>>(), dayLv3 = new Map<string, number>(), dayBlock = new Map<string, { n: number; photo: unknown }>();
   let day = "", lastTimed: string | null = null;
   blocks.forEach((b, i) => {
     const n = i + 1;
@@ -70,21 +85,28 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
       if (!inStretch.has(d)) add(n, "day", `${d || "a day marker with no date"} is not one of these days (${c.days.join(", ")})`);
       else if (dates.includes(d)) add(n, "day", `${d} is marked twice: each day once`);
       else if (dates.length && d < dates[dates.length - 1]) add(n, "day", `${d} comes after ${dates[dates.length - 1]}: days go in order`);
-      if (inStretch.has(d)) { dates.push(d); day = d; }
+      if (inStretch.has(d) && !dates.includes(d)) { dates.push(d); day = d; dayPhotos.set(d, new Set()); dayLv3.set(d, 0); dayBlock.set(d, { n, photo: b.photo }); }
       return;
     }
     if (!day) add(n, "day", "a block before the first day marker");
     if (type === "para") {
-      const t = typeof b.text === "string" ? b.text : "";
-      if (!t.trim()) add(n, "shape", "an empty paragraph");
-      const q = t.match(QUOTES);
-      if (q) add(n, "quote", `${q.length} quotation mark${q.length > 1 ? "s" : ""}: use none`);
-      if (DASH.test(t)) add(n, "dash", "a dash: use none");
-      for (const r of liftedRuns(t, grams)) add(n, "lifted", `${r.words.split(" ").length} words in a row stand in ${r.sid}: tell it in your own words`, r.words);
-      const from = Array.isArray(b.from) ? (b.from as unknown[]).filter((x): x is string => typeof x === "string") : [];
-      const bad = from.filter((x) => !c.ids.has(x) && x !== KNOWLEDGE);
-      if (!from.some((x) => c.ids.has(x))) add(n, "from", from.includes(KNOWLEDGE) ? `the paragraph rests on ${KNOWLEDGE} alone: background goes in a paragraph that also names the sources it tells from` : "the paragraph names no source id that exists");
-      else if (bad.length) add(n, "from", `ids that do not exist: ${bad.join(", ")}`);
+      const ss = sentsOf(b);
+      if (!ss.length) add(n, "shape", "a paragraph with no sentences");
+      ss.forEach((s, k) => {
+        const sn = k + 1, t = typeof s.t === "string" ? s.t : "";
+        if (!t.trim()) add(n, "shape", "an empty sentence", { sentence: sn });
+        const q = t.match(QUOTES);
+        if (q) add(n, "quote", `${q.length} quotation mark${q.length > 1 ? "s" : ""}: use none`, { sentence: sn });
+        if (DASH.test(t)) add(n, "dash", "a dash: use none", { sentence: sn });
+        if (!Number.isInteger(s.lv) || (s.lv as number) < 3 || (s.lv as number) > 5) add(n, "level", "the level must be 3, 4 or 5", { sentence: sn });
+        const from = fromOf(s);
+        const bad = from.filter((x) => x !== KNOWLEDGE && !c.ids.has(x));
+        if (!from.some((x) => x === KNOWLEDGE || c.ids.has(x))) add(n, "from", `the sentence names no source id that exists, and not ${KNOWLEDGE}`, { sentence: sn });
+        else if (bad.length) add(n, "from", `ids that do not exist: ${bad.join(", ")}`, { sentence: sn });
+        if (s.lv === 3 && day) dayLv3.set(day, (dayLv3.get(day) || 0) + 1);
+      });
+      if (ss.length && ss.every(isBg)) add(n, "background", "every sentence of this paragraph is background: a paragraph needs at least one sentence that is not");
+      for (const r of liftedRuns(ss.map((s) => (typeof s.t === "string" ? s.t : "")), grams)) add(n, "lifted", `${r.words.split(" ").length} words in a row stand in ${r.sid}: tell it in your own words`, { sentence: r.sentence, words: r.words });
       return;
     }
     const ids = Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : [];
@@ -96,6 +118,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
       if (!p) { add(n, "photos", `${id} is not a photo of these days`); continue; }
       if (seen.has(id)) add(n, "photos", `${id} is used twice`);
       seen.add(id);
+      dayPhotos.get(day)?.add(id);
       if (p.day !== day) add(n, "photos", `${id} was taken on ${p.day} but sits under ${day || "no day"}`);
       if (p.takenAt) {
         if (lastTimed !== null && (photoIndex.get(id)! < photoIndex.get(lastTimed)!)) add(n, "photos", `${id} comes after a later photo: photos go in time order`);
@@ -104,6 +127,51 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
     }
   });
   for (const d of c.mustDays) if (!dates.includes(d)) add(0, "day", `${d} has a note or a photo and no day marker: give it its day`);
+  for (const [d, x] of dayBlock) {
+    if (!(dayLv3.get(d) || 0)) add(x.n, "level", `${d} has no level 3 sentence: every day needs one`);
+    if (x.photo === undefined || x.photo === null || x.photo === "") continue;
+    const ph = String(x.photo), p = photo.get(ph);
+    if (!p || p.day !== d) add(x.n, "photos", `the day's photo ${ph} was ${p ? `taken on ${p.day}` : "not a photo"}: name a photo taken that day, or none`);
+    else if (!dayPhotos.get(d)?.has(ph)) add(x.n, "photos", `the day's photo ${ph} is not in one of ${d}'s photo blocks`);
+  }
+  return out;
+}
+
+/** A story sentence's name as the short telling names it: "S4.2" */
+export const storyRef = (block: number, sentence: number) => `S${block}.${sentence}`;
+
+/** The code checks of the short telling, against the story it was made from (both in the model's ids) */
+export function shortChecks(short: ModelBlock[], story: { type: string; date?: string; sents?: unknown }[]): Problem[] {
+  const out: Problem[] = [];
+  const add = (block: number, kind: string, why: string, sentence?: number) => out.push({ block, ...(sentence ? { sentence } : {}), kind, why, by: "code" });
+  const names = new Set<string>();
+  story.forEach((b, i) => sentsOf(b).forEach((_, k) => names.add(storyRef(i + 1, k + 1))));
+  const want = story.filter((b) => b.type === "day").map((b) => String(b.date));
+  const dates: string[] = [];
+  const lv1 = new Map<string, number>();
+  let day = "";
+  short.forEach((b, i) => {
+    const n = i + 1;
+    if (b?.type === "day") { const d = String(b.date ?? ""); dates.push(d); day = d; lv1.set(d, 0); return; }
+    if (b?.type !== "para") { add(n, "shape", "the short telling has day and para blocks only"); return; }
+    if (!day) add(n, "day", "a block before the first day marker");
+    sentsOf(b).forEach((s, k) => {
+      const sn = k + 1, t = typeof s.t === "string" ? s.t : "";
+      if (!t.trim()) add(n, "shape", "an empty sentence", sn);
+      const q = t.match(QUOTES);
+      if (q) add(n, "quote", `${q.length} quotation mark${q.length > 1 ? "s" : ""}: use none`, sn);
+      if (DASH.test(t)) add(n, "dash", "a dash: use none", sn);
+      if (s.lv !== 1 && s.lv !== 2) add(n, "level", "the level must be 1 or 2", sn);
+      if (s.lv === 1 && day) lv1.set(day, (lv1.get(day) || 0) + 1);
+      const from = fromOf(s);
+      if (from.includes(KNOWLEDGE)) add(n, "from", `${KNOWLEDGE}: the short telling has no background`, sn);
+      const bad = from.filter((x) => x !== KNOWLEDGE && !names.has(x));
+      if (!from.some((x) => names.has(x))) add(n, "from", "the sentence names no story sentence (as S4.2)", sn);
+      else if (bad.length) add(n, "from", `not sentences of the story: ${bad.join(", ")}`, sn);
+    });
+  });
+  if (dates.join(",") !== want.join(",")) add(0, "day", `day markers ${dates.join(", ") || "none"}; wanted each of ${want.join(", ")} once, in order`);
+  for (const [d, k] of lv1) if (!k) add(0, "level", `${d} has no level 1 sentence: every day needs one`);
   return out;
 }
 

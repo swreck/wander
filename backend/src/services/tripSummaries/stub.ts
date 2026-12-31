@@ -1,26 +1,36 @@
 /**
  * SUMMARY_STUB=1 (as SCOUT_STUB): Scout's story answers tell_story and report_problems from here instead of a model, so
- * the suites, the phone test and the walks cost nothing (Batch 264, plan section 2.12). SUMMARY_STUB_MS waits that long
- * per call (a walk can see the wait).
+ * the suites, the phone test and the walks cost nothing (Batch 264, plan sections 2.12 and 2.14). SUMMARY_STUB_MS waits
+ * that long per call (a walk can see the wait).
  *
- * The canned story, for any trip: each day with a note or photo of the person's gets its marker, one paragraph that says
- * how many notes they kept and what the plan had first (from those notes and that line), and its photos in blocks of four
- * after it, a short paragraph before each block after the first. Made-up words in a note change the run:
- *   STUB-PROBLEM   the first telling adds "It rained all day." and the CHECK refuses it; the rewrite leaves it out (a run
- *                  with one problem, then none)
- *   STUB-STUBBORN  every telling holds "The river was 999 meters wide." and every CHECK refuses it: never clean, so the
- *                  cut takes that one sentence out of its paragraph
- *   STUB-WHOLE     every telling holds "The boat left at dawn." and every CHECK names words that are not in it: the cut
- *                  takes the paragraph
- *   STUB-PHOTO     every telling shows the day's first photo twice: the cut leaves out the second
- *   STUB-QUOTE     every telling quotes a word: style, so it stays, with the quotation marks stripped
- *   STUB-BROKEN    no telling is usable: the stretch could not be told
- *   STUB-KNOWS     every telling holds a paragraph of a note and Scout's own knowledge (K): it stays, and the telling
- *                  says it holds background
- *   STUB-LORE      every telling holds "The gate has 999 doors." on K and every CHECK calls it background: the cut takes
- *                  that sentence out
+ * The canned story, for any trip: each day with a note or photo of the person's gets its marker (with the day's first
+ * photo as the day's photo) and one paragraph: a level 3 sentence that says how many notes they kept and what the plan
+ * had first, and a level 4 sentence about the plan, from those notes and that line; then its photos in blocks of four, a
+ * short paragraph before each block after the first. The lively telling opens each day another way. The short telling:
+ * each day's level 1 line ("<Weekday>, in a line.") and, at level 2, the day's next story sentence, each naming the
+ * story sentence it rests on. Made-up words in a note change the run:
+ *   STUB-PROBLEM    the first telling adds "It rained all day." and the CHECK refuses it, sure; the rewrite leaves it out
+ *   STUB-STUBBORN   every telling holds "The river was 999 meters wide." and every CHECK refuses it, sure: the cut takes
+ *                   that one sentence out
+ *   STUB-WHOLE      every telling holds "The boat left at dawn." and every CHECK names words that are not in it, on a
+ *                   sentence that is not there: the cut takes the paragraph
+ *   STUB-UNSURE     every telling holds "The soup was hot." (level 4) and every CHECK calls it no-source, NOT sure: it stays
+ *   STUB-LEANS      every telling holds "You had tea first." (level 4) then "It was green." (level 3), and every CHECK says
+ *                   the second leans on the first, sure: its level is raised to 4
+ *   STUB-PHOTO      every telling shows the day's first photo twice: the cut leaves out the second
+ *   STUB-QUOTE      every telling quotes a word: style, so it stays, with the quotation marks stripped
+ *   STUB-BROKEN     no telling is usable: the stretch could not be told
+ *   STUB-KNOWS      every telling holds a background sentence from Scout's own knowledge (K), "The old walls were built in
+ *                   the nineteenth century.", beside "You walked along them." from a note: both stay
+ *   STUB-LORE       every telling holds "The gate has 999 doors." on K and every CHECK calls it background, sure: cut
+ *   STUB-SHORTFAIL  no short telling is usable: each day's line comes from the story by code
+ *   STUB-SHORTLIE   every short telling adds "It snowed that night." (level 2) and every SHORT CHECK names it and the first
+ *                   day's level 1 line: after the second short telling, the first is removed and the line is replaced by
+ *                   the story's first level 3 sentence of that day
  */
 import type { StretchInput } from "./story/sources.js";
+import type { CutBlock } from "./story/cut.js";
+import { sentsOf } from "./story/checks.js";
 import { KNOWLEDGE, type ModelBlock } from "./story/types.js";
 import { longDay } from "./story/words.js";
 
@@ -28,48 +38,105 @@ export const stubOn = () => process.env.SUMMARY_STUB === "1";
 export const stubWait = () => new Promise((r) => setTimeout(r, Math.max(0, Number(process.env.SUMMARY_STUB_MS || 0) || 0)));
 
 const has = (x: StretchInput, word: string) => x.notes.some((n) => n.words.includes(word));
+const S = (t: string, lv: number, from: string[]) => ({ t, lv, from });
+type StubProblem = { block: number; sentence: number; kind: string; words: string; why: string; sure: boolean; on?: string };
 
-export function stubStory(x: StretchInput, o: { rewrite: boolean }): { blocks: unknown } {
+export function stubStory(x: StretchInput, o: { rewrite: boolean; voice?: "plain" | "lively" }): { blocks: unknown } {
   if (has(x, "STUB-BROKEN")) return { blocks: "not a story" };
   const blocks: ModelBlock[] = [];
-  let quoted = false, river = false, boat = false, knows = false, lore = false;
+  const once = new Set<string>();
+  const first = (k: string) => (once.has(k) ? false : (once.add(k), true));
   for (const d of x.days) {
     if (!x.mustDays.includes(d.date)) continue;
-    blocks.push({ type: "day", date: d.date });
     const notes = x.notes.filter((n) => n.day === d.date);
     const line = x.lines.find((l) => l.day === d.date);
     const photos = x.photos.filter((p) => p.day === d.date);
+    blocks.push({ type: "day", date: d.date, ...(photos[0] ? { photo: photos[0].sid } : {}) });
     const title = line ? line.text.split(" · ")[2] || "" : "";
     const from = [...notes.map((n) => n.sid), ...(line ? [line.sid] : [])];
     if (!from.length && photos[0]) from.push(photos[0].sid);
     const weekday = longDay(d.date).split(",")[0];
-    const opening = notes.length
-      ? `You kept ${notes.length === 1 ? "a note" : `${notes.length} notes`} on ${weekday}${title ? `, and the plan had ${title}` : ""}.`
-      : `The plan had ${title || "a quiet day"} on ${weekday}.`;
-    blocks.push({ type: "para", text: opening, from });
-    if (has(x, "STUB-PROBLEM") && !o.rewrite && notes.length) blocks.push({ type: "para", text: "It rained all day.", from: [notes[0].sid] });
-    if (has(x, "STUB-STUBBORN") && !river && notes.length) { river = true; blocks.push({ type: "para", text: "You walked along the river. The river was 999 meters wide.", from: [notes[0].sid] }); }
-    if (has(x, "STUB-WHOLE") && !boat && notes.length) { boat = true; blocks.push({ type: "para", text: "The boat left at dawn.", from: [notes[0].sid] }); }
-    if (has(x, "STUB-QUOTE") && !quoted && notes.length) { quoted = true; blocks.push({ type: "para", text: "You called it “the best soup” that night.", from: [notes[0].sid] }); }
-    if (has(x, "STUB-KNOWS") && !knows && notes.length) { knows = true; blocks.push({ type: "para", text: "The old walls were built in the nineteenth century. You walked along them.", from: [notes[0].sid, KNOWLEDGE] }); }
-    if (has(x, "STUB-LORE") && !lore && notes.length) { lore = true; blocks.push({ type: "para", text: "You walked to the gate. The gate has 999 doors.", from: [notes[0].sid, KNOWLEDGE] }); }
+    const kept = notes.length === 1 ? "a note" : `${notes.length} notes`;
+    const opening = o.voice === "lively"
+      ? (notes.length ? `${weekday} first: you kept ${kept}${title ? `, and the plan had ${title}` : ""}.` : `${weekday} first: the plan had ${title || "a quiet day"}.`)
+      : (notes.length ? `You kept ${kept} on ${weekday}${title ? `, and the plan had ${title}` : ""}.` : `The plan had ${title || "a quiet day"} on ${weekday}.`);
+    const sents = [S(opening, 3, from)];
+    if (line) sents.push(S(`The plan for ${weekday} had more after that.`, 4, [line.sid]));
+    blocks.push({ type: "para", sents });
+    const n1 = notes[0]?.sid;
+    if (n1) {
+      if (has(x, "STUB-PROBLEM") && !o.rewrite) blocks.push({ type: "para", sents: [S("It rained all day.", 3, [n1])] });
+      if (has(x, "STUB-STUBBORN") && first("river")) blocks.push({ type: "para", sents: [S("You walked along the river.", 3, [n1]), S("The river was 999 meters wide.", 3, [n1])] });
+      if (has(x, "STUB-WHOLE") && first("boat")) blocks.push({ type: "para", sents: [S("The boat left at dawn.", 3, [n1])] });
+      if (has(x, "STUB-UNSURE") && first("soup")) blocks.push({ type: "para", sents: [S("You ate at the corner place.", 3, [n1]), S("The soup was hot.", 4, [n1])] });
+      if (has(x, "STUB-LEANS") && first("tea")) blocks.push({ type: "para", sents: [S("You stopped at the market.", 3, [n1]), S("You had tea first.", 4, [n1]), S("It was green.", 3, [n1])] });
+      if (has(x, "STUB-QUOTE") && first("quote")) blocks.push({ type: "para", sents: [S("You called it “the best soup” that night.", 3, [n1])] });
+      if (has(x, "STUB-KNOWS") && first("knows")) blocks.push({ type: "para", sents: [S("The old walls were built in the nineteenth century.", 3, [KNOWLEDGE]), S("You walked along them.", 3, [n1])] });
+      if (has(x, "STUB-LORE") && first("lore")) blocks.push({ type: "para", sents: [S("You walked to the gate.", 3, [n1]), S("The gate has 999 doors.", 3, [KNOWLEDGE])] });
+    }
     for (let i = 0; i < photos.length; i += 4) {
-      if (i) blocks.push({ type: "para", text: "There were more photos later that day.", from: [photos[i].sid] });
+      if (i) blocks.push({ type: "para", sents: [S("There were more photos later that day.", 4, [photos[i].sid])] });
       blocks.push({ type: "photos", ids: photos.slice(i, i + 4).map((p) => p.sid) });
     }
-    if (has(x, "STUB-PHOTO") && photos.length) blocks.push({ type: "para", text: "One photo again.", from: [photos[0].sid] }, { type: "photos", ids: [photos[0].sid] });
+    if (has(x, "STUB-PHOTO") && photos.length) blocks.push({ type: "para", sents: [S("One photo again.", 4, [photos[0].sid])] }, { type: "photos", ids: [photos[0].sid] });
   }
   return { blocks };
 }
 
-export function stubProblems(_x: StretchInput, blocks: ModelBlock[]): { problems: { block: number; kind: string; words: string; why: string }[] } {
-  const problems: { block: number; kind: string; words: string; why: string }[] = [];
+export function stubProblems(_x: StretchInput, blocks: ModelBlock[]): { problems: StubProblem[] } {
+  const problems: StubProblem[] = [];
   blocks.forEach((b, i) => {
-    const t = b && b.type === "para" ? String(b.text || "") : "";
-    if (t.includes("It rained all day")) problems.push({ block: i + 1, kind: "no-source", words: "It rained all day", why: "No note or photo says it rained." });
-    if (t.includes("999 meters wide")) problems.push({ block: i + 1, kind: "no-source", words: "The river was 999 meters wide", why: "No source gives the river's width." });
-    if (t.includes("The boat left at dawn")) problems.push({ block: i + 1, kind: "no-source", words: "a boat that never sailed", why: "No source has a boat." });
-    if (t.includes("999 doors")) problems.push({ block: i + 1, kind: "background", words: "The gate has 999 doors", why: "Not well established about the place." });
+    if (!b || b.type !== "para") return;
+    sentsOf(b).forEach((s, k) => {
+      const t = String(s.t || ""), at = { block: i + 1, sentence: k + 1 };
+      if (t.includes("It rained all day")) problems.push({ ...at, kind: "no-source", words: "It rained all day", why: "No note or photo says it rained.", sure: true });
+      if (t.includes("999 meters wide")) problems.push({ ...at, kind: "no-source", words: "The river was 999 meters wide", why: "No source gives the river's width.", sure: true });
+      if (t.includes("The boat left at dawn")) problems.push({ block: i + 1, sentence: 9, kind: "no-source", words: "a boat that never sailed", why: "No source has a boat.", sure: true });
+      if (t.includes("The soup was hot")) problems.push({ ...at, kind: "no-source", words: "The soup was hot", why: "The note may not say so.", sure: false });
+      if (t.includes("It was green")) problems.push({ ...at, kind: "leans", words: "It was green", why: "It needs the tea before it.", on: `${i + 1}.${k}`, sure: true });
+      if (t.includes("999 doors")) problems.push({ ...at, kind: "background", words: "The gate has 999 doors", why: "Not well established about the place.", sure: true });
+    });
+  });
+  return { problems };
+}
+
+/** The short telling from the checked story (`story`: its blocks as the SHORT read them) */
+export function stubShort(x: StretchInput, story: CutBlock[], o: { again: boolean }): { blocks: unknown } {
+  if (has(x, "STUB-SHORTFAIL")) return { blocks: "not a short telling" };
+  const out: ModelBlock[] = [];
+  let firstDay = true;
+  const days = new Map<string, { photo?: string; refs: { ref: string; t: string }[] }>();
+  let day = "";
+  story.forEach((b, i) => {
+    if (b.type === "day") { day = b.date; days.set(day, { ...(b.photo ? { photo: b.photo } : {}), refs: [] }); return; }
+    if (b.type !== "para" || !day) return;
+    b.sents.forEach((s, k) => { if (!s.from.every((f) => f === KNOWLEDGE)) days.get(day)!.refs.push({ ref: `S${i + 1}.${k + 1}`, t: s.t }); });
+  });
+  for (const [date, d] of days) {
+    out.push({ type: "day", date, ...(d.photo ? { photo: d.photo } : {}) });
+    const weekday = longDay(date).split(",")[0];
+    const sents: { t: string; lv: number; from: string[] }[] = [];
+    if (d.refs[0]) sents.push(S(`${weekday}, in a line.`, 1, [d.refs[0].ref]));
+    if (d.refs[1]) sents.push(S(d.refs[1].t, 2, [d.refs[1].ref]));
+    if (has(x, "STUB-SHORTLIE") && firstDay && d.refs[0]) sents.push(S("It snowed that night.", 2, [d.refs[0].ref]));
+    firstDay = false;
+    if (sents.length) out.push({ type: "para", sents });
+  }
+  void o;
+  return { blocks: out };
+}
+
+export function stubShortProblems(x: StretchInput, short: ModelBlock[]): { problems: StubProblem[] } {
+  const problems: StubProblem[] = [];
+  if (!has(x, "STUB-SHORTLIE")) return { problems };
+  let named = false;
+  short.forEach((b, i) => {
+    if (!b || b.type !== "para") return;
+    sentsOf(b).forEach((s, k) => {
+      const t = String(s.t || ""), at = { block: i + 1, sentence: k + 1 };
+      if (t.includes("It snowed")) problems.push({ ...at, kind: "no-source", words: "It snowed that night", why: "The story has no snow.", sure: true });
+      if (s.lv === 1 && !named) { named = true; problems.push({ ...at, kind: "stronger", words: t, why: "Stronger than the story says.", sure: true }); }
+    });
   });
   return { problems };
 }

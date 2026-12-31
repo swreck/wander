@@ -77,7 +77,7 @@ describe("write and read", () => {
     await until(id);
   });
   it("asked again with nothing new: nothing is told again; today is told once it is over", async () => {
-    await new Promise((ok) => setTimeout(ok, 2100));   // (a second ask inside two seconds is the same ask: runs.ts)
+    // (no wait: an ask during a run is that run; an ask after it ended is judged afresh, never by a clock: runs.ts)
     const r: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "write" }, as(ken));
     expect(r.result.started).toBe(false);
     expect(r.result.toldThrough).toBe("2026-12-21");

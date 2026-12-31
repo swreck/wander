@@ -1,7 +1,7 @@
 /**
  * The sources of one stretch of Scout's story (Batch 264, plan section 2.4), in the sample tool's exact text format
  * (trip-data/session-tools/december/b264-story.mts `sourceText`; the trial's answer rests on that format), with short
- * ids the model names in each paragraph's `from`:
+ * ids the model names in each sentence's `from` (and K, Scout's own knowledge, for background about a place):
  *   N1…   the person's own notes of these days, word for word, with the time each was written (Scout's kept answers out)
  *   L<dd>.<n>  the plan's lines for each day, with the day's city and the hotel that night
  *   B<dd> the tour's own description of the day, S<dd> the organizer's sheet rows (guide/storySources.ts)
@@ -9,7 +9,7 @@
  * Ahead of them, for every stretch after the first: THE STORY SO FAR.
  *
  * Changes from the sample's words, each to keep it true for any reader: the notes' line says "their own words" and
- * "when they wrote it" (the sample's "his" was Ken's); the sheet's line names its owner where the sample said "her"; the
+ * "when they wrote it" (the sample's "his" was its one reader's); the sheet's line names its owner where the sample said "her"; the
  * first line gives the year of the last day; a note put on another day than the one it was written says "about <day>".
  *
  * Photos (plan 2.2 point 7): the stored full copy (~1800 px); a photo whose full copy is over 3.5 MB, or wider or taller
@@ -23,9 +23,9 @@ import { isFor, type PlanLine } from "../../planUnderWay.js";
 import type { PlanDay } from "../day.js";
 import type { Material } from "../material.js";
 import type { StorySources } from "../../guide/storySources.js";
-import { possessive, sourcesWords } from "./prompts.js";
+import { possessive, sourcesWords, SOURCE_WORDS } from "./prompts.js";
 import { shortDay, longDay, clockOf, dayMarker, stretchDates, joinNames } from "./words.js";
-import type { Stretch, StoryBlock } from "./types.js";
+import type { Stretch, StoryBlock, Sent } from "./types.js";
 
 export const PHOTO_CAP = 24;
 export const NEAR_SECONDS = 90;
@@ -132,27 +132,27 @@ export function sourceText(x: StretchInput): string {
   const o: string[] = [];
   const first = x.days[0]?.date || x.from, last = x.days[x.days.length - 1]?.date || x.to;
   const span = first === last ? `${longDay(first)} ${first.slice(0, 4)}` : `${longDay(first)}${first.slice(0, 4) !== last.slice(0, 4) ? ` ${first.slice(0, 4)}` : ""} to ${longDay(last)} ${last.slice(0, 4)}`;
-  o.push(`The sources for ${span}. Each piece has a short id; name the ids a paragraph rests on in its "from".`, "");
+  o.push(SOURCE_WORDS.first(x.person, span), "");
   const P = x.person.toUpperCase();
   if (x.notes.length) {
-    o.push(`${P}'S NOTES (N): what happened, in their own words. Each says the day it is about and when they wrote it.`, "");
+    o.push(SOURCE_WORDS.notes(P), "");
     for (const n of x.notes) o.push(n.label, n.words, "");
   }
-  o.push(`THE PLAN (L): Wander's plan for each day. It says what was planned, not what happened.`, "");
+  o.push(SOURCE_WORDS.plan, "");
   for (const d of x.days) {
     o.push(`${shortDay(d.date)}${d.city ? ` · city: ${d.city}` : ""}${d.hotel ? ` · hotel that night: ${d.hotel}` : ""}${d.cameFrom ? ` · came from ${d.cameFrom}` : ""}`);
     for (const l of x.lines.filter((y) => y.day === d.date)) o.push(l.text);
     o.push("");
   }
   if (x.tourDays.length && x.tour) {
-    o.push(`${x.tour.toUpperCase()} (B): ${possessive(x.tour)} own description of each day of the tour, and its app's times for that day. It says what was planned.`, "");
+    o.push(SOURCE_WORDS.tour(x.tour.toUpperCase(), possessive(x.tour)), "");
     for (const b of x.tourDays) o.push(`${b.sid} · ${shortDay(b.day)}`, b.text, "");
   }
   if (x.sheetDays.length && x.owner) {
-    o.push(`${possessive(x.owner).toUpperCase()} SHEET (S): ${possessive(x.owner)} rows for these days, where they say more than the date. ${x.owner} planned the trip.`, "");
+    o.push(SOURCE_WORDS.sheet(possessive(x.owner).toUpperCase(), possessive(x.owner), x.owner), "");
     for (const s of x.sheetDays) o.push(`${s.sid} · ${shortDay(s.day)}`, s.text, "");
   }
-  if (x.photos.length) o.push(`${P}'S PHOTOS (P): ${x.photos.length} photo${x.photos.length === 1 ? "" : "s"} follow${x.photos.length === 1 ? "s" : ""}, in time order, each after a line with its id and the time it was taken.`);
+  if (x.photos.length) o.push(SOURCE_WORDS.photos(P, x.photos.length));
   return o.join("\n");
 }
 
@@ -169,21 +169,25 @@ export function sharedPrefix(x: StretchInput): any[] {
   return out;
 }
 
-/** THE STORY SO FAR: the stretch told just before these days, as plain text with its day markers, and one line (dates,
- *  cities) for each stretch before that */
+/** THE STORY SO FAR: the stretch told just before these days, as plain text with its day markers, at "The story" (its
+ *  level 3 sentences, background in: what most people read, so a carried-over thread meets words the reader saw), and
+ *  one line (dates, cities) for each stretch before that */
 export function storySoFar(before: Pick<Stretch, "from" | "to" | "cities" | "blocks">[]): string | null {
   const told = before.filter((s) => s.blocks.some((b) => b.type === "para"));
   if (!told.length) return null;
   const last = told[told.length - 1];
-  const o = ["THE STORY SO FAR: these days before the sources' days were told already."];
-  for (const s of told.slice(0, -1)) o.push(`Earlier: ${stretchDates(s.from, s.to)} · ${joinNames(s.cities)}`);
-  o.push("", "The days just before, as told:");
+  const o = [SOURCE_WORDS.soFarHead];
+  for (const s of told.slice(0, -1)) o.push(SOURCE_WORDS.soFarEarlier(stretchDates(s.from, s.to), joinNames(s.cities)));
+  o.push("", SOURCE_WORDS.soFarLast);
   for (const b of last.blocks as StoryBlock[]) {
     if (b.type === "day") o.push("", dayMarker(b.date, b.city));
-    else if (b.type === "para") o.push(b.text);
+    else if (b.type === "para") { const t = sentsAt(b, 3).map((s) => s.t).join(" "); if (t) o.push(t); }
   }
   return o.join("\n");
 }
+
+/** A paragraph's sentences at a length: level `n` or lower (a story read at 3, 4 or 5; a short telling at 1 or 2) */
+export const sentsAt = (b: { sents?: unknown }, n: number): Sent[] => (Array.isArray(b.sents) ? (b.sents as Sent[]) : []).filter((s) => s && typeof s.t === "string" && Number(s.lv) <= n);
 
 /** The image's own type, from its first bytes; null for one the model is not sent (it stays in Photos) */
 export function imageType(b: Uint8Array): string | null {
