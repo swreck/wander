@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2026-12-31 — Batch 263: with no signal, your notes, your papers and the days ahead are on the phone
+
+- Nothing to set up. While Wander is open with signal, one keeper (lib/phoneKeeper.ts) keeps this phone current for the
+  person signed in: their notes (a note Scout kept is there before Notes is ever opened), every paper they may see,
+  and the reads a day's page makes for today and every later day (14 at most), so a day never opened shows whole on the
+  plane: Scout's summary of the plan, the day's papers, its picks. It runs 3 s after opening, when the signal comes
+  back, after a paper or a change, and otherwise at most once in 30 minutes. SPEC §15.1, §9.7.
+- Every paper on the phone (lib/keptPapers.ts): the file, each page of a PDF as a picture, the small copy, per person.
+  A paper opens from the phone at once, with or without signal; a PDF opens as its pages; Save or send hands over the
+  phone's file. With no signal and no copy: "This paper isn't on this phone yet. It opens once there's signal." With no
+  signal the lists in Notes and on a day's page are drawn from the phone. Notes' Papers line says how many are on the
+  phone; after "Saved “…” under …" comes "It's on this phone now, so it opens with no signal." once it is. Papers for a
+  border keep their own copy exactly as before. sw.ts never keeps the keeper's own list (`?phone=1`). SPEC §9.6.
+- "With no signal", a sheet (components/PhoneHolds.tsx): what this phone has and when it was brought up to date, a tap
+  to each, and what needs signal. Opened from the no-signal line at the foot of the screen (now a button: "No signal.
+  Showing what this phone saved … ›"), from Scout's no-signal line ("See what this phone has ›"), from Settings, and from
+  Scout's button "With no signal ›". SPEC §15.1.
+- Scout on the families' trip tells the truth about it: nothing to set up, what the phone keeps, open Wander once before
+  you go, never a screenshot or another app first, a door code kept as a Trip note, and the button (PLAN_NO_SIGNAL_RULE,
+  tool with_no_signal). Japan's Scout is unchanged. Scout's lines for papers say each opens with no signal. Scout's
+  no-signal line reads "…so I can't answer." (it said "…can't answer yet."). The help's "No Signal" says what is kept.
+
 ## 2026-12-30 — Batch 261's fix round: what a fresh reader found in the PDF and the send sheet
 
 - A day's photos stay with their day. A block of photos that does not fit is cut shorter to finish its page (down to

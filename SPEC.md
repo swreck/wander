@@ -3821,6 +3821,25 @@ A receipt, a bill, a ticket or a booking can be kept in Wander instead of carrie
   from the card below. Pinch (toward the fingers) or double-tap to zoom, drag to look around, double-tap for the whole
   page; Done or Back closes it. Under the picture: what Wander read (two lines; tap for all), **Who sees it**, and
   **Save or send** (the phone's share sheet: Save Image, Files, Messages, Print).
+- **On the phone, with nothing to set up** (Batch 263, Dec 31 2026; Ken: "I thought there was an easy way I could put
+  something in Wander that was available to me offline"): every paper a person may see, their own and any shared with
+  them, is kept on their phone whenever Wander is open with signal (lib/keptPapers.ts, run by lib/phoneKeeper.ts): its
+  file, each page of a PDF as a picture (12 at most), and its small copy, in the phone's database under keys of its own
+  (`<person>/<trip>/kept/<id>/<part>`, its list `<person>/<trip>/kept-index`, which holds each paper as Wander listed
+  it). Papers of today and the days ahead are kept first, then the newest; one unchanged since it was kept is skipped;
+  one edited is kept again; one removed, kept back or turned into a paper for a border leaves the phone at the next
+  signal. Papers for a border keep their own copy as before (§9.6.1), untouched. The keeper's list is its own read
+  (`/papers/trip/<id>?phone=1`), never a saved answer (sw.ts). A paper opens from the phone's copy whenever the phone
+  holds that version, with signal or without, at once; a PDF shows its pages one under another, a tap on one to zoom
+  (as a paper for immigration does); Save or send hands over the phone's own file. With no signal and no copy:
+  "This paper isn't on this phone yet. It opens once there's signal.", and no Save or send or Edit. With no signal the
+  lists (Notes and a day's page) are drawn from the phone, a day's page with that day's papers; on a slow network the
+  phone's list shows after 3 seconds until Wander answers. The small picture in a row is the phone's whenever it has
+  one. Notes' Papers line adds one sentence from what the phone holds: "They're all on this phone, so they open with no
+  signal.", "{n} of {m} are on this phone so far. The rest copy while Wander is open.", or for one paper "It's on this
+  phone, so it opens with no signal." (nothing when it holds none). After "Saved “…” under …", once the phone has the
+  copy, and only then: "It's on this phone now, so it opens with no signal." Each person's copy is theirs alone: another
+  person signed in on the same phone never sees or reads it.
 - **Who sees it** (Ken, Oct 25: "change the distribution between self and group"): its keeper chooses, on that screen
   or by asking Scout (share_paper): **Just me**; **Larisa and me** / **Ken and me** (how Ken's and Larisa's are kept,
   Ken, Oct 12); **Everyone**. Andy and Julie choose Just me or Everyone; theirs start as Just me. Others see a line:
@@ -3957,6 +3976,11 @@ A note is kept on the phone, listed as waiting, and sent once the signal returns
 Notes is open, waiting notes try again every 20 seconds and whenever Wander comes back to the front. A waiting note has
 **Change it**; if its first words already reached Wander, the change arrives as an edit with the first words kept as the
 original.
+
+The person's notes are on the phone before Notes is ever opened (Batch 263): whenever Wander is open with signal, the
+keeper reads them as Notes does and keeps the phone's copy (lib/phoneKeeper.ts; the copy is per person and trip,
+lib/tripNotes keepCopy). A note Scout kept in chat ("keep the door code 4471 for when I have no signal") is in Notes on
+the plane. Papers: §9.6, "On the phone". What the phone has as a whole: §15.1.
 
 ### 9.8 The story of the trip
 
@@ -4770,8 +4794,32 @@ again", never the screen for making a trip. requireAuth is unchanged.
 - **The phone keeps a copy** of the trip, her Guide's days, the rail sheet, summaries, forecasts, the pickup page once
   seen, and Find a word after a first search. With no signal Home shows the saved copy ("No signal — showing what this
   phone saved today at 9:12 PM"), never a new-trip screen. Reloading an inner screen with no signal shows the saved copy.
-- **A lasting line**, "No signal — showing what this phone saved …", shows whenever the phone is offline, wrapping inside
-  the screen. "Weak signal" is said only when truly offline.
+- **Nothing to set up** (Batch 263, Dec 31 2026; Ken: "I thought there was an easy way I could put something in Wander
+  that was available to me offline", then "Yes on the offline build… treat that as a use case to optimize around"). One
+  keeper (lib/phoneKeeper.ts) keeps this phone current for the person signed in, while Wander is open with a trip and
+  signal: 3 s after it opens, when the signal comes back, 2 s after the last paper kept or change or a plan arriving,
+  and otherwise at most once in 30 minutes; one run at a time, one read at a time; it never shows an error or holds a
+  screen. In order: (1) their notes, read as Notes reads them (§9.7); (2) every paper they may see (§9.6, "On the
+  phone"); (3) the days from today on, 14 at most: each read a day's page, Today and Now make (a day's moments, picks,
+  papers and weather; the trip's day summaries, panels, Apple guides, pictures, people, weather watch and phrase card),
+  made through the service worker so the screens find the saved copy (only when the worker is in charge); (4) a note of
+  when it finished and what it holds (`wander:phone-kept:<person>/<trip>` in localStorage; event `wander:phone-kept`).
+  It never touches the vault, never reads with a vault token and never keeps Scout's answers. Not kept on purpose: a
+  written summary (being redesigned), other people's shared photos, the vault. Reads the worker never keeps stay
+  unkept: a day's photos (`/api/trip-photos`, the Day screen keeps its own per person), Ken's samples, Scout.
+- **"With no signal"** (components/PhoneHolds.tsx): one sheet, from the bottom, that says what this phone has.
+  "Nothing to set up. This phone keeps these, and brought them up to date today at 6:10 PM." (no signal: "This phone has
+  these, saved today at 6:10 PM."; never run yet: "Wander is copying these to this phone now."). Then one line each,
+  shown only when true, each a tap to its screen: "The plan: every day from today on" (Today); "Your notes: 9. Write new
+  ones any time; they're sent when there's signal." (none: "Your notes. Write one any time; it's sent when there's
+  signal.") (Notes); "Your papers: 4" or "Your papers: 2 of 4 so far" (Notes' papers); "Papers for immigration: 1"
+  (Profile); "The phrase card" (the card; it opens with no signal). Last, lighter: "These need signal: Scout's answers,
+  passport and visa details, maps, and most photos." Close, Back or a tap outside closes it; it scrolls inside itself.
+  Ways in: the lasting line below; Scout's no-signal lines ("See what this phone has ›"); Settings, "With no signal";
+  Scout's own button "With no signal ›" (§ Scout, with_no_signal, a plan trip's tool).
+- **A lasting line**, "No signal. Showing what this phone saved … ›", shows whenever the phone is offline, wrapping inside
+  the screen, in the same place as before; since Batch 263 it is a button that opens "With no signal". "Weak signal" is
+  said only when truly offline.
 - **The plan not on the phone yet** (Batch 232p, Dec 20 2026; reader-13 found a person refused the plan at a first open
   shown the whole group's route, dates and calendar as their own, with no word). Until the person's own plan is on the
   phone, Home shows nothing of the whole group's as theirs: the map is drawn with no stops, no dates under the trip's
@@ -4790,7 +4838,13 @@ again", never the screen for making a trip. requireAuth is unchanged.
   Each is sent once, one at a time, under its writer's sign-in. A pick not answered within 6 seconds is kept on the phone
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a
   second at most before saying so.
-- **Scout with no signal** says so in its box, and its question buttons, Send and microphone wait.
+- **Scout with no signal** says so in its box, and its question buttons, Send and microphone wait. Its line reads "No
+  signal right now, so I can't answer. Today's plan is still under Next." with **See what this phone has ›** under it
+  (Batch 263), in the opening and under a question that met no signal. Asked with signal ("how do I set up having this
+  offline?"), the families' Scout says there is nothing to set up, names what the phone keeps, says to open Wander once
+  before going, never sends anyone to a screenshot or another app first, offers to keep a door code or an address as a
+  Trip note, and ends with the button "With no signal ›" (services/planTrip.ts PLAN_NO_SIGNAL_RULE; Japan's Scout is
+  unchanged). Scout's lines for papers say each opens with no signal.
 - **A place photo that doesn't show** (Nov 16 2026): "Photo needs signal" when the phone can't reach Wander; its space
   stays, so the day doesn't move. A photo that fails once while Wander can be reached is drawn a second time by itself
   (the day's photo of a stop, the Next card, the full-screen photos; Nov 17 2026), and says it needs signal only when
