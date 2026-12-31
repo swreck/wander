@@ -4841,7 +4841,7 @@ again", never the screen for making a trip. requireAuth is unchanged.
   ("The signal's weak — saved on this phone, and I'll send it as soon as it gets through"). A save kept for later waits a
   second at most before saying so.
 - **Scout with no signal** says so in its box, and its question buttons, Send and microphone wait. Its line reads "No
-  signal right now, so I can't answer. Today's plan is still under Next." with **See what this phone has ›** under it
+  signal right now, so I can't answer. The plan is still under Today." with **See what this phone has ›** under it
   (Batch 263), in the opening and under a question that met no signal. Asked with signal ("how do I set up having this
   offline?"), the families' Scout says there is nothing to set up, names what the phone keeps, says to open Wander once
   before going, never sends anyone to a screenshot or another app first, offers to keep a door code or an address as a

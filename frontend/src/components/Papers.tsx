@@ -175,7 +175,8 @@ export function PaperViewer({ paper, partner, onClose, onShare, tripId }: { pape
               {paper.summary}
             </button>
           )}
-          {paper.mine ? (
+          {/* (no signal: who sees it is said, never offered as a choice that can't be made) */}
+          {paper.mine && !noSignal() ? (
             <div className="mt-3" role="group" aria-label="Who sees it">
               <p className="text-xs uppercase tracking-wide text-white/60">Who sees it</p>
               <div className="flex gap-1 mt-1 rounded-xl bg-white/10 p-1">

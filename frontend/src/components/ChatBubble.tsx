@@ -881,7 +881,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const canRetry = () => !files || (!!askId && retryAskRef.current === askId && retryFilesRef.current.length > 0);
     const couldnt = () => (canRetry() ? "I couldn't get an answer just now. Want me to try again?" : "I couldn't get an answer just now — send the photo again and I'll read it.");
     const tell = (result: string) => phoneReport("scout-drop", { result, secs: Math.round((Date.now() - sentAt) / 1000), noSignal, status: status ?? 0 });
-    const noSignalNow = () => (isPlanTrip() ? "No signal right now, so I can't answer. Today's plan is still under Next." : `No signal right now, so I can't answer. Today's plan from ${herGuideRef.current} is still under Next.`);
+    const noSignalNow = () => (isPlanTrip() ? "No signal right now, so I can't answer. The plan is still under Today." : `No signal right now, so I can't answer. Today's plan from ${herGuideRef.current} is still under Next.`);
     // (the conversation read back from Wander — the app coming to the front — may have brought the answer already:
     // then the waiting line just goes, never the answer twice)
     const settle = (found: ChatMessage | null, instead: string) => setMessages((prev) => {
@@ -1533,7 +1533,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
         return;
       }
       if (offlineAtSend) {
-        setMessages((prev) => [...prev, { role: "assistant", text: isPlanTrip() ? "No signal right now, so I can't answer. Today's plan is still under Next." : `No signal right now, so I can't answer. Today's plan from ${herGuideRef.current} is still under Next.`, error: true }]);
+        setMessages((prev) => [...prev, { role: "assistant", text: isPlanTrip() ? "No signal right now, so I can't answer. The plan is still under Today." : `No signal right now, so I can't answer. Today's plan from ${herGuideRef.current} is still under Next.`, error: true }]);
         setFailed(true);
         setLastFailedText(text);
         return;
@@ -2208,7 +2208,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
               {/* (on a plan trip, "I've read the plan" only once it is on this phone: Batch 232r) */}
               <p className="mt-3" data-scout-opening>{!planHere ? "I can look things up online" : <>I've read {isPlanTrip() ? "the plan" : <>{/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} and {/^ken$/i.test(user?.displayName || "") ? "your rail sheet" : "Ken's rail sheet"}</>}, and I can look things up online</>}{openingEnd(questionsDrawn)}</p>
               {/* Why the questions below are greyed (round 12: offline, only a small "no signal" in the header said so) */}
-              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer. Today's plan {isPlanTrip() ? "" : <>from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} </>}is still under Next.</p>}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer. {isPlanTrip() ? "The plan is still under Today." : <>Today's plan from {/^larisa$/i.test(user?.displayName || "") ? "your Guide" : "Larisa's Guide"} is still under Next.</>}</p>}
               {!online && <button type="button" onClick={openPhoneHolds} data-scout-holds className="mt-2 min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636]">See what this phone has ›</button>}
               {/* Tap one to ask it (under the opening words, as many as are whole in the conversation's space: Batch 232r) */}
               {askChips(ASK_CHIPS)}
@@ -2228,7 +2228,7 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
             <div data-scout-welcome-back className="text-center text-[#6b5d4a] text-sm py-3">
               <p data-scout-opening>Ask me anything about the trip.</p>
               {helloBlock && <div className="mt-3">{helloBlock}</div>}
-              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer. Today's plan is still under Next.</p>}
+              {!online && <p className="mt-3 text-[#8a5a1a]">No signal right now, so I can't answer. The plan is still under Today.</p>}
               {!online && <button type="button" onClick={openPhoneHolds} data-scout-holds className="mt-2 min-h-[44px] px-3 rounded-lg bg-white border border-[#e0d8cc] text-sm text-[#514636]">See what this phone has ›</button>}
               {askChips(location.pathname === "/money" ? ["Who pays next?", ...ASK_CHIPS.slice(0, 3)] : ASK_CHIPS)}
             </div>
