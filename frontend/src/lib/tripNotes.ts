@@ -72,11 +72,19 @@ export async function waitingNotes(tripId: string): Promise<(SaveBody & { _at: n
 // from Ken to Andy, Andy saw Ken's notes and Ken's draft (privacy tester, Oct 1 2026)
 const person = () => whoIs(localStorage.getItem("wander_token")) || "nobody";
 const copyKey = (tripId: string) => `wander:notes-copy:${tripId}:${person()}`;
+// (only whole notes: a change made with no signal once wrote an empty entry into this list, and Home, Notes and every
+// day then broke until signal came back. An entry like that is dropped when read, so that phone opens again with no
+// signal, and is never written; Batch 263's fresh reader, Dec 31 2026)
+const whole = (notes: unknown): TripNote[] => (Array.isArray(notes) ? notes.filter((n): n is TripNote => !!n && typeof n === "object" && typeof (n as TripNote).id === "string") : []);
 export function savedCopy(tripId: string): { notes: TripNote[]; savedAt: string } | null {
-  try { const raw = localStorage.getItem(copyKey(tripId)); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  try {
+    const raw = localStorage.getItem(copyKey(tripId));
+    const c = raw ? JSON.parse(raw) : null;
+    return c && typeof c === "object" ? { ...c, notes: whole(c.notes) } : null;
+  } catch { return null; }
 }
 export function keepCopy(tripId: string, notes: TripNote[]) {
-  try { localStorage.setItem(copyKey(tripId), JSON.stringify({ notes, savedAt: new Date().toISOString() })); } catch { /* full */ }
+  try { localStorage.setItem(copyKey(tripId), JSON.stringify({ notes: whole(notes), savedAt: new Date().toISOString() })); } catch { /* full */ }
 }
 
 const draftKey = (tripId: string) => `wander:note-draft:${tripId}:${person()}`;

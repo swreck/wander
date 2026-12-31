@@ -193,6 +193,8 @@ registerRoute(
     url.pathname.startsWith('/api/') && request.method === 'GET' &&
     !NEVER_CACHED.some((p) => url.pathname.startsWith(p)) &&
     !(url.pathname.startsWith('/api/papers/trip/') && url.searchParams.get('border') === '1') &&
+    // (…and the keeper's own list of every paper, for the same reason: lib/keptPapers.ts. Batch 263)
+    !(url.pathname.startsWith('/api/papers/trip/') && url.searchParams.get('phone') === '1') &&
     // (a read the vault opened — a passport's details — is never kept: the saved copy has the same address as the locked
     // read, and with no signal it would show them without Face ID. Dec 13 2026)
     !request.headers.has('x-vault-token') &&

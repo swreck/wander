@@ -71,6 +71,10 @@ async function main() {
     check("The app holds the weather page, the whole trip on one scale", app.text.includes("Weather, day by day") && app.text.includes("all on one scale") && app.text.includes("no forecast reaches those days yet"));
     // (Batch 185, Dec 12 2026: the to-do form's reminder)
     check("The to-do form offers a reminder on their phone", app.text.includes("Remind on their phone (optional)"));
+    // (Batch 263, Dec 31 2026: what the phone keeps with no signal, and the sheet that says so)
+    check("The app holds \"With no signal\": what this phone keeps, and what needs signal", app.text.includes("With no signal") && app.text.includes("These need signal") && app.text.includes("The plan is still under Today."));
+    const sw = await get("/sw.js");
+    check("The service worker never saves one person's own list of papers for the next person", sw.status === 200 && /searchParams\.get\(.phone.\)/.test(sw.text), `status ${sw.status}`);
     // (Batch 220, Dec 18 2026: following a trip from home)
     check("The app holds following from home: the choice on People and Home's line", app.text.includes("Following from home") && app.text.includes("You're following "));
     // (Batch 254, Dec 27 2026: a real place on a day)

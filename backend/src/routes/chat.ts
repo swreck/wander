@@ -4699,6 +4699,12 @@ async function runTool(
       const when = reminderWords(r.at, r.zone);
       return { result: { reminder: when, todo: t.action, phones: await phonesFor(t.tripId, t.owner, !!t.sheetRowRef), say: REMINDER_SAY }, actionDescription: `Reminder: ${t.action} · ${when}` };
     }
+    // "With no signal ›" under the answer (Batch 263; a plan trip's tool, services/planTrip.ts WITH_NO_SIGNAL): the
+    // phone opens its sheet of what it keeps with no signal. Nothing changes.
+    case "with_no_signal": {
+      return { result: { button: "With no signal ›", say: "The button under this answer opens what this phone keeps with no signal. Never describe the button's sheet beyond what the rule says." },
+        navigate: { path: "with-no-signal", label: "With no signal", go: false } };
+    }
     // A summary of their own trip, from their own notes in their own words, with their own photos (Batch 259; a plan
     // trip's tool, services/planTrip.ts TRIP_SUMMARY). Scout starts it or asks for a change and gives the button to the
     // summary screen; the words are never written in the chat. Someone following from home never has it (FOLLOWER_TOOLS).

@@ -544,7 +544,9 @@ export default function NotesPage() {
 
   async function answerStoryUse(yes: boolean) {
     try {
-      setSettings(await api.patch<NoteSettings>("/trip-notes/settings", { storyUse: yes }));
+      // (no signal: the answer waits on the phone and no settings come back; the choice shows meanwhile)
+      const r = await api.patch<Partial<NoteSettings>>("/trip-notes/settings", { storyUse: yes });
+      setSettings((s) => (typeof r?.tidy === "boolean" ? (r as NoteSettings) : s ? { ...s, storyUse: yes } : s));
       // (the card went away with no word that the answer was kept — tester t2)
       setStoryAnswer(yes ? "Got it — trip stories may use what your notes say about places. You can change this in Settings."
         : "Got it — your notes stay out of others' trip stories. You can change this in Settings.");
@@ -554,11 +556,22 @@ export default function NotesPage() {
   async function changeNote(n: TripNote, change: { text?: string; visibility?: "private" | "trip"; city?: string; dayDate?: string | null }) {
     setBusy(n.id);
     try {
-      const r = await api.patch<{ note: TripNote }>(`/trip-notes/${n.id}`, change);
-      setNotes((all) => { const next = all.map((x) => (x.id === n.id ? r.note : x)); if (tripId) keepCopy(tripId, next); return next; });
+      const r = await api.patch<{ note?: TripNote }>(`/trip-notes/${n.id}`, change);
+      // (no signal: the change waits on the phone and is sent when signal is back, so no note comes back. The note here
+      // shows the change meanwhile and its line says it waits. That missing note used to go into the list as an empty
+      // entry, and every screen that reads the phone's notes broke; Batch 263's fresh reader, Dec 31 2026)
+      const waits = !r?.note;
+      const changed: TripNote = r?.note ?? {
+        ...n,
+        ...(change.text !== undefined ? { text: change.text, tidied: null, wordCount: wordCount(change.text) } : {}),
+        ...(change.visibility ? { visibility: change.visibility } : {}),
+        ...(change.city !== undefined ? { city: change.city } : {}),
+        ...(change.dayDate !== undefined ? { dayDate: change.dayDate } : {}),
+      };
+      setNotes((all) => { const next = all.map((x) => (x.id === n.id ? changed : x)); if (tripId) keepCopy(tripId, next); return next; });
       setEditing(null);
       setAdding(null);
-      setLine((l) => ({ ...l, [n.id]: change.visibility === "trip" ? "Shared with everyone on the trip" : change.visibility === "private" ? "Just you again"
+      setLine((l) => ({ ...l, [n.id]: waits ? "No signal. This change is sent once there's signal." : change.visibility === "trip" ? "Shared with everyone on the trip" : change.visibility === "private" ? "Just you again"
         : change.dayDate !== undefined && !change.text ? (change.dayDate ? `Now for ${dayWords(change.dayDate)}` : "Now for no particular day") : change.city && !change.text ? `Now about ${change.city}` : "" }));
     } catch {
       setLine((l) => ({ ...l, [n.id]: navigator.onLine === false ? "No signal — that change waits until there's a bar or two." : "That didn't change. Try again?" }));

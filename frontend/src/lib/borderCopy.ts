@@ -287,3 +287,20 @@ export async function saveBorderCopies(tripId: string, papers: Paper[]): Promise
   await put(`${base(tripId)}/index`, JSON.stringify(now));
   return now;
 }
+
+/** Whether one key is held, without reading what it holds (a PDF's file can be megabytes) */
+async function has(key: string): Promise<boolean> {
+  const d = await openDb();
+  if (!d) return false;
+  return new Promise((ok) => {
+    try {
+      const r = d.transaction(STORE, "readonly").objectStore(STORE).count(key);
+      r.onsuccess = () => ok(r.result > 0);
+      r.onerror = () => ok(false);
+    } catch { ok(false); }
+  });
+}
+
+/** The making and keeping above, for the phone's copy of every other paper (lib/keptPapers.ts, Batch 263). Exported
+ *  only: nothing above changes for papers for the border. */
+export const borderCopyParts = { openDb, get, put, has, keepPart, eachPdfPage, pictureOf, draw, small, toBlob, fileOf, MAX_PAGES };

@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import useScoutDocked from "../hooks/useScoutDocked";
+import { openPhoneHolds } from "../lib/phoneKeeper";
 
 function when(savedAt: string | null) {
   if (!savedAt) return "";
@@ -51,15 +52,20 @@ export default function SavedCopyNotice() {
 
   if (!showing) return null;
   return (
-    <div
-      role="status"
+    // (Batch 263: a tap opens "With no signal", what this phone has — the same look and place as before)
+    <button
+      type="button"
+      onClick={openPhoneHolds}
+      aria-live="polite"
+      data-saved-copy-notice
       // Wraps inside the screen with a margin (round 12: kept to one line, large text ran it off both edges —
       // "gnal — showing what this phone saved Thu, Oct 1, 7:5")
-      className="fixed left-1/2 -translate-x-1/2 z-[54] pointer-events-none rounded-2xl bg-[#514636] text-white shadow px-3 py-1.5 text-xs text-center w-max max-w-[calc(100vw-2rem)]"
+      // (44 points to tap: the room is above the pill, which looks and sits as it did; on Home at 402 it was 28 tall)
+      className="fixed left-1/2 -translate-x-1/2 z-[54] min-h-[44px] flex items-end justify-center w-max max-w-[calc(100vw-2rem)]"
       // (and above Today's Now button while it shows: --now-button, NowButton)
       style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 60px + var(--scout-dock, 0px) + var(--now-button, 0px))" }}
     >
-      No signal — showing what this phone saved{when(savedAt)}
-    </div>
+      <span className="block rounded-2xl bg-[#514636] text-white shadow px-3 py-1.5 text-xs text-center">No signal. Showing what this phone saved{when(savedAt)} ›</span>
+    </button>
   );
 }

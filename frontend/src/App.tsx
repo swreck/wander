@@ -33,6 +33,8 @@ import CaptureToast from "./components/CaptureToast";
 import CaptureFAB from "./components/CaptureFAB";
 import SyncIndicator from "./components/SyncIndicator";
 import SavedCopyNotice from "./components/SavedCopyNotice";
+import PhoneHolds from "./components/PhoneHolds";
+import { startPhoneKeeper } from "./lib/phoneKeeper";
 import BottomNav from "./components/BottomNav";
 import TellKenOffer from "./components/TellKenOffer";
 import PhraseCard from "./components/PhraseCard";
@@ -337,6 +339,9 @@ function AppRoutes() {
   useEffect(() => { notePath(pathname); }, [pathname]);
   // (the stops' photos Wander already knows, kept on the phone as it opens — lib/placePhotos)
   useEffect(() => { if (user) primePlacePhotos(); }, [user]);
+  // (this phone kept current for whoever is signed in: their notes, papers and the days ahead, with nothing to set up —
+  // lib/phoneKeeper, Batch 263; started again for the next person to sign in)
+  useEffect(() => (user ? startPhoneKeeper() : undefined), [user?.displayName]);
 
   if (loading) return null;
 
@@ -414,6 +419,8 @@ export default function App() {
               <SyncNotifier />
               <SyncIndicator />
               <SavedCopyNotice />
+              {/* "With no signal": what this phone has, opened from the line above, Scout and Settings (Batch 263) */}
+              <PhoneHolds />
               <UpdatePrompt />
               <BottomNav />
               <TellKenOffer />
