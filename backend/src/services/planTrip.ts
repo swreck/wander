@@ -517,12 +517,12 @@ ${PLAN_NO_MAYBES}
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
-- Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
-  so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
-  sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
-  Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
-  Asked for a PDF of a summary, or how to send one with its photos: say to open the summary, tap the send button at
-  its top and choose "A PDF with your photos". You can't make the file yourself.
+- Asked to tell, write up or summarize their trip or some days of it ("tell the story of my trip so far", "summarize
+  my trip so far", "write up our days in Hué"): trip_summary. The story tells each finished day from the plan, their
+  notes and their photos, and is kept under Notes as "Scout's story of your trip". Say in one or two
+  sentences what was started and that the button under the answer opens it. Telling takes a few minutes. Today is
+  told once it is over. Never write the story in the chat. Asked about something in the story: trip_summary with do
+  read, and answer from its words.
 ${PLAN_NO_SIGNAL_RULE}
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
@@ -813,22 +813,16 @@ export const PLACES_NEAR_HOTEL = {
   }, required: ["kind"] },
 };
 
-/** A summary of their own trip from their own notes, with their own photos (Batch 259): a plan trip's only. Scout starts
- *  or changes it and gives the button to it; the summary is never written in the chat. */
+/** Scout's story of their trip (Batch 264; the tool of Batch 259's summaries, its name and its place in the list kept:
+ *  with_no_signal hangs on its index): a plan trip's only. Scout starts the telling and gives the button to it, or reads
+ *  one told stretch to answer from; the story is never written in the chat. */
 export const TRIP_SUMMARY = {
   name: "trip_summary",
-  description: "Write, change or read the asker's own trip summary, written from their own notes in their own words with their own photos beside them, on Wander's summary screen. Use it when they ask to summarize or write up their trip, a city or some days from their notes and photos ('summarize my trip so far', 'write up Hué as a short letter to my kids', 'make my summary shorter'). write starts one (or opens the one with the same choices) and change asks for a change to their newest; both answer with the button to it. read gives the words of their newest finished one, at the length asked: a line a day, short, whole, or every note as they wrote it. Never write the summary in the chat.",
+  description: "Scout's story of the asker's trip, kept under Notes as \"Scout's story of your trip\". Scout tells each finished day from the plan, their notes and their photos; today is told once it is over. Use it when they ask Scout to tell, write up or summarize their trip or some days of it ('tell the story of my trip so far', 'write up our days in Hué'). write starts the telling of every finished day not yet told, which takes a few minutes, and answers with the button to the story. read gives the told words of one stretch of a few days, the one holding `day` or else the last one told, for you to answer from. Never write the story in the chat.",
   input_schema: { type: "object" as const, properties: {
     tripId: { type: "string" },
-    do: { type: "string", enum: ["write", "change", "read"], description: "write: a new summary; change: their newest summary changed as `ask` says; read: the words of their newest finished one." },
-    days: { type: "string", enum: ["trip", "city", "day", "days"], description: "Which days: trip (the whole trip so far, the default), city (with city), day (with from), days (with from and to)." },
-    city: { type: "string", description: "days = city: the city's name ('Hué')." },
-    from: { type: "string", description: "YYYY-MM-DD: the day (days = day) or the first day (days = days)." },
-    to: { type: "string", description: "YYYY-MM-DD: the last day (days = days)." },
-    kind: { type: "string", enum: ["facts", "themes", "own"], description: "facts: each day in order in their own words (the default); themes: themes and what they noticed about people; own: what they described, given as ownWords." },
-    ownWords: { type: "string", description: "kind = own: what they asked for, in their words ('a short letter to my kids')." },
-    ask: { type: "string", description: "do = change: the change they want, in their words ('shorter')." },
-    length: { type: "string", enum: ["line", "short", "whole", "notes"], description: "do = read: line (one of their sentences a day), short, whole (the default), or notes (every note word for word, as they wrote it). Their own sentences are chosen, never reworded." },
+    do: { type: "string", enum: ["write", "read"], description: "write: tell every finished day not yet told; read: the told words of the days asked." },
+    day: { type: "string", description: "do = read: YYYY-MM-DD, a day they asked about. Leave it out for the last days told." },
   }, required: ["tripId", "do"] },
 };
 
@@ -855,7 +849,7 @@ export function planTools<T extends { name: string }>(offered: T[]): T[] {
   // (places near the hotel: after the one that measures from the phone, as the others follow theirs)
   const pn = out.findIndex((t) => t.name === "places_near_me");
   if (pn >= 0 && !out.some((t) => t.name === PLACES_NEAR_HOTEL.name)) out.splice(pn + 1, 0, PLACES_NEAR_HOTEL as unknown as T);
-  // (a summary of their notes: after the tool that reads their notes; Batch 259)
+  // (Scout's story of their trip: after the tool that reads their notes; Batch 259, the story since Batch 264)
   const gn = out.findIndex((t) => t.name === "get_my_notes");
   if (gn >= 0 && !out.some((t) => t.name === TRIP_SUMMARY.name)) out.splice(gn + 1, 0, TRIP_SUMMARY as unknown as T);
   // (the button to "With no signal": after the summary's tool; Batch 263)

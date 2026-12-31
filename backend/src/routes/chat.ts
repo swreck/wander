@@ -4705,66 +4705,54 @@ async function runTool(
       return { result: { button: "With no signal ›", say: "The button under this answer opens what this phone keeps with no signal. Never describe the button's sheet beyond what the rule says." },
         navigate: { path: "with-no-signal", label: "With no signal", go: false } };
     }
-    // A summary of their own trip, from their own notes in their own words, with their own photos (Batch 259; a plan
-    // trip's tool, services/planTrip.ts TRIP_SUMMARY). Scout starts it or asks for a change and gives the button to the
-    // summary screen; the words are never written in the chat. Someone following from home never has it (FOLLOWER_TOOLS).
+    // Scout's story of their trip (Batch 264; a plan trip's tool, services/planTrip.ts TRIP_SUMMARY, its name kept). write
+    // starts the telling of every finished day not yet told, as the page's button does, and gives the button to the
+    // story; read hands Scout one told stretch to answer from. The story is never written in the chat. Someone following
+    // from home never has it (FOLLOWER_TOOLS). The say lines follow the page's words (batch-264-notes.md, 2.8).
     case "trip_summary": {
       const me = user.travelerId;
       const tripId = String(input.tripId || "");
-      if (!me) return { result: { error: "Summaries are kept per person: this sign-in has no person." } };
-      if (!(await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: me } } }))) return { result: { error: "That trip isn't one of yours." } };
-      const { openOrWrite } = await import("../services/tripSummaries/start.js");
-      const { summariesOf, readable, statusOf } = await import("../services/tripSummaries/view.js");
-      const { startWriting } = await import("../services/tripSummaries/write.js");
-      const titled = async (id: string) => (await summariesOf(tripId, me)).find((x) => x.id === id);
-      const button = (id: string, title: string) => ({ path: `/summaries/${id}`, label: `Your summary: ${title}`, go: false });
+      if (!me) return { result: { error: "Scout's story is kept per person: this sign-in has no person." } };
+      const member = await prisma.tripMember.findUnique({ where: { tripId_travelerId: { tripId, travelerId: me } }, select: { role: true } });
+      if (!member) return { result: { error: "That trip isn't one of yours." } };
+      // (never to someone following from home, even if this tool were ever offered to them)
+      if (member.role === "follower") return { result: { error: FOLLOWER_TOOL_REFUSAL } };
+      const { startStory, STORY_KIND } = await import("../services/tripSummaries/story/runs.js");
+      const button = (id: string) => ({ path: `/summaries/${id}`, label: "Scout's story of your trip", go: false });
       if (input.do === "write") {
-        const days = ["trip", "city", "day", "days"].includes(input.days) ? input.days : "trip";
-        const r = await openOrWrite(tripId, me, { spanKind: days, spanCity: input.city, spanFrom: input.from, spanTo: input.to || input.from, kind: ["facts", "themes", "own"].includes(input.kind) ? input.kind : "facts", ownWords: input.ownWords });
+        const r = await startStory(tripId, me);
         if ("error" in r) return { result: { error: `${r.error} Nothing was started: say so in their words.` } };
-        const s = await titled(r.id);
-        const title = s?.title || "your trip";
-        // (only a day-by-day summary shows each day as it is written; any other kind comes whole, in a minute or two)
-        const byDay = (s?.kind || "facts") === "facts";
-        // (asked again later in the trip: what they have added since it was written, and the line on its page that
-        // writes it in; one still being written is said to be so)
-        const a = s?.changed?.added;
-        const count = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
-        const addedWords = a && (a.notes || a.photos) ? [a.notes ? count(a.notes, "note") : "", a.photos ? count(a.photos, "photo") : ""].filter(Boolean).join(" and ") : "";
-        const there = !s?.writtenAt && s?.status === "writing"
-          ? "One or two sentences: Scout is still writing this summary, and the button under this answer opens it."
-          : s?.changed?.changed
-            ? "One or two sentences: they already have this summary, their notes or photos have changed since it was written, and the button under this answer opens it, where \"Write it again\" at its top brings it up to date."
-            : addedWords
-              ? `One or two sentences: they already have this summary, they have added ${addedWords} since it was written, and the button under this answer opens it, where "Write them in" at its top adds them.`
-              : "One or two sentences: they already have this summary, and the button under this answer opens it.";
-        return { result: { started: r.created, alreadyWritten: !r.created, title, kind: s?.kindWords, ...(r.created || !a ? {} : { addedSince: a }), say: r.created
-          ? `One or two sentences: Scout is writing their summary from their own notes, with their photos beside them, and the button under this answer opens it, ${byDay ? "where each day appears as it is written" : "where it appears whole in a minute or two"}. Never write the summary here.`
-          : `${there} Never write the summary here.` },
-          navigate: button(r.id, title), actionDescription: `Summary: ${title}` };
+        const { storyRowOf } = await import("../services/tripSummaries/story/view.js");
+        const row = (await storyRowOf(tripId, me)).story;
+        const say = r.started && r.stopped
+          ? "One or two sentences: Scout had stopped partway and is telling the rest now, and the button under this answer opens Scout's story of their trip. Never write the story here."
+          : r.started
+            ? "One or two sentences: Scout is telling the story of their finished days from the plan, their notes and their photos, which takes a few minutes, and the button under this answer opens Scout's story of their trip, where each stretch of days appears as it is told. Never write the story here."
+            : r.writing
+              ? "One sentence: Scout is telling it now, and the button under this answer opens it. Never write the story here."
+              : row?.changed
+                ? "One or two sentences: Scout has told every finished day so far, their notes or photos from some of those days have changed since Scout told them, and the button under this answer opens the story, where \"Tell these days again\" brings the changes in. Today is told once it is over. Never write the story here."
+                : "One or two sentences: Scout has told every finished day so far, today is told once it is over, and the button under this answer opens the story. Never write the story here.";
+        return { result: { started: r.started, ...(r.writing ? { telling: true } : {}), ...(row?.toldThrough ? { toldThrough: row.toldThrough } : {}), say },
+          navigate: button(r.id), ...(r.started ? { actionDescription: "Scout's story of your trip" } : {}) };
       }
-      const rows = await prisma.tripSummary.findMany({ where: { tripId, travelerId: me }, orderBy: { openedAt: "desc" }, include: { versions: { orderBy: { number: "asc" } } } });
-      const newest = rows[0];
-      if (!newest) return { result: { error: "They have no summary on this trip yet. Offer to write one (do: write)." } };
-      const good = newest.versions.filter((v) => readable(newest, v));
-      const latest = good[good.length - 1];
-      const title = (await titled(newest.id))?.title || "your trip";
-      if (input.do === "change") {
-        const ask = String(input.ask || "").trim().slice(0, 500);
-        if (!ask) return { result: { error: "What change do they want? Ask in a few words." } };
-        if (newest.versions.some((v) => statusOf(v) === "writing")) return { result: { stillWriting: true, title, say: "One sentence: Scout is still writing it; the button opens it, and the change can be asked there once it is done." }, navigate: button(newest.id, title) };
-        if (!latest) return { result: { error: "Their summary has nothing written yet to change." } };
-        await startWriting(newest, "asked", { ask, base: { sections: latest.sections as any, leftOut: latest.leftOut as any, noteIds: latest.noteIds as any, photoIds: latest.photoIds as any } });
-        return { result: { changing: true, title, ask, say: "One or two sentences: Scout is changing it as they asked, the earlier one is kept, and the button under this answer opens it. Never write the summary here." },
-          navigate: button(newest.id, title), actionDescription: `Summary changed: ${ask}` };
+      if (input.do !== "read") return { result: { error: "do is write or read." } };
+      const story = await prisma.tripSummary.findFirst({ where: { tripId, travelerId: me, kind: STORY_KIND }, orderBy: { createdAt: "asc" } });
+      if (!story) return { result: { error: "They have no story of this trip yet. Offer to have Scout tell it (do: write)." } };
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(input.day || "")) ? String(input.day) : null;
+      const { storyWords } = await import("../services/tripSummaries/story/view.js");
+      const w = await storyWords(story, day);
+      if (!w) {
+        // (nothing told yet: say which, never "still telling" for a telling that stopped or could not be done)
+        const { storyRowOf } = await import("../services/tripSummaries/story/view.js");
+        const status = (await storyRowOf(tripId, me)).story?.status;
+        const say = status === "writing" ? "One sentence: Scout is still telling it, and the button under this answer opens it."
+          : status === "stopped" ? "One or two sentences: Scout stopped partway, and \"Try again\" on the story the button opens tells the rest."
+          : "One or two sentences: Scout couldn't tell those days this time, and \"Try again\" on the story the button opens tells them again.";
+        return { result: { nothingTold: true, say }, navigate: button(story.id) };
       }
-      if (!latest) return { result: { stillWriting: true, title, say: "One sentence: Scout is still writing it, and the button opens it." }, navigate: button(newest.id, title) };
-      // (Batch 260: read at a length, through the same function as the screen and Send: a line a day, short, whole, or
-      // every note word for word. Scout never shortens or rewords a summary itself)
-      const { summaryView, wordsAtLength, LENGTHS } = await import("../services/tripSummaries/view.js");
-      const length = Object.hasOwn(LENGTHS, String(input.length)) ? String(input.length) : "whole";
-      const sections = wordsAtLength(await summaryView(newest, latest.number), LENGTHS[length]);
-      return { result: { title, length, sections, say: "Answer what they asked from these words. Never paste the whole summary into the chat: the button under this answer opens it." }, navigate: button(newest.id, title) };
+      if (!w.askedDayTold) return { result: { notTold: day, say: "One or two sentences: Scout has not told that day yet. A day is told once it is over; offer to tell it (do: write) if it is over. Never write the story here." }, navigate: button(story.id) };
+      return { result: { heading: w.heading, dates: w.dates, words: w.words, say: "Answer what they asked from these words. Never paste the whole story into the chat: the button under this answer opens it." }, navigate: button(story.id) };
     }
     case "set_todo_done": {
       const t = await prisma.planningAction.findFirst({ where: { id: input.todoId, tripId: input.tripId } });

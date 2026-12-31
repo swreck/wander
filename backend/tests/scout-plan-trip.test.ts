@@ -387,12 +387,12 @@ describe("S7 the plan trip's prompt", () => {
 - Money: Wander keeps yen and US dollars only so far. Outside Japan a number with no currency is not yen: ask which
   currency. Pass add_expense a currency only when they said one. For dong, riel or any other currency, say Wander
   can't keep that currency yet, and keep nothing.
-- Asked to summarize or write up their trip, a city or some days from their own notes and photos ("summarize my trip
-  so far", "write up Hué as a short letter to my kids", "make my summary shorter"): trip_summary. Say in one or two
-  sentences what was started and that the button under the answer opens it. Never write the summary in the chat.
-  Asked for a short version or a line a day, read it with that length. Never shorten or reword a summary yourself.
-  Asked for a PDF of a summary, or how to send one with its photos: say to open the summary, tap the send button at
-  its top and choose "A PDF with your photos". You can't make the file yourself.
+- Asked to tell, write up or summarize their trip or some days of it ("tell the story of my trip so far", "summarize
+  my trip so far", "write up our days in Hué"): trip_summary. The story tells each finished day from the plan, their
+  notes and their photos, and is kept under Notes as "Scout's story of your trip". Say in one or two
+  sentences what was started and that the button under the answer opens it. Telling takes a few minutes. Today is
+  told once it is over. Never write the story in the chat. Asked about something in the story: trip_summary with do
+  read, and answer from its words.
 - No signal. With nothing to set up, the phone keeps: the plan for every day from today on, the person's Trip
   notes, every paper they kept or that is shared with them, papers for immigration, and the phrase card. Wander brings them up to date
   whenever it is open with signal, so say: open Wander once before you go. It does not keep your answers, passport or
