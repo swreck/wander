@@ -3,6 +3,8 @@
  * the SAME two tools and tool_choice {type:"any"}: a change to tool_choice drops the cached messages, so it never
  * changes. The cache breakpoint sits on the last image of the first user message (sources.ts sharedPrefix), so the
  * WRITE, the CHECKs and the REWRITEs read the sources and photos from the cache after the first call.
+ * The trip plan's call (Batch 265, stubTool "plan_trip", once a run before any stretch) is not a stretch's and shares no
+ * cache with them: it sends its one tool, plan_trip, named in tool_choice, and no cache breakpoint.
  * Model: env STORY_MODEL, else claude-opus-5 (the sample's). Timeout 300 s, one retry. Non-streaming, so max_tokens stays
  * at or under 12,000 (the API docs: above about 16,000 a non-streaming call risks the HTTP timeout).
  *
@@ -13,22 +15,29 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { allow, noteTokens, note } from "../../usage.js";
-import { SYSTEM, TOOLS } from "./prompts.js";
+import { SYSTEM, TOOLS, PLAN_TRIP } from "./prompts.js";
 import { stubOn, stubWait } from "../stub.js";
 
 export const storyModel = () => process.env.STORY_MODEL || "claude-opus-5";
 export const TIMEOUT_MS = 300_000;
 /** The CHECK and the SHORT as the sample ran them (5,000 and 8,000); the WRITE under the non-streaming limit */
 export const WRITE_TOKENS = 12_000, CHECK_TOKENS = 5_000, SHORT_TOKENS = 8_000;
+/** The trip plan: a few sentences, a few threads and a line a day */
+export const TRIP_PLAN_TOKENS = 4_000;
+/** The mend: a few sentences given back (Batch 265) */
+export const MEND_TOKENS = 2_000;
 
 export type Measure = { label: string; in: number; cacheWrite: number; cacheRead: number; out: number; ms: number; stop: string | null };
-export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems"; stub: () => any };
+export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems" | "plan_trip"; stub: () => any };
 export type CallResult = { ok: true; content: any[]; stop: string | null; measure: Measure } | { ok: false; why: "ceiling" | "down" | "refused" };
 export type Caller = (r: CallRequest) => Promise<CallResult>;
 
-/** The request exactly as it is sent */
-export const requestOf = (r: Pick<CallRequest, "messages" | "maxTokens">) => ({
-  model: storyModel(), max_tokens: r.maxTokens, system: SYSTEM, tools: TOOLS, tool_choice: { type: "any" as const }, messages: r.messages,
+/** The request exactly as it is sent: every call of a stretch the same two tools and tool_choice any; the trip plan's
+ *  call its own one tool */
+export const requestOf = (r: Pick<CallRequest, "messages" | "maxTokens"> & { stubTool?: CallRequest["stubTool"] }) => ({
+  model: storyModel(), max_tokens: r.maxTokens, system: SYSTEM,
+  ...(r.stubTool === "plan_trip" ? { tools: [PLAN_TRIP], tool_choice: { type: "tool" as const, name: PLAN_TRIP.name } } : { tools: TOOLS, tool_choice: { type: "any" as const } }),
+  messages: r.messages,
 });
 
 /** The most input a request could be, in tokens: its text at three characters a token, each image at the largest a

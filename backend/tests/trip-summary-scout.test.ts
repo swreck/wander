@@ -96,7 +96,7 @@ describe("write and read", () => {
     const r: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "read", day: "2026-12-17" }, as(ken));
     expect([r.result.heading, r.result.dates]).toEqual(["Hanoi and Ha Long Bay", "Wednesday Dec 16 to Saturday Dec 19"]);
     expect(r.result.words).toContain("Thursday, Dec 17 · Hanoi");
-    expect(r.result.words).toContain("You kept 2 notes on Thursday");
+    expect(r.result.words).toContain("spent Thursday in Hanoi");   // (the canned teller, in the third person: Batch 265)
     expect(r.result.say).toContain("Never paste the whole story into the chat");
     const last: any = await executeTool("trip_summary", { tripId: ex.tripId, do: "read" }, as(ken));
     expect(last.result.heading).toBe("Hanoi and Hué");
