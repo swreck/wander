@@ -4142,11 +4142,13 @@ shown only after its last check; what the last check is still sure is untrue is 
 
 **The story** (`/summaries/:id`). What a person sees first is the story. Each stretch opens with its cities joined ("Hué
 and Hoi An") and its dates under them ("Saturday Dec 26 to Tuesday Dec 29"; one day: "Saturday Dec 26"); each day inside
-it sits under a thin rule with its small marker ("Saturday, Dec 26 · Hué"), its sentences in comfortable reading type,
+it sits under a thin rule with its small marker ("Saturday, Dec 26 · Hué"; a day that began in another city of the
+story, "Monday, Dec 28 · Hué to Hoi An"), its sentences in comfortable reading type,
 and its photos: one the column's width, two side by side, three or four in a two-column grid, no captions. A tap opens a
 photo large over the photos on the page, in page order; a swipe or the arrows step through them. Under each day's
 telling, "Your note from this day ›" ("Your 3 notes from this day ›") folds open that day's own notes word for word,
-each under the time it was written. Under each stretch, small: "Scout told this from the plan, {tour}'s days, your 11
+each under the time it was written. At the story's foot, once, small, the stretches' notes and photos added together
+(Jan 1 2027; it stood under each stretch and broke the story): "Scout told this from the plan, {tour}'s days, your 11
 notes and 18 of your 22 photos. Every sentence comes from one of those. The other 4 photos are still in Photos." (no tour,
 no tour's days; every photo in, no last sentence; one note "your note"; no notes, "and 18 of your 22 photos"; no photos,
 "and your 11 notes"). With a sentence of Scout's own knowledge showing, the second sentence reads "Every sentence about
@@ -4203,8 +4205,10 @@ plain, background in: the one holding the day asked, else the last told, for Sco
 never writes the story in the chat, says telling takes a few minutes, and says today is told once it is over. Help's
 Notes section (a trip built from a plan) says the same in two sentences.
 
-Built: the stretches' pipeline (WRITE, code checks and CHECK, at most two rewrites, the cut, then SHORT and SHORT CHECK;
-at most ten calls a stretch, every one on the same cached sources, system prompt and tools), model `claude-opus-5` (env
+Built: the stretches' pipeline (WRITE; EDIT, since Jan 1 2027, a fresh call that edits the draft by Table for Two
+and is taken only when it keeps every day and four fifths of the photos; code checks and CHECK, at most two rewrites,
+the cut, then SHORT and SHORT CHECK; at most eleven calls a stretch, seven of them for the story; the sources open
+with the trip's people as Wander spells them, so a note spoken aloud cannot spell one person two ways; every one on the same cached sources, system prompt and tools), model `claude-opus-5` (env
 STORY_MODEL), `allow("ai.summary")` before each call; `SUMMARY_STUB=1` answers from a canned teller for tests and walks.
 Data: one trip_summaries row of kind "story" per person on a trip; each run a new trip_summary_versions row whose
 sections are the stretches (no schema change; rows of the old kinds stay untouched and are no longer shown). Code:

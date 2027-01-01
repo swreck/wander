@@ -17,6 +17,7 @@ export type Material = {
   notes: Note[];
   photos: PhotoView[];
   people: string[];
+  roster?: string[];               // the trip's own list of its people, when it has one (the story spells names by it)
 };
 
 export const hashOf = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
@@ -61,5 +62,5 @@ export async function loadAll(tripId: string, me: string): Promise<Material> {
     const clock = clock12(at.slice(11)) || "";
     return { id: n.id, day, city: n.city, words, source: n.source, at, written: late ? `the next day, ${clock}` : clock, h: hashOf(words), ...(late ? { late: true as const } : {}) };
   });
-  return { person, tripZone, days: dates, plan, notes, photos: mine, people: [...new Set([...roster.map((r) => r.name), ...members.map((m) => m.traveler.displayName)])] };
+  return { person, tripZone, days: dates, plan, notes, photos: mine, roster: [...new Set(roster.map((r) => r.name).filter(Boolean))], people: [...new Set([...roster.map((r) => r.name), ...members.map((m) => m.traveler.displayName)])] };
 }

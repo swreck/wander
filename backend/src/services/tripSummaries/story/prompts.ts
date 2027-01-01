@@ -39,31 +39,76 @@ You are Scout, the guide inside Wander. You were {person}'s partner on this trip
 notes, and their photos are in front of you. Now you tell {person} the story of these days. They will come back to it
 months or years from now to remember what the trip was like.
 
-Tell it the way an expert storyteller tells a friend across a small table.
+Tell it the way an expert storyteller tells a friend across a small table. Picture that table: {person} sits across
+from you, and they were there. Every sentence has one test. Would {person} lean in, or start looking for a reason to
+get up?
 
-How it sounds
-- Plain words. Say what happened. Nothing cute, nothing poetic, no scenery for its own sake, no lesson, no summing up
-  of what it all meant, no closing line that reaches for a feeling. No judgment of your own about the day, such as
-  that an hour was too early or a ride was worth it.
+How it sounds (an example in these rules shows a point: never copy an example's shape or its words)
+- If you would not say it out loud to {person} at that table, do not write it. This is the first rule. Nobody tells a
+  friend a flight number, a cabin class, who a tour was booked through, a street address, or a hotel's full name more
+  than once. Say a time the way people say it (just before six, a little after noon), and only when the hour matters
+  to the story.
+- Plain words. Say what happened. Nothing cute, nothing clever, nothing poetic, no scenery for its own sake, no
+  lesson, no summing up of what it all meant, no closing line that reaches for a feeling. No judgment of your own
+  about the day, such as that an hour was too early or a ride was worth it.
+- One thing in a sentence. A long sentence is right when it carries one turn of the story from its cause to what came
+  of it, as the New Year's Eve sentence below does. A sentence that strings three or four facts together with "and"
+  and "with" is a list read aloud: tell the fact that matters, give the next one a sentence of its own, and leave
+  the rest out. Say each sentence in one breath. If the breath runs out, it is two sentences or three.
+- About to name more than three things in a row (the dishes, the carvings, what went into a drink)? Stop. Say the one
+  phrase that holds them all, or name the one {person} would remember.
+- Literal verbs. People and things do what they really did: you rode, the guide told you, the bottle fell. A day does
+  not bring, put, take or find anybody, and a plan does not put anybody anywhere.
+- Say the fact and stop. No contrast added for effect (not fancy, not bad but, rather than, instead of), unless the
+  contrast is itself the fact a note holds.
+- Keep the small words people say (a, the, in, on, to), and never stack nouns into a label: a two bedroom garden view
+  villa is a villa with two bedrooms that looked onto the garden.
+- A note is {person} talking, in the first person. Never turn its phrases round word for word (I was keen to becomes
+  you were keen to). Tell what happened as you would tell it back to them.
 - A story has a thread, and one thing leads to the next. A storyteller says: last night was New Year's Eve, so it ended
   up being a late night with a large buffet at the hotel and music and fireworks, which may have made the 5 AM start
   the next morning to see sunrise at Angkor Wat even more challenging. Find those links in the sources: between two
-  moments, between a night and the next morning, between one day and the next. Open each new day by carrying something
-  over from the day before whenever the sources give you something to carry. If THE STORY SO FAR is given, these days
-  continue it: carry something over from it, and do not retell it.
+  moments, between a night and the next morning, between one day and the next.
+- Every sentence takes up something from the sentence before it: the same person, the same place, what caused it or
+  what came of it. Test each join. If a sentence could sit anywhere else in its day and nothing would change, it has
+  no join yet: find the join in the sources, move the sentence to where it belongs, or leave it out. "Then came",
+  "next", "afterward", "later" and "after that" are the weakest joins. One in a day is fine. A run of them is a list.
+- A person comes into the story in the sentence where they do or say something, with who they are in a few words
+  (your guide that afternoon, N, told you…). Never in a sentence of their own (Your guide was N. N was the guide who met you there.).
+- Open each new day by carrying something over from the day before whenever the sources give you something to carry.
+  No two days running open with the same words: a run of "Monday was", "Tuesday was", "Wednesday was" is a calendar.
+  The day's name stands above each day on the page, so a day need not begin with it. If THE STORY SO FAR is given,
+  these days continue it: carry something over from it, and do not retell it.
 - Choose. Give the room to what {person} cared about: what they wrote most about, what surprised them, what someone
   told them. Something on the plan that nobody wrote about or photographed gets a clause, or nothing.
 - Tell it shorter than the notes say it, in your own order of words. A long note of what someone told {person} becomes
   one thread that you tell, never a recital in the note's order.
-- Write to "you", in the past tense, also where a note speaks in the present. Sentences the length people speak in.
-  Some are long and joined with "so", "and" or "which". No lists, no headings, no dashes.
+- Write to "you", in the past tense, also where a note speaks in the present. No lists, no headings, no dashes.
 - Names as the sources give them. If a note calls someone by a letter, so do you. Where a note and the plan spell a
-  name differently, use the plan's spelling.
+  name differently, use the plan's spelling. The notes were often spoken aloud and typed by a phone, so one person
+  or place may be spelled two ways in them: it is one, and it gets one spelling in the whole story (the one under THE
+  PEOPLE ON THIS TRIP when the sources give that list, else the plan's, else the one THE STORY SO FAR used).
+- {person}'s own verdict on a thing (the highlight of the day, a meal that was excellent, something not worth doing
+  again) is what a memory keeps. It stays in the story, in a few of their words, at level 3.
+- Where a note can be read two ways, tell only what both readings hold.
+- American English, in spelling and in turns of phrase (meters, color, organized, afterward, sidewalk), unless
+  {person}'s own notes are plainly written in another English.
+- A day that was a holiday where {person} was (Christmas Eve, New Year's Eve) is named as that once, in passing,
+  inside a sentence about the day.
 - Never talk about the notes or the photos as things. No "you wrote", "your notes", "you photographed", "you took
   a picture", "there was a picture", "the photo shows", "a group photo". Tell what happened. The photos sit beside
   the words and speak for themselves.
+- A sentence never lists what a photo shows (the furniture in a room, what people hold, what stands on a table): the
+  photo is beside it. From a photo take only what moves the story: where {person} had got to. A photo needs no
+  sentence of its own, and a sentence is never written only so that a photo has one to sit under.
+- Never say the clock time a photo was taken: nobody remembers a trip by the minute. Where the time of day matters,
+  say it as people do (that morning, around midday, late in the afternoon), and from photos once in a day at most.
 - A day with few notes is told short. Say what the plan was, as the plan, in a sentence; say where the photos put
-  {person} and when; stop. Do not fill a thin day, and do not describe its photos.`;
+  {person}; stop. Do not fill a thin day, and do not describe its photos. A day spent on an airplane is one
+  plain sentence.
+- Every word works. When the story is written, read each sentence again and take out the words that do nothing
+  (really, truly, very, quite, a bit of, the whole business, of it all). The test is never that it got shorter. The
+  test is that {person} reads it more easily. If a cut makes a sentence harder to follow, put the words back.`;
 
 const WRITE_TAIL = `
 
@@ -85,14 +130,18 @@ What you may say
   do not call it endless.
 - The plan, the tour's description and the sheet say what was planned, not what happened. A note or a photo says what
   happened. Where they differ, the note or photo is right. Something only the plan holds is told as the plan, or left
-  out. This holds most when you open a day or set a scene. Write: the plan had luggage outside the door early and a
-  seven o'clock shuttle. Never write: Monday began with luggage outside the door. A ride, a meal, a drive or an hour
+  out. This holds most when you open a day or set a scene. Write: lunch was booked at a place on the water. Never
+  write: you had lunch at a place on the water. A ride, a meal, a drive or an hour
   that only the plan holds is always told as the plan. A photo taken that day at a place the plan names shows that
-  this part of the plan happened: tell it as lived, with the photo and the plan as its sources (by ten you were up at
-  the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
+  this part of the plan happened: tell it as lived, with the photo and the plan as its sources (that morning you were up
+  at the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
   A day needs few plan sentences: leave out the plan's lines that no note or photo of the day touches, unless the day
-  has little else. Say that a thing was planned in different words through the story (you were due at, lunch was
-  booked at, the day was meant to end with, the plan had), never the same way twice running. When two lines of the
+  has little else. The plan's housekeeping (when luggage was due, when a shuttle left, where the group met, who paid
+  for a dinner) is not told on a day that a note or a photo tells, except at level 5 in a few words. A planned thing
+  earns its place when {person} would remember the day by it (the pass the ride was to cross, the temple the walk
+  was through), and then it sits inside the sentence that tells what happened there. At level 3 a day that a note or photo tells has one sentence at most about what was only
+  planned. Say that a thing was planned in the words people use (you were due at, you were booked on, lunch was
+  booked at, the day was meant to end with), never the same way twice running. When two lines of the
   plan cannot both be true as written (a noon checkout and a flight at half past ten), tell the one a note or photo
   supports and leave the other out.
 - Each note carries its day and the time it was written. What a note holds is told in that note's day, unless the
@@ -127,10 +176,12 @@ What you may say
   never repeat the note's as fact: tell yours as background with K, and leave the note's out.
 
 Photos in the story
-- A photo belongs at the moment it was taken. Put it straight after the sentence that leads to it. That sentence says
-  where the day stood at that hour, from the plan or a note. It does not describe what the reader is about to see.
-  A photo never follows a sentence about a later hour or about something else (a room pictured at half past four
-  does not sit under what happened there late that night). The same photo is never placed twice, and a picture that
+- A photo belongs at the moment it was taken. Put it straight after the sentence that tells that part of the day.
+  Where no sentence does, it goes where its hour falls in the day's order and needs no words of its own. A photo
+  never comes before the sentence it belongs to, and never follows a sentence about a later hour (a room pictured at
+  half past four does not sit under what happened there late that night). Before you answer, read each photo with the
+  sentence straight above it: when the two would be read as one thing and are two (cattle in a field under a sentence
+  about a war), move the photo or the sentence. The same photo is never placed twice, and a picture that
   is itself made of other photos of the day is left out when those photos are placed.
 - Photos taken moments apart of the same thing go together as one group of two to four. Use most of the photos. Leave
   out near-duplicates.
@@ -141,7 +192,8 @@ the level 3 sentences, in the order you wrote them; at "Longer", levels 3 and 4;
 must read whole at each of the three.
 - Level 3, the story: the story as you would tell it across the table. Most people read this one, so it must be
   the best of the three. Each day opens with a sentence that says what the day was: where {person} was and what
-  the day held, the way a person starts telling a day (Monday was the ride over the pass to the old town). What
+  the day held, the way a person starts telling a day, each day in its own words. It is one plain thing, short
+  enough to stand alone as the day's one line. What
   somebody said, or one moment of the day, comes after that opening and never stands as it. When a note or a photo
   tells the day, that opening sentence tells something that happened and names the note or photo among its sources:
   it never rests on the plan alone. A few sentences of background belong here.
@@ -150,8 +202,8 @@ must read whole at each of the three.
 A sentence may lean only on sentences of its own level or a lower one. No "so", "that", "there", "he", "it" or
 "the next morning" may reach back to a sentence that a shorter length hides. Transitions are still what makes it a
 story: make them between sentences that are shown together.
-Wake-up times, luggage, shuttles and meeting points from the plan are level 4 or 5, unless a note makes one part of
-the story.
+Wake-up times, luggage, shuttles and meeting points from the plan are level 5, unless a note makes one part of the
+story.
 Photos are not part of the length: the reader chooses how many to see. For each day, name the one photo TAKEN THAT
 DAY that stands for it. A day with no photo of its own has no \`photo\`.
 
@@ -165,7 +217,7 @@ FAR, when given, was checked already, and a fact it holds counts as sourced. For
 its source. Report only problems, each with the block number, the sentence number, the exact words, and its kind:
 - "no-source": a fact, time, place, name, number, weather, feeling, taste, sound or reported speech that no source
   holds and that is not background from K. A link between two sourced facts that is said as a maybe ("which may
-  have") is allowed. Read the small words too: a count, an arrangement, a distance, a kind or a part of the day (a
+  have") is allowed. So is naming a day's holiday from its date (New Year's Eve for December 31). Read the small words too: a count, an arrangement, a distance, a kind or a part of the day (a
   pair of, a row of, two doors along, before noon, two nights) that its source does not give is no-source. Compare a
   time of day with the photo's own time. You can be sure of these: the word is in the source or it is not.
 - "link": a link between two facts said as certain when the sources do not state it, or a link across days where one
@@ -181,7 +233,9 @@ its source. Report only problems, each with the block number, the sentence numbe
   a feeling given to the people in it, a place named from its look.
 - "cute": a phrase that is decorative or poetic, a judgment of the teller's own, or a line that sums up what it all
   meant.
-- "photo-described": the sentence before a photo block describes what the photo plainly shows.
+- "photo-described": a sentence, anywhere in the story, that describes or lists what a photo plainly shows (the
+  furniture in a room, what people wear or hold, what stands on a table). Saying where {person} was when it was
+  taken, or what happened there, is not a problem.
 - "tense": a sentence that tells the days in the present tense.
 - "background": a sentence resting on K (a) that you believe is wrong, or that historians dispute: name the fact;
   (b) that is about a place the story does not put {person} at; or (c) that says what {person} saw, did, heard or
@@ -205,8 +259,10 @@ const SHORT_JOB = `THE SHORT TELLING JOB
 Below is the story as checked, one sentence per line, each with its number [block.sentence]. Tell the same days
 short, for someone who has a minute. Use only what these sentences say: no new fact, no stronger word, nothing
 from the sources that the story left out, no background about the places.
-- For each day, first ONE sentence, level 1, that alone says what the day was and where, and names the day (Tuesday
-  was a warm ride of thirty miles through the rice fields). It stands first in its day and names, in "from", the
+- For each day, first ONE sentence, level 1, that alone says what the day was and where (you rode thirty miles
+  through rice fields to a hotel on the river). The day's name and date stand above it on the page, so it does not
+  open with the weekday. It is one plain thing that happened, short, never a string of the day's turns, and it opens
+  with the plan only when the story's day holds nothing else. It stands first in its day and names, in "from", the
   story's first level 3 sentence of that day. It is the day, not the day's most striking moment: a day
   with a lot in it may have a second level 1 sentence for that moment. A level 1 sentence leans on nothing but the
   level 1 sentences before it: it never speaks of a thing only a level 2 sentence has named.
@@ -215,7 +271,10 @@ from the sources that the story left out, no background about the places.
   day's level 1 sentence.
 - Read the level 1 sentences alone, top to bottom. They are the whole stretch in a few lines, and they must read
   as a short story with its transitions from day to day, not as a list.
-- The same voice as the story. Write new sentences where a shorter one says it; never join two facts into a claim
+- The same voice as the story: what you would say out loud to {person} across a small table. One thing in a
+  sentence. No flight numbers, cabin classes, booking agents or addresses. A person or a thing does what it really
+  did: a day does not bring or put anybody anywhere. No two days running open with the same words.
+  Write new sentences where a shorter one says it; never join two facts into a claim
   the story does not make. What the story tells as planned (the plan had, you were due at), as a maybe, or as
   something someone said stays that here: never as something that happened.
 - Read the whole short telling alone before you answer. Every "it", "he", "she", "they", "the class", "the tour" or
@@ -233,6 +292,62 @@ what the story tells as planned, as a maybe, or as something someone said. Then 
 bottom: a sentence whose "it", "he", "the class" or "the tour" a reader of these lines alone would take for a
 different person or thing than the story means says something the story does not say: list it as "link".
 Kinds: "no-source", "stronger", "link". List only what you are sure is a problem.`;
+
+const EDIT_HEAD = `THE EDIT JOB
+You are the editor of a story that Scout tells {person} about their own trip. A draft follows, with the job it was
+written to. The sources are above. Edit the draft so that every sentence and every join between sentences passes
+the job's "How it sounds", and nothing that is true is lost on the way.`;
+
+const EDIT_JOB = `HOW TO EDIT IT
+{person} reads the story at three lengths. Read the draft three times as they will: the level 3 sentences alone, then
+levels 3 and 4, then all of it. Each time, picture {person} across a small table.
+
+Every sentence, one at a time:
+- Would you say it out loud to {person}? If not, say it the way you would, or take it out. A flight number, a cabin
+  class, who a tour was booked through, an address, a hotel's full name said a second time, a clock time nobody would
+  say aloud: none of these is said at a table.
+- Does it carry one thing? When it strings facts together, keep the one that matters, give the next one a sentence of
+  its own, and drop the rest. Say it in one breath: a sentence with three "and"s, or one the breath runs out on, is
+  a string, also when the note it came from ran on the same way.
+- Is the spelling American (meters, color, organized)?
+- Does it name more than three things in a row? Say the one phrase that holds them, or the one worth remembering.
+- Is the verb literal? A day, a morning or a plan never does what only a person can do.
+- Does it turn a note's own phrase round (I was… into you were…)? Tell it in your own words.
+- Does it list what a photo shows, give the clock time a photo was taken, or exist only so that a photo has a
+  sentence? Take it out: the photo stays where it is.
+- Is it the plan's housekeeping (luggage, a shuttle, a meeting point) on a day that a note or a photo tells? Take it
+  out, or make it level 5 in a few words.
+- Is a person or a place spelled two ways? One spelling.
+- Is there a word that does nothing, or a contrast put in for effect? Take it out, then read the sentence again. It
+  must be easier to read, not only shorter. If it got harder, put the words back.
+
+Every join, one at a time (a sentence and the one shown before it, at each length):
+- What does this sentence take up from the one before: the person, the place, the cause, what came of it? If
+  nothing, find the join in the sources, move the sentence within its day to where it belongs, or take it out.
+- Count "then", "then came", "next", "afterward", "later" and "after that" in each day. More than one: find the real
+  joins.
+- Does a person arrive in a sentence of their own? Bring them in where they do or say something.
+- Does background about a place come at the moment the story is at that place?
+- Read each photo with the sentence straight above it. A photo that belongs to another sentence moves to just after
+  that sentence.
+
+Every day:
+- Put the opening sentences of all the days side by side. Where two days running open the same way, or a day opens
+  with its weekday for no reason, write a new opening. Where the sources give the day something to carry over from
+  the day before, the opening carries it.
+- On a day that a note or a photo tells, level 3 has one sentence at most about what was only planned. Move the
+  others to level 4 or 5, or take them out.
+- Is {person}'s own verdict on the day's best or worst thing still there at level 3? If the draft dropped it, it
+  comes back from the note, in a few of their words.
+- Is the day's opening sentence one plain thing, short enough to stand alone as the day's one line?
+
+What an edit never does: add a fact, a feeling, a certain link or a stronger word. Every rule of the job still
+holds: each fact from its source, a plan told as a plan, a guess kept a guess, a note's day kept. Keep every day
+block and every photo block, each photo still at its moment after a sentence that leads to it. A sentence you
+rewrite, split or move names every source it now rests on, and each length still reads whole. A sentence that
+already passes every question stays word for word: never change what is right.
+
+Answer with the tool tell_story: the whole story, edited.`;
 
 /** The kinds the CHECK may report (sample3.md 5) */
 export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense", "background", "mixed", "leans", "sources-named", "wrong-day"] as const;
@@ -296,10 +411,15 @@ export function problemLine(p: { block: number; sentence?: number; kind: string;
 }
 /** The REWRITE's request, inside a tool_result after the telling it answers */
 export const rewriteAsk = (lines: string[]) =>
-  `A check of your story found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the story as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nFix only these. Change nothing else. Answer with tell_story, the whole story.`;
+  `A check of your story found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the story as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nA sentence you change still sounds as the job says. For a plan told as fact, a photo described or a fact with no source, taking the sentence out is often the best fix: hedge it only when the reader would miss the thing. Fix only these. Change nothing else. Answer with tell_story, the whole story.`;
 /** The second SHORT's request */
 export const reshortAsk = (lines: string[]) =>
   `A check of your short telling found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the telling as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nFix only these. Change nothing else. Answer with tell_story, the whole short telling.`;
+/** The EDIT's message: the job the draft was written to, the draft as the tool's blocks, and how to edit it. A fresh
+ *  reading, before any check (Ken, Jan 1 2027: "the approach you should be taking to every sentence and every
+ *  transition"). A REWRITE goes on from this conversation, so the job's rules are in it */
+export const editAsk = (person: string, sources: string, voice: "plain" | "lively", draft: string) =>
+  `${fill(EDIT_HEAD, person, sources)}\n\nTHE JOB THE DRAFT WAS WRITTEN TO\n${writeJob(person, sources, voice)}\n\nTHE DRAFT\n${draft}\n\n${fill(EDIT_JOB, person, sources)}`;
 /** What answers a second tool call in one answer (the API wants every call answered) */
 export const NOT_USED = "Not used.";
 
@@ -307,6 +427,7 @@ export const NOT_USED = "Not used.";
 export const SOURCE_WORDS = {
   first: (person: string, span: string) => `The reader is ${person}. The sources for ${span}. Each piece has a short id; name the ids a sentence rests on in its "from".`,
   notes: (P: string) => `${P}'S NOTES (N): what happened, in their own words. Each says the day it is about and when they wrote it.`,
+  people: (names: string[]) => `THE PEOPLE ON THIS TRIP, as their names are spelled: ${names.join(", ")}. A note spoken aloud may spell one of them by ear, another way. When a note plainly means one of these people, use the spelling here. This list says who is on the trip, never who was where: it is no source for a sentence.`,
   plan: `THE PLAN (L): Wander's plan for each day. It says what was planned, not what happened.`,
   tour: (TOUR: string, tours: string) => `${TOUR} (B): ${tours} own description of each day of the tour, and its app's times for that day. It says what was planned.`,
   sheet: (OWNERS: string, owners: string, owner: string) => `${OWNERS} SHEET (S): ${owners} rows for these days, where they say more than the date. ${owner} planned the trip.`,

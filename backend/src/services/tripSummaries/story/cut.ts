@@ -127,9 +127,14 @@ export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckCont
         return;
       }
       const keep: CutSent[] = [];
+      let afterCut = false;
       b.sents.forEach((s, k) => {
         if (!s.t.trim()) return;
-        if (gone.has(`${i}.${k}`)) { count++; return; }
+        if (gone.has(`${i}.${k}`)) { count++; afterCut = true; return; }
+        // (background straight after a cut sentence was about what that sentence told: "Towers like that stand on…"
+        // stood alone once its photo's sentence went, Jan 1 2027)
+        if (afterCut && isBg(s)) { count++; log.push(`block ${i + 1}.${k + 1}: sentence (background about a sentence that was cut)`); return; }
+        afterCut = false;
         // (K, Scout's own knowledge, stays; ids that do not exist go; a sentence left resting on nothing goes)
         const from = s.from.filter((x) => c.ids.has(x) || x === KNOWLEDGE);
         if (!from.length) { count++; log.push(`block ${i + 1}.${k + 1}: sentence (it names no source)`); return; }

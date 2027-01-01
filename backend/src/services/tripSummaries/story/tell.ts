@@ -6,33 +6,37 @@
  *  1. WRITE (plain, or lively: the same job with sample2.md 4.4 added) → tell_story: sentences with levels 3 to 5 and
  *     their sources, K for Scout's own knowledge. No usable answer (no tool call, a max_tokens or refusal stop, blocks
  *     that are not a list with a paragraph): one more try, then "couldnt".
+ *  1b. EDIT → tell_story: a fresh reading of the draft as its editor, every sentence and every join held to the job's
+ *     "How it sounds" (Ken, Jan 1 2027). No usable edit, or one that lost a day or a fifth of the photos: the draft
+ *     stands. It comes before every check, so what is shown was checked as it reads.
  *  2. The code checks, and the CHECK → report_problems, each problem marked sure or not.
  *  3. Nothing found: done. Else REWRITE 1: the WRITE conversation goes on (its answer, then a tool_result holding every
  *     problem, each marked sure or not), then the code checks and the CHECK again. Still something: REWRITE 2 the same
- *     way, then the last CHECK. At most six calls for the story.
+ *     way, then the last CHECK. At most seven calls for the story.
  *  4. The cut (cut.ts cutStory) of what the last CHECK is still sure of. A telling is shown only after its last CHECK:
  *     when no CHECK answers, the stretch is "couldnt".
  *  5. SHORT → tell_story (levels 1 and 2, from the checked story's sentences), then the SHORT CHECK. Something found:
  *     one more SHORT (the same conversation, the problems in a tool_result) and its SHORT CHECK. Then the short's cut
  *     (cutShort) on the last short telling whose check answered. No usable short telling: each day's line comes from
  *     the story by code. The story is never held back for it.
- * At most ten calls a stretch; every one shares the cached sources, system prompt and tools.
+ * At most eleven calls a stretch; every one shares the cached sources, system prompt and tools.
  */
 import { codeChecks, shortChecks, byKind, sentsOf, fromOf, isBg, type CheckContext } from "./checks.js";
 import { cutStory, cutShort, type CutBlock } from "./cut.js";
-import { writeJob, checkAsk, shortAsk, shortCheckAsk, rewriteAsk, reshortAsk, problemLine, CHECK_KINDS,
+import { writeJob, editAsk, checkAsk, shortAsk, shortCheckAsk, rewriteAsk, reshortAsk, problemLine, CHECK_KINDS,
   checkDayLine, photosLine, checkSentLine, storyDayLine, storySentLine, shortDayLine } from "./prompts.js";
 import { sharedPrefix, sourcesOf, type StretchInput } from "./sources.js";
 import { WRITE_TOKENS, CHECK_TOKENS, SHORT_TOKENS, type Caller, type CallResult, type Measure } from "./call.js";
 import { stubStory, stubProblems, stubShort, stubShortProblems } from "../stub.js";
 import { KNOWLEDGE, KNOWLEDGE_AUDIT, type StoryBlock, type Told, type CouldntWhy, type ModelBlock, type Problem, type Sent } from "./types.js";
 
-export const MAX_CALLS = 10;
-export const STORY_CALLS = 6;
+export const MAX_CALLS = 11;
+export const STORY_CALLS = 7;
 export type Voice = "plain" | "lively";
 
 export type TellReport = {
   key: string; voice: Voice; calls: number; seconds: number; measures: Measure[];
+  edited: boolean;                                                                   // the EDIT's story was taken
   checks: { round: number; kinds: string; blocks: number[]; notSure: number }[];   // each CHECK's list, by kind and block (no words)
   code: string[];                                                                    // each round's code checks, by kind
   cut: number; raised: number; promoted: number; notSure: number; cutLog: string[];
@@ -95,6 +99,13 @@ export function readProblems(r: CallResult): Problem[] | null {
   }));
 }
 
+/** An edit is taken only when it kept every day of the draft and at least four fifths of its photos */
+export function editKeeps(draft: ModelBlock[], edited: ModelBlock[]): boolean {
+  const days = (bs: ModelBlock[]) => bs.filter((b) => b?.type === "day").map((b) => String(b.date)).join(",");
+  const photos = (bs: ModelBlock[]) => new Set(bs.flatMap((b) => (b?.type === "photos" && Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : []))).size;
+  return days(draft) === days(edited) && photos(edited) >= photos(draft) * 0.8;
+}
+
 /** The story's blocks with the real ids: photos by their ids, sources as audit ids, background marked */
 function realStory(x: StretchInput, blocks: CutBlock[]): StoryBlock[] {
   const audit = new Map<string, string>([
@@ -125,7 +136,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
   const t0 = Date.now();
   const voice: Voice = deps.voice === "lively" ? "lively" : "plain";
   const log = deps.log || ((s: string) => console.log(s));
-  const report: TellReport = { key: x.key, voice, calls: 0, seconds: 0, measures: [], checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
+  const report: TellReport = { key: x.key, voice, calls: 0, seconds: 0, measures: [], edited: false, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
     short: { calls: 0, checks: [], code: [], fallback: false, removed: 0, replaced: 0, added: 0, log: [] } };
   const done = () => { report.seconds = Math.round((Date.now() - t0) / 1000); return report; };
   const fail = (why: CouldntWhy): TellResult => { log(`[trip-story] ${x.key} ${voice} couldn't be told (${why}) after ${report.calls} calls`); return { ok: false, why, report: done() }; };
@@ -174,6 +185,12 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
   let conv: any[] = [first];
   let blocks = story.blocks, echo = story.echo, toolId = story.toolId;
   let last: Problem[] = [];
+  // 1b. the EDIT, a fresh reading of the draft; a REWRITE then goes on from the edit's conversation
+  const editFirst = { role: "user", content: [...prefix, { type: "text", text: editAsk(x.person, sources, voice, JSON.stringify(story.blocks)) }] };
+  const er = await ask("edit", [editFirst], WRITE_TOKENS, "tell_story", () => stubStory(x, { rewrite: false, voice }), STORY_CALLS);
+  const edited = er ? readStory(er) : null;
+  if (edited && editKeeps(story.blocks, edited.blocks)) { conv = [editFirst]; blocks = edited.blocks; echo = edited.echo; toolId = edited.toolId; report.edited = true; }
+  else log(`[trip-story] ${x.key} ${voice} edit not taken (${edited ? "it lost a day or photos" : "no usable answer"}): the draft stands`);
   for (let round = 1; ; round++) {
     const code = codeChecks(blocks, ctx);
     report.code.push(byKind(code));

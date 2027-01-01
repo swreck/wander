@@ -203,7 +203,7 @@ export function settledLively(s: Stretch, r: TellResult, at: string): Stretch {
   return { ...s, lively: { state: "couldnt", blocks: was?.blocks || [], short: was?.short ?? null, told: was?.told ?? null, at, why: r.why } };
 }
 
-const failed = (key: string, voice: Voice): TellResult => ({ ok: false, why: "down", report: { key, voice, calls: 0, seconds: 0, measures: [], checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
+const failed = (key: string, voice: Voice): TellResult => ({ ok: false, why: "down", report: { key, voice, calls: 0, seconds: 0, measures: [], edited: false, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
   short: { calls: 0, checks: [], code: [], fallback: false, removed: 0, replaced: 0, added: 0, log: [] } } });
 
 /** Tell what a version marks "writing", stretch by stretch in day order (each plain, then lively), then mark it done */
@@ -236,7 +236,7 @@ function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "
           const plan = await planDaysFor(story.tripId, m.person, days, noteCity);
           const before = all.filter((x) => x.to < s.from && x.state !== "writing" && hasTelling(x)).sort((a, b) => a.from.localeCompare(b.from))
             .map((x) => (voice === "lively" && x.lively && hasTelling(x.lively) ? { ...x, blocks: x.lively.blocks } : x));
-          const x = await gatherStretch({ tripId: story.tripId, key, from: s.from, to: s.to, days, personName: m.person, first: firstName(m.person), m, plan, sources, soFar: storySoFar(before) });
+          const x = await gatherStretch({ tripId: story.tripId, key, from: s.from, to: s.to, days, personName: m.person, first: firstName(m.person), m, plan, sources, soFar: storySoFar(before), people: m.roster?.length ? m.roster : m.people });
           r = await tellStory(x, { call: appCaller, voice, onStep: touch });
         } catch (e: any) {
           console.warn(`[trip-story] ${key} ${voice}:`, e?.message || e);

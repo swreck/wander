@@ -67,6 +67,14 @@ export function liftedRuns(sentences: string[], grams: Map<string, string>): { w
   return runs.map(([a, z, sid]) => ({ words: w.slice(a, z).join(" "), sid, sentence: at[a] }));
 }
 
+/** A clock time as a person says it or a phone shows it. Named only in a sentence that rests on a photo and on no
+ *  note: the time is the photo's own, and nobody remembers a trip by the minute (Jan 1 2027, "A little before one a
+ *  kitten came up beside you") */
+const HOUR = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
+const PHOTO_CLOCK = new RegExp(
+  `\\b(?:half past ${HOUR}|(?:a )?quarter (?:past|to) ${HOUR}|(?:five|ten|twenty|twenty[- ]five) (?:past|to) ${HOUR}|\\d{1,2}[:.]\\d\\d|\\d{1,2} ?(?:am|pm|a\\.m\\.|p\\.m\\.)|${HOUR} o'clock` +
+  `|(?:a little|a bit|just|shortly|soon|not long) (?:before|after|past) ${HOUR}\\b(?! of)` +
+  `|(?:at|by|around|about|toward|towards) ${HOUR}(?=[,.]| you\\b| in the (?:morning|afternoon|evening)| at night| that (?:morning|afternoon|evening|night)))`, "i");
 const UNPLACED = /\b(?:somewhere|sometime) (?:in|across|along|over|during|on) (?:these|those|the|this)(?: \w+)? (?:days?|trip|week|stretch|way)\b|\bat some point\b/i;
 
 export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
@@ -81,6 +89,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const dates: string[] = [];
   const dayPhotos = new Map<string, Set<string>>(), dayLv3 = new Map<string, number>(), dayBlock = new Map<string, { n: number; photo: unknown }>();
   const livedIds = new Set<string>([...c.noteWords.map((x) => x.sid), ...c.photos.map((p) => p.sid)]);
+  const noteIds = new Set<string>(c.noteWords.map((x) => x.sid));
   const dayFirst = new Map<string, { n: number; sn: number; lived: boolean }>(), dayLived = new Set<string>();
   const noteDay = new Map(c.noteWords.filter((x) => x.day).map((x) => [x.sid, x.day as string]));
   const noteLabel = new Map(c.noteWords.filter((x) => x.label).map((x) => [x.sid, x.label as string]));
@@ -123,6 +132,8 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
           const when = from.filter((x) => noteLabel.has(x)).map((x) => noteLabel.get(x));
           add(n, "unplaced", `"${vague[0]}" does not say when: tell this at the point in its day where it happened${when.length ? `. ${when.join("; ")}. Put it at that hour of that day, beside what the plan had then, said as likely, and never say when the note was written` : ", from the plan or a photo's time"}`, { sentence: sn, words: vague[0] });
         }
+        const clock = from.some((x) => photo.has(x)) && !from.some((x) => noteIds.has(x)) ? t.match(PHOTO_CLOCK) : null;
+        if (clock) add(n, "photo-clock", `"${clock[0]}": a sentence that rests on a photo gives no clock time, since nobody remembers a trip by the minute. Say the time of day in plain words (that morning, around midday) where the story needs it, or leave the time out`, { sentence: sn, words: clock[0] });
         if (s.lv === 3 && day && !isBg(s) && !dayFirst.has(day)) dayFirst.set(day, { n, sn, lived });
       });
       if (ss.length && ss.every(isBg)) add(n, "background", "every sentence of this paragraph is background: a paragraph needs at least one sentence that is not");

@@ -51,6 +51,7 @@ export type StretchInput = {
   photos: SrcPhoto[];             // the photos handed to the model, in time order
   photosAll: number;              // the person's photos of these days, handed or not
   soFar: string | null;           // THE STORY SO FAR, when a stretch was told before this one
+  people?: string[];              // the trip's people as Wander spells them (a dictated note may spell one by ear)
 };
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -89,7 +90,7 @@ const lineText = (sid: string, l: PlanLine) =>
 export function piecesOf(o: {
   key: string; from: string; to: string; person: string; sources: StorySources;
   days: string[]; plan: Map<string, PlanDay>; hotelBefore: string | null;
-  m: Pick<Material, "notes" | "photos">; soFar: string | null;
+  m: Pick<Material, "notes" | "photos">; soFar: string | null; people?: string[];
 }): Omit<StretchInput, "photos"> & { photos: SrcPhoto[] } {
   const inDays = new Set(o.days);
   const notes = o.m.notes.filter((n) => inDays.has(n.day) && n.source !== "scout-answer").sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id))
@@ -123,7 +124,7 @@ export function piecesOf(o: {
   });
   const mustDays = o.days.filter((d) => notes.some((n) => n.day === d) || mine.some((p) => p.dayDate === d));
   return { key: o.key, from: o.from, to: o.to, person: o.person, tour: tourDays.length ? o.sources.tour || "the tour" : null, owner: sheetDays.length ? o.sources.owner || "the organizer" : null,
-    days, mustDays, notes, lines, tourDays, sheetDays, photos, photosAll: mine.length, soFar: o.soFar };
+    days, mustDays, notes, lines, tourDays, sheetDays, photos, photosAll: mine.length, soFar: o.soFar, ...(o.people?.length ? { people: o.people } : {}) };
 }
 
 /** {sources} in the jobs' words, from what the stretch has */
@@ -136,6 +137,7 @@ export function sourceText(x: StretchInput): string {
   const first = x.days[0]?.date || x.from, last = x.days[x.days.length - 1]?.date || x.to;
   const span = first === last ? `${longDay(first)} ${first.slice(0, 4)}` : `${longDay(first)}${first.slice(0, 4) !== last.slice(0, 4) ? ` ${first.slice(0, 4)}` : ""} to ${longDay(last)} ${last.slice(0, 4)}`;
   o.push(SOURCE_WORDS.first(x.person, span), "");
+  if (x.people?.length) o.push(SOURCE_WORDS.people(x.people), "");
   const P = x.person.toUpperCase();
   if (x.notes.length) {
     o.push(SOURCE_WORDS.notes(P), "");
@@ -249,9 +251,9 @@ export async function hotelBefore(tripId: string, person: string, from: string):
 /** One stretch's input, read from the database (select only) */
 export async function gatherStretch(o: {
   tripId: string; key: string; from: string; to: string; days: string[]; personName: string; first: string;
-  m: Pick<Material, "notes" | "photos">; plan: Map<string, PlanDay>; sources: StorySources; soFar: string | null;
+  m: Pick<Material, "notes" | "photos">; plan: Map<string, PlanDay>; sources: StorySources; soFar: string | null; people?: string[];
 }): Promise<StretchInput> {
   const before = await hotelBefore(o.tripId, o.personName, o.from).catch(() => null);
-  const x = piecesOf({ key: o.key, from: o.from, to: o.to, person: o.first, sources: o.sources, days: o.days, plan: o.plan, hotelBefore: before, m: o.m, soFar: o.soFar });
+  const x = piecesOf({ key: o.key, from: o.from, to: o.to, person: o.first, sources: o.sources, days: o.days, plan: o.plan, hotelBefore: before, m: o.m, soFar: o.soFar, people: o.people });
   return { ...x, photos: await withImages(x.photos) };
 }
