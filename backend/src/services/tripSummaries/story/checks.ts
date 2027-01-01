@@ -7,6 +7,10 @@
  *   quote       quotation marks around words (an apostrophe inside a word is fine)
  *   lifted      a run of 7 or more words that also stands in one of the notes, over a paragraph's sentences joined
  *   dash        an em dash, or a spaced en dash
+ *   person      you, your, yours, yourself, we, our or ours outside quotation marks: the story is told in the third person
+ *               (Ken, Jan 1 2027; Batch 265). I, me, my and us are not named: too often a false finding
+ *   names-only  a person brought in by a clause that only names them ("The doctor was N, and…"): a person enters as
+ *               the one doing or saying something (Ken, Jan 1 2027; Batch 265). Only ever a rewrite's hint: never cut
  *   level       a level that is not 3, 4 or 5; a day with no level 3 sentence
  *   opens       a day whose first level 3 sentence rests on the plan alone, when a note or a photo tells that day
  *   wrong-day   a sentence resting on notes of another day and on no note or photo of the day it is told under
@@ -20,7 +24,8 @@
  *               for a day that has a note or photo of the person's
  *   shape       a block that is not a day, a paragraph or photos; a paragraph with no sentences; an empty sentence
  * The short telling (levels 1 and 2, made from the checked story): every "from" names a story sentence that survived the
- * cut, every day has a level 1 sentence, levels 1 or 2, the story's days in order, no quotation marks, no dash, no K.
+ * cut, every day has a level 1 sentence, levels 1 or 2, the story's days in order, no quotation marks, no dash, no K, and
+ * the third person (person, as the story's).
  */
 import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
@@ -30,6 +35,7 @@ export type CheckContext = {
   noteWords: { sid: string; words: string; day?: string; label?: string }[];   // day: the note's own day; label: its line with the time it was written
   days: string[];                                         // the stretch's days, in order
   mustDays: string[];                                     // days that need their marker
+  names?: string[];                                       // the reader's and the trip's people's names, each word: a clock before one is the photo's
 };
 
 /** Words as the lifted check compares them: lower case, letters and digits, an apostrophe inside a word kept */
@@ -69,12 +75,39 @@ export function liftedRuns(sentences: string[], grams: Map<string, string>): { w
 
 /** A clock time as a person says it or a phone shows it. Named only in a sentence that rests on a photo and on no
  *  note: the time is the photo's own, and nobody remembers a trip by the minute (Jan 1 2027, "A little before one a
- *  kitten came up beside you") */
+ *  kitten came up beside you"). "At eight" counts only where an hour is plainly meant: before a comma or a full stop,
+ *  a part of the day, or the people the sentence is about (they, he, she, the group, a name of the trip's; Batch 265:
+ *  the story is told in the third person, where Batch 264 looked for "you") */
 const HOUR = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
-const PHOTO_CLOCK = new RegExp(
-  `\\b(?:half past ${HOUR}|(?:a )?quarter (?:past|to) ${HOUR}|(?:five|ten|twenty|twenty[- ]five) (?:past|to) ${HOUR}|\\d{1,2}[:.]\\d\\d|\\d{1,2} ?(?:am|pm|a\\.m\\.|p\\.m\\.)|${HOUR} o'clock` +
-  `|(?:a little|a bit|just|shortly|soon|not long) (?:before|after|past) ${HOUR}\\b(?! of)` +
-  `|(?:at|by|around|about|toward|towards) ${HOUR}(?=[,.]| you\\b| in the (?:morning|afternoon|evening)| at night| that (?:morning|afternoon|evening|night)))`, "i");
+const escape = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WHO = ["they", "he", "she", "you", "we", "everyone", "everybody", "the group", "the others", "the two of them", "the family"];
+const clockCache = new Map<string, RegExp>();
+export function photoClock(names: string[] = []): RegExp {
+  const words = [...new Set(names.flatMap((n) => String(n || "").split(/\s+/)).map((w) => w.trim()).filter((w) => w.length > 1 && /\p{L}/u.test(w)))];
+  const key = words.join("|");
+  const hit = clockCache.get(key);
+  if (hit) return hit;
+  const who = [...WHO, ...words.map(escape)].join("|");
+  const re = new RegExp(
+    `\\b(?:half past ${HOUR}|(?:a )?quarter (?:past|to) ${HOUR}|(?:five|ten|twenty|twenty[- ]five) (?:past|to) ${HOUR}|\\d{1,2}[:.]\\d\\d|\\d{1,2} ?(?:am|pm|a\\.m\\.|p\\.m\\.)|${HOUR} o'clock` +
+    `|(?:a little|a bit|just|shortly|soon|not long) (?:before|after|past) ${HOUR}\\b(?! of)` +
+    `|(?:at|by|around|about|toward|towards) ${HOUR}(?=[,.]| (?:${who})(?![\\p{L}\\p{N}'’])| in the (?:morning|afternoon|evening)| at night| that (?:morning|afternoon|evening|night)))`, "iu");
+  if (clockCache.size > 50) clockCache.clear();
+  clockCache.set(key, re);
+  return re;
+}
+/** The second person, or the first person plural, outside quotation marks (a quotation is named by "quote" already) */
+export const SECOND_PERSON = /(?<![\p{L}\p{N}'’])(?:you|your|yours|yourself|yourselves|we|our|ours|ourselves)(?![\p{L}\p{N}])/iu;
+const QUOTED = /"[^"]*"|“[^”]*”|«[^»]*»|(?<![\p{L}\p{N}])‘[^’]*’(?![\p{L}\p{N}])/gu;
+export const personWord = (t: string) => t.replace(QUOTED, " ").match(SECOND_PERSON)?.[0] || null;
+const personWhy = (w: string) => `"${w}": the story is told in the third person, past tense, the people by name. Say who it was (the reader by name, the people with them by name when a source says who was along, else the group)`;
+/** "The doctor was N," "Their guide that day was N N, and…": a role, was, a name, and the clause ends there */
+const ROLE = "(?:doctor|surgeon|nurse|guide|leader|driver|host|hostess|cook|chef|teacher|instructor|waiter|waitress|server|captain|skipper|pilot|owner|manager|tailor|masseuse|masseur|boatman|rower)";
+export const NAMES_ONLY = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:[Tt]he|[Tt]heir|[Hh]is|[Hh]er) (?:[\\p{L}'’-]+ ){0,3}${ROLE}(?: [\\p{Ll}][\\p{L}'’-]*){0,3} (?:was|were) ` +
+  `(?:(?:Dr|Mr|Mrs|Ms|Miss)\\.? )?\\p{Lu}[\\p{L}'’-]*(?: \\p{Lu}[\\p{L}'’-]*){0,2}(?=[,.;:]|$| and(?![\\p{L}\\p{N}]))`, "u");
+export const namesOnly = (t: string) => t.replace(QUOTED, " ").match(NAMES_ONLY)?.[0] || null;
+const namesOnlyWhy = (w: string) => `"${w}": a clause that only names a person. Open instead with what that person did or said, with who they are in a few words. When no source says what they did in that part, name them in the sentence where they next do or say something`;
 const UNPLACED = /\b(?:somewhere|sometime) (?:in|across|along|over|during|on) (?:these|those|the|this)(?: \w+)? (?:days?|trip|week|stretch|way)\b|\bat some point\b/i;
 
 export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
@@ -93,6 +126,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const dayFirst = new Map<string, { n: number; sn: number; lived: boolean }>(), dayLived = new Set<string>();
   const noteDay = new Map(c.noteWords.filter((x) => x.day).map((x) => [x.sid, x.day as string]));
   const noteLabel = new Map(c.noteWords.filter((x) => x.label).map((x) => [x.sid, x.label as string]));
+  const PHOTO_CLOCK = photoClock(c.names);
   let day = "", lastTimed: string | null = null;
   blocks.forEach((b, i) => {
     const n = i + 1;
@@ -116,6 +150,10 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
         const q = t.match(QUOTES);
         if (q) add(n, "quote", `${q.length} quotation mark${q.length > 1 ? "s" : ""}: use none`, { sentence: sn });
         if (DASH.test(t)) add(n, "dash", "a dash: use none", { sentence: sn });
+        const you = personWord(t);
+        if (you) add(n, "person", personWhy(you), { sentence: sn, words: you });
+        const named = namesOnly(t);
+        if (named) add(n, "names-only", namesOnlyWhy(named), { sentence: sn, words: named });
         if (!Number.isInteger(s.lv) || (s.lv as number) < 3 || (s.lv as number) > 5) add(n, "level", "the level must be 3, 4 or 5", { sentence: sn });
         const from = fromOf(s);
         const bad = from.filter((x) => x !== KNOWLEDGE && !c.ids.has(x));
@@ -203,6 +241,8 @@ export function shortChecks(short: ModelBlock[], story: { type: string; date?: s
       const q = t.match(QUOTES);
       if (q) add(n, "quote", `${q.length} quotation mark${q.length > 1 ? "s" : ""}: use none`, sn);
       if (DASH.test(t)) add(n, "dash", "a dash: use none", sn);
+      const you = personWord(t);
+      if (you) add(n, "person", personWhy(you), sn);
       if (s.lv !== 1 && s.lv !== 2) add(n, "level", "the level must be 1 or 2", sn);
       if (s.lv === 1 && day) lv1.set(day, (lv1.get(day) || 0) + 1);
       const from = fromOf(s);

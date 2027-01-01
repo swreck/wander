@@ -4205,10 +4205,34 @@ plain, background in: the one holding the day asked, else the last told, for Sco
 never writes the story in the chat, says telling takes a few minutes, and says today is told once it is over. Help's
 Notes section (a trip built from a plan) says the same in two sentences.
 
+**How Scout tells it** (Batch 265, Ken, Jan 1 2027). In the third person and the past tense, the person and the people
+with them by name, in one voice from every source; a plain fact is never credited to a note, and a feeling or a verdict
+is given to the person whose it is. A sentence that says you, your, yours, yourself, we, our or ours outside quotation
+marks is named by code and rewritten. Scout plans before it writes. Ken: "Scout should absolutely plan the day structure
+and even multi day structure and flow before writing." Once a run, before the first stretch it tells, one call plans
+the whole trip from every finished day's city, plan lines and notes, whole, with no photos (plan_trip: what the trip
+was, the threads across days, a line a day). Each stretch's WRITE and EDIT read it after the cached sources, and the
+WRITE makes its own plan of the stretch with it in view: each day's thread, each part and its join. So what a later day
+takes up is told at "The story" in words that day can repeat, and what an earlier day left open is picked up in its
+first words; nothing that only a later day holds is told early, and the trip plan adds no fact. A paragraph opens with
+its join, at its lowest level; on a day with a thread the hour alone never joins a part; a person enters where they
+first do something, and a clause that only names one ("The doctor was N, and…") is named by code and rewritten: the
+person opens with what they did or said, or is named where they next do something. A trip plan that fails never stops a telling: the stretches are told without it. Neither plan is
+shown, stored or logged; the trip plan is made again each run, one call more, about half a minute. After the cut, a
+sentence left opening on he, she, they, his, her, their, him or them right after a sentence taken out may be mended:
+one call, shown the day's sentences still standing before it, is asked to give it back with the name in place of that
+word, or unchanged when a standing sentence already names the person. Code takes the answer only when the first word
+alone gave way to a name that stands in the sentence taken out and everything after it stands character for character
+(a second name for "he", a day, a word added further on, or a name that stands only in the trip's list of people is
+refused). Which of two people named in the sentence taken out the word points at is the model's judgment; code cannot
+check it. The short telling reads the mended story.
+A mend that fails leaves the sentence as it was.
+
 Built: the stretches' pipeline (WRITE; EDIT, since Jan 1 2027, a fresh call that edits the draft by Table for Two
 and is taken only when it keeps every day and four fifths of the photos; code checks and CHECK, at most two rewrites,
-the cut, then SHORT and SHORT CHECK; at most eleven calls a stretch, seven of them for the story; the sources open
-with the trip's people as Wander spells them, so a note spoken aloud cannot spell one person two ways; every one on the same cached sources, system prompt and tools), model `claude-opus-5` (env
+the cut, the mend when a sentence needs one, then SHORT and SHORT CHECK; at most twelve calls a stretch: seven for
+the story, one for the mend, four for the short telling; the sources open
+with the trip's people as Wander spells them, so a note spoken aloud cannot spell one person two ways; every one on the same cached sources, system prompt and tools; once a run, before them, the trip plan's one call with its own one tool, story/tripPlan.ts), model `claude-opus-5` (env
 STORY_MODEL), `allow("ai.summary")` before each call; `SUMMARY_STUB=1` answers from a canned teller for tests and walks.
 Data: one trip_summaries row of kind "story" per person on a trip; each run a new trip_summary_versions row whose
 sections are the stretches (no schema change; rows of the old kinds stay untouched and are no longer shown). Code:

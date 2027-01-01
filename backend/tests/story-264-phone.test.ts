@@ -380,23 +380,23 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator('[data-story-voice="lively"]').tap(); await pause(300);
     expect(await text(pg, "[data-story-lively-line]")).toBe("Scout tells your story again with more life. Four days take about seven minutes.");
     expect(await text(pg, "[data-story-tell-lively]")).toBe("Tell it lively");
-    expect((await visible(pg)).some((t) => /^You kept/.test(t))).toBe(true);
+    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
     await shot(pg, "11-lively-not-yet-402");
     await pg.locator("[data-story-tell-lively]").tap();
     await pg.waitForFunction(() => (document.querySelector("[data-story-lively-line]")?.textContent || "").startsWith("Scout is telling it lively now"), null, { timeout: 10_000 });
     expect(await text(pg, "[data-story-lively-line]")).toBe("Scout is telling it lively now. You can keep reading.");
     await more(pg, false);
     expect(await text(pg, "[data-story-lively-now]")).toBe("Scout is telling it lively now. You can keep reading.");
-    expect((await visible(pg)).some((t) => /^You kept/.test(t))).toBe(true);
+    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
     await pg.waitForFunction(() => document.querySelectorAll('[data-stretch][data-voice="lively"]').length === 2 && !document.querySelector("[data-story-lively-now]"), null, { timeout: 60_000 });
     process.env.SUMMARY_STUB_MS = "0";
-    expect((await visible(pg)).some((t) => /^Wednesday first:/.test(t))).toBe(true);
+    expect((await visible(pg)).some((t) => /^On Wednesday, /.test(t))).toBe(true);
     await shot(pg, "12-lively-told-402");
     await more(pg, true);
     expect(await pg.locator("[data-story-lively-line]").count()).toBe(0);
     await pg.locator('[data-story-voice="plain"]').tap();
     await more(pg, false);
-    expect((await visible(pg)).some((t) => /^You kept/.test(t))).toBe(true);
+    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
   }, 90_000);
 
   it("two more days over: said after the story, on the Notes row, and told with one tap", async () => {

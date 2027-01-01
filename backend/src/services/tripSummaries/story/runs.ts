@@ -9,6 +9,11 @@
  * (rest) tells what it had not settled, in the same version. Stretches are told one after another, each handed the one
  * before it (THE STORY SO FAR).
  *
+ * The trip plan (Batch 265, tripPlan.ts): a run that will write at least one stretch first makes one call that plans the
+ * whole trip from every finished day's plan and notes, and hands its words to every stretch it tells, plain and lively.
+ * It is made again each run and never stored. One that fails never stops the run: the stretches are told without it,
+ * and the run's log line says so by kind ("trip plan: not made (down)"). No log line carries its words.
+ *
  * Two voices (plan 2.14 d). Plain is always told. Lively is told only when the person asks (POST /:id/voice): every done
  * stretch with no lively telling is told lively, one after another, as a run, while the plain telling stays readable.
  * Once a story holds a lively telling, a stretch told later is told in both, and "again" tells both again.
@@ -19,7 +24,8 @@ import { loadAll, firstName, hashOf, type Material } from "../material.js";
 import { storySourcesFor } from "../../guide/storySources.js";
 import { gatherStretch, storySoFar } from "./sources.js";
 import { tellStory, type TellResult, type Voice } from "./tell.js";
-import { appCaller } from "./call.js";
+import { appCaller, type Caller } from "./call.js";
+import { planTrip, tripPlanInput } from "./tripPlan.js";
 import { packStretches, finishedDays, type Planned } from "./stretches.js";
 import { datesFrom } from "./words.js";
 import type { Stretch, Lively } from "./types.js";
@@ -76,6 +82,9 @@ export async function storyState(tripId: string, me: string, now = new Date()) {
 // ── Runs ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const running = new Map<string, Promise<void>>();
+/** The caller a run uses: the app's, unless a test hands its own (a fake caller that records each call) */
+let storyCaller: Caller = appCaller;
+export const useStoryCaller = (c: Caller | null) => { storyCaller = c || appCaller; };
 /** For tests: the run of a version, finished */
 export const settled = (versionId: string) => running.get(versionId) || Promise.resolve();
 const starting = new Map<string, Promise<Started>>();
@@ -203,7 +212,7 @@ export function settledLively(s: Stretch, r: TellResult, at: string): Stretch {
   return { ...s, lively: { state: "couldnt", blocks: was?.blocks || [], short: was?.short ?? null, told: was?.told ?? null, at, why: r.why } };
 }
 
-const failed = (key: string, voice: Voice): TellResult => ({ ok: false, why: "down", report: { key, voice, calls: 0, seconds: 0, measures: [], edited: false, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
+const failed = (key: string, voice: Voice): TellResult => ({ ok: false, why: "down", report: { key, voice, calls: 0, seconds: 0, measures: [], edited: false, tripPlan: false, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [], mended: 0,
   short: { calls: 0, checks: [], code: [], fallback: false, removed: 0, replaced: 0, added: 0, log: [] } } });
 
 /** Tell what a version marks "writing", stretch by stretch in day order (each plain, then lively), then mark it done */
@@ -221,7 +230,23 @@ function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "
       const next = (await read()).map((x) => (x.key === key ? f(x) : x));
       await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { sections: next as any } });
     };
-    const keys = (await read()).map((s) => s.key).sort();
+    const first = await read();
+    const keys = first.map((s) => s.key).sort();
+    // the trip plan, once, before the first stretch this run writes (none to write: no call)
+    let tripPlan: string | undefined;
+    if (first.some((s) => s.state === "writing" || s.lively?.state === "writing")) {
+      try {
+        const fin = await finishedDays(story.tripId, m.person, m.days, new Date());
+        const days = await planDaysFor(story.tripId, m.person, fin.days, noteCity);
+        const people = m.roster?.length ? m.roster : m.people;
+        const t = await planTrip(tripPlanInput({ person: firstName(m.person), people, days: fin.days, plan: days, m }), { call: storyCaller, onStep: touch });
+        if (t.ok) tripPlan = t.words;
+        const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
+        console.log(`[trip-story] trip plan: ${t.ok ? `made (${n(t.plan.days.length, "day")}, ${n(t.plan.threads.length, "thread")})` : `not made (${t.why}); the stretches are told without it`} in ${t.seconds} s`);
+      } catch {
+        console.warn("[trip-story] trip plan: not made (error); the stretches are told without it");
+      }
+    }
     for (const key of keys) {
       for (const voice of ["plain", "lively"] as Voice[]) {
         const all = await read();
@@ -237,14 +262,14 @@ function runVersion(versionId: string, story: Pick<StoryRow, "id" | "tripId" | "
           const before = all.filter((x) => x.to < s.from && x.state !== "writing" && hasTelling(x)).sort((a, b) => a.from.localeCompare(b.from))
             .map((x) => (voice === "lively" && x.lively && hasTelling(x.lively) ? { ...x, blocks: x.lively.blocks } : x));
           const x = await gatherStretch({ tripId: story.tripId, key, from: s.from, to: s.to, days, personName: m.person, first: firstName(m.person), m, plan, sources, soFar: storySoFar(before), people: m.roster?.length ? m.roster : m.people });
-          r = await tellStory(x, { call: appCaller, voice, onStep: touch });
+          r = await tellStory(x, { call: storyCaller, voice, onStep: touch, tripPlan });
         } catch (e: any) {
           console.warn(`[trip-story] ${key} ${voice}:`, e?.message || e);
           r = failed(key, voice);
         }
         const at = new Date().toISOString();
         await write(key, (x) => (voice === "plain" ? settledStretch(x, r, markOf(m, days), at) : settledLively(x, r, at)));
-        if (r.ok) console.log(`[trip-story] ${key} ${voice} told: calls=${r.report.calls} seconds=${r.report.seconds} cut=${r.report.cut} short=${r.report.short.fallback ? "from the story" : r.report.short.calls}`);
+        if (r.ok) console.log(`[trip-story] ${key} ${voice} told: calls=${r.report.calls} seconds=${r.report.seconds} cut=${r.report.cut} short=${r.report.short.fallback ? "from the story" : r.report.short.calls} tripPlan=${r.report.tripPlan ? "yes" : "no"}`);
       }
     }
     await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { status: "done" } });

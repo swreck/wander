@@ -20,15 +20,22 @@
  * sentence, or K) goes; a level 1 sentence so listed is replaced by the first level 3 sentence of that day in the story;
  * a day with no level 1 sentence gets that sentence as its line; the story's days, in its order, each with the story's
  * photo. With no usable short telling at all, every day is that one line (the fallback).
+ * The mend (Batch 265): a sentence the cut took out can leave the next one opening on "He" with nobody named (a real
+ * telling, Dec 28: the day's opening sentence named the guide and was cut; the day then opened "He had grown up…").
+ * mendCandidates finds each such sentence from the cut's `trace`; after one model call (tell.ts), readMends takes a
+ * mended sentence only when the pronoun alone gave way to a name.
  */
 import { CUT_KINDS } from "./prompts.js";
-import { QUOTES, sentsOf, fromOf, isBg, storyRef, shortChecks, type CheckContext } from "./checks.js";
+import { QUOTES, sentsOf, fromOf, isBg, storyRef, shortChecks, personWord, type CheckContext } from "./checks.js";
 import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 
 /** A sentence and a block as the model's ids still name them, after a cut */
 export type CutSent = { t: string; lv: number; from: string[] };
 export type CutBlock = { type: "day"; date: string; photo?: string } | { type: "para"; sents: CutSent[] } | { type: "photos"; ids: string[] };
-export type CutResult = { blocks: CutBlock[]; cut: number; raised: number; promoted: number; notSure: number; log: string[] };
+/** Every sentence of a paragraph under one of these days, in the story's order: the one kept in `blocks` (the same
+ *  object), or null when the cut took it out. The mend reads it */
+export type CutTrace = { day: string; t: string; kept: CutSent | null }[];
+export type CutResult = { blocks: CutBlock[]; cut: number; raised: number; promoted: number; notSure: number; log: string[]; trace: CutTrace };
 
 const norm = (s: string) => s.toLowerCase().replace(/[“”"«»‘’']/g, "").replace(/[—–]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 
@@ -109,6 +116,8 @@ export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckCont
   const seenDays: string[] = [];
   let day = "", skipping = false;
   const stage: (CutBlock & { _day: string })[] = [];
+  const trace: CutTrace = [];
+  const out1 = (t: string) => trace.push({ day, t: cleanText(t) || t.trim(), kept: null });
   work.forEach((b, i) => {
     if (!b) return;
     if (b.type === "day") {
@@ -123,6 +132,7 @@ export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckCont
       const before = b.sents.filter((s) => s.t.trim()).length;
       if (skipping || !day || paraGone.has(i)) {
         count += before;
+        if (!skipping && day) for (const s of b.sents) if (s.t.trim()) out1(s.t);
         if (skipping || !day) log.push(`block ${i + 1}: paragraph (${skipping ? "under a day marker that went" : "before the first day"})`);
         return;
       }
@@ -130,20 +140,22 @@ export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckCont
       let afterCut = false;
       b.sents.forEach((s, k) => {
         if (!s.t.trim()) return;
-        if (gone.has(`${i}.${k}`)) { count++; afterCut = true; return; }
+        if (gone.has(`${i}.${k}`)) { count++; afterCut = true; out1(s.t); return; }
         // (background straight after a cut sentence was about what that sentence told: "Towers like that stand on…"
         // stood alone once its photo's sentence went, Jan 1 2027)
-        if (afterCut && isBg(s)) { count++; log.push(`block ${i + 1}.${k + 1}: sentence (background about a sentence that was cut)`); return; }
+        if (afterCut && isBg(s)) { count++; out1(s.t); log.push(`block ${i + 1}.${k + 1}: sentence (background about a sentence that was cut)`); return; }
         afterCut = false;
         // (K, Scout's own knowledge, stays; ids that do not exist go; a sentence left resting on nothing goes)
         const from = s.from.filter((x) => c.ids.has(x) || x === KNOWLEDGE);
-        if (!from.length) { count++; log.push(`block ${i + 1}.${k + 1}: sentence (it names no source)`); return; }
+        if (!from.length) { count++; out1(s.t); log.push(`block ${i + 1}.${k + 1}: sentence (it names no source)`); return; }
         const t = cleanText(s.t);
         if (!t) { count++; return; }
         let lv = s.lv;
         if (!Number.isInteger(lv) || lv < 3) { lv = 3; raised++; }
         if (lv > 5) lv = 5;
-        keep.push({ t, lv, from });
+        const kept = { t, lv, from };
+        keep.push(kept);
+        trace.push({ day, t, kept });
       });
       if (keep.length) stage.push({ type: "para", sents: keep, _day: day });
       return;
@@ -212,7 +224,7 @@ export function cutStory(model: ModelBlock[], lastCheck: Problem[], c: CheckCont
   }
   for (const b of out) if (b.type === "day" && b.photo && photo.get(b.photo)?.day !== b.date) { log.push(`${b.date}: its photo ${b.photo} was not taken that day, left out`); delete b.photo; }
   const blocks = out.filter((b, i) => b.type !== "day" || (out[i + 1] && out[i + 1].type !== "day"));
-  return { blocks, cut: count, raised, promoted, notSure, log };
+  return { blocks, cut: count, raised, promoted, notSure, log, trace };
 }
 
 /** Each day's line when the short telling has none: the day's first level 3 sentence that is not background (else its
@@ -332,3 +344,83 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
 
 /** Did any quotation mark survive (for the tests) */
 export const hasQuotes = (t: string) => new RegExp(QUOTES.source, "u").test(t);
+
+// ── the mend (Batch 265) ──
+
+/** A sentence opening on a word that points at a person */
+export const PRONOUN_OPENING = /^(?:He|She|They|His|Her|Their|Him|Them)(?![\p{L}\p{N}'’-])/u;
+const PRONOUNS = new Set(["he", "she", "they", "his", "her", "their", "him", "them"]);
+/** A sentence the cut left pointing at a person nobody has named: its place in the cut's blocks (from 1, as the SHORT
+ *  reads them), its words, level and sources, the words of the sentence (or run of sentences) taken out before it, and
+ *  the day's last sentences still standing before that (at most three; "" when it opens the day), so the model can
+ *  see when the pronoun already points at someone they name */
+export type MendCandidate = { block: number; sentence: number; t: string; lv: number; from: string[]; removed: string; before: string };
+
+/** For each sentence the cut took out, the next sentence still standing in the same day (in its own paragraph, or the
+ *  first of a later paragraph of that day when none is left in its own), when it opens on He, She, They, His, Her,
+ *  Their, Him or Them. Sentences taken out one after another make one candidate */
+export function mendCandidates(blocks: CutBlock[], trace: CutTrace): MendCandidate[] {
+  const at = new Map<CutSent, [number, number]>();
+  blocks.forEach((b, i) => { if (b.type === "para") b.sents.forEach((s, k) => at.set(s, [i + 1, k + 1])); });
+  const out: MendCandidate[] = [];
+  for (let i = 0; i < trace.length; i++) {
+    const e = trace[i];
+    if (e.kept || (i > 0 && !trace[i - 1].kept && trace[i - 1].day === e.day)) continue;
+    const gone: string[] = [];
+    let j = i;
+    for (; j < trace.length && trace[j].day === e.day && !trace[j].kept; j++) gone.push(trace[j].t);
+    const next = trace[j];
+    if (!next || next.day !== e.day || !next.kept) continue;
+    const place = at.get(next.kept);
+    if (!place || !PRONOUN_OPENING.test(next.kept.t)) continue;
+    const before = trace.slice(0, i).filter((x) => x.day === e.day && x.kept).slice(-3).map((x) => x.t).join(" ");
+    out.push({ block: place[0], sentence: place[1], t: next.kept.t, lv: next.kept.lv, from: [...next.kept.from], removed: gone.join(" "), before });
+  }
+  return out;
+}
+
+/** Words and marks, in order ("Sam's" one word) */
+const tokens = (t: string) => t.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*|\S/gu) || [];
+const base = (w: string) => w.replace(/['’]s?$/u, "");
+/** Capitalised words that are never a person's name: the days, the months, the small words a sentence opens on, and
+ *  a few a removed sentence often opens on */
+const NOT_NAMES = new Set(("monday tuesday wednesday thursday friday saturday sunday january february march april may june july august " +
+  "september october november december the a an on at in by after before from when that this then it he she they his her their him them " +
+  "and but so as for with there here today tomorrow yesterday my our everyone everybody breakfast lunch dinner christmas easter").split(" "));
+
+/** A mended sentence is taken only when its FIRST word, the pronoun, gave way to a name and everything after it stands
+ *  character for character. The name: one to three capitalised words that stand together, in that order, in the
+ *  sentence taken out (never a day, a month or a sentence's small opening word); for they, their or them, one such
+ *  name or two joined by "and"; for his, her or their, with 's on its last word, and for the others without. No
+ *  quotation mark, no dash, no "you" or "we". A name that stands only in the trip's list of people is refused: the
+ *  sentence taken out is what the pronoun leaned on. WHICH of two people named there the word points at is the
+ *  model's judgment, made with the sources and the sentences still standing; code cannot check it.
+ *  (Fresh checks, Jan 1 2027: read as two bags of words, "Sam thanked the guide Tomo" and "Ana thanked Sam" for "He
+ *  thanked her" passed; then "Sam Ana" for "He" passed as one name of two words. Read by place, they cannot.) */
+export function mendTaken(original: string, mended: string, removed: string): boolean {
+  const o = original.trim(), m = mended.trim();
+  if (!m || m === o || hasQuotes(m) || /[—–]/.test(m) || personWord(m)) return false;
+  const first = tokens(o)[0] || "", pro = first.toLowerCase();
+  if (!PRONOUNS.has(pro) || !o.startsWith(first)) return false;
+  const rest = o.slice(first.length);
+  if (!rest || !m.endsWith(rest)) return false;
+  const head = m.slice(0, m.length - rest.length), put = tokens(head), k = put.length;
+  if (k < 1 || k > 7 || head !== put.join(" ")) return false;
+  const owns = pro === "his" || pro === "her" || pro === "their", plural = pro === "they" || pro === "their" || pro === "them";
+  if (put.some((w, i) => /['’]s$/u.test(w) !== (owns && i === k - 1))) return false;
+  const gone = tokens(removed).map(base);
+  const name = (w: string) => /^\p{Lu}/u.test(w) && w !== "I" && !NOT_NAMES.has(w.toLowerCase());
+  const stands = (g: string[]) => gone.some((_, i) => g.every((w, j) => gone[i + j] === w));
+  const groups: string[][] = [[]];
+  for (const w of put) { if (w === "and") groups.push([]); else groups[groups.length - 1].push(base(w)); }
+  if (groups.length > (plural ? 2 : 1)) return false;
+  return groups.every((g) => g.length >= 1 && g.length <= 3 && g.every(name) && stands(g));
+}
+
+/** The mend's answer read against its candidates: each mended sentence's words when taken, else null; null for all
+ *  when the answer does not hold the same number of sentences */
+export function readMends(cands: MendCandidate[], answer: ModelBlock[]): (string | null)[] | null {
+  const sents = answer.filter((b) => b?.type === "para").flatMap((b) => sentsOf(b));
+  if (sents.length !== cands.length) return null;
+  return cands.map((c, i) => { const t = typeof sents[i].t === "string" ? (sents[i].t as string).trim() : ""; return mendTaken(c.t, t, c.removed) ? t : null; });
+}

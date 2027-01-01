@@ -2,6 +2,56 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-01 (Fri) — Batch 265: Scout's story told in the third person, and planned, day by day and across the trip
+
+- Ken read Batch 264's story, told to "you", and chose the third person: the story now tells the person and the people
+  with them by name, in the past tense, and never credits a plain fact to a note ("Pat wrote", "noted"). A feeling or a
+  verdict is given to the person whose it is. Every source is told in one voice. (story/prompts.ts, the WRITE, CHECK,
+  SHORT and EDIT jobs.) SPEC §9.10.
+- Scout plans before it writes. The WRITE's first field, `plan`, holds what runs across the stretch's days, each day's
+  thread, and each part of a day with its join to the part before; the EDIT reads the draft against that plan. A
+  paragraph opens with its join, at the paragraph's lowest level, so every length shows why the story moved. The plan
+  is never shown and never logged. SPEC §9.10.
+- Ken (Jan 1 2027): "Scout should absolutely plan the day structure and even multi day structure and flow before
+  writing." Once a run, before the first stretch it tells, one call plans the whole trip from every finished day's
+  city, plan lines and notes, whole (no photos): what the trip was, the threads that run across days, and a line a
+  day (story/tripPlan.ts, the tool plan_trip). Every stretch's WRITE and EDIT read it as THE PLAN OF THE WHOLE TRIP,
+  after the cached sources, so a thing a later day takes up is told at "The story" length in words that day can
+  repeat, and a thread an earlier day left open is picked up in its first words. It adds no fact. A trip plan that
+  fails, is cut off or comes back unusable never stops a telling: the stretches are told without it and the run's log
+  says so by kind ("trip plan: not made (down)"). It is made again each run and never stored or logged. One call more
+  a run, about half a minute: "Four days take about seven minutes" stays true. SPEC §9.10.
+- The write job's examples were a real trip's morning (a wound, a hospital, a lunch and a flight) and they leaked into
+  the telling; they are now an invented case, a bag the airline lost in the morning and delivered to the hotel that
+  night. Two faults from the approved sample, named in the WRITE and asked about in the EDIT: a part joined to the one
+  before only by the hour on a day with a thread (it now opens by how it stands to the thread), and a person brought in
+  by a clause that only names them (they enter where they first do something). A join never leans on a part a shorter
+  length hides.
+- A code check for the second person (story/checks.ts): you, your, yours, yourself, we, our or ours outside quotation
+  marks is named "person" and goes to the rewrite, in the story and in the short telling; I, me, my and us are not
+  named. The check for a clock time taken from a photo now reads "By eight they…" and "By eight Pat…" (the trip's
+  names), where it read "By eight you…". A clause that only names a person ("The doctor was N, and…") is named
+  "names-only" and goes to the rewrite; it is never a reason to cut a sentence. Its note to the rewrite says to open
+  with what that person did or said, and, when no source says what they did in that part, to name them in the
+  sentence where they next do or say something (a paid trial kept "The doctor that night was N, and the wound was
+  cleaned", because no source said the doctor did the cleaning).
+- The mend (story/cut.ts, tell.ts). A real telling of Dec 28: the last CHECK refused the day's opening sentence, which
+  introduced the guide by name; the cut took it out, the day then opened "He had grown up…", and the short telling's
+  fallback made that the day's one line. Now code finds each sentence the cut left opening on he, she, they, his, her,
+  their, him or them, right after a sentence taken out in the same day. When there is one, one call on the stretch's
+  cached sources gives those sentences back with the name in place of the pronoun, and code takes a mended sentence
+  only when its first word alone gave way to a name that stands in the sentence taken out and everything after it
+  stands character for character (read by place after two fresh checks showed that a second name, a day or two names
+  changing places could pass; a name that stands only in the trip's list of people is refused). The model sees the
+  day's sentences still standing before it and is asked to give the sentence back unchanged when one of them already
+  names the person; which of two people named in the sentence taken out the word points at is its judgment. The mend comes before the short telling, so its line reads the mended sentence. A mend that fails
+  never stops a telling and is logged by kind only ("mend: 1 of 2 sentences named", "mend: not made (down)"). At most
+  twelve calls a stretch now, seven for the story, one for the mend, four for the short telling. The canned teller's
+  STUB-MEND word shows it.
+- The canned teller (SUMMARY_STUB=1, stub.ts) speaks in the third person ("Pat spent Saturday in Hué, and the plan had
+  Check in."), gives a canned plan, and a canned trip plan with no model call. Tests: backend/tests/trip-story.test.ts.
+  No screen changed, so nothing for Scout's tools to match.
+
 ## 2027-01-01 (Fri) — Batch 264: Scout's story of your trip, told from the plan, your notes and your photos
 
 - The summary of the trip is now Scout's story of it, one for each person on a trip, which grows. Under Notes, one row,

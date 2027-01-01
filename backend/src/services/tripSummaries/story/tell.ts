@@ -3,6 +3,9 @@
  * function of its sources that returns the told blocks, the short telling and a report, with NO database write inside
  * it (the paid exam runs it dry). The caller does the counting; `onStep` is called before and after every call (the app
  * touches the version's updatedAt there, so a telling in progress never reads stopped).
+ *  0. (once a run, in runs.ts, not here: THE TRIP PLAN, tripPlan.ts, Batch 265.) Its words come as `deps.tripPlan` and
+ *     stand after the job in the WRITE and in the EDIT, as THE PLAN OF THE WHOLE TRIP: after the cached sources, so the
+ *     prefix every call of the stretch shares is unchanged. A run with no trip plan tells the stretch without it.
  *  1. WRITE (plain, or lively: the same job with sample2.md 4.4 added) → tell_story: sentences with levels 3 to 5 and
  *     their sources, K for Scout's own knowledge. No usable answer (no tool call, a max_tokens or refusal stop, blocks
  *     that are not a list with a paragraph): one more try, then "couldnt".
@@ -15,34 +18,43 @@
  *     way, then the last CHECK. At most seven calls for the story.
  *  4. The cut (cut.ts cutStory) of what the last CHECK is still sure of. A telling is shown only after its last CHECK:
  *     when no CHECK answers, the stretch is "couldnt".
+ *  4b. THE MEND (Batch 265): a sentence the cut took out can leave the next one in its day opening on "He" with nobody
+ *     named (cut.ts mendCandidates). When there is one, ONE call on the same cached prefix (mendAsk) gives each such
+ *     sentence back with the name in place of the pronoun; code takes a mended sentence only when the pronoun alone
+ *     gave way to a name (cut.ts readMends), before the short telling reads the story. A mend that fails, is cut off or
+ *     comes back unusable never stops a telling, and is logged by kind only.
  *  5. SHORT → tell_story (levels 1 and 2, from the checked story's sentences), then the SHORT CHECK. Something found:
  *     one more SHORT (the same conversation, the problems in a tool_result) and its SHORT CHECK. Then the short's cut
  *     (cutShort) on the last short telling whose check answered. No usable short telling: each day's line comes from
  *     the story by code. The story is never held back for it.
- * At most eleven calls a stretch; every one shares the cached sources, system prompt and tools.
+ * At most twelve calls a stretch: seven for the story, one for the mend, four for the short telling; every one shares the
+ * cached sources, system prompt and tools.
  */
 import { codeChecks, shortChecks, byKind, sentsOf, fromOf, isBg, type CheckContext } from "./checks.js";
-import { cutStory, cutShort, type CutBlock } from "./cut.js";
-import { writeJob, editAsk, checkAsk, shortAsk, shortCheckAsk, rewriteAsk, reshortAsk, problemLine, CHECK_KINDS,
+import { cutStory, cutShort, mendCandidates, readMends, type CutBlock } from "./cut.js";
+import { writeAsk, editAsk, checkAsk, shortAsk, mendAsk, shortCheckAsk, rewriteAsk, reshortAsk, problemLine, CHECK_KINDS,
   checkDayLine, photosLine, checkSentLine, storyDayLine, storySentLine, shortDayLine } from "./prompts.js";
 import { sharedPrefix, sourcesOf, type StretchInput } from "./sources.js";
-import { WRITE_TOKENS, CHECK_TOKENS, SHORT_TOKENS, type Caller, type CallResult, type Measure } from "./call.js";
-import { stubStory, stubProblems, stubShort, stubShortProblems } from "../stub.js";
+import { WRITE_TOKENS, CHECK_TOKENS, SHORT_TOKENS, MEND_TOKENS, type Caller, type CallResult, type Measure } from "./call.js";
+import { stubStory, stubProblems, stubShort, stubShortProblems, stubMend } from "../stub.js";
 import { KNOWLEDGE, KNOWLEDGE_AUDIT, type StoryBlock, type Told, type CouldntWhy, type ModelBlock, type Problem, type Sent } from "./types.js";
 
-export const MAX_CALLS = 11;
+export const MAX_CALLS = 12;
 export const STORY_CALLS = 7;
 export type Voice = "plain" | "lively";
 
 export type TellReport = {
   key: string; voice: Voice; calls: number; seconds: number; measures: Measure[];
   edited: boolean;                                                                   // the EDIT's story was taken
+  tripPlan: boolean;                                                                 // the WRITE and the EDIT read the trip plan (never its words)
   checks: { round: number; kinds: string; blocks: number[]; notSure: number }[];   // each CHECK's list, by kind and block (no words)
   code: string[];                                                                    // each round's code checks, by kind
   cut: number; raised: number; promoted: number; notSure: number; cutLog: string[];
+  mended: number;                                                                    // sentences the mend named (never their words)
   short: { calls: number; checks: string[]; code: string[]; fallback: boolean; removed: number; replaced: number; added: number; log: string[] };
 };
-export type TellResult = { ok: true; blocks: StoryBlock[]; short: StoryBlock[]; told: Told; report: TellReport } | { ok: false; why: CouldntWhy; report: TellReport };
+/** `plan` is Scout's own plan for the stretch, made before the first writing; it holds the trip's words, so it is never logged */
+export type TellResult = { ok: true; blocks: StoryBlock[]; short: StoryBlock[]; told: Told; report: TellReport; plan?: unknown } | { ok: false; why: CouldntWhy; report: TellReport };
 
 const asJson = (v: any) => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch { return v; } };
 
@@ -53,6 +65,7 @@ export const contextOf = (x: StretchInput): CheckContext => ({
   noteWords: x.notes.map((n) => ({ sid: n.sid, words: n.words, day: n.day, label: n.label })),
   days: x.days.map((d) => d.date),
   mustDays: x.mustDays,
+  names: [x.person, ...(x.people || [])],
 });
 
 /** The story as the CHECK reads it: one sentence per line, with its level and sources */
@@ -74,13 +87,14 @@ export const shortLines = (blocks: ModelBlock[]) => blocks.map((b, i) => (b?.typ
 
 /** A usable telling from an answer, and the answer as it is echoed back for a REWRITE (thinking kept as it came, words
  *  that are not empty, and only the tool call that was read, so a rewrite answers every call it repeats) */
-export function readStory(r: CallResult): { blocks: ModelBlock[]; echo: any[]; toolId: string } | null {
+export function readStory(r: CallResult): { blocks: ModelBlock[]; echo: any[]; toolId: string; plan?: unknown } | null {
   if (!r.ok || r.stop === "max_tokens" || r.stop === "refusal") return null;
   const calls = r.content.filter((c: any) => c?.type === "tool_use" && c.name === "tell_story");
   const use = calls.find((c: any) => { const b = asJson(c.input?.blocks); return Array.isArray(b) && b.some((x: any) => x?.type === "para" && sentsOf(x).length); });
   if (!use) return null;
   const echo = r.content.filter((c: any) => c?.type === "thinking" || c?.type === "redacted_thinking" || (c?.type === "text" && String(c.text || "").trim()) || c === use);
-  return { blocks: asJson(use.input.blocks), echo, toolId: use.id };
+  const plan = asJson(use.input.plan);
+  return { blocks: asJson(use.input.blocks), echo, toolId: use.id, ...(plan && typeof plan === "object" ? { plan } : {}) };
 }
 
 /** A CHECK's problems; null when it gave no usable answer */
@@ -132,11 +146,14 @@ function realShort(x: StretchInput, blocks: CutBlock[]): StoryBlock[] {
   }).filter((b) => b.type !== "photos");
 }
 
-export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: Voice; onStep?: () => Promise<unknown> | unknown; log?: (line: string) => void }): Promise<TellResult> {
+/** `tripPlan`: THE PLAN OF THE WHOLE TRIP in words (tripPlan.ts tripPlanWords), when the run made one. It holds the
+ *  trip's words: no log line carries it */
+export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: Voice; onStep?: () => Promise<unknown> | unknown; log?: (line: string) => void; tripPlan?: string }): Promise<TellResult> {
   const t0 = Date.now();
   const voice: Voice = deps.voice === "lively" ? "lively" : "plain";
   const log = deps.log || ((s: string) => console.log(s));
-  const report: TellReport = { key: x.key, voice, calls: 0, seconds: 0, measures: [], edited: false, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [],
+  const tripPlan = typeof deps.tripPlan === "string" ? deps.tripPlan.trim() : "";
+  const report: TellReport = { key: x.key, voice, calls: 0, seconds: 0, measures: [], edited: false, tripPlan: !!tripPlan, checks: [], code: [], cut: 0, raised: 0, promoted: 0, notSure: 0, cutLog: [], mended: 0,
     short: { calls: 0, checks: [], code: [], fallback: false, removed: 0, replaced: 0, added: 0, log: [] } };
   const done = () => { report.seconds = Math.round((Date.now() - t0) / 1000); return report; };
   const fail = (why: CouldntWhy): TellResult => { log(`[trip-story] ${x.key} ${voice} couldn't be told (${why}) after ${report.calls} calls`); return { ok: false, why, report: done() }; };
@@ -159,7 +176,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
   };
 
   // 1. WRITE, with one more try
-  const first = { role: "user", content: [...prefix, { type: "text", text: writeJob(x.person, sources, voice) }] };
+  const first = { role: "user", content: [...prefix, { type: "text", text: writeAsk(x.person, sources, voice, tripPlan) }] };
   let story: ReturnType<typeof readStory> = null;
   for (let t = 0; t < 2 && !story; t++) {
     const r = await ask(t ? "write again" : "write", [first], WRITE_TOKENS, "tell_story", () => stubStory(x, { rewrite: false, voice }), STORY_CALLS);
@@ -186,7 +203,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
   let blocks = story.blocks, echo = story.echo, toolId = story.toolId;
   let last: Problem[] = [];
   // 1b. the EDIT, a fresh reading of the draft; a REWRITE then goes on from the edit's conversation
-  const editFirst = { role: "user", content: [...prefix, { type: "text", text: editAsk(x.person, sources, voice, JSON.stringify(story.blocks)) }] };
+  const editFirst = { role: "user", content: [...prefix, { type: "text", text: editAsk(x.person, sources, voice, JSON.stringify(story.blocks), story.plan ? JSON.stringify(story.plan) : "", tripPlan) }] };
   const er = await ask("edit", [editFirst], WRITE_TOKENS, "tell_story", () => stubStory(x, { rewrite: false, voice }), STORY_CALLS);
   const edited = er ? readStory(er) : null;
   if (edited && editKeeps(story.blocks, edited.blocks)) { conv = [editFirst]; blocks = edited.blocks; echo = edited.echo; toolId = edited.toolId; report.edited = true; }
@@ -215,6 +232,29 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
   Object.assign(report, { cut: c.cut, raised: c.raised, promoted: c.promoted, notSure: c.notSure, cutLog: c.log });
   if (c.log.length) log(`[trip-story] ${x.key} ${voice} cut: ${c.cut} sentence${c.cut === 1 ? "" : "s"}; ${c.log.join("; ")}`);
   if (!c.blocks.some((b) => b.type === "para")) return fail("check");
+
+  // 4b. the mend: a sentence the cut left pointing at a person nobody has named gets the name, when the words allow it
+  try {
+    const cands = mendCandidates(c.blocks, c.trace);
+    if (cands.length && report.calls < MAX_CALLS) {
+    const names = ctx.names || [x.person];
+    const msg = { role: "user", content: [...prefix, { type: "text", text: mendAsk(cands, names) }] };
+    const r = await ask("mend", [msg], MEND_TOKENS, "tell_story", () => stubMend(cands), MAX_CALLS);
+    const why = !r ? "no call left" : !r.ok ? (r.why === "ceiling" ? "ceiling" : "down") : r.stop === "max_tokens" ? "cut off" : "";
+    const got = !why && r ? readStory(r) : null;
+    const texts = got ? readMends(cands, got.blocks) : null;
+    if (texts) {
+      texts.forEach((t, i) => {
+        const b = c.blocks[cands[i].block - 1];
+        if (t && b?.type === "para" && b.sents[cands[i].sentence - 1]) { b.sents[cands[i].sentence - 1].t = t; report.mended++; }
+      });
+      log(`[trip-story] ${x.key} ${voice} mend: ${report.mended} of ${cands.length} sentence${cands.length === 1 ? "" : "s"} named`);
+    } else log(`[trip-story] ${x.key} ${voice} mend: not made (${why || "unusable"})`);
+    }
+  } catch {
+    // (a mend that throws never fails a stretch: the sentences stay as the cut left them)
+    log(`[trip-story] ${x.key} ${voice} mend: not made (error)`);
+  }
 
   // 5. the short telling, from the checked story
   const callsBefore = report.calls;
@@ -256,5 +296,5 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
     tour: x.tourDays.length > 0, sheet: x.sheetDays.length > 0, cut: c.cut, calls: r.calls, seconds: r.seconds,
     background: out.reduce((n, b) => n + (b.type === "para" ? b.sents.filter((s) => s.bg).length : 0), 0),
     shortCalls: r.short.calls, ...(sc.fallback ? { shortFallback: true } : {}) };
-  return { ok: true, blocks: out, short: realShort(x, sc.blocks), told, report: r };
+  return { ok: true, blocks: out, short: realShort(x, sc.blocks), told, report: r, ...(story.plan ? { plan: story.plan } : {}) };
 }

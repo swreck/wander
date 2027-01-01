@@ -71,7 +71,7 @@ describe("a story is its teller's alone", () => {
     for (const r of routes()) {
       const res = await call("Quinn", r);
       expect(res.status, `${r[0]} ${r[1]}`).toBe(404);
-      expect(JSON.stringify(res.body)).not.toContain("You kept");
+      expect(JSON.stringify(res.body)).not.toMatch(/ spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/);
     }
     expect(await prisma.tripSummaryVersion.count({ where: { summaryId: sid } })).toBe(before);
   });
