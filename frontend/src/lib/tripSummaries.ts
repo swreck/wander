@@ -1,222 +1,284 @@
 /**
- * Trip summaries on the phone (Batch 259; backend routes/tripSummaries.ts). Ken (Dec 26 2026): "Confirm a future request
- * for summary connects saved photos to saved notes (with smart ability to exclude notes that are purely logistical like
- * room numbers)". A summary is written from one person's own notes, in their own words, with their own photos beside
- * them. The words on screen are the plan's (trip-data/december-plan/batch-259-notes.md, sections 3.6 and 3.7).
+ * Scout's story of your trip, on the phone (Batch 264; plan trip-data/december-plan/batch-264-notes.md, sections 2.8 and
+ * 2.14; backend routes/tripSummaries.ts and services/tripSummaries/story/view.ts). One story for each person on a trip,
+ * told by Scout in stretches of finished days from the plan, their notes and their photos, and kept. The words on screen
+ * are the plan's, exactly (2.8 and 2.14 e); none says "summary".
+ *
+ * Length comes from each sentence's level: "A line a day" and "Short" read a stretch's short telling (levels 1 and 2),
+ * "The story", "Longer" and "Everything" read the story (levels 3, 4, 5). Photos, background and voice are dials behind
+ * "More". How the page lays a stretch out for a choice of the dials is `daysOf` below, ported from the sample's
+ * trip-data/session-tools/december/b264-story3-build.mjs (forPage).
  */
 import { api } from "./api";
 import type { TripPhoto } from "./tripPhotos";
 
-export type Run = { t: string; his: boolean };
-/** `sents` (Batch 260): one [start offset, rank] per sentence, filled by the server for every words block, so the page
- *  reads at any length by choosing his sentences (lib/summaryLength.ts); the phone never splits text itself */
-export type Block = { type: "words"; runs: Run[]; noteIds: string[]; from: string | null; to: string | null; edited?: true; sents?: [number, number][] } | { type: "photos"; ids: string[] };
-export type Section = { key: string; day: string | null; heading: string; from: string | null; planned: string | null; state: "writing" | "done" | "asWritten" | "noNotes"; blocks: Block[]; noteIds: string[]; why?: "ceiling" | "down" | "check"; ordered?: "scout" | "plain" };
-export type LeftOut = { noteId: string; why: "logistics" | "scout" };
-export type SummaryNote = { id: string; day: string; words: string; written: string; source: string; /** when it was written, on the day's clock (the far end goes by it) */ at?: string };
-export type Kind = "facts" | "themes" | "own";
-export type SpanKind = "trip" | "city" | "day" | "days";
-export type Choice = { spanKind: SpanKind; spanCity?: string | null; spanFrom?: string | null; spanTo?: string | null; kind: Kind; ownWords?: string | null; everything?: boolean };
-
-export type SummaryView = {
-  summary: { id: string; tripId: string; kind: Kind; ownWords: string | null; spanKind: SpanKind; spanCity: string | null; spanFrom: string; spanTo: string; everything: boolean; title: string; span: string; dates: string; kindWords: string };
-  version: { number: number; status: "writing" | "done" | "stopped"; how: string; ask: string | null; at: string; latest: boolean; sections: Section[]; leftOut: LeftOut[]; noteCount: number; photoCount: number; daysTotal: number; daysDone: number } | null;
-  writing: { number: number; status: "writing" | "stopped"; how: string; ask: string | null; at: string; notes: number } | null;
-  notice: { why: "couldnt" | "ceiling" | "down"; how: string; first: boolean; number: number } | null;
-  versions: { number: number; at: string; how: string }[];
-  photos: TripPhoto[];
-  notes: SummaryNote[];
-  changed: { added: { notes: number; photos: number }; changed: boolean };
-  others: { id: string; title: string; kindWords: string; at: string }[];
-  counts: { notes: number; photos: number };
+// ── What the server sends (story/view.ts) ──
+export type StoryPhoto = { id: string; url: string; thumbUrl: string; width: number | null; height: number | null; takenAt: string | null };
+export type Sent = { t: string; lv: number; bg: boolean };
+export type StoryBlock = { type: "day"; date: string; city: string | null; heading: string; photo: string | null }
+  | { type: "para"; sents: Sent[] }
+  | { type: "photos"; photos: StoryPhoto[] };
+export type Told = { notes: number; photosIn: number; photosAll: number; tour: boolean; tourName: string | null; sheet: boolean; background: boolean };
+export type Why = "ceiling" | "down" | "check";
+export type Lively = null | { state: "writing" } | { state: "done" | "couldnt"; why?: Why; blocks?: StoryBlock[]; short?: StoryBlock[] | null; told?: Told | null };
+export type StoryNote = { id: string; words: string; written: string; at: string };
+export type Stretch = {
+  key: string; from: string; to: string; heading: string; dates: string; state: "writing" | "done" | "couldnt"; why?: Why; changed: boolean;
+  blocks: StoryBlock[]; short: StoryBlock[] | null; lively: Lively; photosAll: (StoryPhoto & { date: string })[];
+  notes: Record<string, StoryNote[]>; told: Told | null;
 };
-export type Choices = {
-  person: string;
-  trip: { from: string; to: string; title: string; dates: string; notes: number; photos: number } | null;
-  cities: { city: string; from: string; to: string; dates: string; notes: number; photos: number }[];
-  days: { date: string; city: string | null; heading: string; notes: number; photos: number }[];
+export type None = "nothing" | "no-day" | null;
+export type StoryView = {
+  id: string; status: "writing" | "stopped" | "done" | "none"; toldThrough: string | null; tripOver: boolean; changed: boolean;
+  stretches: Stretch[]; more: { days: number } | null; none: None; telling: { from: string; to: string } | null;
 };
-export type SummaryRow = { id: string; title: string; kind: Kind; kindWords: string; dates: string; spanKind: SpanKind; spanCity: string | null; spanFrom: string; spanTo: string; ownWords: string | null; everything: boolean; writtenAt: string | null; status: string | null; changed: SummaryView["changed"] | null; openedAt: string };
+export type StoryRow = { story: { id: string; status: StoryView["status"]; toldThrough: string | null; changed: boolean; more: { days: number } | null; telling: { from: string; to: string } | null } | null; none: None; tripOver: boolean };
 
-// ── The words (plan 3.6 and 3.7) ──
+// ── The words (plan 2.8 and 2.14 e, exactly; today's ceiling, down and no-signal lines kept, "summary" now "story") ──
 export const W = {
-  title: "A summary of your trip",
-  intro: "Written from your notes, in your own words, with your photos beside them.",
-  none: "A summary is written from your notes and photos. You have none on this trip yet.",
+  row: "Scout's story of your trip ›",
+  rowNever: "Scout tells it from the plan, your notes and your photos.",
+  rowTelling: "Scout is telling it now.",
+  rowChanged: "Your notes or photos have changed since Scout told it.",
+  photosRow: "Scout's story of your trip, with these photos ›",
+  top: "Scout's story",
+  heading: "Your trip, as Scout tells it",
+  intro: "Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.",
+  introOver: "Scout tells the story of your trip, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.",
+  tellSoFar: "Tell the story so far",
+  tellTrip: "Tell the story of the trip",
+  tellUnder: "Four days take about seven minutes. You can leave and come back.",
+  nothing: "Scout tells the story from what you wrote and what you photographed. Write a note or add a photo on any day, and Scout has a story to tell.",
   writeNote: "Write a note ›",
-  whichDays: "Which days",
-  whatKind: "How it should read",
-  oneCity: "One city",
-  certainDays: "Certain days",
-  facts: "Just the facts",
-  factsUnder: "Each day in order, in your own words.",
-  themes: "Themes",
-  themesUnder: "What you kept coming back to, and the people you wrote about.",
-  headingsScout: "The headings are Scout's. The words under them are yours.",
-  // (Batch 260, 3.6: one line where both apply, a theme's headings and Scout's gray joining words)
-  // (the fix round, Dec 30: "gray" read as brownish, and "joining them" took a second reading)
-  headingsAndGray: "Your words are dark. The headings and the lighter words are Scout's.",
-  // (Batch 260, 3.1: the control at the top and the line said once under the dates)
-  lengthLabel: "How long it reads",
-  lengthHint: "Slide the bar at the top to read this shorter or longer. A pinch on the page does the same.",
-  // (Batch 260, 3.4 and the fix round: at the far end, after the time of a note that was left out of the writing)
-  leftMark: "left out of the summary",
-  yours: "Your summaries",
-  writeAnother: "Write another",
-  own: "Describe it yourself",
-  ownPlaceholder: "A short letter to my kids about the bay.",
-  noNotesHere: "No notes in these days.",
-  writeIt: "Write it",
-  legend: "Your words are dark. The lighter ones are Scout's.",
-  noNotesDay: "No notes from this day.",
-  asWritten: "Here are your notes from this day, as you wrote them.",
-  edited: "You edited this.",
-  askBox: "Ask Scout to change it",
-  // (Batch 260, 3.6: "Shorter." is the control's job now)
-  askPlaceholder: "More about the food. As a letter to my kids.",
-  earlier: "How it read before ›",
-  openNow: "open now",
-  backToNow: "Back to how it reads now ›",
-  rewriting: "Scout is rewriting it. This takes a minute or two. You can leave and come back.",
-  send: "Send the words",
-  sendUnder: "This sends the words at the length you are reading. To send photos, use Photos.",
-  // (Batch 261, 3 D: the send sheet. The PDF's words are said in the sheet itself and in lib/summaryPdf)
-  sendThis: "Send this summary",
-  sendThisUnder: "The words, or a PDF with your photos, at the length you're reading.",
-  sendTitle: "Send this summary",
-  sendWords: "The words",
-  sendWordsUnder: "As text, at the length you're reading.",
-  pdfRow: "A PDF with your photos",
-  pdfRowNone: "A PDF",
-  pdfGo: "Send or save it",
-  pdfSave: "Save it",
-  pdfOffline: "Making the PDF needs a connection. Try again when you have a signal.",
-  pdfFailed: "Wander couldn't make the PDF. Your summary is as it was. Try again.",
-  close: "Close",
-  // (Batch 261's fix round: a row that waits while Scout writes or rewrites; the notes left out that go with the far end)
-  sendWait: "When Scout has finished writing.",
-  sendLeft: (n: number) => `At this length it includes ${n} ${n === 1 ? "note" : "notes"} the summary left out.`,
-  others: "Your other summaries",
-  remove: "Remove",
-  removeAsk: "Remove this summary? Your notes and photos stay.",
-  copied: "Copied.",
-  // (3.7: never "error", "failed", "generate", "version")
+  noDay: "Scout tells each day once it is over. Come back tomorrow.",
+  tellThose: "Tell those days",
+  tellThat: "Tell that day",
+  changed: "Your notes or photos from these days have changed since Scout told them.",
+  tellAgain: "Tell these days again",
+  tryAgain: "Try again",
+  // the bar and its sheet (2.14 e)
+  stops: ["A line a day", "Short", "The story", "Longer", "Everything"] as const,
+  more: "More",
+  photos: "Photos",
+  photoStops: { one: "One a day", scout: "Scout's choice", every: "Every photo" } as const,
+  places: "About the places",
+  placesUnder: "What Scout knows about the places you were.",
+  placesShort: "In the story and longer.",
+  voice: "Voice",
+  plain: "Plain",
+  lively: "Lively",
+  livelyNot: "Scout tells your story again with more life. Four days take about seven minutes.",
+  tellLively: "Tell it lively",
+  livelyTelling: "Scout is telling it lively now. You can keep reading.",
+  ownKnowledge: "What it says about the places themselves is Scout's own knowledge.",
+  // (today's lines; "summary" became "story")
+  ceiling: "Scout has written a lot today. Try again tomorrow.",
+  down: "Scout couldn't write that just now. Your story is as it was. Try again in a minute.",
+  downFirst: "Scout couldn't write that just now. Try again in a minute.",
   notSent: "That didn't go through. Try again.",
   offline: "Wander can't reach the internet. What is written so far is kept.",
-  // (fix N, Dec 30 2026: with no signal a day picked from the sheet did nothing and said nothing)
   offlineTry: "Wander can't reach the internet. Nothing is lost: try again when you have a signal.",
   offlineWriting: "Wander can't reach the internet. The writing carries on, and shows here when you're back.",
-  stopped: "This stopped partway. Write the rest ›",
-  couldnt: "Scout couldn't write that from your notes alone. Your summary is as it was.",
-  couldntFirst: "Scout couldn't write that from your notes alone. Try other words, or choose Just the facts.",
-  ceiling: "Scout has written a lot today. Try again tomorrow.",
-  // (a model that did not answer: words of the builder's, by rules/tone.md, in the plan's register)
-  down: "Scout couldn't write that just now. Your summary is as it was. Try again in a minute.",
-  downFirst: "Scout couldn't write that just now. Try again in a minute.",
-  leftDetails: "Only details, like a room number",
-  leftScout: "Answers from Scout",
-  writeAgainIn: "Write it again with these in",
-  moreTitle: "More photos from these days",
-  cancel: "Cancel",
-  save: "Save",
-  edit: "Edit",
-  dontRemove: "Keep it",
+  gone: "That story isn't here any more.",
 };
 
-/** How long a one-call writing takes, as measured (Batch 259, Dec 29 2026): themes over Ken's 39 notes took 132 s on the
- *  clock with one rewrite; the exam's 8 notes 8 to 12 s. A whole trip day by day: 48 s for his 16 days, said by its own
- *  count of days done. */
-export const ONE_CALL_WAIT = "This takes a minute or two.";
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-/** B: the wait, said in words, never a still screen */
-export function waitWords(v: SummaryView): string | null {
-  if (v.version && v.version.status === "writing") {
-    // (fix M, Dec 30 2026: "Writing your 2 days. 0 are done.")
-    const total = v.version.daysTotal, done = v.version.daysDone;
-    return `${done ? `${done} of ${plural(total, "day")} written.` : `Writing your ${plural(total, "day")}.`} You can leave and come back.`;
-  }
-  if (v.writing && v.writing.status === "writing") return v.writing.how === "asked" ? W.rewriting : `Scout is reading your ${plural(v.writing.notes, "note")}. ${ONE_CALL_WAIT} You can leave and come back.`;
-  return null;
+const at12 = (d: string) => new Date(`${d}T12:00:00Z`);
+const month = (d: string) => at12(d).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
+const dayNum = (d: string) => at12(d).getUTCDate();
+/** "Dec 26", "Dec 26 to 29", "Dec 30 to Jan 2" */
+export function span(from: string, to: string): string {
+  if (!to || from === to) return `${month(from)} ${dayNum(from)}`;
+  return month(from) === month(to) && from.slice(0, 4) === to.slice(0, 4) ? `${month(from)} ${dayNum(from)} to ${dayNum(to)}` : `${month(from)} ${dayNum(from)} to ${month(to)} ${dayNum(to)}`;
 }
-/** An asked change under way: its wait shows where the box was (fix M) */
-export const rewriting = (v: SummaryView | null) => !!v?.writing && v.writing.status === "writing" && v.writing.how === "asked";
+/** "Tuesday, Dec 29" */
+export const longDay = (d: string) => `${at12(d).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })}, ${month(d)} ${dayNum(d)}`;
+/** "Backroads'" and "Trailways'", "Jo's" */
+export const possessive = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+
+/** The Notes row's line under "Scout's story of your trip ›" (2.8): telling, more days, changed, told, never told */
+export function rowLine(r: StoryRow | null): string {
+  const s = r?.story;
+  if (!s) return W.rowNever;
+  if (s.status === "writing") return W.rowTelling;
+  const told = s.toldThrough ? `Told through ${longDay(s.toldThrough)}.` : null;
+  if (told && s.more?.days) return `${told} ${s.more.days === 1 ? "1 more day is over." : `${s.more.days} more days are over.`}`;
+  if (s.changed) return W.rowChanged;
+  return told || W.rowNever;
+}
+
+/** The page's lines, each by the plan's words */
+/** How long the telling of these days takes, said as it measured in the paid runs of Jan 1 2027: four days, about seven
+ *  minutes; never under four */
+export const tellMinutes = (t: { from: string; to: string }) => {
+  const days = Math.round((Date.parse(`${t.to}T00:00:00Z`) - Date.parse(`${t.from}T00:00:00Z`)) / 86_400_000) + 1;
+  return Math.max(4, Math.round(days * 1.75));
+};
+export const tellingLine = (t: { from: string; to: string }) => (t.from === t.to ? `Scout is telling ${span(t.from, t.to)} now.` : `Scout is telling ${span(t.from, t.to)} now. It takes about ${tellMinutes(t)} minutes. You can leave and come back.`);
+export const stoppedLine = (t: { from: string; to: string }) => `Scout stopped partway through ${span(t.from, t.to)}.`;
+export const couldntLine = (s: { from: string; to: string }) => `Scout couldn't tell ${span(s.from, s.to)} this time. The rest of your story is as it was.`;
+export const moreLine = (n: number) => (n === 1 ? "1 more day is over since Scout told this." : `${n} more days are over since Scout told this.`);
+export const dayNotesWords = (n: number) => (n === 1 ? "Your note from this day ›" : `Your ${n} notes from this day ›`);
+
+/** Once, at the story's foot, small: what Scout told it from (2.8), and, with background showing, whose those
+ *  sentences are (2.14 e). "Scout told this from the plan, Trailways' days, your 11 notes and 18 of your 22 photos. Every
+ *  sentence comes from one of those. The other 4 photos are still in Photos." (A line under each stretch broke a
+ *  whole trip's story five times: the real telling, notes 7.) */
+export function toldLine(t: Told, background: boolean): string {
+  const parts = ["the plan"];
+  if (t.tour && t.tourName) parts.push(`${possessive(t.tourName)} days`);
+  if (t.notes) parts.push(t.notes === 1 ? "your note" : `your ${t.notes} notes`);
+  if (t.photosIn) parts.push(t.photosIn === t.photosAll ? (t.photosIn === 1 ? "your photo" : `your ${t.photosIn} photos`) : `${t.photosIn} of your ${t.photosAll} photos`);
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const own = background && t.background;
+  const out = [`Scout told this from ${list}.`, own ? "Every sentence about your days comes from one of those." : "Every sentence comes from one of those."];
+  if (own) out.push(W.ownKnowledge);
+  const rest = t.photosAll - t.photosIn;
+  if (rest > 0) out.push(t.photosIn ? (rest === 1 ? "The other photo is still in Photos." : `The other ${rest} photos are still in Photos.`) : (rest === 1 ? "Your photo is still in Photos." : `Your ${rest} photos are still in Photos.`));
+  return out.join(" ");
+}
+/** What the whole story on screen was told from: its stretches' counts, added. `ownAt` is false when every stretch
+ *  reads its short telling, which holds none of Scout's own knowledge */
+export function toldAll(v: StoryView, voice: Voice, len: number): { told: Told; ownAt: boolean } | null {
+  const all: Told = { notes: 0, photosIn: 0, photosAll: 0, tour: false, tourName: null, sheet: false, background: false };
+  let any = false, ownAt = false;
+  for (const s of v.stretches) {
+    const tel = tellingOf(s, voice);
+    if (!tel.blocks.length || !tel.told) continue;
+    any = true;
+    all.notes += tel.told.notes; all.photosIn += tel.told.photosIn; all.photosAll += tel.told.photosAll;
+    if (tel.told.tour && tel.told.tourName) { all.tour = true; all.tourName = all.tourName || tel.told.tourName; }
+    all.sheet = all.sheet || tel.told.sheet;
+    if (tel.told.background && (len > 2 || !tel.short)) { all.background = true; ownAt = true; }
+  }
+  return any ? { told: all, ownAt } : null;
+}
+
+// ── The dials ──
+export type Stop = 1 | 2 | 3 | 4 | 5;
+export type PhotoMode = "one" | "scout" | "every";
+export type Voice = "plain" | "lively";
+export type Dials = { len: Stop; photos: PhotoMode; bg: boolean; voice: Voice };
+export const DIALS: Dials = { len: 3, photos: "scout", bg: true, voice: "plain" };
+const DIALS_KEY = "wander:story-dials";
+/** The person's dials, kept on this phone (a phone that refuses storage opens at the plan's defaults) */
+export function storedDials(): Dials {
+  try {
+    const x = JSON.parse(localStorage.getItem(DIALS_KEY) || "null");
+    if (!x || typeof x !== "object") return DIALS;
+    return {
+      len: [1, 2, 3, 4, 5].includes(x.len) ? x.len : DIALS.len,
+      photos: ["one", "scout", "every"].includes(x.photos) ? x.photos : DIALS.photos,
+      bg: typeof x.bg === "boolean" ? x.bg : DIALS.bg,
+      voice: x.voice === "lively" ? "lively" : "plain",
+    };
+  } catch { return DIALS; }
+}
+export const keepDials = (d: Dials) => { try { localStorage.setItem(DIALS_KEY, JSON.stringify(d)); } catch { /* the page works without it */ } };
+
+// ── One stretch as the page lays it out ──
+/** The telling a stretch reads in a voice: the lively one when it has one, else the plain one */
+export function tellingOf(s: Stretch, voice: Voice): { blocks: StoryBlock[]; short: StoryBlock[] | null; told: Told | null; lively: boolean } {
+  const l = s.lively;
+  if (voice === "lively" && l && l.state !== "writing" && l.blocks && l.blocks.length) return { blocks: l.blocks, short: l.short ?? null, told: l.told ?? null, lively: true };
+  return { blocks: s.blocks, short: s.short, told: s.told, lively: false };
+}
+/** A photo block's ids in each photo mode */
+export type PhotoItem = { k: "ph"; scout: string[]; every: string[]; one: string[]; tail?: boolean };
+export type ParaItem = { k: "p"; sents: Sent[] };
+export type Day = { date: string; heading: string; photo: string | null; items: (ParaItem | PhotoItem)[]; short: Sent[] };
+
+const timeOf = (p: { takenAt: string | null } | undefined) => (p?.takenAt ? Date.parse(p.takenAt) : null);
+/**
+ * The stretch's days for the page: each day's paragraphs and photo blocks, each photo block holding its ids for each
+ * photo mode, and the day's sentences of the short telling. Every photo: a photo the telling left out goes, by its time,
+ * into the block nearest in time on its day (a day the cut removed counts as the day before), or after the day's last
+ * paragraph when it has no time or no block. One a day: the day's own `photo`, in the block that holds it under Every
+ * photo; a day with none shows none. (The sample's forPage, ported.)
+ */
+export function daysOf(blocks: StoryBlock[], short: StoryBlock[] | null, photosAll: (StoryPhoto & { date: string })[]): Day[] {
+  const byId = new Map<string, StoryPhoto>();
+  for (const p of photosAll) byId.set(p.id, p);
+  const days: Day[] = [];
+  let cur: Day | null = null;
+  const used = new Set<string>();
+  for (const b of blocks) {
+    if (b.type === "day") { cur = { date: b.date, heading: b.heading, photo: b.photo, items: [], short: [] }; days.push(cur); continue; }
+    if (!cur) continue;
+    if (b.type === "para") cur.items.push({ k: "p", sents: b.sents });
+    else {
+      const ids = b.photos.map((p) => { if (!byId.has(p.id)) byId.set(p.id, p); used.add(p.id); return p.id; });
+      cur.items.push({ k: "ph", scout: ids, every: [...ids], one: [] });
+    }
+  }
+  const holder = (date: string) => { let h: Day | null = null; for (const d of days) if (d.date <= date) h = d; return h; };
+  for (const p of photosAll.filter((x) => !used.has(x.id))) {
+    const d = holder(p.date);
+    if (!d) continue;
+    const tp = timeOf(p);
+    let best: PhotoItem | null = null, gap = Infinity;
+    if (tp != null) for (const x of d.items) if (x.k === "ph") for (const id of x.scout) { const ti = timeOf(byId.get(id)); if (ti != null && Math.abs(ti - tp) < gap) { gap = Math.abs(ti - tp); best = x; } }
+    if (!best) {
+      best = (d.items.find((x) => x.k === "ph" && x.tail) as PhotoItem | undefined) || null;
+      if (!best) {
+        best = { k: "ph", scout: [], every: [], one: [], tail: true };
+        let at = -1;
+        d.items.forEach((x, i) => { if (x.k === "p") at = i; });
+        d.items.splice(at + 1, 0, best);
+      }
+    }
+    best.every.push(p.id);
+    best.every.sort((a, b) => (timeOf(byId.get(a)) ?? Infinity) - (timeOf(byId.get(b)) ?? Infinity));
+  }
+  for (const d of days) {
+    if (!d.photo) continue;
+    const blk = d.items.find((x): x is PhotoItem => x.k === "ph" && x.every.includes(d.photo!));
+    if (blk) blk.one = [d.photo];
+  }
+  let sd: Day | null = null;
+  for (const b of short || []) {
+    if (b.type === "day") { sd = days.find((d) => d.date === b.date) || null; continue; }
+    if (b.type === "para" && sd) sd.short.push(...b.sents);
+  }
+  return days;
+}
+/** Every photo the stretch's blocks and photosAll know, by id */
+export function photoMap(s: Stretch): Map<string, StoryPhoto & { date?: string }> {
+  const m = new Map<string, StoryPhoto & { date?: string }>();
+  for (const p of s.photosAll) m.set(p.id, p);
+  const add = (bs: StoryBlock[] | null | undefined) => { for (const b of bs || []) if (b.type === "photos") for (const p of b.photos) if (!m.has(p.id)) m.set(p.id, p); };
+  add(s.blocks);
+  if (s.lively && s.lively.state !== "writing") add(s.lively.blocks);
+  return m;
+}
+/** A photo of the story as the photo viewer takes it (the person's own, never shared from here) */
+export const asTripPhoto = (p: StoryPhoto & { date?: string }): TripPhoto => ({
+  id: p.id, dayDate: p.date || (p.takenAt || "").slice(0, 10), takenAt: p.takenAt, caption: null, shared: false, authorName: "", mine: true,
+  width: p.width, height: p.height, url: p.url, thumbUrl: p.thumbUrl, createdAt: "",
+});
+/** Is a sentence shown at this stop? In the story, background follows its switch; the short telling has none */
+export const shows = (s: Sent, len: number, bg: boolean) => s.lv <= len && (bg || !s.bg);
+/** Whether any telling of the story holds background (the switch shows only then) */
+export const anyBackground = (v: StoryView) => v.stretches.some((s) => !!s.told?.background || (!!s.lively && s.lively.state !== "writing" && !!s.lively.told?.background));
+/** Whether the story holds a lively telling, or one is being told */
+export const livelyState = (v: StoryView): "none" | "writing" | "told" => {
+  if (v.stretches.some((s) => s.lively?.state === "writing")) return "writing";
+  return v.stretches.some((s) => !!s.lively && s.lively.state !== "writing" && !!s.lively.blocks?.length) ? "told" : "none";
+};
+const dayCount = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+/** The days "more days are over" offers: the server's count, less the days of a stretch Scout couldn't tell with no
+ *  earlier telling, which already shows its own "Try again" (the server counts those days again as untold) */
+export const moreToTell = (v: StoryView) => (v.more ? Math.max(0, v.more.days - v.stretches.filter((s) => s.state === "couldnt" && !s.blocks.length).reduce((n, s) => n + dayCount(s.from, s.to), 0)) : 0);
+/** The page asks again while Scout tells: a run, or a lively run */
+export const isTelling = (v: StoryView) => v.status === "writing" || v.stretches.some((s) => s.state === "writing" || s.lively?.state === "writing");
 /** No signal, or no answer from Wander's server (the phone's gateway answered for it) */
 export const unreachable = (e: any) => !e?.status || [502, 503, 504].includes(e.status) || (typeof navigator !== "undefined" && navigator.onLine === false);
-/** The highest number of anything written or tried for this summary, so the end of a change asked now can be told */
-export const lastNumber = (v: SummaryView) => Math.max(0, ...v.versions.map((x) => x.number), v.writing?.number || 0, v.notice?.number || 0);
-/** The summary's days with the year, for a PDF kept and opened next year (Batch 261's fix round, fix 6): "Dec 16 to 21,
- *  2026"; across a new year, "Dec 28, 2026 to Jan 3, 2027". The days are its notes' and photos' first and last for a
- *  whole trip or a city (as the server's own dates line), else the days asked for */
-export function datesWithYear(v: Pick<SummaryView, "summary" | "notes" | "photos">): string {
-  const s = v.summary;
-  const days = s.spanKind === "trip" || s.spanKind === "city" ? [...v.notes.map((n) => n.day), ...v.photos.map((p) => p.dayDate)].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort() : [];
-  const from = days[0] || s.spanFrom, to = days[days.length - 1] || s.spanTo;
-  if (!/^\d{4}/.test(from || "") || !/^\d{4}/.test(to || "")) return s.dates;
-  if (from.slice(0, 4) === to.slice(0, 4)) return `${s.dates}, ${to.slice(0, 4)}`;
-  const md = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return `${md(from)}, ${from.slice(0, 4)} to ${md(to)}, ${to.slice(0, 4)}`;
-}
-
-/** The summary covering the most days (the whole trip first), for the words on the Notes row */
-export function mostDays(rows: SummaryRow[]): SummaryRow | null {
-  const span = (r: SummaryRow) => (r.spanKind === "trip" ? Infinity : (Date.parse(`${r.spanTo}T12:00:00Z`) - Date.parse(`${r.spanFrom}T12:00:00Z`)) / 86_400_000 + 1);
-  // (one that can be read comes before one never written: the day's ceiling can leave a summary with no words)
-  const written = rows.filter((r) => r.writtenAt);
-  return (written.length ? written : rows).reduce<SummaryRow | null>((best, r) => (!best || span(r) > span(best) ? r : best), null);
-}
-/** "Wed 16" for a day to tap */
-export const dayChip = (d: string) => { const x = new Date(`${d}T12:00:00Z`); return `${x.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${x.getUTCDate()}`; };
-/** "Wed, Dec 16" */
-export const dayLong = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-/** "Dec 11 to 29 · from 38 of your notes and 56 photos" */
-export function fromLine(v: SummaryView): string {
-  const n = v.version?.noteCount || 0, p = v.version?.photoCount || 0;
-  const what = n && p ? `from ${n} of your notes and ${plural(p, "photo")}` : n ? `from ${n === 1 ? "1 of your notes" : `${n} of your notes`}` : p ? plural(p, "photo") : "";
-  return what ? `${v.summary.dates} · ${what}` : v.summary.dates;
-}
-/** "You have added 2 notes and 3 photos since this was written." or null */
-export function addedLine(c: SummaryView["changed"]): string | null {
-  const { notes, photos } = c.added;
-  if (!notes && !photos) return null;
-  const parts = [notes ? plural(notes, "note") : "", photos ? plural(photos, "photo") : ""].filter(Boolean).join(" and ");
-  return `You have added ${parts} since this was written.`;
-}
-/** "Tue 9:02 PM" on the phone's own clock */
-export const whenWords = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
-/** The kind, as the second button says it */
-export const kindButton = (k: Kind) => (k === "facts" ? W.facts : k === "themes" ? "Themes" : "Your description");
-export const leftOutWords = (n: number) => `${plural(n, "note")} left out ›`;
-export const dayNotesWords = (n: number) => (n === 1 ? "Your note from this day ›" : `Your ${n} notes from this day ›`);
-export const themeNotesWords = (n: number) => (n === 1 ? "The note this comes from ›" : `The ${n} notes this comes from ›`);
-
-/** A photos block on screen (fix O, Dec 30 2026: a strip of three small squares beside Polarsteps' full-width pictures).
- *  One: the full width. Two: side by side, square. Three or more: the first at full width, 3 by 2, then the next two
- *  (three photos) or three in one row, the last of them carrying "+N" when more remain. */
-export function photoLayout(n: number): { kind: "one" | "two" | "lead"; row: number; more: number } {
-  if (n <= 1) return { kind: "one", row: 0, more: 0 };
-  if (n === 2) return { kind: "two", row: 0, more: 0 };
-  const row = n === 3 ? 2 : 3;
-  return { kind: "lead", row, more: Math.max(0, n - 1 - row) };
-}
-/** One photo alone: its own shape, never taller than 4 by 5 (width over height at least 4/5) */
-export const aloneRatio = (w: number | null, h: number | null) => Math.max(4 / 5, w && h ? w / h : 4 / 3);
-
-/** The words a section holds, its paragraphs apart by a blank line (Edit opens these) */
-export const sectionText = (s: Section) => s.blocks.filter((b): b is Extract<Block, { type: "words" }> => b.type === "words").map((b) => b.runs.map((r) => r.t).join("").trim()).join("\n\n");
-// (Sending moved to lib/summaryLength.ts shareText in Batch 260: it sends what is showing, at the length being read)
-/** Anything of Scout's on screen, so the one line about whose words are whose is worth saying */
-export const hasScoutWords = (v: SummaryView) => (v.version?.sections || []).some((s) => s.blocks.some((b) => b.type === "words" && b.runs.some((r) => !r.his && r.t.trim())));
 
 // ── The server ──
 const base = "/trip-summaries";
-export const listSummaries = (tripId: string) => api.get<{ summaries: SummaryRow[]; choices: Choices }>(`${base}/trip/${tripId}`, {});
-export const createSummary = (tripId: string, c: Choice) => api.post<{ id: string }>(`${base}/trip/${tripId}`, c);
-/** A fresh read every time (the phone asks again every 1.5 s while a writing runs; never a shared copy) */
-export const readSummary = (id: string, version?: number | null) => api.get<SummaryView>(`${base}/${id}${version ? `?version=${version}` : ""}`, {});
-export const askChange = (id: string, ask: string, from?: number | null) => api.post<{ id: string; writing?: boolean }>(`${base}/${id}/change`, { ask, ...(from ? { from } : {}) });
-export const writeIn = (id: string) => api.post<{ id: string }>(`${base}/${id}/write-in`, {});
-export const writeEverything = (id: string) => api.post<{ id: string }>(`${base}/${id}/everything`, {});
-export const writeRest = (id: string) => api.post<{ id: string }>(`${base}/${id}/rest`, {});
-export const editSection = (id: string, version: number, key: string, text: string) => api.patch<{ id: string }>(`${base}/${id}/section`, { version, key, text });
-export const removeSummary = (id: string) => api.delete<{ removed: boolean }>(`${base}/${id}`);
+export const storyRow = (tripId: string) => api.get<StoryRow>(`${base}/trip/${tripId}`, {});
+export const startStory = (tripId: string) => api.post<{ id: string; started: boolean; writing?: boolean }>(`${base}/trip/${tripId}`, {});
+/** A fresh read every time (the phone asks again every 1.5 s while Scout tells; never a shared copy) */
+export const readStory = (id: string) => api.get<StoryView>(`${base}/${id}`, {});
+export const tellRest = (id: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/rest`, {});
+export const tellAgain = (id: string, key: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/again`, { key });
+export const tellLively = (id: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/voice`, { voice: "lively" });

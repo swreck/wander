@@ -15,7 +15,7 @@ import { tripMemberParam } from "../middleware/role.js";
 import { tidyDictation } from "../services/tripNotes/tidy.js";
 import { isPlanTrip } from "../services/planTrip.js";
 import { noteFor, noteMatches, wordCount } from "../services/tripNotes/view.js";
-import { loadAll } from "../services/tripSummaries/write.js";
+import { loadAll } from "../services/tripSummaries/material.js";
 import { headingOf, plannedWords } from "../services/tripSummaries/day.js";
 
 const router = Router();

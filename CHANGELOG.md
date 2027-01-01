@@ -2,6 +2,65 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-01 (Fri) — Batch 264: Scout's story of your trip, told from the plan, your notes and your photos
+
+- The summary of the trip is now Scout's story of it, one for each person on a trip, which grows. Under Notes, one row,
+  "Scout's story of your trip ›", with a line that says what Scout will do, that it is telling now, how far it is told
+  and how many more days are over, or that notes or photos changed since. The first open says in two lines that Scout
+  reads the notes and looks at each photo, then one button, "Tell the story so far" ("Tell the story of the trip" once
+  the person's last day is over). Photos' row reads "Scout's story of your trip, with these photos ›". SPEC §9.10.
+- The story (pages/SummaryPage.tsx, components/summary/StretchView.tsx): stretches of finished days, each under its
+  cities and dates, each day under its marker, the sentences, the photos in a grid with no captions, the day's own notes
+  folded under it word for word, and one small line at the story's foot saying what Scout told it from. Telling, more days
+  over, changed, stopped and couldn't each say so in the plan's words with one button; a day Scout couldn't tell is
+  offered once. While Scout tells, three grey lines breathe under the telling line. SPEC §9.10.
+- The bar at the bottom (components/summary/StoryBar.tsx, the look of the sample Ken read): one slider of five stops, "A
+  line a day" to "Everything", opening at "The story", and "More" with Photos (One a day, Scout's choice, Every photo),
+  About the places (Scout's own knowledge, off or on) and Voice (Plain, Lively, with "Tell it lively"). Sentences arrive
+  in place with the sentence being read held still; crossing between "Short" and "The story" crossfades, the day kept
+  where it sat. The four positions are kept on the phone. SPEC §9.10.
+- Gone, with their code: the kinds and the day chooser, Edit, "Ask Scout to change it", how it read before, Remove, the
+  send sheet and the PDF, the pinch, the left-out notes, the old length bar (lib/summaryLength.ts, lib/summaryPdf.ts,
+  components/summary/Choices.tsx, Sheets.tsx, SectionView.tsx). Nothing on screen says "summary". Help's Notes paragraph
+  speaks of the story. Scout's trip_summary tool already tells and reads the story (the backend's half of the batch);
+  SPEC §7.9 says so.
+- The page says how long a telling takes as it measured in the paid runs of Jan 1 2027: "Four days take about seven
+  minutes", and while Scout tells, the minutes follow the days still to tell (lib/tripSummaries.ts, `tellMinutes`).
+  Once the person's last day is over the first open drops "so far". At the story's foot: "Every sentence comes from one
+  of those." SPEC §9.10.
+- After the first telling of a whole trip (18 days, five stretches, 21 minutes, Jan 1 2027): the line about what Scout
+  told it from stands once, at the story's foot, with the stretches' notes and photos added together (lib/tripSummaries
+  `toldAll`); it stood under every stretch and broke the story five times. A day of travel is marked with both cities
+  ("Wednesday, Dec 30 · Hoi An to Siem Reap"; story/view.ts), as the day's page already does. The check now also reads
+  the sentences of "The story" alone, as most readers see them, so a "he" whose person only a longer length names is
+  caught (story/prompts.ts `checkAsk`, story/tell.ts `aloneLines`). A day opens with what the day was, before anybody's
+  words. Of its own knowledge Scout leaves out a small specific it could not swear to. SPEC §9.10, §7.3.
+- A fresh reader then read every sentence of that telling against the notes and the photos (about 230 sentences: three
+  sure faults, a dozen smaller). From it (story/prompts.ts): a small word that makes a sentence fuller (how many, how
+  near, what part of the day) needs a source like any fact, and the check may be sure of it; a note's guess stays a
+  guess; "the plan" means the trip's plan only, said in different words through the story; the short telling keeps
+  what was planned as planned and is read alone for an "it" or "the tour" that points at the wrong thing; where
+  Scout's own knowledge differs from a note, Scout's is told as background and the note's is left out; a photo never
+  sits under a sentence about a later hour. The whole trip was then told again to see these hold.
+- From that second telling (22 minutes, 189 sentences): a day whose only line in the short telling told one moment and
+  never the day ("The day ended at the house of your host…") now opens with the story's own first sentence of that day,
+  and the day's short sentences go back into the story's order (story/cut.ts `cutShort`). A day in the air before the
+  trip's first hotel carries no city in its marker or in Scout's sources; the plan files it under the first city, so
+  "Monday, Dec 14 · Hanoi" stood over a morning flight out of San Francisco (story/sources.ts `piecesOf`).
+- Ken (Jan 1 2027) asked that every sentence and every join in Scout's story be edited by Table for Two, as Maria's
+  writing is. The rules went into the teller's instructions (story/prompts.ts): one thought a sentence, said in one
+  breath; literal verbs; the small words kept; no contrast for effect; the person's own verdict kept in a few of their
+  words; a holiday named once in passing; no clock time taken from a photo and no sentence written only for a photo;
+  the plan's housekeeping (luggage, shuttles, meeting points) at the longest length only; American English. A stretch
+  now has an EDIT step: after WRITE a fresh call reads the draft as an editor against those rules and answers with the
+  whole story. The edit is taken only when it keeps every day and four fifths of the photos (story/tell.ts
+  `editKeeps`); otherwise the draft stands. At most seven calls tell the story and eleven a stretch. Two rules in
+  code: a clock time in a sentence that rests on a photo and no note is named to the rewrite (story/checks.ts,
+  `photo-clock`), and when the cut takes a sentence out, a sentence of Scout's own knowledge straight after it goes
+  too (story/cut.ts). Scout's sources now open with the trip's people as Wander spells them (story/sources.ts, "THE
+  PEOPLE ON THIS TRIP"), since notes spoken aloud spelled one person two ways. The whole trip was told a third time:
+  20 minutes, 229 sentences. SPEC §9.10.
+
 ## 2026-12-31 — Batch 263: with no signal, your notes, your papers and the days ahead are on the phone
 
 - Nothing to set up. While Wander is open with signal, one keeper (lib/phoneKeeper.ts) keeps this phone current for the

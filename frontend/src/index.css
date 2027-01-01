@@ -188,45 +188,66 @@ html.wander-dropping::after {
   .cal-name { display: none; }
 }
 
-/* A summary at any length (Batch 260, SummaryPage): the control at the top, as the text-size slider in iPhone Settings
-   draws it. A 4 px track in #e0d8cc, filled #514636 up to the thumb (--fill, set by the page), a 28 px white thumb with
-   a 1 px ring and a soft shadow. The page moves it by touch itself (the iPhone's own range moves only from its thumb);
-   the input stays for the keyboard and VoiceOver. */
-.wander-length {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  pointer-events: none;
+/* Scout's story of your trip (Batch 264, pages/SummaryPage and components/summary): the look and motion of the sample
+   Ken approved, trip-data/story-sample/template-3.html, ported. Its colours are the app's light ones (Wander has no dark
+   look). One reading column; each day under a thin rule with a small marker; photos in a grid with 3 pt gaps and no
+   captions; a sentence that arrives fades in on a warm tint; the bar at the bottom holds the length and "More". */
+.story-day { margin-top: 36px; padding-top: 16px; border-top: 1px solid #e8e1d6; }
+.story-marker { margin: 0 0 14px; font-size: 13px; letter-spacing: 0.02em; color: #6b5d4a; }
+.story-para { margin: 0 0 18px; font-size: 18px; line-height: 1.62; color: #3a3128; overflow-wrap: break-word; }
+.story-s { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.story-ph { margin: 4px 0 22px; display: grid; gap: 3px; border-radius: 12px; overflow: hidden; }
+.story-ph.n2, .story-ph.n3, .story-ph.n4 { grid-template-columns: 1fr 1fr; }
+.story-ph.n3 .story-tile:first-child { grid-column: 1 / -1; }
+.story-tile { position: relative; display: block; width: 100%; overflow: hidden; background: #e9e2d7; padding: 0; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.story-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.story-view.leaving { opacity: 0; transition: opacity 120ms ease-out; }
+.story-small { margin: 0; font-size: 14px; line-height: 1.5; color: #6b5d4a; }
+
+/* the bar at the bottom, just above Wander's own bar (its 56 pt row and 1 pt edge, over the safe area), and above
+   Scout's slim bar when that shows */
+.story-bar { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 57px + var(--scout-dock, 0px)); z-index: 40;
+  background: rgba(250, 248, 245, 0.94); border-top: 1px solid #e8e1d6;
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+.story-bar-row { max-width: 36rem; margin: 0 auto; display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.story-stop { flex: 0 0 auto; width: 6.6em; font-size: 15px; font-weight: 500; white-space: nowrap; color: #3a3128; }
+.story-slide { flex: 1 1 auto; min-width: 0; position: relative; height: 44px; display: flex; align-items: center; }
+.story-ticks { position: absolute; left: 10.5px; right: 10.5px; top: calc(50% + 10px); height: 0; display: flex; justify-content: space-between; pointer-events: none; }
+.story-ticks i { width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #6b5d4a; opacity: 0.55; }
+.story-range { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; position: relative; z-index: 1; touch-action: pan-y; }
+.story-range:focus { outline: none; }
+.story-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, #8a7656 0 var(--pct, 50%), #ddd4c6 var(--pct, 50%) 100%); }
+.story-range::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; background: #fff; border: 1px solid #e0d8cc; box-shadow: 0 1px 4px rgba(58, 49, 40, 0.16); }
+.story-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(81, 70, 54, 0.3), 0 1px 4px rgba(58, 49, 40, 0.16); }
+.story-range::-moz-range-track { height: 4px; border-radius: 2px; background: #ddd4c6; }
+.story-range::-moz-range-progress { height: 4px; border-radius: 2px; background: #8a7656; }
+.story-range::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 1px solid #e0d8cc; box-shadow: 0 1px 4px rgba(58, 49, 40, 0.16); }
+.story-more { flex: 0 0 auto; min-height: 44px; padding: 0 4px 0 6px; font-size: 16px; font-weight: 500; color: #514636; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.story-more[aria-expanded="true"] { color: #7a6646; }
+
+/* the sheet that More opens, just above the bar */
+.story-sheet { position: absolute; left: 0; right: 0; bottom: 100%; padding: 0 max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+.story-card { pointer-events: auto; max-width: 36rem; margin: 0 auto; background: #fff; border: 1px solid #e8e1d6; border-radius: 16px; box-shadow: 0 8px 28px rgba(58, 49, 40, 0.16); padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 14px; }
+.story-card.arrive { animation: story-card-in 180ms ease-out; }
+@keyframes story-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.story-opt h2 { margin: 0 0 7px; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: #6b5d4a; }
+.story-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; padding: 3px; border-radius: 11px; background: #efe9df; }
+.story-seg button { min-height: 38px; padding: 4px 6px; border-radius: 8px; font-size: 14px; line-height: 1.2; color: #6b5d4a; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.story-seg button[aria-pressed="true"] { background: #fff; color: #3a3128; font-weight: 500; box-shadow: 0 1px 3px rgba(58, 49, 40, 0.16); }
+.story-switchrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.story-switchrow .t { font-size: 16px; font-weight: 500; color: #3a3128; }
+.story-switchrow .c { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #6b5d4a; }
+.story-switchrow.off { opacity: 0.5; }
+.story-sw { flex: 0 0 auto; position: relative; width: 51px; height: 31px; border-radius: 16px; background: #ddd4c6; border: 0; padding: 0; transition: background 0.2s ease; -webkit-tap-highlight-color: transparent; }
+.story-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s ease; }
+.story-sw[aria-checked="true"] { background: #8a7656; }
+.story-sw[aria-checked="true"]::after { transform: translateX(20px); }
+.story-sw[aria-disabled="true"] { cursor: default; }
+.story-sheet-line { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: #3a3128; }
+.story-sheet-go { margin-top: 8px; width: 100%; min-height: 44px; border-radius: 12px; border: 0; background: #514636; color: #fff; font-size: 15px; font-weight: 500; }
+@media (prefers-reduced-motion: reduce) {
+  .story-card.arrive { animation: none; }
+  .story-view.leaving { transition: none; }
+  .story-sw, .story-sw::after { transition: none; }
 }
-.wander-length:focus { outline: none; }
-.wander-length::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: linear-gradient(to right, #514636 0, #514636 var(--fill, 66%), #e0d8cc var(--fill, 66%), #e0d8cc 100%);
-}
-.wander-length::-moz-range-track { height: 4px; border-radius: 2px; background: #e0d8cc; }
-.wander-length::-moz-range-progress { height: 4px; border-radius: 2px; background: #514636; }
-.wander-length::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  margin-top: -12px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px #c8bba8, 0 2px 6px rgba(58, 49, 40, 0.22);
-}
-.wander-length::-moz-range-thumb {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 1px #c8bba8, 0 2px 6px rgba(58, 49, 40, 0.22);
-}
-.wander-length:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px #c8bba8, 0 0 0 4px rgba(81, 70, 54, 0.25), 0 2px 6px rgba(58, 49, 40, 0.22); }
-/* (a sentence that just arrived: its warm tint, as SectionView animates it) */
-.wander-sent { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
