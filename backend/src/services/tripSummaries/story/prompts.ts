@@ -9,6 +9,8 @@
  * Changed after reading sample 3 (batch-264-notes.md section 5): a photo taken at a place the plan names makes that
  * part lived; a note's hour places a thing and is never told; a few of someone's own words may stand; the check reads
  * each length alone for a "he" or "there" with no one named, and names a sentence that talks about the notes.
+ * Changed after the first paid run of those words (notes section 5): what a note holds is told in the note's own day;
+ * a day with a note or photo opens at level 3 with something lived; the short check reads against the whole story.
  * {person} is the reader's first name; {sources} is built by code from what the stretch has. No traveler's name and no
  * company's name stands here: they come from the data.
  */
@@ -82,7 +84,10 @@ What you may say
   that only the plan holds is always told as the plan. A photo taken that day at a place the plan names shows that
   this part of the plan happened: tell it as lived, with the photo and the plan as its sources (by ten you were up at
   the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
-- Each note carries the time it was written. Tell a thing at the point in the day where it happened. When a note does
+- Each note carries its day and the time it was written. What a note holds is told in that note's day, unless the
+  note's own words put it on another day (a note that says "last night" belongs to the evening before). Never move
+  what someone told {person} to the end of another day to close the story with it.
+  Tell a thing at the point in the day where it happened. When a note does
   not say when that was, the time it was written helps you place it, joined to the plan as a maybe (the plan still
   had you in the van before eight, so T was probably telling you this on the road). Never say when a note was
   written. When the plan, a note and a photo give different hours of one evening, tell them in clock order.
@@ -116,8 +121,9 @@ The story is read at three lengths. Give every sentence a level: 3, 4 or 5. At "
 the level 3 sentences, in the order you wrote them; at "Longer", levels 3 and 4; at "Everything", all of it. It
 must read whole at each of the three.
 - Level 3, the story: the story as you would tell it across the table. Most people read this one, so it must be
-  the best of the three. Each day opens with a sentence that says what the day was. A few sentences of background
-  belong here.
+  the best of the three. Each day opens with a sentence that says what the day was. When a note or a photo tells
+  the day, that opening sentence tells something that happened and names the note or photo among its sources: it
+  never rests on the plan alone. A few sentences of background belong here.
 - Level 4, longer: more of what the notes hold, and more background.
 - Level 5, everything: all that is worth keeping from the sources.
 A sentence may lean only on sentences of its own level or a lower one. No "so", "that", "there", "he", "it" or
@@ -163,6 +169,8 @@ its source. Report only problems, each with the block number, the sentence numbe
   "she", "his", "her", "they" or "there" whose person or place was last named in a sentence that length hides leans.
 - "sources-named": a sentence that talks about the notes or the photos as things (your notes, you wrote that down,
   the photo shows), or that says when a note was written. "The plan had…" is allowed.
+- "wrong-day": what a note holds, told under a day that is not the note's day, when the note's own words do not put
+  it on that other day. Name the note and its day.
 List a problem only when you can say what is wrong. If, having written it down, you find it is not a problem,
 leave it out. "sure": true means you would bet on it. "sure": false means it deserves a second look and may be
 fine.
@@ -181,16 +189,18 @@ from the sources that the story left out, no background about the places.
 - The same voice as the story. Write new sentences where a shorter one says it; never join two facts into a claim
   the story does not make.
 Answer with the tool tell_story: for each day a day block (the story's \`photo\` for that day, if it has one) and
-ONE para block whose sentences have "lv" 1 or 2 and whose "from" names the story sentences each rests on, as
-"S4.2".`;
+ONE para block whose sentences have "lv" 1 or 2 and whose "from" names EVERY story sentence each rests on, as
+"S4.2". A day has two level 1 sentences only when they tell two different things.`;
 
 const SHORT_CHECK_JOB = `THE SHORT CHECK JOB
 Below are the story and the short telling made from it. List every sentence of the short telling that says
-something its named story sentences do not say, says it more strongly, or makes a link the story does not make.
+something the story does not say anywhere, says it more strongly than the story does, or makes a link the story
+does not make. Look first at the story sentences it names, then at the rest of that day. A fact the story holds in
+a sentence the short telling did not name is not a problem.
 Kinds: "no-source", "stronger", "link". List only what you are sure is a problem.`;
 
 /** The kinds the CHECK may report (sample3.md 5) */
-export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense", "background", "mixed", "leans", "sources-named"] as const;
+export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense", "background", "mixed", "leans", "sources-named", "wrong-day"] as const;
 /** What the cut takes out when the last CHECK still names it, sure (sample3.md 6). "leans" raises a level; cute, tense
  *  and mixed are left */
 export const CUT_KINDS = new Set<string>(["no-source", "plan-as-fact", "photo-overread", "stronger", "link", "background", "photo-described"]);

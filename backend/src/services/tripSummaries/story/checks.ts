@@ -8,6 +8,7 @@
  *   lifted      a run of 7 or more words that also stands in one of the notes, over a paragraph's sentences joined
  *   dash        an em dash, or a spaced en dash
  *   level       a level that is not 3, 4 or 5; a day with no level 3 sentence
+ *   opens       a day whose first level 3 sentence rests on the plan alone, when a note or a photo tells that day
  *   from        a sentence that names no source id that exists and is not background (K), or names ids that do not exist
  *   background  a paragraph whose every sentence is background: a paragraph needs one that is not
  *   photos      a photo id that is not a photo of these days, one used twice, a block of more than four, a photo block
@@ -75,6 +76,8 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const seen = new Set<string>();
   const dates: string[] = [];
   const dayPhotos = new Map<string, Set<string>>(), dayLv3 = new Map<string, number>(), dayBlock = new Map<string, { n: number; photo: unknown }>();
+  const livedIds = new Set<string>([...c.noteWords.map((x) => x.sid), ...c.photos.map((p) => p.sid)]);
+  const dayFirst = new Map<string, { n: number; sn: number; lived: boolean }>(), dayLived = new Set<string>();
   let day = "", lastTimed: string | null = null;
   blocks.forEach((b, i) => {
     const n = i + 1;
@@ -104,6 +107,9 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
         if (!from.some((x) => x === KNOWLEDGE || c.ids.has(x))) add(n, "from", `the sentence names no source id that exists, and not ${KNOWLEDGE}`, { sentence: sn });
         else if (bad.length) add(n, "from", `ids that do not exist: ${bad.join(", ")}`, { sentence: sn });
         if (s.lv === 3 && day) dayLv3.set(day, (dayLv3.get(day) || 0) + 1);
+        const lived = from.some((x) => livedIds.has(x));
+        if (lived && day) dayLived.add(day);
+        if (s.lv === 3 && day && !isBg(s) && !dayFirst.has(day)) dayFirst.set(day, { n, sn, lived });
       });
       if (ss.length && ss.every(isBg)) add(n, "background", "every sentence of this paragraph is background: a paragraph needs at least one sentence that is not");
       for (const r of liftedRuns(ss.map((s) => (typeof s.t === "string" ? s.t : "")), grams)) add(n, "lifted", `${r.words.split(" ").length} words in a row stand in ${r.sid}: tell it in your own words`, { sentence: r.sentence, words: r.words });
@@ -127,6 +133,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
     }
   });
   for (const d of c.mustDays) if (!dates.includes(d)) add(0, "day", `${d} has a note or a photo and no day marker: give it its day`);
+  for (const [d, f] of dayFirst) if (!f.lived && dayLived.has(d)) add(f.n, "opens", `${d} opens at The story with the plan alone, and a note or a photo tells this day: open the day with something that happened`, { sentence: f.sn });
   for (const [d, x] of dayBlock) {
     if (!(dayLv3.get(d) || 0)) add(x.n, "level", `${d} has no level 3 sentence: every day needs one`);
     if (x.photo === undefined || x.photo === null || x.photo === "") continue;

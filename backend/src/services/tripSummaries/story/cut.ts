@@ -264,7 +264,15 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
   let removed = 0, replaced = 0, added = 0;
   const want = new Set(days.map((d) => d.date));
   const byDay = new Map<string, CutSent[]>();
+  // A day that keeps a level 1 sentence of its own needs no second one from the story: the two would say the same
+  const keepsLv1 = new Set<string>();
   let day = "";
+  answer.forEach((b, i) => {
+    if (b?.type === "day") { day = String(b.date ?? ""); return; }
+    if (b?.type !== "para") return;
+    sentsOf(b).forEach((s0, k) => { const s = sentOf(s0); if (s && s.lv === 1 && cleanText(s.t) && !swap.has(`${i}.${k}`)) keepsLv1.add(day); });
+  });
+  day = "";
   answer.forEach((b, i) => {
     if (b?.type === "day") { day = String(b.date ?? ""); return; }
     if (b?.type !== "para" || !want.has(day)) return;
@@ -274,7 +282,7 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
       const key = `${i}.${k}`;
       if (swap.has(key)) {
         const l = lines.get(day);
-        if (l && !list.some((x) => x.t === l.t)) { list.push({ ...l }); replaced++; log.push(`short ${i + 1}.${k + 1}: replaced by the story's sentence`); }
+        if (l && !keepsLv1.has(day) && !list.some((x) => x.t === l.t)) { list.push({ ...l }); replaced++; log.push(`short ${i + 1}.${k + 1}: replaced by the story's sentence`); }
         else removed++;
         return;
       }

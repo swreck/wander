@@ -106,6 +106,13 @@ describe("the code checks, each with a story that fails it", () => {
     expect(kinds([D16, P(S("x.", ["N1"], 2), S("y.", ["N1"], 6), S("z."), { t: "w.", lv: "4", from: ["N1"] })])).toEqual(["2.1 level", "2.2 level", "2.4 level"]);
     expect(kinds([D16, P(S("x.", ["N1"], 4), S("y.", ["N1"], 5))])).toEqual(["1 level"]);
   });
+  it("a day that a note or photo tells never opens at level 3 with the plan alone", () => {
+    expect(kinds([D16, P(S("The plan had a walk at six.", ["L16.1"]), S("You walked by the water."))])).toEqual(["2.1 opens"]);
+    expect(kinds([D16, P(S("The plan had a walk at six.", ["L16.1"], 4), S("Known.", ["K"]), S("The plan had dinner.", ["L16.1"])), P(S("You ate late.", ["N1"], 5))])).toEqual(["2.3 opens"]);
+    expect(kinds([D16, P(S("By six you were at the water.", ["L16.1", "P01"])), PH("P01")])).toEqual([]);
+    expect(kinds([D16, P(S("The plan had a walk at six.", ["L16.1"]))])).toEqual([]);
+    expect(kinds([D16, P(S("You walked by the water."), S("The plan had dinner after.", ["L16.1"]))])).toEqual([]);
+  });
   it("photos: not one of these days, twice, five in a block, no paragraph before, under another day, out of time order", () => {
     expect(kinds([D16, P(S("x.")), PH("P09")])).toEqual(["3 photos"]);
     expect(kinds([D16, P(S("x.")), PH("P01"), P(S("y.")), PH("P01")])).toEqual(["5 photos"]);
@@ -280,6 +287,12 @@ describe("the short telling's cut, and its fallback", () => {
     const r = cutShort(answer, [prob(2, 3, "no-source", "Snow"), prob(2, 1, "stronger", "Line")], story);
     expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("C.", ["S5.1"], 1), S("Two.", ["S5.1"], 2))]);
     expect([r.replaced, r.removed, r.added, r.fallback]).toEqual([1, 2, 1, false]);
+  });
+  it("a day that keeps a level 1 sentence of its own loses a listed second one, and the story's line is not said twice", () => {
+    const answer: any[] = [{ type: "day", date: "2026-12-16" }, P(S("The day.", ["S2.3"], 1), S("And a second thing.", ["S2.2"], 1), S("More.", ["S2.2"], 2)), D17, P(S("Next.", ["S5.1"], 1))];
+    const r = cutShort(answer, [prob(2, 2, "link", "second")], story);
+    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("The day.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("Next.", ["S5.1"], 1))]);
+    expect([r.replaced, r.removed, r.added]).toEqual([0, 1, 0]);
   });
 });
 
