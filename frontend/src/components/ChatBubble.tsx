@@ -11,6 +11,7 @@ import OnceTip, { useOnceTip } from "./OnceTip";
 import { amOrganizer, tipDue, tipShown, tipClosed, sentToKen, scoutClosedUnasked, scoutAnswered } from "../lib/tellKen";
 import { tellKenShows, howToWords, openingEnd, SHORT_CAMERA_WORDS, howToForm, howToCapped, type HowToForm } from "../lib/scoutWelcome";
 import { startVoice, stopVoice, voiceInto, voiceSupported, type VoiceHandlers } from "../lib/voice";
+import { spelledForTrip, tripNames } from "../lib/tripNames";
 import { phoneReport } from "../lib/phoneReport";
 import { screenShift } from "../lib/screenShift";
 import { whereAmI, hereNow, type Here } from "../lib/whereAmI";
@@ -940,6 +941,8 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
   // front (at most every 15 seconds; never while an answer is on its way). See mergeConversation.
   const syncedAt = useRef(0);
   const tripForChat = context?.tripId;
+  // (the trip's people, known by the time a message is sent: their names are spelled the trip's way; lib/spellNames.ts)
+  useEffect(() => { if (open && tripForChat) tripNames(tripForChat); }, [open, tripForChat]);
   // Try again only beside a question that's on screen (verify9: Start fresh on another device cleared the conversation
   // and left Try again / Never mind under the greeting, resending a question no one could see)
   useEffect(() => {
@@ -1319,7 +1322,9 @@ export default function ChatBubble({ context, onDataChanged, hideBubble }: ChatB
     const sendFiles = given ? [] : retryText ? retryFilesRef.current : files;
     // sent with no words: a photo is read and translated; anything else, what it is and why it matters
     const onlyPictures = sendFiles.length > 0 && sendFiles.every((f) => f.mimeType.startsWith("image/"));
-    const text = retryText || input.trim() || (sendFiles.length ? (onlyPictures ? "What does this say?" : sendFiles.length === 1 ? "What's in this?" : "What's in these?") : "");
+    // (what was written in the box: the trip's people spelled the trip's way, since the iPhone keyboard's own microphone
+    // writes "Larissa"; lib/spellNames.ts. A question sent again goes as it went)
+    const text = retryText || spelledForTrip(input.trim(), context?.tripId) || (sendFiles.length ? (onlyPictures ? "What does this say?" : sendFiles.length === 1 ? "What's in this?" : "What's in these?") : "");
     const sendPhoto = sendFiles.length > 0;
     if (!text || sending || sendingRef.current) return;
     // (Batch 224, behind the start-simple switch: asked once, Scout's "ask me anything" tip never comes)

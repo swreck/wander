@@ -3239,6 +3239,15 @@ as the word it wraps ("since **the plan**", "**Train Street** then"); a bold mar
   while Scout answers, the arrow is a Stop. A tap ends the answer, takes the question off the conversation and puts it
   back in the box (with anything sent with it) to change or ask again; Wander is told, so that answer is never saved and
   never turns up later. Anything a tool already did before the Stop stays done.
+- **A traveler's name heard by a microphone is spelled the trip's way (Batch 266).** Ken, Jan 1 2027: "when I dictate
+  into Scout, it's almost always two S's, and I would prefer if it were not." A capitalized word of four letters or more
+  that differs from one person's first name only in letters written once or twice ("Larissa" for Larisa) becomes that
+  name; a possessive keeps its ending; a word that is itself someone on the trip, and a name two people would both
+  claim, are never touched. Wander's own microphone: as the words land in the box (Scout, Notes, the phrase card). The
+  iPhone keyboard's microphone writes into the box as typing does, so a message to Scout is put right as it is sent: his
+  bubble and what Scout reads carry the trip's spelling. A typed note is left as typed. The names are everyone People
+  lists, kept on the phone. Not covered: a name the phone writes with different letters ("Katherine" for a Catherine).
+  (lib/spellNames.ts, lib/tripNames.ts, lib/voice.ts, ChatBubble sendMessage.)
 - **The microphone**: tap to start, tap to stop; the words wait in the box for a glance and Send (Ken's choice, Oct 1).
   No auto-send, no hold-to-talk. Send stops the mic. Before the first word, after six seconds with nothing heard: "I'm
   not hearing any words yet…". Pauses in a long recording are joined with a space, and a period where the iPhone signals
@@ -4458,6 +4467,20 @@ code ("Open Wander for the details."). Tapping it opens the to-dos, with the who
 phone Tue, Jan 5 at 7:00 PM Japan time", then "Reminded …" once sent. Sent once, never again; a to-do ticked off first is
 never sent; one more than six hours late (Wander down) is dropped. The person asked for it, so the at-home rule for the
 trip's other notices doesn't hold it back. Scout's to-do list says when each reminder is and whether it went.
+
+**The database rests when nobody uses Wander (Batch 266, Jan 1 2027).** Ken, on a $39.21 Neon bill: "Isn't this very high
+for neon", then "absolutely it should not stay awake." Neon bills each minute the database is awake and lets it sleep
+after five minutes with no question. The reminders' check had asked it once a minute since Dec 11, so it never slept. Now
+the server remembers the next reminder's time and asks the database only when that time has come, when it has not read
+yet (a restart), the minute after the server writes a to-do (lookAgain: a reminder is only ever set through Wander, and
+Scout may set one at the end of a long answer), during use of Wander and for five minutes after, and once every six
+hours whatever happens. A reminder still goes at its minute. The weather watch
+(stormWatch.ts) is made ahead every ten minutes only when someone has used Wander in the last half hour; the first tap
+after a rest starts a round at once. The cost: the first tap after a rest waits for the database to wake, and the
+first look at weather after a rest may be made on the spot.
+(services/todoReminders.ts minuteCheck, mustLook, lookAgain and nextReminderAt; services/activity.ts onReturn;
+stormWatch.ts shouldWarm.) Left as it was: the evening question's check (eveningNudge.ts) reads the database every five
+minutes from 9 to 11 PM on a trip's days, and the trips every six hours.
 
 **Setting a reminder (Dec 12 2026).** Scout had told Ken it couldn't remind Larisa on her phone or hold a message until a
 later day. Ken: "I want the answers to be yes!" On the December trip, Scout sets one ("remind Larisa on Dec 24 to pick up

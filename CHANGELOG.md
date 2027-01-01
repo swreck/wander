@@ -2,6 +2,26 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-01 (Fri) — Batch 266: the database rests when nobody uses Wander, and a name heard by a microphone is spelled the trip's way
+
+- Ken, on a $39.21 Neon bill: "Isn't this very high for neon", then "absolutely it should not stay awake." The to-do
+  reminders' check asked the database once a minute, day and night, from Dec 11 2026, so it never slept (awake 21.4 of
+  the month's first 21.75 hours). The server now remembers the next reminder's time and asks only when it has come,
+  when it has not read yet, the minute after it writes a to-do, during use of Wander and five minutes after, and once
+  every six hours. A reminder still goes at its minute. (services/todoReminders.ts minuteCheck, mustLook, lookAgain,
+  nextReminderAt; called from routes/chat.ts and routes/sheetsSync.ts.) SPEC, "The database rests…".
+- A fresh reader found two faults before this shipped, both fixed: a reminder Scout set at the end of a long answer
+  could have waited hours, and a phone whose People did not answer asked again at every word heard.
+- The weather watch is made ahead every ten minutes only when someone has used Wander in the last half hour; the first
+  tap after a rest starts a round at once. (stormWatch.ts shouldWarm; services/activity.ts onReturn.)
+- Ken: "when I dictate into Scout, it's almost always two S's, and I would prefer if it were not." A traveler's name
+  heard by Wander's microphone lands in the box spelled the trip's way ("Larissa" heard, "Larisa" written), in Scout,
+  Notes and the phrase card; a message to Scout written with the iPhone keyboard's microphone is put right as it is
+  sent. A typed note is left as typed. (lib/spellNames.ts, lib/tripNames.ts, lib/voice.ts, ChatBubble.) SPEC §Scout,
+  beside "The microphone".
+- Tests: backend/tests/database-rests-266.test.ts, backend/tests/spell-names-266-phone.test.ts.
+- No new action on screen, so nothing for Scout's tools to match. SPEC is current.
+
 ## 2027-01-01 (Fri) — Batch 265: Scout's story told in the third person, and planned, day by day and across the trip
 
 - Ken read Batch 264's story, told to "you", and chose the third person: the story now tells the person and the people

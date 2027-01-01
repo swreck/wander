@@ -4653,13 +4653,14 @@ async function runTool(
     case "add_todo": {
       if (!String(input.action || "").trim()) return { result: { error: "What needs doing?" } };
       // (a reminder on their phones at a set time — Ken, Dec 12 2026: "I want the answers to be yes!")
-      const { reminderMoment, reminderWords, phonesFor } = await import("../services/todoReminders.js");
+      const { reminderMoment, reminderWords, phonesFor, lookAgain } = await import("../services/todoReminders.js");
       const r = typeof input.remindAt === "string" && input.remindAt.trim() ? await reminderMoment(String(input.tripId || ""), input.remindAt) : null;
       if (r && "error" in r) return { result: { error: `${r.error} Nothing was added.` } };
       const created = await prisma.planningAction.create({
         data: { tripId: input.tripId, action: String(input.action).trim(), owner: String(input.owner || "Both").trim(), dueDate: input.dueDate?.trim() || null, notes: input.notes?.trim() || null, status: "open", createdBy: user.displayName,
           ...(r && "at" in r ? { remindAt: r.at, remindZone: r.zone } : {}) },
       });
+      lookAgain();
       logChange({ tripId: input.tripId, user: user as any, actionType: "action_added", entityType: "planning_action", entityId: created.id, entityName: created.action, description: `added a to-do: "${created.action}"` }).catch(() => {});
       if (!(r && "at" in r)) return { result: { added: true, todo: created }, actionDescription: `To-do added: ${created.action}` };
       const phones = await phonesFor(created.tripId, created.owner, false);
@@ -4687,14 +4688,16 @@ async function runTool(
       const t = await prisma.planningAction.findFirst({ where: { id: String(input.todoId || ""), tripId: String(input.tripId || "") } });
       if (!t) return { result: { error: "That to-do isn't on this trip: find it with get_todos." } };
       if (t.status === "done") return { result: { error: "That to-do is ticked off already: say so; nothing was set." } };
-      const { reminderMoment, reminderWords, phonesFor } = await import("../services/todoReminders.js");
+      const { reminderMoment, reminderWords, phonesFor, lookAgain } = await import("../services/todoReminders.js");
       const r = await reminderMoment(t.tripId, typeof input.remindAt === "string" ? input.remindAt : "");
       if ("error" in r) return { result: { error: `${r.error} Nothing was changed.` } };
       if ("clear" in r) {
         await prisma.planningAction.update({ where: { id: t.id }, data: { remindAt: null, remindZone: null, remindedAt: null } });
+        lookAgain();
         return { result: { reminderOff: true, say: "One line: the reminder is off; the to-do stays on the list." }, actionDescription: `Reminder off: ${t.action}` };
       }
       await prisma.planningAction.update({ where: { id: t.id }, data: { remindAt: r.at, remindZone: r.zone, remindedAt: null } });
+      lookAgain();
       logChange({ tripId: t.tripId, user: user as any, actionType: "action_reminder", entityType: "planning_action", entityId: t.id, entityName: t.action, description: `set a reminder on "${t.action}" for ${reminderWords(r.at, r.zone)}` }).catch(() => {});
       const when = reminderWords(r.at, r.zone);
       return { result: { reminder: when, todo: t.action, phones: await phonesFor(t.tripId, t.owner, !!t.sheetRowRef), say: REMINDER_SAY }, actionDescription: `Reminder: ${t.action} · ${when}` };
@@ -4766,6 +4769,8 @@ async function runTool(
         return { result: { updated: true, markedInWander: true, note: "Marked in Wander only — Larisa's sheet isn't changed." }, actionDescription: `${input.done ? "Done" : "Open again"}: ${t.action}` };
       }
       const updated = await prisma.planningAction.update({ where: { id: t.id }, data: { status: input.done ? "done" : "open" } });
+      // (opened again with its reminder still to come: the minute's check reads it — services/todoReminders.ts)
+      import("../services/todoReminders.js").then((m) => m.lookAgain()).catch(() => {});
       logChange({ tripId: input.tripId, user: user as any, actionType: input.done ? "action_done" : "action_reopened", entityType: "planning_action", entityId: t.id, entityName: t.action, description: input.done ? `ticked off "${t.action}"` : `marked "${t.action}" not done` }).catch(() => {});
       return { result: { updated: true, todo: updated }, actionDescription: `${input.done ? "Done" : "Open again"}: ${t.action}` };
     }
