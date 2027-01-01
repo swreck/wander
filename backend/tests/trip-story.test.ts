@@ -121,6 +121,14 @@ describe("the code checks, each with a story that fails it", () => {
     expect(k([D16, P(S("You walked.")), D17, P(S("A slow start after the lake.", ["N2", "N1"]))])).toEqual([]);
     expect(k([D16, P(S("You walked.")), D17, P(S("A slow start.", ["N2"]), S("The lake again.", ["N1", "P03"])), PH("P03")])).toEqual([]);
   });
+  it("a sentence that says somewhere in these days, or at some point, is named with the time its note was written", () => {
+    const ctx = { ...CTX, noteWords: [{ ...CTX.noteWords[0], day: "2026-12-16", label: "N1 · written Wed Dec 16, 7:40 AM" }, CTX.noteWords[1]] };
+    const ps = codeChecks([D16, P(S("You walked."), S("Somewhere in these days Kim talked about boats.", ["N1"], 4), S("At some point it rained.", ["L16.1"], 4))], ctx);
+    expect(ps.map((p) => `${p.block}.${p.sentence} ${p.kind}`)).toEqual(["2.2 unplaced", "2.3 unplaced"]);
+    expect(ps[0].why).toContain("N1 · written Wed Dec 16, 7:40 AM. Put it at that hour of that day");
+    expect(ps[1].why).toContain("from the plan or a photo's time");
+    expect(kinds([D16, P(S("Somewhere near the lake you stopped."))])).toEqual([]);
+  });
   it("photos: not one of these days, twice, five in a block, no paragraph before, under another day, out of time order", () => {
     expect(kinds([D16, P(S("x.")), PH("P09")])).toEqual(["3 photos"]);
     expect(kinds([D16, P(S("x.")), PH("P01"), P(S("y.")), PH("P01")])).toEqual(["5 photos"]);
@@ -165,10 +173,15 @@ describe("the short telling's code checks", () => {
   });
   it("a level of the story's, a sentence that is not the story's, K, the days, a day with no line, quotes and dashes", () => {
     expect(sk([D16, P(S("A.", ["S2.1"], 3)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 level", "0 level"]);
-    expect(sk([D16, P(S("A.", ["S9.1"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 from"]);
+    expect(sk([D16, P(S("A.", ["S9.1"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 from", "1 opens"]);
     expect(sk([D16, P(S("A.", ["S2.1", "K"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 from"]);
     expect(sk([D16, P(S("A.", ["S2.1"], 1))])).toEqual(["0 day"]);
     expect(sk([D16, P(S("“A” — then.", ["S2.1"], 1)), D17, P(S("C.", ["S5.1"], 1))])).toEqual(["2.1 quote", "2.1 dash"]);
+  });
+  it("a day whose level 1 sentences all rest on something other than the story's opening sentence of that day is named", () => {
+    expect(sk([D16, P(S("A moment.", ["S2.2"], 1)), D17, P(S("C line.", ["S5.1"], 1))])).toEqual(["1 opens"]);
+    expect(shortChecks([D16, P(S("A moment.", ["S2.2"], 1)), D17, P(S("C line.", ["S5.1"], 1))], story as any)[0].why).toContain("rests on S2.1, the story's opening sentence of that day");
+    expect(sk([D16, P(S("The day.", ["S2.1", "S2.2"], 1), S("A moment.", ["S2.2"], 1)), D17, P(S("C line.", ["S5.1"], 1))])).toEqual([]);
   });
 });
 
@@ -307,6 +320,12 @@ describe("the short telling's cut, and its fallback", () => {
     const r = cutShort(answer, [prob(2, 1, "stronger", "more than it was")], story);
     expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2", "S2.3"], 2)), D17, P(S("Next.", ["S5.1"], 1), S("Next again.", ["S5.1"], 2))]);
     expect([r.replaced, r.removed]).toEqual([1, 1]);
+  });
+  it("a level 2 sentence that shares six words in a row with a level 1 sentence of its day goes, whatever it names", () => {
+    const answer: any[] = [{ type: "day", date: "2026-12-16" }, P(S("The day was the pass and a long curve of white surf.", ["S2.3"], 1), S("There was a long curve of white surf, and then a lookout.", ["S2.2", "S2.3"], 2), S("A long curve, and lunch.", ["S2.2"], 2)), D17, P(S("Next.", ["S5.1"], 1))];
+    const r = cutShort(answer, [], story);
+    expect(r.blocks[1]).toEqual(P(S("The day was the pass and a long curve of white surf.", ["S2.3"], 1), S("A long curve, and lunch.", ["S2.2"], 2)));
+    expect([r.replaced, r.removed, r.added]).toEqual([0, 1, 0]);
   });
 });
 

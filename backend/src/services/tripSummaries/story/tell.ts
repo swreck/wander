@@ -46,7 +46,7 @@ const asJson = (v: any) => { if (typeof v !== "string") return v; try { return J
 export const contextOf = (x: StretchInput): CheckContext => ({
   ids: new Set([...x.notes, ...x.lines, ...x.tourDays, ...x.sheetDays, ...x.photos].map((p) => p.sid)),
   photos: x.photos.map((p) => ({ sid: p.sid, day: p.day, takenAt: p.takenAt })),
-  noteWords: x.notes.map((n) => ({ sid: n.sid, words: n.words, day: n.day })),
+  noteWords: x.notes.map((n) => ({ sid: n.sid, words: n.words, day: n.day, label: n.label })),
   days: x.days.map((d) => d.date),
   mustDays: x.mustDays,
 });

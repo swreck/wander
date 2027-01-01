@@ -10,6 +10,7 @@
  *   level       a level that is not 3, 4 or 5; a day with no level 3 sentence
  *   opens       a day whose first level 3 sentence rests on the plan alone, when a note or a photo tells that day
  *   wrong-day   a sentence resting on notes of another day and on no note or photo of the day it is told under
+ *   unplaced    a sentence that says "somewhere in these days" or "at some point" in place of when it was
  *   from        a sentence that names no source id that exists and is not background (K), or names ids that do not exist
  *   background  a paragraph whose every sentence is background: a paragraph needs one that is not
  *   photos      a photo id that is not a photo of these days, one used twice, a block of more than four, a photo block
@@ -26,7 +27,7 @@ import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 export type CheckContext = {
   ids: Set<string>;                                       // every source id of the stretch (never K: see KNOWLEDGE)
   photos: { sid: string; day: string; takenAt: string | null }[];   // in time order
-  noteWords: { sid: string; words: string; day?: string }[];   // day: the note's own day, when known
+  noteWords: { sid: string; words: string; day?: string; label?: string }[];   // day: the note's own day; label: its line with the time it was written
   days: string[];                                         // the stretch's days, in order
   mustDays: string[];                                     // days that need their marker
 };
@@ -66,6 +67,8 @@ export function liftedRuns(sentences: string[], grams: Map<string, string>): { w
   return runs.map(([a, z, sid]) => ({ words: w.slice(a, z).join(" "), sid, sentence: at[a] }));
 }
 
+const UNPLACED = /\b(?:somewhere|sometime) (?:in|across|along|over|during|on) (?:these|those|the|this)(?: \w+)? (?:days?|trip|week|stretch|way)\b|\bat some point\b/i;
+
 export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const out: Problem[] = [];
   const add = (block: number, kind: string, why: string, o: { sentence?: number; words?: string } = {}) =>
@@ -80,6 +83,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const livedIds = new Set<string>([...c.noteWords.map((x) => x.sid), ...c.photos.map((p) => p.sid)]);
   const dayFirst = new Map<string, { n: number; sn: number; lived: boolean }>(), dayLived = new Set<string>();
   const noteDay = new Map(c.noteWords.filter((x) => x.day).map((x) => [x.sid, x.day as string]));
+  const noteLabel = new Map(c.noteWords.filter((x) => x.label).map((x) => [x.sid, x.label as string]));
   let day = "", lastTimed: string | null = null;
   blocks.forEach((b, i) => {
     const n = i + 1;
@@ -114,6 +118,11 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
         const others = from.filter((x) => noteDay.has(x) && noteDay.get(x) !== day);
         if (day && others.length && !from.some((x) => noteDay.get(x) === day || photo.get(x)?.day === day))
           add(n, "wrong-day", `${others.map((x) => `${x} is a note of ${noteDay.get(x)}`).join(", ")}, told here under ${day}: tell what a note holds in its own day, at the hour the note's time and the plan suggest, said as a maybe. Leave it here only when the note's own words put it on ${day}`, { sentence: sn });
+        const vague = t.match(UNPLACED);
+        if (vague) {
+          const when = from.filter((x) => noteLabel.has(x)).map((x) => noteLabel.get(x));
+          add(n, "unplaced", `"${vague[0]}" does not say when: tell this at the point in its day where it happened${when.length ? `. ${when.join("; ")}. Put it at that hour of that day, beside what the plan had then, said as likely, and never say when the note was written` : ", from the plan or a photo's time"}`, { sentence: sn, words: vague[0] });
+        }
         if (s.lv === 3 && day && !isBg(s) && !dayFirst.has(day)) dayFirst.set(day, { n, sn, lived });
       });
       if (ss.length && ss.every(isBg)) add(n, "background", "every sentence of this paragraph is background: a paragraph needs at least one sentence that is not");
@@ -161,10 +170,20 @@ export function shortChecks(short: ModelBlock[], story: { type: string; date?: s
   const want = story.filter((b) => b.type === "day").map((b) => String(b.date));
   const dates: string[] = [];
   const lv1 = new Map<string, number>();
+  // (each day's opening sentence in the story: its first level 3 sentence that is not background, as the cut picks it)
+  const opener = new Map<string, string>();
+  let sd = "";
+  story.forEach((b, i) => {
+    if (b.type === "day") { sd = String(b.date); return; }
+    if (b.type !== "para" || !sd || opener.has(sd)) return;
+    const k = sentsOf(b).findIndex((s) => s.lv === 3 && !isBg(s));
+    if (k >= 0) opener.set(sd, storyRef(i + 1, k + 1));
+  });
+  const opens = new Set<string>(), dayAt = new Map<string, number>();
   let day = "";
   short.forEach((b, i) => {
     const n = i + 1;
-    if (b?.type === "day") { const d = String(b.date ?? ""); dates.push(d); day = d; lv1.set(d, 0); return; }
+    if (b?.type === "day") { const d = String(b.date ?? ""); dates.push(d); day = d; lv1.set(d, 0); dayAt.set(d, n); return; }
     if (b?.type !== "para") { add(n, "shape", "the short telling has day and para blocks only"); return; }
     if (!day) add(n, "day", "a block before the first day marker");
     sentsOf(b).forEach((s, k) => {
@@ -176,6 +195,7 @@ export function shortChecks(short: ModelBlock[], story: { type: string; date?: s
       if (s.lv !== 1 && s.lv !== 2) add(n, "level", "the level must be 1 or 2", sn);
       if (s.lv === 1 && day) lv1.set(day, (lv1.get(day) || 0) + 1);
       const from = fromOf(s);
+      if (s.lv === 1 && day && from.includes(opener.get(day) || "")) opens.add(day);
       if (from.includes(KNOWLEDGE)) add(n, "from", `${KNOWLEDGE}: the short telling has no background`, sn);
       const bad = from.filter((x) => x !== KNOWLEDGE && !names.has(x));
       if (!from.some((x) => names.has(x))) add(n, "from", "the sentence names no story sentence (as S4.2)", sn);
@@ -184,6 +204,7 @@ export function shortChecks(short: ModelBlock[], story: { type: string; date?: s
   });
   if (dates.join(",") !== want.join(",")) add(0, "day", `day markers ${dates.join(", ") || "none"}; wanted each of ${want.join(", ")} once, in order`);
   for (const [d, k] of lv1) if (!k) add(0, "level", `${d} has no level 1 sentence: every day needs one`);
+  for (const [d, k] of lv1) if (k && opener.has(d) && !opens.has(d)) add(dayAt.get(d) || 0, "opens", `no level 1 sentence of ${d} rests on ${opener.get(d)}, the story's opening sentence of that day: the day's first level 1 sentence says what the whole day was, in fewer words than the story, and names ${opener.get(d)}. The day's most striking moment may follow as a second level 1 sentence`);
   return out;
 }
 

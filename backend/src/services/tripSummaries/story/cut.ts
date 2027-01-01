@@ -235,6 +235,16 @@ export type ShortCut = { blocks: CutBlock[]; removed: number; replaced: number; 
 
 /** The short telling's cut: `answer` the last short telling whose SHORT CHECK answered (null: none, so the fallback),
  *  `listed` that check's problems */
+/** Two sentences share six words in a row */
+export function sharesRun(a: string, b: string, n = 6): boolean {
+  const w = (t: string) => t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || [];
+  const wa = w(a), wb = w(b);
+  const grams = new Set<string>();
+  for (let k = 0; k + n <= wb.length; k++) grams.add(wb.slice(k, k + n).join(" "));
+  for (let k = 0; k + n <= wa.length; k++) if (grams.has(wa.slice(k, k + n).join(" "))) return true;
+  return false;
+}
+
 export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: CutBlock[]): ShortCut {
   const lines = fallbackLines(story);
   const days = story.filter((b): b is CutBlock & { type: "day" } => b.type === "day");
@@ -296,8 +306,10 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
     const list = byDay.get(d.date) || [];
     const l = lines.get(d.date);
     if (!list.some((s) => s.lv === 1) && l) { list.unshift({ ...l }); added++; log.push(`${d.date}: no level 1 sentence, so the story's line`); }
-    // Where the story's own line stands, a level 2 sentence resting on that story sentence alone would say it twice
-    const kept = l && list.some((s) => s.lv === 1 && s.t === l.t) ? list.filter((s) => !(s.lv === 2 && s.from.length === 1 && s.from[0] === l.from[0])) : list;
+    // A level 2 sentence never says the day's level 1 sentence again: one resting on the story's own line alone where
+    // that line stands, or one sharing six words in a row with a level 1 sentence of its day, goes
+    const ones = list.filter((s) => s.lv === 1);
+    const kept = list.filter((s) => !(s.lv === 2 && ones.some((o) => (!!l && o.t === l.t && s.from.length === 1 && s.from[0] === l.from[0]) || sharesRun(s.t, o.t))));
     if (kept.length < list.length) { removed += list.length - kept.length; log.push(`${d.date}: a level 2 sentence that repeated the story's line, removed`); }
     byDay.set(d.date, kept);
   }
