@@ -2,6 +2,28 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-01 (Fri) — Batch 264: Scout's story of your trip, told from the plan, your notes and your photos
+
+- The summary of the trip is now Scout's story of it, one for each person on a trip, which grows. Under Notes, one row,
+  "Scout's story of your trip ›", with a line that says what Scout will do, that it is telling now, how far it is told
+  and how many more days are over, or that notes or photos changed since. The first open says in two lines that Scout
+  reads the notes and looks at each photo, then one button, "Tell the story so far" ("Tell the story of the trip" once
+  the person's last day is over). Photos' row reads "Scout's story of your trip, with these photos ›". SPEC §9.10.
+- The story (pages/SummaryPage.tsx, components/summary/StretchView.tsx): stretches of finished days, each under its
+  cities and dates, each day under its marker, the sentences, the photos in a grid with no captions, the day's own notes
+  folded under it word for word, and a small line under each stretch saying what Scout told it from. Telling, more days
+  over, changed, stopped and couldn't each say so in the plan's words with one button; a day Scout couldn't tell is
+  offered once. While Scout tells, three grey lines breathe under the telling line. SPEC §9.10.
+- The bar at the bottom (components/summary/StoryBar.tsx, the look of the sample Ken read): one slider of five stops, "A
+  line a day" to "Everything", opening at "The story", and "More" with Photos (One a day, Scout's choice, Every photo),
+  About the places (Scout's own knowledge, off or on) and Voice (Plain, Lively, with "Tell it lively"). Sentences arrive
+  in place with the sentence being read held still; crossing between "Short" and "The story" crossfades, the day kept
+  where it sat. The four positions are kept on the phone. SPEC §9.10.
+- Gone, with their code: the kinds and the day chooser, Edit, "Ask Scout to change it", how it read before, Remove, the
+  send sheet and the PDF, the pinch, the left-out notes, the old length bar (lib/summaryLength.ts, lib/summaryPdf.ts,
+  components/summary/Choices.tsx, Sheets.tsx, SectionView.tsx). Nothing on screen says "summary". Help's Notes paragraph
+  speaks of the story. Scout's trip_summary tool already tells and reads the story (the backend's half of the batch);
+  SPEC §7.9 says so.
 ## 2026-12-31 — Batch 263: with no signal, your notes, your papers and the days ahead are on the phone
 
 - Nothing to set up. While Wander is open with signal, one keeper (lib/phoneKeeper.ts) keeps this phone current for the

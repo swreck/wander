@@ -3482,7 +3482,9 @@ Scout's tools for Wander's own additions match the screens (§1.3 rule 11):
 - **Maybes**: add_maybe, im_in, take_back_maybe, remove_from_maybes, put_back_on_maybes; notes on ideas (add, take back). *[Removed Dec 17 2026: §8.]*
 - **Plans for a day**: add, list, remove.
 - **Notes**: keep_in_my_notes (what you told Scout, or Scout's own answer kept "from Scout"), get_my_notes.
-- **A summary of your trip** (a trip built from a plan): trip_summary, to write, change or read one (§9.10).
+- **Scout's story of your trip** (a trip built from a plan): trip_summary (its name kept from Batch 259), to start the
+  telling of every finished day not yet told, or to read the told words of a few days back (§9.10). Scout never writes
+  the story in the chat.
 - **Papers**: keep_paper (share: true to share it with everyone; on a plan trip, border: the country, for Home's papers for
   immigration, §9.6.1), remove_paper, share_paper (who sees it), paper_for_border (a plan trip: one already kept, on or
   off those papers).
@@ -3670,7 +3672,8 @@ cream?". No polls, votes or alerts.
 
 Ken (Oct 1) called notes and summaries "a major topic for me". Ken (Oct 8): "I like notes function. It will become source
 info for an ai assisted summary later. I'm sure I want it integrated with the activities from Larisa's spreadsheet."
-Trip notes are kept word for word, the original always kept. Summaries made from them: §9.10.
+Trip notes are kept word for word, the original always kept. Scout's story of the trip, told from the plan, them and
+the photos: §9.10.
 
 ### 9.1 Writing a note
 
@@ -3750,7 +3753,8 @@ a checklist of papers to put in, and others' shared notes (no one else has writt
 Ken, Dec 19). **What the notes are for** (Ken, Dec 3 2026: "I don't want a lot of new words on the notes page, but the
 promise of the notes page should be more obvious at the top… it needs to be supported and true") was a line above the
 writing box, "After the trip, export your notes, and an AI can write the story of your trip from them." Since Batch 259
-the summary's row stands in its place (9.10), which is that promise kept; the line itself is gone.
+a row stands in its place, since Batch 264 "Scout's story of your trip ›" (9.10), which is that promise kept; the line
+itself is gone.
 
 ### 9.4 Tidy my dictation
 
@@ -4100,273 +4104,114 @@ and you should convert)"; all four see it; "It didn't need to be exact!"
   Budget. Data: trip_expenses, trip_expense_logs.
 - **A trip whose payers are families** has its own Budget, counted in dollars (§24). Everything above is the couples'.
 
-### 9.10 A summary of your trip (Batch 259, Dec 2026; any length, Batch 260)
+### 9.10 Scout's story of your trip (Batch 264, Jan 2027; it replaced Batch 259 to 261's summaries)
 
 Ken (Dec 26 2026): "Confirm a future request for summary connects saved photos to saved notes (with smart ability to
-exclude notes that are purely logistical like room numbers)". Ken (Dec 29 2026): "Trip summaries: the ones that join
-photos to notes are not built. >> do IT!"
-Ken (Dec 30 2026): "From the earliest days of hypermedia I've been taken by idea of adjustable length. V Bush (I
-think) described a joystick you could push or pull to make content make sense at longer or shorter lengths. Travel
-logs seem a great target fit this concept. Please consider, plan, and execute on this concept with an impressive and
-delightful UI."
+exclude notes that are purely logistical like room numbers)". Ken (Dec 31 2026 and Jan 1 2027; memory
+project_offline_and_story_dec31): the summary becomes Scout's own story from every source, photos read as content, at any
+length, with "a few variable sliders beyond length, e.g., more pictures, more lively". The plan, word for word on screen:
+trip-data/december-plan/batch-264-notes.md, sections 2.8 and 2.14 (2.14 wins where they differ). The look and motion:
+trip-data/story-sample/template-3.html, the sample he read, ported.
 
-A summary is one person's own: written from their own notes on that trip, in their own words, with their own photos
-beside them. Nobody else sees it, and a follower at home never reaches it.
+A story is one person's own, one for each person on a trip, and it grows. Scout tells each finished day (a day before
+today on its own clock; today is told once it is over) from the plan, the tour's days and the organizer's rows for that
+person, their own notes and what Scout can see in their own photos, and, for background about a famous place only, what
+Scout knows itself. Days are told in stretches of at most four, one run of cities each, and each stretch is told once and
+kept. A stretch with no note and no photo of theirs is not told. Scout's kept answers are never a source. A sentence is
+shown only after its last check; what the last check is still sure is untrue is cut before anyone reads it (§7.3).
 
-**Ways in.** Nothing new on Home. On a summary's screens the tab bar lights Notes.
-- Notes: one row above the notes, seen without scrolling at 402 pt. With no summary yet: "Write a summary of your trip ›"
-  and under it "From your notes, in your own words, with your photos." With one: "Your trip summary ›" opens it. With
-  more than one: "Your trip summaries ›" opens the list. The line under it says when it was written ("Written Tue 9:14
-  PM.") or what is new since ("2 notes since it was written."), speaking of the summary that covers the most days
-  among those that can be read. "Scout is writing it." is said only of one being written now; one that was never
-  written reads "Not written yet."
-- Photos: one quiet row after the last photo, "A summary of your trip, with these photos ›", opening the same way.
-- Scout, on a trip built from a plan: "summarize my trip so far", "write up Hué as a short letter to my kids", "make my
-  summary shorter" (below).
+**Ways in.** Nothing new on Home. On the story's screens the tab bar lights Notes.
+- Notes: one row above the notes, "Scout's story of your trip ›". Under it, by what is true now: "Scout tells it from the
+  plan, your notes and your photos." (never told), "Scout is telling it now.", "Told through Tuesday, Dec 29. 2 more
+  days are over." ("1 more day is over."), "Your notes or photos have changed since Scout told it.", or "Told through
+  Tuesday, Dec 29." It opens the story when there is one, else its first screen.
+- Photos: one quiet row after the last photo, "Scout's story of your trip, with these photos ›", opening the same way.
+- Scout, on a trip built from a plan: "tell the story of my trip so far", "write up our days in Hué" (below).
 
-**The first screen** (`/summaries`): "A summary of your trip", "Written from your notes, in your own words, with your
-photos beside them." When the person has summaries, "Your summaries" comes first, each by its days, its kind and when
-it was written; the choices follow under "Write another". The choices sit on one screen with one already picked in
-each group, and one button, "Write it":
-- Which days: the whole trip so far; one city (the person's cities, each with its dates and counts of notes and
-  photos); certain days, the trip's days with a note or a photo shown as days to tap ("Wed 16", "Thu 17"). One tap is
-  that day; a second tap makes it from the first to the second, said in words under them.
-- How it should read: "Just the facts" (each day in order, in your own words); "Themes" (under it when chosen: "What
-  you kept coming back to, and the people you wrote about."); "Describe it yourself" (a box, "A short letter to my kids
-  about the bay."). Themes and their own description need a note in the days chosen; without one their rows say "No
-  notes in these days." and can't be picked.
-- With no notes and no photos on the trip: only "A summary is written from your notes and photos. You have none on
-  this trip yet." and "Write a note ›".
-- The same choices twice never write twice: a summary already written with them opens.
+**The top** of every screen: "‹ Back" and "Scout's story"; the page's heading "Your trip, as Scout tells it".
 
-**The wait.** The summary's screen opens at once and is never still without words. Just the facts: "Writing your 5
-days." then "2 of 5 days written.", each with "You can leave and come back.", and each day appears in place as it is
-done. The other kinds: "Scout is reading your 38 notes. This takes a minute or two. You can leave and come back." The
-phone asks again every 1.5 seconds; a plain ask never calls the model.
+**The first open** (`/summaries`; a person with a story goes straight to it):
+- Something to tell: "Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that,
+  Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word." One button, "Tell
+  the story so far" ("Tell the story of the trip" once the person's last day is over), and under it "Four days take
+  about three minutes. You can leave and come back." The tap opens the story at once.
+- Nothing to tell from: "Scout tells the story from what you wrote and what you photographed. Write a note or add a
+  photo on any day, and Scout has a story to tell." and "Write a note ›" (Notes). No model call.
+- No finished day yet: "Scout tells each day once it is over. Come back tomorrow."
 
-**Reading** (`/summaries/:id`):
-- A top bar that stays: "‹ Back", and the share drawing on the right ("Send this summary", Batch 261: the words, or a
-  PDF with the photos). Under them, once the writing is done, the length bar (below).
-- The title: the days in words ("The trip so far", "Hoi An", "Dec 26 to 29"); for one day, its kind ("A letter", or
-  the first words of their own description), the day's heading staying under it. One quiet line under it: the dates,
-  and how many of their notes and photos it came from.
-- Two quiet buttons, the days and the kind, each opening the first screen's choices in a sheet. Picking one opens that
-  summary if it is written, or writes it, so one day or one city is two taps from any summary.
-- One line: "Your words are dark. The lighter ones are Scout's." The lighter words still read (4.5 to 1 or more on the
-  ground). On Themes the one line is "Your words are dark. The headings and the lighter words are Scout's."
-- A day: its heading ("Mon, Dec 28 · Hoi An"; a travel day "Sun, Dec 20 · Ho Chi Minh City to Hanoi"), "Planned:" and
-  the plan's lines for that person in a quiet line, the words, the photos. Under them, quiet in 13 px, "Your 3 notes
-  from this day ›" (each note in place word for word with its written time) and "Edit". A day with photos and no
-  notes: "No notes from this day." A day whose writing could not pass the checks: "Here are your notes from this day,
-  as you wrote them." and the notes. A day with nothing to show is not in the summary.
-- A theme: its heading, "From Dec 16, 18 and 21", the words, the photos, "The 4 notes this comes from ›".
-- Photos: one at the full width at its own shape, up to 4 by 5; two side by side, square; three or more, the first at
-  full width (3 by 2) and the next two or three in a row under it, the last carrying "+N" when more remain. A tap opens
-  them large, and a swipe goes through the summary's photos in order. On a day, a photo sits after the words about the
-  part of the day its clock time falls in; one with no time at the day's end. On Themes, a photo sits after the last
-  paragraph, in the first section, whose notes are all of the photo's own day; never under another day's words. A
-  photo whose day no words cite goes to "More photos from these days" at the end. Each photo once.
-- "3 notes left out ›" when some were, at the end of the reading just above "Ask Scout to change it": it opens in
-  place, each note word for word under its day, in two groups, "Only details, like a room number" and "Answers from
-  Scout", and "Write it again with these in". The notes themselves are never changed.
-- When notes or photos were added since: "You have added 2 notes and 3 photos since this was written. Write them in ›".
-  When some were changed or removed: "Your notes or photos have changed since this was written. Write it again ›".
+**The story** (`/summaries/:id`). What a person sees first is the story. Each stretch opens with its cities joined ("Hué
+and Hoi An") and its dates under them ("Saturday Dec 26 to Tuesday Dec 29"; one day: "Saturday Dec 26"); each day inside
+it sits under a thin rule with its small marker ("Saturday, Dec 26 · Hué"), its sentences in comfortable reading type,
+and its photos: one the column's width, two side by side, three or four in a two-column grid, no captions. A tap opens a
+photo large over the photos on the page, in page order; a swipe or the arrows step through them. Under each day's
+telling, "Your note from this day ›" ("Your 3 notes from this day ›") folds open that day's own notes word for word,
+each under the time it was written. Under each stretch, small: "Scout told this from the plan, {tour}'s days, your 11
+notes and 18 of your 22 photos. It tells only what one of those holds. The other 4 photos are still in Photos." (no tour,
+no tour's days; every photo in, no last sentence; one note "your note"; no notes, "and 18 of your 22 photos"; no photos,
+"and your 11 notes"). With a sentence of Scout's own knowledge showing, it adds "What it says about the places themselves
+is Scout's own knowledge."
+- Telling, where the new days will be: "Scout is telling Dec 26 to 29 now. It takes about three minutes. You can leave
+  and come back." (one day: "Scout is telling Dec 26 now."), with three grey lines that breathe under it (still, with
+  Reduce Motion). Each stretch appears as it is told; the page asks every 1.5 s while Scout tells, and a stretch that
+  arrives keeps the day being read where it was.
+- More days over, after the story: "2 more days are over since Scout told this." and "Tell those days" ("1 more day is
+  over since Scout told this." / "Tell that day").
+- A stretch whose notes or photos changed since it was told, under it: "Your notes or photos from these days have changed
+  since Scout told them." and "Tell these days again".
+- Stopped (a run with no progress for six minutes): "Scout stopped partway through Dec 26 to 29." and "Try again".
+- Couldn't: "Scout couldn't tell Dec 26 to 29 this time. The rest of your story is as it was." and "Try again". The day's
+  ceiling: "Scout has written a lot today. Try again tomorrow." The model not answering: "Scout couldn't write that just
+  now. Your story is as it was. Try again in a minute." ("… Try again in a minute." when nothing is told yet). A day
+  Scout couldn't tell is offered once, by its own "Try again", never again by "more days are over".
+- No signal: "Wander can't reach the internet. The writing carries on, and shows here when you're back." under the
+  telling; "Wander can't reach the internet. What is written so far is kept." otherwise. The story and its photos are not
+  kept on the phone for no signal (§15.1; left for later).
 
-**Reading it shorter or longer** (Batch 260). One bar reads a summary from a line a day to every word the person wrote.
-- The bar: a slider with a drawing of two short lines at its left end and five at its right, and a small mark at each
-  of its four stops, on the top bar, which is solid so no words show through its lower edge. Under it one quiet line
-  names the length and how long what shows takes to read: "A line a day" (on Themes or their own description, "The
-  shortest") under 50, "Short" from 50, "The whole summary" from 200, "Every word you wrote" from 250, then " · " and
-  "under a minute to read" or "about 7 minutes to read". The name changes where the page changes its look, so it never
-  names the whole summary while the page still shows the row of photos. The minutes change as the bar is dragged, and
-  the page follows every step. A finger anywhere along the bar moves it (the iPhone's own slider moves only from its
-  knob). On lifting it settles on a stop within reach, and anywhere between the whole summary and Every word you wrote
-  settles on the nearer one. VoiceOver reads it as "How long it reads", and the arrow keys go stop to stop. A summary
-  opens at the whole summary, as it read before, or at the length last read on that phone.
-- Once, on the first summary opened, under the dates line: "Slide the bar at the top to read this shorter or longer. A
-  pinch on the page does the same." It goes for good the first time the length changes.
-- Shorter only chooses. Every length shows the person's own sentences (with Scout's lighter joining words inside
-  them), fewer of them, in their order on the page. Nothing is rewritten, so each shorter length is part of the longer
-  one and the words appear and leave in place. A sentence never ends inside a quotation. A letter's greeting and
-  signature always show. Short shows about a third of a section's sentences, two to five. Between the stops the count
-  moves a sentence at a time.
-- A line never opens on a joining word with nothing before it. When a sentence that shows begins with Scout's joining
-  words ("Later, ") and the sentence before it in its day is hidden, those words are not shown and the next letter is
-  a capital ("Later, bea found…" reads "Bea found…"). A sentence of Scout's words alone, and a day's first sentence,
-  keep theirs. Send and Scout's read give the same words.
-- Which sentences stay: Scout puts each section's sentences in order of what to keep, once, after the checks, and
-  writes no words. First the one sentence that holds the day, whole and readable alone, never travel, a time or a
-  price unless the day has nothing else. Then the people and what they said or did, what surprised the person, and
-  food written about with feeling. Last travel, times, prices and small details. A sentence that makes sense only
-  beside another never shows without it. When the first sentence needs exactly one other, and that one needs nothing,
-  the two show together at a line a day: the point and the one sentence it needs.
-- When Scout can't order a section (the day's limit, slow, down) it reads in a plain order: its first sentence of six
-  or more words, then the first sentence of each other paragraph, then the rest. The writing is never delayed or
-  stopped for it. A summary written before Batch 260 reads in that order at once and is ordered by Scout in the
-  background. A day edited by hand is ordered again. Days kept by "Write them in" keep their order.
-- The place being read stays put. Of the day headings and sentences on the screen between the bar and the tab bar, the
-  one nearest 40% of that height that will still show is held where it is as the length changes, by the page's own
-  script on every phone (the browser's own scroll anchoring is off on this page). Through one drag of the bar or one
-  pinch the same one is held while it shows. When nothing on the screen will still show (into Every word you wrote,
-  mid-day), the heading of the day at that line is held, brought to just under the bar if it was above the screen.
-  Where the page is too short to scroll, it can't be held.
-- As it changes: a sentence that arrives fades in with a warm tint that fades after it, and one that leaves goes at
-  once (with Reduce Motion, no fade and no tint). Below the whole summary, "Planned:", "Your notes from this day ›"
-  and "Edit" are hidden. "No notes from this day." and "Here are your notes from this day, as you wrote them." stay.
-- Photos follow the length. At a line a day, the day's one photo is a 72 pt square with rounded corners at the right
-  of its sentence, so four or more days fit on one screen at 402 pt. A day with no photo has its sentence at the full
-  width. From Short, up to three photos sit in one row under the words (one alone fills the width). From the whole
-  summary, every photo, laid out as above. The first photo taken is the one after the paragraph holding the sentence
-  kept first. No "+N" when the length made the cut. The space between days tightens below the whole summary, and a
-  change of look fades the photos in.
-- Opening one day: below the whole summary each day's heading is a button with "⌄" at its right. A tap opens that day
-  whole in place, its photos, notes row and Edit included, and "⌃" folds it back. Moving the bar folds every opened
-  day back to the bar's length.
-- A pinch anywhere on the reading column, photos included, does the same as the bar: apart for longer, together for
-  shorter, and the bar follows. Fingers spread to one and a half times their distance move about one stop. Lifting
-  settles as the bar does. One finger still scrolls, the page never zooms, a pinch opens no photo, and a one-finger
-  tap on a photo still opens it.
-- Every word you wrote: each day shows, in place of the summary's words, the notes it came from word for word, each
-  under its written time, in the order they were written, by the clock. The day's notes left out as only details are
-  among them, their time line reading "4:10 PM · left out of the summary". Then all its photos. No Edit. A theme shows
-  the notes it comes from, by the clock. His word after Scout's joining word ("Later, ") is small only when it is a
-  plain opener (the, we, my, then, lunch, everyone and the like); "I" and a name keep their capital ("Later, Bea found",
-  "Later, I wrote"), on the screen, in Send and in the PDF (Batch 261's fix round). Answers from Scout the person kept are not shown there, since they are
-  Scout's words: they stay under "3 notes left out ›". The words cross-fade from the whole summary.
+**The bar at the bottom** (2.14 a and e), shown once something is told, just above Wander's own bar (and Scout's slim bar
+when it shows). A person who never touches it loses nothing. One slider of five stops, its name at the left: "A line a
+day", "Short", "The story", "Longer", "Everything". It opens at "The story". A tap on the track goes to the nearest stop,
+the arrow keys go stop to stop, and VoiceOver reads it as "Length" with the stop's name.
+- Length is each sentence's level. The story's sentences are levels 3, 4 and 5 ("The story" shows level 3, "Longer" 3
+  and 4, "Everything" all). "A line a day" and "Short" read the stretch's short telling, made from the checked story
+  (levels 1 and 2), with the same photos as the story's day; a stretch with no short telling reads its story at "The
+  story" there, never an empty page.
+- A sentence over the stop is only hidden, so the words being read stay put: the first sentence in view that survives
+  the change holds its place on the screen. One that appears fades in on a warm tint that fades after it. Crossing
+  between "Short" and "The story" swaps the two tellings with a quick crossfade, the day being read kept where it sat.
+  With Reduce Motion, no fade and no tint.
+- "More" opens a sheet above the bar; a tap outside it or Escape closes it.
+  - "Photos": "One a day" (each day's own photo, none for a day without one), "Scout's choice" (the photos as told; the
+    first choice), "Every photo" (every photo of the person's on those days, each at its time among that day's
+    paragraphs, beside the told photo nearest in time, or after the day's last paragraph when it has no time).
+  - "About the places", with "What Scout knows about the places you were." under it, shown only when some telling holds
+    Scout's own knowledge: on by default; off hides those sentences. At the two short stops the switch is greyed and
+    says "In the story and longer."
+  - "Voice": "Plain" (the first choice) and "Lively". Lively not yet told: "Scout tells these days again with more life.
+    Four days take about three minutes." and "Tell it lively", which tells every told stretch again, livelier, one after
+    another (the plain telling stays readable meanwhile). Telling: "Scout is telling it lively now. You can keep
+    reading." (on the page too while the sheet is closed). Once a story holds a lively telling, days told later are told
+    in both voices, and "Tell these days again" tells both. A lively telling Scout couldn't tell, with none earlier: the
+    plain telling shows, with the couldn't line for those days and "Try again", which asks for the lively telling again.
+- The four positions are kept on the phone (`wander:story-dials`; a phone that refuses storage opens at the defaults).
 
-**Changing it.**
-- "Ask Scout to change it" at the end ("More about the food. As a letter to my kids."). At the tap, the box
-  and its button give way, in the same place, to "Scout is rewriting it. This takes a minute or two. You can leave and
-  come back." with the moving dots, and the earlier writing stays readable above. When the new writing comes the page
-  goes to its top.
-- "Edit" opens a day's or a theme's words in a box in place, the box's top 12 pt under the bar, with Save ("Saving…")
-  and Cancel under it. Saved words are all theirs, marked "You edited this."
-- "How it read before ›", when there is more than one writing: a list in place, each by when it was written and how
-  ("the first", "you asked: shorter", "you edited Dec 28"), the one showing marked "open now". Opening one shows "This
-  is how it read Tue 9:02 PM. Back to how it reads now ›"; a change asked there starts from that one.
-- Every writing is kept, none is written over. "Remove" on "Your other summaries" asks "Remove this summary? Your notes
-  and photos stay."
+**Scout** (a trip built from a plan; never to a follower): trip_summary, its name and its place among the tools kept,
+with `do` write (starts the telling of every finished day not yet told, as the button does, and answers in one or two
+sentences with the button that opens "Scout's story of your trip") or read (the told words of one stretch at "The story",
+plain, background in: the one holding the day asked, else the last told, for Scout to tell back or answer from). Scout
+never writes the story in the chat, says telling takes a few minutes, and says today is told once it is over. Help's
+Notes section (a trip built from a plan) says the same in two sentences.
 
-**Sending** (Batch 261: the words, or a PDF with the photos). The share drawing at the top and "Send this summary" at
-the end of the reading (under it "The words, or a PDF with your photos, at the length you're reading.") open the same
-sheet from the bottom, "Send this summary", with Close at its top right. At Every word you wrote, when the notes it
-holds include notes the summary left out, a line under the title: "At this length it includes 3 notes the summary left
-out." ("1 note" for one), so a door code or a pickup time going out is known. Two rows, each a whole tap target:
-- "The words" · "As text, at the length you're reading." It opens the phone's own share sheet with the title, the dates
-  and each section's heading and the words showing at the length being read, a day opened whole sent whole. A day with
-  no words at that length is left out, heading and all. At Every word you wrote it sends each heading with the notes
-  word for word, by the clock. No "Planned:" lines and no lighter marking. Where there is no share sheet the words are
-  copied, the title once, and the row's line says "Copied."
-- "A PDF with your photos" · "At the length you're reading: Short. 12 photos." (the bar's own name for the length, and
-  the photos the PDF will hold; with none, "A PDF" · "At the length you're reading: Short."). A tap makes it on the
-  phone, in place: "Making the PDF… photo 5 of 12" with a thin bar and Cancel, then "The PDF is ready · 6 pages" and one
-  button, "Send or save it", which opens the iPhone's share sheet with the file (a second tap: an iPhone opens its share
-  sheet only straight from a tap). Where a browser can't share a file the button reads "Save it" and saves it. After
-  sending, the sheet closes. A ready PDF is kept while the sheet is closed and opened again; when the bar moves, a day
-  opens or folds, or an edit is saved, it is dropped and the row is as at first, so a stale one is never sent. The
-  phone's Back or Close stops one being made. With no connection: "Making the PDF needs a connection. Try again when you
-  have a signal." Any other failure: "Wander couldn't make the PDF. Your summary is as it was. Try again."
-- While Scout writes or rewrites, the PDF row stays, quiet and not tappable: "When Scout has finished writing." During a
-  first writing "The words" waits the same way, since only some days are written; during a rewriting it sends the
-  words already written. A summary stopped partway has no PDF row.
-The sheet sits above the app's tab bar (Batch 261: at the tab bar's own layer, the tab bar covered its foot). While it
-is up the page behind holds still: a finger dragging on the dimmed page does not scroll the summary (the app's other
-sheets hold it the same way). So do the sheets for which days and what kind.
-
-**The PDF** (Batch 261). Made on the phone with pdf-lib, fetched with Inter (Regular and SemiBold, SIL Open Font
-Licence, in the app's fonts folder with its licence) only when a PDF is asked for; neither is on the first load.
-- A page 5.5 by 8.5 in (396 by 612 pt): it fills an iPhone's width at about real size and prints two to a Letter sheet.
-  White, margins 36 pt at the sides, 40 at the top, 46 at the foot, one column of 324 pt.
-- The top of page one: the name, 22 pt SemiBold: for the whole trip or certain days the trip's name as Wander shows it
-  to that person (their own countries, as Home's title), for a city the city. Under it, 12 pt lighter, "Ken's notes and
-  photos · Dec 16 to 21, 2026" (across a new year "Dec 28, 2026 to Jan 3, 2027"). Under that, 8.5 pt lighter, only
-  when Scout's words are in it: "Ken's words are dark. The lighter words are Scout's." On Themes: "Ken's words are
-  dark. The headings and the lighter words are Scout's.", or "The headings are Scout's. The words under them are
-  Ken's." Then a hairline.
-- A day: a hairline above it (not the first), its heading 13 pt SemiBold as the screen words it, the screen's quiet
-  line under a theme's heading ("From Dec 16, 17 and 18") and, from the whole summary, "Planned:", both 8.5 pt
-  lighter. The words 10.5 pt on 15.5, his in the page's ink and Scout's joining words in the screen's lighter tone.
-  The words are the screen's and Send's at that length, cut from the same sentences by the same code, so the three never
-  differ. A day of photos alone keeps its heading and its photos. "No notes from this day." and the other quiet lines of
-  the screen are not printed.
-- Photos follow the screen at that length: at a line a day the day's one photo a 64 pt square at the right of its
-  sentence; from Short the length's photos in one row under the words; from the whole summary the screen's layout, the
-  first at most 300 pt tall, with the photos the screen gathers under "+N" following in rows of three. Corners rounded
-  6 pt, 3 pt between photos. A photo, or a row, is never split across pages. A block of photos (a photo alone, a row,
-  the first photo of several, each row under it) that does not fit is cut shorter to finish its page, down to 60% of
-  its height, a photo alone at the full width never under 110 pt. Each is drawn from the stored picture cut to its
-  box's shape and shrunk so its long side is at most 1200 px (the small copy for a box under 160 pt), JPEG at 0.8.
-- Every word you wrote: as the screen, by the clock, each note under its written time alone ("4:10 PM"; the screen's
-  "left out of the summary" means nothing to the person it is sent to), then the day's photos.
-- A heading is never the last thing on a page, and a paragraph breaks only with two lines or more on each side.
-- A page never opens with photos or words that have no heading above them: when part of a day must start a new page,
-  the day's heading comes again at its top, 8.5 pt lighter, "Wed, Dec 23 · Saigon to Siem Reap, continued" (a part with
-  no heading, as a letter, takes the name: "{the name}, continued"). So a day's photos never sit under the next day.
-- The foot of every page, 8 pt lighter: the name at the left, the page number at the right.
-- What Inter can't write (emoji, kanji, Khmer) is drawn by the phone in its own font on a small canvas at 4x and set
-  into the line as a picture at the text's size and baseline: nothing dropped, no empty box. Vietnamese is Inter's.
-- The file: "{the name}, Dec 16 to 21, 2026.pdf" (no slash, colon or quotation mark), its title and author set inside
-  it.
-- Measured on a made-up sixteen-day trip with sixty phone-sized photos at the whole summary: 4.9 MB, 2.0 s in this
-  Mac's test browser, 17 pages, the page drawing all the while (photos one at a time, each canvas let go).
-
-**When it goes wrong** (never "error", "failed", "generate" or "version" on screen):
-- No signal for a choice, a change, an edit or the wait's own asking: "Wander can't reach the internet. Nothing is
-  lost: try again when you have a signal.", where the person is looking. A writing under way says under its count:
-  "Wander can't reach the internet. The writing carries on, and shows here when you're back." It keeps asking.
-- Another failure to send: "That didn't go through. Try again."
-- A writing stopped partway (a deploy): "This stopped partway. Write the rest ›".
-- Themes, their own description or a change that can't be written from their words alone: "Scout couldn't write that
-  from your notes alone. Your summary is as it was." (the first time: "Try other words, or choose Just the facts.").
-- The model not answering: "Scout couldn't write that just now. Your summary is as it was. Try again in a minute."
-- The day's limit (240 calls): "Scout has written a lot today. Try again tomorrow."
-
-**The rules the writing keeps.**
-- Only the person's own notes on that trip, as the Notes page shows them. Never anyone else's.
-- Their own sentences and phrases, in the order of the day, in the first person. Scout may drop words and join
-  sentences with a few plain words of its own. It adds no fact: no place, time, price, name, weather, feeling, cause
-  or event that isn't in a note, no describing words, no opening line or closing thought.
-- Their quotation marks are kept (they mark someone else's speech); Scout adds none.
-- The day's plan is given only so Scout knows what the notes refer to: a planned thing is never written as done unless
-  a note says so.
-- Notes about different things stay in different paragraphs. Two notes telling of the same event are told once: the
-  fuller note's words, and from the other only what the first lacks.
-- A note that opens "This is from yesterday" belongs to the day before; its time then reads "the next day, 7:26 AM".
-- A day before the person's own first day on the trip keeps only what they wrote about looking forward to it.
-- Left out, and shown as left out: notes that are only logistics (room numbers, door and wifi codes, pick-up times,
-  booking references, reminders, laundry, packing) and answers from Scout they kept. "Write it again with these in"
-  writes everything, logistics with their numbers.
-- Themes: two to five, taken from the notes themselves, at least one about the people when the notes tell of people,
-  no leftover theme; about a person only what a note says.
-- A letter is signed with their first name.
-- Every section is checked twice before it is shown: by rules (every number and every capitalized word of Scout's in a
-  cited note, the plan, the trip's people, the city or the calendar; on Just the facts at least 40% of the words
-  theirs; a word run of three or more found in a note is marked theirs) and by a second reading of the model listing
-  anything the notes don't say. Anything found gets one rewrite; found again, a day shows the notes as written, and
-  any other writing is not saved, the earlier one standing.
-- No photo image is ever sent to the model. Photos are placed by their day and clock time alone.
-
-**Scout** (a trip built from a plan; never to a follower): trip_summary, with `do` write (a new one, or the one already
-written with the same choices), change (their newest, as they asked) or read (the words of their newest finished one,
-to answer from, at a length: a line a day, short, whole by default, or notes word for word, chosen exactly as the bar
-chooses). Asked for a short version or a line a day, Scout reads it at that length and never shortens or rewords a
-summary itself. Writing and changing answer in one or two sentences with the button under the answer that opens the
-summary; the summary is never written in the chat. Asked for one they already have, Scout says so, says what they
-have added since it was written ("you've added one note since") and names the line at its top that writes it in
-("Write them in", or "Write it again" when a note or photo it used has changed); one still being written is said to
-be so. Editing words by hand and removing a summary are on the screen only. Asked for a PDF of a summary, or how to
-send one with its photos (Batch 261), Scout says where: open the summary, the send button at its top, "A PDF with your
-photos". Scout does not make the file. Help's Notes section (a trip built from a plan) says the same in one paragraph.
-
-Built: model claude-opus-5 for the writing, the check and the order of sentences, one forced tool per call,
-`allow("ai.summary")` (240 a day) before each; `SUMMARY_STUB=1` answers from a canned fixture for tests and walks. Data: trip_summaries,
-trip_summary_versions (additive). Code: backend services/tripSummaries/ (day, write, check, place, view, start),
-routes/tripSummaries.ts at `/api/trip-summaries` (on the follower's never-read list); frontend pages/SummaryPage.tsx,
-lib/tripSummaries.ts, components/summary/. The length: each words block carries its sentences' start and rank, and
-each section whether Scout or the plain order ranked it, inside the writing's sections (no new table). One pure choice
-of sentences, services/tripSummaries/length.ts on the server and lib/summaryLength.ts on the phone, the same text, is
-tested against one table of cases. Not yet: a PDF at the chosen length with the photos (Batch 261), other people's
-shared notes in a summary, sharing a summary with the trip inside Wander.
+Built: the stretches' pipeline (WRITE, code checks and CHECK, at most two rewrites, the cut, then SHORT and SHORT CHECK;
+at most ten calls a stretch, every one on the same cached sources, system prompt and tools), model `claude-opus-5` (env
+STORY_MODEL), `allow("ai.summary")` before each call; `SUMMARY_STUB=1` answers from a canned teller for tests and walks.
+Data: one trip_summaries row of kind "story" per person on a trip; each run a new trip_summary_versions row whose
+sections are the stretches (no schema change; rows of the old kinds stay untouched and are no longer shown). Code:
+backend services/tripSummaries/story/ and material.ts, services/guide/storySources.ts, routes/tripSummaries.ts at
+`/api/trip-summaries` (GET and POST /trip/:tripId, GET /:id, POST /:id/rest, /:id/again, /:id/voice; on the follower's
+never-read list); frontend pages/SummaryPage.tsx, lib/tripSummaries.ts, components/summary/ (StretchView, StoryBar,
+WayIn). Gone with Batch 264: the kinds and the day chooser, Edit, "Ask Scout to change it", the earlier writings, Remove,
+the send sheet and the PDF, the pinch, the left-out notes. Left for later: telling Scout what to change, sharing the
+story, keeping it for no signal, other travelers' shared photos as content, one name for /story (§9.8) and this page.
 
 ---
 
@@ -4806,8 +4651,9 @@ again", never the screen for making a trip. requireAuth is unchanged.
   papers list: the worker keeps an answer by its address, not by person, so a day's papers come from the person's own
   copy (§9.6) and one person's list is never saved for the next; (4) a note of
   when it finished and what it holds (`wander:phone-kept:<person>/<trip>` in localStorage; event `wander:phone-kept`).
-  It never touches the vault, never reads with a vault token and never keeps Scout's answers. Not kept on purpose: a
-  written summary (being redesigned), other people's shared photos, the vault. Reads the worker never keeps stay
+  It never touches the vault, never reads with a vault token and never keeps Scout's answers. Not kept on purpose:
+  Scout's story of the trip and its photos (§9.10; kept for no signal is left for later), other people's shared photos,
+  the vault. Reads the worker never keeps stay
   unkept: a day's photos (`/api/trip-photos`, the Day screen keeps its own per person), Ken's samples, Scout.
 - **"With no signal"** (components/PhoneHolds.tsx): one sheet, from the bottom, that says what this phone has.
   "Nothing to set up. This phone keeps these, and brought them up to date today at 6:10 PM." (no signal: "This phone has
