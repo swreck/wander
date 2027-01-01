@@ -286,7 +286,7 @@ export default function SummaryPage() {
           {rowState === "ready" && none === "no-day" && <p data-story-none="no-day" className="text-[17px] leading-[1.55] mt-4 text-[#3a3128]">{W.noDay}</p>}
           {rowState === "ready" && !none && (
             <>
-              <p data-story-intro className="text-[17px] leading-[1.55] mt-4 text-[#3a3128]">{W.intro}</p>
+              <p data-story-intro className="text-[17px] leading-[1.55] mt-4 text-[#3a3128]">{row?.tripOver ? W.introOver : W.intro}</p>
               <button type="button" data-story-tell disabled={!!busy} onClick={tell}
                 className="mt-6 w-full min-h-[50px] rounded-xl bg-[#514636] text-white text-[16px] font-medium disabled:opacity-60">{row?.tripOver ? W.tellTrip : W.tellSoFar}</button>
               <p data-story-tell-under className="text-[14px] mt-2.5 text-center text-[#6b5d4a]">{W.tellUnder}</p>

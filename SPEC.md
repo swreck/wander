@@ -4133,8 +4133,9 @@ shown only after its last check; what the last check is still sure is untrue is 
 **The first open** (`/summaries`; a person with a story goes straight to it):
 - Something to tell: "Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that,
   Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word." One button, "Tell
-  the story so far" ("Tell the story of the trip" once the person's last day is over), and under it "Four days take
-  about three minutes. You can leave and come back." The tap opens the story at once.
+  the story so far". Once the person's last day is over the first sentence drops "so far" and the button reads "Tell the
+  story of the trip". Under the button: "Four days take about seven minutes. You can leave and come back." (a four-day
+  stretch took about seven minutes in the paid runs of Jan 1 2027). The tap opens the story at once.
 - Nothing to tell from: "Scout tells the story from what you wrote and what you photographed. Write a note or add a
   photo on any day, and Scout has a story to tell." and "Write a note ›" (Notes). No model call.
 - No finished day yet: "Scout tells each day once it is over. Come back tomorrow."
@@ -4146,12 +4147,13 @@ and its photos: one the column's width, two side by side, three or four in a two
 photo large over the photos on the page, in page order; a swipe or the arrows step through them. Under each day's
 telling, "Your note from this day ›" ("Your 3 notes from this day ›") folds open that day's own notes word for word,
 each under the time it was written. Under each stretch, small: "Scout told this from the plan, {tour}'s days, your 11
-notes and 18 of your 22 photos. It tells only what one of those holds. The other 4 photos are still in Photos." (no tour,
+notes and 18 of your 22 photos. Every sentence comes from one of those. The other 4 photos are still in Photos." (no tour,
 no tour's days; every photo in, no last sentence; one note "your note"; no notes, "and 18 of your 22 photos"; no photos,
-"and your 11 notes"). With a sentence of Scout's own knowledge showing, it adds "What it says about the places themselves
-is Scout's own knowledge."
-- Telling, where the new days will be: "Scout is telling Dec 26 to 29 now. It takes about three minutes. You can leave
-  and come back." (one day: "Scout is telling Dec 26 now."), with three grey lines that breathe under it (still, with
+"and your 11 notes"). With a sentence of Scout's own knowledge showing, the second sentence reads "Every sentence about
+your days comes from one of those." and it adds "What it says about the places themselves is Scout's own knowledge."
+- Telling, where the new days will be: "Scout is telling Dec 26 to 29 now. It takes about 7 minutes. You can leave
+  and come back." (the minutes follow the days still to tell: seven for four days, never under four; one day: "Scout is
+  telling Dec 26 now."), with three grey lines that breathe under it (still, with
   Reduce Motion). Each stretch appears as it is told; the page asks every 1.5 s while Scout tells, and a stretch that
   arrives keeps the day being read where it was.
 - More days over, after the story: "2 more days are over since Scout told this." and "Tell those days" ("1 more day is
@@ -4186,8 +4188,8 @@ the arrow keys go stop to stop, and VoiceOver reads it as "Length" with the stop
   - "About the places", with "What Scout knows about the places you were." under it, shown only when some telling holds
     Scout's own knowledge: on by default; off hides those sentences. At the two short stops the switch is greyed and
     says "In the story and longer."
-  - "Voice": "Plain" (the first choice) and "Lively". Lively not yet told: "Scout tells these days again with more life.
-    Four days take about three minutes." and "Tell it lively", which tells every told stretch again, livelier, one after
+  - "Voice": "Plain" (the first choice) and "Lively". Lively not yet told: "Scout tells your story again with more life.
+    Four days take about seven minutes." and "Tell it lively", which tells every told stretch again, livelier, one after
     another (the plain telling stays readable meanwhile). Telling: "Scout is telling it lively now. You can keep
     reading." (on the page too while the sheet is closed). Once a story holds a lively telling, days told later are told
     in both voices, and "Tell these days again" tells both. A lively telling Scout couldn't tell, with none earlier: the

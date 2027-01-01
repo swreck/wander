@@ -24,6 +24,11 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
   components/summary/Choices.tsx, Sheets.tsx, SectionView.tsx). Nothing on screen says "summary". Help's Notes paragraph
   speaks of the story. Scout's trip_summary tool already tells and reads the story (the backend's half of the batch);
   SPEC §7.9 says so.
+- The page says how long a telling takes as it measured in the paid runs of Jan 1 2027: "Four days take about seven
+  minutes", and while Scout tells, the minutes follow the days still to tell (lib/tripSummaries.ts, `tellMinutes`).
+  Once the person's last day is over the first open drops "so far". Under a stretch: "Every sentence comes from one of
+  those." SPEC §9.10.
+
 ## 2026-12-31 — Batch 263: with no signal, your notes, your papers and the days ahead are on the phone
 
 - Nothing to set up. While Wander is open with signal, one keeper (lib/phoneKeeper.ts) keeps this phone current for the

@@ -188,7 +188,7 @@ const toldWords = (t: any, bg: boolean) => {
   if (t.tour && t.tourName) parts.push(`${t.tourName}${/s$/.test(t.tourName) ? "'" : "'s"} days`);
   if (t.notes) parts.push(t.notes === 1 ? "your note" : `your ${t.notes} notes`);
   if (t.photosIn) parts.push(t.photosIn === t.photosAll ? `your ${t.photosIn} photos` : `${t.photosIn} of your ${t.photosAll} photos`);
-  const out = [`Scout told this from ${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}.`, "It tells only what one of those holds."];
+  const out = [`Scout told this from ${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}.`, bg && t.background ? "Every sentence about your days comes from one of those." : "Every sentence comes from one of those."];
   if (bg && t.background) out.push("What it says about the places themselves is Scout's own knowledge.");
   const rest = t.photosAll - t.photosIn;
   if (rest > 0) out.push(rest === 1 ? "The other photo is still in Photos." : `The other ${rest} photos are still in Photos.`);
@@ -219,9 +219,9 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.locator("[data-story-intro]").waitFor({ timeout: 20_000 });
     expect(await text(pg, "[data-story-top] p")).toBe("Scout's story");
     expect(await text(pg, "[data-story-first] h1")).toBe("Your trip, as Scout tells it");
-    expect(await text(pg, "[data-story-intro]")).toBe("Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.");
+    expect(await text(pg, "[data-story-intro]")).toBe("Scout tells the story of your trip, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.");
     expect(await text(pg, "[data-story-tell]")).toBe("Tell the story of the trip");
-    expect(await text(pg, "[data-story-tell-under]")).toBe("Four days take about three minutes. You can leave and come back.");
+    expect(await text(pg, "[data-story-tell-under]")).toBe("Four days take about seven minutes. You can leave and come back.");
     await clean(pg);
     await shot(pg, "02-first-open-402");
   }, 30_000);
@@ -232,7 +232,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     await pg.waitForURL(/\/summaries\/[a-z0-9]+$/, { timeout: 20_000 });
     SID = new URL(pg.url()).pathname.split("/").pop() as string;
     await pg.locator("[data-story-status]").waitFor({ timeout: 10_000 });
-    expect(await text(pg, "[data-story-status] p")).toBe("Scout is telling Dec 16 to 21 now. It takes about three minutes. You can leave and come back.");
+    expect(await text(pg, "[data-story-status] p")).toBe("Scout is telling Dec 16 to 21 now. It takes about 11 minutes. You can leave and come back.");
     expect(await pg.locator("[data-story-telling-lines]").count()).toBe(1);
     await clean(pg);
     await shot(pg, "03-telling-402");
@@ -371,7 +371,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     process.env.SUMMARY_STUB_MS = "400";
     await more(pg, true);
     await pg.locator('[data-story-voice="lively"]').tap(); await pause(300);
-    expect(await text(pg, "[data-story-lively-line]")).toBe("Scout tells these days again with more life. Four days take about three minutes.");
+    expect(await text(pg, "[data-story-lively-line]")).toBe("Scout tells your story again with more life. Four days take about seven minutes.");
     expect(await text(pg, "[data-story-tell-lively]")).toBe("Tell it lively");
     expect((await visible(pg)).some((t) => /^You kept/.test(t))).toBe(true);
     await shot(pg, "11-lively-not-yet-402");
@@ -413,7 +413,7 @@ describe("at 402 pt, Ken's iPhone", () => {
     process.env.SUMMARY_STUB_MS = "500";
     await pg.locator("[data-story-tell-more]").tap();
     await pg.locator("[data-story-status]").waitFor({ timeout: 10_000 });
-    expect(await text(pg, "[data-story-status] p")).toBe("Scout is telling Dec 22 to 23 now. It takes about three minutes. You can leave and come back.");
+    expect(await text(pg, "[data-story-status] p")).toBe("Scout is telling Dec 22 to 23 now. It takes about 4 minutes. You can leave and come back.");
     const p2 = await ctx.newPage();
     await p2.goto(`${base}/notes`);
     await p2.waitForFunction(() => (document.querySelector("[data-summary-way-in-line]")?.textContent || "") === "Scout is telling it now.", null, { timeout: 15_000 });
@@ -523,6 +523,7 @@ describe("the other first opens", () => {
     const { context, page } = await phone(ken, sofarTrip);
     await page.goto(`${base}/summaries`);
     await page.locator("[data-story-tell]").waitFor({ timeout: 60_000 });
+    expect(await text(page, "[data-story-intro]")).toBe("Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.");
     expect(await text(page, "[data-story-tell]")).toBe("Tell the story so far");
     await shot(page, "19-so-far-402");
     await context.close();

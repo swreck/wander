@@ -44,9 +44,10 @@ export const W = {
   top: "Scout's story",
   heading: "Your trip, as Scout tells it",
   intro: "Scout tells the story of your trip so far, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.",
+  introOver: "Scout tells the story of your trip, from the plan, your notes and your photos. To do that, Scout reads your notes and looks at each of your photos. Your notes stay in Notes, word for word.",
   tellSoFar: "Tell the story so far",
   tellTrip: "Tell the story of the trip",
-  tellUnder: "Four days take about three minutes. You can leave and come back.",
+  tellUnder: "Four days take about seven minutes. You can leave and come back.",
   nothing: "Scout tells the story from what you wrote and what you photographed. Write a note or add a photo on any day, and Scout has a story to tell.",
   writeNote: "Write a note ›",
   noDay: "Scout tells each day once it is over. Come back tomorrow.",
@@ -66,7 +67,7 @@ export const W = {
   voice: "Voice",
   plain: "Plain",
   lively: "Lively",
-  livelyNot: "Scout tells these days again with more life. Four days take about three minutes.",
+  livelyNot: "Scout tells your story again with more life. Four days take about seven minutes.",
   tellLively: "Tell it lively",
   livelyTelling: "Scout is telling it lively now. You can keep reading.",
   ownKnowledge: "What it says about the places themselves is Scout's own knowledge.",
@@ -106,23 +107,30 @@ export function rowLine(r: StoryRow | null): string {
 }
 
 /** The page's lines, each by the plan's words */
-export const tellingLine = (t: { from: string; to: string }) => (t.from === t.to ? `Scout is telling ${span(t.from, t.to)} now.` : `Scout is telling ${span(t.from, t.to)} now. It takes about three minutes. You can leave and come back.`);
+/** How long the telling of these days takes, said as it measured in the paid runs of Jan 1 2027: four days, about seven
+ *  minutes; never under four */
+export const tellMinutes = (t: { from: string; to: string }) => {
+  const days = Math.round((Date.parse(`${t.to}T00:00:00Z`) - Date.parse(`${t.from}T00:00:00Z`)) / 86_400_000) + 1;
+  return Math.max(4, Math.round(days * 1.75));
+};
+export const tellingLine = (t: { from: string; to: string }) => (t.from === t.to ? `Scout is telling ${span(t.from, t.to)} now.` : `Scout is telling ${span(t.from, t.to)} now. It takes about ${tellMinutes(t)} minutes. You can leave and come back.`);
 export const stoppedLine = (t: { from: string; to: string }) => `Scout stopped partway through ${span(t.from, t.to)}.`;
 export const couldntLine = (s: { from: string; to: string }) => `Scout couldn't tell ${span(s.from, s.to)} this time. The rest of your story is as it was.`;
 export const moreLine = (n: number) => (n === 1 ? "1 more day is over since Scout told this." : `${n} more days are over since Scout told this.`);
 export const dayNotesWords = (n: number) => (n === 1 ? "Your note from this day ›" : `Your ${n} notes from this day ›`);
 
 /** Under each stretch, small: what Scout told it from (2.8), and, with background showing, whose those sentences are
- *  (2.14 e). "Scout told this from the plan, Trailways' days, your 11 notes and 18 of your 22 photos. It tells only what
- *  one of those holds. The other 4 photos are still in Photos." */
+ *  (2.14 e). "Scout told this from the plan, Trailways' days, your 11 notes and 18 of your 22 photos. Every sentence comes
+ *  from one of those. The other 4 photos are still in Photos." */
 export function toldLine(t: Told, background: boolean): string {
   const parts = ["the plan"];
   if (t.tour && t.tourName) parts.push(`${possessive(t.tourName)} days`);
   if (t.notes) parts.push(t.notes === 1 ? "your note" : `your ${t.notes} notes`);
   if (t.photosIn) parts.push(t.photosIn === t.photosAll ? (t.photosIn === 1 ? "your photo" : `your ${t.photosIn} photos`) : `${t.photosIn} of your ${t.photosAll} photos`);
   const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-  const out = [`Scout told this from ${list}.`, "It tells only what one of those holds."];
-  if (background && t.background) out.push(W.ownKnowledge);
+  const own = background && t.background;
+  const out = [`Scout told this from ${list}.`, own ? "Every sentence about your days comes from one of those." : "Every sentence comes from one of those."];
+  if (own) out.push(W.ownKnowledge);
   const rest = t.photosAll - t.photosIn;
   if (rest > 0) out.push(t.photosIn ? (rest === 1 ? "The other photo is still in Photos." : `The other ${rest} photos are still in Photos.`) : (rest === 1 ? "Your photo is still in Photos." : `Your ${rest} photos are still in Photos.`));
   return out.join(" ");
