@@ -9,6 +9,7 @@
  *   dash        an em dash, or a spaced en dash
  *   level       a level that is not 3, 4 or 5; a day with no level 3 sentence
  *   opens       a day whose first level 3 sentence rests on the plan alone, when a note or a photo tells that day
+ *   wrong-day   a sentence resting on notes of another day and on no note or photo of the day it is told under
  *   from        a sentence that names no source id that exists and is not background (K), or names ids that do not exist
  *   background  a paragraph whose every sentence is background: a paragraph needs one that is not
  *   photos      a photo id that is not a photo of these days, one used twice, a block of more than four, a photo block
@@ -25,7 +26,7 @@ import { KNOWLEDGE, type ModelBlock, type Problem } from "./types.js";
 export type CheckContext = {
   ids: Set<string>;                                       // every source id of the stretch (never K: see KNOWLEDGE)
   photos: { sid: string; day: string; takenAt: string | null }[];   // in time order
-  noteWords: { sid: string; words: string }[];
+  noteWords: { sid: string; words: string; day?: string }[];   // day: the note's own day, when known
   days: string[];                                         // the stretch's days, in order
   mustDays: string[];                                     // days that need their marker
 };
@@ -78,6 +79,7 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const dayPhotos = new Map<string, Set<string>>(), dayLv3 = new Map<string, number>(), dayBlock = new Map<string, { n: number; photo: unknown }>();
   const livedIds = new Set<string>([...c.noteWords.map((x) => x.sid), ...c.photos.map((p) => p.sid)]);
   const dayFirst = new Map<string, { n: number; sn: number; lived: boolean }>(), dayLived = new Set<string>();
+  const noteDay = new Map(c.noteWords.filter((x) => x.day).map((x) => [x.sid, x.day as string]));
   let day = "", lastTimed: string | null = null;
   blocks.forEach((b, i) => {
     const n = i + 1;
@@ -109,6 +111,9 @@ export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
         if (s.lv === 3 && day) dayLv3.set(day, (dayLv3.get(day) || 0) + 1);
         const lived = from.some((x) => livedIds.has(x));
         if (lived && day) dayLived.add(day);
+        const others = from.filter((x) => noteDay.has(x) && noteDay.get(x) !== day);
+        if (day && others.length && !from.some((x) => noteDay.get(x) === day || photo.get(x)?.day === day))
+          add(n, "wrong-day", `${others.map((x) => `${x} is a note of ${noteDay.get(x)}`).join(", ")}, told here under ${day}: tell what a note holds in its own day, at the hour the note's time and the plan suggest, said as a maybe. Leave it here only when the note's own words put it on ${day}`, { sentence: sn });
         if (s.lv === 3 && day && !isBg(s) && !dayFirst.has(day)) dayFirst.set(day, { n, sn, lived });
       });
       if (ss.length && ss.every(isBg)) add(n, "background", "every sentence of this paragraph is background: a paragraph needs at least one sentence that is not");

@@ -113,6 +113,14 @@ describe("the code checks, each with a story that fails it", () => {
     expect(kinds([D16, P(S("The plan had a walk at six.", ["L16.1"]))])).toEqual([]);
     expect(kinds([D16, P(S("You walked by the water."), S("The plan had dinner after.", ["L16.1"]))])).toEqual([]);
   });
+  it("what a note holds is told in the note's day: a sentence under another day, with no note or photo of that day, is named", () => {
+    const ctx = { ...CTX, noteWords: [{ ...CTX.noteWords[0], day: "2026-12-16" }, { ...CTX.noteWords[1], day: "2026-12-17" }] };
+    const k = (blocks: any[]) => codeChecks(blocks, ctx).map((p) => `${p.block}.${p.sentence} ${p.kind}`);
+    expect(k([D16, P(S("You walked.")), D17, P(S("A slow start.", ["N2"]), S("Kim told you about the lake.", ["N1"], 4))])).toEqual(["4.2 wrong-day"]);
+    expect(codeChecks([D16, P(S("You walked.")), D17, P(S("A slow start.", ["N2"]), S("Kim told you about the lake.", ["N1"], 4))], ctx)[0].why).toContain("N1 is a note of 2026-12-16, told here under 2026-12-17");
+    expect(k([D16, P(S("You walked.")), D17, P(S("A slow start after the lake.", ["N2", "N1"]))])).toEqual([]);
+    expect(k([D16, P(S("You walked.")), D17, P(S("A slow start.", ["N2"]), S("The lake again.", ["N1", "P03"])), PH("P03")])).toEqual([]);
+  });
   it("photos: not one of these days, twice, five in a block, no paragraph before, under another day, out of time order", () => {
     expect(kinds([D16, P(S("x.")), PH("P09")])).toEqual(["3 photos"]);
     expect(kinds([D16, P(S("x.")), PH("P01"), P(S("y.")), PH("P01")])).toEqual(["5 photos"]);
@@ -285,14 +293,20 @@ describe("the short telling's cut, and its fallback", () => {
   it("a level 2 sentence still listed goes; a level 1 sentence still listed becomes the story's line; a day with no line gets it; the story's days and photos", () => {
     const answer: any[] = [{ type: "day", date: "2026-12-16", photo: "P05" }, P(S("Line.", ["S2.3"], 1), S("More.", ["S2.2"], 2), S("Snow.", ["S2.3"], 2), S("Known.", ["K"], 2)), D17, P(S("Two.", ["S5.1"], 2)), { type: "day", date: "2026-12-30" }, P(S("Not a day of it.", ["S5.1"], 1))];
     const r = cutShort(answer, [prob(2, 3, "no-source", "Snow"), prob(2, 1, "stronger", "Line")], story);
-    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("C.", ["S5.1"], 1), S("Two.", ["S5.1"], 2))]);
-    expect([r.replaced, r.removed, r.added, r.fallback]).toEqual([1, 2, 1, false]);
+    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("C.", ["S5.1"], 1))]);   // "Two." rested on the line's own story sentence alone
+    expect([r.replaced, r.removed, r.added, r.fallback]).toEqual([1, 3, 1, false]);
   });
   it("a day that keeps a level 1 sentence of its own loses a listed second one, and the story's line is not said twice", () => {
     const answer: any[] = [{ type: "day", date: "2026-12-16" }, P(S("The day.", ["S2.3"], 1), S("And a second thing.", ["S2.2"], 1), S("More.", ["S2.2"], 2)), D17, P(S("Next.", ["S5.1"], 1))];
     const r = cutShort(answer, [prob(2, 2, "link", "second")], story);
     expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("The day.", ["S2.3"], 1), S("More.", ["S2.2"], 2)), D17, P(S("Next.", ["S5.1"], 1))]);
     expect([r.replaced, r.removed, r.added]).toEqual([0, 1, 0]);
+  });
+  it("where the story's line stands in for a listed level 1 sentence, a level 2 sentence resting on that story sentence alone goes", () => {
+    const answer: any[] = [{ type: "day", date: "2026-12-16" }, P(S("The day, and more than it was.", ["S2.3"], 1), S("The same again.", ["S2.3"], 2), S("More.", ["S2.2", "S2.3"], 2)), D17, P(S("Next.", ["S5.1"], 1), S("Next again.", ["S5.1"], 2))];
+    const r = cutShort(answer, [prob(2, 1, "stronger", "more than it was")], story);
+    expect(r.blocks).toEqual([{ type: "day", date: "2026-12-16", photo: "P01" }, P(S("B.", ["S2.3"], 1), S("More.", ["S2.2", "S2.3"], 2)), D17, P(S("Next.", ["S5.1"], 1), S("Next again.", ["S5.1"], 2))]);
+    expect([r.replaced, r.removed]).toEqual([1, 1]);
   });
 });
 

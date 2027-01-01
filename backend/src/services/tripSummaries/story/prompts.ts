@@ -86,7 +86,8 @@ What you may say
   the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
 - Each note carries its day and the time it was written. What a note holds is told in that note's day, unless the
   note's own words put it on another day (a note that says "last night" belongs to the evening before). Never move
-  what someone told {person} to the end of another day to close the story with it.
+  what someone told {person} to the end of another day to close the story with it, and never leave it unplaced
+  (somewhere across these days, at some point).
   Tell a thing at the point in the day where it happened. When a note does
   not say when that was, the time it was written helps you place it, joined to the plan as a maybe (the plan still
   had you in the van before eight, so T was probably telling you this on the road). Never say when a note was
@@ -180,8 +181,11 @@ const SHORT_JOB = `THE SHORT TELLING JOB
 Below is the story as checked, one sentence per line, each with its number [block.sentence]. Tell the same days
 short, for someone who has a minute. Use only what these sentences say: no new fact, no stronger word, nothing
 from the sources that the story left out, no background about the places.
-- For each day, first ONE sentence, level 1, that alone says what the day was and where. A day with a lot in it
-  may have two. It leans on nothing but the level 1 sentences before it.
+- For each day, first ONE sentence, level 1, that alone says what the day was and where, and names the day (Tuesday
+  was a warm ride of thirty miles through the rice fields). It is the day, not the day's most striking moment: a day
+  with a lot in it may have a second level 1 sentence for that moment. A level 1 sentence leans on nothing but the
+  level 1 sentences before it: it never speaks of a thing only a level 2 sentence has named.
+- No level 2 sentence says again what the day's level 1 sentence said.
 - Then, level 2: the two or three moments {person} would tell first, in a few sentences that read on from the
   day's level 1 sentence.
 - Read the level 1 sentences alone, top to bottom. They are the whole stretch in a few lines, and they must read

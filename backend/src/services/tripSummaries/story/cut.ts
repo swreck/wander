@@ -296,7 +296,10 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
     const list = byDay.get(d.date) || [];
     const l = lines.get(d.date);
     if (!list.some((s) => s.lv === 1) && l) { list.unshift({ ...l }); added++; log.push(`${d.date}: no level 1 sentence, so the story's line`); }
-    byDay.set(d.date, list);
+    // Where the story's own line stands, a level 2 sentence resting on that story sentence alone would say it twice
+    const kept = l && list.some((s) => s.lv === 1 && s.t === l.t) ? list.filter((s) => !(s.lv === 2 && s.from.length === 1 && s.from[0] === l.from[0])) : list;
+    if (kept.length < list.length) { removed += list.length - kept.length; log.push(`${d.date}: a level 2 sentence that repeated the story's line, removed`); }
+    byDay.set(d.date, kept);
   }
   return { blocks: build(byDay), removed, replaced, added, fallback: false, log };
 }
