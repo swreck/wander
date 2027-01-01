@@ -6,6 +6,9 @@
  *   THE SHORT TELLING JOB and THE SHORT CHECK JOB: batch-264-sample3.md 7.1 and 7.2
  *   the framing of each call (THE STORY TO CHECK, THE STORY, THE SHORT TELLING, a rewrite's request): the sample tool's
  *   the sources' headings: sample 1's format (sources.ts lays them out)
+ * Changed after reading sample 3 (batch-264-notes.md section 5): a photo taken at a place the plan names makes that
+ * part lived; a note's hour places a thing and is never told; a few of someone's own words may stand; the check reads
+ * each length alone for a "he" or "there" with no one named, and names a sentence that talks about the notes.
  * {person} is the reader's first name; {sources} is built by code from what the stretch has. No traveler's name and no
  * company's name stands here: they come from the data.
  */
@@ -66,7 +69,9 @@ What you may say
 - Every fact comes from the sources: {sources}. A time, a place, a name, a number, the weather, what someone said, what
   someone felt: each one needs a source.
 - The notes are material, never the text. Tell what they hold in your own words. Do not lift their sentences. Use no
-  quotation marks anywhere. When a note reports what someone said, tell it as told (T told you that…).
+  quotation marks anywhere. When a note reports what someone said, tell it as told (T told you that…). Up to six
+  words someone said, which the note marks as their own, may stand exactly as the note has them, still without
+  quotation marks. Never call words someone's own after changing them.
 - A feeling or a size is told no stronger than the note has it. If the note says they could not help thinking of
   something, you do not say they kept coming back to it. If it says something seemed to go on for several miles, you
   do not call it endless.
@@ -74,11 +79,13 @@ What you may say
   happened. Where they differ, the note or photo is right. Something only the plan holds is told as the plan, or left
   out. This holds most when you open a day or set a scene. Write: the plan had luggage outside the door early and a
   seven o'clock shuttle. Never write: Monday began with luggage outside the door. A ride, a meal, a drive or an hour
-  that only the plan holds is always told as the plan.
+  that only the plan holds is always told as the plan. A photo taken that day at a place the plan names shows that
+  this part of the plan happened: tell it as lived, with the photo and the plan as its sources (by ten you were up at
+  the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
 - Each note carries the time it was written. Tell a thing at the point in the day where it happened. When a note does
-  not say when that was, the time it was written is a fact you may use, joined to the plan as a maybe (your notes from
-  that morning were all written before eight, when the plan still had you in the van, so that is probably where you
-  wrote them). When the plan, a note and a photo give different hours of one evening, tell them in clock order.
+  not say when that was, the time it was written helps you place it, joined to the plan as a maybe (the plan still
+  had you in the van before eight, so T was probably telling you this on the road). Never say when a note was
+  written. When the plan, a note and a photo give different hours of one evening, tell them in clock order.
 - You may join two sourced facts with "so" or "which may have". That link is yours. When you are guessing at the link,
   say it as a maybe. A link across days rests on two sourced facts, and when one of them is only the plan it is said
   as a maybe (the plan had put Saturday's lunch at a family temple, so you may already have eaten in one). You never
@@ -136,7 +143,8 @@ its source. Report only problems, each with the block number, the sentence numbe
   of the two facts has no source.
 - "plan-as-fact": something only the plan, the tour's description or the sheet holds, told as if it happened. Look
   hardest at sentences that open a day or set a scene: a shuttle, a ride, a meal or an hour that only the plan holds
-  must be told as the plan ("The plan had…").
+  must be told as the plan ("The plan had…"). It is not a problem when a photo taken that day shows {person} at the
+  place the plan names.
 - "stronger": a feeling or a size told stronger than the note has it.
 - "photo-overread": something said about a photo that cannot be seen in it, a person named from a face, a reason or
   a feeling given to the people in it, a place named from its look.
@@ -151,7 +159,10 @@ its source. Report only problems, each with the block number, the sentence numbe
 - "mixed": a fact Scout plainly knows by itself, held by no named source, sitting inside a sentence that names
   other sources. It should be a sentence of its own, from K.
 - "leans": a sentence that makes sense only with a sentence of a HIGHER level before it. Give the sentence it leans
-  on as \`on\` ("block.sentence").
+  on as \`on\` ("block.sentence"). Read the level 3 sentences alone, in order, then levels 3 and 4 together: a "he",
+  "she", "his", "her", "they" or "there" whose person or place was last named in a sentence that length hides leans.
+- "sources-named": a sentence that talks about the notes or the photos as things (your notes, you wrote that down,
+  the photo shows), or that says when a note was written. "The plan had…" is allowed.
 List a problem only when you can say what is wrong. If, having written it down, you find it is not a problem,
 leave it out. "sure": true means you would bet on it. "sure": false means it deserves a second look and may be
 fine.
@@ -179,7 +190,7 @@ something its named story sentences do not say, says it more strongly, or makes 
 Kinds: "no-source", "stronger", "link". List only what you are sure is a problem.`;
 
 /** The kinds the CHECK may report (sample3.md 5) */
-export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense", "background", "mixed", "leans"] as const;
+export const CHECK_KINDS = ["no-source", "link", "plan-as-fact", "stronger", "photo-overread", "cute", "photo-described", "tense", "background", "mixed", "leans", "sources-named"] as const;
 /** What the cut takes out when the last CHECK still names it, sure (sample3.md 6). "leans" raises a level; cute, tense
  *  and mixed are left */
 export const CUT_KINDS = new Set<string>(["no-source", "plan-as-fact", "photo-overread", "stronger", "link", "background", "photo-described"]);
