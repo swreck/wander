@@ -119,9 +119,10 @@ export const couldntLine = (s: { from: string; to: string }) => `Scout couldn't 
 export const moreLine = (n: number) => (n === 1 ? "1 more day is over since Scout told this." : `${n} more days are over since Scout told this.`);
 export const dayNotesWords = (n: number) => (n === 1 ? "Your note from this day ›" : `Your ${n} notes from this day ›`);
 
-/** Under each stretch, small: what Scout told it from (2.8), and, with background showing, whose those sentences are
- *  (2.14 e). "Scout told this from the plan, Trailways' days, your 11 notes and 18 of your 22 photos. Every sentence comes
- *  from one of those. The other 4 photos are still in Photos." */
+/** Once, at the story's foot, small: what Scout told it from (2.8), and, with background showing, whose those
+ *  sentences are (2.14 e). "Scout told this from the plan, Trailways' days, your 11 notes and 18 of your 22 photos. Every
+ *  sentence comes from one of those. The other 4 photos are still in Photos." (A line under each stretch broke a
+ *  whole trip's story five times: the real telling, notes 7.) */
 export function toldLine(t: Told, background: boolean): string {
   const parts = ["the plan"];
   if (t.tour && t.tourName) parts.push(`${possessive(t.tourName)} days`);
@@ -134,6 +135,22 @@ export function toldLine(t: Told, background: boolean): string {
   const rest = t.photosAll - t.photosIn;
   if (rest > 0) out.push(t.photosIn ? (rest === 1 ? "The other photo is still in Photos." : `The other ${rest} photos are still in Photos.`) : (rest === 1 ? "Your photo is still in Photos." : `Your ${rest} photos are still in Photos.`));
   return out.join(" ");
+}
+/** What the whole story on screen was told from: its stretches' counts, added. `ownAt` is false when every stretch
+ *  reads its short telling, which holds none of Scout's own knowledge */
+export function toldAll(v: StoryView, voice: Voice, len: number): { told: Told; ownAt: boolean } | null {
+  const all: Told = { notes: 0, photosIn: 0, photosAll: 0, tour: false, tourName: null, sheet: false, background: false };
+  let any = false, ownAt = false;
+  for (const s of v.stretches) {
+    const tel = tellingOf(s, voice);
+    if (!tel.blocks.length || !tel.told) continue;
+    any = true;
+    all.notes += tel.told.notes; all.photosIn += tel.told.photosIn; all.photosAll += tel.told.photosAll;
+    if (tel.told.tour && tel.told.tourName) { all.tour = true; all.tourName = all.tourName || tel.told.tourName; }
+    all.sheet = all.sheet || tel.told.sheet;
+    if (tel.told.background && (len > 2 || !tel.short)) { all.background = true; ownAt = true; }
+  }
+  return any ? { told: all, ownAt } : null;
 }
 
 // ── The dials ──

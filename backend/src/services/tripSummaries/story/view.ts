@@ -17,7 +17,7 @@
 import { storySourcesFor } from "../../guide/storySources.js";
 import { storyState, statusOf, hasTelling, markOf, type StoryRow } from "./runs.js";
 import { sentsAt, photoOrder } from "./sources.js";
-import { dayMarker, joinNames, stretchDates, datesFrom } from "./words.js";
+import { dayMarker, cameFromOf, joinNames, stretchDates, datesFrom } from "./words.js";
 import type { Stretch, StoryBlock, Told } from "./types.js";
 
 type State = Awaited<ReturnType<typeof storyState>>;
@@ -61,8 +61,9 @@ export async function storyView(story: StoryRow) {
   const sources = await storySourcesFor(story.tripId, st.m.person);
   const photo = new Map(st.m.photos.map((p) => [p.id, p]));
   const phonePhoto = (p: NonNullable<ReturnType<typeof photo.get>>): PhonePhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumbUrl, width: p.width, height: p.height, takenAt: p.takenAt });
+  const cameFrom = cameFromOf(st.sections.flatMap((s) => s.blocks || []));
   const phone = (blocks: StoryBlock[]): PhoneBlock[] => blocks.flatMap((b): PhoneBlock[] => {
-    if (b.type === "day") return [{ type: "day", date: b.date, city: b.city, heading: dayMarker(b.date, b.city), photo: b.photo && photo.has(b.photo) ? b.photo : null }];
+    if (b.type === "day") return [{ type: "day", date: b.date, city: b.city, heading: dayMarker(b.date, b.city, cameFrom.get(b.date) ?? null), photo: b.photo && photo.has(b.photo) ? b.photo : null }];
     if (b.type === "para") {
       const sents = (Array.isArray(b.sents) ? b.sents : []).map((s) => ({ t: s.t, lv: s.lv, bg: s.bg === true }));
       return sents.length ? [{ type: "para", sents }] : [];
@@ -99,8 +100,9 @@ export async function storyWords(story: StoryRow, day: string | null) {
   const s = (day ? told.find((x) => x.from <= day && day <= x.to) : null) || told[told.length - 1] || null;
   if (!s) return null;
   const words: string[] = [];
+  const cameFrom = cameFromOf(st.sections.flatMap((x) => x.blocks || []));
   for (const b of s.blocks) {
-    if (b.type === "day") words.push(dayMarker(b.date, b.city));
+    if (b.type === "day") words.push(dayMarker(b.date, b.city, cameFrom.get(b.date) ?? null));
     else if (b.type === "para") { const t = sentsAt(b, 3).map((x) => x.t).join(" "); if (t) words.push(t); }
   }
   return { from: s.from, to: s.to, heading: joinNames(s.cities), dates: stretchDates(s.from, s.to), words: words.join("\n\n"), askedDayTold: !day || (s.from <= day && day <= s.to) };

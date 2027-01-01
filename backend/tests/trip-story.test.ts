@@ -33,7 +33,7 @@ const { codeChecks, shortChecks } = await import("../src/services/tripSummaries/
 const { cutStory, cutShort, cleanText } = await import("../src/services/tripSummaries/story/cut.js");
 const { packStretches, isFinished, finishedDays } = await import("../src/services/tripSummaries/story/stretches.js");
 const { choosePhotos, copiesFor, piecesOf, sourceText, sharedPrefix, storySoFar, FULL_MAX_BYTES } = await import("../src/services/tripSummaries/story/sources.js");
-const { tellStory, contextOf } = await import("../src/services/tripSummaries/story/tell.js");
+const { tellStory, contextOf, aloneLines } = await import("../src/services/tripSummaries/story/tell.js");
 const { makeCaller, requestOf, tokenNotes } = await import("../src/services/tripSummaries/story/call.js");
 const { SYSTEM, writeJob, checkJob, shortJob, sourcesWords, CUT_KINDS } = await import("../src/services/tripSummaries/story/prompts.js");
 const { settled, NOTHING_WORDS, NO_DAY_WORDS } = await import("../src/services/tripSummaries/story/runs.js");
@@ -185,6 +185,20 @@ describe("the short telling's code checks", () => {
   });
 });
 
+describe("a day's marker", () => {
+  it("a day that began in another city of the story names both; the first day, a day after a gap and a day with no city don't", async () => {
+    const { dayMarker, cameFromOf } = await import("../src/services/tripSummaries/story/words.js");
+    const from = cameFromOf([
+      { type: "day", date: "2026-12-28", city: "Hué" }, { type: "para" }, { type: "day", date: "2026-12-29", city: "Hoi An" },
+      { type: "day", date: "2026-12-30", city: "Hoi An" }, { type: "day", date: "2027-01-01", city: "Siem Reap" }, { type: "day", date: "2027-01-02", city: null },
+    ]);
+    expect([...from]).toEqual([["2026-12-29", "Hué"]]);
+    expect(dayMarker("2026-12-29", "Hoi An", from.get("2026-12-29") ?? null)).toBe("Tuesday, Dec 29 · Hué to Hoi An");
+    expect(dayMarker("2026-12-30", "Hoi An", from.get("2026-12-30") ?? null)).toBe("Wednesday, Dec 30 · Hoi An");
+    expect(dayMarker("2027-01-02", null, "Siem Reap")).toBe("Saturday, Jan 2");
+  });
+});
+
 describe("stretches from days", () => {
   const days = (list: [string, string | null][]) => list.map(([date, city]) => ({ date, city }));
   it("runs of one city packed in order, four days at most: Hué and Hoi An together, Siem Reap after", () => {
@@ -327,6 +341,17 @@ describe("the short telling's cut, and its fallback", () => {
     expect(r.blocks[1]).toEqual(P(S("The day was the pass and a long curve of white surf.", ["S2.3"], 1), S("A long curve, and lunch.", ["S2.2"], 2)));
     expect([r.replaced, r.removed, r.added]).toEqual([0, 1, 0]);
   });
+  it("a day whose only level 1 sentence tells a moment: the story's line leads and the day goes back into the story's order", () => {
+    const long: any[] = [D16, P(S("Sunday you rode out with stops all along the way.", ["N1"]), S("Then came a tomb.", ["N1"]), S("The day ended at a house.", ["N2"])), D17, P(S("C.", ["N2"]))];
+    const answer: any[] = [D16, P(S("The day ended at a house.", ["S2.3"], 1), S("First came a tomb.", ["S2.2"], 2)), D17, P(S("Next.", ["S4.1"], 1))];
+    const r = cutShort(answer, [], long);
+    expect(r.blocks[1]).toEqual(P(S("Sunday you rode out with stops all along the way.", ["S2.1"], 1), S("First came a tomb.", ["S2.2"], 2), S("The day ended at a house.", ["S2.3"], 1)));
+    expect(r.blocks[3]).toEqual(P(S("Next.", ["S4.1"], 1)));
+    expect([r.replaced, r.removed, r.added]).toEqual([0, 0, 1]);
+    // (a level 1 sentence that says the day in the story's own words, naming another sentence, is the day's line)
+    const own: any[] = [D16, P(S("Sunday you rode out with stops all along the way, slowly.", ["S2.2"], 1)), D17, P(S("Next.", ["S4.1"], 1))];
+    expect(cutShort(own, [], long).added).toBe(0);
+  });
 });
 
 // ── the sources in the sample's format ──
@@ -364,6 +389,17 @@ describe("the sources, in the sample tool's format", () => {
     expect(t).toContain("JO'S SHEET (S): Jo's rows for these days, where they say more than the date. Jo planned the trip.");
     expect(t[t.length - 1]).toBe("PAT'S PHOTOS (P): 2 photos follow, in time order, each after a line with its id and the time it was taken.");
     expect(sample().photos.map((p) => p.label)).toEqual(["P01, taken Sat Dec 26, 9:10 AM", "P02, taken Sat Dec 26, time not known"]);
+  });
+  it("a day in the air before the trip's first hotel has no city; the day the first hotel is checked into has", () => {
+    const plan = new Map<string, any>([
+      ["2026-12-14", { date: "2026-12-14", city: "Hanoi", cameFrom: null, zone: "Asia/Ho_Chi_Minh", lines: [line("f1", "flight", "XX 1 · Home → Hub", "11:45")] }],
+      ["2026-12-15", { date: "2026-12-15", city: "Hanoi", cameFrom: null, zone: "Asia/Ho_Chi_Minh", lines: [line("f2", "flight", "XX 2 · Hub → Hanoi", "18:45"), line("c1", "checkin", "Check in · Lake House", null)] }],
+    ]);
+    const x = piecesOf({ key: "s:2026-12-14", from: "2026-12-14", to: "2026-12-15", person: "Pat", sources: { days: {} } as any, days: ["2026-12-14", "2026-12-15"], plan, hotelBefore: null, m: { notes: [], photos: [] } as any, soFar: null });
+    expect(x.days.map((d) => [d.date, d.city, d.hotel])).toEqual([["2026-12-14", null, null], ["2026-12-15", "Hanoi", "Lake House"]]);
+    // (a flight day later in the trip, with a hotel behind it, keeps its city)
+    const later = piecesOf({ key: "s:2026-12-14", from: "2026-12-14", to: "2026-12-14", person: "Pat", sources: { days: {} } as any, days: ["2026-12-14"], plan, hotelBefore: "Old Inn", m: { notes: [], photos: [] } as any, soFar: null });
+    expect(later.days[0].city).toBe("Hanoi");
   });
   it("{sources} names only what the stretch has, the names from the data, and Scout's own knowledge last", () => {
     expect(sourcesWords({ person: "Pat", tour: "Trailways", owner: "Jo", notes: true, photos: true })).toBe("the plan, Trailways' description, Jo's sheet, Pat's notes, what you can see in the photos, and, for background about a place only, what you know yourself");
@@ -459,6 +495,12 @@ describe("the pipeline for one stretch", () => {
     for (const s of seen.slice(1)) expect(JSON.stringify(s.messages[0].content.slice(0, -1))).toBe(head);
     expect(seen[1].messages[0].content.at(-1).text).toContain("THE STORY TO CHECK");
     expect(seen[1].messages[0].content.at(-1).text).toContain("[2.1] (level 3; from N1, N2, L26.1) You kept 2 notes on Saturday");
+    // (the CHECK is also given the level 3 sentences alone, as "The story" shows them, to find a sentence that leans)
+    const alone = seen[1].messages[0].content.at(-1).text.split('THE SAME STORY AS "THE STORY" SHOWS IT')[1];
+    expect(alone).toContain("day 2026-12-26\n[2.1] You kept 2 notes on Saturday");
+    expect(alone).not.toContain("(level ");
+    expect(aloneLines([{ type: "day", date: "2026-12-26" }, { type: "para", sents: [{ t: "A doctor named Sam saw you.", lv: 4, from: ["N1"] }, { t: "He talked as he worked.", lv: 3, from: ["N1"] }] }, { type: "photos", ids: ["P01"] }] as any))
+      .toBe("day 2026-12-26\n[2.2] He talked as he worked.");
     expect(seen[2].messages[0].content.at(-1).text).toContain("THE SHORT TELLING JOB");
     expect(seen[2].messages[0].content.at(-1).text).toContain("[1] day 2026-12-26 (the day's photo: P01)\n[2.1] You kept 2 notes on Saturday");
     expect(seen[3].messages[0].content.at(-1).text).toContain("THE SHORT TELLING\n");

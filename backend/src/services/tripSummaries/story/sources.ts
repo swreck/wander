@@ -104,7 +104,10 @@ export function piecesOf(o: {
     const p = o.plan.get(d);
     const ci = (p?.lines || []).filter((l) => l.kind === "checkin").pop();
     if (ci) hotel = String(ci.title || "").replace(/^Check in · /, "").trim() || hotel;
-    days.push({ date: d, city: p?.city || null, hotel, cameFrom: p?.cameFrom || null });
+    // A day in the air before the trip's first hotel is in no city yet: the plan files it under the first one
+    // (Jan 1 2027: "Monday, Dec 14 · Hanoi" stood over a morning flight out of San Francisco)
+    const inTheAir = !hotel && (p?.lines || []).some((l) => l.kind === "flight");
+    days.push({ date: d, city: inTheAir ? null : p?.city || null, hotel, cameFrom: inTheAir ? null : p?.cameFrom || null });
     (p?.lines || []).forEach((l, i) => { const sid = `L${dd(d)}.${i + 1}`; lines.push({ sid, id: l.id, day: d, text: lineText(sid, l) }); });
   }
   const tourDays: SrcPiece[] = [], sheetDays: SrcPiece[] = [];

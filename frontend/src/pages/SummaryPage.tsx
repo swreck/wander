@@ -21,7 +21,7 @@ import StoryBar from "../components/summary/StoryBar";
 import type { TripPhoto } from "../lib/tripPhotos";
 import {
   W, storyRow, startStory, readStory, tellRest, tellAgain, tellLively, storedDials, keepDials, tellingOf, photoMap, asTripPhoto,
-  anyBackground, livelyState, isTelling, unreachable, tellingLine, stoppedLine, couldntLine, moreLine, moreToTell,
+  anyBackground, livelyState, isTelling, unreachable, tellingLine, stoppedLine, couldntLine, moreLine, moreToTell, toldAll, toldLine,
   type StoryRow, type StoryView, type Stretch, type Dials, type Stop, type PhotoMode, type Voice, type Why,
 } from "../lib/tripSummaries";
 
@@ -304,6 +304,7 @@ export default function SummaryPage() {
   const lively = v ? livelyState(v) : "none";
   const firstWriting = v?.telling ? v.stretches.findIndex((s) => s.state === "writing") : -1;
   const more = v ? moreToTell(v) : 0;
+  const foot = v ? toldAll(v, dials.voice, shownLen) : null;
   const couldntWords = (why: Why | undefined, s: { from: string; to: string }) => (why === "ceiling" ? W.ceiling : why === "down" ? (told ? W.down : W.downFirst) : couldntLine(s));
   const statusLine = v?.telling ? (
     <div data-story-status className="mt-7">
@@ -381,6 +382,8 @@ export default function SummaryPage() {
               ))}
               {firstWriting < 0 && statusLine}
             </div>
+            {/* (what Scout told it from: once, at the story's foot) */}
+            {foot && <p data-story-told className="text-[13px] leading-snug mt-10 pt-5 border-t border-[#e8e1d6] text-[#6b5d4a]">{toldLine(foot.told, dials.bg && foot.ownAt)}</p>}
             {/* (what a person sees first is the story; the lines about new days come after it) */}
             {more > 0 && (
               <div data-story-more-days className="mt-10 pt-5 border-t border-[#e8e1d6]">

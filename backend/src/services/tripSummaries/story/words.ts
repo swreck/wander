@@ -18,7 +18,19 @@ export function shortDates(from: string, to: string): string {
   return `${md(from)} to ${from.slice(0, 7) === to.slice(0, 7) ? Number(to.slice(8)) : md(to)}`;
 }
 /** "Saturday, Dec 26 · Hué" */
-export const dayMarker = (d: string, city: string | null) => (city ? `${longDay(d)} · ${city}` : longDay(d));
+/** A day's marker; a day that began in another city of the story names both ("Wednesday, Dec 30 · Hoi An to Siem Reap"),
+ *  as the day's page does (day.ts dayHeading) */
+export const dayMarker = (d: string, city: string | null, cameFrom: string | null = null) =>
+  (city ? `${longDay(d)} · ${cameFrom && cameFrom !== city ? `${cameFrom} to ` : ""}${city}` : longDay(d));
+/** For each told day, the city of the day before it, when the story tells that day too and its city is another one
+ *  (pure; Jan 1 2027: a cooking class in Hoi An stood under "Siem Reap", the city the plan gives the day) */
+export function cameFromOf(blocks: { type: string; date?: string; city?: string | null }[]): Map<string, string> {
+  const city = new Map<string, string>();
+  for (const b of blocks) if (b.type === "day" && b.date && b.city) city.set(b.date, b.city);
+  const out = new Map<string, string>();
+  for (const [d, c] of city) { const x = at(d); x.setUTCDate(x.getUTCDate() - 1); const before = city.get(x.toISOString().slice(0, 10)); if (before && before !== c) out.set(d, before); }
+  return out;
+}
 /** "Hué", "Hué and Hoi An", "Hanoi, Hué and Hoi An" */
 export function joinNames(names: string[]): string {
   const n = names.filter(Boolean);

@@ -55,6 +55,11 @@ export const contextOf = (x: StretchInput): CheckContext => ({
 export const numbered = (blocks: ModelBlock[]) => blocks.map((b, i) => (b?.type === "day" ? checkDayLine(i + 1, String(b.date), typeof b.photo === "string" ? b.photo : null)
   : b?.type === "photos" ? photosLine(i + 1, Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : [])
   : sentsOf(b).map((s, k) => checkSentLine(i + 1, k + 1, s.lv, fromOf(s), String(s.t ?? ""))).join("\n"))).join("\n");
+/** The level 3 sentences alone, as "The story" shows them, with the numbers `numbered` gives them: what the CHECK
+ *  reads to find a sentence that leans on one a shorter length hides */
+export const aloneLines = (blocks: ModelBlock[]) => blocks.map((b, i) => (b?.type === "day" ? `day ${String(b.date)}`
+  : b?.type === "photos" ? ""
+  : sentsOf(b).map((s, k) => (Number(s.lv) === 3 ? `[${i + 1}.${k + 1}] ${String(s.t ?? "")}` : "")).filter(Boolean).join("\n"))).filter(Boolean).join("\n");
 /** The checked story as the SHORT reads it: a background sentence marked */
 export const storyLines = (blocks: CutBlock[]) => blocks.map((b, i) => (b.type === "day" ? storyDayLine(i + 1, b.date, b.photo || null)
   : b.type === "photos" ? photosLine(i + 1, b.ids)
@@ -156,7 +161,7 @@ export async function tellStory(x: StretchInput, deps: { call: Caller; voice?: V
 
   // 2 and 3. the checks, and at most two REWRITEs
   const check = async (round: number, blocks: ModelBlock[]): Promise<Problem[] | null> => {
-    const msg = { role: "user", content: [...prefix, { type: "text", text: checkAsk(x.person, sources, numbered(blocks)) }] };
+    const msg = { role: "user", content: [...prefix, { type: "text", text: checkAsk(x.person, sources, numbered(blocks), aloneLines(blocks)) }] };
     for (let t = 0; t < 2; t++) {
       const r = await ask(`check ${round}${t ? " again" : ""}`, [msg], CHECK_TOKENS, "report_problems", () => stubProblems(x, blocks), STORY_CALLS);
       if (!r) return null;

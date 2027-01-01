@@ -11,7 +11,7 @@
  * stretch with no short telling reads its story at "The story" there, never an empty page.
  */
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { daysOf, tellingOf, toldLine, dayNotesWords, photoMap, shows, type Stretch, type Sent, type StoryPhoto, type PhotoMode, type Voice, type StoryNote } from "../../lib/tripSummaries";
+import { daysOf, tellingOf, dayNotesWords, photoMap, shows, type Stretch, type Sent, type StoryPhoto, type PhotoMode, type Voice, type StoryNote } from "../../lib/tripSummaries";
 
 const TINT = "rgba(214, 170, 92, 0.32)";
 const CLEAR = "rgba(214, 170, 92, 0)";
@@ -123,7 +123,6 @@ export default function StretchView({ s, len, bg, photos: mode, voice, motion, o
           {s.notes[d.date]?.length ? <NotesFold notes={s.notes[d.date]} /> : null}
         </section>
       ))}
-      {tel.told && <p data-story-told className="text-[13px] leading-snug mt-6 text-[#6b5d4a]">{toldLine(tel.told, bg && !shortView)}</p>}
     </section>
   );
 }

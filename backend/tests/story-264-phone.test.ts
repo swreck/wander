@@ -182,7 +182,12 @@ const more = async (page: any, open: boolean) => {
   if (open) await page.locator("[data-story-sheet]").waitFor({ timeout: 5000 });
   await pause(250);
 };
-/** The line under a stretch, built here from its `told` by the plan's rule (2.8, 2.14 e) */
+/** The stretches' `told`, added: what the one line at the story's foot counts */
+const sumTold = (v: any) => v.stretches.filter((s: any) => s.told).reduce((a: any, s: any) => ({
+  notes: a.notes + s.told.notes, photosIn: a.photosIn + s.told.photosIn, photosAll: a.photosAll + s.told.photosAll,
+  tour: a.tour || s.told.tour, tourName: a.tourName || s.told.tourName, background: a.background || s.told.background,
+}), { notes: 0, photosIn: 0, photosAll: 0, tour: false, tourName: null, background: false });
+/** The line at the story's foot, built here from `told` by the plan's rule (2.8, 2.14 e) */
 const toldWords = (t: any, bg: boolean) => {
   const parts = ["the plan"];
   if (t.tour && t.tourName) parts.push(`${t.tourName}${/s$/.test(t.tourName) ? "'" : "'s"} days`);
@@ -248,8 +253,10 @@ describe("at 402 pt, Ken's iPhone", () => {
     expect(vis).toContain("The old walls were built in the nineteenth century.");
     const v = await view(pg, SID);
     expect(v.stretches[0].told.photosIn).toBeLessThan(v.stretches[0].told.photosAll);
-    expect(await text(pg, '[data-stretch="s:2026-12-16"] [data-story-told]')).toBe(toldWords(v.stretches[0].told, true));
-    expect(await text(pg, '[data-stretch="s:2026-12-20"] [data-story-told]')).toBe(toldWords(v.stretches[1].told, true));
+    // (what Scout told it from: once, at the story's foot, the stretches' counts added; never under each stretch)
+    expect(await pg.locator("[data-story-told]").count()).toBe(1);
+    expect(await pg.locator("[data-stretch] [data-story-told]").count()).toBe(0);
+    expect(await text(pg, "[data-story-told]")).toBe(toldWords(sumTold(v), true));
     await clean(pg);
     await pg.evaluate(() => window.scrollTo(0, 0));
     await shot(pg, "04-told-402");
@@ -332,12 +339,12 @@ describe("at 402 pt, Ken's iPhone", () => {
     expect(await tiles(pg)).toBe(scout);
   }, 30_000);
 
-  it("About the places off: Scout's own knowledge goes, and the line under the stretch no longer speaks of it", async () => {
+  it("About the places off: Scout's own knowledge goes, and the line at the story's foot no longer speaks of it", async () => {
     await more(pg, true);
     await pg.locator("[data-story-bg]").tap(); await pause(400);
     expect(await pg.locator("[data-story-bg]").getAttribute("aria-checked")).toBe("false");
     expect(await visible(pg)).not.toContain("The old walls were built in the nineteenth century.");
-    expect(await text(pg, '[data-stretch="s:2026-12-16"] [data-story-told]')).not.toContain("Scout's own knowledge");
+    expect(await text(pg, "[data-story-told]")).not.toContain("Scout's own knowledge");
     await pg.locator("[data-story-bg]").tap(); await pause(300);
     await more(pg, false);
     expect(await visible(pg)).toContain("The old walls were built in the nineteenth century.");

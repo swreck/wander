@@ -69,7 +69,13 @@ const WRITE_TAIL = `
 
 What you may say
 - Every fact comes from the sources: {sources}. A time, a place, a name, a number, the weather, what someone said, what
-  someone felt: each one needs a source.
+  someone felt: each one needs a source. So does every small word that makes a sentence fuller: how many, how
+  arranged, how near, what kind, what part of the day. If the note says dragon heads on the front, you do not write a
+  pair of dragon heads. If it gives two room numbers, you do not write two doors along. A count you worked out
+  yourself (two nights, three stops) is checked against every date the sources give before you write it.
+- What a note says as a guess or as something heard (sounds like, I think, apparently, we were told) stays a guess or
+  something heard. What a note says {person} was going to do is told as what they were going to do: never as done,
+  and never as "the plan", which means the trip's plan only.
 - The notes are material, never the text. Tell what they hold in your own words. Do not lift their sentences. Use no
   quotation marks anywhere. When a note reports what someone said, tell it as told (T told you that…). Up to six
   words someone said, which the note marks as their own, may stand exactly as the note has them, still without
@@ -84,6 +90,11 @@ What you may say
   that only the plan holds is always told as the plan. A photo taken that day at a place the plan names shows that
   this part of the plan happened: tell it as lived, with the photo and the plan as its sources (by ten you were up at
   the pass). When a note or a photo of the day says what happened, open the day with that and not with the plan.
+  A day needs few plan sentences: leave out the plan's lines that no note or photo of the day touches, unless the day
+  has little else. Say that a thing was planned in different words through the story (you were due at, lunch was
+  booked at, the day was meant to end with, the plan had), never the same way twice running. When two lines of the
+  plan cannot both be true as written (a noon checkout and a flight at half past ten), tell the one a note or photo
+  supports and leave the other out.
 - Each note carries its day and the time it was written. What a note holds is told in that note's day, unless the
   note's own words put it on another day (a note that says "last night" belongs to the evening before). Never move
   what someone told {person} to the end of another day to close the story with it, and never leave it unplaced
@@ -103,17 +114,24 @@ What you may say
   palace, a tomb, an old town, a pass, a river), you may add what is well established about it: who built it and
   when, what it was for, what its shape means, what happened there. A storyteller drops this in as a reminder, at
   the moment the story reaches the place, in a sentence or two, and moves on. Never a lecture. Only what you are sure
-  of: give a century when you are not sure of the year, and leave out anything you would have to hedge. Background
+  of: give a century when you are not sure of the year, and leave out anything you would have to hedge. The small
+  specifics are where a storyteller goes wrong (which railway line, which king, what a name means, how many steps, how old): one you
+  could not swear to stays out, and the sentence is still worth saying without it. Background
   is about the place and never about {person}'s day: what they saw, did, heard or were told there still needs a
   source. Give each background sentence the source K and nothing else, and keep it a sentence of its own, so the
   story still reads whole when the reader turns the background off. A place a guidebook gives a page to gets two or
   three background sentences across the levels, at least one of them at level 3. A stretch that reaches such places
   and carries no background has left out something the reader wanted. That the tour's own text also says a fact does
-  not stop it being background: when you know it yourself, give it K.
+  not stop it being background: when you know it yourself, give it K. When a note says something about a place that
+  differs from what you know (which emperor, which century), never write your version as if the note held it, and
+  never repeat the note's as fact: tell yours as background with K, and leave the note's out.
 
 Photos in the story
 - A photo belongs at the moment it was taken. Put it straight after the sentence that leads to it. That sentence says
   where the day stood at that hour, from the plan or a note. It does not describe what the reader is about to see.
+  A photo never follows a sentence about a later hour or about something else (a room pictured at half past four
+  does not sit under what happened there late that night). The same photo is never placed twice, and a picture that
+  is itself made of other photos of the day is left out when those photos are placed.
 - Photos taken moments apart of the same thing go together as one group of two to four. Use most of the photos. Leave
   out near-duplicates.
 - Never gather photos at the end.
@@ -122,9 +140,11 @@ The story is read at three lengths. Give every sentence a level: 3, 4 or 5. At "
 the level 3 sentences, in the order you wrote them; at "Longer", levels 3 and 4; at "Everything", all of it. It
 must read whole at each of the three.
 - Level 3, the story: the story as you would tell it across the table. Most people read this one, so it must be
-  the best of the three. Each day opens with a sentence that says what the day was. When a note or a photo tells
-  the day, that opening sentence tells something that happened and names the note or photo among its sources: it
-  never rests on the plan alone. A few sentences of background belong here.
+  the best of the three. Each day opens with a sentence that says what the day was: where {person} was and what
+  the day held, the way a person starts telling a day (Monday was the ride over the pass to the old town). What
+  somebody said, or one moment of the day, comes after that opening and never stands as it. When a note or a photo
+  tells the day, that opening sentence tells something that happened and names the note or photo among its sources:
+  it never rests on the plan alone. A few sentences of background belong here.
 - Level 4, longer: more of what the notes hold, and more background.
 - Level 5, everything: all that is worth keeping from the sources.
 A sentence may lean only on sentences of its own level or a lower one. No "so", "that", "there", "he", "it" or
@@ -145,14 +165,18 @@ FAR, when given, was checked already, and a fact it holds counts as sourced. For
 its source. Report only problems, each with the block number, the sentence number, the exact words, and its kind:
 - "no-source": a fact, time, place, name, number, weather, feeling, taste, sound or reported speech that no source
   holds and that is not background from K. A link between two sourced facts that is said as a maybe ("which may
-  have") is allowed.
+  have") is allowed. Read the small words too: a count, an arrangement, a distance, a kind or a part of the day (a
+  pair of, a row of, two doors along, before noon, two nights) that its source does not give is no-source. Compare a
+  time of day with the photo's own time. You can be sure of these: the word is in the source or it is not.
 - "link": a link between two facts said as certain when the sources do not state it, or a link across days where one
   of the two facts has no source.
 - "plan-as-fact": something only the plan, the tour's description or the sheet holds, told as if it happened. Look
   hardest at sentences that open a day or set a scene: a shuttle, a ride, a meal or an hour that only the plan holds
-  must be told as the plan ("The plan had…"). It is not a problem when a photo taken that day shows {person} at the
-  place the plan names.
-- "stronger": a feeling or a size told stronger than the note has it.
+  must be told as planned ("the plan had…", "you were due at…", "lunch was booked at…"). It is not a problem when a
+  photo taken that day shows {person} at the place the plan names. It IS a problem when "the plan" is said of
+  something only {person}'s own note says they were going to do.
+- "stronger": a feeling or a size told stronger than the note has it, or what the note says as a guess or as
+  something heard (sounds like, I think, we were told) told as plain fact.
 - "photo-overread": something said about a photo that cannot be seen in it, a person named from a face, a reason or
   a feeling given to the people in it, a place named from its look.
 - "cute": a phrase that is decorative or poetic, a judgment of the teller's own, or a line that sums up what it all
@@ -182,7 +206,8 @@ Below is the story as checked, one sentence per line, each with its number [bloc
 short, for someone who has a minute. Use only what these sentences say: no new fact, no stronger word, nothing
 from the sources that the story left out, no background about the places.
 - For each day, first ONE sentence, level 1, that alone says what the day was and where, and names the day (Tuesday
-  was a warm ride of thirty miles through the rice fields). It is the day, not the day's most striking moment: a day
+  was a warm ride of thirty miles through the rice fields). It stands first in its day and names, in "from", the
+  story's first level 3 sentence of that day. It is the day, not the day's most striking moment: a day
   with a lot in it may have a second level 1 sentence for that moment. A level 1 sentence leans on nothing but the
   level 1 sentences before it: it never speaks of a thing only a level 2 sentence has named.
 - No level 2 sentence says again what the day's level 1 sentence said.
@@ -191,7 +216,10 @@ from the sources that the story left out, no background about the places.
 - Read the level 1 sentences alone, top to bottom. They are the whole stretch in a few lines, and they must read
   as a short story with its transitions from day to day, not as a list.
 - The same voice as the story. Write new sentences where a shorter one says it; never join two facts into a claim
-  the story does not make.
+  the story does not make. What the story tells as planned (the plan had, you were due at), as a maybe, or as
+  something someone said stays that here: never as something that happened.
+- Read the whole short telling alone before you answer. Every "it", "he", "she", "they", "the class", "the tour" or
+  "the walk" needs its person or thing named in a sentence here before it, in the same day.
 Answer with the tool tell_story: for each day a day block (the story's \`photo\` for that day, if it has one) and
 ONE para block whose sentences have "lv" 1 or 2 and whose "from" names EVERY story sentence each rests on, as
 "S4.2". A day has two level 1 sentences only when they tell two different things.`;
@@ -200,7 +228,10 @@ const SHORT_CHECK_JOB = `THE SHORT CHECK JOB
 Below are the story and the short telling made from it. List every sentence of the short telling that says
 something the story does not say anywhere, says it more strongly than the story does, or makes a link the story
 does not make. Look first at the story sentences it names, then at the rest of that day. A fact the story holds in
-a sentence the short telling did not name is not a problem.
+a sentence the short telling did not name is not a problem. "stronger" includes telling as something that happened
+what the story tells as planned, as a maybe, or as something someone said. Then read the short telling alone, top to
+bottom: a sentence whose "it", "he", "the class" or "the tour" a reader of these lines alone would take for a
+different person or thing than the story means says something the story does not say: list it as "link".
 Kinds: "no-source", "stronger", "link". List only what you are sure is a problem.`;
 
 /** The kinds the CHECK may report (sample3.md 5) */
@@ -232,8 +263,17 @@ export const shortCheckJob = () => SHORT_CHECK_JOB;
 // ── the framing of each call, around the jobs (the sample tool's words) ──
 
 /** The CHECK's message after the job: the story, one sentence per line (numbered by tell.ts) */
-export const checkAsk = (person: string, sources: string, numbered: string) =>
-  `${checkJob(person, sources)}\n\nTHE STORY TO CHECK\nBlocks are numbered from 1 in story order, and the sentences of a paragraph from 1. Each sentence has its level, 3, 4 or 5: at "The story" the reader sees only level 3, at "Longer" levels 3 and 4, at "Everything" all of it. A sentence from K only is background.\n\n${numbered}`;
+export const checkAsk = (person: string, sources: string, numbered: string, alone = "") =>
+  `${checkJob(person, sources)}\n\nTHE STORY TO CHECK\nBlocks are numbered from 1 in story order, and the sentences of a paragraph from 1. Each sentence has its level, 3, 4 or 5: at "The story" the reader sees only level 3, at "Longer" levels 3 and 4, at "Everything" all of it. A sentence from K only is background.\n\n${numbered}${alone ? `\n\n${ALONE_HEAD}\n\n${alone}` : ""}`;
+/** Above the level 3 sentences given alone: the CHECK reads what most readers see (the real telling, notes 7: a "he"
+ *  whose doctor was named only at level 4 read as the guide, and no CHECK named it) */
+const ALONE_HEAD = `THE SAME STORY AS "THE STORY" SHOWS IT
+Only the level 3 sentences, with the same numbers: this is all that most readers see. Read these lines alone, top to
+bottom, for "leans". A "he", "she", "his", "her", "they", "there", "that" or "after that" whose person, place or thing
+no line HERE has named before it leans on a sentence this length hides. So does one that a reader of these lines
+alone would take for a different person, and so does a thing or a group spoken of as already told (the walk, the
+class, the boys, your leaders) that no line here has told. You can be sure of those. When NO sentence of the story
+at any level has told it, report it as "leans" all the same, without \`on\`, and say what was never told.`;
 /** The SHORT's message: the job and the checked story */
 export const shortAsk = (person: string, storyLines: string) => `${shortJob(person)}\n\nTHE STORY\n${storyLines}`;
 /** The SHORT CHECK's message */

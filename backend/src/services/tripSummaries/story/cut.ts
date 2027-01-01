@@ -306,6 +306,15 @@ export function cutShort(answer: ModelBlock[] | null, listed: Problem[], story: 
     const list = byDay.get(d.date) || [];
     const l = lines.get(d.date);
     if (!list.some((s) => s.lv === 1) && l) { list.unshift({ ...l }); added++; log.push(`${d.date}: no level 1 sentence, so the story's line`); }
+    // A day whose level 1 sentences tell a moment and never the day (none rests on the story's opening sentence of it,
+    // none says it in the same words): the story's line leads, and the day's sentences go back into the story's order
+    // (Jan 1 2027: "The day ended at the house of your host…" stood as a whole day's only line, above "First came…")
+    else if (l && !list.some((s) => s.lv === 1 && (s.from.includes(l.from[0]) || sharesRun(s.t, l.t)))) {
+      const at = (s: CutSent) => Math.min(...s.from.map((x) => { const m = /^S(\d+)\.(\d+)$/.exec(x); return m ? Number(m[1]) * 1000 + Number(m[2]) : Infinity; }));
+      const sorted = [{ ...l }, ...list].map((s, i) => ({ s, i, at: at(s) })).sort((a, b) => a.at - b.at || a.i - b.i).map((x) => x.s);
+      list.splice(0, list.length, ...sorted);
+      added++; log.push(`${d.date}: no level 1 sentence told the day, so the story's line leads`);
+    }
     // A level 2 sentence never says the day's level 1 sentence again: one resting on the story's own line alone where
     // that line stands, or one sharing six words in a row with a level 1 sentence of its day, goes
     const ones = list.filter((s) => s.lv === 1);
