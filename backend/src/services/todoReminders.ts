@@ -15,6 +15,7 @@
 import prisma from "./db.js";
 import { sendToPhones } from "./push.js";
 import { zonedMoment, zoneWords } from "./zoneWords.js";
+import { quietFor } from "./activity.js";
 
 const LATE_LIMIT_MS = 6 * 3600_000;
 // (her Guide's initials, as Scout and the to-do screen read them)
@@ -106,10 +107,67 @@ export function reminderWords(at: Date, zone: string): string {
   return `${at.toLocaleString("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ${zoneWords(zone)}`;
 }
 
+/** What the minute's check remembers: the next reminder's time (null = never read, Infinity = none waits), and when
+ *  the database was last asked */
+export type Looked = { nextDueAt: number | null; lookedAt: number };
+const TAIL_MS = 5 * 60_000;
+const BACKSTOP_MS = 6 * 3600_000;
+
+/** Does this minute need the database? (Batch 266; Ken, Jan 1 2027, on Neon's bill: "absolutely it should not stay
+ *  awake".) Asking every minute kept the database awake all day and night from Dec 11 2026. A reminder is only ever set
+ *  through this server (Scout or the to-do form), so the next one's time is known from the last read: ask when it has
+ *  come, when nothing has been read yet, the minute after a to-do is written (lookAgain, below), while someone is
+ *  using Wander and for five minutes after, and once every six hours whatever happens. */
+export function mustLook(now: number, s: Looked, quiet: boolean): boolean {
+  return s.nextDueAt === null || now >= s.nextDueAt || !quiet || now - s.lookedAt >= BACKSTOP_MS;
+}
+
+/** The time of the next reminder still to send (an open to-do, not yet sent); Infinity when none waits */
+export async function nextReminderAt(onlyTrip?: string): Promise<number> {
+  const next = await prisma.planningAction.findFirst({
+    where: { remindAt: { not: null }, remindedAt: null, status: "open", ...(onlyTrip ? { tripId: onlyTrip } : {}) },
+    orderBy: { remindAt: "asc" }, select: { remindAt: true },
+  });
+  return next?.remindAt ? next.remindAt.getTime() : Infinity;
+}
+
+let written = 0;
+/** A to-do was just written (added, its reminder set, moved or cleared, ticked off or opened again): the next minute
+ *  reads the database again. Called where the server writes one, so a reminder Scout sets at the end of a long answer,
+ *  minutes after the request began, is never missed. */
+export const lookAgain = (): void => { written++; };
+
+/** The minute's check, with what it remembers. Answers whether it asked the database (for the tests). */
+export function minuteCheck(d: { now: () => number; quiet: () => boolean; remind: () => Promise<unknown>; next: () => Promise<number> }): () => Promise<boolean> {
+  let looked: Looked = { nextDueAt: null, lookedAt: 0 };
+  let seen = -1;
+  let busy = false;
+  return async () => {
+    const now = d.now();
+    if (busy) return false;
+    if (seen !== written) looked = { ...looked, nextDueAt: null };
+    if (!mustLook(now, looked, d.quiet())) return false;
+    busy = true;
+    // (a to-do written during this read is read again the next minute)
+    const at = written;
+    try {
+      await d.remind();
+      looked = { nextDueAt: await d.next(), lookedAt: now };
+      seen = at;
+      return true;
+    } catch (e: any) {
+      // (not read: the next minute asks again, as before)
+      console.warn("[todo-reminder]", e?.message || e);
+      looked = { ...looked, nextDueAt: null };
+      return false;
+    } finally { busy = false; }
+  };
+}
+
 export function startTodoReminders(): void {
   // (WARMERS=off: a local test server — it never sends to real phones)
   if (process.env.VITEST_WORKER_ID || process.env.WARMERS === "off") return;
-  const tick = () => { remindNow().catch((e) => console.warn("[todo-reminder]", e?.message || e)); };
+  const tick = minuteCheck({ now: () => Date.now(), quiet: () => quietFor(TAIL_MS), remind: () => remindNow(), next: () => nextReminderAt() });
   setInterval(tick, 60_000);
   setTimeout(tick, 30_000);
 }

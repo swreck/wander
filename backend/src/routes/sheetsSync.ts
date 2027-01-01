@@ -19,7 +19,7 @@ import { getUserRole } from "../middleware/role.js";
 import { logChange } from "../services/changeLog.js";
 import { itemMemberParam } from "../middleware/role.js";
 import { tripOf } from "../middleware/tripGuard.js";
-import { reminderMoment, reminderWords, phonesFor } from "../services/todoReminders.js";
+import { reminderMoment, reminderWords, phonesFor, lookAgain } from "../services/todoReminders.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -150,6 +150,7 @@ router.post("/actions", async (req: AuthRequest, res) => {
         ...(r && "at" in r ? { remindAt: r.at, remindZone: r.zone } : {}),
       },
     });
+    lookAgain();
 
     // In History, like Scout's (round 12: a to-do added on screen left no trace; one added through Scout did)
     logChange({ tripId, user: req.user!, actionType: "action_added", entityType: "planning_action", entityId: created.id, entityName: created.action, description: `added a to-do: "${created.action}"` }).catch(() => {});
@@ -183,6 +184,7 @@ router.patch("/actions/:id", async (req: AuthRequest, res) => {
         ...(r && "at" in r && !same ? { remindAt: r.at, remindZone: r.zone, remindedAt: null } : {}),
       },
     });
+    lookAgain();
 
     if (status !== undefined) {
       logChange({ tripId: updated.tripId, user: req.user!, actionType: status === "done" ? "action_done" : "action_reopened", entityType: "planning_action", entityId: updated.id, entityName: updated.action, description: status === "done" ? `ticked off "${updated.action}"` : `marked "${updated.action}" not done` }).catch(() => {});

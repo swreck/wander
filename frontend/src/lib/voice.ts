@@ -5,7 +5,11 @@
  * asks; a new asker takes over from the last (its words stop), and a screen hands it back when it goes.
  *
  * Start it from the tap itself, never after a delay: an iPhone only lets a page listen in direct answer to a touch.
+ *
+ * The words handed over spell the trip's people the trip's way ("Larissa" heard, "Larisa" written: lib/spellNames.ts).
  */
+import { spelledForTrip, tripNames } from "./tripNames";
+
 export type VoiceHandlers = {
   /** everything heard since this start, as it comes */
   onText: (said: string) => void;
@@ -172,7 +176,7 @@ function make() {
     clearQuiet();
     quickEnds = 0;
     lastSaid = joinSaid(Array.from(e.results).map((x: any) => String(x[0].transcript ?? "")));
-    owner?.onText(joinSaid([carried, lastSaid].filter(Boolean)));
+    owner?.onText(spelledForTrip(joinSaid([carried, lastSaid].filter(Boolean))));
   };
   r.onerror = (e: any) => {
     const err = e?.error || "error";
@@ -208,6 +212,8 @@ function make() {
 export function startVoice(h: VoiceHandlers): boolean {
   if (!rec) rec = make();
   if (!rec) return false;
+  // (the trip's people, asked for now so their names are known by the first word)
+  tripNames();
   if (running) {
     // taken over: the last asker's words stop; this one starts once the recognizer has finished
     const was = owner;

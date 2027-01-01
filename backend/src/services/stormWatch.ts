@@ -16,6 +16,7 @@
  */
 import prisma from "./db.js";
 import { japanOrUnknown, tripIsInJapan } from "./dayCountry.js";
+import { onReturn, quietFor } from "./activity.js";
 
 const JMA = "https://www.jma.go.jp/bosai";
 /** English pages people can open (each checked to open, Oct 14) */
@@ -515,15 +516,23 @@ export async function tripsToWarm(today: string) {
   });
 }
 
-/** Each traveler's watch made ahead — at start, then every 10 minutes — so no first question of the day, and none just
- *  after a deploy, waits 6–9 s on JMA or goes without the storm lines (verify46). Only for active trips. */
+const WARM_QUIET_MS = 30 * 60_000;
+/** Is a round of warming worth the database now? Not overnight in Japan, midnight to 5 AM (nobody's asking; verify47),
+ *  and not when nobody has used Wander for half an hour (Batch 266: on a trip's days the round woke the database every
+ *  ten minutes, 19 hours a day, for people who had not opened Wander; Ken, Jan 1 2027: "absolutely it should not stay
+ *  awake"). The first tap after a rest starts a round at once (startWatchWarmer). */
+export function shouldWarm(now: Date, quiet: boolean): boolean {
+  return !quiet && new Date(now.getTime() + 9 * 3600_000).getUTCHours() >= 5;
+}
+
+/** Each traveler's watch made ahead — at start, then every 10 minutes as long as someone is using Wander — so no first
+ *  question of the day, and none just after a deploy, waits 6–9 s on JMA or goes without the storm lines (verify46).
+ *  Only for active trips. */
 export function startWatchWarmer() {
   // (WARMERS=off: a local test server, unless a check needs warming — it kept the test database awake; cost audit)
   if (process.env.VITEST_WORKER_ID || process.env.STORM_WATCH_FAKE || process.env.WARMERS === "off") return;
-  const warm = async () => {
-    // (not overnight in Japan, midnight to 5 AM — nobody's asking, and production's database can rest; verify47)
-    const hourJapan = new Date(Date.now() + 9 * 3600_000).getUTCHours();
-    if (hourJapan < 5) return;
+  let warming = false;
+  const round = async () => {
     const today = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
     // (only a trip under way or starting within the eight days it warms — after the trip, or for a placeholder trip, it
     // woke the database 19 hours a day for nobody; cost audit, Oct 16)
@@ -538,6 +547,14 @@ export function startWatchWarmer() {
       for (let i = 0; i < 8; i++) if (await japanOrUnknown(t.id, addDays(today, i))) await dayWeather(t.id, m.traveler.displayName, addDays(today, i), today).catch(() => null);
     }
   };
+  // (one round at a time: a slow one is never joined by the next)
+  const warm = async () => {
+    if (warming || !shouldWarm(new Date(), quietFor(WARM_QUIET_MS))) return;
+    warming = true;
+    try { await round(); } finally { warming = false; }
+  };
+  // (someone is back after a rest: their watch is made now, on their first tap, as it was made ahead before)
+  onReturn(WARM_QUIET_MS, () => { setTimeout(() => { warm().catch(() => {}); }, 0); });
   // (every 10 minutes: a watch older than 5 is still served at once while the next is made — orStale)
   setInterval(() => { warm().catch(() => {}); }, 10 * 60_000);
   setTimeout(() => { warm().catch(() => {}); }, 8000);
