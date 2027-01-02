@@ -9,6 +9,8 @@
  * read stay where they are; one that appears fades in on a warm tint that fades after it. At "A line a day" and "Short"
  * the stretch reads its short telling, with the same photos as the story's day (photos are not part of the length); a
  * stretch with no short telling reads its story at "The story" there, never an empty page.
+ * Batch 267: the page reads the long story at every sentence (len 5); another length is a version of its own
+ * (VersionView), drawn with the same Para and Tiles.
  */
 import { memo, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { daysOf, tellingOf, dayNotesWords, photoMap, shows, type Stretch, type Sent, type StoryPhoto, type PhotoMode, type Voice, type StoryNote } from "../../lib/tripSummaries";
@@ -32,7 +34,7 @@ const Sentence = memo(function Sentence({ s, show, motion, fixed }: { s: Sent; s
   return <span ref={ref} className="story-s" data-lv={s.lv} data-bg={s.bg ? "1" : undefined} data-fixed={fixed ? "1" : undefined} hidden={!show}>{s.t} </span>;
 });
 
-function Para({ sents, len, bg, motion, fixed }: { sents: Sent[]; len: number; bg: boolean; motion: boolean; fixed?: boolean }) {
+export function Para({ sents, len, bg, motion, fixed }: { sents: Sent[]; len: number; bg: boolean; motion: boolean; fixed?: boolean }) {
   const on = sents.map((s) => shows(s, len, bg));
   return (
     <p className="story-para" hidden={!on.some(Boolean)}>
@@ -44,7 +46,7 @@ function Para({ sents, len, bg, motion, fixed }: { sents: Sent[]; len: number; b
 const wide = (p: StoryPhoto) => (p.width || 4) >= (p.height || 3);
 const own = (p: StoryPhoto) => `${p.width || 4} / ${p.height || 3}`;
 /** A photo block in the chosen photo mode, four to a group of tiles; photos that arrive fade in */
-function Tiles({ ids, photos, onOpen, motion }: { ids: string[]; photos: Map<string, StoryPhoto>; onOpen: (id: string) => void; motion: boolean }) {
+export function Tiles({ ids, photos, onOpen, motion }: { ids: string[]; photos: Map<string, StoryPhoto>; onOpen: (id: string) => void; motion: boolean }) {
   const list = ids.map((id) => photos.get(id)).filter((p): p is StoryPhoto => !!p);
   const ref = useRef<HTMLDivElement>(null);
   const was = useRef(list.length);

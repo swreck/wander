@@ -15,7 +15,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { allow, noteTokens, note } from "../../usage.js";
-import { SYSTEM, TOOLS, PLAN_TRIP } from "./prompts.js";
+import { SYSTEM, TOOLS, PLAN_TRIP, VERSION_SYSTEM, VERSION_TOOLS } from "./prompts.js";
 import { stubOn, stubWait } from "../stub.js";
 
 export const storyModel = () => process.env.STORY_MODEL || "claude-opus-5";
@@ -28,15 +28,17 @@ export const TRIP_PLAN_TOKENS = 4_000;
 export const MEND_TOKENS = 2_000;
 
 export type Measure = { label: string; in: number; cacheWrite: number; cacheRead: number; out: number; ms: number; stop: string | null };
-export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems" | "plan_trip"; stub: () => any };
+/** `kit`: "version" on every call of a version of the story (Batch 267): its own system and two tools, tell_version and
+ *  report_problems, with tool_choice any, so all of one version's calls share one cached prefix */
+export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems" | "plan_trip" | "tell_version"; stub: () => any; kit?: "version" };
 export type CallResult = { ok: true; content: any[]; stop: string | null; measure: Measure } | { ok: false; why: "ceiling" | "down" | "refused" };
 export type Caller = (r: CallRequest) => Promise<CallResult>;
 
 /** The request exactly as it is sent: every call of a stretch the same two tools and tool_choice any; the trip plan's
  *  call its own one tool */
-export const requestOf = (r: Pick<CallRequest, "messages" | "maxTokens"> & { stubTool?: CallRequest["stubTool"] }) => ({
-  model: storyModel(), max_tokens: r.maxTokens, system: SYSTEM,
-  ...(r.stubTool === "plan_trip" ? { tools: [PLAN_TRIP], tool_choice: { type: "tool" as const, name: PLAN_TRIP.name } } : { tools: TOOLS, tool_choice: { type: "any" as const } }),
+export const requestOf = (r: Pick<CallRequest, "messages" | "maxTokens"> & { stubTool?: CallRequest["stubTool"]; kit?: CallRequest["kit"] }) => ({
+  model: storyModel(), max_tokens: r.maxTokens, system: r.kit === "version" ? VERSION_SYSTEM : SYSTEM,
+  ...(r.kit === "version" ? { tools: VERSION_TOOLS, tool_choice: { type: "any" as const } } : r.stubTool === "plan_trip" ? { tools: [PLAN_TRIP], tool_choice: { type: "tool" as const, name: PLAN_TRIP.name } } : { tools: TOOLS, tool_choice: { type: "any" as const } }),
   messages: r.messages,
 });
 

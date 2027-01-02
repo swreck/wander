@@ -749,3 +749,213 @@ export const TRIP_WORDS = {
   daysHead: "Each day's place in the trip:",
   day: (date: string, line: string) => `${date}: ${line}`,
 };
+
+// ── Batch 267: a version of the story, written new for the length asked (telling.ts) ──────────────────────────────
+// (plan trip-data/december-plan/batch-267-notes.md, section 4.) A version's one source is the checked long story: its
+// sentences by their ids (S<block>.<sentence> across the whole trip), its day lines and its photos by short ids. No
+// photo is sent and no raw source. Every call of one version sends VERSION_SYSTEM and VERSION_TOOLS with tool_choice
+// any, and the long story first as the cached prefix, so the WRITE, the EDIT, the CHECKs and the REWRITEs read it from
+// the cache. The voice rules are Batch 265's, said for a version; the lively rules are the story's own (LIVELY).
+
+export const VERSION_SYSTEM = `You work on the story of a trip inside Wander, a travel app made for one small group of family and friends. This
+message holds the whole story of one traveler's trip, as Scout told it and checked it. After the story comes one job.
+Do that job and answer with the tool it names.`;
+
+/** How a version sounds: Batch 265's voice, for a telling whose one source is the story above */
+const VERSION_SOUND = `How it sounds (an example in these rules shows a point: never copy an example's shape or its words)
+- Tell it the way an expert storyteller tells it across a small table to one smart adult who knows these people and
+  was not on the trip. If you would not say it out loud at that table, do not write it.
+- Plain words. Say what happened. Nothing cute, nothing clever, nothing poetic, no scenery for its own sake, no
+  lesson, no summing up of what it all meant, no closing line that reaches for a feeling. No judgment of your own.
+- One thought in a sentence, and the whole thought. A sentence is as long as its one thought needs: it carries its
+  cause, its qualification and what came of it. A run of short flat sentences reads as written for a child, and a
+  sentence that strings unconnected facts together with "and" is a list read aloud.
+- The plain, exact word, never a casual idiom or slang. Plain never means vague: keep the exact term the story holds
+  (a king's name, a building's century, a dish's name).
+- About to name more than three things in a row? Say the one phrase that holds them all, or the one {person} would
+  remember.
+- Literal verbs. People and things do what they really did. A day does not bring, put or take anybody anywhere.
+- Say the fact and stop. No contrast added for effect.
+- Keep the small words people say (a, the, in, on, to), and never stack nouns into a label.
+- A story has a thread, and one thing leads to the next. Every sentence takes up something from the sentence before
+  it: the same person, the same place, what caused it or what came of it. "Then", "next", "afterward" and "later" are
+  the weakest joins; a run of them is a list.
+- A person enters in the sentence where they first do or say something, with who they are in a few words; never in a
+  sentence or clause that only names them.
+- Choose. Give the room to what {person} cared about most, as the story tells it.
+- Third person, past tense. Never "you", "we" or "I". {person} is named as {person}, and after that "he" or "she"
+  where nothing leaves a doubt which; in any doubt, the name again. Names are spelled as the story spells them.
+- A plain fact is told as fact, never credited: no "{person} wrote", "noted", "said", "recalled" or "according to".
+  The version never says where a fact came from and never talks about the story, the notes, the plan or a photo as a
+  thing.
+- What a person felt, thought or judged belongs to that person, and the sentence gives it to them directly. {person}'s
+  own verdict on a thing stays theirs, in a few of their words.
+- American English. No quotation marks, no dashes, no lists, no headings.
+- Never list what a photo shows, and never say the clock time a photo was taken.
+- Every word works. Take out the words that do nothing; if a cut makes a sentence harder to follow, put them back.`;
+
+const VERSION_HEAD = `THE VERSION JOB
+You are Scout, the guide inside Wander. Above is the whole story of {person}'s trip as you told it and checked it.
+{person} asked for the trip told again, for a reader who gives it about {words} words. Tell it new for that reader,
+about {person} and the people they traveled with, in the third person.
+
+Do not shorten the story above. Do not pick its sentences out and keep them in its order because they are there.
+Decide first what a story of about {words} words is, then write that. At 60 words it says what the trip was. At 400 it
+follows the trip's few threads. At 2,000 it has room for days. Go day by day only when there is room to tell each day;
+otherwise tell the trip by its threads, and name a day only where the story needs it.
+
+What you may say
+- Say nothing the story above does not say, and nothing more strongly than it says it. It is your only source: a
+  fact, a name, a number, a time, a feeling or a link needs a sentence above that holds it. So does every small word
+  that makes a sentence fuller: how many, how near, what kind, what part of the day.
+- What the story tells as planned, as a maybe, as a guess or as something someone said stays that.
+- You may join two facts the story holds with "so" or "which may have". When the story does not say the link, say it
+  as a maybe.
+- Every sentence names, in "from", every sentence above that it rests on, by its id (S12.3). A sentence that joins
+  several of them names them all.
+- At this size, say a thing in the version's own words. Set down a sentence of the story again only when it is the
+  one right way to say it.`;
+
+const VERSION_BACKGROUND = `
+- A sentence marked (background) is what Scout knows itself about a famous place. It may stand in the version at the
+  moment the version reaches that place, in a sentence of its own that rests only on background sentences and stays
+  about the place.`;
+
+const VERSION_TAIL = `
+
+Photos
+- A photo goes straight after the sentence whose moment it shows, by its id as it stands in the story above, one to
+  four together. A short version has few photos or none; a long one more. Never a photo the story above does not hold,
+  and never one twice.
+
+Answer with the tool tell_version. \`concept\` first, in two sentences: what a story of about {words} words holds,
+and what it leaves out. Then the blocks in the order they are read: {"type":"para","sents":[{"t":"One
+sentence.","from":["S12.3","S14.1"]}]}, {"type":"photos","ids":["P5","P6"]}, and {"type":"day","date":"YYYY-MM-DD"}
+only where the version tells day by day. Count your words as you write: the whole version comes to about {words}
+words, within a tenth either way.`;
+
+const VERSION_EDIT_HEAD = `THE VERSION EDIT JOB
+You are the editor of a version of the story of {person}'s trip, written new for a reader who gives it about {words}
+words, in the third person. The whole story it was written from is above. Below are the job the draft was written to,
+and the draft. Edit the draft so that every sentence and every join between sentences passes the job's "How it
+sounds", the draft is still a story conceived for its size, and nothing that is true is lost on the way.`;
+
+const VERSION_EDIT_JOB = `HOW TO EDIT IT
+Read the draft as the listener across a small table: a smart adult who knows these people and was not there.
+
+Every sentence, one at a time:
+- Would you say it out loud at that table? If not, say it the way you would, or take it out.
+- Does it carry one thought, and the whole thought? A string of unconnected facts: keep the one that matters. Short
+  flat sentences in a row: write the one sentence they are.
+- A casual idiom, a vague word where the story holds an exact one, a word that does nothing, a contrast put in for
+  effect, a verb a day or a plan cannot do: fix it.
+- Does it credit a fact, or name the story, the notes, the plan or a photo? Tell the fact.
+- Is a feeling told as a bare fact? Give it to the person whose it is.
+- Is it a sentence of the story set down again at a size where the version should say it its own way? Say it so.
+
+Every join, one at a time:
+- What does this sentence take up from the one before? If nothing, find the join in the story, move the sentence, or
+  take it out. More than one "then", "next", "afterward" or "later" in a row: find the real joins.
+- Does a person arrive in a sentence that only names them? Bring them in where they first do or say something.
+
+The whole:
+- Does it read as a story of its size, with its threads, and not as pieces of a longer story?
+- Is it about {words} words, within a tenth? Keep it so.
+
+What an edit never does: add a fact, a feeling, a certain link or a stronger word. A sentence you rewrite, split or
+join names every sentence of the story it now rests on. A photo stays after the sentence whose moment it shows. A
+sentence that already passes every question stays word for word: never change what is right.
+
+Answer with the tool tell_version: the whole version, edited, with its concept as the draft had it.`;
+
+const VERSION_CHECK_JOB = `THE VERSION CHECK JOB
+You check a version of the story of {person}'s trip against the story it was written from, which is above. Each
+sentence of the version names the sentences of the story it rests on. Read each sentence against those first, then
+against the rest of the story. Report only problems, each with the block number, the sentence number, the exact
+words, and its kind:
+- "no-source": a fact, time, place, name, number, count, feeling, taste, sound or reported speech that no sentence of
+  the story holds. Read the small words too: how many, how arranged, how near, what kind, what part of the day.
+- "stronger": a feeling, a size or a verdict told more strongly than the story tells it, or what the story tells as
+  planned, as a maybe, as a guess or as something someone said, told as something that happened.
+- "link": a link between two facts said as certain when the story does not say it; or a "he", "she", "they", "it" or
+  "there" that a reader of the version alone would take for someone or something the story does not mean.
+- "background": a sentence resting only on background sentences that says what someone on the trip saw, did, heard
+  or was told.
+- "cute": a phrase that is decorative or poetic, a judgment of the teller's own, or a line that sums up what it all
+  meant.
+- "person": a sentence that speaks to the reader as "you" or tells the trip as "we" or "I".
+- "sources-named": a sentence that talks about the story, the notes, the plan or a photo as a thing, or says where a
+  fact came from.
+A fact the story holds in a sentence the version did not name is not a problem. List a problem only when you can say
+what is wrong. "sure": true means you would bet on it; false means it deserves a second look and may be fine.
+If there is nothing, answer with an empty list. Answer with the tool report_problems.`;
+
+/** What the cut takes out of a version when the last CHECK still names it, sure */
+export const VERSION_CUT_KINDS = new Set<string>(["no-source", "stronger", "link", "background", "plan-as-fact"]);
+
+const wordsIn = (n: number) => n.toLocaleString("en-US");
+const fillVersion = (t: string, person: string, words: number) => t.split("{person}").join(person).split("{words}").join(wordsIn(words));
+/** The WRITE's job after the cached long story: plain or lively, with background or none */
+export const versionJob = (person: string, words: number, voice: "plain" | "lively", background: boolean) =>
+  fillVersion(`${VERSION_HEAD}${background ? VERSION_BACKGROUND : ""}\n\n${VERSION_SOUND}${voice === "lively" ? LIVELY : ""}${VERSION_TAIL}`, person, words);
+/** The EDIT's message: a fresh reading, the job the draft was written to and the draft as the tool's blocks */
+export const versionEditAsk = (person: string, words: number, voice: "plain" | "lively", background: boolean, draft: string) =>
+  `${fillVersion(VERSION_EDIT_HEAD, person, words)}\n\nTHE JOB THE DRAFT WAS WRITTEN TO\n${versionJob(person, words, voice, background)}\n\nTHE DRAFT\n${draft}\n\n${fillVersion(VERSION_EDIT_JOB, person, words)}`;
+/** The CHECK's message: the job, then the version one sentence per line */
+export const versionCheckAsk = (person: string, lines: string) =>
+  `${fillVersion(VERSION_CHECK_JOB, person, 0)}\n\nTHE VERSION TO CHECK\nBlocks are numbered from 1 in the order read, and the sentences of a paragraph from 1. Each sentence gives the sentences of the story it names.\n\n${lines}`;
+/** The REWRITE's request, inside a tool_result after the version it answers */
+export const versionRewriteAsk = (lines: string[], words: number) =>
+  `A check of your version found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the version as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nA sentence you change still sounds as the job says. For a fact with no source or one told more strongly than the story tells it, taking the sentence out is often the best fix. Fix only these, and keep the version at about ${wordsIn(words)} words. Answer with tell_version, the whole version.`;
+/** One line of the version as the CHECK reads it */
+export const versionDayLine = (n: number, date: string) => `[${n}] day ${date}`;
+export const versionSentLine = (n: number, k: number, from: string[], t: string) => `[${n}.${k}] (from ${from.join(", ")}) ${t}`;
+
+/** The long story's lines as a version's source (telling.ts lays them out) */
+export const VERSION_WORDS = {
+  first: (person: string, span: string) => `The reader is ${person}. THE WHOLE STORY of ${possessive(person)} trip, ${span}, as Scout told it and checked it against the plan, ${possessive(person)} notes and ${possessive(person)} photos. Each sentence has its id in brackets, S<block>.<sentence>; name the ids a sentence rests on in its "from". Each photo has its short id where it sits in the story.`,
+  people: (names: string[]) => `THE PEOPLE ON THIS TRIP, as their names are spelled: ${names.join(", ")}.`,
+  background: "A sentence marked (background) is what Scout knows itself about a famous place the story reached, not something that happened on the trip.",
+  noBackground: "What the story says about famous places from Scout's own knowledge is left out here: the reader asked for none.",
+  day: (n: number, date: string, heading: string, photo: string | null) => `[${n}] day ${date} · ${heading}${photo ? ` (the day's photo: ${photo})` : ""}`,
+  photos: (n: number, ids: string[]) => `[${n}] photos: ${ids.join(", ")}`,
+  sent: (ref: string, bg: boolean, t: string) => `[${ref}]${bg ? " (background)" : ""} ${t}`,
+};
+
+/** The version's tool: the same shape on every call of a version (the cache holds tools, system and the story) */
+export const TELL_VERSION = {
+  name: "tell_version",
+  description: "A version of the story, written new for the words asked: first its concept, then its blocks in the order read.",
+  input_schema: {
+    type: "object" as const,
+    properties: {
+      concept: { type: "string", description: "two sentences: what a story of this size holds, and what it leaves out" },
+      blocks: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            type: { type: "string", enum: ["day", "para", "photos"] },
+            date: { type: "string", description: "day: YYYY-MM-DD, only where the version tells day by day" },
+            sents: {
+              type: "array",
+              description: "para: its sentences in order",
+              items: {
+                type: "object",
+                properties: {
+                  t: { type: "string", description: "one sentence" },
+                  from: { type: "array", items: { type: "string" }, description: "every sentence of the story it rests on, as S12.3" },
+                },
+                required: ["t", "from"],
+              },
+            },
+            ids: { type: "array", items: { type: "string" }, description: "photos: photo ids from the story, one to four" },
+          },
+          required: ["type"],
+        },
+      },
+    },
+    required: ["concept", "blocks"],
+  },
+};
+export const VERSION_TOOLS = [TELL_VERSION, REPORT_PROBLEMS];

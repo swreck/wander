@@ -2,6 +2,30 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-02 (Sat) — Batch 267: every length of Scout's story is its own version, and the versions are kept in a list
+
+- Ken (Jan 1): "a list of stories that have been written with the characteristics of that story for style and length
+  option request in the input and resulting length". Ken (Jan 2): "the concept of infinite variable length for output
+  implies a complete rethinking rewriting reconceptualization at different lengths". The story Scout tells stays as
+  built and is now "Everything Scout found": it shows every sentence. The five-stop length slider, the swap between
+  "Short" and "The story", Voice and "Tell it lively" left the page; "More" keeps Photos and About the places.
+- Above the story: "Everything Scout found · N words · about M minutes to read" and "Tell a new version". Its sheet, "A
+  new version", asks how long (one slider, 40 words to 70% of the story, with a live readout), the voice (Plain or
+  Lively) and, when the story holds some, a little background on famous places. Scout writes that version new from the
+  checked story (no photo sent, no raw source), in at most six calls: WRITE with its concept, EDIT by Table for Two,
+  code checks and CHECK, a REWRITE only when its CHECK can follow, then the cut; words are counted after the cut. Every
+  version is kept in "Versions of your story", newest first, the story last, with what was asked and what came out; the
+  phone remembers which is open. A version that ends before the story now does offers "Tell it again to …".
+  (backend services/tripSummaries/story/telling.ts, prompts.ts version jobs and tell_version, call.ts kit "version",
+  stub.ts stubVersion, routes/tripSummaries.ts POST and GET /:id/tellings and GET /:id/tellings/:tid; frontend
+  pages/SummaryPage.tsx, components/summary/VersionView.tsx, VersionSheets.tsx, StoryBar.tsx, lib/tripSummaries.ts.)
+  No schema change: a version is a trip_summaries row of kind "telling" with one version row. SPEC §9.10.
+- Scout: trip_summary gains do version (words, voice, background; the button opens the version) and do versions (the
+  list), with one prompt rule on a plan trip. Japan's prompt and tools are unchanged. Help's Notes line now names "Tell
+  a new version" in place of the bar.
+- Left as it was: the story's own short telling (levels 1 and 2) is still made and stored, no longer shown; the lively
+  route and its run stay in the code, unreachable from the page. Versions are not kept for no signal, as the story is not.
+
 ## 2027-01-01 (Fri) — Batch 266: the database rests when nobody uses Wander, and a name heard by a microphone is spelled the trip's way
 
 - Ken, on a $39.21 Neon bill: "Isn't this very high for neon", then "absolutely it should not stay awake." The to-do

@@ -17,6 +17,9 @@
  * kinds of stop; the three photo stops; background off; the lively states by their exact words; a photo opens, steps and
  * closes; the notes fold; no sideways scroll; none of "summary", "your own words", "PDF", "How long it reads". 402 first,
  * then 375. Pictures go to trip-data/december-plan/batch-264-pictures/phone/.
+ * Batch 267: the five stops, the swap between Short and The story, Voice and the lively states left the page (the long
+ * story shows every sentence; another length is a version of its own: story-versions-267-phone.test.ts). Their walks
+ * here are gone; More keeps Photos and About the places.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { closeChrome } from "./fixtures/close-chrome.js";
@@ -162,10 +165,6 @@ async function phone(who: P, tripId: string, w = 402, h = 874) {
 const shot = (page: any, name: string, full = false) => page.screenshot({ path: path.join(PICS, `${name}.png`), fullPage: full });
 const text = (page: any, sel: string) => page.locator(sel).first().innerText().then((t: string) => t.trim());
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const setStop = async (page: any, n: number) => {
-  await page.locator("[data-story-len]").evaluate((el: HTMLInputElement, x: number) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, String(x)); el.dispatchEvent(new Event("input", { bubbles: true })); }, n);
-  await pause(450);
-};
 const visible = (page: any): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll("[data-story-view] .story-s")].filter((e) => (e as HTMLElement).checkVisibility()).map((e) => (e.textContent || "").trim()));
 const tiles = (page: any): Promise<number> => page.evaluate(() => [...document.querySelectorAll("[data-story-view] [data-story-photo]")].filter((e) => (e as HTMLElement).checkVisibility()).length);
 const sideways = (page: any): Promise<boolean> => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -243,13 +242,13 @@ describe("at 402 pt, Ken's iPhone", () => {
     await shot(pg, "03-telling-402");
     await waitTold(pg);
     process.env.SUMMARY_STUB_MS = "0";
-    expect(await text(pg, "[data-story-stop]")).toBe("The story");
-    expect(await pg.locator("[data-story-len]").inputValue()).toBe("3");
+    expect(await pg.locator("[data-story-len]").count()).toBe(0);
     expect(await text(pg, '[data-stretch="s:2026-12-16"] h2')).toBe("Hanoi and Ha Long Bay");
     expect(await text(pg, '[data-stretch="s:2026-12-16"] h2 + p')).toBe("Wednesday Dec 16 to Saturday Dec 19");
     expect(await text(pg, '[data-day="2026-12-16"] .story-marker')).toBe("Wednesday, Dec 16 · Hanoi");
     const vis = await visible(pg);
-    expect(vis.some((t) => /had more after that/.test(t))).toBe(false);
+    // (Batch 267: every sentence shows)
+    expect(vis.some((t) => /had more after that/.test(t))).toBe(true);
     expect(vis).toContain("The old walls were built in the nineteenth century.");
     const v = await view(pg, SID);
     expect(v.stretches[0].told.photosIn).toBeLessThan(v.stretches[0].told.photosAll);
@@ -262,66 +261,16 @@ describe("at 402 pt, Ken's iPhone", () => {
     await shot(pg, "04-told-402");
   }, 90_000);
 
-  it("the five stops by name; a sentence being read stays put; the swap between Short and The story keeps the day", async () => {
-    const mark = () => pg.evaluate(() => {
-      document.querySelectorAll("[data-held]").forEach((e) => e.removeAttribute("data-held"));
-      const top = document.querySelector("[data-story-top]")!.getBoundingClientRect().bottom;
-      const s = [...document.querySelectorAll("[data-story-view] .story-s:not([hidden])")].find((e) => { const r = e.getBoundingClientRect(); return r.width && r.bottom > top + 4 && r.top < innerHeight - 140; })!;
-      s.setAttribute("data-held", "");
-      return s.getBoundingClientRect().top;
-    });
-    const held = () => pg.evaluate(() => document.querySelector("[data-held]")?.getBoundingClientRect().top ?? null);
-    const dayTop = () => pg.evaluate(() => document.querySelector('[data-story-view] [data-day="2026-12-18"]')?.getBoundingClientRect().top ?? null);
-    const toDay = (gap: number) => pg.evaluate((g: number) => { const d = document.querySelector('[data-day="2026-12-18"]')!; window.scrollTo(0, window.scrollY + d.getBoundingClientRect().top - g); }, gap);
-    await toDay(260); await pause(300);
-    let top = await mark();
-    await setStop(pg, 4);
-    expect(Math.abs((await held()) - top)).toBeLessThan(2);
-    expect(await text(pg, "[data-story-stop]")).toBe("Longer");
-    expect((await visible(pg)).some((t) => /had more after that/.test(t))).toBe(true);
-    top = await mark();
-    await setStop(pg, 5);
-    expect(Math.abs((await held()) - top)).toBeLessThan(2);
-    expect(await text(pg, "[data-story-stop]")).toBe("Everything");
-    await shot(pg, "05-everything-402");
-    await setStop(pg, 3);
-    await toDay(200); await pause(300);
-    let before = await dayTop();
-    await setStop(pg, 2); await pause(400);
-    expect(Math.abs((await dayTop()) - before)).toBeLessThan(2);
-    expect(await text(pg, "[data-story-stop]")).toBe("Short");
-    const s2 = await visible(pg);
-    expect(s2.some((t) => /, in a line\.$/.test(t)) && s2.some((t) => !/, in a line\.$/.test(t))).toBe(true);
-    await setStop(pg, 1);
-    const s1 = await visible(pg);
-    expect(s1.length).toBeGreaterThan(0);
-    expect(s1.every((t) => /, in a line\.$/.test(t))).toBe(true);
-    expect(await text(pg, "[data-story-stop]")).toBe("A line a day");
-    await shot(pg, "06-a-line-a-day-402");
-    await toDay(200); await pause(300);
-    before = await dayTop();
-    await setStop(pg, 3); await pause(400);
-    expect(Math.abs((await dayTop()) - before)).toBeLessThan(2);
-    expect(await text(pg, "[data-story-stop]")).toBe("The story");
-  }, 60_000);
-
-  it("More: Photos, About the places and Voice; at A line a day the switch is greyed and says where it works", async () => {
+  it("More: Photos and About the places; no Voice and no Tell it lively (Batch 267)", async () => {
     await pg.evaluate(() => window.scrollTo(0, 0));
     await more(pg, true);
     const sheet = await text(pg, "[data-story-sheet]");
-    for (const w of ["Photos", "One a day", "Scout's choice", "Every photo", "About the places", "What Scout knows about the places you were.", "Voice", "Plain", "Lively"]) expect(sheet).toContain(w);
+    for (const w of ["Photos", "One a day", "Scout's choice", "Every photo", "About the places", "What Scout knows about the places you were."]) expect(sheet).toContain(w);
+    for (const w of ["Voice", "Lively", "Tell it lively"]) expect(sheet).not.toContain(w);
     expect(await pg.locator('[data-story-photo-mode="scout"]').getAttribute("aria-pressed")).toBe("true");
-    expect(await pg.locator('[data-story-voice="plain"]').getAttribute("aria-pressed")).toBe("true");
     await clean(pg);
     await shot(pg, "07-more-402");
     await more(pg, false);
-    await setStop(pg, 1);
-    await more(pg, true);
-    expect(await text(pg, "[data-story-bg-row] .c")).toBe("In the story and longer.");
-    expect(await pg.locator("[data-story-bg]").getAttribute("aria-disabled")).toBe("true");
-    await shot(pg, "08-more-at-a-line-a-day-402");
-    await more(pg, false);
-    await setStop(pg, 3);
   }, 30_000);
 
   it("the three photo stops: every photo of the days, one a day, Scout's choice", async () => {
@@ -373,31 +322,6 @@ describe("at 402 pt, Ken's iPhone", () => {
     await shot(pg, "10-notes-fold-402");
     await t.tap();
   }, 30_000);
-
-  it("Lively: not yet told, telling with the plain telling still readable, told", async () => {
-    process.env.SUMMARY_STUB_MS = "400";
-    await more(pg, true);
-    await pg.locator('[data-story-voice="lively"]').tap(); await pause(300);
-    expect(await text(pg, "[data-story-lively-line]")).toBe("Scout tells your story again with more life. Four days take about seven minutes.");
-    expect(await text(pg, "[data-story-tell-lively]")).toBe("Tell it lively");
-    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
-    await shot(pg, "11-lively-not-yet-402");
-    await pg.locator("[data-story-tell-lively]").tap();
-    await pg.waitForFunction(() => (document.querySelector("[data-story-lively-line]")?.textContent || "").startsWith("Scout is telling it lively now"), null, { timeout: 10_000 });
-    expect(await text(pg, "[data-story-lively-line]")).toBe("Scout is telling it lively now. You can keep reading.");
-    await more(pg, false);
-    expect(await text(pg, "[data-story-lively-now]")).toBe("Scout is telling it lively now. You can keep reading.");
-    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
-    await pg.waitForFunction(() => document.querySelectorAll('[data-stretch][data-voice="lively"]').length === 2 && !document.querySelector("[data-story-lively-now]"), null, { timeout: 60_000 });
-    process.env.SUMMARY_STUB_MS = "0";
-    expect((await visible(pg)).some((t) => /^On Wednesday, /.test(t))).toBe(true);
-    await shot(pg, "12-lively-told-402");
-    await more(pg, true);
-    expect(await pg.locator("[data-story-lively-line]").count()).toBe(0);
-    await pg.locator('[data-story-voice="plain"]').tap();
-    await more(pg, false);
-    expect((await visible(pg)).some((t) => / spent (Sun|Mon|Tues|Wednes|Thurs|Fri|Satur)day\b/.test(t))).toBe(true);
-  }, 90_000);
 
   it("two more days over: said after the story, on the Notes row, and told with one tap", async () => {
     await addDay(ex.tripId, "2026-12-22", "Hué");
@@ -483,28 +407,8 @@ describe("at 402 pt, Ken's iPhone", () => {
     expect(await pg.locator("[data-story-more-days]").count()).toBe(0);
     await clean(pg);
     await shot(pg, "16-couldnt-402");
-  }, 90_000);
-
-  it("Lively that couldn't be told, with none before: the plain telling shows, said once, with Try again", async () => {
-    await waitDone(pg, SID);
-    const v = await latest(SID);
-    await prisma.tripSummaryVersion.update({ where: { id: v.id }, data: { sections: (v.sections as any[]).map((x: any) => (x.key === "s:2026-12-20" ? { ...x, lively: { state: "couldnt", why: "check", blocks: [], short: null, told: null, at: new Date().toISOString() } } : x)) } });
-    await pg.reload();
-    await pg.locator("[data-story-bar]").waitFor({ timeout: 20_000 });
-    await more(pg, true);
-    await pg.locator('[data-story-voice="lively"]').tap();
-    await more(pg, false);
-    await pg.locator('[data-story-lively-couldnt="s:2026-12-20"]').waitFor({ timeout: 5000 });
-    expect(await text(pg, '[data-story-lively-couldnt="s:2026-12-20"] p')).toBe("Scout couldn't tell Dec 20 to 21 this time. The rest of your story is as it was.");
-    expect(await text(pg, '[data-story-lively-couldnt="s:2026-12-20"] button')).toBe("Try again");
-    expect(await pg.locator('[data-stretch="s:2026-12-20"]').getAttribute("data-voice")).toBe("plain");
-    expect(await pg.locator('[data-story-lively-couldnt="s:2026-12-24"]').count()).toBe(0);
-    await shot(pg, "17-lively-couldnt-402");
-    await more(pg, true);
-    await pg.locator('[data-story-voice="plain"]').tap();
-    await more(pg, false);
     expect(errors).toEqual([]);
-  }, 60_000);
+  }, 90_000);
 });
 
 describe("the other first opens", () => {
@@ -538,7 +442,7 @@ describe("the other first opens", () => {
 });
 
 describe("at 375 pt, the smallest iPhone", () => {
-  it("the first open, the story at each stop, More and every photo: nothing scrolls sideways", async () => {
+  it("the first open, the story, More and every photo: nothing scrolls sideways", async () => {
     const f = await phone(ken, sofarTrip, 375, 667);
     await f.page.goto(`${base}/summaries`);
     await f.page.locator("[data-story-tell]").waitFor({ timeout: 60_000 });
@@ -551,8 +455,6 @@ describe("at 375 pt, the smallest iPhone", () => {
     await pause(600);
     await clean(page);
     await shot(page, "21-told-375");
-    for (const n of [1, 2, 4, 5]) { await setStop(page, n); expect(await sideways(page)).toBe(false); }
-    await setStop(page, 3);
     await more(page, true);
     await clean(page);
     await shot(page, "22-more-375");

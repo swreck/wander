@@ -4739,7 +4739,28 @@ async function runTool(
         return { result: { started: r.started, ...(r.writing ? { telling: true } : {}), ...(row?.toldThrough ? { toldThrough: row.toldThrough } : {}), say },
           navigate: button(r.id), ...(r.started ? { actionDescription: "Scout's story of your trip" } : {}) };
       }
-      if (input.do !== "read") return { result: { error: "do is write or read." } };
+      // (Batch 267: a version of the story in the words asked, written new from the long story, as the page's "Tell a
+      // new version" does; and the list of versions. The button opens the version, or the story)
+      if (input.do === "version" || input.do === "versions") {
+        const story = await prisma.tripSummary.findFirst({ where: { tripId, travelerId: me, kind: STORY_KIND }, orderBy: { createdAt: "asc" } });
+        if (!story) return { result: { error: "They have no story of this trip yet, and a version is written from it. Offer to have Scout tell it first (do: write)." } };
+        const T = await import("../services/tripSummaries/story/telling.js");
+        if (input.do === "versions") {
+          const versions = await T.versionsForScout(story);
+          return { result: { versions, say: "Answer from these: each version's words, what was asked, its days and when it was told; the one marked everything is the whole story. The button under this answer opens the story, where \"All versions\" lists them. Never write a version here." }, navigate: button(story.id) };
+        }
+        const rows = await T.tellingRows(story);
+        const held = (rows.rows.find((r: any) => r.kind === "story") as any)?.background > 0;
+        const ask = { words: Number(input.words), voice: input.voice === "lively" ? "lively" : "plain", background: held ? input.background !== false : false };
+        const r = await T.startTelling(story, ask);
+        if ("error" in r) return { result: { error: r.status === 400 ? "Say about how many words they want, then try again." : `${r.error} Nothing was started: say so in their words.` } };
+        const say = r.started
+          ? "One or two sentences: Scout is writing that version new from the whole story, which takes about a minute, the versions they have stay, and the button under this answer opens it. Never write the version here."
+          : "One sentence: Scout is already writing a version, and the button under this answer opens it. Never write the version here.";
+        return { result: { started: r.started, ...(r.writing ? { writing: true } : {}), say },
+          navigate: { path: `/summaries/${story.id}?v=${r.id}`, label: "Scout's story of your trip", go: false }, ...(r.started ? { actionDescription: "A new version of Scout's story" } : {}) };
+      }
+      if (input.do !== "read") return { result: { error: "do is write, read, version or versions." } };
       const story = await prisma.tripSummary.findFirst({ where: { tripId, travelerId: me, kind: STORY_KIND }, orderBy: { createdAt: "asc" } });
       if (!story) return { result: { error: "They have no story of this trip yet. Offer to have Scout tell it (do: write)." } };
       const day = /^\d{4}-\d{2}-\d{2}$/.test(String(input.day || "")) ? String(input.day) : null;

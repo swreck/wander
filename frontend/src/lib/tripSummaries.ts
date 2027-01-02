@@ -80,7 +80,84 @@ export const W = {
   offlineTry: "Wander can't reach the internet. Nothing is lost: try again when you have a signal.",
   offlineWriting: "Wander can't reach the internet. The writing carries on, and shows here when you're back.",
   gone: "That story isn't here any more.",
+  // versions (Batch 267, plan batch-267-notes.md section 2, exactly)
+  tellNew: "Tell a new version",
+  newTitle: "A new version",
+  howLong: "How long",
+  fewLines: "A few lines",
+  longEnd: "Long",
+  backgroundSwitch: "A little background on famous places",
+  tellIt: "Tell it",
+  tellItUnder: "Scout writes it new at this length, from everything it found. About a minute. The versions you have stay.",
+  listTitle: "Versions of your story",
+  versionCouldnt: "Scout couldn't write this one. Try again ›",
+  versionCouldntHere: "Scout couldn't write this one.",
+  close: "Close",
 };
+
+// ── Versions (Batch 267; backend story/telling.ts). The long story is "Everything Scout found"; any other length is a
+// version written new for that length, and every version is kept. On screen the word is "version", never "telling" ──
+export type VersionAsk = { words: number; voice: Voice; background: boolean };
+export type VersionRow = { id: string; kind: "version"; state: "writing" | "done" | "couldnt"; why?: string; words: number | null; asked: VersionAsk | null; bgOffered: boolean; from: string | null; to: string | null; at: string | null };
+export type LongRow = { id: string; kind: "story"; state: "done"; words: number; background: number; notes: number; photos: number; from: string; to: string; at: string };
+export type Versions = { zone: string; through: string | null; range: { min: number; max: number } | null; rows: (VersionRow | LongRow)[] };
+export type VersionView = VersionRow & { blocks: StoryBlock[] };
+
+/** "6,240" */
+export const fmt = (n: number) => n.toLocaleString("en-US");
+/** "about 27 minutes to read", never under "about 1 minute": words at 230 a minute */
+export const minutesToRead = (n: number) => { const m = Math.max(1, Math.round(n / 230)); return m === 1 ? "about 1 minute to read" : `about ${m} minutes to read`; };
+/** The readout rounds to 10 under 200, to 50 under 1,000 and to 100 above, and stays inside the range */
+const unitOf = (n: number) => (n < 200 ? 10 : n < 1000 ? 50 : 100);
+export function roundWords(n: number, r: { min: number; max: number }): number {
+  const u = unitOf(n);
+  let x = Math.round(n / u) * u;
+  if (x > r.max) x = Math.floor(r.max / u) * u;
+  if (x < r.min) x = Math.ceil(r.min / u) * u;
+  return Math.min(r.max, Math.max(r.min, x));
+}
+/** The slider runs 0 to 1000 on a log scale from the range's least to its most */
+export const SLIDER_MAX = 1000;
+export const wordsAt = (p: number, r: { min: number; max: number }) => roundWords(Math.exp(Math.log(r.min) + (p / SLIDER_MAX) * (Math.log(r.max) - Math.log(r.min))), r);
+export const placeOf = (w: number, r: { min: number; max: number }) => (r.max <= r.min ? 0 : Math.round(((Math.log(w) - Math.log(r.min)) / (Math.log(r.max) - Math.log(r.min))) * SLIDER_MAX));
+/** Where the slider starts: a fifth of the long story, at least 150, inside the range */
+export const startWords = (longWords: number, r: { min: number; max: number }) => roundWords(Math.min(r.max, Math.max(150, longWords / 5)), r);
+export const readoutLine = (n: number) => `About ${fmt(n)} words · ${minutesToRead(n)}`;
+
+const zoneParts = (iso: string, zone: string) => Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+/** "Sat Jan 2", in the trip's own zone */
+export const toldDay = (iso: string, zone: string) => { const p = zoneParts(iso, zone); return `${p.weekday} ${p.month} ${p.day}`; };
+/** "Sat Jan 2, 9:40 AM", in the trip's own zone */
+export const toldAt = (iso: string, zone: string) => { const p = zoneParts(iso, zone); return `${p.weekday} ${p.month} ${p.day}, ${p.hour}:${p.minute} ${p.dayPeriod}`; };
+/** "Dec 31" */
+export const monthDay = (d: string) => `${month(d)} ${dayNum(d)}`;
+
+/** "Everything Scout found · 6,240 words · about 27 minutes to read" */
+export const longLine = (r: LongRow) => `Everything Scout found · ${fmt(r.words)} words · ${minutesToRead(r.words)}`;
+/** "412 words · lively · told Sat Jan 2 ›" */
+export const versionLine = (r: VersionRow, zone: string) => `${fmt(r.words || 0)} words · ${r.asked?.voice || "plain"} · told ${r.at ? toldDay(r.at, zone) : ""} ›`;
+export const allVersions = (n: number) => `All versions (${n})`;
+export const writingVersion = (n: number) => `Scout is writing about ${fmt(n)} words…`;
+/** "Asked for about 400 words, lively, with background" (background named only when the long story held some) */
+export const askedLine = (a: VersionAsk, bgOffered: boolean) => `Asked for about ${fmt(a.words)} words, ${a.voice}${bgOffered ? (a.background ? ", with background" : ", without background") : ""}`;
+/** The list's two lines for a row (plan 2e) */
+export function rowLines(r: VersionRow | LongRow, zone: string): [string, string | null] {
+  if (r.kind === "story") {
+    const from = [r.notes ? (r.notes === 1 ? "1 note" : `${fmt(r.notes)} notes`) : "", r.photos ? (r.photos === 1 ? "1 photo" : `${fmt(r.photos)} photos`) : ""].filter(Boolean).join(" and ");
+    return [longLine(r), [span(r.from, r.to), from ? `from ${from}` : "", r.at ? `told ${toldDay(r.at, zone)}` : ""].filter(Boolean).join(" · ")];
+  }
+  if (r.state === "writing") return [writingVersion(r.asked?.words || 0), null];
+  if (r.state === "couldnt") return [W.versionCouldnt, null];
+  return [`${fmt(r.words || 0)} words · ${minutesToRead(r.words || 0)}`, [r.asked ? askedLine(r.asked, r.bgOffered) : "", r.from && r.to ? span(r.from, r.to) : "", r.at ? `told ${toldAt(r.at, zone)}` : ""].filter(Boolean).join(" · ")];
+}
+/** "This version ends Dec 31. The story now goes to Jan 2." */
+export const endsLine = (to: string, through: string) => `This version ends ${monthDay(to)}. The story now goes to ${monthDay(through)}.`;
+export const againTo = (through: string) => `Tell it again to ${monthDay(through)}`;
+
+/** Which version this phone had open, by story: a version's id, or "story" for the long story */
+const OPEN_KEY = (id: string) => `wander:story-open:${id}`;
+export const rememberedOpen = (id: string): string | null => { try { return localStorage.getItem(OPEN_KEY(id)); } catch { return null; } };
+export const rememberOpen = (id: string, which: string) => { try { localStorage.setItem(OPEN_KEY(id), which); } catch { /* the page works without it */ } };
 
 const at12 = (d: string) => new Date(`${d}T12:00:00Z`);
 const month = (d: string) => at12(d).toLocaleDateString("en-US", { month: "short", timeZone: "UTC" });
@@ -282,3 +359,7 @@ export const readStory = (id: string) => api.get<StoryView>(`${base}/${id}`, {})
 export const tellRest = (id: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/rest`, {});
 export const tellAgain = (id: string, key: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/again`, { key });
 export const tellLively = (id: string) => api.post<{ id: string; started: boolean }>(`${base}/${id}/voice`, { voice: "lively" });
+/** Versions (Batch 267): the list, one version, and a new one (each a fresh read, as the story's are) */
+export const listVersions = (id: string) => api.get<Versions>(`${base}/${id}/tellings`, {});
+export const readVersion = (id: string, tid: string) => api.get<VersionView>(`${base}/${id}/tellings/${tid}`, {});
+export const startVersion = (id: string, ask: VersionAsk) => api.post<{ id: string; started: boolean; writing?: boolean }>(`${base}/${id}/tellings`, ask);

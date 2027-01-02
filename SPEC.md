@@ -4180,39 +4180,78 @@ your days comes from one of those." and it adds "What it says about the places t
   telling; "Wander can't reach the internet. What is written so far is kept." otherwise. The story and its photos are not
   kept on the phone for no signal (§15.1; left for later).
 
-**The bar at the bottom** (2.14 a and e), shown once something is told, just above Wander's own bar (and Scout's slim bar
-when it shows). A person who never touches it loses nothing. One slider of five stops, its name at the left: "A line a
-day", "Short", "The story", "Longer", "Everything". It opens at "The story". A tap on the track goes to the nearest stop,
-the arrow keys go stop to stop, and VoiceOver reads it as "Length" with the stop's name.
-- Length is each sentence's level. The story's sentences are levels 3, 4 and 5 ("The story" shows level 3, "Longer" 3
-  and 4, "Everything" all). "A line a day" and "Short" read the stretch's short telling, made from the checked story
-  (levels 1 and 2), with the same photos as the story's day; a stretch with no short telling reads its story at "The
-  story" there, never an empty page.
-- A sentence over the stop is only hidden, so the words being read stay put: the first sentence in view that survives
-  the change holds its place on the screen. One that appears fades in on a warm tint that fades after it. Crossing
-  between "Short" and "The story" swaps the two tellings with a quick crossfade, the day being read kept where it sat.
-  With Reduce Motion, no fade and no tint.
-- "More" opens a sheet above the bar; a tap outside it or Escape closes it.
+**Everything Scout found, and the bar at the bottom** (Batch 267, Jan 2 2027; plan trip-data/december-plan/
+batch-267-notes.md, section 2). The story Scout tells is the longest version: everything it found. It shows every
+sentence (every level, background with its switch); the five-stop length slider, the swap between "Short" and "The
+story", Voice and "Tell it lively" left the page (the short and lively tellings stay in the data, unshown). Above the
+story, once it is told and Scout is not telling more: "Everything Scout found · 6,240 words · about 27 minutes to read"
+(its words counted by code from every sentence; minutes are words / 230, never under "about 1 minute") and one button,
+"Tell a new version"; with a version kept, "All versions (3)" beside it. The slim bar, just above Wander's own bar (and
+Scout's slim bar when it shows), holds "More" alone, and only under the long story. "More" opens a sheet above the bar; a
+tap outside it or Escape closes it.
   - "Photos": "One a day" (each day's own photo, none for a day without one), "Scout's choice" (the photos as told; the
     first choice), "Every photo" (every photo of the person's on those days, each at its time among that day's
     paragraphs, beside the told photo nearest in time, or after the day's last paragraph when it has no time).
   - "About the places", with "What Scout knows about the places you were." under it, shown only when some telling holds
-    Scout's own knowledge: on by default; off hides those sentences. At the two short stops the switch is greyed and
-    says "In the story and longer."
-  - "Voice": "Plain" (the first choice) and "Lively". Lively not yet told: "Scout tells your story again with more life.
-    Four days take about seven minutes." and "Tell it lively", which tells every told stretch again, livelier, one after
-    another (the plain telling stays readable meanwhile). Telling: "Scout is telling it lively now. You can keep
-    reading." (on the page too while the sheet is closed). Once a story holds a lively telling, days told later are told
-    in both voices, and "Tell these days again" tells both. A lively telling Scout couldn't tell, with none earlier: the
-    plain telling shows, with the couldn't line for those days and "Try again", which asks for the lively telling again.
-- The four positions are kept on the phone (`wander:story-dials`; a phone that refuses storage opens at the defaults).
+    Scout's own knowledge: on by default; off hides those sentences.
+- The two positions are kept on the phone (`wander:story-dials`; a phone that refuses storage opens at the defaults).
+
+**Versions** (Batch 267). Ken (Jan 1 2027): "a list of stories that have been written with the characteristics of that
+story for style and length option request in the input and resulting length. That allows the story to change over
+time without having to be rewritten from scratch all the time." Ken (Jan 2 2027): "the concept of infinite variable
+length for output implies a complete rethinking rewriting reconceptualization at different lengths". Any length other
+than everything is a NEW version, written new for that length from the checked long story (its text only: no photo is
+sent and no raw source). Scout decides what a story of that size is, then writes it; it never trims and never hides
+sentences. Every version is kept and nothing is overwritten. In code a version is a "telling"; the word never shows.
+- "Tell a new version" opens a sheet, "A new version": "How long", one slider on a log scale from 40 words to 70% of the
+  long story's, "A few lines" at its left end and "Long" at its right, and under it, live, "About 400 words · about 2
+  minutes to read" (rounded to 10 under 200, to 50 under 1,000, to 100 above, always inside the range; it starts at a
+  fifth of the long story, at least 150). "Voice": "Plain" (first) or "Lively". "A little background on famous places",
+  a switch shown only when the long story holds background sentences, on at first. "Tell it", and under it "Scout writes
+  it new at this length, from everything it found. About a minute. The versions you have stay."
+- After the tap the sheet closes and the page reads "Scout is writing about 400 words…" with the breathing lines, then
+  shows the version: its paragraphs and photos in the story's reading column, a day's marker only where the version
+  tells day by day. Above it one tappable line, "412 words · lively · told Sat Jan 2 ›", and "All versions (3)" beside it
+  (both open the list). No bar under a version. One Scout couldn't write: "Scout has written a lot today. Try again
+  tomorrow." (the day's ceiling), "Scout couldn't write that just now. Try again in a minute." (the model not answering)
+  or "Scout couldn't write this one.", with "Try again" (the same asks, a new version).
+- The list, a sheet "Versions of your story", newest first, the long story always last, each row two lines: "412 words ·
+  about 2 minutes to read" over "Asked for about 400 words, lively, with background · Dec 20 to Jan 1 · told Sat Jan 2,
+  9:40 AM" (background named, with or without, only when the long story held some); the long story's "Everything Scout
+  found · 6,240 words · about 27 minutes to read" over "Dec 20 to Jan 1 · from 41 notes and 212 photos · told Sat Jan 2"
+  (its notes and the person's photos of those days). A version being written: "Scout is writing about 400 words…"; one
+  that failed, or was left writing six minutes: "Scout couldn't write this one. Try again ›" (a new version with the same
+  asks). The one on screen carries a check mark. Last: "Tell a new version". A tap on a row opens it, and the phone
+  remembers which is open (`wander:story-open:<story id>`, try/catch). Opening the list reads it fresh. Times are in the
+  trip's own zone.
+- Days finished since a version was told, which the long story already tells: under its line, "This version ends Dec
+  31. The story now goes to Jan 2." and "Tell it again to Jan 2" (a new version with the same asks; the old one stays).
+  When the long story is itself behind, its own "2 more days are over since Scout told this." and "Tell those days" come
+  first.
+- How a version is written (story/telling.ts): WRITE (tell_version: `concept` first, two sentences on what a story of
+  this size holds and leaves out, then the blocks, each sentence naming the long story's sentences it rests on as
+  S12.3, photos only from the long story) → EDIT, a fresh reading by Table for Two, taken when it keeps the draft's days
+  and four fifths of its photos → code checks and CHECK (report_problems: each sentence against the sentences it names)
+  → a REWRITE only when its CHECK can follow, at most two → the cut by code of what the last CHECK is still sure of and
+  of what breaks a code rule. At most six calls, one version at a time for a person (a tap during a run returns it), on
+  the story's caller with its own system and two tools and the long story first as the cached prefix; Batch 265's voice,
+  third person, and the story's lively rules when lively. Code checks: every sentence names a sentence that exists (a
+  background sentence left out when background is off cannot be named); a photo the long story holds, once, four to a
+  block; days of the story, once, in order; the words within 12% of those asked (within 15 words under 120); under half
+  the long story's words, at most a quarter of the sentences word for word from it; quotation marks, dashes, the second
+  person, a clause that only names a person, "at some point". Words are counted after the cut: that is the number shown.
+  No long story, or Scout telling it now: 409 "Scout tells the whole story first."
 
 **Scout** (a trip built from a plan; never to a follower): trip_summary, its name and its place among the tools kept,
 with `do` write (starts the telling of every finished day not yet told, as the button does, and answers in one or two
 sentences with the button that opens "Scout's story of your trip") or read (the told words of one stretch at "The story",
-plain, background in: the one holding the day asked, else the last told, for Scout to tell back or answer from). Scout
-never writes the story in the chat, says telling takes a few minutes, and says today is told once it is over. Help's
-Notes section (a trip built from a plan) says the same in two sentences.
+plain, background in: the one holding the day asked, else the last told, for Scout to tell back or answer from), or
+(Batch 267) version ("tell my trip in about 200 words, lively": words, voice, background; starts a version as "Tell it"
+does and answers with the button that opens it, `/summaries/<story>?v=<version>`) or versions (the list, each row's words,
+what was asked, its days and when it was told). Scout never writes the story or a version in the chat, says telling takes
+a few minutes, and says today is told once it is over. Help's Notes section (a trip built from a plan) says it in two
+sentences: "Telling four days takes about seven minutes, and **Tell a new version** writes it again at any length, plain
+or lively, with every version kept."
 
 **How Scout tells it** (Batch 265, Ken, Jan 1 2027). In the third person and the past tense, the person and the people
 with them by name, in one voice from every source; a plain fact is never credited to a note, and a feeling or a verdict
@@ -4246,9 +4285,11 @@ STORY_MODEL), `allow("ai.summary")` before each call; `SUMMARY_STUB=1` answers f
 Data: one trip_summaries row of kind "story" per person on a trip; each run a new trip_summary_versions row whose
 sections are the stretches (no schema change; rows of the old kinds stay untouched and are no longer shown). Code:
 backend services/tripSummaries/story/ and material.ts, services/guide/storySources.ts, routes/tripSummaries.ts at
-`/api/trip-summaries` (GET and POST /trip/:tripId, GET /:id, POST /:id/rest, /:id/again, /:id/voice; on the follower's
-never-read list); frontend pages/SummaryPage.tsx, lib/tripSummaries.ts, components/summary/ (StretchView, StoryBar,
-WayIn). Gone with Batch 264: the kinds and the day chooser, Edit, "Ask Scout to change it", the earlier writings, Remove,
+`/api/trip-summaries` (GET and POST /trip/:tripId, GET /:id, POST /:id/rest, /:id/again, /:id/voice (unreachable from the
+page since Batch 267), and POST and GET /:id/tellings, GET /:id/tellings/:tid for versions; on the follower's never-read
+list; a version is its own trip_summaries row of kind "telling", one version row, reached only through its story by its
+teller, never listed as a story); frontend pages/SummaryPage.tsx, lib/tripSummaries.ts, components/summary/ (StretchView,
+StoryBar, VersionView, VersionSheets, WayIn). Gone with Batch 264: the kinds and the day chooser, Edit, "Ask Scout to change it", the earlier writings, Remove,
 the send sheet and the PDF, the pinch, the left-out notes. Left for later: telling Scout what to change, sharing the
 story, keeping it for no signal, other travelers' shared photos as content, one name for /story (§9.8) and this page.
 

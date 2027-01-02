@@ -393,6 +393,10 @@ describe("S7 the plan trip's prompt", () => {
   sentences what was started and that the button under the answer opens it. Telling takes a few minutes. Today is
   told once it is over. Never write the story in the chat. Asked about something in the story: trip_summary with do
   read, and answer from its words.
+- Asked for the story told another way ("tell my trip in about 200 words, lively"): trip_summary with do version, the
+  words they asked for, and voice lively only when they asked for it. Scout writes that version new from the whole
+  story, in about a minute, and keeps it beside the others. Asked what versions there are: do versions. Never write a
+  version in the chat.
 - No signal. With nothing to set up, the phone keeps: the plan for every day from today on, the person's Trip
   notes, every paper they kept or that is shared with them, papers for immigration, and the phrase card. Wander brings them up to date
   whenever it is open with signal, so say: open Wander once before you go. It does not keep your answers, passport or
