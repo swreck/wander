@@ -754,11 +754,13 @@ export const TRIP_WORDS = {
 // (plan trip-data/december-plan/batch-267-notes.md, section 4.) A version's one source is the checked long story: its
 // sentences by their ids (S<block>.<sentence> across the whole trip), its day lines and its photos by short ids. No
 // photo is sent and no raw source. Every call of one version sends VERSION_SYSTEM and VERSION_TOOLS with tool_choice
-// any, and the long story first as the cached prefix, so the WRITE, the EDIT, the CHECKs and the REWRITEs read it from
-// the cache. The voice rules are Batch 265's, said for a version; the lively rules are a version's own (VERSION_LIVELY;
-// the story keeps LIVELY). Second build (batch-267-second-build.md): code hands the model the sentences and the most
-// words a sentence may run, the model plans words per paragraph before the text, and code sends back a draft outside
-// its range with the numbers (versionResizeAsk).
+// any, and the long story first as the cached prefix, so the WRITE, the RESIZEs and the CHECKs read it from the cache.
+// The voice rules are Batch 265's, said for a version; the lively rules are a version's own (VERSION_LIVELY; the story
+// keeps LIVELY). Second build (batch-267-second-build.md): code hands the model the sentences and the most words a
+// sentence may run, the model plans words per paragraph before the text, and code sends back a draft outside its range
+// with the numbers (versionResizeAsk). Third build (batch-267-third-build.md): no EDIT and no REWRITE for a version; the
+// writer keeps the story's word for a fact, and the CHECK gives a fix for each sentence it is sure about, which code
+// puts in place.
 
 export const VERSION_SYSTEM = `You work on the story of a trip inside Wander, a travel app made for one small group of family and friends. This
 message holds the whole story of one traveler's trip, as Scout told it and checked it. After the story comes one job.
@@ -830,8 +832,12 @@ What you may say
   as a maybe.
 - Every sentence names, in "from", every sentence above that it rests on, by its id (S12.3). A sentence that joins
   several of them names them all.
-- Say a thing in the version's own words. Where a few of {person}'s own words are the life of a moment, keep them
-  inside your sentence. Never set a whole sentence of the story down again.`;
+- A version is new in what it chooses, in its order and in how its sentences are built. It is never new in its
+  facts. Keep the story's own word for a fact: what kind, how much, how many, who, and what someone did or said. A
+  "steep climb" stays steep, it does not become brutal. "The villagers" stay the villagers, they do not become
+  farmers. "About forty" stays about forty. A near word is a different fact.
+- Where a few of {person}'s own words are the life of a moment, keep them inside your sentence. Never set a whole
+  sentence of the story down again.`;
 
 const VERSION_BACKGROUND = `
 - A sentence marked (background) is what Scout knows itself about a famous place. It may stand in the version at the
@@ -869,41 +875,6 @@ Tell it with more life
 - A lively version and a plain one of the same size are different tellings: another opening, another order, other
   sentences.`;
 
-const VERSION_EDIT_HEAD = `THE VERSION EDIT JOB
-You are the editor of a version of the story of {person}'s trip, written new for a reader who gives it about {words}
-words, in the third person. The whole story it was written from is above. Below are the job the draft was written to,
-and the draft. Edit the draft so that every sentence and every join between sentences passes the job's "How it
-sounds", the draft is still a story conceived for its size, and nothing that is true is lost on the way.`;
-
-const VERSION_EDIT_JOB = `HOW TO EDIT IT
-Read the draft as the listener across a small table: a smart adult who knows these people and was not there.
-
-Every sentence, one at a time:
-- Would you say it out loud at that table? If not, say it the way you would, or take it out.
-- Does it carry one thought, and the whole thought? A string of unconnected facts: keep the one that matters. Short
-  flat sentences in a row: write the one sentence they are, never past {cap} words.
-- Does it pack two or three of the story's sentences into one? Keep the one thought this version needs.
-- A casual idiom, a vague word where the story holds an exact one, a word that does nothing, a contrast put in for
-  effect, a verb a day or a plan cannot do: fix it.
-- Does it credit a fact, or name the story, the notes, the plan or a photo? Tell the fact.
-- Is a feeling told as a bare fact? Give it to the person whose it is.
-- Is it a sentence of the story set down again at a size where the version should say it its own way? Say it so.
-
-Every join, one at a time:
-- What does this sentence take up from the one before? If nothing, find the join in the story, move the sentence, or
-  take it out. More than one "then", "next", "afterward" or "later" in a row: find the real joins.
-- Does a person arrive in a sentence that only names them? Bring them in where they first do or say something.
-
-The whole:
-- Does it read as a story of its size, with its threads, and not as pieces of a longer story?
-- Code counted the draft at {got} words. The edit comes to between {lo} and {hi} words.
-
-What an edit never does: add a fact, a feeling, a certain link or a stronger word. A sentence you rewrite, split or
-join names every sentence of the story it now rests on. A photo stays after the sentence whose moment it shows. A
-sentence that already passes every question stays word for word: never change what is right.
-
-Answer with the tool tell_version: the whole version, edited, with its concept and plan as the draft had them.`;
-
 const VERSION_CHECK_JOB = `THE VERSION CHECK JOB
 You check a version of the story of {person}'s trip against the story it was written from, which is above. Each
 sentence of the version names the sentences of the story it rests on. Read each sentence against those first, then
@@ -924,9 +895,13 @@ words, and its kind:
   fact came from.
 A fact the story holds in a sentence the version did not name is not a problem. List a problem only when you can say
 what is wrong. "sure": true means you would bet on it; false means it deserves a second look and may be fine.
-If there is nothing, answer with an empty list. Answer with the tool report_problems.`;
+For every sentence with a problem you are sure of, also give its fix in \`fixes\`: the same sentence with only the wrong
+words changed to what the story says, and every other word kept as it stands. A fix adds no fact and does not grow
+the sentence by more than a few words. When nothing of the sentence stands in the story, give its fix as an empty
+text, and the sentence is taken out.
+If there is nothing, answer with empty lists. Answer with the tool report_version_problems.`;
 
-/** What the cut takes out of a version when the last CHECK still names it, sure */
+/** The kinds a CHECK's sure problem cuts a sentence for, when the CHECK gives it no fix or an empty one (third build) */
 export const VERSION_CUT_KINDS = new Set<string>(["no-source", "stronger", "link", "background", "plan-as-fact"]);
 
 const wordsIn = (n: number) => n.toLocaleString("en-US");
@@ -941,27 +916,24 @@ const fillVersion = (t: string, person: string, n: Partial<VersionSize> & { got?
 /** The WRITE's job after the cached long story: plain or lively (a version's own lively rules), with background or none */
 export const versionJob = (person: string, size: VersionSize, voice: "plain" | "lively", background: boolean) =>
   fillVersion(`${VERSION_HEAD}${background ? VERSION_BACKGROUND : ""}\n\n${VERSION_SOUND}${voice === "lively" ? VERSION_LIVELY : ""}${VERSION_TAIL}`, person, size);
-/** The EDIT's message: a fresh reading, the job the draft was written to and the draft as the tool's answer; `got` the
- *  draft's words as code counted them */
-export const versionEditAsk = (person: string, size: VersionSize, voice: "plain" | "lively", background: boolean, draft: string, got: number) =>
-  `${fillVersion(VERSION_EDIT_HEAD, person, size)}\n\nTHE JOB THE DRAFT WAS WRITTEN TO\n${versionJob(person, size, voice, background)}\n\nTHE DRAFT\n${draft}\n\n${fillVersion(VERSION_EDIT_JOB, person, { ...size, got })}`;
 /** The CHECK's message: the job, then the version one sentence per line */
 export const versionCheckAsk = (person: string, lines: string) =>
   `${fillVersion(VERSION_CHECK_JOB, person, {})}\n\nTHE VERSION TO CHECK\nBlocks are numbered from 1 in the order read, and the sentences of a paragraph from 1. Each sentence gives the sentences of the story it names.\n\n${lines}`;
-/** The REWRITE's request, inside a tool_result after the version it answers; `got` its words as code counted them */
-export const versionRewriteAsk = (lines: string[], size: VersionSize, got: number) =>
-  `A check of your version found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the version as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nA sentence you change still sounds as the job says. For a fact with no source or one told more strongly than the story tells it, taking the sentence out is often the best fix. ${fillVersion("Fix these. Code counted the version at {got} words, and it stays between {lo} and {hi}: where a fix adds words, take a sentence out elsewhere. No sentence passes {cap} words.", "", { ...size, got })} Answer with tell_version, the whole version.`;
 /** What code measured of a draft, for the RESIZE (telling.ts, measureVersion) */
 export type ResizeMeasure = { got: number; n: number; paras: { w: number; p: number | null }[]; long: { block: number; sentence: number; w: number }[]; copiedPct: number | null; over: number; under: number };
+/** The copied line, in the RESIZE and in the code check (third build, section 1) */
+export const versionCopiedLine = (pct: number) => `${pct}% of its words are the story's own sentences set down again. Build sentences of the version's own around the story's facts; a fact keeps the story's word for it.`;
 /** The RESIZE's request (second build, 5.5), inside a tool_result after the draft it answers: each line only when it
- *  applies, in this order */
-export function versionResizeAsk(size: VersionSize, m: ResizeMeasure): string {
+ *  applies, in this order. `code`: the code checks the measure does not say (third build: trip-edge and the others
+ *  that fed the REWRITE), each as its place and its why, after the sentences past the cap and the copied line */
+export function versionResizeAsk(size: VersionSize, m: ResizeMeasure, code: { block: number; sentence?: number; why: string }[] = []): string {
   const f = (t: string, o: Record<string, number> = {}) => fillVersion(t, "", { ...size, got: m.got, ...o }).replace(/\{(\w+)\}/g, (all, k) => (typeof o[k] === "number" ? wordsIn(o[k]) : all));
   const lines = [f("Code counted your version: {got} words in {n} sentences. The reader asked for about {words}, and it must come to between {lo} and {hi} words.", { n: m.n })];
   const out = m.over > 0 || m.under > 0;
   if (out) m.paras.forEach((p, i) => lines.push(p.p === null ? f("Paragraph {k}: {w} words.", { k: i + 1, w: p.w }) : f("Paragraph {k}: {w} words (planned {p}).", { k: i + 1, w: p.w, p: p.p })));
   for (const l of m.long) lines.push(`[${l.block}.${l.sentence}] ${f("runs {w} words. No sentence may pass {cap}.", { w: l.w })}`);
-  if (m.copiedPct !== null) lines.push(`${m.copiedPct}% of its words are the story's own sentences set down again. Say these things in the version's own words.`);
+  if (m.copiedPct !== null) lines.push(versionCopiedLine(m.copiedPct));
+  for (const c of code) lines.push(`[${c.block}${c.sentence ? `.${c.sentence}` : ""}] ${c.why}`);
   if (m.over > 0) lines.push(f("It is {over} words too long. Trimming words from these sentences will not do it. A story of {words} words holds fewer things: take whole threads and whole sentences out, say in `concept` what this size holds now, make a new plan that adds up to {words}, and write the version again whole.", { over: m.over }));
   if (m.under > 0) lines.push(f("It is {under} words short. There is room for one more thread, or for more of one you have. Add it from the story above, to a new plan that adds up to {words}.", { under: m.under }));
   if (!out) lines.push(f("The size is right. Write again only the sentences named, and keep the version between {lo} and {hi} words."));
@@ -1028,4 +1000,33 @@ export const TELL_VERSION = {
     required: ["concept", "plan", "blocks"],
   },
 };
-export const VERSION_TOOLS = [TELL_VERSION, REPORT_PROBLEMS];
+/** The version CHECK's tool (third build): the problems as report_problems has them, without `on`, and a fix for each
+ *  sentence with a sure problem, which code puts in place (telling.ts, putRight) */
+const { on: _leans, ...versionProblem } = REPORT_PROBLEMS.input_schema.properties.problems.items.properties;
+export const REPORT_VERSION_PROBLEMS = {
+  name: "report_version_problems",
+  description: "The problems found in the version, and the fix for each sentence with a problem you are sure of. Empty lists when there are none.",
+  input_schema: {
+    type: "object" as const,
+    properties: {
+      problems: {
+        type: "array",
+        items: { type: "object", properties: versionProblem, required: ["block", "sentence", "kind", "words", "why", "sure"] },
+      },
+      fixes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            block: { type: "integer" },
+            sentence: { type: "integer" },
+            t: { type: "string", description: "the sentence with only the wrong words changed; an empty text when nothing of it stands" },
+          },
+          required: ["block", "sentence", "t"],
+        },
+      },
+    },
+    required: ["problems", "fixes"],
+  },
+};
+export const VERSION_TOOLS = [TELL_VERSION, REPORT_VERSION_PROBLEMS];

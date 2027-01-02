@@ -162,8 +162,8 @@ export function stubVersion(x: VersionInput): { concept: string; plan: { holds: 
     plan: [{ holds: `where ${P} was each day`, words: x.words }],
     blocks: [{ type: "para", sents }, ...(photo ? [{ type: "photos", ids: [photo] }] : [])] };
 }
-export function stubVersionProblems(_x: VersionInput, _blocks: ModelBlock[]): { problems: StubProblem[] } {
-  return { problems: [] };
+export function stubVersionProblems(_x: VersionInput, _blocks: ModelBlock[]): { problems: StubProblem[]; fixes: { block: number; sentence: number; t: string }[] } {
+  return { problems: [], fixes: [] };
 }
 
 /** The short telling from the checked story (`story`: its blocks as the SHORT read them) */

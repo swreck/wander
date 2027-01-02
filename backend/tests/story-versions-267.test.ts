@@ -5,9 +5,9 @@
  *
  * Here: the long story read as a version's one source (numbered S<block>.<sentence> across the whole trip, photos by
  * their short ids, background marked, or left out when the person asked for none); the code checks, each with a version
- * that fails it as written (length, a copied share, a made-up id, a photo not in the story); the cut; the pipeline (its
- * tools, the long story first and cached, the job after, at most six calls, the ceiling, a model failure, a check that
- * never answers); and on the made-up exam trip through the routes: a version is a new row and the long story's rows are
+ * that fails it as written (length, a copied share, a made-up id, a photo not in the story); code putting a version right
+ * after a CHECK, and the last tidy; the pipeline (its tools, the long story first and cached, the job after, at most five
+ * calls, no EDIT and no REWRITE, the ceiling, a model failure, a check that never answers); and on the made-up exam trip through the routes: a version is a new row and the long story's rows are
  * untouched; two versions of different lengths both stay; the list's order and every field of a row; `from` never
  * reaches the phone; chaos (two taps, junk asks, another person's story, unknown ids, no long story, a long story still
  * writing, the ceiling, a model failure, background off with background present, a run left stale); Scout's
@@ -127,26 +127,27 @@ describe("the code checks, each with a version that fails it", () => {
     const x = input(20);
     expect(kinds([para(V("Pat spent two days in Hanoi and a night on the bay, where a kayak went over.", ["S2.1", "S7.1"]))], x)).toEqual([]);
   });
-  it("length: within 12% of the words asked, or within 15 words under 120", () => {
+  it("length: within 12% of the words asked, or within 10 words under 120", () => {
     const one = [para(V("Pat spent two days in Hanoi and a night on the bay, where a kayak went over.", ["S2.1", "S7.1"]))];   // 17 words
     expect(kinds(one, input(400))).toEqual(["0 length"]);
-    expect(kinds(one, input(33))).toEqual(["0 length"]);
-    expect(kinds(one, input(32))).toEqual([]);
+    expect(kinds(one, input(28))).toEqual(["0 length"]);
+    expect(kinds(one, input(27))).toEqual([]);
     const why = T.versionChecks(one, input(400))[0].why;
     expect(why).toBe("The version comes to 17 words. About 400 were asked for: between 352 and 448.");
   });
-  it("copied: the share of its words in a run of 8 or more from the story; over 35% under half the story's words, over 50% otherwise", () => {
+  it("copied: the share of its words in a run of 8 or more from the story; too much over 50% at every size", () => {
     const x = input(40);
     const copy = V("Pat walked around the lake after dinner, and the whole city was out on scooters.", ["S2.1"]);   // 15 words
     const own = V("Pat told the day's story three times over dinner that week, and each time the lake grew a little wider.", ["S2.1"]);   // 20 words
-    // (15 of 35 words, 43%: too much under half the story's words, not at half or more)
-    expect(kinds([para(copy, own)], { ...x, words: 45, longWords: 400 })).toEqual(["0 copied"]);
-    expect(T.versionChecks([para(copy, own)] as any, { ...x, words: 45, longWords: 400 })[0].why).toBe("43% of its words are the story's own sentences set down again. Say these things in the version's own words.");
+    // (15 of 35 words, 43%: not too much, whatever share of the story's words is asked; the 35% step went)
+    expect(kinds([para(copy, own)], { ...x, words: 45, longWords: 400 })).toEqual([]);
     expect(kinds([para(copy, own)], { ...x, words: 45, longWords: 80 })).toEqual([]);
-    // (over half: too much at either threshold)
-    expect(kinds([para(copy, V("Pat saw it all.", ["S2.1"]))], { ...x, words: 30, longWords: 50 })).toEqual(["0 copied"]);
-    expect(T.copiedLimit(45, 400)).toBe(0.35);
-    expect(T.copiedLimit(45, 80)).toBe(0.5);
+    // (over half: too much)
+    const over = [para(copy, V("Pat saw it all.", ["S2.1"]))];
+    expect(kinds(over, { ...x, words: 20, longWords: 50 })).toEqual(["0 copied"]);
+    expect(kinds(over, { ...x, words: 20, longWords: 4000 })).toEqual(["0 copied"]);
+    expect(T.versionChecks(over as any, { ...x, words: 20, longWords: 4000 })[0].why).toBe("79% of its words are the story's own sentences set down again. Build sentences of the version's own around the story's facts; a fact keeps the story's word for it.");
+    expect(T.COPIED_LIMIT).toBe(0.5);
   });
   it("copied: a run of 7 shared words is not counted; 8 are; letters and digits only, case ignored", () => {
     const x = input(40);
@@ -160,10 +161,10 @@ describe("the code checks, each with a version that fails it", () => {
     expect([60, 119, 120, 300, 1200].map(T.capFor)).toEqual([28, 28, 34, 34, 34]);
     expect(T.sentencesFor(20)).toBe(2);
     expect(T.sizeOf(300)).toEqual({ words: 300, sentences: 15, cap: 34, lo: 264, hi: 336 });
-    expect(T.sizeOf(60)).toEqual({ words: 60, sentences: 3, cap: 28, lo: 45, hi: 75 });
+    expect(T.sizeOf(60)).toEqual({ words: 60, sentences: 3, cap: 28, lo: 50, hi: 70 });
     expect(T.outOf(583, 300)).toBe(247);
     expect(T.outOf(300, 300)).toBe(0);
-    expect(T.outOf(40, 60)).toBe(5);
+    expect(T.outOf(40, 60)).toBe(10);
   });
   it("a sentence past the cap: named by its block and sentence, with its words", () => {
     const x = input(60);
@@ -228,9 +229,20 @@ describe("trip-edge: a version never calls a day the first or last of the trip u
   it("a sentence with none of the words: no problem", () => {
     expect(edges("The group rode through the rain to a pagoda with a tall white tower.", { "S2.1": WENT_ON })).toEqual([]);
   });
-  it("it rides to the REWRITE as a code problem and is never a reason to cut", async () => {
+  it("it goes to the RESIZE as a line, its why, and is never a reason to cut", async () => {
     const { VERSION_CUT_KINDS } = await import("../src/services/tripSummaries/story/prompts.js");
     expect(VERSION_CUT_KINDS.has("trip-edge")).toBe(false);
+    const draft = { ...sized(2), blocks: [para(ten(1), ten(2), V("On the last day Pat walked around the lake in Hanoi.", ["S2.1"]))] };   // 31 words, in range for 30
+    const seen: any[] = [];
+    const caller = async (r: any) => { seen.push(r); return r.stubTool === "tell_version" ? said(r, r.label.endsWith(" write") ? draft : sized(3)) : answered(r, { problems: [], fixes: [] }); };
+    await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(stepsOf(seen)).toEqual(["write", "resize 1", "check 1"]);
+    expect(seen[1].messages[2].content[0].content.split("\n")).toEqual([
+      "Code counted your version: 31 words in 3 sentences. The reader asked for about 30, and it must come to between 20 and 40 words.",
+      '[1.3] the story above may cover only some days of the trip, and no sentence named here says "last day": say only what the named sentences say',
+      "The size is right. Write again only the sentences named, and keep the version between 20 and 40 words.",
+      "Answer with tell_version, the whole version.",
+    ]);
   });
   it("the job holds both new prompt sentences", async () => {
     const { versionJob } = await import("../src/services/tripSummaries/story/prompts.js");
@@ -241,30 +253,45 @@ describe("trip-edge: a version never calls a day the first or last of the trip u
   });
 });
 
-describe("the cut", () => {
-  it("a sure lie goes; one not sure stays; a made-up id goes; a photo not in the story goes; quotes stripped; words counted after", () => {
+describe("code puts a version right after a CHECK, and the last tidy", () => {
+  it("a sure lie with no fix goes; one not sure stays; a sure cute with no fix stays; then the tidy: a made-up id goes, a photo not in the story goes, quotes stripped", () => {
     const x = input(30);
     const blocks = [
       para(V("Pat spent two days in Hanoi.", ["S2.1"]), V("It rained the whole time.", ["S2.1"]), V("The soup was hot.", ["S2.1"]), V("A dragon flew by.", ["S99.1"])),
       { type: "photos", ids: ["P1", "P9"] },
       para(V("On the bay a kayak went “over” at a cave.", ["S7.1"])),
     ];
-    const c = T.cutVersion(blocks as any, [
+    const p = T.putRight(blocks as any, [
       { block: 1, sentence: 2, kind: "no-source", words: "It rained the whole time", why: "", sure: true, by: "check" },
       { block: 1, sentence: 3, kind: "no-source", words: "The soup was hot", why: "", sure: false, by: "check" },
       { block: 3, sentence: 1, kind: "cute", words: "went over", why: "", sure: true, by: "check" },
-    ], x);
+    ], []);
+    expect([p.changed, p.fixed, p.cut]).toEqual([true, 0, 1]);
+    const c = T.tidyVersion(p.blocks, x);
     expect(c.blocks).toEqual([
       { type: "para", sents: [{ t: "Pat spent two days in Hanoi.", from: ["S2.1"] }, { t: "The soup was hot.", from: ["S2.1"] }] },
       { type: "photos", ids: ["P1"] },
       { type: "para", sents: [{ t: "On the bay a kayak went over at a cave.", from: ["S7.1"] }] },
     ]);
-    expect(c.cut).toBe(2);
+    expect(c.cut).toBe(1);
+  });
+  it("a sentence found by its words when its number is wrong; a fix code cannot place, and a fix with no sure problem, are left with a log line", () => {
+    const blocks = [para(V("Pat spent two days in Hanoi.", ["S2.1"]), V("It rained the whole time.", ["S2.1"])), para(V("On the bay a kayak went over.", ["S7.1"]))];
+    const p = T.putRight(blocks as any, [
+      { block: 1, sentence: 1, kind: "stronger", words: "the whole time", why: "", sure: true, by: "check" },
+      { block: 4, sentence: 2, kind: "no-source", words: "a dragon", why: "", sure: true, by: "check" },
+    ], [{ block: 1, sentence: 1, t: "It rained for part of the day." }, { block: 4, sentence: 2, t: "" }, { block: 2, sentence: 1, t: "On the bay a boat went over." }]);
+    expect(p.blocks).toEqual([para(V("Pat spent two days in Hanoi.", ["S2.1"]), V("It rained for part of the day.", ["S2.1"])), para(V("On the bay a kayak went over.", ["S7.1"]))]);
+    expect([p.fixed, p.cut]).toEqual([1, 0]);
+    expect(p.log).toEqual(["block 4.2: no-source named nowhere it can be found, its fix left", "block 2.1: a fix with no sure problem, left", "block 1.2: put right (stronger)"]);
+    // (a fix the same as the sentence changes nothing; a paragraph left with no sentence goes)
+    expect(T.putRight(blocks as any, [{ block: 2, sentence: 1, kind: "cute", words: "", why: "", sure: true, by: "check" }], [{ block: 2, sentence: 1, t: "On the bay a kayak went over." }]).changed).toBe(false);
+    expect(T.putRight(blocks as any, [{ block: 2, sentence: 1, kind: "link", words: "", why: "", sure: true, by: "check" }], []).blocks).toEqual([blocks[0]]);
   });
   it("a day with nothing under it goes; a paragraph left empty goes and its photos join the block before", () => {
     const x = input(30);
-    const c = T.cutVersion([{ type: "day", date: "2026-12-16" }, para(V("Pat was in Hanoi.", ["S2.1"])), { type: "photos", ids: ["P1"] },
-      para(V("Made up.", ["S99.1"])), { type: "photos", ids: ["P2"] }, { type: "day", date: "2026-12-18" }, para(V("Also made up.", ["S98.1"]))] as any, [], x);
+    const c = T.tidyVersion([{ type: "day", date: "2026-12-16" }, para(V("Pat was in Hanoi.", ["S2.1"])), { type: "photos", ids: ["P1"] },
+      para(V("Made up.", ["S99.1"])), { type: "photos", ids: ["P2"] }, { type: "day", date: "2026-12-18" }, para(V("Also made up.", ["S98.1"]))] as any, x);
     expect(c.blocks).toEqual([{ type: "day", date: "2026-12-16" }, { type: "para", sents: [{ t: "Pat was in Hanoi.", from: ["S2.1"] }] }, { type: "photos", ids: ["P1", "P2"] }]);
   });
 });
@@ -281,13 +308,13 @@ function recorder(answer?: (r: any) => any) {
   return { seen, caller, steps: () => seen.map((x) => x.label.split(" ").slice(1).join(" ")) };
 }
 const quiet = () => undefined;
-const sure = (r: any) => (r.stubTool === "report_problems" ? { ok: true, content: [{ type: "tool_use", id: "c", name: "report_problems", input: { problems: [{ block: 1, sentence: 1, kind: "no-source", words: "x", why: "y", sure: true }] } }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } } : null);
+const sure = (r: any) => (r.stubTool === "report_version_problems" ? { ok: true, content: [{ type: "tool_use", id: "c", name: "report_version_problems", input: { problems: [{ block: 1, sentence: 1, kind: "no-source", words: "x", why: "y", sure: true }], fixes: [] } }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } } : null);
 
 describe("the pipeline of one version", () => {
-  it("a clean version: WRITE, EDIT, one CHECK; its own two tools; the long story first and cached in every call, the job after", async () => {
+  it("a clean version: WRITE, one CHECK; its own two tools; the long story first and cached in every call, the job after", async () => {
     const { seen, caller, steps } = recorder();
     const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
-    expect(steps()).toEqual(["write", "edit", "check 1"]);
+    expect(steps()).toEqual(["write", "check 1"]);
     expect(r.ok).toBe(true);
     for (const s of seen) {
       expect(s.kit).toBe("version");
@@ -297,22 +324,26 @@ describe("the pipeline of one version", () => {
     }
     expect(seen[0].messages[0].content[1].text).toContain("THE VERSION JOB");
     expect(seen[0].messages[0].content[1].text).toContain("about 30 words");
-    expect(seen[1].messages[0].content[1].text).toContain("THE VERSION EDIT JOB");
-    expect(seen[2].messages[0].content[1].text).toContain("THE VERSION CHECK JOB");
+    const checkText = seen[1].messages[0].content[1].text;
+    expect(checkText).toContain("THE VERSION CHECK JOB");
+    expect(checkText).toContain("For every sentence with a problem you are sure of, also give its fix in `fixes`: the same sentence with only the wrong\nwords changed to what the story says, and every other word kept as it stands. A fix adds no fact and does not grow\nthe sentence by more than a few words. When nothing of the sentence stands in the story, give its fix as an empty\ntext, and the sentence is taken out.\nIf there is nothing, answer with empty lists. Answer with the tool report_version_problems.\n\nTHE VERSION TO CHECK");
+    expect(checkText).not.toContain("report_problems.");
     const req = requestOf(seen[0]);
     expect(req.system).toBe(VERSION_SYSTEM);
-    expect(req.tools.map((t: any) => t.name)).toEqual(["tell_version", "report_problems"]);
+    expect(req.tools.map((t: any) => t.name)).toEqual(["tell_version", "report_version_problems"]);
     expect(req.tool_choice).toEqual({ type: "any" });
     expect(Object.keys(TELL_VERSION.input_schema.properties)).toEqual(["concept", "plan", "blocks"]);
     expect(TELL_VERSION.input_schema.required).toEqual(["concept", "plan", "blocks"]);
+    // (the CHECK's tool: the problems as report_problems has them without `on`, and the fixes; both required)
+    const rvp: any = req.tools[1];
+    expect(Object.keys(rvp.input_schema.properties.problems.items.properties)).toEqual(["block", "sentence", "kind", "words", "why", "sure"]);
+    expect(Object.keys(rvp.input_schema.properties.fixes.items.properties)).toEqual(["block", "sentence", "t"]);
+    expect(rvp.input_schema.required).toEqual(["problems", "fixes"]);
     // (the numbers code works out, in the job: sentences, the cap, the range)
     expect(seen[0].messages[0].content[1].text).toContain("About 30 words is about 2 sentences of about twenty words.");
     expect(seen[0].messages[0].content[1].text).toContain("No sentence runs\n  past 28 words.");
-    expect(seen[0].messages[0].content[1].text).toContain("does not come to between 15 and 45 words comes back to\nyou");
+    expect(seen[0].messages[0].content[1].text).toContain("does not come to between 20 and 40 words comes back to\nyou");
     expect(seen[0].messages[0].content[1].text).not.toMatch(/\{(words|sentences|cap|lo|hi|got|person)\}/);
-    expect(seen[1].messages[0].content[1].text).toMatch(/Code counted the draft at \d+ words\. The edit comes to between 15 and 45 words\./);
-    expect(seen[1].messages[0].content[1].text).toContain("with its concept and plan as the draft had them.");
-    expect(seen[1].messages[0].content[1].text).toContain("\"plan\":[{\"holds\":");
     // (the plan is kept with the version)
     expect(r.plan).toEqual([{ holds: "where Pat was each day", words: 30 }]);
     expect(r.concept.length).toBeGreaterThan(10);
@@ -330,24 +361,34 @@ describe("the pipeline of one version", () => {
     expect(seen[0].messages[0].content[1].text).not.toContain("Open a day with the thing");
     expect(seen[0].messages[0].content[0].text).not.toContain("Confucius");
   });
-  it("never clean: at most seven calls, a REWRITE only when its CHECK can follow, and the cut takes what is still sure", async () => {
+  it("never clean: two CHECKs at most, each sure lie with no fix cut where it stands, and never a REWRITE", async () => {
     const { caller, steps } = recorder(sure);
+    const before: any = await T.tellVersion(input(30), { call: recorder().caller, log: quiet });
     const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
-    expect(steps()).toEqual(["write", "edit", "check 1", "rewrite 1", "check 2"]);
+    expect(steps()).toEqual(["write", "check 1", "check 2"]);
     expect(r.ok).toBe(true);
-    expect(r.told.calls).toBe(5);
+    expect([r.told.calls, r.told.cut, r.report.fixed]).toEqual([3, 2, 0]);
+    expect(sentsOfResult(r).map((s: any) => s.t)).toEqual(sentsOfResult(before).slice(2).map((s: any) => s.t));
     let n = 0;
     const bad = recorder((q: any) => (q.stubTool === "tell_version" && n++ === 0 ? { ok: true, content: [{ type: "text", text: "no" }], stop: "end_turn", measure: { label: q.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } } : sure(q)));
     await T.tellVersion(input(30), { call: bad.caller, log: quiet });
-    expect(bad.steps()).toEqual(["write", "write again", "edit", "check 1", "rewrite 1", "check 2"]);
-    expect(bad.seen.length).toBeLessThanOrEqual(6);
+    expect(bad.steps()).toEqual(["write", "write again", "check 1", "check 2"]);
+  });
+  it("a second CHECK that gives no usable answer: the version stands as the first CHECK left it", async () => {
+    let checks = 0;
+    const { caller, steps } = recorder((q: any) => (q.stubTool !== "report_version_problems" ? null : ++checks === 1 ? sure(q)
+      : { ok: true, content: [{ type: "text", text: "no" }], stop: "end_turn", measure: { label: q.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } }));
+    const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(steps()).toEqual(["write", "check 1", "check 2", "check 2 again"]);
+    expect([r.ok, r.told.cut]).toEqual([true, 1]);
+    expect(r.report.steps).toContain("check 2 gave no usable answer: the version stands as check 1 left it");
   });
   it("the day's ceiling, a model failure, a CHECK that never answers: no version, each with its why", async () => {
     const ceiling = recorder(() => ({ ok: false, why: "ceiling" }));
     expect(await T.tellVersion(input(30), { call: ceiling.caller, log: quiet })).toMatchObject({ ok: false, why: "ceiling" });
     const down = recorder(() => ({ ok: false, why: "down" }));
     expect(await T.tellVersion(input(30), { call: down.caller, log: quiet })).toMatchObject({ ok: false, why: "down" });
-    const silent = recorder((q: any) => (q.stubTool === "report_problems" ? { ok: true, content: [], stop: "end_turn", measure: { label: q.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } } : null));
+    const silent = recorder((q: any) => (q.stubTool === "report_version_problems" ? { ok: true, content: [], stop: "end_turn", measure: { label: q.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } } : null));
     expect(await T.tellVersion(input(30), { call: silent.caller, log: quiet })).toMatchObject({ ok: false, why: "check" });
   });
 });
@@ -360,7 +401,7 @@ const ten = (n: number) => V(`Pat spent day ${n} in Hanoi and walked the lake.`,
 const sized = (n: number, extra: any[] = []) => ({ concept: "What it holds. What it leaves out.", plan: [{ holds: "Hanoi", words: 30 }], blocks: [para(...Array.from({ length: n }, (_, i) => ten(i + 1)), ...extra), { type: "photos", ids: ["P1"] }] });
 const stepsOf = (seen: any[]) => seen.map((x) => x.label.split(" ").slice(1).join(" "));
 
-describe("the second build: RESIZE, the EDIT's gate, seven calls", () => {
+describe("the second build's RESIZE, with the third build's gate and five calls", () => {
   it("a long first draft gets a RESIZE with the numbers; the answer back in range is taken; a draft in range gets none", async () => {
     const seen: any[] = [];
     const caller = async (r: any) => {
@@ -369,7 +410,7 @@ describe("the second build: RESIZE, the EDIT's gate, seven calls", () => {
       return { ok: true, content: [{ type: "tool_use", id: `t${seen.length}`, name: r.stubTool, input: r.stub() }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } };
     };
     const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
-    expect(stepsOf(seen)).toEqual(["write", "resize 1", "edit", "check 1"]);
+    expect(stepsOf(seen)).toEqual(["write", "resize 1", "check 1"]);
     const msgs = seen[1].messages;
     expect(msgs.map((m: any) => m.role)).toEqual(["user", "assistant", "user"]);
     expect(msgs[1].content[0].id).toBe("u-v30 write");
@@ -377,21 +418,21 @@ describe("the second build: RESIZE, the EDIT's gate, seven calls", () => {
     expect(ask.type).toBe("tool_result");
     expect(ask.tool_use_id).toBe("u-v30 write");
     expect(ask.content).toBe([
-      "Code counted your version: 60 words in 6 sentences. The reader asked for about 30, and it must come to between 15 and 45 words.",
+      "Code counted your version: 60 words in 6 sentences. The reader asked for about 30, and it must come to between 20 and 40 words.",
       "Paragraph 1: 60 words (planned 30).",
-      "It is 15 words too long. Trimming words from these sentences will not do it. A story of 30 words holds fewer things: take whole threads and whole sentences out, say in `concept` what this size holds now, make a new plan that adds up to 30, and write the version again whole.",
+      "It is 20 words too long. Trimming words from these sentences will not do it. A story of 30 words holds fewer things: take whole threads and whole sentences out, say in `concept` what this size holds now, make a new plan that adds up to 30, and write the version again whole.",
       "Answer with tell_version, the whole version.",
     ].join("\n"));
     expect(r.ok).toBe(true);
     expect(r.report.resizes).toBe(1);
     expect(r.report.steps[1]).toMatch(/^resize 1 taken: /);
-    // (the EDIT reads the resized draft)
+    // (the CHECK reads the resized draft)
     expect(seen[2].messages[0].content[1].text).not.toContain("Pat spent day 6 in Hanoi");
-    expect(r.words).toBeLessThanOrEqual(45);
+    expect(r.words).toBeLessThanOrEqual(40);
     // (a draft in range: no RESIZE)
     const clean = recorder();
     await T.tellVersion(input(30), { call: clean.caller, log: quiet });
-    expect(clean.steps()).toEqual(["write", "edit", "check 1"]);
+    expect(clean.steps()).toEqual(["write", "check 1"]);
   });
   it("short, a sentence past the cap, too much copied: each line of the RESIZE only when it applies", async () => {
     const size = T.sizeOf(300);
@@ -401,19 +442,21 @@ describe("the second build: RESIZE, the EDIT's gate, seven calls", () => {
       "Paragraph 1: 120 words (planned 150).",
       "Paragraph 2: 80 words.",
       "[3.2] runs 41 words. No sentence may pass 34.",
-      "44% of its words are the story's own sentences set down again. Say these things in the version's own words.",
+      "44% of its words are the story's own sentences set down again. Build sentences of the version's own around the story's facts; a fact keeps the story's word for it.",
       "It is 64 words short. There is room for one more thread, or for more of one you have. Add it from the story above, to a new plan that adds up to 300.",
       "Answer with tell_version, the whole version.",
     ]);
-    const right = (await import("../src/services/tripSummaries/story/prompts.js")).versionResizeAsk(T.sizeOf(1200), { got: 1250, n: 60, paras: [{ w: 1250, p: 1200 }], long: [{ block: 1, sentence: 4, w: 39 }], copiedPct: null, over: 0, under: 0 });
+    const right = (await import("../src/services/tripSummaries/story/prompts.js")).versionResizeAsk(T.sizeOf(1200), { got: 1250, n: 60, paras: [{ w: 1250, p: 1200 }], long: [{ block: 1, sentence: 4, w: 39 }], copiedPct: null, over: 0, under: 0 }, [{ block: 2, sentence: 1, why: "a dash: use none" }, { block: 4, why: "a photo block with no photos" }]);
     expect(right.split("\n")).toEqual([
       "Code counted your version: 1,250 words in 60 sentences. The reader asked for about 1,200, and it must come to between 1,056 and 1,344 words.",
       "[1.4] runs 39 words. No sentence may pass 34.",
+      "[2.1] a dash: use none",
+      "[4] a photo block with no photos",
       "The size is right. Write again only the sentences named, and keep the version between 1,056 and 1,344 words.",
       "Answer with tell_version, the whole version.",
     ]);
   });
-  it("a RESIZE that lands farther out is not taken; at most two; the EDIT then reads the first draft", async () => {
+  it("a RESIZE that lands farther out is not taken; at most two; the CHECK then reads the first draft", async () => {
     const seen: any[] = [];
     const caller = async (r: any) => {
       seen.push(r);
@@ -422,49 +465,148 @@ describe("the second build: RESIZE, the EDIT's gate, seven calls", () => {
       return { ok: true, content: [{ type: "tool_use", id: `t${seen.length}`, name: r.stubTool, input: r.stub() }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } };
     };
     const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
-    expect(stepsOf(seen)).toEqual(["write", "resize 1", "resize 2", "edit", "check 1"]);
-    expect(r.report.steps.slice(1, 3).map((s: string) => s.split(":")[0])).toEqual(["resize 1 not taken (45 outside against 15)", "resize 2 not taken (45 outside against 15)"]);
+    expect(stepsOf(seen)).toEqual(["write", "resize 1", "resize 2", "check 1"]);
+    expect(r.report.steps.slice(1, 3).map((s: string) => s.split(":")[0])).toEqual(["resize 1 not taken (50 outside against 20)", "resize 2 not taken (50 outside against 20)"]);
     // (the second RESIZE answers the first draft again, in the same conversation)
     expect(seen[2].messages[1].content[0].id).toBe("u-v30 write");
     expect(seen[3].messages[0].content[1].text).toContain("Pat spent day 6 in Hanoi");
     expect(seen[3].messages[0].content[1].text).not.toContain("Pat spent day 9 in Hanoi");
   });
-  it("an EDIT that leaves the range, or adds a sentence past the cap, is not taken", async () => {
-    const editAs = (answer: any) => async (r: any) => (r.label.endsWith(" edit") ? said(r, answer)
-      : { ok: true, content: [{ type: "tool_use", id: `t-${r.label}`, name: r.stubTool, input: r.stub() }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } });
-    const out: any = await T.tellVersion(input(30), { call: editAs(sized(6)), log: quiet });
-    expect(out.report.edited).toBe(false);
-    expect(out.report.steps.find((s: string) => s.startsWith("edit"))).toMatch(/^edit not taken \(15 outside against 0\)/);
+  it("the gate: a RESIZE with more sentences past the cap and the same words outside is not taken; one equal on all three is", async () => {
     const longOne = V("Pat walked the lake with Dorian after a long dinner, while the whole city rode by on scooters and a man sold bright red balloons down by the water.", ["S2.1", "S2.2"]);
     expect(T.countWords(longOne.t)).toBe(29);
-    const capped: any = await T.tellVersion(input(30), { call: editAs(sized(0, [longOne])), log: quiet });
-    expect(capped.report.edited).toBe(false);
-    expect(capped.report.steps.find((s: string) => s.startsWith("edit"))).toMatch(/^edit not taken \(1 sentences past the cap against 0\)/);
-    // (an EDIT in range with no sentence past the cap is taken)
-    const fine: any = await T.tellVersion(input(30), { call: editAs(sized(3)), log: quiet });
-    expect(fine.report.edited).toBe(true);
+    const draft = sized(7, [longOne]);   // 99 words for 100, one past the cap of 28
+    const run = async (answer: any) => {
+      const caller = async (r: any) => (r.stubTool === "tell_version" ? said(r, r.label.endsWith(" write") ? draft : answer) : answered(r, { problems: [], fixes: [] }));
+      return (await T.tellVersion(input(100), { call: caller, log: quiet })) as any;
+    };
+    const worse = await run(sized(4, [longOne, longOne]));   // 98 words, two past the cap
+    expect(worse.report.steps[1]).toMatch(/^resize 1 not taken \(2 sentences past the cap against 1\)/);
+    const equal = await run(sized(7, [longOne]));
+    expect(equal.report.steps[1]).toMatch(/^resize 1 taken: /);
+    // (the order: copied too much first, then words outside, then sentences past the cap)
+    const m = (o: any) => ({ got: 0, n: 0, over: 0, under: 0, paras: [], longest: 0, copied: o.copied ?? 0, tooCopied: !!o.tooCopied, out: o.out ?? 0, long: Array.from({ length: o.long ?? 0 }, () => ({ block: 1, sentence: 1, w: 40 })) });
+    expect(T.worseBy(m({ out: 30 }), m({ tooCopied: true, copied: 0.56 }))).toBe("");
+    expect(T.worseBy(m({ tooCopied: true, copied: 0.56 }), m({ out: 30 }))).toBe("copied 56%, too much, against 0%");
+    expect(T.worseBy(m({ out: 1, long: 0 }), m({ out: 0, long: 3 }))).toBe("1 outside against 0");
+    expect(T.worseBy(m({ out: 0, long: 0 }), m({ out: 1, long: 0 }))).toBe("");
   });
-  it("never more than seven calls, never more than two RESIZEs; a version still outside its range is shown with its true count", async () => {
+  it("never more than five calls, never more than two RESIZEs; a version still outside its range is shown with its true count", async () => {
     for (const badFirst of [false, true]) {
       const seen: any[] = [];
       let n = 0;
       const caller = async (r: any) => {
         seen.push(r);
         if (r.stubTool === "tell_version") return badFirst && n++ === 0 ? { ok: true, content: [{ type: "text", text: "no" }], stop: "end_turn", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } } : said(r, sized(8));
-        return sure(r);
+        return answered(r, { problems: [], fixes: [] });
       };
       const lines: string[] = [];
       const r: any = await T.tellVersion(input(30), { call: caller, log: (l: string) => lines.push(l) });
       expect(seen.length).toBeLessThanOrEqual(T.VERSION_CALLS);
-      expect(T.VERSION_CALLS).toBe(7);
-      expect(stepsOf(seen).filter((s) => s.startsWith("resize")).length).toBe(2);
-      expect(stepsOf(seen)).toEqual(badFirst ? ["write", "write again", "resize 1", "resize 2", "edit", "check 1"]
-        : ["write", "resize 1", "resize 2", "edit", "check 1", "rewrite 1", "check 2"]);
+      expect(T.VERSION_CALLS).toBe(5);
+      expect(stepsOf(seen)).toEqual(badFirst ? ["write", "write again", "resize 1", "check 1"] : ["write", "resize 1", "resize 2", "check 1"]);
       expect(r.ok).toBe(true);
-      expect(r.words).toBe(70);
-      expect(r.report.final.out).toBe(25);
-      expect(lines.filter((l) => l.includes("shown outside its range"))).toEqual(["[trip-story] version v30 shown outside its range: came to 70 words, asked 30, range 15 to 45"]);
+      expect(r.words).toBe(80);
+      expect(r.report.final.out).toBe(40);
+      expect(lines.filter((l) => l.includes("shown outside its range"))).toEqual(["[trip-story] version v30 shown outside its range: came to 80 words, asked 30, range 20 to 40"]);
     }
+  });
+});
+
+// ── the third build: a checked sentence is put right, never re-told and rarely cut ──
+const answered = (r: any, input: any) => ({ ok: true, content: [{ type: "tool_use", id: `c-${r.label}`, name: r.stubTool, input }], stop: "tool_use", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "tool_use" } });
+/** A caller: every version call answers `draft`; a CHECK that reads `flag` in the version answers the problem and its
+ *  fixes, and any other CHECK finds nothing */
+const checker = (draft: any, flag: string, problems: any[], fixes: any[]) => {
+  const seen: any[] = [];
+  const caller = async (r: any) => {
+    seen.push(r);
+    if (r.stubTool === "tell_version") return said(r, draft);
+    const read = String(r.messages[0].content[1].text);
+    return answered(r, read.includes(flag) ? { problems, fixes } : { problems: [], fixes: [] });
+  };
+  return { seen, caller };
+};
+const sentsOfResult = (r: any) => r.blocks.filter((b: any) => b.type === "para").flatMap((b: any) => b.sents);
+const TWO = "Pat spent day 2 in Hanoi and walked the lake.";
+
+describe("the third build: the CHECK's fix is put in place; a sentence is cut only when nothing of it stands", () => {
+  it("a sure stronger with a fix: the sentence becomes the fix, nothing is cut, its from kept", async () => {
+    const fixed = "Pat spent day 2 in Hanoi and walked by the lake.";
+    const { seen, caller } = checker(sized(3), TWO, [{ block: 1, sentence: 2, kind: "stronger", words: "walked the lake", why: "the story says by the lake", sure: true }], [{ block: 1, sentence: 2, t: fixed }]);
+    const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(r.ok).toBe(true);
+    expect(sentsOfResult(r)).toEqual([{ t: "Pat spent day 1 in Hanoi and walked the lake.", from: ["S2.1"] }, { t: fixed, from: ["S2.1"] }, { t: "Pat spent day 3 in Hanoi and walked the lake.", from: ["S2.1"] }]);
+    expect(r.told.cut).toBe(0);
+    // (a change: a second CHECK reads the version as it now stands)
+    expect(stepsOf(seen)).toEqual(["write", "check 1", "check 2"]);
+    expect(seen[2].messages[0].content[1].text).toContain(fixed);
+  });
+  it("a sure no-source with an empty fix: the sentence is cut", async () => {
+    const { seen, caller } = checker(sized(3), TWO, [{ block: 1, sentence: 2, kind: "no-source", words: "walked the lake", why: "not in the story", sure: true }], [{ block: 1, sentence: 2, t: "" }]);
+    const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(sentsOfResult(r).map((s: any) => s.t)).toEqual(["Pat spent day 1 in Hanoi and walked the lake.", "Pat spent day 3 in Hanoi and walked the lake."]);
+    expect(r.told.cut).toBe(1);
+    expect(stepsOf(seen)).toEqual(["write", "check 1", "check 2"]);
+  });
+  it("a sure cute with no fix: the sentence stays, and one CHECK is all", async () => {
+    const { seen, caller } = checker(sized(3), TWO, [{ block: 1, sentence: 2, kind: "cute", words: "walked the lake", why: "decorative", sure: true }], []);
+    const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(sentsOfResult(r).map((s: any) => s.t)).toContain(TWO);
+    expect(r.told.cut).toBe(0);
+    expect(stepsOf(seen)).toEqual(["write", "check 1"]);
+  });
+  it("no sure problem: one CHECK only, and a fix for a problem not sure changes nothing", async () => {
+    const { seen, caller } = checker(sized(3), TWO, [{ block: 1, sentence: 2, kind: "stronger", words: "walked the lake", why: "maybe", sure: false }], [{ block: 1, sentence: 2, t: "Pat walked by the lake." }]);
+    const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(sentsOfResult(r).map((s: any) => s.t)).toContain(TWO);
+    expect(stepsOf(seen)).toEqual(["write", "check 1"]);
+  });
+  it("never more than 5 calls: two RESIZEs and two CHECKs at most, one RESIZE when the WRITE needed a second try", async () => {
+    for (const badFirst of [false, true]) {
+      const seen: any[] = [];
+      let n = 0;
+      const caller = async (r: any) => {
+        seen.push(r);
+        if (r.stubTool === "tell_version") return badFirst && n++ === 0 ? { ok: true, content: [{ type: "text", text: "no" }], stop: "end_turn", measure: { label: r.label, in: 0, cacheWrite: 0, cacheRead: 0, out: 0, ms: 0, stop: "end_turn" } } : said(r, sized(8));
+        return answered(r, { problems: [{ block: 1, sentence: 1, kind: "no-source", words: "day 1", why: "y", sure: true }], fixes: [{ block: 1, sentence: 1, t: "" }] });
+      };
+      const r: any = await T.tellVersion(input(30), { call: caller, log: quiet });
+      expect(T.VERSION_CALLS).toBe(5);
+      expect(seen.length).toBeLessThanOrEqual(5);
+      expect(stepsOf(seen)).toEqual(badFirst ? ["write", "write again", "resize 1", "check 1", "check 2"] : ["write", "resize 1", "resize 2", "check 1", "check 2"]);
+      expect(r.ok).toBe(true);
+    }
+  });
+  it("the RESIZE's gate: 333 words with too much copied against 338 clean and 2 outside, the 338 is taken", async () => {
+    const copy = V("Pat walked around the lake after dinner, and the whole city was out on scooters.", ["S2.1"]);   // 15 words, all the story's
+    const draft = { concept: "c. c.", plan: [{ holds: "Hanoi", words: 300 }], blocks: [para(...Array.from({ length: 12 }, () => copy), ...Array.from({ length: 15 }, (_, i) => ten(i + 1)), V("Pat loved Hanoi.", ["S2.1"]))] };
+    const clean = { concept: "c. c.", plan: [{ holds: "Hanoi", words: 300 }], blocks: [para(...Array.from({ length: 33 }, (_, i) => ten(i + 1)), V("Pat walked by the lake late at night.", ["S2.1"]))] };
+    const x = input(300);
+    const md = T.measureVersion(draft.blocks as any, x), mc = T.measureVersion(clean.blocks as any, x);
+    expect([md.got, md.out, md.tooCopied, mc.got, mc.out, mc.tooCopied]).toEqual([333, 0, true, 338, 2, false]);
+    const caller = async (r: any) => (r.stubTool === "tell_version" ? said(r, r.label.endsWith(" write") ? draft : clean) : answered(r, { problems: [], fixes: [] }));
+    const r: any = await T.tellVersion(x, { call: caller, log: quiet });
+    expect(r.report.steps[1]).toMatch(/^resize 1 taken: 338 words/);
+  });
+  it("under 120 words asked, the range is within 10 words: 74 for 60 is outside", () => {
+    expect(T.sizeOf(60)).toMatchObject({ lo: 50, hi: 70 });
+    expect(T.outOf(74, 60)).toBe(4);
+  });
+  it("the writer keeps the story's word for a fact, and the version's path never asks for an EDIT or a REWRITE", async () => {
+    const P = await import("../src/services/tripSummaries/story/prompts.js");
+    const job = String(P.versionJob("Pat", T.sizeOf(300), "plain", true)).replace(/\s+/g, " ");
+    expect(job).toContain("- A version is new in what it chooses, in its order and in how its sentences are built. It is never new in its facts. Keep the story's own word for a fact: what kind, how much, how many, who, and what someone did or said. A \"steep climb\" stays steep, it does not become brutal. \"The villagers\" stay the villagers, they do not become farmers. \"About forty\" stays about forty. A near word is a different fact.");
+    expect(job).toContain("- Where a few of Pat's own words are the life of a moment, keep them inside your sentence. Never set a whole sentence of the story down again.");
+    expect(job).not.toContain("Say a thing in the version's own words");
+    expect((P as any).versionEditAsk).toBeUndefined();
+    expect((P as any).versionRewriteAsk).toBeUndefined();
+    const { seen, caller } = checker(sized(8), "day 1", [{ block: 1, sentence: 1, kind: "stronger", words: "day 1", why: "y", sure: true }], [{ block: 1, sentence: 1, t: "Pat spent a day in Hanoi." }]);
+    await T.tellVersion(input(30), { call: caller, log: quiet });
+    expect(stepsOf(seen).filter((s) => /edit|rewrite/.test(s))).toEqual([]);
+    const sent = JSON.stringify(seen.map((s) => s.messages));
+    expect(sent).not.toContain("THE VERSION EDIT JOB");
+    expect(sent).not.toContain("A check of your version found");
   });
 });
 
@@ -513,7 +655,7 @@ describe("Ken's versions of the made-up trip", () => {
     expect(v.sections.plan[0].words).toBe(60);
     expect(v.sections.base).toEqual({ versionId: longV.id, through: "2026-12-21", background: 1 });
     expect(v.sections.words).toBe(T.countWords(v.sections.blocks.filter((b: any) => b.type === "para").flatMap((b: any) => b.sents.map((s: any) => s.t)).join(" ")));
-    expect(v.sections.told.calls).toBe(3);
+    expect(v.sections.told.calls).toBe(2);
     expect(v.sections.blocks.filter((b: any) => b.type === "para").flatMap((b: any) => b.sents).every((s: any) => s.from.every((f: string) => /^S\d+\.\d+$/.test(f)))).toBe(true);
     expect(JSON.stringify(await prisma.tripSummaryVersion.findMany({ where: { summaryId: SID }, orderBy: { number: "asc" } }))).toBe(longBefore);
     expect(await prisma.tripSummary.count({ where: { travelerId: who.Ken.id, kind: "telling" } })).toBe(1);

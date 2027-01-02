@@ -2,6 +2,24 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-02 (Sat) — Batch 267, third build: a checked sentence is put right where it stands, never told again and rarely cut
+
+- Exam 3 sent two versions to the reader with holes: the REWRITE told the whole version again, longer and in new
+  words with new faults, and the cut took what the CHECK was still sure of, so later sentences leaned on ones that were
+  gone. And the 35% copied step pushed the writer off the story's words, so near words for facts came in.
+- A version's path is now: WRITE → up to two RESIZEs → CHECK → code puts right → a second CHECK only when the first
+  changed something → code puts right → the last tidy. No EDIT and no REWRITE for a version (the long story keeps its
+  own). At most five calls.
+- The CHECK answers with a new tool, report_version_problems: the problems, and for each sentence it is sure about a
+  fix, the same sentence with only the wrong words changed. Code puts the fix in place and keeps the sentence's
+  sources. A sentence is cut only when the fix is empty (nothing of it stands) or missing and the problem is one that
+  cuts; a sure problem of another kind with no fix leaves the sentence as it is.
+- The writer's job: a version is new in what it chooses, its order and how its sentences are built, never in its
+  facts; a fact keeps the story's own word.
+- Copied is too much over 50% at every size. Under 120 words asked, the range is within 10 words. A RESIZE is taken
+  when it is not worse: copied too much, then words outside, then sentences past the cap. The code checks (trip-edge
+  and the rest) go to the RESIZE as lines.
+
 ## 2027-01-02 (Sat) — Batch 267, second build: a version is written to numbers code hands it, and sent back when it misses
 
 - The first build's exam came out long at every size (86 words for 60, 583 for 300, 2,125 for 1,200, 517 for 300

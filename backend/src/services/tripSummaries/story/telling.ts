@@ -14,22 +14,23 @@
  * `base.background` counts the long story's background sentences, so the list can say whether background was offered.
  *
  * The pipeline of one version (tellVersion, no database write inside, so the paid exam runs it dry), every call
- * through the story's caller with kit "version" (call.ts: VERSION_SYSTEM, tell_version and report_problems, tool_choice
- * any) and the long story first as the cached prefix, the job after:
+ * through the story's caller with kit "version" (call.ts: VERSION_SYSTEM, tell_version and report_version_problems,
+ * tool_choice any) and the long story first as the cached prefix, the job after:
  *  1. WRITE → tell_version { concept, plan, blocks }; no usable answer: one more try. The job hands the model the
  *     numbers code works out (sizeOf: about how many sentences, the most words a sentence may run, the range), and the
  *     model plans words per paragraph before the text. The plan is kept in `sections.plan` and never sent to the phone.
  *  2. RESIZE (second build, trip-data/december-plan/batch-267-second-build.md): code measures the draft, free (length,
- *     sentences past the cap, the copied share) and sends it back with the numbers to be conceived again, twice at most;
- *     an answer farther outside the range is not taken.
- *  3. EDIT, a fresh reading by Table for Two, as the story has it; taken when usable, it kept the draft's days and four
- *     fifths of its photos, it is no farther outside the range, and it has no more sentences past the cap.
- *  4. The code checks (versionChecks) and a CHECK → report_problems: each sentence against the sentences it names.
- *     Something found: one REWRITE (the conversation goes on, the problems in a tool_result), then the checks again,
- *     only when its CHECK can follow inside seven calls, so what is shown was checked as it reads.
- *  5. The cut by code (cutVersion) of what the last CHECK is still sure of and of what breaks a code rule. Words are
- *     counted after it. A version still outside its range is shown with its true count; code never trims it.
- * At most seven calls. One version at a time for a person on a trip: a tap during a run returns the run. No long story, or
+ *     sentences past the cap, the copied share) and runs its checks (trip-edge and the others), and sends it back with
+ *     the numbers and those lines to be conceived again, twice at most; an answer worse by the gate is not taken.
+ *  3. A CHECK → report_version_problems (third build, trip-data/december-plan/batch-267-third-build.md): each sentence
+ *     against the sentences it names, and a fix for each sentence it is sure about. Code puts right (putRight): a fix
+ *     with words replaces the sentence, its `from` kept; a sentence is cut only when the fix is empty or missing and the
+ *     kind is one that cuts. A second CHECK reads the whole version only when the first changed something, and code
+ *     puts right once more. There is no EDIT and no REWRITE: a version is never told again after its RESIZEs.
+ *  4. The last tidy by code (tidyVersion): quotation marks, dashes, photos, days, empty paragraphs, a sentence that
+ *     names no sentence of the story. Words are counted after it. A version still outside its range is shown with its
+ *     true count; code never trims it.
+ * At most five calls. One version at a time for a person on a trip: a tap during a run returns the run. No long story, or
  * one being told: 409 "Scout tells the whole story first." The day's ceiling and a model failure settle as "couldnt"
  * with the why the story's own words answer. A run left writing six minutes without a touch reads as "stopped" (the
  * story's stale rule), shown as one Scout couldn't write.
@@ -40,8 +41,7 @@ import { firstName } from "../material.js";
 import { statusOf, hasTelling, stretchesOf, currentCaller, NOT_SENT, type StoryRow } from "./runs.js";
 import { QUOTES, DASH, personWord, namesOnly, UNPLACED, sentsOf, fromOf, byKind } from "./checks.js";
 import { cleanText } from "./cut.js";
-import { editKeeps } from "./tell.js";
-import { problemLine, versionJob, versionEditAsk, versionCheckAsk, versionRewriteAsk, versionResizeAsk, versionDayLine, versionSentLine, VERSION_WORDS, VERSION_CUT_KINDS, CHECK_KINDS, type VersionSize } from "./prompts.js";
+import { versionJob, versionCheckAsk, versionResizeAsk, versionCopiedLine, versionDayLine, versionSentLine, VERSION_WORDS, VERSION_CUT_KINDS, CHECK_KINDS, type VersionSize } from "./prompts.js";
 import { WRITE_TOKENS, CHECK_TOKENS, type Caller, type CallResult, type Measure } from "./call.js";
 import { dayMarker, cameFromOf, stretchDates, shortDates } from "./words.js";
 import { stubVersion, stubVersionProblems } from "../stub.js";
@@ -50,9 +50,9 @@ import type { Stretch, StoryBlock, CouldntWhy, ModelBlock, Problem } from "./typ
 export const VERSION_KIND = "telling";
 export const MIN_WORDS = 40;
 export const MAX_SHARE = 0.7;
-export const VERSION_CALLS = 7;
-export const MAX_REWRITES = 1;
+export const VERSION_CALLS = 5;
 export const MAX_RESIZES = 2;
+export const MAX_CHECKS = 2;
 export const FIRST_WORDS = "Scout tells the whole story first.";
 export const VERSION_GONE = "That version isn't here any more.";
 
@@ -73,8 +73,8 @@ const sentWords = (blocks: { type: string; sents?: { t: string }[] }[]) => count
 /** The words a version may be asked for: 40 to 70% of the long story's */
 export const wordRange = (longWords: number) => ({ min: MIN_WORDS, max: Math.max(MIN_WORDS, Math.floor(longWords * MAX_SHARE)) });
 export const clampWords = (n: number, longWords: number) => { const r = wordRange(longWords); return Math.min(r.max, Math.max(r.min, Math.round(n))); };
-/** How near the words asked a version must come: within 12%, or within 15 words when fewer than 120 were asked */
-export const wordBounds = (n: number) => (n < 120 ? { lo: Math.max(1, n - 15), hi: n + 15 } : { lo: Math.ceil(n * 0.88), hi: Math.floor(n * 1.12) });
+/** How near the words asked a version must come: within 12%, or within 10 words when fewer than 120 were asked */
+export const wordBounds = (n: number) => (n < 120 ? { lo: Math.max(1, n - 10), hi: n + 10 } : { lo: Math.ceil(n * 0.88), hi: Math.floor(n * 1.12) });
 const norm = (s: string) => s.toLowerCase().replace(/[“”"«»‘’']/g, "").replace(/[—–]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 
 // ── The numbers code hands the model, and what it measures of a draft (second build, section 3) ───────────────────
@@ -103,8 +103,8 @@ export function copiedShare(texts: string[], grams: Set<string>): number {
   for (let i = 0; i + COPY_RUN <= w.length; i++) if (grams.has(w.slice(i, i + COPY_RUN).join(" "))) for (let j = i; j < i + COPY_RUN; j++) hit[j] = true;
   return hit.filter(Boolean).length / w.length;
 }
-/** Too much copied: over 35% when fewer than half the long story's words are asked, over 50% otherwise */
-export const copiedLimit = (n: number, longWords: number) => (n < longWords / 2 ? 0.35 : 0.5);
+/** Too much copied: over 50% at every size (third build: the 35% step went, it pushed the writer off the story's words) */
+export const COPIED_LIMIT = 0.5;
 export const pctOf = (share: number) => Math.round(share * 100);
 
 export type VersionMeasure = {
@@ -138,7 +138,16 @@ export function measureVersion(blocks: ModelBlock[] | { type: string; sents?: un
   });
   const got = countWords(texts.join(" "));
   const copied = copiedShare(texts, x.longGrams);
-  return { got, n: texts.length, out: outOf(got, x.words), over: Math.max(0, got - hi), under: Math.max(0, lo - got), paras, long, longest, copied, tooCopied: copied > copiedLimit(x.words, x.longWords) };
+  return { got, n: texts.length, out: outOf(got, x.words), over: Math.max(0, got - hi), under: Math.max(0, lo - got), paras, long, longest, copied, tooCopied: copied > COPIED_LIMIT };
+}
+/** The RESIZE's gate (third build): an answer is taken when it is not worse, comparing in this order: copied too much
+ *  (no before yes), then words outside the range (fewer), then sentences past the cap (fewer). Equal on all three:
+ *  taken. Returns why it is worse, or "" */
+export function worseBy(next: VersionMeasure, now: VersionMeasure): string {
+  if (next.tooCopied !== now.tooCopied) return next.tooCopied ? `copied ${pctOf(next.copied)}%, too much, against ${pctOf(now.copied)}%` : "";
+  if (next.out !== now.out) return next.out > now.out ? `${next.out} outside against ${now.out}` : "";
+  if (next.long.length > now.long.length) return `${next.long.length} sentences past the cap against ${now.long.length}`;
+  return "";
 }
 /** A measure in one line, for the log and the exam */
 export const measureLine = (m: VersionMeasure) => `${m.got} words, ${m.n} sentences, longest ${m.longest}, ${m.long.length} past the cap, copied ${pctOf(m.copied)}%${m.tooCopied ? " (too much)" : ""}, out ${m.out}`;
@@ -242,15 +251,15 @@ export function tripEdge(t: string, named: string[]): string | null {
   return null;
 }
 
-/** A version against its source, by code. Each failure is a problem for the REWRITE, in the CHECK's form (block and
- *  sentence from 1; block 0 for the version as a whole):
+/** A version against its source, by code, in the CHECK's form (block and sentence from 1; block 0 for the version as a
+ *  whole). length, long and copied are the measure's, said in the RESIZE by its own lines; every other failure goes to
+ *  the RESIZE as its place and its why (third build):
  *    from     a sentence that names no sentence of the story, or names one that is not there (or is background left out)
  *    photos   a photo the story does not hold, one used twice, more than four in a block
  *    day      a day not of the story, a day marked twice, days out of order
- *    length   the words not within 12% of those asked (within 15 words under 120)
+ *    length   the words not within 12% of those asked (within 10 words under 120)
  *    long     a sentence past the cap (capFor: 28 words under 120 asked, else 34)
- *    copied   the share of its words in a run of 8 or more found word for word in the story: over 35% when fewer than half
- *             the story's words are asked, over 50% otherwise
+ *    copied   the share of its words in a run of 8 or more found word for word in the story: over 50%
  *    trip-edge  a first or last day, ride or meal, or the trip beginning or ending, that no sentence it names says
  *               (tripEdge); never a reason to cut
  *    quote, dash, person, names-only, unplaced, shape   the story's own checks that fit a version */
@@ -313,22 +322,93 @@ export function versionChecks(blocks: ModelBlock[], x: Pick<VersionInput, "refs"
   const cap = capFor(x.words);
   for (const s of all) { const w = countWords(s.t); if (w > cap) add(s.n, "long", `It runs ${w} words. No sentence may pass ${cap}.`, { sentence: s.k }); }
   const share = copiedShare(all.map((s) => s.t), x.longGrams);
-  if (share > copiedLimit(x.words, x.longWords)) add(0, "copied", `${pctOf(share)}% of its words are the story's own sentences set down again. Say these things in the version's own words.`);
+  if (share > COPIED_LIMIT) add(0, "copied", versionCopiedLine(pctOf(share)));
   return out;
 }
+/** The kinds the measure says in the RESIZE by its own lines */
+const MEASURED = new Set(["length", "long", "copied"]);
 
 // ── The cut ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A version's blocks as the cut leaves them, still in the model's ids */
 export type CutVBlock = { type: "day"; date: string } | { type: "para"; sents: { t: string; from: string[] }[] } | { type: "photos"; ids: string[] };
 
-/** The cut by code, after the last CHECK, so the reader never sees an unchecked or refused sentence: a sentence the
- *  CHECK is still sure of (kinds VERSION_CUT_KINDS) goes, found by its number and words as cut.ts finds them; a sentence
- *  whose `from` names no sentence of the story goes; quotation marks are stripped and a dash becomes a comma; a photo
- *  the story does not hold, used twice or past four in a block goes, and photos that come together join one block; a
- *  day not of the story, twice or out of order loses its marker; a day with nothing told under it goes; an empty
- *  paragraph goes. */
-export function cutVersion(model: ModelBlock[], lastCheck: Problem[], x: Pick<VersionInput, "refs" | "photos" | "days">): { blocks: CutVBlock[]; cut: number; log: string[] } {
+/** A CHECK's fix for one sentence: the sentence with only the wrong words changed; empty when nothing of it stands */
+export type Fix = { block: number; sentence: number; t: string };
+export type PutRight = { blocks: ModelBlock[]; changed: boolean; fixed: number; cut: number; log: string[] };
+
+/** Code puts a version right after a CHECK (third build, section 3), so a sentence is put right where it stands and is
+ *  never told again. For each sentence with at least one sure problem (any kind), found by its block and number, or by
+ *  the problem's words when the number does not hold them (in its block first, then anywhere):
+ *    - the problem's fix (the fix at the problem's block and sentence) with words: the sentence's text becomes the fix,
+ *      its `from` stays;
+ *    - a fix that is empty, or no fix, and a kind in VERSION_CUT_KINDS: the sentence is cut;
+ *    - no fix and another kind: the sentence stays.
+ *  A problem code cannot find, and its fix, are left, with a log line; so is a fix no sure problem points to. Problems
+ *  the CHECK is not sure of change nothing. A paragraph left with no sentence goes, so the next CHECK reads the version
+ *  as it stands. */
+export function putRight(model: ModelBlock[], problems: Problem[], fixes: Fix[]): PutRight {
+  const log: string[] = [];
+  const work: ModelBlock[] = (Array.isArray(model) ? model : []).map((b) => (b && typeof b === "object" && b.type === "para" ? { ...b, sents: sentsOf(b).map((s) => ({ ...s })) } : b));
+  const sentsAt = (i: number): any[] | null => (work[i]?.type === "para" ? (work[i].sents as any[]) : null);
+  const textOf = (s: any) => norm(typeof s?.t === "string" ? s.t : "");
+  /** Where a problem's sentence is, as [block index, sentence index], or null */
+  const locate = (p: Problem): [number, number] | null => {
+    const i = p.block - 1, k = (p.sentence || 0) - 1, w = norm(String(p.words || ""));
+    const ss = sentsAt(i);
+    if (ss) {
+      if (ss[k] && (!w || textOf(ss[k]).includes(w))) return [i, k];
+      const j = w ? ss.findIndex((s) => textOf(s).includes(w)) : -1;
+      if (j >= 0) return [i, j];
+    }
+    if (w) for (let b = 0; b < work.length; b++) {
+      const j = (sentsAt(b) || []).findIndex((s) => textOf(s).includes(w));
+      if (j >= 0) return [b, j];
+    }
+    if (ss && ss[k]) return [i, k];
+    return null;
+  };
+  const place = (b: number, s?: number) => `block ${b}${s ? `.${s}` : ""}`;
+  const at = new Map<string, { i: number; k: number; kinds: string[]; fix: Fix | null }>();
+  const pointed = new Set<Fix>();
+  for (const p of problems) {
+    if (p.sure !== true) continue;
+    const fix = fixes.find((f) => f.block === p.block && f.sentence === p.sentence) || null;
+    if (fix) pointed.add(fix);
+    const loc = locate(p);
+    if (!loc) { log.push(`${place(p.block, p.sentence)}: ${p.kind} named nowhere it can be found${fix ? ", its fix left" : ""}`); continue; }
+    const key = `${loc[0]}.${loc[1]}`;
+    const e = at.get(key) || { i: loc[0], k: loc[1], kinds: [], fix: null };
+    e.kinds.push(p.kind);
+    if (fix && (!e.fix || (!e.fix.t.trim() && fix.t.trim()))) e.fix = fix;
+    at.set(key, e);
+  }
+  for (const f of fixes) if (!pointed.has(f)) log.push(`${place(f.block, f.sentence)}: a fix with no sure problem, left`);
+  let fixed = 0, cut = 0;
+  const gone = new Set<string>();
+  for (const [key, e] of at) {
+    const s = sentsAt(e.i)![e.k];
+    const t = e.fix ? e.fix.t.trim() : "";
+    const kinds = [...new Set(e.kinds)].join(", ");
+    if (t) {
+      if (t !== String(s.t ?? "").trim()) { s.t = t; fixed++; log.push(`${place(e.i + 1, e.k + 1)}: put right (${kinds})`); }
+    } else if (e.kinds.some((k) => VERSION_CUT_KINDS.has(k))) { gone.add(key); cut++; log.push(`${place(e.i + 1, e.k + 1)}: sentence cut (${kinds}, ${e.fix ? "nothing of it stands" : "no fix"})`); }
+    else log.push(`${place(e.i + 1, e.k + 1)}: stays (${kinds}, no fix)`);
+  }
+  const blocks = work.flatMap((b, i) => {
+    if (b?.type !== "para") return [b];
+    const sents = (b.sents as any[]).filter((_, k) => !gone.has(`${i}.${k}`));
+    return sents.length ? [{ ...b, sents }] : [];
+  });
+  return { blocks, changed: fixed > 0 || cut > 0, fixed, cut, log };
+}
+
+/** The last tidy by code, so the reader never sees a sentence with no source in the story or a broken block: a
+ *  sentence whose `from` names no sentence of the story goes; quotation marks are stripped and a dash becomes a comma;
+ *  a photo the story does not hold, used twice or past four in a block goes, and photos that come together join one
+ *  block; a day not of the story, twice or out of order loses its marker; a day with nothing told under it goes; an
+ *  empty paragraph goes. */
+export function tidyVersion(model: ModelBlock[], x: Pick<VersionInput, "refs" | "photos" | "days">): { blocks: CutVBlock[]; cut: number; log: string[] } {
   const log: string[] = [];
   const work = (Array.isArray(model) ? model : []).map((b): CutVBlock | null => {
     if (!b || typeof b !== "object") return null;
@@ -337,29 +417,6 @@ export function cutVersion(model: ModelBlock[], lastCheck: Problem[], x: Pick<Ve
     if (b.type === "photos") return { type: "photos", ids: Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : [] };
     return null;
   });
-  const gone = new Set<string>();
-  const paraGone = new Set<number>();
-  const para = (i: number) => { const b = work[i]; return b?.type === "para" ? b : null; };
-  for (const p of lastCheck) {
-    if (p.sure !== true || !VERSION_CUT_KINDS.has(p.kind)) continue;
-    const i = p.block - 1, w = norm(String(p.words || ""));
-    const b = para(i);
-    if (b) {
-      let k = (p.sentence || 0) - 1;
-      if (!(b.sents[k] && (!w || norm(b.sents[k].t).includes(w)))) k = w ? b.sents.findIndex((s) => norm(s.t).includes(w)) : -1;
-      if (k < 0 && b.sents[(p.sentence || 0) - 1]) k = (p.sentence || 0) - 1;
-      if (k < 0) { paraGone.add(i); log.push(`block ${p.block}: paragraph (${p.kind}, its words not found)`); }
-      else { gone.add(`${i}.${k}`); log.push(`block ${p.block}.${k + 1}: sentence (${p.kind})`); }
-      continue;
-    }
-    let found = false;
-    if (w) work.forEach((x2, j) => {
-      if (found || x2?.type !== "para") return;
-      const k = x2.sents.findIndex((s) => norm(s.t).includes(w));
-      if (k >= 0) { found = true; gone.add(`${j}.${k}`); log.push(`block ${j + 1}.${k + 1}: sentence (${p.kind} named on block ${p.block})`); }
-    });
-    if (!found) log.push(`block ${p.block}: ${p.kind} named nowhere it can be found`);
-  }
   let cut = 0;
   const out: CutVBlock[] = [];
   const dates: string[] = [];
@@ -376,7 +433,6 @@ export function cutVersion(model: ModelBlock[], lastCheck: Problem[], x: Pick<Ve
       const keep: { t: string; from: string[] }[] = [];
       b.sents.forEach((s, k) => {
         if (!s.t.trim()) return;
-        if (paraGone.has(i) || gone.has(`${i}.${k}`)) { cut++; return; }
         const from = s.from.filter((f) => x.refs.has(f));
         if (!from.length) { cut++; log.push(`block ${i + 1}.${k + 1}: sentence (it names no sentence of the story)`); return; }
         const t = cleanText(s.t);
@@ -410,13 +466,15 @@ export function cutVersion(model: ModelBlock[], lastCheck: Problem[], x: Pick<Ve
 
 // ── The pipeline of one version ────────────────────────────────────────────────────────────────────────────────────
 
-/** What one version's run did, for the log and the exam: each draft's measure and whether a RESIZE or the EDIT replaced
- *  it (`steps`), each round's version as the CHECK read it and its problems in full (`rounds`), the shown version's measure after the cut (`final`) */
+/** What one version's run did, for the log and the exam: each draft's measure and whether a RESIZE replaced it
+ *  (`steps`), each round's version as the CHECK read it, its problems and fixes in full and what code did with them
+ *  (`rounds`), the sentences put right (`fixed`) and cut (`cut`: by the CHECKs and the last tidy), the shown version's
+ *  measure after the tidy (`final`) */
 export type VersionReport = {
-  calls: number; seconds: number; measures: Measure[]; edited: boolean; resizes: number; code: string[]; checks: string[];
-  steps: string[]; rounds: { read: string; code: Problem[]; check: Problem[] }[]; cut: number; cutLog: string[]; final: VersionMeasure | null;
+  calls: number; seconds: number; measures: Measure[]; resizes: number; code: string[]; checks: string[];
+  steps: string[]; rounds: { read: string; code: Problem[]; check: Problem[]; fixes: Fix[]; put: string[] }[]; fixed: number; cut: number; cutLog: string[]; final: VersionMeasure | null;
 };
-export const emptyReport = (): VersionReport => ({ calls: 0, seconds: 0, measures: [], edited: false, resizes: 0, code: [], checks: [], steps: [], rounds: [], cut: 0, cutLog: [], final: null });
+export const emptyReport = (): VersionReport => ({ calls: 0, seconds: 0, measures: [], resizes: 0, code: [], checks: [], steps: [], rounds: [], fixed: 0, cut: 0, cutLog: [], final: null });
 export type VersionResult = { ok: true; blocks: VBlock[]; words: number; concept: string; plan: PlanEntry[]; told: { calls: number; seconds: number; cut: number }; report: VersionReport } | { ok: false; why: CouldntWhy; report: VersionReport };
 
 const asJson = (v: any) => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch { return v; } };
@@ -425,7 +483,7 @@ const planOf = (v: any): PlanEntry[] => (Array.isArray(asJson(v)) ? (asJson(v) a
   .filter((p) => p && typeof p === "object" && Number.isFinite(Number(p.words)))
   .map((p) => ({ holds: typeof p.holds === "string" ? p.holds.trim() : "", words: Math.max(0, Math.round(Number(p.words))) }));
 type Read = { blocks: ModelBlock[]; concept: string; plan: PlanEntry[]; echo: any[]; toolId: string };
-/** A usable version from an answer, and the answer as it is echoed back for a RESIZE or a REWRITE */
+/** A usable version from an answer, and the answer as it is echoed back for a RESIZE */
 export function readVersion(r: CallResult): Read | null {
   if (!r.ok || r.stop === "max_tokens" || r.stop === "refusal") return null;
   const calls = r.content.filter((c: any) => c?.type === "tool_use" && c.name === "tell_version");
@@ -434,35 +492,40 @@ export function readVersion(r: CallResult): Read | null {
   const echo = r.content.filter((c: any) => c?.type === "thinking" || c?.type === "redacted_thinking" || (c?.type === "text" && String(c.text || "").trim()) || c === use);
   return { blocks: asJson(use.input.blocks), concept: typeof use.input.concept === "string" ? use.input.concept.trim() : "", plan: planOf(use.input.plan), echo, toolId: use.id };
 }
-/** A CHECK's problems; null when it gave no usable answer */
-function readProblems(r: CallResult): Problem[] | null {
+/** A CHECK's problems and fixes (report_version_problems); null when it gave no usable answer. Fixes missing or not a
+ *  list read as none; a fix without a whole block and sentence is dropped */
+export function readCheck(r: CallResult): { problems: Problem[]; fixes: Fix[] } | null {
   if (!r.ok || r.stop === "max_tokens" || r.stop === "refusal") return null;
-  const use = r.content.find((c: any) => c?.type === "tool_use" && c.name === "report_problems" && Array.isArray(asJson(c.input?.problems)));
+  const use = r.content.find((c: any) => c?.type === "tool_use" && c.name === "report_version_problems" && Array.isArray(asJson(c.input?.problems)));
   if (!use) return null;
   const int = (v: any) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : undefined);
-  return (asJson(use.input.problems) as any[]).filter((p) => p && typeof p === "object").map((p) => ({
+  const problems = (asJson(use.input.problems) as any[]).filter((p) => p && typeof p === "object").map((p) => ({
     block: int(p.block) ?? 0, ...(int(p.sentence) ? { sentence: int(p.sentence) } : {}),
     kind: (CHECK_KINDS as readonly string[]).includes(String(p.kind)) ? String(p.kind) : "no-source",
     words: typeof p.words === "string" ? p.words : "", why: typeof p.why === "string" ? p.why : "",
     ...(typeof p.sure === "boolean" ? { sure: p.sure } : {}), by: "check" as const,
   }));
+  const f = asJson(use.input.fixes);
+  const fixes = (Array.isArray(f) ? f : []).filter((x: any) => x && typeof x === "object" && int(x.block) && int(x.sentence))
+    .map((x: any) => ({ block: int(x.block)!, sentence: int(x.sentence)!, t: typeof x.t === "string" ? x.t : "" }));
+  return { problems, fixes };
 }
 /** The version as the CHECK reads it: one sentence per line, with the story sentences it names */
 export const versionLines = (blocks: ModelBlock[]) => blocks.map((b, i) => (b?.type === "day" ? versionDayLine(i + 1, String(b.date))
   : b?.type === "photos" ? `[${i + 1}] photos: ${(Array.isArray(b.ids) ? (b.ids as unknown[]).map(String) : []).join(", ")}`
   : sentsOf(b).map((s, k) => versionSentLine(i + 1, k + 1, fromOf(s), String(s.t ?? ""))).join("\n"))).join("\n");
 
-/** The pipeline of one version (second build, section 6), at most VERSION_CALLS calls:
+/** The pipeline of one version (third build, section 3), at most VERSION_CALLS calls:
  *  1. WRITE, with one more try on an answer that cannot be read.
- *  2. Code measures the draft, free: its length, its sentences past the cap, its copied share. Any of them named and
- *     fewer than MAX_RESIZES RESIZEs run (and room left for the EDIT and a CHECK): a RESIZE, the measures in a
- *     tool_result after the draft. Its answer replaces the draft only when it can be read and is no farther outside
- *     the range. Measured again.
- *  3. The EDIT, a fresh reading, taken only when editKeeps holds, it is no farther outside the range, and it has no more
- *     sentences past the cap.
- *  4. The code checks and a CHECK; then at most one REWRITE with its CHECK, only when that CHECK can follow.
- *  5. The cut. Words are counted after it; a version still outside its range is shown with its true count, and one log
- *     line names the numbers. */
+ *  2. Code measures the draft, free (its length, its sentences past the cap, its copied share) and runs its checks.
+ *     Any of them named and fewer than MAX_RESIZES RESIZEs run (and room left for two CHECKs): a RESIZE, the measures
+ *     and the checks' lines in a tool_result after the draft. Its answer replaces the draft when it can be read and is
+ *     not worse by worseBy. Measured again.
+ *  3. A CHECK; code puts right (putRight). Only when that changed or cut something, a second CHECK of the whole version
+ *     as it then stands, and code puts right once more. A second CHECK with no usable answer leaves the version as the
+ *     first left it.
+ *  4. The last tidy. Words are counted after it; a version still outside its range is shown with its true count, and
+ *     one log line names the numbers. */
 export async function tellVersion(x: VersionInput, deps: { call: Caller; onStep?: () => Promise<unknown> | unknown; log?: (line: string) => void }): Promise<VersionResult> {
   const t0 = Date.now();
   const log = deps.log || ((s: string) => console.log(s));
@@ -474,7 +537,7 @@ export async function tellVersion(x: VersionInput, deps: { call: Caller; onStep?
   const size = sizeOf(x.words);
   const prefix = [{ type: "text", text: x.text, cache_control: { type: "ephemeral" } }];
   let lastWhy = null as CouldntWhy | null;
-  const ask = async (label: string, messages: any[], maxTokens: number, stubTool: "tell_version" | "report_problems", stub: () => any): Promise<CallResult | null> => {
+  const ask = async (label: string, messages: any[], maxTokens: number, stubTool: "tell_version" | "report_version_problems", stub: () => any): Promise<CallResult | null> => {
     if (report.calls >= VERSION_CALLS) return null;
     report.calls++;
     await deps.onStep?.();
@@ -501,71 +564,59 @@ export async function tellVersion(x: VersionInput, deps: { call: Caller; onStep?
   let conv: any[] = [first];
   let cur: Read = v;
   let m = measureVersion(cur.blocks, x, cur.plan);
-  step(`draft: ${measureLine(m)}`);
+  const codeOf = (bs: ModelBlock[]) => versionChecks(bs, x).filter((p) => !MEASURED.has(p.kind));
+  let code = codeOf(cur.blocks);
+  step(`draft: ${measureLine(m)}${code.length ? `; code ${byKind(code)}` : ""}`);
 
-  // 2. RESIZE, when code names the length, a sentence past the cap or the copied share
-  while (needsResize(m) && report.resizes < MAX_RESIZES && VERSION_CALLS - report.calls >= 3) {
+  // 2. RESIZE, when code names the length, a sentence past the cap, the copied share or one of its checks
+  while ((needsResize(m) || code.length > 0) && report.resizes < MAX_RESIZES && VERSION_CALLS - report.calls >= 1 + MAX_CHECKS) {
     report.resizes++;
     const k = report.resizes;
-    const next = answerTo(conv, cur, versionResizeAsk(size, { got: m.got, n: m.n, paras: m.paras, long: m.long, copiedPct: m.tooCopied ? pctOf(m.copied) : null, over: m.over, under: m.under }));
+    const next = answerTo(conv, cur, versionResizeAsk(size, { got: m.got, n: m.n, paras: m.paras, long: m.long, copiedPct: m.tooCopied ? pctOf(m.copied) : null, over: m.over, under: m.under }, code));
     const r = await ask(`resize ${k}`, next, WRITE_TOKENS, "tell_version", () => stubVersion(x));
     const s = r ? readVersion(r) : null;
     if (!s) { step(`resize ${k} not taken (no usable answer)`); continue; }
     const m2 = measureVersion(s.blocks, x, s.plan);
-    if (m2.out <= m.out) { conv = next; cur = { ...s, concept: s.concept || cur.concept, plan: s.plan.length ? s.plan : cur.plan }; m = m2; step(`resize ${k} taken: ${measureLine(m2)}`); }
-    else step(`resize ${k} not taken (${m2.out} outside against ${m.out}): ${measureLine(m2)}`);
+    const code2 = codeOf(s.blocks);
+    const worse = worseBy(m2, m);
+    if (!worse) { conv = next; cur = { ...s, concept: s.concept || cur.concept, plan: s.plan.length ? s.plan : cur.plan }; m = m2; code = code2; step(`resize ${k} taken: ${measureLine(m2)}${code2.length ? `; code ${byKind(code2)}` : ""}`); }
+    else step(`resize ${k} not taken (${worse}): ${measureLine(m2)}`);
   }
 
-  // 3. the EDIT, a fresh reading of the draft; a REWRITE then goes on from the edit's conversation
-  if (VERSION_CALLS - report.calls >= 2) {
-    const editFirst = { role: "user", content: [...prefix, { type: "text", text: versionEditAsk(x.person, size, x.ask.voice, bgOn, JSON.stringify({ concept: cur.concept, plan: cur.plan, blocks: cur.blocks }), m.got) }] };
-    const er = await ask("edit", [editFirst], WRITE_TOKENS, "tell_version", () => stubVersion(x));
-    const e = er ? readVersion(er) : null;
-    const me = e ? measureVersion(e.blocks, x, e.plan.length ? e.plan : cur.plan) : null;
-    const why = !e || !me ? "no usable answer" : !editKeeps(cur.blocks, e.blocks) ? "it lost a day or photos"
-      : me.out > m.out ? `${me.out} outside against ${m.out}` : me.long.length > m.long.length ? `${me.long.length} sentences past the cap against ${m.long.length}` : "";
-    if (!why && e && me) { conv = [editFirst]; cur = { ...e, concept: e.concept || cur.concept, plan: e.plan.length ? e.plan : cur.plan }; m = me; report.edited = true; step(`edit taken: ${measureLine(me)}`); }
-    else step(`edit not taken (${why})${me ? `: ${measureLine(me)}` : ""}`);
-  }
-
-  // 4. the checks, and a REWRITE only when its CHECK can follow
-  const check = async (round: number, bs: ModelBlock[]): Promise<Problem[] | null> => {
+  // 3. a CHECK, and code puts right; a second CHECK only when the first changed something
+  const check = async (round: number, bs: ModelBlock[]) => {
     const msg = { role: "user", content: [...prefix, { type: "text", text: versionCheckAsk(x.person, versionLines(bs)) }] };
     for (let t = 0; t < 2; t++) {
-      const r = await ask(`check ${round}${t ? " again" : ""}`, [msg], CHECK_TOKENS, "report_problems", () => stubVersionProblems(x, bs));
+      const r = await ask(`check ${round}${t ? " again" : ""}`, [msg], CHECK_TOKENS, "report_version_problems", () => stubVersionProblems(x, bs));
       if (!r) return null;
       if (!r.ok && r.why === "ceiling") return null;
-      const p = readProblems(r);
+      const p = readCheck(r);
       if (p) return p;
     }
     return null;
   };
-  let last: Problem[] = [];
-  for (let round = 1; ; round++) {
-    const code = versionChecks(cur.blocks, x);
-    report.code.push(byKind(code));
+  for (let round = 1; round <= MAX_CHECKS; round++) {
+    const codeNow = versionChecks(cur.blocks, x);
+    report.code.push(byKind(codeNow));
     const found = await check(round, cur.blocks);
-    if (!found) return fail(lastWhy === "ceiling" ? "ceiling" : "check");
-    last = found;
-    report.checks.push(byKind(found));
-    report.rounds.push({ read: versionLines(cur.blocks), code, check: found });
-    log(`[trip-story] version ${tag} round ${round}: code ${byKind(code)}; check ${byKind(found)}`);
-    const problems = [...code, ...found];
-    if (!problems.length || round > MAX_REWRITES || VERSION_CALLS - report.calls < 2) break;
-    const next = answerTo(conv, cur, versionRewriteAsk(problems.map(problemLine), size, m.got));
-    const r = await ask(`rewrite ${round}`, next, WRITE_TOKENS, "tell_version", () => stubVersion(x));
-    const s = r ? readVersion(r) : null;
-    // (no usable rewrite: the version its last CHECK read goes to the cut)
-    if (!s) { step(`rewrite ${round} not taken (no usable answer)`); break; }
-    conv = next; cur = { ...s, concept: s.concept || cur.concept, plan: s.plan.length ? s.plan : cur.plan };
-    m = measureVersion(cur.blocks, x, cur.plan);
-    step(`rewrite ${round}: ${measureLine(m)}`);
+    if (!found) {
+      if (round === 1) return fail(lastWhy === "ceiling" ? "ceiling" : "check");
+      step(`check ${round} gave no usable answer: the version stands as check ${round - 1} left it`);
+      break;
+    }
+    const put = putRight(cur.blocks, found.problems, found.fixes);
+    report.checks.push(byKind(found.problems));
+    report.rounds.push({ read: versionLines(cur.blocks), code: codeNow, check: found.problems, fixes: found.fixes, put: put.log });
+    report.fixed += put.fixed; report.cut += put.cut; report.cutLog.push(...put.log.map((l) => `check ${round}: ${l}`));
+    log(`[trip-story] version ${tag} round ${round}: code ${byKind(codeNow)}; check ${byKind(found.problems)}; ${found.fixes.length} fixes given, ${put.fixed} put right, ${put.cut} cut`);
+    if (!put.changed) break;
+    cur = { ...cur, blocks: put.blocks };
+    if (round < MAX_CHECKS && report.calls >= VERSION_CALLS) { step(`no call left for check ${round + 1}: the version stands as check ${round} left it`); break; }
   }
-
-  // 5. the cut, then the words it came to
-  const c = cutVersion(cur.blocks, last, x);
-  report.cut = c.cut; report.cutLog = c.log;
-  if (c.log.length) log(`[trip-story] version ${tag} cut: ${c.cut} sentence${c.cut === 1 ? "" : "s"}; ${c.log.join("; ")}`);
+  // 4. the last tidy, then the words it came to
+  const c = tidyVersion(cur.blocks, x);
+  report.cut += c.cut; report.cutLog.push(...c.log);
+  if (report.cutLog.length) log(`[trip-story] version ${tag} put right ${report.fixed}, cut ${report.cut}: ${report.cutLog.join("; ")}`);
   if (!c.blocks.some((b) => b.type === "para")) return fail("check");
   report.final = measureVersion(c.blocks, x, cur.plan);
   if (report.final.out > 0) log(`[trip-story] version ${tag} shown outside its range: came to ${report.final.got} words, asked ${x.words}, range ${size.lo} to ${size.hi}`);
@@ -573,7 +624,7 @@ export async function tellVersion(x: VersionInput, deps: { call: Caller; onStep?
     : b.type === "photos" ? { type: "photos", ids: b.ids.map((s) => x.photos.get(s)!.id) }
     : { type: "para", sents: b.sents.map((s) => ({ t: s.t, from: s.from, ...(s.from.every((f) => x.refs.get(f)?.bg) ? { bg: true } : {}) })) }));
   const r = done();
-  return { ok: true, blocks: out, words: sentWords(out), concept: cur.concept, plan: cur.plan, told: { calls: r.calls, seconds: r.seconds, cut: c.cut }, report: r };
+  return { ok: true, blocks: out, words: sentWords(out), concept: cur.concept, plan: cur.plan, told: { calls: r.calls, seconds: r.seconds, cut: report.cut }, report: r };
 }
 
 // ── Runs, the list and one version (the database) ──────────────────────────────────────────────────────────────────
@@ -663,7 +714,7 @@ function runTelling(tid: string, versionId: string, long: LongStory, ask: Versio
     }
     const sections: VersionSections = r.ok ? { blocks: r.blocks, words: r.words, concept: r.concept, plan: r.plan, base, told: r.told } : { blocks: [], words: 0, concept: "", base, told: null, why: r.why };
     await prisma.tripSummaryVersion.update({ where: { id: versionId }, data: { status: r.ok ? "done" : "couldnt", sections: sections as any } });
-    if (r.ok) console.log(`[trip-story] version told: asked=${ask.words} came=${r.words} calls=${r.told.calls} seconds=${r.told.seconds} cut=${r.told.cut} edited=${r.report.edited ? "yes" : "no"} resizes=${r.report.resizes}`);
+    if (r.ok) console.log(`[trip-story] version told: asked=${ask.words} came=${r.words} calls=${r.told.calls} seconds=${r.told.seconds} cut=${r.told.cut} fixed=${r.report.fixed} resizes=${r.report.resizes}`);
   })().catch((e) => { console.warn("[trip-story] version:", e?.message || e); }).finally(() => running.delete(tid));
   running.set(tid, job);
 }

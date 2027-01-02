@@ -29,8 +29,8 @@ export const MEND_TOKENS = 2_000;
 
 export type Measure = { label: string; in: number; cacheWrite: number; cacheRead: number; out: number; ms: number; stop: string | null };
 /** `kit`: "version" on every call of a version of the story (Batch 267): its own system and two tools, tell_version and
- *  report_problems, with tool_choice any, so all of one version's calls share one cached prefix */
-export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems" | "plan_trip" | "tell_version"; stub: () => any; kit?: "version" };
+ *  report_version_problems (third build), with tool_choice any, so all of one version's calls share one cached prefix */
+export type CallRequest = { label: string; messages: any[]; maxTokens: number; stubTool: "tell_story" | "report_problems" | "plan_trip" | "tell_version" | "report_version_problems"; stub: () => any; kit?: "version" };
 export type CallResult = { ok: true; content: any[]; stop: string | null; measure: Measure } | { ok: false; why: "ceiling" | "down" | "refused" };
 export type Caller = (r: CallRequest) => Promise<CallResult>;
 
