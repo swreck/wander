@@ -85,6 +85,8 @@ const running = new Map<string, Promise<void>>();
 /** The caller a run uses: the app's, unless a test hands its own (a fake caller that records each call) */
 let storyCaller: Caller = appCaller;
 export const useStoryCaller = (c: Caller | null) => { storyCaller = c || appCaller; };
+/** The caller a run uses now: the versions of the story (telling.ts, Batch 267) use the same one */
+export const currentCaller = () => storyCaller;
 /** For tests: the run of a version, finished */
 export const settled = (versionId: string) => running.get(versionId) || Promise.resolve();
 const starting = new Map<string, Promise<Started>>();

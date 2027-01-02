@@ -108,7 +108,7 @@ export const NAMES_ONLY = new RegExp(
   `(?:(?:Dr|Mr|Mrs|Ms|Miss)\\.? )?\\p{Lu}[\\p{L}'’-]*(?: \\p{Lu}[\\p{L}'’-]*){0,2}(?=[,.;:]|$| and(?![\\p{L}\\p{N}]))`, "u");
 export const namesOnly = (t: string) => t.replace(QUOTED, " ").match(NAMES_ONLY)?.[0] || null;
 const namesOnlyWhy = (w: string) => `"${w}": a clause that only names a person. Open instead with what that person did or said, with who they are in a few words. When no source says what they did in that part, name them in the sentence where they next do or say something`;
-const UNPLACED = /\b(?:somewhere|sometime) (?:in|across|along|over|during|on) (?:these|those|the|this)(?: \w+)? (?:days?|trip|week|stretch|way)\b|\bat some point\b/i;
+export const UNPLACED = /\b(?:somewhere|sometime) (?:in|across|along|over|during|on) (?:these|those|the|this)(?: \w+)? (?:days?|trip|week|stretch|way)\b|\bat some point\b/i;
 
 export function codeChecks(blocks: ModelBlock[], c: CheckContext): Problem[] {
   const out: Problem[] = [];

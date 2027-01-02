@@ -7,6 +7,7 @@
 
 import { api } from "./api";
 import { notePlanTrip } from "./planTrip";
+import { resting, onAwake } from "./resting";
 import type { Trip, Day, Accommodation } from "./types";
 
 export interface GuideItem {
@@ -99,15 +100,18 @@ const EVERY_AFTER = 30;
 const asking = new Map<string, () => void>();
 function keepAsking(tripId: string) {
   if (asking.has(tripId)) return;
-  const tryNow = () => { if (!refused.has(tripId)) { stop(); return; } guideData(tripId).catch(() => { /* asked again later */ }); };
+  // (never while nobody is looking at the page, lib/resting: leaving rest asks at once)
+  const tryNow = () => { if (!refused.has(tripId)) { stop(); return; } if (resting()) return; guideData(tripId).catch(() => { /* asked again later */ }); };
   const timers = ASK_AGAIN_AFTER.map((s) => setTimeout(tryNow, s * 1000));
   const every = setInterval(() => { if (typeof document === "undefined" || document.visibilityState === "visible") tryNow(); }, EVERY_AFTER * 1000);
   const onShow = () => { if (document.visibilityState === "visible") tryNow(); };
   if (typeof window !== "undefined") window.addEventListener("online", tryNow);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", onShow);
+  const stopAwake = onAwake(tryNow);
   const stop = () => {
     for (const t of timers) clearTimeout(t);
     clearInterval(every);
+    stopAwake();
     if (typeof window !== "undefined") window.removeEventListener("online", tryNow);
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onShow);
     asking.delete(tripId);
@@ -155,7 +159,8 @@ let turn: ReturnType<typeof setTimeout> | null = null;
 function nextTurn() {
   if (turn) clearTimeout(turn);
   turn = setTimeout(() => {
-    if (document.visibilityState === "visible") checkForNewerPlan().catch(() => { /* next turn */ });
+    // (nor while nobody is looking at a page in front, lib/resting: leaving rest asks, as coming back to the front does)
+    if (document.visibilityState === "visible" && !resting()) checkForNewerPlan().catch(() => { /* next turn */ });
     else nextTurn();
   }, ASK_STATUS_EVERY_MS);
 }
@@ -164,9 +169,11 @@ function watchForNewerPlan() {
   watching = true;
   lastAsked = Date.now();
   nextTurn();
-  document.addEventListener("visibilitychange", () => {
+  const back = () => {
     if (document.visibilityState === "visible" && Date.now() - lastAsked > ASK_AFTER_AWAY_MS) checkForNewerPlan().catch(() => { /* next turn */ });
-  });
+  };
+  document.addEventListener("visibilitychange", back);
+  onAwake(back);
 }
 
 // ── A line whose time moved says so for a day (Batch 232q, P2b) ──

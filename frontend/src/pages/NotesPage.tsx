@@ -31,6 +31,7 @@ import DayPhotos from "../components/DayPhotos";
 import SummaryWayIn from "../components/summary/WayIn";
 import { START_SIMPLE } from "../lib/startSimple";
 import { usedNow } from "../lib/used";
+import { resting, onAwake } from "../lib/resting";
 import { introShows, dayOfNote, openDays, newestByDay, foldRow, dayRowWords, phoneDay, useNotesFold } from "../lib/notesFold";
 
 type DayOption = { date: string; city: string | null; guided: boolean };
@@ -220,11 +221,13 @@ export default function NotesPage() {
       if (navigator.onLine === false) return;
       replayQueue().catch(() => null).then(() => load(tripId)).catch(() => { /* next time */ });
     };
-    const every = setInterval(tryNow, 20_000);
+    // (never while nobody is looking at the page, lib/resting: touched again, it tries at once)
+    const every = setInterval(() => { if (!resting()) tryNow(); }, 20_000);
     const onShow = () => { if (document.visibilityState === "visible") tryNow(); };
     document.addEventListener("visibilitychange", onShow);
     window.addEventListener("focus", onShow);
-    return () => { clearInterval(every); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("focus", onShow); };
+    const stopAwake = onAwake(tryNow);
+    return () => { clearInterval(every); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("focus", onShow); stopAwake(); };
   }, [tripId, waiting.length, load]);
   // …and the moment Wander has sent what was waiting (App's replay): the card said "waiting for signal" for 20 s after
   // the note had gone, under "You're back — caught up on 1 thing" (fresh notes audit, Oct 17)

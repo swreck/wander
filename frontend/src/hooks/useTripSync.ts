@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { changeWords } from "../lib/changeWords";
+import { resting, RESTING, AWAKE } from "../lib/resting";
 
 interface SyncEvent {
   type: string;
@@ -41,7 +42,9 @@ export default function useTripSync(
     const clientId = Math.random().toString(36).slice(2);
 
     function connect() {
-      // Don't connect if offline
+      // Don't connect while nobody is looking at the page (lib/resting: a page left open on a Mac kept production's
+      // database awake), or when offline
+      if (resting()) return;
       if (!navigator.onLine) {
         setConnected(false);
         return;
@@ -94,7 +97,8 @@ export default function useTripSync(
         retryCountRef.current++;
 
         retryTimerRef.current = setTimeout(() => {
-          if (navigator.onLine) {
+          retryTimerRef.current = null;
+          if (navigator.onLine && !resting()) {
             connect();
           }
         }, delay);
@@ -103,8 +107,9 @@ export default function useTripSync(
 
     connect();
 
-    // Reconnect when coming back online
+    // Reconnect when coming back online (not while the page rests: it opens when its person is back)
     function handleOnline() {
+      if (resting()) return;
       if (!esRef.current || esRef.current.readyState === EventSource.CLOSED) {
         retryCountRef.current = 0;
         connect();
@@ -119,8 +124,30 @@ export default function useTripSync(
       }
     }
 
+    // Nobody looking: the stream closes and nothing opens it again until they are back
+    function handleResting() {
+      handleOffline();
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+    }
+
+    // Back: the stream opens again, and every open screen catches up once on what it missed
+    function handleAwake() {
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      retryCountRef.current = 0;
+      if (!esRef.current || esRef.current.readyState === EventSource.CLOSED) connect();
+      window.dispatchEvent(new CustomEvent("wander:data-changed"));
+    }
+
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
+    window.addEventListener(RESTING, handleResting);
+    window.addEventListener(AWAKE, handleAwake);
 
     return () => {
       if (esRef.current) {
@@ -132,6 +159,8 @@ export default function useTripSync(
       }
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
+      window.removeEventListener(RESTING, handleResting);
+      window.removeEventListener(AWAKE, handleAwake);
     };
   }, [tripId, userCode]);
 

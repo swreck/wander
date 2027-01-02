@@ -2,6 +2,82 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-02 (Sat) — Batch 267, third build: a checked sentence is put right where it stands, never told again and rarely cut
+
+- Exam 3 sent two versions to the reader with holes: the REWRITE told the whole version again, longer and in new
+  words with new faults, and the cut took what the CHECK was still sure of, so later sentences leaned on ones that were
+  gone. And the 35% copied step pushed the writer off the story's words, so near words for facts came in.
+- A version's path is now: WRITE → up to two RESIZEs → CHECK → code puts right → a second CHECK only when the first
+  changed something → code puts right → the last tidy. No EDIT and no REWRITE for a version (the long story keeps its
+  own). At most five calls.
+- The CHECK answers with a new tool, report_version_problems: the problems, and for each sentence it is sure about a
+  fix, the same sentence with only the wrong words changed. Code puts the fix in place and keeps the sentence's
+  sources. A sentence is cut only when the fix is empty (nothing of it stands) or missing and the problem is one that
+  cuts; a sure problem of another kind with no fix leaves the sentence as it is.
+- The writer's job: a version is new in what it chooses, its order and how its sentences are built, never in its
+  facts; a fact keeps the story's own word.
+- Copied is too much over 50% at every size. Under 120 words asked, the range is within 10 words. A RESIZE is taken
+  when it is not worse: copied too much, then words outside, then sentences past the cap. The code checks (trip-edge
+  and the rest) go to the RESIZE as lines.
+
+## 2027-01-02 (Sat) — Batch 267, second build: a version is written to numbers code hands it, and sent back when it misses
+
+- The first build's exam came out long at every size (86 words for 60, 583 for 300, 2,125 for 1,200, 517 for 300
+  lively), and the 300s read as the long story's own sentences in its order. A model cannot count words across a
+  structured answer, it kept everything by packing two or three sentences into one, and nothing made it choose threads
+  before writing.
+- Code now works out the numbers and hands them to the model: about one sentence per 20 words asked, no sentence past
+  28 words (34 from 120 asked), and the range the version must come to. The job says the size decides the story: fewer
+  things, not the same things in fewer words; threads, not days, unless every day told gets 80 words; never a sentence
+  of the long story set down again.
+- tell_version gains `plan` between `concept` and `blocks`: the paragraphs in order with what each holds and its words.
+  It is kept with the version and never sent to the phone.
+- Code measures each draft for free (its words, sentences past the cap, the share of its words in runs of 8 or more
+  found word for word in the long story) and sends it back as a RESIZE, twice at most, with the numbers per paragraph
+  against the plan: too long asks for whole threads out and a new plan, short asks for one more thread. An answer
+  farther outside the range is not taken. The EDIT is taken only when it is no farther outside and adds no sentence
+  past the cap; it and the one REWRITE are told the words code counted and the range.
+- A version's own lively rules (another opening, another order, other sentences than the plain one); the long story
+  keeps its own. At most seven calls, one REWRITE. A version still outside its range is shown with its true count.
+- The copied check is now the share of words in runs of 8 or more (over 35% when under half the long story's words are
+  asked, over 50% otherwise), in place of whole sentences found word for word.
+- After exam 2: a version never calls a day, ride or meal the first or last of the trip, nor says the trip began or
+  ended, unless a sentence it names says so, since the long story may cover only some days of a longer trip. The job
+  says so, and that nothing follows the ending; a free code check (trip-edge) sends such a sentence to the REWRITE.
+- A Wander page nobody is looking at asks the server nothing: after 2 minutes hidden, or 60 minutes with no touch,
+  the live stream closes and every timer that asks the server waits (the keeper, the update checks, the plan's status,
+  the forecast, the story page's reads and the rest). Shown again or touched, the stream opens at once and every open
+  screen catches up. A page left open on a Mac had kept production's database awake 266 of 300 minutes.
+- A new version's row and its version are made in one write: a list read between two writes showed the new one as
+  "Scout couldn't write this one" for a moment (found as a test that failed once under the whole suite's load).
+- In "Versions of your story", a row Scout couldn't write keeps "Scout couldn't write this one. Try again ›" and gains
+  a second line in the rows' small style saying what was asked and when ("Asked for about 80 words, plain, with
+  background · Sat Jan 2, 11:59 AM").
+
+## 2027-01-02 (Sat) — Batch 267: every length of Scout's story is its own version, and the versions are kept in a list
+
+- Ken (Jan 1): "a list of stories that have been written with the characteristics of that story for style and length
+  option request in the input and resulting length". Ken (Jan 2): "the concept of infinite variable length for output
+  implies a complete rethinking rewriting reconceptualization at different lengths". The story Scout tells stays as
+  built and is now "Everything Scout found": it shows every sentence. The five-stop length slider, the swap between
+  "Short" and "The story", Voice and "Tell it lively" left the page; "More" keeps Photos and About the places.
+- Above the story: "Everything Scout found · N words · about M minutes to read" and "Tell a new version". Its sheet, "A
+  new version", asks how long (one slider, 40 words to 70% of the story, with a live readout), the voice (Plain or
+  Lively) and, when the story holds some, a little background on famous places. Scout writes that version new from the
+  checked story (no photo sent, no raw source), in at most six calls: WRITE with its concept, EDIT by Table for Two,
+  code checks and CHECK, a REWRITE only when its CHECK can follow, then the cut; words are counted after the cut. Every
+  version is kept in "Versions of your story", newest first, the story last, with what was asked and what came out; the
+  phone remembers which is open. A version that ends before the story now does offers "Tell it again to …".
+  (backend services/tripSummaries/story/telling.ts, prompts.ts version jobs and tell_version, call.ts kit "version",
+  stub.ts stubVersion, routes/tripSummaries.ts POST and GET /:id/tellings and GET /:id/tellings/:tid; frontend
+  pages/SummaryPage.tsx, components/summary/VersionView.tsx, VersionSheets.tsx, StoryBar.tsx, lib/tripSummaries.ts.)
+  No schema change: a version is a trip_summaries row of kind "telling" with one version row. SPEC §9.10.
+- Scout: trip_summary gains do version (words, voice, background; the button opens the version) and do versions (the
+  list), with one prompt rule on a plan trip. Japan's prompt and tools are unchanged. Help's Notes line now names "Tell
+  a new version" in place of the bar.
+- Left as it was: the story's own short telling (levels 1 and 2) is still made and stored, no longer shown; the lively
+  route and its run stay in the code, unreachable from the page. Versions are not kept for no signal, as the story is not.
+
 ## 2027-01-01 (Fri) — Batch 266: the database rests when nobody uses Wander, and a name heard by a microphone is spelled the trip's way
 
 - Ken, on a $39.21 Neon bill: "Isn't this very high for neon", then "absolutely it should not stay awake." The to-do

@@ -10,7 +10,14 @@
  *   POST   /:id/again             { key }  one stretch told again (its notes or photos changed, or it couldn't be told);
  *                                 in both voices once the story holds a lively telling
  *   POST   /:id/voice             { voice: "lively" }  every done stretch with no lively telling, told lively, as a run
- * Rows of the old kinds (facts, themes, own) stay in the database, untouched; these routes answer them as gone.
+ *                                 (Batch 267: unreachable from the page; kept for the code that calls it)
+ *   POST   /:id/tellings          { words, voice, background }  a new version of the story, written new at that length
+ *                                 from the checked long story (Batch 267): 201 { id, started }, 200 with the one being
+ *                                 written, 400 for a junk ask, 409 "Scout tells the whole story first."
+ *   GET    /:id/tellings          the list of versions, newest first, the long story last
+ *   GET    /:id/tellings/:tid     one version, as the phone reads it (a sentence's sources stay on the server)
+ * Rows of the old kinds (facts, themes, own) stay in the database, untouched; these routes answer them as gone. A
+ * version's own row (kind "telling") is never a story: it is reached only through its story, by its teller.
  */
 import { Router } from "express";
 import prisma from "../services/db.js";
@@ -19,6 +26,7 @@ import { tripMemberParam } from "../middleware/role.js";
 import { FOLLOWER, FOLLOWER_REFUSAL } from "../services/follower.js";
 import { startStory, retellStretch, restStory, startLively, STORY_KIND } from "../services/tripSummaries/story/runs.js";
 import { storyRowOf, storyView } from "../services/tripSummaries/story/view.js";
+import { startTelling, tellingRows, tellingView, VERSION_GONE } from "../services/tripSummaries/story/telling.js";
 
 const router = Router();
 router.use(requireAuth);
@@ -99,6 +107,29 @@ router.post("/:id/voice", async (req: AuthRequest, res) => {
   if (req.body?.voice !== "lively") { res.status(400).json({ error: "That didn't go through. Try again." }); return; }
   const r = await startLively(s);
   res.status(r.started ? 201 : 200).json(r);
+});
+
+// ── Versions (Batch 267, services/tripSummaries/story/telling.ts): a version is its teller's alone ──
+router.post("/:id/tellings", async (req: AuthRequest, res) => {
+  const s = await story(req);
+  if (!s) { res.status(404).json({ error: GONE }); return; }
+  const r = await startTelling(s, req.body);
+  if ("error" in r) { res.status(r.status).json({ error: r.error }); return; }
+  res.status(r.started ? 201 : 200).json(r);
+});
+
+router.get("/:id/tellings", async (req: AuthRequest, res) => {
+  const s = await story(req);
+  if (!s) { res.status(404).json({ error: GONE }); return; }
+  res.json(await tellingRows(s));
+});
+
+router.get("/:id/tellings/:tid", async (req: AuthRequest, res) => {
+  const s = await story(req);
+  if (!s) { res.status(404).json({ error: GONE }); return; }
+  const v = await tellingView(s, String(req.params.tid));
+  if (!v) { res.status(404).json({ error: VERSION_GONE }); return; }
+  res.json(v);
 });
 
 export default router;

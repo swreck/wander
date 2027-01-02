@@ -46,8 +46,9 @@ describe("the tool, where it is sent", () => {
     expect((scoutTools as any[]).map((t) => t.name)).not.toContain("trip_summary");
     expect(FOLLOWER_TOOLS.has("trip_summary")).toBe(false);
     expect(TRIP_SUMMARY.input_schema.required).toEqual(["tripId", "do"]);
-    expect(TRIP_SUMMARY.input_schema.properties.do.enum).toEqual(["write", "read"]);
-    expect(Object.keys(TRIP_SUMMARY.input_schema.properties)).toEqual(["tripId", "do", "day"]);
+    // (Batch 267: a version in the words asked, and the list of versions)
+    expect(TRIP_SUMMARY.input_schema.properties.do.enum).toEqual(["write", "read", "version", "versions"]);
+    expect(Object.keys(TRIP_SUMMARY.input_schema.properties)).toEqual(["tripId", "do", "day", "words", "voice", "background"]);
   });
   it("its words and the plan's rule speak of the story: no summary of their own words, no length, no PDF", () => {
     const one = PLAN_BLOCK.replace(/\n  /g, " ");

@@ -6,28 +6,38 @@
  *   /summaries      the first open: never told (the two lines and the button), nothing to tell from, or no finished
  *                   day yet. A person with a story is taken straight to it.
  *   /summaries/:id  the story as told, the lines about what Scout is telling, what stopped or couldn't be told, what
- *                   changed and what more days are over; the slim bar at the bottom (length and "More").
- * The look and motion of the reading column, the bar and its sheet are the sample's (trip-data/story-sample/
- * template-3.html), ported: sentences arrive in place with the place being read held, and crossing between "Short" and
- * "The story" swaps the two tellings with a quick crossfade, the day being read kept where it was. Every hook sits above
- * every early return.
+ *                   changed and what more days are over; the slim bar at the bottom ("More": photos, background).
+ *
+ * Batch 267 (plan batch-267-notes.md, section 2): the long story is "Everything Scout found" and shows every sentence;
+ * the five-stop length bar and "Tell it lively" are gone. Above it, one line and "Tell a new version": any other length
+ * is a version written new for that length (a sheet of asks), and every version is kept in a list ("All versions").
+ * One version or the long story is on screen at a time; the phone remembers which (localStorage), and Scout's button
+ * may name one (?v=). A version that ends before the long story now does says so, with "Tell it again to …".
+ * The look and motion of the reading column and the bar are the sample's (trip-data/story-sample/template-3.html).
+ * Every hook sits above every early return.
  */
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { resting, onAwake } from "../lib/resting";
 import { PhotoViewer } from "../components/DayPhotos";
 import StretchView from "../components/summary/StretchView";
 import StoryBar from "../components/summary/StoryBar";
+import VersionView from "../components/summary/VersionView";
+import { NewVersionSheet, VersionsSheet } from "../components/summary/VersionSheets";
 import type { TripPhoto } from "../lib/tripPhotos";
 import {
-  W, storyRow, startStory, readStory, tellRest, tellAgain, tellLively, storedDials, keepDials, tellingOf, photoMap, asTripPhoto,
-  anyBackground, livelyState, isTelling, unreachable, tellingLine, stoppedLine, couldntLine, moreLine, moreToTell, toldAll, toldLine,
-  type StoryRow, type StoryView, type Stretch, type Dials, type Stop, type PhotoMode, type Voice, type Why,
+  W, storyRow, startStory, readStory, tellRest, tellAgain, storedDials, keepDials, tellingOf, photoMap, asTripPhoto,
+  anyBackground, isTelling, unreachable, tellingLine, stoppedLine, couldntLine, moreLine, moreToTell, toldAll, toldLine,
+  listVersions, readVersion, startVersion, rememberedOpen, rememberOpen, longLine, versionLine, allVersions, writingVersion, endsLine, againTo,
+  type StoryRow, type StoryView, type Stretch, type Dials, type PhotoMode, type Why, type Versions, type VersionView as Version, type VersionAsk, type VersionRow, type LongRow,
 } from "../lib/tripSummaries";
 
 const lastTrip = () => { try { return localStorage.getItem("wander:last-trip-id"); } catch { return null; } };
 const reducedMotion = () => { try { return !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
-const failWords = (e: any) => (e?.status === 400 && e?.body?.error ? String(e.body.error) : unreachable(e) ? W.offlineTry : W.notSent);
+const failWords = (e: any) => ((e?.status === 400 || e?.status === 409) && e?.body?.error ? String(e.body.error) : unreachable(e) ? W.offlineTry : W.notSent);
+/** The long story shows every sentence (Batch 267) */
+const EVERY = 5;
 
 // ── Where the reading is (the sample's keepPlace, readingDay and placeDay) ──
 /** The part of the screen the story shows in: under the top bar, above the story's bar (or Wander's own bar) */
@@ -67,20 +77,21 @@ function readingDay(): { date: string; top: number } | null {
   if (!pick && days.length) pick = { date: days[0].getAttribute("data-day")!, top: days[0].getBoundingClientRect().top };
   return pick;
 }
-/** After a swap, the same day sits where it sat; when its top was above the screen, its top goes to the top */
+/** After a change, the same day sits where it sat; when its top was above the screen, its top goes to the top */
 function placeDay(at: { date: string; top: number }) {
   const d = viewEl()?.querySelector(`[data-day="${CSS.escape(at.date)}"]`);
   if (!d) return;
   const dy = d.getBoundingClientRect().top - Math.max(edges().top, at.top);
   if (Math.abs(dy) >= 0.5) window.scrollTo({ top: window.scrollY + dy, behavior: "instant" as ScrollBehavior });
 }
-/** A sentence still showing at stop `len` with background `bg` */
-const stays = (len: number, bg: boolean) => (el: Element) => el.hasAttribute("data-fixed") || (Number(el.getAttribute("data-lv")) <= len && (bg || !el.hasAttribute("data-bg")));
-/** What changed in a fresh read that moves the words on screen (a stretch told, told again, or told lively) */
-const shapeOf = (v: StoryView) => JSON.stringify(v.stretches.map((s) => [s.key, s.state, s.blocks.length, s.short?.length ?? 0, s.lively?.state ?? null, s.lively && s.lively.state !== "writing" ? s.lively.blocks?.length ?? 0 : 0]));
+/** A sentence still showing with background `bg` */
+const stays = (bg: boolean) => (el: Element) => el.hasAttribute("data-fixed") || bg || !el.hasAttribute("data-bg");
+/** What changed in a fresh read that moves the words on screen (a stretch told, or told again) */
+const shapeOf = (v: StoryView) => JSON.stringify(v.stretches.map((s) => [s.key, s.state, s.blocks.length]));
 
 export default function SummaryPage() {
   const { id } = useParams();
+  const [search] = useSearchParams();
   const navigate = useNavigate();
   const [tripId, setTripId] = useState<string | null>(lastTrip);
   const [row, setRow] = useState<StoryRow | null>(null);
@@ -89,24 +100,26 @@ export default function SummaryPage() {
   const [viewState, setViewState] = useState<"loading" | "ready" | "gone" | "unreachable">("loading");
   const [offline, setOffline] = useState(false);
   const [kick, setKick] = useState(0);
+  // (the list read again each time "All versions" opens it)
+  const [listKick, setListKick] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [said, setSaid] = useState<{ at: string; t: string } | null>(null);
-  // (the dials, kept on this phone; `shownLen` is the stop the words show at, which lags the bar by the swap's fade)
+  // (the dials, kept on this phone: photos and background)
   const [dials, setDials] = useState<Dials>(storedDials);
-  const [shownLen, setShownLen] = useState<Stop>(() => storedDials().len);
-  const [leaving, setLeaving] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [viewing, setViewing] = useState<{ list: TripPhoto[]; start: number } | null>(null);
   const [motion, setMotion] = useState(() => !reducedMotion());
   // (the trip this story belongs to, once this phone's trip is seen to hold it: "Tell those days" starts a run there)
   const [tripOk, setTripOk] = useState<string | null>(null);
+  // (the versions: the list, which one is on screen ("story" for the long story), that one, and the sheet open)
+  const [versions, setVersions] = useState<Versions | null>(null);
+  const [openSel, setOpenSel] = useState<string>(() => (id ? search.get("v") || rememberedOpen(id) || "story" : "story"));
+  const [version, setVersion] = useState<Version | null>(null);
+  const [pendingAsk, setPendingAsk] = useState<VersionAsk | null>(null);
+  const [vsheet, setVsheet] = useState<"new" | "list" | null>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const hold = useRef<{ el: Element; top: number } | null>(null);
   const place = useRef<{ date: string; top: number } | null>(null);
-  const arrive = useRef(false);
-  const swap = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lenRef = useRef<Stop>(dials.len);
-  const shownRef = useRef<Stop>(dials.len);
   const shape = useRef("");
 
   useEffect(() => {
@@ -123,9 +136,14 @@ export default function SummaryPage() {
     root.style.overflowAnchor = "none";
     return () => { root.style.overflowAnchor = was; };
   }, []);
-  useEffect(() => () => { if (swap.current) clearTimeout(swap.current); }, []);
   useEffect(() => { keepDials(dials); }, [dials]);
-  useEffect(() => { setSaid(null); setSheetOpen(false); setViewing(null); setTripOk(null); shape.current = ""; }, [id]);
+  useEffect(() => {
+    setSaid(null); setSheetOpen(false); setViewing(null); setTripOk(null); shape.current = "";
+    setVsheet(null); setVersions(null); setVersion(null); setPendingAsk(null);
+    if (id) { const v = search.get("v"); const pick = v || rememberedOpen(id) || "story"; setOpenSel(pick); if (v) rememberOpen(id, v); }
+    // (the ?v= of Scout's button is read once, when the story opens)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
   // (after a change is drawn, in the same frame: the place being read goes back where it was)
   useLayoutEffect(() => {
     const h = hold.current;
@@ -135,7 +153,6 @@ export default function SummaryPage() {
     }
     const p = place.current;
     if (p) { place.current = null; placeDay(p); }
-    if (arrive.current) { arrive.current = false; if (motion) (viewEl() as HTMLElement | null)?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" }); }
   });
 
   // (the trip: this phone's, else the one Wander says is current)
@@ -157,12 +174,14 @@ export default function SummaryPage() {
     return () => { live = false; };
   }, [id, tripId, kick, navigate]);
   // (the story: read now, and again every 1.5 s while Scout tells; with no answer, asked again every 3 s and the lost
-  // signal said. A fresh read that moves the words keeps the day being read where it was)
+  // signal said. A fresh read that moves the words keeps the day being read where it was. Never while nobody is looking
+  // at the page, lib/resting: the reads stop, and go on the moment its person is back)
   useEffect(() => {
     if (!id) return;
-    let live = true;
+    let live = true, stalled = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const go = async () => {
+      if (resting()) { stalled = true; return; }
       try {
         const v = await readStory(id);
         if (!live) return;
@@ -179,7 +198,8 @@ export default function SummaryPage() {
       }
     };
     go();
-    return () => { live = false; if (t) clearTimeout(t); };
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
   }, [id, kick]);
   // (this phone's trip holds this story: then "Tell those days" may start a run on it)
   useEffect(() => {
@@ -188,12 +208,57 @@ export default function SummaryPage() {
     storyRow(tripId).then((r) => { if (live) setTripOk(r.story?.id === id ? tripId : null); }).catch(() => { /* asked again on the next change */ });
     return () => { live = false; };
   }, [id, tripId, kick]);
+  // (the versions' list: read now, again when the long story has grown, and every 1.5 s while one is being written)
+  const grown = view ? `${view.status}:${view.toldThrough}` : "";
+  useEffect(() => {
+    if (!id) return;
+    let live = true, stalled = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const go = async () => {
+      if (resting()) { stalled = true; return; }
+      try {
+        const l = await listVersions(id);
+        if (!live) return;
+        setVersions(l);
+        if (l.rows.some((r) => r.kind === "version" && r.state === "writing")) t = setTimeout(go, 1500);
+      } catch (e: any) {
+        if (live && e?.status !== 404) t = setTimeout(go, 3000);
+      }
+    };
+    go();
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
+  }, [id, kick, grown, listKick]);
+  // (the version on screen: read now, and every 1.5 s while Scout writes it; gone, the long story shows instead)
+  useEffect(() => {
+    if (!id || openSel === "story") { setVersion(null); return; }
+    let live = true, stalled = false;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const go = async () => {
+      if (resting()) { stalled = true; return; }
+      try {
+        const v = await readVersion(id, openSel);
+        if (!live) return;
+        setVersion(v);
+        if (v.state === "writing") t = setTimeout(go, 1500);
+        else setPendingAsk(null);
+      } catch (e: any) {
+        if (!live) return;
+        if (e?.status === 404) { setOpenSel("story"); rememberOpen(id, "story"); return; }
+        t = setTimeout(go, 3000);
+      }
+    };
+    go();
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
+  }, [id, openSel, kick]);
 
   const photos = useMemo(() => {
     const m = new Map<string, TripPhoto>();
     for (const s of view?.stretches || []) for (const [k, p] of photoMap(s)) m.set(k, asTripPhoto(p));
+    for (const b of version?.blocks || []) if (b.type === "photos") for (const p of b.photos) if (!m.has(p.id)) m.set(p.id, asTripPhoto(p));
     return m;
-  }, [view]);
+  }, [view, version]);
   // (a tap on a photo: the photos now on the page, in page order)
   const openPhoto = useCallback((pid: string) => {
     const ids = [...(viewEl()?.querySelectorAll("[data-story-photos]:not([hidden]) [data-story-photo]") || [])].map((e) => e.getAttribute("data-story-photo")!);
@@ -205,40 +270,17 @@ export default function SummaryPage() {
     setViewing({ list, start });
   }, [photos]);
   const closeViewer = useCallback(() => setViewing(null), []);
+  const closeVsheet = useCallback(() => setVsheet(null), []);
+  const openList = () => { setSaid(null); setListKick((k) => k + 1); setVsheet("list"); };
   const back = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/notes"));
 
   // ── The dials ──
-  const changeLen = (n: Stop) => {
-    if (n === lenRef.current) return;
-    lenRef.current = n;
-    setDials((d) => ({ ...d, len: n }));
-    setSaid((x) => (x?.at === "voice" ? null : x));
-    if (swap.current) return;                        // (the swap under way takes the newest stop when it lands)
-    if ((n <= 2) === (shownRef.current <= 2)) {
-      hold.current = anchorFor(stays(n, n <= 2 || dials.bg));
-      shownRef.current = n; setShownLen(n);
-      return;
-    }
-    // (crossing between Short and The story: the two tellings swap with a quick crossfade, the day being read kept)
-    const at = readingDay();
-    if (!motion) { if (at) place.current = at; shownRef.current = n; setShownLen(n); return; }
-    setLeaving(true);
-    swap.current = setTimeout(() => {
-      swap.current = null;
-      const m = lenRef.current;
-      if (at) place.current = at;
-      arrive.current = true;
-      shownRef.current = m; setShownLen(m); setLeaving(false);
-    }, 130);
-  };
   const changePhotos = (m: PhotoMode) => { if (m === dials.photos) return; hold.current = anchorFor(() => true); setDials((d) => ({ ...d, photos: m })); };
   const changeBg = () => {
-    if (dials.len <= 2) return;
     const on = !dials.bg;
-    hold.current = anchorFor(stays(shownRef.current, on));
+    hold.current = anchorFor(stays(on));
     setDials((d) => ({ ...d, bg: on }));
   };
-  const changeVoice = (v: Voice) => { if (v === dials.voice) return; const at = readingDay(); if (at) place.current = at; setSaid((x) => (x?.at === "voice" ? null : x)); setDials((d) => ({ ...d, voice: v })); };
 
   // ── What a tap starts ──
   const act = async (at: string, fn: () => Promise<unknown>) => {
@@ -257,6 +299,25 @@ export default function SummaryPage() {
       if (none === "nothing" || none === "no-day") setRow((r) => ({ story: null, tripOver: r?.tripOver ?? false, none }));
       else setSaid({ at: "tell", t: failWords(e) });
     } finally { setBusy(null); }
+  };
+  // (a version on screen, or the long story: remembered on this phone, read from the top)
+  const show = (which: string, pending: VersionAsk | null = null) => {
+    if (!id) return;
+    setVsheet(null);
+    setPendingAsk(pending);
+    rememberOpen(id, which);
+    if (which !== openSel) { setVersion(null); setOpenSel(which); }
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  };
+  /** A new version with these asks: the sheet closes and the page says Scout is writing it */
+  const newVersion = async (at: string, ask: VersionAsk) => {
+    if (!id || busy) return;
+    setBusy(at); setSaid(null);
+    try {
+      const r = await startVersion(id, ask);
+      show(r.id, r.started ? ask : null);
+      setKick((k) => k + 1);
+    } catch (e: any) { setSaid({ at, t: failWords(e) }); } finally { setBusy(null); }
   };
   const saidAt = (at: string) => (said && said.at === at ? <p role="alert" data-story-said={at} className="mt-2 text-[14px] leading-snug text-[#8a3a1a]">{said.t}</p> : null);
   /** A quiet button under a line: the plan's words, the tap's place for what it says back */
@@ -301,52 +362,54 @@ export default function SummaryPage() {
   // ── The story ──
   const v = view;
   const told = !!v && v.stretches.some((s) => s.blocks.length > 0);
-  const lively = v ? livelyState(v) : "none";
   const firstWriting = v?.telling ? v.stretches.findIndex((s) => s.state === "writing") : -1;
   const more = v ? moreToTell(v) : 0;
-  const foot = v ? toldAll(v, dials.voice, shownLen) : null;
+  const foot = v ? toldAll(v, "plain", EVERY) : null;
   const couldntWords = (why: Why | undefined, s: { from: string; to: string }) => (why === "ceiling" ? W.ceiling : why === "down" ? (told ? W.down : W.downFirst) : couldntLine(s));
+  const longRow = (versions?.rows.find((r) => r.kind === "story") as LongRow | undefined) || null;
+  const rowCount = versions?.rows.length || 0;
+  // (a new version needs the long story told and at rest)
+  const canNew = !!v && v.status === "done" && told && !!longRow && !!versions?.range;
+  const onVersion = openSel !== "story";
+  const vrow = version && version.kind === "version" ? version : null;
+  const writingWords = vrow?.state === "writing" ? vrow.asked?.words || pendingAsk?.words || 0 : pendingAsk && !vrow ? pendingAsk.words : 0;
   const statusLine = v?.telling ? (
     <div data-story-status className="mt-7">
       <p role="status" aria-live="polite" className="text-[16px] leading-[1.5] text-[#3a3128]">{v.status === "stopped" ? stoppedLine(v.telling) : tellingLine(v.telling)}</p>
       {v.status === "stopped" && go("rest", W.tryAgain, () => tellRest(v.id), "data-story-rest")}
       {v.status !== "stopped" && offline && <p role="status" className="mt-1.5 text-[14px] leading-snug text-[#8a3a1a]">{W.offlineWriting}</p>}
       {/* (the days to come, drawn as lines that breathe while Scout tells: a wait of minutes never looks frozen) */}
-      {v.status !== "stopped" && (
-        <div aria-hidden data-story-telling-lines className={`mt-5 space-y-3 ${motion ? "animate-pulse" : ""}`}>
-          <div className="h-[12px] rounded bg-[#ece5da] w-full" /><div className="h-[12px] rounded bg-[#ece5da] w-[88%]" /><div className="h-[12px] rounded bg-[#ece5da] w-[62%]" />
-        </div>
-      )}
+      {v.status !== "stopped" && <Breathing motion={motion} attr="data-story-telling-lines" />}
     </div>
   ) : null;
-  const linesUnder = (s: Stretch) => {
-    // (a lively telling Scout couldn't tell, with none earlier: the plain telling shows, and this says why; a stretch
-    // whose plain telling itself couldn't be told already says so once)
-    const lc = dials.voice === "lively" && s.state === "done" && s.lively?.state === "couldnt" && !s.lively.blocks?.length ? s.lively : null;
-    return (
-      <>
-        {s.state === "couldnt" && (
-          <div data-story-couldnt={s.key} className="mt-5">
-            <p className="text-[15px] leading-snug text-[#3a3128]">{couldntWords(s.why, s)}</p>
-            {go(`again:${s.key}`, W.tryAgain, () => tellAgain(v!.id, s.key), "data-story-again")}
-          </div>
-        )}
-        {s.state === "done" && s.changed && (
-          <div data-story-changed={s.key} className="mt-5">
-            <p className="text-[15px] leading-snug text-[#3a3128]">{W.changed}</p>
-            {go(`again:${s.key}`, W.tellAgain, () => tellAgain(v!.id, s.key), "data-story-again")}
-          </div>
-        )}
-        {lc && (
-          <div data-story-lively-couldnt={s.key} className="mt-5">
-            <p className="text-[15px] leading-snug text-[#3a3128]">{couldntWords(lc.why, s)}</p>
-            {go(`voice:${s.key}`, W.tryAgain, () => tellLively(v!.id), "data-story-lively-again")}
-          </div>
-        )}
-      </>
-    );
-  };
-  const bottomPad = told ? "calc(env(safe-area-inset-bottom, 0px) + 57px + 61px + 56px + var(--scout-dock, 0px))" : undefined;
+  const linesUnder = (s: Stretch) => (
+    <>
+      {s.state === "couldnt" && (
+        <div data-story-couldnt={s.key} className="mt-5">
+          <p className="text-[15px] leading-snug text-[#3a3128]">{couldntWords(s.why, s)}</p>
+          {go(`again:${s.key}`, W.tryAgain, () => tellAgain(v!.id, s.key), "data-story-again")}
+        </div>
+      )}
+      {s.state === "done" && s.changed && (
+        <div data-story-changed={s.key} className="mt-5">
+          <p className="text-[15px] leading-snug text-[#3a3128]">{W.changed}</p>
+          {go(`again:${s.key}`, W.tellAgain, () => tellAgain(v!.id, s.key), "data-story-again")}
+        </div>
+      )}
+    </>
+  );
+  const allButton = rowCount >= 2 ? (
+    <button type="button" data-story-all onClick={openList} className="min-h-[44px] text-[15px] font-medium underline underline-offset-2 text-[#514636]">{allVersions(rowCount)}</button>
+  ) : null;
+  /** "N more days are over since Scout told this." with its button: at the long story's foot, or first on a version */
+  const moreDays = more > 0 ? (
+    <div data-story-more-days className={onVersion ? "mt-5" : "mt-10 pt-5 border-t border-[#e8e1d6]"}>
+      <p className="text-[15px] leading-snug text-[#3a3128]">{moreLine(more)}</p>
+      {tripOk && go("more", more === 1 ? W.tellThat : W.tellThose, () => startStory(tripOk), "data-story-tell-more")}
+    </div>
+  ) : null;
+  const ends = vrow?.state === "done" && vrow.to && versions?.through && vrow.to < versions.through ? versions.through : null;
+  const bottomPad = told && !onVersion ? "calc(env(safe-area-inset-bottom, 0px) + 57px + 61px + 56px + var(--scout-dock, 0px))" : undefined;
 
   return (
     <div className="min-h-[100dvh] bg-[#faf8f5] pb-28" style={bottomPad ? { paddingBottom: bottomPad } : undefined}>
@@ -360,9 +423,18 @@ export default function SummaryPage() {
           </>
         )}
         {viewState === "unreachable" && !v && <p role="status" className="text-[15px] mt-4 text-[#6b5d4a]">{W.offline.split(".")[0]}. Wander will try again when you have a signal.</p>}
-        {v && (
+        {v && !onVersion && (
           <>
-            {lively === "writing" && !sheetOpen && <p data-story-lively-now role="status" className="text-[14px] leading-snug mt-2 text-[#6b5d4a]">{W.livelyTelling}</p>}
+            {canNew && longRow && (
+              <div data-story-versions-top className="mt-3">
+                <p data-story-long-line className="text-[14px] leading-snug text-[#6b5d4a]">{longLine(longRow)}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <button type="button" data-story-new onClick={() => { setSaid(null); setVsheet("new"); }}
+                    className="min-h-[44px] px-4 rounded-full border border-[#c8bba8] bg-white text-[15px] font-medium text-[#3a3128]">{W.tellNew}</button>
+                  {allButton}
+                </div>
+              </div>
+            )}
             {!v.stretches.length && !v.telling && v.none === "nothing" && (
               <>
                 <p data-story-none="nothing" className="text-[17px] leading-[1.55] mt-4 text-[#3a3128]">{W.nothing}</p>
@@ -370,12 +442,12 @@ export default function SummaryPage() {
               </>
             )}
             {!v.stretches.length && !v.telling && v.none === "no-day" && <p data-story-none="no-day" className="text-[17px] leading-[1.55] mt-4 text-[#3a3128]">{W.noDay}</p>}
-            <div data-story-view className={`story-view${leaving ? " leaving" : ""}`}>
+            <div data-story-view className="story-view">
               {v.stretches.map((s, i) => (
                 <Fragment key={s.key}>
                   {i === firstWriting && statusLine}
-                  {tellingOf(s, dials.voice).blocks.length > 0 && (
-                    <StretchView s={s} len={shownLen} bg={dials.bg} photos={dials.photos} voice={dials.voice} motion={motion} onOpen={openPhoto} />
+                  {tellingOf(s, "plain").blocks.length > 0 && (
+                    <StretchView s={s} len={EVERY} bg={dials.bg} photos={dials.photos} voice="plain" motion={motion} onOpen={openPhoto} />
                   )}
                   {linesUnder(s)}
                 </Fragment>
@@ -385,22 +457,66 @@ export default function SummaryPage() {
             {/* (what Scout told it from: once, at the story's foot) */}
             {foot && <p data-story-told className="text-[13px] leading-snug mt-10 pt-5 border-t border-[#e8e1d6] text-[#6b5d4a]">{toldLine(foot.told, dials.bg && foot.ownAt)}</p>}
             {/* (what a person sees first is the story; the lines about new days come after it) */}
-            {more > 0 && (
-              <div data-story-more-days className="mt-10 pt-5 border-t border-[#e8e1d6]">
-                <p className="text-[15px] leading-snug text-[#3a3128]">{moreLine(more)}</p>
-                {tripOk && go("more", more === 1 ? W.tellThat : W.tellThose, () => startStory(tripOk), "data-story-tell-more")}
-              </div>
-            )}
+            {moreDays}
             {offline && !v.telling && <p role="status" className="mt-6 text-[14px] leading-snug text-[#8a3a1a]">{W.offline}</p>}
           </>
         )}
+        {v && onVersion && (
+          <>
+            <div data-version-top className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {vrow?.state === "done" && versions && (
+                <button type="button" data-version-line onClick={openList} className="min-h-[44px] text-left text-[15px] leading-snug text-[#3a3128]">{versionLine(vrow, versions.zone)}</button>
+              )}
+              {writingWords > 0 && <p data-version-writing role="status" aria-live="polite" className="min-h-[44px] flex items-center text-[16px] leading-snug text-[#3a3128]">{writingVersion(writingWords)}</p>}
+              {allButton}
+            </div>
+            {writingWords > 0 && <Breathing motion={motion} attr="data-version-lines" />}
+            {vrow?.state === "couldnt" && (
+              <div data-version-couldnt className="mt-4">
+                <p className="text-[15px] leading-snug text-[#3a3128]">{vrow.why === "ceiling" ? W.ceiling : vrow.why === "down" ? W.downFirst : W.versionCouldntHere}</p>
+                {vrow.asked && (
+                  <button type="button" data-version-retry disabled={!!busy} onClick={() => newVersion("retry", vrow.asked!)}
+                    className="mt-2.5 min-h-[44px] px-4 rounded-full border border-[#c8bba8] bg-white text-[15px] font-medium text-[#3a3128] disabled:opacity-50">{W.tryAgain}</button>
+                )}
+                {saidAt("retry")}
+              </div>
+            )}
+            {vrow?.state === "done" && moreDays}
+            {ends && vrow?.asked && (
+              <div data-version-ends className="mt-5">
+                <p className="text-[15px] leading-snug text-[#3a3128]">{endsLine(vrow.to!, ends)}</p>
+                <button type="button" data-version-again disabled={!!busy} onClick={() => newVersion("again-to", vrow.asked!)}
+                  className="mt-2.5 min-h-[44px] px-4 rounded-full border border-[#c8bba8] bg-white text-[15px] font-medium text-[#3a3128] disabled:opacity-50">{againTo(ends)}</button>
+                {saidAt("again-to")}
+              </div>
+            )}
+            {vrow?.state === "done" && <VersionView blocks={vrow.blocks} motion={motion} onOpen={openPhoto} />}
+            {offline && <p role="status" className="mt-6 text-[14px] leading-snug text-[#8a3a1a]">{W.offline}</p>}
+          </>
+        )}
       </main>
-      {v && told && (
-        <StoryBar dials={dials} onLen={changeLen} onPhotos={changePhotos} onBg={changeBg} onVoice={changeVoice} showBg={anyBackground(v)} lively={lively}
-          onTellLively={() => act("voice", () => tellLively(v.id))} busy={!!busy} said={said?.at === "voice" ? said.t : null}
-          open={sheetOpen} setOpen={setSheetOpen} barRef={barRef} />
+      {v && told && !onVersion && (
+        <StoryBar dials={dials} onPhotos={changePhotos} onBg={changeBg} showBg={anyBackground(v)} open={sheetOpen} setOpen={setSheetOpen} barRef={barRef} />
+      )}
+      {vsheet === "new" && longRow && versions?.range && (
+        <NewVersionSheet longWords={longRow.words} range={versions.range} bgOffered={longRow.background > 0} busy={!!busy} said={said?.at === "new" ? said.t : null}
+          onTell={(a) => newVersion("new", a)} onClose={closeVsheet} />
+      )}
+      {vsheet === "list" && versions && (
+        <VersionsSheet list={versions} openId={openSel === "story" ? longRow?.id || "" : openSel} canNew={canNew} said={said?.at === "list" ? said.t : null}
+          onOpen={(r: VersionRow | LongRow) => show(r.kind === "story" ? "story" : r.id)} onRetry={(r) => r.asked && newVersion("list", r.asked)}
+          onNew={() => { setSaid(null); setVsheet("new"); }} onClose={closeVsheet} />
       )}
       {viewing && <PhotoViewer photos={viewing.list} start={viewing.start} onClose={closeViewer} />}
+    </div>
+  );
+}
+
+/** Lines that breathe while Scout writes: a wait never looks frozen */
+function Breathing({ motion, attr }: { motion: boolean; attr: string }) {
+  return (
+    <div aria-hidden {...{ [attr]: "" }} className={`mt-5 space-y-3 ${motion ? "animate-pulse" : ""}`}>
+      <div className="h-[12px] rounded bg-[#ece5da] w-full" /><div className="h-[12px] rounded bg-[#ece5da] w-[88%]" /><div className="h-[12px] rounded bg-[#ece5da] w-[62%]" />
     </div>
   );
 }

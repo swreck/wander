@@ -523,6 +523,10 @@ ${PLAN_NO_MAYBES}
   sentences what was started and that the button under the answer opens it. Telling takes a few minutes. Today is
   told once it is over. Never write the story in the chat. Asked about something in the story: trip_summary with do
   read, and answer from its words.
+- Asked for the story told another way ("tell my trip in about 200 words, lively"): trip_summary with do version, the
+  words they asked for, and voice lively only when they asked for it. Scout writes that version new from the whole
+  story, in about a minute, and keeps it beside the others. Asked what versions there are: do versions. Never write a
+  version in the chat.
 ${PLAN_NO_SIGNAL_RULE}
 - Past, now and ahead come from RIGHT NOW. Before saying something has happened (checked in, landed, left),
   compare its date and clock with RIGHT NOW; what is still ahead is said as ahead ("you check in Sun, Dec 20").
@@ -818,11 +822,14 @@ export const PLACES_NEAR_HOTEL = {
  *  one told stretch to answer from; the story is never written in the chat. */
 export const TRIP_SUMMARY = {
   name: "trip_summary",
-  description: "Scout's story of the asker's trip, kept under Notes as \"Scout's story of your trip\". Scout tells each finished day from the plan, their notes and their photos; today is told once it is over. Use it when they ask Scout to tell, write up or summarize their trip or some days of it ('tell the story of my trip so far', 'write up our days in Hué'). write starts the telling of every finished day not yet told, which takes a few minutes, and answers with the button to the story. read gives the told words of one stretch of a few days, the one holding `day` or else the last one told, for you to answer from. Never write the story in the chat.",
+  description: "Scout's story of the asker's trip, kept under Notes as \"Scout's story of your trip\". Scout tells each finished day from the plan, their notes and their photos; today is told once it is over. Use it when they ask Scout to tell, write up or summarize their trip or some days of it ('tell the story of my trip so far', 'write up our days in Hué'). write starts the telling of every finished day not yet told, which takes a few minutes, and answers with the button to the story. read gives the told words of one stretch of a few days, the one holding `day` or else the last one told, for you to answer from. version starts a new version of the whole story in about the words they asked for ('tell my trip in about 200 words, lively'), written new from the story in about a minute and kept beside the others, and answers with the button to it. versions lists the versions there are. Never write the story or a version in the chat.",
   input_schema: { type: "object" as const, properties: {
     tripId: { type: "string" },
-    do: { type: "string", enum: ["write", "read"], description: "write: tell every finished day not yet told; read: the told words of the days asked." },
+    do: { type: "string", enum: ["write", "read", "version", "versions"], description: "write: tell every finished day not yet told; read: the told words of the days asked; version: a new version in about `words` words; versions: the versions there are." },
     day: { type: "string", description: "do = read: YYYY-MM-DD, a day they asked about. Leave it out for the last days told." },
+    words: { type: "integer", description: "do = version: about how many words they asked for." },
+    voice: { type: "string", enum: ["plain", "lively"], description: "do = version: lively only when they asked for more life; plain otherwise." },
+    background: { type: "boolean", description: "do = version: false only when they asked for no background about famous places." },
   }, required: ["tripId", "do"] },
 };
 
