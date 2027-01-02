@@ -26,6 +26,10 @@ SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flag
 - After exam 2: a version never calls a day, ride or meal the first or last of the trip, nor says the trip began or
   ended, unless a sentence it names says so, since the long story may cover only some days of a longer trip. The job
   says so, and that nothing follows the ending; a free code check (trip-edge) sends such a sentence to the REWRITE.
+- A Wander page nobody is looking at asks the server nothing: after 2 minutes hidden, or 60 minutes with no touch,
+  the live stream closes and every timer that asks the server waits (the keeper, the update checks, the plan's status,
+  the forecast, the story page's reads and the rest). Shown again or touched, the stream opens at once and every open
+  screen catches up. A page left open on a Mac had kept production's database awake 266 of 300 minutes.
 - A new version's row and its version are made in one write: a list read between two writes showed the new one as
   "Scout couldn't write this one" for a moment (found as a test that failed once under the whole suite's load).
 - In "Versions of your story", a row Scout couldn't write keeps "Scout couldn't write this one. Try again ›" and gains

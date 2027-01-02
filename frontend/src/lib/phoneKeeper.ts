@@ -17,6 +17,7 @@ import { keepPapers, savedKept } from "./keptPapers";
 import { guideData, PLAN_ARRIVED } from "./guideData";
 import { phonePerson } from "./offlineStore";
 import type { Papers } from "./papers";
+import { resting, onAwake } from "./resting";
 
 /** Said on `window` each time the keeper has written something new (detail { tripId }) */
 export const PHONE_KEPT = "wander:phone-kept";
@@ -135,6 +136,8 @@ export function startPhoneKeeper(): () => void {
   let lastRun = 0, lastDays = 0, pendingDays = false;
   const run = async (days: boolean) => {
     if (running) { again = true; againDays ||= days; return; }
+    // (nobody looking at the page: nothing asked; leaving rest runs `back`, and the stream's catch-up runs `soon`)
+    if (resting()) return;
     const tripId = theTrip();
     if (!tripId || !signedIn() || !online()) return;
     running = true;
@@ -160,12 +163,14 @@ export function startPhoneKeeper(): () => void {
   window.addEventListener("wander:trip-switched", withDays);
   window.addEventListener(PLAN_ARRIVED, withDays);
   document.addEventListener("visibilitychange", back);
-  const every = setInterval(() => { if (Date.now() - lastRun >= HALF_HOUR) schedule(0, true); }, 5 * 60_000);
+  const stopAwake = onAwake(back);
+  const every = setInterval(() => { if (!resting() && Date.now() - lastRun >= HALF_HOUR) schedule(0, true); }, 5 * 60_000);
   // (3 s after the first screen is drawn: the first open is never slowed)
   schedule(3000, true);
   return () => {
     if (wait) clearTimeout(wait);
     clearInterval(every);
+    stopAwake();
     window.removeEventListener("online", withDays);
     window.removeEventListener("wander:papers-changed", soon);
     window.removeEventListener("wander:data-changed", soon);

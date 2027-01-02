@@ -1052,6 +1052,7 @@ import BandCaption from "../components/BandCaption";
 import AddressCopy from "../components/AddressCopy";
 import { emptyDayLine, startWords, myDays } from "../lib/planScreens";
 import { cityRowFor } from "../lib/cityFor";
+import { resting, onAwake } from "../lib/resting";
 
 
 /**
@@ -1543,10 +1544,12 @@ export default function DayPage({ now = false }: { now?: boolean }) {
     get();
     // (not while the page is hidden — a tab left open on a Mac asked every 10 minutes all night and kept the database
     // awake; back in view after 10 minutes or more, it asks at once — cost audit, Oct 16)
-    const t = setInterval(() => { if (document.visibilityState !== "hidden") get(); }, 10 * 60_000);
+    // (nor while nobody is looking at a page in view, lib/resting: touched again after 10 minutes or more, it asks at once)
+    const t = setInterval(() => { if (document.visibilityState !== "hidden" && !resting()) get(); }, 10 * 60_000);
     const onShow = () => { if (document.visibilityState === "visible" && Date.now() - askedAt >= 10 * 60_000) get(); };
     document.addEventListener("visibilitychange", onShow);
-    return () => { cancelled = true; clearInterval(t); document.removeEventListener("visibilitychange", onShow); };
+    const stopAwake = onAwake(() => setTimeout(onShow, 0));
+    return () => { cancelled = true; clearInterval(t); document.removeEventListener("visibilitychange", onShow); stopAwake(); };
   }, [tripId]);
   // The hours rain is likeliest, from the same forecast the band says (days up to 3 ahead), for "Play the day" — which
   // has no band: said there on the moment it first touches (Oct 15: "before they realize they want it")

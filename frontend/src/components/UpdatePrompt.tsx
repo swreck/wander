@@ -6,6 +6,7 @@
  */
 
 import { useState, useEffect } from "react";
+import { resting } from "../lib/resting";
 
 export default function UpdatePrompt() {
   const [showPrompt, setShowPrompt] = useState(false);
@@ -14,10 +15,10 @@ export default function UpdatePrompt() {
     if (!("serviceWorker" in navigator)) return;
 
     navigator.serviceWorker.ready.then((registration) => {
-      // Check for updates periodically
+      // Check for updates every minute, never while nobody is looking at the page (lib/resting)
       const checkInterval = setInterval(() => {
-        registration.update().catch(() => {});
-      }, 60000); // every minute
+        if (!resting()) registration.update().catch(() => {});
+      }, 60000);
 
       // Listen for new service worker
       registration.addEventListener("updatefound", () => {

@@ -6,6 +6,10 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { replayQueue, replayCaptureQueue } from './lib/offlineStore'
+import { startResting, resting } from './lib/resting'
+
+// (a page nobody is looking at asks the server nothing: lib/resting notes, from the first moment, when it is looked at)
+startResting()
 
 // The iPad Home Screen app: its window controls sit in the top-left corner (index.css, html.ipad-app). An iPad's Safari
 // calls itself a Mac, with touch; in Safari itself (not the Home Screen app) the browser's own bar is above the page.
@@ -29,8 +33,8 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').then((reg) => {
-      // Check for updates periodically (every 30 min)
-      setInterval(() => reg.update(), 30 * 60 * 1000);
+      // Check for updates periodically (every 30 min), never while nobody is looking at the page (lib/resting)
+      setInterval(() => { if (!resting()) void reg.update().catch(() => {}); }, 30 * 60 * 1000);
     }).catch((err) => {
       console.warn('[Wander] SW registration failed:', err);
     });

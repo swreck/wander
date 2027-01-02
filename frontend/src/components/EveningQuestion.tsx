@@ -16,6 +16,7 @@ import { holdKeyboard } from "../lib/keyboardHold";
 import { momentOn, livedDay, dayIsElsewhere } from "../lib/dayZone";
 import { myDays } from "../lib/planScreens";
 import { setScoutAsk, scoutAskNow } from "../lib/scoutAsk";
+import { resting, onAwake } from "../lib/resting";
 
 const EVENING_WORDS = "Anything worth remembering from today?";
 const EVENING_MORE = "A line or a page. Every word is kept exactly, just for you unless you share it.";
@@ -102,8 +103,10 @@ export default function EveningQuestion({ tripId, className = "", inScout = fals
         if (alive && !askFor(g, tripId, me)) setAsk(null);
       }).catch(() => { /* the phone's copy stands */ });
     check();
-    const every = setInterval(check, 5 * 60_000);
-    return () => { alive = false; clearInterval(every); };
+    // (never while nobody is looking at the page, lib/resting: leaving rest looks at once)
+    const every = setInterval(() => { if (!resting()) check(); }, 5 * 60_000);
+    const stopAwake = onAwake(check);
+    return () => { alive = false; clearInterval(every); stopAwake(); };
   }, [tripId, me]);
 
   // ("Not tonight" hands the rest of the visit on, as the nightly question's "No" does: to the tour's offer while one is

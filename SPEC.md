@@ -4762,6 +4762,20 @@ again", never the screen for making a trip. requireAuth is unchanged.
   Scout's story of the trip and its photos (§9.10; kept for no signal is left for later), other people's shared photos,
   the vault. Reads the worker never keeps stay
   unkept: a day's photos (`/api/trip-photos`, the Day screen keeps its own per person), Ken's samples, Scout.
+- **A page nobody is looking at asks nothing** (Batch 267, Jan 2 2027; Ken: "I am the main user… absolutely it should
+  not stay awake"). A Wander page left open in Safari on a Mac nobody sat at kept production's database awake 266 of
+  300 minutes: the live stream (`/api/sse/trip/…`, hooks/useTripSync.ts), opened again each time Railway ended it, and
+  the keeper's half-hourly run. lib/resting.ts: a page RESTS after 2 minutes hidden without a break, or 60 minutes with
+  no touch (pointerdown, keydown, wheel, touchstart, scroll; passive listeners on window, in capture, that only note the
+  time); 60, not less, since a person may watch Scout tell the long story for half an hour. Resting is said as
+  `wander:resting`; leaving it (shown again, or touched) as `wander:awake`, and each `onAwake` runs. While resting: the
+  stream is closed and neither a retry nor the signal's return opens it; the keeper runs nothing; nothing asks whether
+  a new version of Wander is out (main.tsx's half-hourly and UpdatePrompt's one-minute checks); the plan's status, the
+  forecast, the plan asked again after a refusal, the evening question's look, the day's weather watch, notes waiting
+  for signal and the story page's reads while Scout tells all wait. Awake again: the stream opens, one
+  `wander:data-changed` goes out so every open screen catches up, and each of those asks at once where its own rule
+  says so. Timers that only redraw the clock stay as they are. Tests: backend/tests/resting-267.test.ts (the rule, fake
+  clock) and resting-267-phone.test.ts (the whole of Wander in Chrome, counting every request over 90 minutes).
 - **"With no signal"** (components/PhoneHolds.tsx): one sheet, from the bottom, that says what this phone has.
   "Nothing to set up. This phone keeps these, and brought them up to date today at 6:10 PM." (no signal: "This phone has
   these, saved today at 6:10 PM."; never run yet: "Wander is copying these to this phone now."). Then one line each,

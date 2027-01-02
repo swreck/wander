@@ -19,6 +19,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
+import { resting, onAwake } from "../lib/resting";
 import { PhotoViewer } from "../components/DayPhotos";
 import StretchView from "../components/summary/StretchView";
 import StoryBar from "../components/summary/StoryBar";
@@ -173,12 +174,14 @@ export default function SummaryPage() {
     return () => { live = false; };
   }, [id, tripId, kick, navigate]);
   // (the story: read now, and again every 1.5 s while Scout tells; with no answer, asked again every 3 s and the lost
-  // signal said. A fresh read that moves the words keeps the day being read where it was)
+  // signal said. A fresh read that moves the words keeps the day being read where it was. Never while nobody is looking
+  // at the page, lib/resting: the reads stop, and go on the moment its person is back)
   useEffect(() => {
     if (!id) return;
-    let live = true;
+    let live = true, stalled = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const go = async () => {
+      if (resting()) { stalled = true; return; }
       try {
         const v = await readStory(id);
         if (!live) return;
@@ -195,7 +198,8 @@ export default function SummaryPage() {
       }
     };
     go();
-    return () => { live = false; if (t) clearTimeout(t); };
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
   }, [id, kick]);
   // (this phone's trip holds this story: then "Tell those days" may start a run on it)
   useEffect(() => {
@@ -208,9 +212,10 @@ export default function SummaryPage() {
   const grown = view ? `${view.status}:${view.toldThrough}` : "";
   useEffect(() => {
     if (!id) return;
-    let live = true;
+    let live = true, stalled = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const go = async () => {
+      if (resting()) { stalled = true; return; }
       try {
         const l = await listVersions(id);
         if (!live) return;
@@ -221,14 +226,16 @@ export default function SummaryPage() {
       }
     };
     go();
-    return () => { live = false; if (t) clearTimeout(t); };
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
   }, [id, kick, grown, listKick]);
   // (the version on screen: read now, and every 1.5 s while Scout writes it; gone, the long story shows instead)
   useEffect(() => {
     if (!id || openSel === "story") { setVersion(null); return; }
-    let live = true;
+    let live = true, stalled = false;
     let t: ReturnType<typeof setTimeout> | undefined;
     const go = async () => {
+      if (resting()) { stalled = true; return; }
       try {
         const v = await readVersion(id, openSel);
         if (!live) return;
@@ -242,7 +249,8 @@ export default function SummaryPage() {
       }
     };
     go();
-    return () => { live = false; if (t) clearTimeout(t); };
+    const stopAwake = onAwake(() => { if (stalled && live) { stalled = false; go(); } });
+    return () => { live = false; stopAwake(); if (t) clearTimeout(t); };
   }, [id, openSel, kick]);
 
   const photos = useMemo(() => {

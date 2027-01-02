@@ -7,6 +7,7 @@
  * when the copy is more than an hour old.
  */
 import { api } from "./api";
+import { resting, onAwake } from "./resting";
 
 // (the words: the same file Scout's answers are made with, backend/src/services/forecastWords.ts)
 export { rainInches, rainWhen, rainDisputed, rainLikely, clearSky } from "./forecastWords";
@@ -135,9 +136,12 @@ export const FORECAST_KEPT = "wander:forecast-kept";
  *  under FRESH is reused without the network, and Wander's server keeps its own. Returns the undo, for cleanup. */
 export function askAgainWhenSeen(again: () => void): () => void {
   let later: ReturnType<typeof setTimeout> | null = null;
-  const ask = () => { if (document.visibilityState === "visible") again(); };
+  let shownAt = 0;
+  // (never while nobody is looking at the page: lib/resting)
+  const ask = () => { if (document.visibilityState === "visible" && !resting()) again(); };
   const onShow = () => {
     if (document.visibilityState !== "visible") return;
+    shownAt = Date.now();
     again();
     if (later) clearTimeout(later);
     later = setTimeout(ask, 60_000);
@@ -146,7 +150,10 @@ export function askAgainWhenSeen(again: () => void): () => void {
   document.addEventListener("visibilitychange", onShow);
   window.addEventListener("pageshow", onShow);
   window.addEventListener("online", ask);
+  // (touched again after resting in view, it asks at once; shown again, onShow has just asked)
+  const stopAwake = onAwake(() => { setTimeout(() => { if (Date.now() - shownAt > 1_000) ask(); }, 0); });
   return () => {
+    stopAwake();
     clearInterval(every); if (later) clearTimeout(later);
     document.removeEventListener("visibilitychange", onShow); window.removeEventListener("pageshow", onShow); window.removeEventListener("online", ask);
   };
