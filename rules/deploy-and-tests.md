@@ -73,6 +73,10 @@ product shows today, the tests, the order. A rule on its own is no answer.
 Ken (Dec 22 2026): "Remember that you are fable and you are in charge. So your goal is to deliver quality for the
 audience we have discussed while intelligently and effectively using other models when you can" (Claude) The quality
 the ten travelers get is mine to answer for; another model does a piece of work wherever it does that piece well.
+Ken (Jan 2 2027): "Remember, you are using your strength as Fable for all planning and evaluation and using Opus or
+other models under your management when appropriate to save on the allocation and deliver the same high quality"
+(Claude) Said as Batch 267's Opus helper began from my plan. The plan, the rubric written first and the read of every
+sample and picture are mine. What a helper builds meets the same bar before it ships.
 Ken (Dec 18 2026): "Why don't you select opus for selected work and run the process instead of me manually doing it?"
 I offered about eight Opus helpers, one a batch, one at a time. Ken: "Yes on helpers." (Claude) I stay on Fable and
 keep it light: I read the handoff, never a plan whole. For each batch in the handoff's NEXT as it stood that day: one
