@@ -633,11 +633,16 @@ export function startTelling(story: StoryRow, body: unknown): Promise<Started> {
     if (!L.long || L.writing) return { error: FIRST_WORDS, status: 409 };
     const long = L.long;
     const ask: VersionAsk = { ...raw, words: clampWords(raw.words, long.words) };
-    const row = await prisma.tripSummary.create({ data: { tripId: story.tripId, travelerId: story.travelerId, kind: VERSION_KIND, spanKind: "days", spanFrom: long.from, spanTo: long.through } });
     const base = { versionId: long.versionId, through: long.through, background: long.background };
     const sections: VersionSections = { blocks: [], words: 0, concept: "", base, told: null };
-    const v = await prisma.tripSummaryVersion.create({ data: { summaryId: row.id, number: 1, status: "writing", how: "telling", ask: JSON.stringify(ask), sections: sections as any, leftOut: [] as any, noteIds: [] as any, photoIds: [] as any } });
-    runTelling(row.id, v.id, long, ask, base);
+    // (the row and its version in one write: a list read between two writes showed the new one as "Scout couldn't
+    // write this one" for a moment)
+    const row = await prisma.tripSummary.create({
+      data: { tripId: story.tripId, travelerId: story.travelerId, kind: VERSION_KIND, spanKind: "days", spanFrom: long.from, spanTo: long.through,
+        versions: { create: { number: 1, status: "writing", how: "telling", ask: JSON.stringify(ask), sections: sections as any, leftOut: [] as any, noteIds: [] as any, photoIds: [] as any } } },
+      include: { versions: { select: { id: true } } },
+    });
+    runTelling(row.id, row.versions[0].id, long, ask, base);
     return { id: row.id, started: true };
   })().catch((e): Started => { console.warn("[trip-story] version start:", e?.message || e); return { error: NOT_SENT, status: 500 }; });
   starting.set(key, job);
