@@ -300,7 +300,7 @@ describe.skipIf(BEFORE)("at 402 pt, Ken's iPhone", () => {
     const r1 = l.rows[2], long = l.rows[3];
     expect(rows.map((r: any) => r.id)).toEqual([writing, failed, v1, SID]);
     expect(rows[0].t).toBe("Scout is writing about 80 words…");
-    expect(rows[1].t).toBe("Scout couldn't write this one. Try again ›");
+    expect(rows[1].t).toBe(`Scout couldn't write this one. Try again ›\nAsked for about 60 words, plain, with background · ${toldAt(l.rows[1].at)}`);
     expect(rows[2].t).toBe(`${num(r1.words)} words · ${minutes(r1.words)}\nAsked for about ${num(asked1)} words, lively, with background · Dec 16 to 21 · told ${toldAt(r1.at)}`);
     const n = long.notes, ph = long.photos;
     expect(rows[3].t).toBe(`Everything Scout found · ${num(longWords)} words · ${minutes(longWords)}\nDec 16 to 21 · from ${n} notes and ${ph} photos · told ${toldDay(long.at)}`);

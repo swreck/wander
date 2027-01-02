@@ -4221,25 +4221,38 @@ sentences. Every version is kept and nothing is overwritten. In code a version i
   found · 6,240 words · about 27 minutes to read" over "Dec 20 to Jan 1 · from 41 notes and 212 photos · told Sat Jan 2"
   (its notes and the person's photos of those days). A version being written: "Scout is writing about 400 words…"; one
   that failed, or was left writing six minutes: "Scout couldn't write this one. Try again ›" (a new version with the same
-  asks). The one on screen carries a check mark. Last: "Tell a new version". A tap on a row opens it, and the phone
+  asks) over "Asked for about 80 words, plain, with background · Sat Jan 2, 11:59 AM". The one on screen carries a check mark. Last: "Tell a new version". A tap on a row opens it, and the phone
   remembers which is open (`wander:story-open:<story id>`, try/catch). Opening the list reads it fresh. Times are in the
   trip's own zone.
 - Days finished since a version was told, which the long story already tells: under its line, "This version ends Dec
   31. The story now goes to Jan 2." and "Tell it again to Jan 2" (a new version with the same asks; the old one stays).
   When the long story is itself behind, its own "2 more days are over since Scout told this." and "Tell those days" come
   first.
-- How a version is written (story/telling.ts): WRITE (tell_version: `concept` first, two sentences on what a story of
-  this size holds and leaves out, then the blocks, each sentence naming the long story's sentences it rests on as
-  S12.3, photos only from the long story) → EDIT, a fresh reading by Table for Two, taken when it keeps the draft's days
-  and four fifths of its photos → code checks and CHECK (report_problems: each sentence against the sentences it names)
-  → a REWRITE only when its CHECK can follow, at most two → the cut by code of what the last CHECK is still sure of and
-  of what breaks a code rule. At most six calls, one version at a time for a person (a tap during a run returns it), on
+- How a version is written (story/telling.ts; second build, Jan 2 2027): code works out the numbers it hands the model
+  (about N/20 sentences, at least 2; no sentence past 28 words under 120 asked, else 34; the range the words must come
+  to) → WRITE (tell_version: `concept`, two sentences on what a story of this size holds and leaves out; `plan`, the
+  paragraphs in order, each with what it holds and its words, adding up to the words asked, kept in `sections.plan`
+  and never sent to the phone; then the blocks, each sentence naming the long story's sentences it rests on as S12.3,
+  photos only from the long story) → code measures the draft, free (length, sentences past the cap, the copied share)
+  and, when any is named, a RESIZE: the numbers in a tool_result after the draft, per paragraph against the plan, with
+  the sentences past the cap, asking for fewer threads when too long and one more when short; at most two, an answer
+  farther outside the range not taken → EDIT, a fresh reading by Table for Two, taken when it keeps the draft's days
+  and four fifths of its photos, is no farther outside the range and has no more sentences past the cap → code checks
+  and CHECK (report_problems: each sentence against the sentences it names) → one REWRITE only when its CHECK can
+  follow, told the words code counted and the range → the cut by code of what the last CHECK is still sure of and of
+  what breaks a code rule. At most seven calls, one version at a time for a person (a tap during a run returns it), on
   the story's caller with its own system and two tools and the long story first as the cached prefix; Batch 265's voice,
-  third person, and the story's lively rules when lively. Code checks: every sentence names a sentence that exists (a
-  background sentence left out when background is off cannot be named); a photo the long story holds, once, four to a
-  block; days of the story, once, in order; the words within 12% of those asked (within 15 words under 120); under half
-  the long story's words, at most a quarter of the sentences word for word from it; quotation marks, dashes, the second
-  person, a clause that only names a person, "at some point". Words are counted after the cut: that is the number shown.
+  third person, and a version's own lively rules when lively (the long story keeps its own). Code checks: every
+  sentence names a sentence that exists (a background sentence left out when background is off cannot be named); a
+  photo the long story holds, once, four to a block; days of the story, once, in order; the words within 12% of those
+  asked (within 15 words under 120); no sentence past the cap; the share of the words in a run of 8 or more found word
+  for word in the long story (letters and digits, case ignored) at most 35% when under half the long story's words are
+  asked, else 50%; quotation marks, dashes, the second person, a clause that only names a person, "at some point"; a
+  trip edge (trip-edge: a first, last or final day, night, ride, stop or meal, or the trip, journey or tour beginning or
+  ending) that none of the sentences it names holds, since the long story may cover only some days of a longer trip
+  (a REWRITE problem, never a reason to cut). The job also says so, and that nothing follows the version's ending.
+  Words are counted after the cut: that is the number shown. A version still outside its range is shown with its true
+  count, never trimmed by code, and one log line names the numbers.
   No long story, or Scout telling it now: 409 "Scout tells the whole story first."
 
 **Scout** (a trip built from a plan; never to a follower): trip_summary, its name and its place among the tools kept,

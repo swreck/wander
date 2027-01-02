@@ -147,7 +147,8 @@ export function rowLines(r: VersionRow | LongRow, zone: string): [string, string
     return [longLine(r), [span(r.from, r.to), from ? `from ${from}` : "", r.at ? `told ${toldDay(r.at, zone)}` : ""].filter(Boolean).join(" · ")];
   }
   if (r.state === "writing") return [writingVersion(r.asked?.words || 0), null];
-  if (r.state === "couldnt") return [W.versionCouldnt, null];
+  // (one that failed still says what was asked and when: "Asked for about 80 words, plain, with background · Sat Jan 2, 11:59 AM")
+  if (r.state === "couldnt") return [W.versionCouldnt, [r.asked ? askedLine(r.asked, r.bgOffered) : "", r.at ? toldAt(r.at, zone) : ""].filter(Boolean).join(" · ") || null];
   return [`${fmt(r.words || 0)} words · ${minutesToRead(r.words || 0)}`, [r.asked ? askedLine(r.asked, r.bgOffered) : "", r.from && r.to ? span(r.from, r.to) : "", r.at ? `told ${toldAt(r.at, zone)}` : ""].filter(Boolean).join(" · ")];
 }
 /** "This version ends Dec 31. The story now goes to Jan 2." */

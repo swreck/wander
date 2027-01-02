@@ -2,6 +2,34 @@
 
 SPEC.md is canonical. CHANGELOG.md records implemented behavior changes and flags when SPEC needs updates.
 
+## 2027-01-02 (Sat) — Batch 267, second build: a version is written to numbers code hands it, and sent back when it misses
+
+- The first build's exam came out long at every size (86 words for 60, 583 for 300, 2,125 for 1,200, 517 for 300
+  lively), and the 300s read as the long story's own sentences in its order. A model cannot count words across a
+  structured answer, it kept everything by packing two or three sentences into one, and nothing made it choose threads
+  before writing.
+- Code now works out the numbers and hands them to the model: about one sentence per 20 words asked, no sentence past
+  28 words (34 from 120 asked), and the range the version must come to. The job says the size decides the story: fewer
+  things, not the same things in fewer words; threads, not days, unless every day told gets 80 words; never a sentence
+  of the long story set down again.
+- tell_version gains `plan` between `concept` and `blocks`: the paragraphs in order with what each holds and its words.
+  It is kept with the version and never sent to the phone.
+- Code measures each draft for free (its words, sentences past the cap, the share of its words in runs of 8 or more
+  found word for word in the long story) and sends it back as a RESIZE, twice at most, with the numbers per paragraph
+  against the plan: too long asks for whole threads out and a new plan, short asks for one more thread. An answer
+  farther outside the range is not taken. The EDIT is taken only when it is no farther outside and adds no sentence
+  past the cap; it and the one REWRITE are told the words code counted and the range.
+- A version's own lively rules (another opening, another order, other sentences than the plain one); the long story
+  keeps its own. At most seven calls, one REWRITE. A version still outside its range is shown with its true count.
+- The copied check is now the share of words in runs of 8 or more (over 35% when under half the long story's words are
+  asked, over 50% otherwise), in place of whole sentences found word for word.
+- After exam 2: a version never calls a day, ride or meal the first or last of the trip, nor says the trip began or
+  ended, unless a sentence it names says so, since the long story may cover only some days of a longer trip. The job
+  says so, and that nothing follows the ending; a free code check (trip-edge) sends such a sentence to the REWRITE.
+- In "Versions of your story", a row Scout couldn't write keeps "Scout couldn't write this one. Try again ›" and gains
+  a second line in the rows' small style saying what was asked and when ("Asked for about 80 words, plain, with
+  background · Sat Jan 2, 11:59 AM").
+
 ## 2027-01-02 (Sat) — Batch 267: every length of Scout's story is its own version, and the versions are kept in a list
 
 - Ken (Jan 1): "a list of stories that have been written with the characteristics of that story for style and length

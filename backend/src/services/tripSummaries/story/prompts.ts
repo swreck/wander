@@ -755,7 +755,10 @@ export const TRIP_WORDS = {
 // sentences by their ids (S<block>.<sentence> across the whole trip), its day lines and its photos by short ids. No
 // photo is sent and no raw source. Every call of one version sends VERSION_SYSTEM and VERSION_TOOLS with tool_choice
 // any, and the long story first as the cached prefix, so the WRITE, the EDIT, the CHECKs and the REWRITEs read it from
-// the cache. The voice rules are Batch 265's, said for a version; the lively rules are the story's own (LIVELY).
+// the cache. The voice rules are Batch 265's, said for a version; the lively rules are a version's own (VERSION_LIVELY;
+// the story keeps LIVELY). Second build (batch-267-second-build.md): code hands the model the sentences and the most
+// words a sentence may run, the model plans words per paragraph before the text, and code sends back a draft outside
+// its range with the numbers (versionResizeAsk).
 
 export const VERSION_SYSTEM = `You work on the story of a trip inside Wander, a travel app made for one small group of family and friends. This
 message holds the whole story of one traveler's trip, as Scout told it and checked it. After the story comes one job.
@@ -799,22 +802,36 @@ You are Scout, the guide inside Wander. Above is the whole story of {person}'s t
 {person} asked for the trip told again, for a reader who gives it about {words} words. Tell it new for that reader,
 about {person} and the people they traveled with, in the third person.
 
-Do not shorten the story above. Do not pick its sentences out and keep them in its order because they are there.
-Decide first what a story of about {words} words is, then write that. At 60 words it says what the trip was. At 400 it
-follows the trip's few threads. At 2,000 it has room for days. Go day by day only when there is room to tell each day;
-otherwise tell the trip by its threads, and name a day only where the story needs it.
+The size decides the story
+- About {words} words is about {sentences} sentences of about twenty words. That is all the room there is.
+- A story of this size holds fewer things than the story above. It does not hold the same things in fewer words. So
+  choose: most of what is above is not in this version at all, and that is right.
+- Never pack two or three of the story's sentences into one long sentence to keep what they hold. No sentence runs
+  past {cap} words.
+- Under about 100 words: say what the trip was, and the one or two things {person} will still be telling people in a
+  year. No walk through the days.
+- From there up: a few threads, each told once and whole. A thread is a thing {person} loved, a person they met, an
+  idea that stayed with them, a thing that went wrong. A paragraph is a thread. It is not a day, and the threads need
+  not come in the order the days did.
+- Tell by days only when every day you tell gets at least 80 words. Then tell fewer days well, never every day
+  thinly.
+- Do not begin where the story above begins because it begins there. Begin where someone telling this trip in
+  {words} words would begin, and end where they would stop. Nothing follows the ending: no leftover fact after it.
 
 What you may say
 - Say nothing the story above does not say, and nothing more strongly than it says it. It is your only source: a
   fact, a name, a number, a time, a feeling or a link needs a sentence above that holds it. So does every small word
   that makes a sentence fuller: how many, how near, what kind, what part of the day.
 - What the story tells as planned, as a maybe, as a guess or as something someone said stays that.
+- The story above may cover only some days of a longer trip. Never call a day, a ride or a meal the first or the last
+  of the trip, and never say the trip began, opened or ended somewhere, unless a sentence above says so in those
+  words.
 - You may join two facts the story holds with "so" or "which may have". When the story does not say the link, say it
   as a maybe.
 - Every sentence names, in "from", every sentence above that it rests on, by its id (S12.3). A sentence that joins
   several of them names them all.
-- At this size, say a thing in the version's own words. Set down a sentence of the story again only when it is the
-  one right way to say it.`;
+- Say a thing in the version's own words. Where a few of {person}'s own words are the life of a moment, keep them
+  inside your sentence. Never set a whole sentence of the story down again.`;
 
 const VERSION_BACKGROUND = `
 - A sentence marked (background) is what Scout knows itself about a famous place. It may stand in the version at the
@@ -828,11 +845,29 @@ Photos
   four together. A short version has few photos or none; a long one more. Never a photo the story above does not hold,
   and never one twice.
 
-Answer with the tool tell_version. \`concept\` first, in two sentences: what a story of about {words} words holds,
-and what it leaves out. Then the blocks in the order they are read: {"type":"para","sents":[{"t":"One
-sentence.","from":["S12.3","S14.1"]}]}, {"type":"photos","ids":["P5","P6"]}, and {"type":"day","date":"YYYY-MM-DD"}
-only where the version tells day by day. Count your words as you write: the whole version comes to about {words}
-words, within a tenth either way.`;
+Answer with the tool tell_version, in this order.
+\`concept\`, two sentences: what a story of about {words} words holds, and what it leaves out.
+\`plan\`: the version's paragraphs in the order they are read, each as {"holds":"a few words","words":80}. The plan's
+words add up to {words}.
+\`blocks\`, written to the plan: {"type":"para","sents":[{"t":"One sentence.","from":["S12.3","S14.1"]}]},
+{"type":"photos","ids":["P5","P6"]}, and {"type":"day","date":"YYYY-MM-DD"} only where the version tells by days.
+Code counts the words after you answer. A version that does not come to between {lo} and {hi} words comes back to
+you, so write to the plan's numbers, and stop a paragraph when it has its words.`;
+
+/** A version's lively rules (Batch 267, second build): the story's LIVELY was written for days and notes */
+const VERSION_LIVELY = `
+
+Tell it with more life
+- Every rule above still holds: each fact from the story above, nothing invented, nothing poetic, no scenery for its
+  own sake, no joke of your own, no exclamation marks.
+- The life comes from the telling. Open with the thing {person} would tell first at dinner, then go back for how the
+  trip got there.
+- Let a surprise land as a surprise: say what was expected, then what happened.
+- Where the story holds something funny or odd, tell it dry and let it stand. Do not explain it.
+- Let what people said and did carry the version more than where the group went.
+- Change the pace: a short sentence after a long one, never a run of short ones.
+- A lively version and a plain one of the same size are different tellings: another opening, another order, other
+  sentences.`;
 
 const VERSION_EDIT_HEAD = `THE VERSION EDIT JOB
 You are the editor of a version of the story of {person}'s trip, written new for a reader who gives it about {words}
@@ -846,7 +881,8 @@ Read the draft as the listener across a small table: a smart adult who knows the
 Every sentence, one at a time:
 - Would you say it out loud at that table? If not, say it the way you would, or take it out.
 - Does it carry one thought, and the whole thought? A string of unconnected facts: keep the one that matters. Short
-  flat sentences in a row: write the one sentence they are.
+  flat sentences in a row: write the one sentence they are, never past {cap} words.
+- Does it pack two or three of the story's sentences into one? Keep the one thought this version needs.
 - A casual idiom, a vague word where the story holds an exact one, a word that does nothing, a contrast put in for
   effect, a verb a day or a plan cannot do: fix it.
 - Does it credit a fact, or name the story, the notes, the plan or a photo? Tell the fact.
@@ -860,13 +896,13 @@ Every join, one at a time:
 
 The whole:
 - Does it read as a story of its size, with its threads, and not as pieces of a longer story?
-- Is it about {words} words, within a tenth? Keep it so.
+- Code counted the draft at {got} words. The edit comes to between {lo} and {hi} words.
 
 What an edit never does: add a fact, a feeling, a certain link or a stronger word. A sentence you rewrite, split or
 join names every sentence of the story it now rests on. A photo stays after the sentence whose moment it shows. A
 sentence that already passes every question stays word for word: never change what is right.
 
-Answer with the tool tell_version: the whole version, edited, with its concept as the draft had it.`;
+Answer with the tool tell_version: the whole version, edited, with its concept and plan as the draft had them.`;
 
 const VERSION_CHECK_JOB = `THE VERSION CHECK JOB
 You check a version of the story of {person}'s trip against the story it was written from, which is above. Each
@@ -894,19 +930,44 @@ If there is nothing, answer with an empty list. Answer with the tool report_prob
 export const VERSION_CUT_KINDS = new Set<string>(["no-source", "stronger", "link", "background", "plan-as-fact"]);
 
 const wordsIn = (n: number) => n.toLocaleString("en-US");
-const fillVersion = (t: string, person: string, words: number) => t.split("{person}").join(person).split("{words}").join(wordsIn(words));
-/** The WRITE's job after the cached long story: plain or lively, with background or none */
-export const versionJob = (person: string, words: number, voice: "plain" | "lively", background: boolean) =>
-  fillVersion(`${VERSION_HEAD}${background ? VERSION_BACKGROUND : ""}\n\n${VERSION_SOUND}${voice === "lively" ? LIVELY : ""}${VERSION_TAIL}`, person, words);
-/** The EDIT's message: a fresh reading, the job the draft was written to and the draft as the tool's blocks */
-export const versionEditAsk = (person: string, words: number, voice: "plain" | "lively", background: boolean, draft: string) =>
-  `${fillVersion(VERSION_EDIT_HEAD, person, words)}\n\nTHE JOB THE DRAFT WAS WRITTEN TO\n${versionJob(person, words, voice, background)}\n\nTHE DRAFT\n${draft}\n\n${fillVersion(VERSION_EDIT_JOB, person, words)}`;
+/** The numbers code works out for a version and hands to the model (telling.ts, sizeOf): the words asked, about how
+ *  many sentences that is, the most words a sentence may run, and the range the version must come to */
+export type VersionSize = { words: number; sentences: number; cap: number; lo: number; hi: number };
+const fillVersion = (t: string, person: string, n: Partial<VersionSize> & { got?: number }) => {
+  let s = t.split("{person}").join(person);
+  for (const k of ["words", "sentences", "cap", "lo", "hi", "got"] as const) if (typeof n[k] === "number") s = s.split(`{${k}}`).join(wordsIn(n[k]!));
+  return s;
+};
+/** The WRITE's job after the cached long story: plain or lively (a version's own lively rules), with background or none */
+export const versionJob = (person: string, size: VersionSize, voice: "plain" | "lively", background: boolean) =>
+  fillVersion(`${VERSION_HEAD}${background ? VERSION_BACKGROUND : ""}\n\n${VERSION_SOUND}${voice === "lively" ? VERSION_LIVELY : ""}${VERSION_TAIL}`, person, size);
+/** The EDIT's message: a fresh reading, the job the draft was written to and the draft as the tool's answer; `got` the
+ *  draft's words as code counted them */
+export const versionEditAsk = (person: string, size: VersionSize, voice: "plain" | "lively", background: boolean, draft: string, got: number) =>
+  `${fillVersion(VERSION_EDIT_HEAD, person, size)}\n\nTHE JOB THE DRAFT WAS WRITTEN TO\n${versionJob(person, size, voice, background)}\n\nTHE DRAFT\n${draft}\n\n${fillVersion(VERSION_EDIT_JOB, person, { ...size, got })}`;
 /** The CHECK's message: the job, then the version one sentence per line */
 export const versionCheckAsk = (person: string, lines: string) =>
-  `${fillVersion(VERSION_CHECK_JOB, person, 0)}\n\nTHE VERSION TO CHECK\nBlocks are numbered from 1 in the order read, and the sentences of a paragraph from 1. Each sentence gives the sentences of the story it names.\n\n${lines}`;
-/** The REWRITE's request, inside a tool_result after the version it answers */
-export const versionRewriteAsk = (lines: string[], words: number) =>
-  `A check of your version found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the version as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nA sentence you change still sounds as the job says. For a fact with no source or one told more strongly than the story tells it, taking the sentence out is often the best fix. Fix only these, and keep the version at about ${wordsIn(words)} words. Answer with tell_version, the whole version.`;
+  `${fillVersion(VERSION_CHECK_JOB, person, {})}\n\nTHE VERSION TO CHECK\nBlocks are numbered from 1 in the order read, and the sentences of a paragraph from 1. Each sentence gives the sentences of the story it names.\n\n${lines}`;
+/** The REWRITE's request, inside a tool_result after the version it answers; `got` its words as code counted them */
+export const versionRewriteAsk = (lines: string[], size: VersionSize, got: number) =>
+  `A check of your version found these problems. Blocks are numbered from 1 in the order of your answer (block 0 means the version as a whole), and the sentences of a paragraph from 1.\n\n${lines.join("\n")}\n\nA sentence you change still sounds as the job says. For a fact with no source or one told more strongly than the story tells it, taking the sentence out is often the best fix. ${fillVersion("Fix these. Code counted the version at {got} words, and it stays between {lo} and {hi}: where a fix adds words, take a sentence out elsewhere. No sentence passes {cap} words.", "", { ...size, got })} Answer with tell_version, the whole version.`;
+/** What code measured of a draft, for the RESIZE (telling.ts, measureVersion) */
+export type ResizeMeasure = { got: number; n: number; paras: { w: number; p: number | null }[]; long: { block: number; sentence: number; w: number }[]; copiedPct: number | null; over: number; under: number };
+/** The RESIZE's request (second build, 5.5), inside a tool_result after the draft it answers: each line only when it
+ *  applies, in this order */
+export function versionResizeAsk(size: VersionSize, m: ResizeMeasure): string {
+  const f = (t: string, o: Record<string, number> = {}) => fillVersion(t, "", { ...size, got: m.got, ...o }).replace(/\{(\w+)\}/g, (all, k) => (typeof o[k] === "number" ? wordsIn(o[k]) : all));
+  const lines = [f("Code counted your version: {got} words in {n} sentences. The reader asked for about {words}, and it must come to between {lo} and {hi} words.", { n: m.n })];
+  const out = m.over > 0 || m.under > 0;
+  if (out) m.paras.forEach((p, i) => lines.push(p.p === null ? f("Paragraph {k}: {w} words.", { k: i + 1, w: p.w }) : f("Paragraph {k}: {w} words (planned {p}).", { k: i + 1, w: p.w, p: p.p })));
+  for (const l of m.long) lines.push(`[${l.block}.${l.sentence}] ${f("runs {w} words. No sentence may pass {cap}.", { w: l.w })}`);
+  if (m.copiedPct !== null) lines.push(`${m.copiedPct}% of its words are the story's own sentences set down again. Say these things in the version's own words.`);
+  if (m.over > 0) lines.push(f("It is {over} words too long. Trimming words from these sentences will not do it. A story of {words} words holds fewer things: take whole threads and whole sentences out, say in `concept` what this size holds now, make a new plan that adds up to {words}, and write the version again whole.", { over: m.over }));
+  if (m.under > 0) lines.push(f("It is {under} words short. There is room for one more thread, or for more of one you have. Add it from the story above, to a new plan that adds up to {words}.", { under: m.under }));
+  if (!out) lines.push(f("The size is right. Write again only the sentences named, and keep the version between {lo} and {hi} words."));
+  lines.push("Answer with tell_version, the whole version.");
+  return lines.join("\n");
+}
 /** One line of the version as the CHECK reads it */
 export const versionDayLine = (n: number, date: string) => `[${n}] day ${date}`;
 export const versionSentLine = (n: number, k: number, from: string[], t: string) => `[${n}.${k}] (from ${from.join(", ")}) ${t}`;
@@ -930,6 +991,15 @@ export const TELL_VERSION = {
     type: "object" as const,
     properties: {
       concept: { type: "string", description: "two sentences: what a story of this size holds, and what it leaves out" },
+      plan: {
+        type: "array",
+        description: "the version's paragraphs in the order read, before the text: what each holds and its words; the words add up to those asked",
+        items: {
+          type: "object",
+          properties: { holds: { type: "string", description: "a few words" }, words: { type: "integer" } },
+          required: ["holds", "words"],
+        },
+      },
       blocks: {
         type: "array",
         items: {
@@ -955,7 +1025,7 @@ export const TELL_VERSION = {
         },
       },
     },
-    required: ["concept", "blocks"],
+    required: ["concept", "plan", "blocks"],
   },
 };
 export const VERSION_TOOLS = [TELL_VERSION, REPORT_PROBLEMS];

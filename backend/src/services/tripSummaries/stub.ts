@@ -137,9 +137,10 @@ export function stubMend(cands: MendCandidate[]): { blocks: unknown } {
 /** A version of the story (Batch 267), canned: for each day of the long story, in order, where the person was, resting
  *  on that day's first sentence that is not background ("On Wednesday, Pat was in Hanoi."), and then "Pat had more to
  *  tell about Wednesday." round the days again, until the words asked are nearly reached (so it always comes within
- *  what the code checks allow); with background asked and held, the first background sentence said again with ", as
- *  the story has it." (never word for word); then the story's first photo. Its CHECK finds nothing. */
-export function stubVersion(x: VersionInput): { concept: string; blocks: unknown } {
+ *  what the code checks allow); with background asked and held, one sentence of its own resting on the first
+ *  background sentence (never a run of the story's words); then the story's first photo, and a plan of one paragraph.
+ *  Its CHECK finds nothing. */
+export function stubVersion(x: VersionInput): { concept: string; plan: { holds: string; words: number }[]; blocks: unknown } {
   const P = x.person;
   const count = (t: string) => t.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   const firsts: { ref: string; day: string }[] = [];
@@ -149,7 +150,7 @@ export function stubVersion(x: VersionInput): { concept: string; blocks: unknown
   const sents: { t: string; from: string[] }[] = [];
   let words = 0;
   const add = (t: string, from: string[]) => { sents.push({ t, from }); words += count(t); };
-  if (bg && x.ask.background) add(`${bg[1].t.replace(/[.!?]+$/, "")}, as the story has it.`, [bg[0]]);
+  if (bg && x.ask.background) add(`${P} passed a famous place, and Scout knew a little of its past.`, [bg[0]]);
   for (let i = 0; firsts.length && words < x.words - 4 && i < 400; i++) {
     const f = firsts[i % firsts.length];
     const weekday = longDay(f.day).split(",")[0];
@@ -158,6 +159,7 @@ export function stubVersion(x: VersionInput): { concept: string; blocks: unknown
   }
   const photo = [...x.photos.keys()][0];
   return { concept: `A version of about ${x.words} words: where ${P} was each day, in order, and little else. It leaves out what happened there.`,
+    plan: [{ holds: `where ${P} was each day`, words: x.words }],
     blocks: [{ type: "para", sents }, ...(photo ? [{ type: "photos", ids: [photo] }] : [])] };
 }
 export function stubVersionProblems(_x: VersionInput, _blocks: ModelBlock[]): { problems: StubProblem[] } {
